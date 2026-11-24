@@ -338,11 +338,11 @@ export function StarMapWorkspace({
             },
             {
               ids: new Set(
-                visibleGraphNodes(graph, state, state.pose?.zoom ?? 1).map(
+                visibleGraphNodes(graph, state, state.pose?.zoom ?? 1, lensRef.current).map(
                   (n) => n.id,
                 ),
               ),
-              active: state.focus,
+              active: state.mode === "inspect" ? state.focus : null,
               paused: state.paused,
               reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
             },
@@ -369,11 +369,11 @@ export function StarMapWorkspace({
   useEffect(() => {
     scene.current?.setState({
       ids: visibleIds,
-      active: view.focus ?? hoverRef.current,
+      active: (view.mode === "inspect" ? view.focus : null) ?? hoverRef.current,
       paused: view.paused,
       reduced,
     });
-  }, [visibleIds, view.focus, view.paused, reduced]);
+  }, [visibleIds, view.mode, view.focus, view.paused, reduced]);
   const refresh = useCallback(async () => {
     if (abort.current) return;
     const controller = new AbortController();
@@ -552,7 +552,9 @@ export function StarMapWorkspace({
                 aria-pressed={lens === "structure"}
                 onClick={() => {
                   setLens("structure");
-                  if (!view.focus && !view.domain) scene.current?.home();
+                  if (view.mode !== "inspect" && !view.domain) {
+                    scene.current?.home();
+                  }
                 }}
               >
                 知识骨干
@@ -562,7 +564,7 @@ export function StarMapWorkspace({
                 aria-pressed={lens === "cognitive"}
                 onClick={() => {
                   setLens("cognitive");
-                  if (!view.focus) {
+                  if (view.mode !== "inspect") {
                     const target =
                       graph.nodes.find((n) => (n.memory?.blockerCount ?? 0) > 0) ||
                       graph.nodes.find((n) => Boolean(n.learning)) ||
@@ -786,7 +788,10 @@ export function StarMapWorkspace({
                   hoverRef.current = n.id;
                   scene.current?.setState({
                     ids: visibleIdsRef.current,
-                    active: viewRef.current.focus ?? n.id,
+                    active:
+                      (viewRef.current.mode === "inspect"
+                        ? viewRef.current.focus
+                        : null) ?? n.id,
                     paused: viewRef.current.paused,
                     reduced: reducedRef.current,
                   });
@@ -795,12 +800,15 @@ export function StarMapWorkspace({
                   if (hoverRef.current === n.id) hoverRef.current = null;
                   scene.current?.setState({
                     ids: visibleIdsRef.current,
-                    active: viewRef.current.focus ?? null,
+                    active:
+                      viewRef.current.mode === "inspect"
+                        ? viewRef.current.focus
+                        : null,
                     paused: viewRef.current.paused,
                     reduced: reducedRef.current,
                   });
                 }}
-                className={`sgm-label${n.noteLength || n.learning ? " has-note" : ""}${n.id === view.focus ? " is-selected" : ""}`}
+                className={`sgm-label${n.noteLength || n.learning ? " has-note" : ""}${view.mode === "inspect" && n.id === view.focus ? " is-selected" : ""}`}
                 style={
                   {
                     "--domain-color": domainColorById.get(n.domainId),

@@ -120,7 +120,7 @@ export async function readStarGraph(userId: string, layer: GraphLayer) {
             node.title,
             node.publicLesson.id,
           );
-          if (kp) {
+          if (kp && !kp.id.startsWith("kp:course-")) {
             for (const ref of byKpId.get(kp.id) ?? []) {
               matchedMap.set(ref.id, ref);
             }

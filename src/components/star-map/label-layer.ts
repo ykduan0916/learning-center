@@ -131,12 +131,13 @@ export class GraphLabelLayer {
       cloud = computeGraphCloud(data);
 
     const rawAvailable = visibleGraphNodes(data, current, zoom, lens);
-    const active = current.focus;
+    const focusId = current.focus;
+    const active = current.mode === "inspect" ? current.focus : null;
     const deduplicateConcepts =
       !current.query.trim() && !current.course && zoom >= 2.15;
     const available = deduplicateConcepts
       ? rawAvailable.filter((n) => {
-          if (n.kind !== "concept" || n.id === active) return true;
+          if (n.kind !== "concept" || n.id === focusId) return true;
           const sig = cloud.get(n.id);
           return !sig || sig.isCanonicalPrimary;
         })
@@ -173,8 +174,14 @@ export class GraphLabelLayer {
                 ? 180
                 : 0
           : 0;
+      const focusBoost =
+        n.id === active
+          ? 500
+          : lens === "structure" && n.id === focusId
+            ? 500
+            : 0;
       return (
-        (n.id === active ? 500 : 0) +
+        focusBoost +
         cognitiveBoost +
         (neighbors.has(n.id) ? 90 : 0) +
         (5 - tier) * 18 +
@@ -262,6 +269,8 @@ export class GraphLabelLayer {
         r.y + r.h < bounds.height - 8 &&
         !used.some((u) => intersects(u, r)) &&
         (n.id === active ||
+          (lens === "structure" && n.id === focusId) ||
+          (lens === "cognitive" && status !== "idle") ||
           !visibleProjections.some(
             (o) =>
               o.id !== n.id &&
