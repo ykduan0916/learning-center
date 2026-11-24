@@ -684,4 +684,126 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(backendLlPanel).toBeVisible();
   await expect(backendLlPanel).toContainText("跨课可复用知识点：");
   await shot(page, "23-engine-archetype-lesson-desktop", false);
+
+  // 3. D65 / M3-06：私人笔记与公共课程/跨课知识点智能候选绑定、URL 撞库去重、轻量来源元数据与星图三端联动
+  const domainId = randomUUID();
+  const nodeId = randomUUID();
+  const noteId = randomUUID();
+  await page.request.post("/api/knowledge", {
+    headers: { Origin: "http://127.0.0.1:3211" },
+    data: {
+      requestId: randomUUID(),
+      operation: {
+        type: "domain.create",
+        data: { id: domainId, title: "SQL 与数据工程笔记", description: "" },
+      },
+    },
+  });
+  await page.request.post("/api/knowledge", {
+    headers: { Origin: "http://127.0.0.1:3211" },
+    data: {
+      requestId: randomUUID(),
+      operation: {
+        type: "node.create",
+        data: {
+          id: nodeId,
+          domainId,
+          title: "SQL JOIN 放大与 WHERE 过滤顺序排错笔记",
+          summary: "记录左连接过滤条件位置导致的空行丢失与行数膨胀反例",
+          note: {
+            id: noteId,
+            format: "markdown-math",
+            formatVersion: 1,
+            body: "当把右表筛选条件写在 WHERE 而不是 ON 子句时，LEFT JOIN 会退化为 INNER JOIN。",
+          },
+          sources: [],
+        },
+      },
+    },
+  });
+
+  await page.goto(`/knowledge/${nodeId}?view=connections`);
+  await settle(page);
+  const publicBridge = page.locator(".knowledge-public-bridge");
+  await expect(publicBridge).toBeVisible();
+  await expect(
+    publicBridge.getByText("智能推荐关联候选（需您确认后绑定）"),
+  ).toBeVisible();
+
+  await publicBridge.getByRole("button", { name: "边界反例", exact: true }).click();
+  await publicBridge
+    .getByRole("button", { name: "＋ 确认绑定", exact: true })
+    .first()
+    .click();
+  await expect(page.locator(".knowledge-save")).toHaveText("已保存", {
+    timeout: 10000,
+  });
+  await expect(publicBridge.locator(".knowledge-public-link-card")).toHaveCount(1);
+
+  // 打开添加来源，验证 URL 撞库去重提示与轻量元数据胶囊
+  await page.getByText("添加一份来源", { exact: true }).click();
+  await page.getByLabel("来源标题", { exact: true }).fill("PostgreSQL EXPLAIN 执行计划官方文档");
+  await page
+    .getByLabel("原文链接", { exact: true })
+    .fill("https://www.postgresql.org/docs/current/using-explain.html");
+  await expect(page.locator(".knowledge-url-dup-hint")).toContainText(
+    "该链接在公共课",
+  );
+  await page.getByRole("button", { name: "主材料", exact: true }).click();
+  await page.getByRole("button", { name: "公开全文", exact: true }).click();
+  await page
+    .getByLabel("版本或年份标记（选填，如 PG 17、React 19、2026版）")
+    .fill("PG 18");
+  await page.getByLabel("页码、章节或时间位置（选填）").fill("第 14.1 节");
+  await page.getByRole("button", { name: "加入来源", exact: true }).click();
+  await expect(page.locator(".knowledge-save")).toHaveText("已保存", {
+    timeout: 10000,
+  });
+  await expect(
+    page.locator(".knowledge-source-list .knowledge-meta-pill", {
+      hasText: "主材料",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".knowledge-source-list .knowledge-meta-pill", {
+      hasText: "版本：PG 18",
+    }),
+  ).toBeVisible();
+  await shot(page, "24-knowledge-public-bridge-desktop", false);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settle(page);
+  await shot(page, "25-knowledge-public-bridge-mobile", false);
+
+  // 跳转到绑定的公共课程阅读页，验证侧栏显示“我关联的私人笔记（1）”
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const lessonHref = await publicBridge
+    .locator(".knowledge-public-link-card a.knowledge-pill-link")
+    .first()
+    .getAttribute("href");
+  expect(lessonHref).toMatch(/^\/learn\/topics\//);
+  await page.goto(lessonHref!);
+  await settle(page);
+  await expect(
+    page.locator(".study-linked-private-notes").first(),
+  ).toContainText("我关联的私人笔记（1）");
+  await expect(
+    page.locator(".study-linked-private-notes").first(),
+  ).toContainText("SQL JOIN 放大与 WHERE 过滤顺序排错笔记");
+  await shot(page, "26-lesson-linked-private-note-desktop", false);
+
+  // 跳转到公共星图对应单元焦点，切换至“知识联系”模式，验证右侧详情抽屉展示“我关联的私人笔记（1）”
+  const boundUnitId = lessonHref!.replace("/learn/topics/", "");
+  await page.goto(
+    `/star-map?layer=public&focus=${encodeURIComponent(`lesson:${boundUnitId}`)}`,
+  );
+  await page.getByRole("button", { name: "查看关系" }).click();
+  await expect(page.locator(".sgm-detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator(".sgm-linked-notes")).toContainText(
+    "我关联的私人笔记（1）",
+  );
+  await expect(page.locator(".sgm-linked-note-card")).toContainText(
+    "SQL JOIN 放大与 WHERE 过滤顺序排错笔记",
+  );
+  await shot(page, "27-star-map-linked-private-note-desktop", false);
 });

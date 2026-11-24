@@ -529,3 +529,157 @@ test("D64 / M5-01 Serverless 双模适配：同源实验路由、环境变量邮
   );
   assert.equal(notFoundRes.status, 404);
 });
+
+test("D65 / M3-06 私人笔记与公共课程/跨课知识点显式关联、URL 撞库去重、轻量来源元数据与星图词云三端联动", async () => {
+  const {
+    parseSourceLocator,
+    formatSourceLocator,
+    formatPublicLinkLocator,
+    buildPublicLinkSourceUrl,
+    extractPublicLinksFromNode,
+    recommendPublicCandidatesForNote,
+    checkUrlDuplication,
+    buildPublicToPrivateNoteMap,
+  } = await import("../src/lib/knowledge/public-links");
+  const { computeGraphCloud } = await import("../src/lib/star-map/cloud");
+
+  // 1. 默认来源不加前缀，自定义角色/可获取度/版本号无损编解码
+  assert.equal(
+    formatSourceLocator({
+      role: "supplement",
+      access: "full_text",
+      version: "",
+      locator: "第 14.1 节",
+    }),
+    "第 14.1 节",
+  );
+  const encoded = formatSourceLocator({
+    role: "primary",
+    access: "restricted",
+    version: "PG 17",
+    locator: "第 14.2 节",
+  });
+  assert.equal(encoded, "【主材料·需登录或付费·PG 17】第 14.2 节");
+  const parsed = parseSourceLocator(encoded);
+  assert.equal(parsed.role, "primary");
+  assert.equal(parsed.access, "restricted");
+  assert.equal(parsed.version, "PG 17");
+  assert.equal(parsed.cleanLocator, "第 14.2 节");
+  assert.equal(parsed.hasCustomMeta, true);
+
+  // 2. 智能推荐候选与显式绑定
+  const candidates = recommendPublicCandidatesForNote({
+    title: "SQL JOIN 放大与 WHERE 过滤顺序",
+    summary: "排查报表行数翻倍与左连接空行丢失",
+    note: {
+      id: "00000000-0000-4000-8000-000000000010",
+      format: "markdown-math",
+      formatVersion: 1,
+      body: "LEFT JOIN 在 ON 与 WHERE 条件中的过滤顺序差异，以及数据粒度不变量。",
+    },
+    sources: [],
+  });
+  assert.ok(candidates.length > 0);
+  const sqlCand = candidates.find((c) => c.unitId.includes("sql"));
+  assert.ok(sqlCand, "应推荐 SQL 相关公共课程单元与跨课知识点");
+
+  // 3. URL 撞库去重检测（跨私人笔记与公共课来源）
+  const dup = checkUrlDuplication({
+    rawUrl: "https://www.postgresql.org/docs/current/queries-table-expressions.html/?utm_source=test",
+    currentNoteId: "note-a",
+    currentSources: [],
+    catalogNodes: [
+      {
+        id: "note-b",
+        domainId: "dom-1",
+        title: "另一篇数据库笔记",
+        summary: "",
+        revision: 1,
+        updatedAt: new Date().toISOString(),
+        sourceCount: 1,
+        relationCount: 0,
+        noteLength: 120,
+        originLessonId: null,
+        sourceRefs: [
+          {
+            title: "PG Table Expressions",
+            url: "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+            locator: "",
+          },
+        ],
+      },
+    ],
+  });
+  assert.ok(dup);
+  assert.equal(dup.privateMatches.length, 1);
+  assert.equal(dup.privateMatches[0]!.nodeId, "note-b");
+
+  // 4. 显式公共关联提取与星图词云联动
+  const pubLocator = formatPublicLinkLocator({
+    role: "counterexample",
+    unitId: "public-course-sql-foundations-2",
+    kpId: "kp:sql-join-filter-order",
+  });
+  const links = extractPublicLinksFromNode({
+    originLessonId: null,
+    sources: [
+      {
+        id: "src-1",
+        title: "多表关联、分组聚合与常见陷阱",
+        url: buildPublicLinkSourceUrl("public-course-sql-foundations-2"),
+        locator: pubLocator,
+        purpose: "整理了左连接过滤退化为内连接的反例",
+      },
+    ],
+  });
+  assert.equal(links.length, 1);
+  assert.equal(links[0]!.roleLabel, "边界反例");
+  assert.equal(links[0]!.unitId, "public-course-sql-foundations-2");
+
+  const map = buildPublicToPrivateNoteMap([
+    {
+      id: "note-sql-1",
+      domainId: "dom-1",
+      title: "LEFT JOIN 退化反例笔记",
+      summary: "",
+      revision: 1,
+      updatedAt: new Date().toISOString(),
+      sourceCount: 1,
+      relationCount: 0,
+      noteLength: 260,
+      originLessonId: null,
+      sourceRefs: [
+        {
+          title: "多表关联",
+          url: buildPublicLinkSourceUrl("public-course-sql-foundations-2"),
+          locator: pubLocator,
+        },
+      ],
+    },
+  ]);
+  assert.equal(map.byUnitId.get("public-course-sql-foundations-2")?.length, 1);
+
+  const cloudSignals = computeGraphCloud({
+    domains: [{ id: "software-databases", title: "软件与数据库", color: "#99b9ff" }],
+    nodes: [
+      {
+        id: "lesson:public-course-sql-foundations-2",
+        domainId: "software-databases",
+        title: "多表关联、分组聚合与常见陷阱",
+        summary: "JOIN 与 WHERE",
+        noteLength: 0,
+        sourceCount: 1,
+        revision: 1,
+        kind: "lesson",
+        publicLesson: { id: "public-course-sql-foundations-2", version: "1.1.0" },
+        linkedNotes: map.byUnitId.get("public-course-sql-foundations-2"),
+      },
+    ],
+    relations: [],
+  });
+  const sig = cloudSignals.get("lesson:public-course-sql-foundations-2");
+  assert.ok(sig);
+  assert.equal(sig.noted, true);
+  assert.equal(sig.status, "noted");
+  assert.match(sig.cognitiveReason, /已关联 1 篇个人知识笔记/);
+});

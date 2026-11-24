@@ -102,7 +102,7 @@ export async function readCatalog(userId: string): Promise<Catalog> {
     const r = await relations(db, userId);
     const n = (
       await db.query(
-        `SELECT n.id,n.domain_id AS "domainId",n.title,n.summary,n.revision,n.updated_at AS "updatedAt",n.origin_lesson_id AS "originLessonId",length(b.body_source) AS "noteLength",(SELECT count(*)::int FROM knowledge_sources s WHERE s.user_id=n.user_id AND s.node_id=n.id) AS "sourceCount",(SELECT count(*)::int FROM knowledge_relations r WHERE r.user_id=n.user_id AND (r.from_id=n.id OR r.to_id=n.id)) AS "relationCount" FROM knowledge_nodes n JOIN knowledge_notes b ON b.user_id=n.user_id AND b.node_id=n.id WHERE n.user_id=$1 ORDER BY n.updated_at DESC,n.id`,
+        `SELECT n.id,n.domain_id AS "domainId",n.title,n.summary,n.revision,n.updated_at AS "updatedAt",n.origin_lesson_id AS "originLessonId",length(b.body_source) AS "noteLength",(SELECT count(*)::int FROM knowledge_sources s WHERE s.user_id=n.user_id AND s.node_id=n.id) AS "sourceCount",(SELECT count(*)::int FROM knowledge_relations r WHERE r.user_id=n.user_id AND (r.from_id=n.id OR r.to_id=n.id)) AS "relationCount",COALESCE((SELECT jsonb_agg(jsonb_build_object('title',s.title,'url',s.url,'locator',s.locator,'purpose',s.purpose) ORDER BY s.position) FROM knowledge_sources s WHERE s.user_id=n.user_id AND s.node_id=n.id),'[]'::jsonb) AS "sourceRefs" FROM knowledge_nodes n JOIN knowledge_notes b ON b.user_id=n.user_id AND b.node_id=n.id WHERE n.user_id=$1 ORDER BY n.updated_at DESC,n.id`,
         [userId],
       )
     ).rows.map((n) => ({ ...n, updatedAt: n.updatedAt.toISOString() }));

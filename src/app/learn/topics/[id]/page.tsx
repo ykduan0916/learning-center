@@ -14,6 +14,8 @@ import { StartLesson } from "@/components/pathways/start";
 import { CollectLesson } from "@/components/knowledge/collect-lesson";
 import { LearningLayerPanel } from "@/components/learning/learning-layer-panel";
 import { collectedFrom } from "@/lib/knowledge/collect";
+import { readCatalog } from "@/lib/knowledge/store";
+import { buildPublicToPrivateNoteMap } from "@/lib/knowledge/public-links";
 import { readLearningCatalog } from "@/lib/learning/store";
 import { ProfileError } from "@/lib/errors";
 import { publicationState } from "@/lib/content-pipeline/published";
@@ -51,10 +53,15 @@ export default async function TopicPage({
   const publication = id.startsWith("public-")
     ? await publicationState(id)
     : null;
-  const [coursePackage, collectedId] = await Promise.all([
+  const [coursePackage, collectedId, personalCatalog] = await Promise.all([
     location ? readCoursePackage(id) : null,
     location ? collectedFrom(session.user.id, id) : null,
+    readCatalog(session.user.id).catch(() => null),
   ]);
+  const linkedNotes = personalCatalog
+    ? (buildPublicToPrivateNoteMap(personalCatalog.nodes).byUnitId.get(id) ??
+      [])
+    : [];
   const sourceUpdates = publication
     ? []
     : await existingTeachingUpdates(
@@ -150,6 +157,26 @@ export default async function TopicPage({
             {location && (
               <CollectLesson lessonId={c.unit.id} collectedId={collectedId} />
             )}
+            {linkedNotes.length > 0 && (
+              <div
+                className="study-linked-private-notes"
+                aria-label="已关联私人笔记"
+              >
+                <small>我关联的私人笔记（{linkedNotes.length}）</small>
+                <ul>
+                  {linkedNotes.map((ln) => (
+                    <li key={ln.id}>
+                      <a href={`/knowledge/${encodeURIComponent(ln.id)}`}>
+                        <span className="knowledge-meta-pill is-role">
+                          {ln.roleLabel}
+                        </span>{" "}
+                        {ln.title} →
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           <div className="lesson-desktop-contents">
             <h2>本节目录</h2>
@@ -216,6 +243,26 @@ export default async function TopicPage({
             />
             {location && (
               <CollectLesson lessonId={c.unit.id} collectedId={collectedId} />
+            )}
+            {linkedNotes.length > 0 && (
+              <div
+                className="study-linked-private-notes"
+                aria-label="已关联私人笔记"
+              >
+                <small>我关联的私人笔记（{linkedNotes.length}）</small>
+                <ul>
+                  {linkedNotes.map((ln) => (
+                    <li key={ln.id}>
+                      <a href={`/knowledge/${encodeURIComponent(ln.id)}`}>
+                        <span className="knowledge-meta-pill is-role">
+                          {ln.roleLabel}
+                        </span>{" "}
+                        {ln.title} →
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         </article>

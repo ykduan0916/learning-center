@@ -159,6 +159,7 @@ export type NodeSummary = Pick<
   relationCount: number;
   noteLength: number;
   originLessonId: string | null;
+  sourceRefs?: { title: string; url: string; locator: string; purpose?: string }[];
 };
 export type Catalog = {
   domains: DomainRecord[];

@@ -182,6 +182,23 @@ export function KnowledgeDetail({
             继续我的学习记录 →
           </a>
         )}
+        {selected.linkedNotes && selected.linkedNotes.length > 0 && (
+          <div className="sgm-linked-notes">
+            <h3>我关联的私人笔记（{selected.linkedNotes.length}）</h3>
+            {selected.linkedNotes.map((ln) => (
+              <a
+                key={ln.id}
+                className="sgm-linked-note-card"
+                href={knowledgeHref(ln.id, "read")}
+                onClick={() => onNavigate(selected.id)}
+              >
+                <span className="sgm-tier-badge">{ln.roleLabel}</span>
+                <strong>{ln.title}</strong>
+                <small>打开私人笔记 →</small>
+              </a>
+            ))}
+          </div>
+        )}
         <h3>知识联系</h3>
         {relations.map((r) => {
           const outgoing = r.fromId === selected.id,

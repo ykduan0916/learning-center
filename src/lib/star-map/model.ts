@@ -22,6 +22,13 @@ export type GraphNode = {
     questionCount: number;
     activeCount: number;
   };
+  linkedNotes?: {
+    id: string;
+    title: string;
+    roleLabel: string;
+    noteLength: number;
+    sourceCount: number;
+  }[];
 };
 export type KnowledgeGraph = {
   domains: GraphDomain[];

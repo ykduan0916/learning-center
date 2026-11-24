@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   sourceSchema,
   relationLabels,
@@ -7,8 +7,27 @@ import {
   type Catalog,
   type Relation,
 } from "@/lib/knowledge/schema";
+import {
+  SOURCE_ROLE_LABELS,
+  SOURCE_ACCESS_LABELS,
+  PUBLIC_LINK_ROLE_LABELS,
+  parseSourceLocator,
+  formatSourceLocator,
+  isPublicLinkLocator,
+  formatPublicLinkLocator,
+  buildPublicLinkSourceUrl,
+  extractPublicLinksFromNode,
+  recommendPublicCandidatesForNote,
+  searchPublicCatalogTargets,
+  checkUrlDuplication,
+  type SourceRole,
+  type SourceAccess,
+  type PublicLinkRole,
+} from "@/lib/knowledge/public-links";
+
 export function KnowledgeConnections({
   value,
+  originLessonId,
   catalog,
   busy,
   onChange,
@@ -18,6 +37,7 @@ export function KnowledgeConnections({
   onStagedChange,
 }: {
   value: NodeData;
+  originLessonId?: string | null;
   catalog: Catalog;
   busy: boolean;
   onChange: (value: NodeData) => void;
@@ -29,35 +49,136 @@ export function KnowledgeConnections({
   const [sourceTitle, setSourceTitle] = useState(""),
     [url, setUrl] = useState(""),
     [locator, setLocator] = useState(""),
-    [purpose, setPurpose] = useState("");
+    [purpose, setPurpose] = useState(""),
+    [sourceRole, setSourceRole] = useState<SourceRole>("supplement"),
+    [sourceAccess, setSourceAccess] = useState<SourceAccess>("full_text"),
+    [sourceVersion, setSourceVersion] = useState("");
   const [target, setTarget] = useState(""),
     [kind, setKind] = useState<Relation["kind"]>("related"),
     [reverse, setReverse] = useState(false),
     [reason, setReason] = useState("");
   const [editingSource, setEditingSource] = useState<string | null>(null);
+  const [publicLinkRole, setPublicLinkRole] =
+    useState<PublicLinkRole>("understanding");
+  const [publicSearchQuery, setPublicSearchQuery] = useState("");
+
   useEffect(() => {
     onStagedChange(
       Boolean(sourceTitle || url || locator || purpose || target || reason),
     );
   }, [sourceTitle, url, locator, purpose, target, reason, onStagedChange]);
+
   function clearSource() {
     setEditingSource(null);
     setSourceTitle("");
     setUrl("");
     setLocator("");
     setPurpose("");
+    setSourceRole("supplement");
+    setSourceAccess("full_text");
+    setSourceVersion("");
   }
+
+  const externalSources = useMemo(
+    () => value.sources.filter((s) => !isPublicLinkLocator(s.locator)),
+    [value.sources],
+  );
+
+  const publicLinks = useMemo(
+    () =>
+      extractPublicLinksFromNode({
+        originLessonId,
+        sources: value.sources,
+      }),
+    [originLessonId, value.sources],
+  );
+
+  const candidates = useMemo(
+    () =>
+      recommendPublicCandidatesForNote(
+        {
+          ...value,
+          originLessonId,
+        },
+        4,
+      ),
+    [value, originLessonId],
+  );
+
+  const searchedTargets = useMemo(
+    () =>
+      searchPublicCatalogTargets(
+        publicSearchQuery,
+        publicLinks.map((l) => l.unitId),
+        6,
+      ),
+    [publicSearchQuery, publicLinks],
+  );
+
+  const dupCheck = useMemo(
+    () =>
+      checkUrlDuplication({
+        rawUrl: url,
+        currentNoteId: value.id,
+        currentSources: value.sources,
+        editingSourceId: editingSource,
+        catalogNodes: catalog.nodes,
+      }),
+    [url, value.id, value.sources, editingSource, catalog.nodes],
+  );
+
   const related = catalog.relations.filter(
       (r) => r.fromId === value.id || r.toId === value.id,
     ),
     otherNodes = catalog.nodes.filter((n) => n.id !== value.id);
+
+  function bindPublicUnit(input: {
+    unitId: string;
+    unitTitle: string;
+    kpId?: string;
+    kpTitle?: string;
+    reasonText?: string;
+  }) {
+    if (publicLinks.some((l) => l.unitId === input.unitId)) return;
+    if (value.sources.length >= 32) {
+      onError("每条知识最多记录 32 份来源/关联，请先整理已有条目。");
+      return;
+    }
+    const newEntry = {
+      id: crypto.randomUUID(),
+      title: input.unitTitle.slice(0, 160),
+      url: buildPublicLinkSourceUrl(input.unitId),
+      locator: formatPublicLinkLocator({
+        role: publicLinkRole,
+        unitId: input.unitId,
+        kpId: input.kpId,
+      }),
+      purpose: (
+        input.reasonText ||
+        (input.kpTitle
+          ? `关联跨课唯一知识点：${input.kpTitle}`
+          : `关联公共课程单元：${input.unitTitle}`)
+      ).slice(0, 1000),
+    };
+    onChange({
+      ...value,
+      sources: [...value.sources, newEntry],
+    });
+  }
+
   function saveSource(event: React.FormEvent) {
     event.preventDefault();
+    const formattedLocator = formatSourceLocator({
+      role: sourceRole,
+      access: sourceAccess,
+      version: sourceVersion,
+      locator,
+    });
     const parsed = sourceSchema.safeParse({
       id: editingSource || crypto.randomUUID(),
       title: sourceTitle,
       url,
-      locator,
+      locator: formattedLocator,
       purpose,
     });
     if (!parsed.success) {
@@ -78,56 +199,270 @@ export function KnowledgeConnections({
     });
     clearSource();
   }
+
   return (
     <div className="knowledge-connections">
+      <section
+        className="knowledge-public-bridge"
+        aria-label="与公共课程及跨课知识点关联"
+      >
+        <div className="knowledge-section-heading">
+          <h2>公共课程与跨课知识点关联</h2>
+          <span>{publicLinks.length} 项已绑定</span>
+        </div>
+        <p className="knowledge-help">
+          将这篇私人笔记显式关联到平台公共课程单元与跨课唯一知识点（不会自动改写你的笔记正文）。关联后可在知识星图全景「我的状态」词云、详情抽屉与课程阅读页双向直达。
+        </p>
+
+        {publicLinks.length > 0 ? (
+          <ul className="knowledge-public-link-list">
+            {publicLinks.map((link) => (
+              <li key={link.unitId} className="knowledge-public-link-card">
+                <div className="knowledge-source-badges">
+                  <span className="knowledge-meta-pill is-role">
+                    {link.roleLabel}
+                  </span>
+                  <span className="knowledge-meta-pill">
+                    {link.domainTitle} · {link.courseTitle}
+                  </span>
+                  {link.kpTitle && (
+                    <span className="knowledge-meta-pill is-kp">
+                      跨课唯一知识点：{link.kpTitle}
+                    </span>
+                  )}
+                </div>
+                <div className="knowledge-public-link-main">
+                  <strong>{link.unitTitle}</strong>
+                  {link.note && <p>{link.note}</p>}
+                </div>
+                <div className="knowledge-actions">
+                  <a
+                    className="knowledge-pill-link"
+                    href={`/learn/topics/${encodeURIComponent(link.unitId)}`}
+                  >
+                    阅读公共课讲解 →
+                  </a>
+                  <a
+                    className="knowledge-pill-link"
+                    href={`/star-map?layer=public&focus=${encodeURIComponent(`lesson:${link.unitId}`)}`}
+                  >
+                    在公共星图定位
+                  </a>
+                  {link.sourceId && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        onChange({
+                          ...value,
+                          sources: value.sources.filter(
+                            (s) => s.id !== link.sourceId,
+                          ),
+                        });
+                      }}
+                    >
+                      解除关联
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="knowledge-soft-empty">
+            尚未绑定公共课程单元或跨课知识点。可从下方智能推荐候选一键确认绑定，或展开搜索绑定。
+          </p>
+        )}
+
+        <div className="knowledge-public-role-bar">
+          <span>绑定角色：</span>
+          <div
+            className="knowledge-pill-group"
+            role="radiogroup"
+            aria-label="公共课程绑定角色"
+          >
+            {(
+              Object.entries(PUBLIC_LINK_ROLE_LABELS) as [
+                PublicLinkRole,
+                string,
+              ][]
+            ).map(([rKey, rLabel]) => (
+              <button
+                key={rKey}
+                type="button"
+                disabled={busy}
+                aria-pressed={publicLinkRole === rKey}
+                className={`knowledge-choice-pill ${publicLinkRole === rKey ? "is-active" : ""}`}
+                onClick={() => setPublicLinkRole(rKey)}
+              >
+                {rLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {candidates.length > 0 && (
+          <div className="knowledge-candidate-box">
+            <h3>智能推荐关联候选（需您确认后绑定）</h3>
+            <ul className="knowledge-candidate-list">
+              {candidates.map((cand) => (
+                <li key={cand.unitId}>
+                  <div className="knowledge-candidate-info">
+                    <div className="knowledge-source-badges">
+                      <span className="knowledge-meta-pill">
+                        {cand.domainTitle} · {cand.courseTitle}
+                      </span>
+                      {cand.kpTitle && (
+                        <span className="knowledge-meta-pill is-kp">
+                          知识点：{cand.kpTitle}
+                        </span>
+                      )}
+                    </div>
+                    <strong>{cand.unitTitle}</strong>
+                    <small>{cand.matchReason}</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="knowledge-primary"
+                    disabled={busy}
+                    onClick={() =>
+                      bindPublicUnit({
+                        unitId: cand.unitId,
+                        unitTitle: cand.unitTitle,
+                        kpId: cand.kpId,
+                        kpTitle: cand.kpTitle,
+                        reasonText: cand.matchReason,
+                      })
+                    }
+                  >
+                    ＋ 确认绑定
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <details className="knowledge-disclosure">
+          <summary>手动搜索并绑定公共课程单元或跨课知识点</summary>
+          <div className="knowledge-public-search-panel">
+            <label className="knowledge-public-search-field">
+              <span>搜索课程单元、概念或跨课知识点</span>
+              <input
+                type="search"
+                value={publicSearchQuery}
+                disabled={busy}
+                onChange={(e) => setPublicSearchQuery(e.target.value)}
+                placeholder="输入关键词，例如：SQL、滑点、估值、Agent、销售…"
+              />
+            </label>
+            <ul className="knowledge-candidate-list">
+              {searchedTargets.map((item) => (
+                <li key={item.unitId}>
+                  <div className="knowledge-candidate-info">
+                    <div className="knowledge-source-badges">
+                      <span className="knowledge-meta-pill">
+                        {item.domainTitle} · {item.courseTitle}
+                      </span>
+                      {item.kpTitle && (
+                        <span className="knowledge-meta-pill is-kp">
+                          知识点：{item.kpTitle}
+                        </span>
+                      )}
+                    </div>
+                    <strong>{item.unitTitle}</strong>
+                    <small>核心概念：{item.concepts.join(" · ")}</small>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      bindPublicUnit({
+                        unitId: item.unitId,
+                        unitTitle: item.unitTitle,
+                        kpId: item.kpId,
+                        kpTitle: item.kpTitle,
+                      })
+                    }
+                  >
+                    ＋ 绑定此单元
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
+      </section>
+
       <section>
         <div className="knowledge-section-heading">
           <h2>资料来源</h2>
-          <span>{value.sources.length} 份</span>
+          <span>{externalSources.length} 份</span>
         </div>
         <p className="knowledge-help">
           留下出处，以及它帮助你理解了什么。这里保存你填写的说明，不会自动读取链接正文。
         </p>
-        {value.sources.length ? (
+        {externalSources.length ? (
           <ul className="knowledge-source-list">
-            {value.sources.map((s) => (
-              <li key={s.id}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer">
-                  {s.title}
-                  <span aria-hidden="true"> ↗</span>
-                  <span className="visually-hidden">（在新标签页打开）</span>
-                </a>
-                <span className="knowledge-source-url">{s.url}</span>
-                {s.locator && <p>定位：{s.locator}</p>}
-                {s.purpose && <p>{s.purpose}</p>}
-                <div className="knowledge-actions">
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      setEditingSource(s.id);
-                      setSourceTitle(s.title);
-                      setUrl(s.url);
-                      setLocator(s.locator);
-                      setPurpose(s.purpose);
-                    }}
-                  >
-                    修改来源
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm("移除这份来源说明？笔记正文会保留。"))
-                        onChange({
-                          ...value,
-                          sources: value.sources.filter((x) => x.id !== s.id),
-                        });
-                    }}
-                  >
-                    移除来源
-                  </button>
-                </div>
-              </li>
-            ))}
+            {externalSources.map((s) => {
+              const meta = parseSourceLocator(s.locator);
+              return (
+                <li key={s.id}>
+                  <div className="knowledge-source-badges">
+                    <span className="knowledge-meta-pill is-role">
+                      {meta.roleLabel}
+                    </span>
+                    <span
+                      className={`knowledge-meta-pill is-access-${meta.access}`}
+                    >
+                      {meta.accessLabel}
+                    </span>
+                    {meta.version && (
+                      <span className="knowledge-meta-pill is-version">
+                        版本：{meta.version}
+                      </span>
+                    )}
+                  </div>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    {s.title}
+                    <span aria-hidden="true"> ↗</span>
+                    <span className="visually-hidden">（在新标签页打开）</span>
+                  </a>
+                  <span className="knowledge-source-url">{s.url}</span>
+                  {meta.cleanLocator && <p>定位：{meta.cleanLocator}</p>}
+                  {s.purpose && <p>{s.purpose}</p>}
+                  <div className="knowledge-actions">
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        setEditingSource(s.id);
+                        setSourceTitle(s.title);
+                        setUrl(s.url);
+                        setLocator(meta.cleanLocator);
+                        setPurpose(s.purpose);
+                        setSourceRole(meta.role);
+                        setSourceAccess(meta.access);
+                        setSourceVersion(meta.version);
+                      }}
+                    >
+                      修改来源
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm("移除这份来源说明？笔记正文会保留。"))
+                          onChange({
+                            ...value,
+                            sources: value.sources.filter((x) => x.id !== s.id),
+                          });
+                      }}
+                    >
+                      移除来源
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="knowledge-soft-empty">
@@ -166,6 +501,105 @@ export function KnowledgeConnections({
                 required
               />
             </label>
+            {dupCheck && (
+              <div className="knowledge-url-dup-hint" role="status">
+                {dupCheck.inCurrentNote && (
+                  <p>💡 当前笔记已收录过相同链接的来源。</p>
+                )}
+                {dupCheck.publicMatches.map((m) => (
+                  <div key={m.unitId} className="knowledge-url-dup-row">
+                    <p>
+                      💡 该链接在公共课《{m.unitTitle}》
+                      {m.kpTitle ? `（知识点：${m.kpTitle}）` : ""}中已收录。
+                    </p>
+                    {!publicLinks.some((l) => l.unitId === m.unitId) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          bindPublicUnit({
+                            unitId: m.unitId,
+                            unitTitle: m.unitTitle,
+                            kpId: m.kpId,
+                            kpTitle: m.kpTitle,
+                            reasonText: `与公共课共享来源《${m.materialTitle}》`,
+                          })
+                        }
+                      >
+                        同时绑定该公共课单元
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {dupCheck.privateMatches.map((pm) => (
+                  <p key={pm.nodeId}>
+                    💡 该链接在您的另一篇私人笔记{" "}
+                    <a href={`/knowledge/${pm.nodeId}`}>《{pm.nodeTitle}》</a>{" "}
+                    中已收录。
+                  </p>
+                ))}
+              </div>
+            )}
+            <div className="knowledge-meta-selector">
+              <span>材料角色</span>
+              <div
+                className="knowledge-pill-group"
+                role="radiogroup"
+                aria-label="材料角色"
+              >
+                {(
+                  Object.entries(SOURCE_ROLE_LABELS) as [SourceRole, string][]
+                ).map(([rKey, rLabel]) => (
+                  <button
+                    key={rKey}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={sourceRole === rKey}
+                    className={`knowledge-choice-pill ${sourceRole === rKey ? "is-active" : ""}`}
+                    onClick={() => setSourceRole(rKey)}
+                  >
+                    {rLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="knowledge-meta-selector">
+              <span>可获取程度</span>
+              <div
+                className="knowledge-pill-group"
+                role="radiogroup"
+                aria-label="可获取程度"
+              >
+                {(
+                  Object.entries(SOURCE_ACCESS_LABELS) as [
+                    SourceAccess,
+                    string,
+                  ][]
+                ).map(([aKey, aLabel]) => (
+                  <button
+                    key={aKey}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={sourceAccess === aKey}
+                    className={`knowledge-choice-pill ${sourceAccess === aKey ? "is-active" : ""}`}
+                    onClick={() => setSourceAccess(aKey)}
+                  >
+                    {aLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label>
+              版本或年份标记（选填，如 PG 17、React 19、2026版）
+              <input
+                name="source-version"
+                disabled={busy}
+                autoComplete="off"
+                value={sourceVersion}
+                onChange={(e) => setSourceVersion(e.target.value)}
+                maxLength={32}
+              />
+            </label>
             <label>
               页码、章节或时间位置（选填）
               <input
@@ -174,7 +608,7 @@ export function KnowledgeConnections({
                 autoComplete="off"
                 value={locator}
                 onChange={(e) => setLocator(e.target.value)}
-                maxLength={200}
+                maxLength={150}
               />
             </label>
             <label>
@@ -204,6 +638,7 @@ export function KnowledgeConnections({
           </form>
         </details>
       </section>
+
       <section>
         <div className="knowledge-section-heading">
           <h2>知识之间的关系</h2>

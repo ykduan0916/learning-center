@@ -73,6 +73,7 @@ const CLOUD_SIGNAL_CACHE = new WeakMap<
 function graphCloudStamp(graph: KnowledgeGraph): string {
   let memHash = 0;
   let learnHash = 0;
+  let noteHash = 0;
   for (let i = 0; i < graph.nodes.length; i++) {
     const n = graph.nodes[i]!;
     if (n.memory) {
@@ -86,8 +87,11 @@ function graphCloudStamp(graph: KnowledgeGraph): string {
     if (n.learning) {
       learnHash = (learnHash * 31 + n.learning.stage.length) | 0;
     }
+    if (n.linkedNotes?.length) {
+      noteHash = (noteHash * 31 + n.linkedNotes.length) | 0;
+    }
   }
-  return `${graph.nodes.length}:${graph.relations.length}:${memHash}:${learnHash}`;
+  return `${graph.nodes.length}:${graph.relations.length}:${memHash}:${learnHash}:${noteHash}`;
 }
 
 /**
@@ -184,8 +188,15 @@ export function computeGraphCloud(
       0,
     );
     const activeLearning = group.some((m) => Boolean(m.learning));
+    const linkedNoteCount = group.reduce(
+      (sum, m) => sum + (m.linkedNotes?.length ?? 0),
+      0,
+    );
     const noted = group.some(
-      (m) => m.noteLength > 0 || (m.memory?.activeCount ?? 0) > 0,
+      (m) =>
+        m.noteLength > 0 ||
+        (m.memory?.activeCount ?? 0) > 0 ||
+        (m.linkedNotes?.length ?? 0) > 0,
     );
 
     const baseKind =
@@ -281,19 +292,21 @@ export function computeGraphCloud(
 
     let cognitiveReason = "尚未留下学习记录或卡点记忆";
     if (blockerCount > 0) {
-      cognitiveReason = `存在 ${blockerCount} 条未解决卡点/问题记忆${prerequisiteOut > 0 ? ` · 阻塞 ${prerequisiteOut} 项后续学习` : ""}`;
+      cognitiveReason = `存在 ${blockerCount} 条未解决卡点/问题记忆${linkedNoteCount > 0 ? ` · 已关联 ${linkedNoteCount} 篇个人笔记` : ""}${prerequisiteOut > 0 ? ` · 阻塞 ${prerequisiteOut} 项后续学习` : ""}`;
     } else if (activeLearning) {
       const stageRaw =
         node.learning?.stage ??
         group.find((m) => m.learning)?.learning?.stage ??
         "";
       const stageText = STAGE_LABELS[stageRaw] ?? (stageRaw || "进行中");
-      cognitiveReason = `当前正在学习（${stageText}）${prerequisiteOut > 0 ? ` · 支撑 ${prerequisiteOut} 项后续内容` : ""}`;
+      cognitiveReason = `当前正在学习（${stageText}）${linkedNoteCount > 0 ? ` · 已关联 ${linkedNoteCount} 篇个人笔记` : ""}${prerequisiteOut > 0 ? ` · 支撑 ${prerequisiteOut} 项后续内容` : ""}`;
     } else if (noted) {
       cognitiveReason =
         node.noteLength > 0
           ? `已沉淀个人主笔记${node.sourceCount > 0 ? `（${node.sourceCount} 份来源）` : ""}`
-          : "已关联有效学习记忆";
+          : linkedNoteCount > 0
+            ? `已关联 ${linkedNoteCount} 篇个人知识笔记`
+            : "已关联有效学习记忆";
     } else if (prerequisiteOut > 0) {
       cognitiveReason = `尚未留下学习记录 · 作为 ${prerequisiteOut} 项后续内容的先修基础`;
     }

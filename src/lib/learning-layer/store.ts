@@ -3,6 +3,7 @@ import { z } from "zod";
 import { pool } from "../db";
 import { readProfile, ProfileError } from "../profiles";
 import { readCatalog } from "../knowledge/store";
+import { extractPublicLinksFromNode } from "../knowledge/public-links";
 import { readMemories, mutateMemory } from "../memory/store";
 import {
   KNOWLEDGE_POINTS,
@@ -185,13 +186,30 @@ export async function readLearningLayerView(
     updatedAt: m.updatedAt,
   }));
 
-  const notes = knowledgeCatalog.nodes.map((n) => ({
-    id: n.id,
-    title: n.title,
-    originLessonId: n.originLessonId ?? null,
-    hasBody: n.noteLength > 0,
-    updatedAt: n.updatedAt,
-  }));
+  const notes = knowledgeCatalog.nodes.flatMap((n) => {
+    const links = extractPublicLinksFromNode({
+      originLessonId: n.originLessonId,
+      sources: n.sourceRefs ?? [],
+    });
+    if (!links.length) {
+      return [
+        {
+          id: n.id,
+          title: n.title,
+          originLessonId: n.originLessonId ?? null,
+          hasBody: n.noteLength > 0,
+          updatedAt: n.updatedAt,
+        },
+      ];
+    }
+    return links.map((l) => ({
+      id: n.id,
+      title: n.title,
+      originLessonId: l.unitId,
+      hasBody: n.noteLength > 0 || Boolean(l.sourceId),
+      updatedAt: n.updatedAt,
+    }));
+  });
 
   const masteryList = projectAllKnowledgePointMastery({
     sessions: sessionData.sessions,

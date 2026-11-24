@@ -12,6 +12,7 @@ import { KnowledgeMarkdown } from "./markdown";
 import { NoteEditor } from "./note-editor";
 import { UpdateSearchSource } from "../search/update-source";
 import { KnowledgeConnections } from "./connections";
+import { extractPublicLinksFromNode } from "@/lib/knowledge/public-links";
 import {
   downloadJson,
   MutationFeedback,
@@ -59,6 +60,10 @@ export function KnowledgeReader({
   current.current = value;
   const dirty = serialize(value) !== serialize(dataOf(record));
   const domain = catalog.domains.find((d) => d.id === value.domainId);
+  const publicLinks = extractPublicLinksFromNode({
+    originLessonId: record.originLessonId,
+    sources: value.sources,
+  });
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(draftKey);
@@ -296,6 +301,26 @@ export function KnowledgeReader({
           {value.summary && (
             <p className="knowledge-reader-summary">{value.summary}</p>
           )}
+          {publicLinks.length > 0 && (
+            <div
+              className="knowledge-reader-public-pills"
+              aria-label="已关联公共课程与跨课知识点"
+            >
+              {publicLinks.map((link) => (
+                <a
+                  key={link.unitId}
+                  className="knowledge-reader-public-pill"
+                  href={`/learn/topics/${encodeURIComponent(link.unitId)}`}
+                >
+                  <span className="pill-role">{link.roleLabel}</span>
+                  <span>{link.unitTitle}</span>
+                  {link.kpTitle && (
+                    <small>· {link.kpTitle}</small>
+                  )}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
         <div className="knowledge-reader-tools">
           <span
@@ -464,6 +489,7 @@ export function KnowledgeReader({
       >
         <KnowledgeConnections
           value={value}
+          originLessonId={record.originLessonId}
           catalog={catalog}
           busy={mutation.busy || mutation.uncertain}
           onChange={change}

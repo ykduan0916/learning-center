@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { pool } from "../db";
 import { readCatalog } from "../knowledge/store";
+import {
+  buildPublicToPrivateNoteMap,
+  type LinkedPrivateNoteRef,
+} from "../knowledge/public-links";
+import { matchKnowledgePointByConceptTitle } from "../learning-layer/knowledge-points";
 import { loadLearningContent } from "../learning/content";
 import {curriculum} from "../curriculum/catalog";
 import {readCoursePackage} from "../curriculum/content";
@@ -83,9 +88,10 @@ export async function readStarGraph(userId: string, layer: GraphLayer) {
       domainIds: z.array(z.string()).min(1).max(4).parse(row.domain_ids),
     })),
   ]),packs.map(p=>{const active=publishedByUnitId.get(p.snapshot.unit.id);return active?{...p,snapshot:snapshotSchema.parse(active.content),concepts:z.array(z.string()).parse(active.topics ?? p.concepts)}:p;}));
-  const [learning, memories] = await Promise.all([
+  const [learning, memories, personalCatalog] = await Promise.all([
     readLearningCatalog(userId),
     readMemories(userId).catch(() => null),
+    readCatalog(userId).catch(() => null),
   ]);
   const activeEntries = learning.entries.filter((e) => !e.archived);
   if (activeEntries.length) {
@@ -97,6 +103,40 @@ export async function readStarGraph(userId: string, layer: GraphLayer) {
             courseById.get(node.courseId ?? "")?.lessons.some((l) => l.id === e.unitId)),
       );
       if (entry) node.learning = { recordId: entry.id, stage: entry.stage };
+    }
+  }
+  if (personalCatalog && personalCatalog.nodes.length > 0) {
+    const { byUnitId, byKpId } = buildPublicToPrivateNoteMap(
+      personalCatalog.nodes,
+    );
+    if (byUnitId.size > 0 || byKpId.size > 0) {
+      for (const node of graph.nodes) {
+        const matchedMap = new Map<string, LinkedPrivateNoteRef>();
+        if (node.publicLesson?.id) {
+          for (const ref of byUnitId.get(node.publicLesson.id) ?? []) {
+            matchedMap.set(ref.id, ref);
+          }
+          const kp = matchKnowledgePointByConceptTitle(
+            node.title,
+            node.publicLesson.id,
+          );
+          if (kp) {
+            for (const ref of byKpId.get(kp.id) ?? []) {
+              matchedMap.set(ref.id, ref);
+            }
+          }
+        } else if (node.kind === "course" && node.courseId) {
+          const course = courseById.get(node.courseId);
+          for (const l of course?.lessons ?? []) {
+            for (const ref of byUnitId.get(l.id) ?? []) {
+              matchedMap.set(ref.id, ref);
+            }
+          }
+        }
+        if (matchedMap.size > 0) {
+          node.linkedNotes = Array.from(matchedMap.values());
+        }
+      }
     }
   }
   if (memories) attachMemorySignals(graph, memories.records);
