@@ -1,0 +1,209 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-client-applications-2",
+      "version": "1.0.0",
+      "title": "离线缓存与写入队列：断网读写和冲突选择",
+      "subtitle": "围绕一条跨设备修改的合成笔记，划分本地数据源、网络数据源与仓库的职责，安排重连后的同步顺序，并按业务语义选择冲突策略、识别最后写入覆盖会丢掉什么。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-client-applications-2-goal-1",
+          "statement": "为断网读写划分本地与网络职责，并解释恢复同步顺序",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-client-applications-2-goal-2",
+          "statement": "根据业务语义选择冲突策略，说明最后写入覆盖可能丢失什么",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-client-applications-2-start-1",
+          "statement": "客户端生命周期：进程消失后状态在哪里",
+          "checkPrompt": "面对一次断网写入和随后另一台设备的修改，你会怎样安排本地读取、待同步写入与冲突结果？请先写下判断依据。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-client-applications-2-start-2",
+          "statement": "基础数据库读写与 HTTP 请求概念",
+          "checkPrompt": "面对一次断网写入和随后另一台设备的修改，你会怎样安排本地读取、待同步写入与冲突结果？请先写下判断依据。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "android-offline",
+          "version": "868c859aba55c283dce4a064f0b86fd4060e11966ee4fb3b52665a30391d36d5"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-client-applications-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "合成场景：任务应用两台设备离线修改同一任务。请写出本地、网络与仓库职责，重连后的同步顺序，可自动合并的字段与冲突字段，并说明若改用整条最后写入覆盖会丢失什么。\n\n服务器初始 v3：taskId=T-7，title=提交报告，assignee=小林，done=false，tags=[工作]。A 在 08:50 离线：title=提交月报，tags 加“紧急”，生成 A-1（baseVersion=3）。B 在 09:10 离线：title=提交周报，done=true，生成 B-1（baseVersion=3）。A 于 10:00 先联网，B 于 10:20 后联网。业务规则：title 需人工确认；done 一旦为 true 不能自动改回；tags 取并集去重。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问：界面读哪里？待写记录何时落库？谁检测 baseVersion 过期？",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "职责：UI 只订阅本地任务表；A-1、B-1 先在本地事务中落库并进入持久化写入队列；网络数据源只负责上传和下载；仓库负责对账和通知读取流。顺序：10:00 A 联网，本地继续显示 A 的乐观结果，同步器带 baseVersion=3 上传 A-1；由于业务规则规定 title 需人工确认，服务器不把“提交月报”自动设为正式标题，而是把 tags 自动合并为 [工作、紧急]、把 A 的标题作为待确认候选，done 仍为 false（不能把 A 标题写成服务器已接受）。10:20 B 联网，B-1 仍基于 v3；仓库检测到 title 有 A、B 两个待确认候选（“提交月报”和“提交周报”），不对二者按时间静默选择；done 只有 B 改为 true，可自动合并为 true；tags 没有 B 的修改，保留并集 [工作、紧急]。可自动结果：done=true，tags=[工作、紧急]；title 的当前正式值仍为“提交报告”，两个候选均待用户确认后写入。若整条最后写入覆盖以 B 更晚为准，最终 title=提交周报、done=true，但 tags 变成 B 基线中的 [工作]，A 的“紧急”标签和“提交月报”意图丢失。局限：若产品规定“服务器先到者优先”或“先确认者生效”，也必须把另一个标题放入冲突记录并告知用户，不能把待确认候选当作已接受。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-client-applications-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-client-applications-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "面对一次断网写入和随后另一台设备的修改，你会怎样安排本地读取、待同步写入与冲突结果？请先写下判断依据。",
+      "transfer": {
+        "id": "public-course-client-applications-2-transfer",
+        "version": "1.0.0",
+        "prompt": "合成场景：维修工单在移动端与桌面端离线编辑。请划分职责、给出重连顺序、选择冲突策略，并解释整条最后写入覆盖可能丢失什么。\n\n服务器初始 v4：workId=W-2，status=草稿，description=更换风扇，assignee=未分配，tags=[机房]。B 在 09:00 离线：status=已撤回，assignee=小王，tags 加“待核”，生成 B-1（baseVersion=4）。A 在 09:20 离线：status=已提交，description=更换风扇并清洁滤网，tags 加“紧急”，生成 A-1（baseVersion=4）。B 于 10:00 先联网，A 于 10:20 后联网。业务规则：status 是状态机，草稿可进入已提交或已撤回，但并发时不得自动选一个；description 需人工确认；assignee 以最后被业务接受的分配为准；tags 取并集去重。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "职责与顺序：两端 UI 都只读本地工单；B-1、A-1 先持久化到本地写入队列；仓库负责上传、拉取、对账和通知，网络层不直接改界面。10:00 B 先联网，以 baseVersion=4 上传 B-1，服务器接受为 v5：status=已撤回，assignee=小王，tags=[机房、待核]，description 仍为“更换风扇”。10:20 A 联网，A-1 的 baseVersion=4 已过期；仓库检测到 status 是并发状态机冲突：A 的“已提交”和 B 的“已撤回”都基于草稿，不能自动选一个，status 进入冲突队列。description 只有 A 修改，B 未修改，因此它不是与 B 的并发冲突；但业务规则要求 description 人工确认，A 的“更换风扇并清洁滤网”只能作为待确认候选，不能按时间自动覆盖。assignee 只有 B 修改，可保留“小王”；tags 可做并集 [机房、待核、紧急]。可自动部分：assignee=小王，tags=[机房、待核、紧急]；status 和 description 待确认，确认前不要把工单当成已稳定提交或稳定撤回。若整条最后写入覆盖让更晚的 A 覆盖，最终可能变成 status=已提交、description=A 的说明，但 assignee 回退为“未分配”，B 的“已撤回”意图和“待核”标签丢失。局限：状态机若还有“撤回后不可再提交”等规则，必须在合并前校验，不能只靠字段级合并。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "断网读写职责与恢复同步顺序",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "让界面直接依赖网络，或不持久化待写，重连时没有可说明的顺序，无法指出本地读取来源。"
+            },
+            {
+              "level": 1,
+              "description": "知道应先本地后同步，但写入队列、基线版本、重试、事务更新或通知顺序有缺口，失败后可能丢写。"
+            },
+            {
+              "level": 2,
+              "description": "明确本地读源、网络刷新与仓库对账的职责；待写带 opId 和 baseVersion 持久化；重连不阻塞读取，按可审计顺序上传、拉取、对账并通知，失败可重试。"
+            }
+          ],
+          "remediation": "重做一张职责表和一条从离线提交到重连成功的状态流水线，标出每一步的持久化位置和失败恢复点。",
+          "goalIds": [
+            "public-course-client-applications-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "冲突策略选择与最后写入覆盖的损失",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "默认采用最后写入覆盖，不说明会丢失什么，也不按字段或业务语义区分。"
+            },
+            {
+              "level": 1,
+              "description": "能说出最后写入覆盖可能丢数据，但策略选择笼统，未处理状态机、删除、计数或人工合并等情形。"
+            },
+            {
+              "level": 2,
+              "description": "能按字段和业务语义选择并集、状态校验、人工合并或原子增量等策略；说明最后写入覆盖会丢失哪些并发意图及其边界，并有基线版本和用户可见的冲突记录。"
+            }
+          ],
+          "remediation": "选一个协作字段和一个状态机字段，分别写出可自动合并条件、不可自动合并条件，以及最后写入覆盖会丢掉的具体字段。",
+          "goalIds": [
+            "public-course-client-applications-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-client-applications-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论通用客户端离线数据架构，不展开具体平台的数据库、后台任务限制、加密和同步协议实现。",
+        "大文件与媒体、多用户实时协作、强一致事务未覆盖；冲突规则需要业务方确认。",
+        "示例均为合成场景，未使用真实应用数据；实际性能、耗电和网络条件仍需测试。",
+        "托管同步服务只作概念对照，其具体能力、配额和冲突行为需查对应平台文档验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 离线缓存与写入队列：断网读写和冲突选择\n\n围绕一条跨设备修改的合成笔记，划分本地数据源、网络数据源与仓库的职责，安排重连后的同步顺序，并按业务语义选择冲突策略、识别最后写入覆盖会丢掉什么。\n\n## 学完能做什么\n\n- 为断网读写划分本地与网络职责，并解释恢复同步顺序\n- 根据业务语义选择冲突策略，说明最后写入覆盖可能丢失什么\n\n## 职责划分：本地读、网络刷新、仓库对账\n\n离线优先不是“先请求网络，失败后再读缓存”，而是把本地数据当作上层读取的稳定来源。应用在无网络时仍要完成核心业务；网络只是刷新和交换数据的外部条件。因此，界面读取应订阅本地数据源，网络数据源负责取回远端变化，仓库把两者协调起来。\n\n| 层 | 断网时 | 联网后 |\n|---|---|---|\n| UI/ViewModel | 只观察本地状态，立即显示已有数据 | 不直接访问网络；通过事件请求刷新 |\n| 仓库 | 接受读写，把待同步操作持久化 | 上传待写、拉取远端差异、对账并写回本地 |\n| 本地数据源 | 作为读取的唯一来源，保存乐观结果 | 事务更新后向订阅者发出新状态 |\n| 网络数据源 | 不可用时不阻塞界面 | 上传变更、拉取增量，不直接驱动界面 |\n\n本地数据源应是上层读取的唯一来源；网络数据源代表外部状态，但它可能比本地新，也可能比本地旧，所以不能绕过仓库直接改 UI。写入时，先把用户意图保存为本地记录和待同步操作，再让仓库择机上传。这样进程被杀或断网延长时，用户看到的状态和待办写入都不会只留在内存里。\n\n依据：[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 5](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 6](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 12](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 13](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপ ডিজাইন করা / 结构块 18](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[স্থানীয় ডেটা সোর্স / 结构块 23](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[নেটওয়ার্ক ডেটা সোর্স / 结构块 27](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[পড়ে / 结构块 41](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)\n\n## 重连后的同步顺序：先保本地，再冲刷写入队列，最后对账\n\n恢复联网时，最重要的不是“赶紧请求一次”，而是让本地可读、待写不丢、对账可重复。可采用以下可审计的同步顺序：\n\n1. 界面继续读本地，不用首屏等待网络。\n2. 同步器取出持久化的待同步操作，按实体和产生顺序处理；每条操作至少带 opId、entityId、baseVersion 和字段值。\n3. 用唯一同步任务串行化同类同步，并设置网络可用约束；失败时返回可重试结果，由退避机制控制下一次尝试。\n4. 上传待写后拉取远端增量，或在拉取后重放待写；两种顺序都可行，但必须固定并记录基线版本，否则无法判断冲突。\n5. 把对账结果在本地事务中写回，成功后删除或标记已确认的队列项，再让可观察的读取流发出新状态。\n\n一个最小队列记录可以写成：\n```\nrecord PendingWrite {\n  opId: string\n  entityId: string\n  field: string\n  value: string\n  baseVersion: int\n  createdAt: int\n}\n```\n\n这里“先冲刷写入队列再拉取”更适合需要服务器先检查版本冲突的写路径；“先拉取再重放”则要先把远端状态落到本地，再基于新基线重放。关键边界是：同步顺序必须确定性、可重试、幂等，不能因为重复执行把同一操作应用两次。\n\n依据：[কাস্টম বনাম ম্যানেজ করা সিঙ্ক্রোনাইজেশন / 结构块 29](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[পড়ে / 结构块 41](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[এক্সপোনেনশিয়াল ব্যাকঅফ / 结构块 52](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[পুশ-ভিত্তিক সিঙ্ক্রোনাইজেশন / 结构块 83](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[পুশ-ভিত্তিক সিঙ্ক্রোনাইজেশন / 结构块 84](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 109](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 112](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 113](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 114](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 115](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)\n\n## 冲突策略：按业务语义选，而不是默认最后写入覆盖\n\n冲突不是“谁最后写谁正确”，而是两个基于同一基线的意图不能同时被原样接受。先按字段和业务语义分类：\n\n- 单调状态：例如“完成”只能从否变是，合并时可取逻辑或；若要重新打开，必须走显式操作。\n- 集合字段：标签可做并集去重；删除需要墓碑或删除集合，否则并集会复活已删标签。\n- 文本字段：标题、说明通常不能自动判定优劣，应保留冲突版本并让人选择，或按产品规则固定优先级。\n- 状态机字段：如“草稿→已提交/已撤回”，并发迁移可能都合法但不能同时成立，应拒绝自动覆盖并进入人工或业务校验。\n- 计数：用增量操作或服务端原子操作，不能把两个终值直接覆盖。\n\n最后写入覆盖（LWW）只比较时间戳并保留一个整条记录或字段值。它实现简单，但会丢失较晚写入者没有修改、却被整条覆盖的字段，也会受设备时钟偏差影响。它适合“最后一次选择”这类语义，不适合需要保留双方意图的协作数据。托管同步可以自动处理缓存和队列，但自动同步不等于业务冲突已经定义正确。\n\n依据：[নেটওয়ার্ক ডেটা সোর্স / 结构块 27](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[কাস্টম বনাম ম্যানেজ করা সিঙ্ক্রোনাইজেশন / 结构块 29](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[কাস্টম বনাম ম্যানেজ করা সিঙ্ক্রোনাইজেশন / 结构块 30](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)\n\n## 从规则到验收：用三项检查避免“看似同步”\n\n把方案落到验收，可以用三项检查。读取检查：关闭网络并冷启动，核心页面仍能从本地数据源显示上次内容，且没有把网络请求放在首屏关键路径。写入检查：提交后立刻杀死进程，重新打开仍能看到待同步状态；同一 opId 重放两次不会产生两条业务结果；失败后能区分可重试与不可重试。冲突检查：构造两台设备基于同一版本修改同一字段，确认系统能检测、记录并呈现冲突，而不是静默丢失。\n\n还要设置运行边界：只为真正需要的核心数据做离线；同步任务设置网络、电量和存储约束；限制重试次数并给出用户可见状态；对大文件、权限变化和账号切换单独设计。离线优先不是让所有数据永久本地化，而是让关键读写有确定的本地路径和可恢复的同步路径。\n\n依据：[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 12](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 13](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা সেভ করা পৃষ্ঠা গুছিয়ে রাখতে 'সংগ্রহ' ব্যবহার করুন আপনার পছন্দ অনুযায়ী কন্টেন্ট সেভ করুন ও সঠিক বিভাগে রাখুন। / 结构块 14](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 109](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 114](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 115](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)\n\n## 合成例子：两台设备离线改同一条笔记\n\n设一条合成笔记 N-42，服务器初始版本 v5：标题“周末计划”，标签 [家人]，done=false，两台设备都已同步。A 在 09:00 离线把标题改为“周六徒步”，并加入标签“户外”，生成 A1（baseVersion=5）。B 在 09:05 离线把同一笔记标题改为“周日休息”，并标记 done=true，生成 B1（baseVersion=5）。10:00 A 先联网：界面仍先显示本地 A 版本；同步器上传 A1，服务器接受为 v6，字段为标题“周六徒步”、标签 [家人、户外]、done=false。10:10 B 联网，B1 的基线仍是 v5，服务器检测到标题字段已被 A 改过。\n\n| 字段 | A 的意图 | B 的意图 | 可自动结果 |\n|---|---|---|---|\n| 标题 | 周六徒步 | 周日休息 | 不能按时间静默选一个，保留冲突记录 |\n| 标签 | 加入户外 | 未改 | [家人、户外] |\n| done | 未改 | true | true |\n\n若整条记录采用最后写入覆盖，B 的时间更晚，最终会变成 B 的整条版本：标题“周日休息”、done=true，但标签只剩 B 基线中的 [家人]，A 的“户外”和标题意图被丢掉。按字段合并则保留 done 与标签，只把标题交给冲突处理；用户仍能看到两个标题候选并作出选择。\n\n依据：[স্থানীয় ডেটা সোর্স / 结构块 23](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[নেটওয়ার্ক ডেটা সোর্স / 结构块 27](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[কাস্টম বনাম ম্যানেজ করা সিঙ্ক্রোনাইজেশন / 结构块 29](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[পড়ে / 结构块 41](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 114](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[অফলাইন-ফার্স্ট অ্যাপে WorkManager / 结构块 115](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)\n\n## 反例：把最后写入覆盖当成通用冲突策略\n\n一个常见错误是：只要看到不同版本，就用“服务器接收时间更晚”的整条记录覆盖，并把本地待写队列清空。比如 A 只改标题和标签，B 只改完成状态但更晚到达，整条最后写入覆盖会把 A 的标题和标签一起丢掉；用户以为 B 只是完成了一条任务，却看不到另一台设备写过的内容。反例还暴露出两个边界：没有 baseVersion 时，系统无法判断 B 是基于哪个版本修改的；没有冲突记录时，丢失是静默的。最后写入覆盖只适合语义上确实是“最后一个值生效”的字段，例如最近一次选择的主题；对可合并集合、状态机、文本正文和计数，应分别采用并集、状态校验、人工合并或原子增量。\n\n依据：[নেটওয়ার্ক ডেটা সোর্স / 结构块 27](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[কাস্টম বনাম ম্যানেজ করা সিঙ্ক্রোনাইজেশন / 结构块 29](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)；[কাস্টম বনাম ম্যানেজ করা সিঙ্ক্রোনাইজেশন / 结构块 30](https://developer.android.google.cn/topic/architecture/data-layer/offline-first)\n\n## 使用时注意\n\n- 只讨论通用客户端离线数据架构，不展开具体平台的数据库、后台任务限制、加密和同步协议实现。\n- 大文件与媒体、多用户实时协作、强一致事务未覆盖；冲突规则需要业务方确认。\n- 示例均为合成场景，未使用真实应用数据；实际性能、耗电和网络条件仍需测试。\n- 托管同步服务只作概念对照，其具体能力、配额和冲突行为需查对应平台文档验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "android-offline",
+        "version": "868c859aba55c283dce4a064f0b86fd4060e11966ee4fb3b52665a30391d36d5",
+        "title": "অফলাইন-ফার্স্ট অ্যাপ বিল্ড করা | App architecture | Android Developers",
+        "author": "developer.android.google.cn",
+        "url": "https://developer.android.google.cn/topic/architecture/data-layer/offline-first",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "合成笔记场景：服务器 v5 中标题为“周末计划”，标签为 [家人]，done=false，两台设备都已同步。A 离线把标题改为“周六徒步”并加入标签“户外”；B 随后离线把同一标题改为“周日休息”并标记 done=true。A 先联网，B 后联网。若你已能不费力判断，哪种处理最符合本节两个目标？",
+    "options": [
+      "界面直接重新请求服务器；把 A 的待写入丢弃，以服务器最新版本为准。",
+      "界面继续订阅本地数据；持久化 A、B 的待写操作并记录 baseVersion；A 先同步后，B 同步时检测标题冲突，done 与标签按字段合并，标题保留冲突记录并提示用户。",
+      "等 B 也联网后比较两台设备的修改时间，整条记录采用时间较晚的版本，不保留另一个版本。"
+    ],
+    "correctIndex": 1,
+    "explanation": "A 的错误是用网络读取替代本地读源，并丢弃待写，违反第一项目标，也没有处理冲突。B 同时做到本地可读、待写持久化、基于基线检测冲突和按字段合并，标题不静默覆盖，符合两个目标。C 是整条最后写入覆盖：B 更晚会让标题只留“周日休息”，A 的“户外”标签也可能因整条覆盖而丢失，且没有说明本地读取与队列顺序。"
+  },
+  "concepts": [
+    "本地数据源",
+    "网络数据源",
+    "写入队列",
+    "同步顺序",
+    "冲突策略",
+    "最后写入覆盖"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.032Z",
+    "sourceHashes": {
+      "android-offline": "868c859aba55c283dce4a064f0b86fd4060e11966ee4fb3b52665a30391d36d5"
+    },
+    "sourceUrls": {
+      "android-offline": "https://developer.android.google.cn/topic/architecture/data-layer/offline-first"
+    },
+    "contractHash": "186a2380690d6af01be37822d4d4a05f5c7400a1e993313a3738ebe01d251b34"
+  }
+}

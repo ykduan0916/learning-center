@@ -1,0 +1,79 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "学习记录" [ref=e12] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e13] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e14] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e15] [cursor=pointer]:
+        - /url: /star-map
+      - link "搜索" [ref=e16] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e17] [cursor=pointer]:
+        - /url: /profile
+    - link "返回学习内容" [ref=e18] [cursor=pointer]:
+      - /url: /#directions
+    - generic [ref=e19]:
+      - paragraph [ref=e20]: 营销与增长
+      - heading "分清渠道贡献与真实增量" [level=1] [ref=e21]
+      - paragraph [ref=e22]: ROI 最高的渠道，应该继续加预算吗？
+    - generic [ref=e23]:
+      - generic [ref=e24]:
+        - generic [ref=e25]:
+          - heading "这条路线的学习目标" [level=2] [ref=e26]
+          - paragraph [ref=e27]: 写出增量效果的判断依据与追加预算需要的证据。
+          - paragraph [ref=e28]: 这条路线与当前目标尚无明确词语对应，可作为另一个方向比较。
+        - generic [ref=e29]:
+          - heading "从这里走到成果" [level=2] [ref=e30]
+          - paragraph [ref=e31]: 从归因与增量的区别出发，经具体案例到预算变式，避免用历史平均直接外推追加回报。
+          - list [ref=e32]:
+            - listitem [ref=e33]:
+              - generic [ref=e34]: "1"
+              - generic [ref=e35]:
+                - paragraph [ref=e36]: 25—45 分钟，可分次
+                - heading "渠道贡献与增量效果" [level=3] [ref=e37]:
+                  - link "渠道贡献与增量效果" [ref=e38] [cursor=pointer]:
+                    - /url: /learn/topics/marketing-incrementality
+                - paragraph [ref=e39]: 广告带来的订单，和本来就会发生的订单，怎样分开？
+                - generic [ref=e40]:
+                  - text: 本节要能做到
+                  - paragraph [ref=e41]: 区分归因报表、预测与增量问题，为预算判断列出数据和假设缺口。
+                - group [ref=e42]:
+                  - generic "起点与材料依据" [ref=e43] [cursor=pointer]
+        - generic [ref=e44]:
+          - heading "怎样检验这次学习" [level=2] [ref=e45]
+          - paragraph [ref=e46]: 每节先留下自己的起点判断，再阅读讲解、完成练习、换个情境作答。原答与使用过的提示分别保存；最后对照评价锚点自评，也能整理成独立笔记。
+          - paragraph [ref=e47]: 顺序是教学建议，可以先查看任一节。尚未诊断你的基础，跳过和看完都不会自动成为“掌握”。
+      - complementary [ref=e48]:
+        - heading "准备开始" [level=2] [ref=e49]
+        - paragraph [ref=e50]: 1 个单元，25—45 分钟。
+        - paragraph [ref=e51]: 先完成一个具体问题，之后再扩展。时间为设计估计，可以分次回来学。
+        - generic [ref=e52]:
+          - checkbox "关联总目标：本体与 Agent" [checked] [ref=e53]
+          - text: 关联总目标：本体与 Agent
+        - paragraph [ref=e54]: 这是一条可试学的专题路线，尚未领域审核。不包含可上线的营销模型或自动预算分配。
+        - button "采用路线，开始第一节" [disabled] [ref=e55]
+        - alert [ref=e56]:
+          - paragraph [ref=e57]: 连接中断，保存结果尚未确认；请重试原请求，草稿仍保留。
+          - button "重试原请求" [ref=e58] [cursor=pointer]
+        - generic [ref=e59]: 确认后保存在“我的路线”。学习内容和作答会按本次版本保留。
+  - contentinfo [ref=e60]:
+    - generic [ref=e61]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e62]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e63]
+```

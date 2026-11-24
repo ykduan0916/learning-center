@@ -1,0 +1,425 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - link "学习中心" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e6]: ✧
+        - generic [ref=e7]: 学习中心
+      - navigation "星图导航" [ref=e8]:
+        - link "知识与笔记" [ref=e9] [cursor=pointer]:
+          - /url: /knowledge
+        - link "全部课程" [ref=e10] [cursor=pointer]:
+          - /url: /courses
+        - button "知识列表" [ref=e11] [cursor=pointer]
+    - region "知识图谱" [ref=e12]:
+      - generic:
+        - heading "你的知识星海" [level=1]
+        - navigation "知识范围" [ref=e13]:
+          - link "公共知识" [ref=e14] [cursor=pointer]:
+            - /url: /star-map
+          - link "我的知识" [ref=e15] [cursor=pointer]:
+            - /url: /star-map?layer=personal
+        - status:
+          - text: 跨领域全景
+          - generic: 17 领域 · 34 课程 · 408 概念
+      - search [ref=e16]:
+        - generic [ref=e17]: 搜索图谱知识
+        - generic [ref=e18]: ⌕
+        - searchbox "搜索图谱知识" [ref=e19]
+      - generic [ref=e20]:
+        - group "星图层级" [ref=e21]:
+          - button "随缩放" [pressed] [ref=e22] [cursor=pointer]
+          - button "课程" [ref=e23] [cursor=pointer]
+          - button "模块" [ref=e24] [cursor=pointer]
+          - button "概念" [ref=e25] [cursor=pointer]
+        - generic [ref=e26]:
+          - generic [ref=e27]: 聚焦课程
+          - combobox "聚焦课程" [ref=e28]:
+            - option "全部课程" [selected]
+            - option "SQL：从问题到正确结果"
+            - option "数据库：模型、事务与执行计划"
+            - option "数据分析：从指标到判断"
+            - option "分析建模：维度、预测与解释"
+            - option "AI 应用：从任务到可靠输出"
+            - option "Agent：工具、状态与评测"
+            - option "知识建模：从业务对象到语义"
+            - option "本体：语义、约束与推理"
+            - option "量化研究：把想法变成可检验假设"
+            - option "量化验证：从好看回测到稳健证据"
+            - option "投资研究：读懂生意与报表"
+            - option "估值研究：现金流、折现与敏感性"
+            - option "经济学：用约束解释选择"
+            - option "市场机制：激励、信息与外部性"
+            - option "销售：从客户处境到需求证据"
+            - option "复杂销售：决策链与方案推进"
+            - option "营销：从人群到价值主张"
+            - option "增长实验：增量、归因与预算"
+            - option "产品研究：从现象到可验证问题"
+            - option "产品验证：原型、任务与可用性"
+            - option "团队管理：目标、决策与协作"
+            - option "项目管理：范围、依赖与交付"
+            - option "工业质量：从测量到稳定过程"
+            - option "工业实验：因素、交互与改进"
+            - option "沟通：把判断讲清楚"
+            - option "谈判：利益、选项与承诺"
+            - option "批判性阅读：从主张到论证"
+            - option "技术伦理：把价值冲突变成决策"
+            - option "视觉表达：让信息被看懂"
+            - option "交互设计：状态、反馈与可访问性"
+            - option "权利与规则：识别作品和使用边界"
+            - option "AI 与知识产权：从输入到输出"
+            - option "研究方法：从问题到证据"
+            - option "科研实践：复现、偏差与证据整合"
+      - navigation "探索领域" [ref=e29]:
+        - button "全部领域 569" [pressed] [ref=e30] [cursor=pointer]:
+          - text: 全部领域
+          - generic [ref=e31]: "569"
+        - button "软件与数据库 42" [ref=e32] [cursor=pointer]:
+          - text: 软件与数据库
+          - generic [ref=e34]: "42"
+        - button "数据分析与建模 42" [ref=e35] [cursor=pointer]:
+          - text: 数据分析与建模
+          - generic [ref=e37]: "42"
+        - button "AI 与 Agent 33" [ref=e38] [cursor=pointer]:
+          - text: AI 与 Agent
+          - generic [ref=e40]: "33"
+        - button "本体与语义建模 38" [ref=e41] [cursor=pointer]:
+          - text: 本体与语义建模
+          - generic [ref=e43]: "38"
+        - button "量化与预测 34" [ref=e44] [cursor=pointer]:
+          - text: 量化与预测
+          - generic [ref=e46]: "34"
+        - button "金融与投资研究 36" [ref=e47] [cursor=pointer]:
+          - text: 金融与投资研究
+          - generic [ref=e49]: "36"
+        - button "经济与行业研究 33" [ref=e50] [cursor=pointer]:
+          - text: 经济与行业研究
+          - generic [ref=e52]: "33"
+        - button "销售与客户经营 31" [ref=e53] [cursor=pointer]:
+          - text: 销售与客户经营
+          - generic [ref=e55]: "31"
+        - button "营销与增长 30" [ref=e56] [cursor=pointer]:
+          - text: 营销与增长
+          - generic [ref=e58]: "30"
+        - button "产品与用户研究 33" [ref=e59] [cursor=pointer]:
+          - text: 产品与用户研究
+          - generic [ref=e61]: "33"
+        - button "管理与组织 35" [ref=e62] [cursor=pointer]:
+          - text: 管理与组织
+          - generic [ref=e64]: "35"
+        - button "工业与自动化 32" [ref=e65] [cursor=pointer]:
+          - text: 工业与自动化
+          - generic [ref=e67]: "32"
+        - button "语言与职场沟通 32" [ref=e68] [cursor=pointer]:
+          - text: 语言与职场沟通
+          - generic [ref=e70]: "32"
+        - button "哲学与人文 36" [ref=e71] [cursor=pointer]:
+          - text: 哲学与人文
+          - generic [ref=e73]: "36"
+        - button "艺术与创作 31" [ref=e74] [cursor=pointer]:
+          - text: 艺术与创作
+          - generic [ref=e76]: "31"
+        - button "法律与规则素养 31" [ref=e77] [cursor=pointer]:
+          - text: 法律与规则素养
+          - generic [ref=e79]: "31"
+        - button "科研与前沿 29" [ref=e80] [cursor=pointer]:
+          - text: 科研与前沿
+          - generic [ref=e82]: "29"
+      - generic "拖动旋转、滚动缩放的知识图谱" [ref=e83]:
+        - generic:
+          - link "SQL：从问题到正确结果，打开知识正文" [ref=e85] [cursor=pointer]:
+            - /url: /explore/sql-foundations?from=star-map
+            - generic [ref=e87]: SQL：从问题到正确结果
+          - link "数据库：模型、事务与执行计划，打开知识正文" [ref=e88] [cursor=pointer]:
+            - /url: /explore/sql-engineering?from=star-map
+            - generic [ref=e90]: 数据库：模型、事务与执行计划
+          - link "数据分析：从指标到判断，打开知识正文" [ref=e91] [cursor=pointer]:
+            - /url: /explore/analysis-foundations?from=star-map
+            - generic [ref=e93]: 数据分析：从指标到判断
+          - link "AI 应用：从任务到可靠输出，打开知识正文" [ref=e94] [cursor=pointer]:
+            - /url: /explore/ai-foundations?from=star-map
+            - generic [ref=e96]: AI 应用：从任务到可靠输出
+          - link "Agent：工具、状态与评测，打开知识正文" [ref=e97] [cursor=pointer]:
+            - /url: /explore/agent-engineering?from=star-map
+            - generic [ref=e99]: Agent：工具、状态与评测
+          - link "知识建模：从业务对象到语义，打开知识正文" [ref=e100] [cursor=pointer]:
+            - /url: /explore/knowledge-modeling?from=star-map
+            - generic [ref=e102]: 知识建模：从业务对象到语义
+          - link "本体：语义、约束与推理，打开知识正文" [ref=e103] [cursor=pointer]:
+            - /url: /explore/ontology-engineering?from=star-map
+            - generic [ref=e105]: 本体：语义、约束与推理
+          - link "投资研究：读懂生意与报表，打开知识正文" [ref=e106] [cursor=pointer]:
+            - /url: /explore/financial-reading?from=star-map
+            - generic [ref=e108]: 投资研究：读懂生意与报表
+          - link "估值研究：现金流、折现与敏感性，打开知识正文" [ref=e109] [cursor=pointer]:
+            - /url: /explore/valuation-research?from=star-map
+            - generic [ref=e111]: 估值研究：现金流、折现与敏感性
+          - link "经济学：用约束解释选择，打开知识正文" [ref=e112] [cursor=pointer]:
+            - /url: /explore/economic-reasoning?from=star-map
+            - generic [ref=e114]: 经济学：用约束解释选择
+          - link "团队管理：目标、决策与协作，打开知识正文" [ref=e115] [cursor=pointer]:
+            - /url: /explore/team-decisions?from=star-map
+            - generic [ref=e117]: 团队管理：目标、决策与协作
+          - link "沟通：把判断讲清楚，打开知识正文" [ref=e118] [cursor=pointer]:
+            - /url: /explore/structured-communication?from=star-map
+            - generic [ref=e120]: 沟通：把判断讲清楚
+          - link "谈判：利益、选项与承诺，打开知识正文" [ref=e121] [cursor=pointer]:
+            - /url: /explore/negotiation-design?from=star-map
+            - generic [ref=e123]: 谈判：利益、选项与承诺
+          - link "批判性阅读：从主张到论证，打开知识正文" [ref=e124] [cursor=pointer]:
+            - /url: /explore/critical-reading?from=star-map
+            - generic [ref=e126]: 批判性阅读：从主张到论证
+          - link "技术伦理：把价值冲突变成决策，打开知识正文" [ref=e127] [cursor=pointer]:
+            - /url: /explore/technology-ethics?from=star-map
+            - generic [ref=e129]: 技术伦理：把价值冲突变成决策
+          - link "权利与规则：识别作品和使用边界，打开知识正文" [ref=e130] [cursor=pointer]:
+            - /url: /explore/rights-literacy?from=star-map
+            - generic [ref=e132]: 权利与规则：识别作品和使用边界
+          - link "研究方法：从问题到证据，打开知识正文" [ref=e133] [cursor=pointer]:
+            - /url: /explore/research-design?from=star-map
+            - generic [ref=e135]: 研究方法：从问题到证据
+          - link "科研实践：复现、偏差与证据整合，打开知识正文" [ref=e136] [cursor=pointer]:
+            - /url: /explore/research-reproducibility?from=star-map
+            - generic [ref=e138]: 科研实践：复现、偏差与证据整合
+        - generic:
+          - generic: 量化与预测
+          - generic: 经济与行业研究
+          - generic: 管理与组织
+      - generic "知识关系图例" [ref=e139]:
+        - generic [ref=e140]: ⟶ 先修
+        - generic [ref=e141]: ⟶ 应用
+        - generic [ref=e142]: ┄ 相关
+        - generic [ref=e143]: — 包含
+      - group "节点操作" [ref=e144]:
+        - button "点击阅读" [pressed] [ref=e145] [cursor=pointer]
+        - button "查看关系" [ref=e146] [cursor=pointer]
+      - generic [ref=e147]:
+        - button "已减少动画" [disabled] [pressed] [ref=e148]
+        - generic [ref=e149]:
+          - button "缩小图谱" [ref=e150] [cursor=pointer]: −
+          - generic [ref=e151]: 100%
+          - button "放大图谱" [ref=e152] [cursor=pointer]: ＋
+        - button "回到全景" [ref=e153] [cursor=pointer]: ↺
+      - paragraph:
+        - text: 点击星核或名称，进入知识正文
+        - generic: 拖动旋转 · 滚动靠近
+      - generic [ref=e154]:
+        - button "刷新知识" [ref=e155] [cursor=pointer]
+        - link "知识更新" [ref=e156] [cursor=pointer]:
+          - /url: /updates
+    - dialog "知识列表" [ref=e157]:
+      - generic [ref=e158]:
+        - heading "知识列表" [level=2] [ref=e160]
+        - button "关闭知识列表" [active] [ref=e161] [cursor=pointer]: ×
+      - generic [ref=e162]:
+        - link "SQL：从问题到正确结果 软件与数据库 查看课程 →" [ref=e163] [cursor=pointer]:
+          - /url: /explore/sql-foundations?from=star-map
+          - generic [ref=e164]:
+            - strong [ref=e165]: SQL：从问题到正确结果
+            - generic [ref=e166]: 软件与数据库
+          - generic [ref=e167]: 查看课程 →
+        - link "数据库：模型、事务与执行计划 软件与数据库 查看课程 →" [ref=e168] [cursor=pointer]:
+          - /url: /explore/sql-engineering?from=star-map
+          - generic [ref=e169]:
+            - strong [ref=e170]: 数据库：模型、事务与执行计划
+            - generic [ref=e171]: 软件与数据库
+          - generic [ref=e172]: 查看课程 →
+        - link "数据分析：从指标到判断 数据分析与建模 查看课程 →" [ref=e173] [cursor=pointer]:
+          - /url: /explore/analysis-foundations?from=star-map
+          - generic [ref=e174]:
+            - strong [ref=e175]: 数据分析：从指标到判断
+            - generic [ref=e176]: 数据分析与建模
+          - generic [ref=e177]: 查看课程 →
+        - link "分析建模：维度、预测与解释 数据分析与建模 查看课程 →" [ref=e178] [cursor=pointer]:
+          - /url: /explore/analysis-modeling?from=star-map
+          - generic [ref=e179]:
+            - strong [ref=e180]: 分析建模：维度、预测与解释
+            - generic [ref=e181]: 数据分析与建模
+          - generic [ref=e182]: 查看课程 →
+        - link "AI 应用：从任务到可靠输出 AI 与 Agent 查看课程 →" [ref=e183] [cursor=pointer]:
+          - /url: /explore/ai-foundations?from=star-map
+          - generic [ref=e184]:
+            - strong [ref=e185]: AI 应用：从任务到可靠输出
+            - generic [ref=e186]: AI 与 Agent
+          - generic [ref=e187]: 查看课程 →
+        - link "Agent：工具、状态与评测 AI 与 Agent 查看课程 →" [ref=e188] [cursor=pointer]:
+          - /url: /explore/agent-engineering?from=star-map
+          - generic [ref=e189]:
+            - strong [ref=e190]: Agent：工具、状态与评测
+            - generic [ref=e191]: AI 与 Agent
+          - generic [ref=e192]: 查看课程 →
+        - link "知识建模：从业务对象到语义 本体与语义建模 查看课程 →" [ref=e193] [cursor=pointer]:
+          - /url: /explore/knowledge-modeling?from=star-map
+          - generic [ref=e194]:
+            - strong [ref=e195]: 知识建模：从业务对象到语义
+            - generic [ref=e196]: 本体与语义建模
+          - generic [ref=e197]: 查看课程 →
+        - link "本体：语义、约束与推理 本体与语义建模 查看课程 →" [ref=e198] [cursor=pointer]:
+          - /url: /explore/ontology-engineering?from=star-map
+          - generic [ref=e199]:
+            - strong [ref=e200]: 本体：语义、约束与推理
+            - generic [ref=e201]: 本体与语义建模
+          - generic [ref=e202]: 查看课程 →
+        - link "量化研究：把想法变成可检验假设 量化与预测 查看课程 →" [ref=e203] [cursor=pointer]:
+          - /url: /explore/quant-foundations?from=star-map
+          - generic [ref=e204]:
+            - strong [ref=e205]: 量化研究：把想法变成可检验假设
+            - generic [ref=e206]: 量化与预测
+          - generic [ref=e207]: 查看课程 →
+        - link "量化验证：从好看回测到稳健证据 量化与预测 查看课程 →" [ref=e208] [cursor=pointer]:
+          - /url: /explore/quant-validation?from=star-map
+          - generic [ref=e209]:
+            - strong [ref=e210]: 量化验证：从好看回测到稳健证据
+            - generic [ref=e211]: 量化与预测
+          - generic [ref=e212]: 查看课程 →
+        - link "投资研究：读懂生意与报表 金融与投资研究 查看课程 →" [ref=e213] [cursor=pointer]:
+          - /url: /explore/financial-reading?from=star-map
+          - generic [ref=e214]:
+            - strong [ref=e215]: 投资研究：读懂生意与报表
+            - generic [ref=e216]: 金融与投资研究
+          - generic [ref=e217]: 查看课程 →
+        - link "估值研究：现金流、折现与敏感性 金融与投资研究 查看课程 →" [ref=e218] [cursor=pointer]:
+          - /url: /explore/valuation-research?from=star-map
+          - generic [ref=e219]:
+            - strong [ref=e220]: 估值研究：现金流、折现与敏感性
+            - generic [ref=e221]: 金融与投资研究
+          - generic [ref=e222]: 查看课程 →
+        - link "经济学：用约束解释选择 经济与行业研究 查看课程 →" [ref=e223] [cursor=pointer]:
+          - /url: /explore/economic-reasoning?from=star-map
+          - generic [ref=e224]:
+            - strong [ref=e225]: 经济学：用约束解释选择
+            - generic [ref=e226]: 经济与行业研究
+          - generic [ref=e227]: 查看课程 →
+        - link "市场机制：激励、信息与外部性 经济与行业研究 查看课程 →" [ref=e228] [cursor=pointer]:
+          - /url: /explore/market-mechanisms?from=star-map
+          - generic [ref=e229]:
+            - strong [ref=e230]: 市场机制：激励、信息与外部性
+            - generic [ref=e231]: 经济与行业研究
+          - generic [ref=e232]: 查看课程 →
+        - link "销售：从客户处境到需求证据 销售与客户经营 查看课程 →" [ref=e233] [cursor=pointer]:
+          - /url: /explore/sales-foundations?from=star-map
+          - generic [ref=e234]:
+            - strong [ref=e235]: 销售：从客户处境到需求证据
+            - generic [ref=e236]: 销售与客户经营
+          - generic [ref=e237]: 查看课程 →
+        - link "复杂销售：决策链与方案推进 销售与客户经营 查看课程 →" [ref=e238] [cursor=pointer]:
+          - /url: /explore/complex-sales?from=star-map
+          - generic [ref=e239]:
+            - strong [ref=e240]: 复杂销售：决策链与方案推进
+            - generic [ref=e241]: 销售与客户经营
+          - generic [ref=e242]: 查看课程 →
+        - link "营销：从人群到价值主张 营销与增长 查看课程 →" [ref=e243] [cursor=pointer]:
+          - /url: /explore/marketing-foundations?from=star-map
+          - generic [ref=e244]:
+            - strong [ref=e245]: 营销：从人群到价值主张
+            - generic [ref=e246]: 营销与增长
+          - generic [ref=e247]: 查看课程 →
+        - link "增长实验：增量、归因与预算 营销与增长 查看课程 →" [ref=e248] [cursor=pointer]:
+          - /url: /explore/growth-experiments?from=star-map
+          - generic [ref=e249]:
+            - strong [ref=e250]: 增长实验：增量、归因与预算
+            - generic [ref=e251]: 营销与增长
+          - generic [ref=e252]: 查看课程 →
+        - link "产品研究：从现象到可验证问题 产品与用户研究 查看课程 →" [ref=e253] [cursor=pointer]:
+          - /url: /explore/product-discovery?from=star-map
+          - generic [ref=e254]:
+            - strong [ref=e255]: 产品研究：从现象到可验证问题
+            - generic [ref=e256]: 产品与用户研究
+          - generic [ref=e257]: 查看课程 →
+        - link "产品验证：原型、任务与可用性 产品与用户研究 查看课程 →" [ref=e258] [cursor=pointer]:
+          - /url: /explore/product-experiments?from=star-map
+          - generic [ref=e259]:
+            - strong [ref=e260]: 产品验证：原型、任务与可用性
+            - generic [ref=e261]: 产品与用户研究
+          - generic [ref=e262]: 查看课程 →
+        - link "团队管理：目标、决策与协作 管理与组织 查看课程 →" [ref=e263] [cursor=pointer]:
+          - /url: /explore/team-decisions?from=star-map
+          - generic [ref=e264]:
+            - strong [ref=e265]: 团队管理：目标、决策与协作
+            - generic [ref=e266]: 管理与组织
+          - generic [ref=e267]: 查看课程 →
+        - link "项目管理：范围、依赖与交付 管理与组织 查看课程 →" [ref=e268] [cursor=pointer]:
+          - /url: /explore/project-flow?from=star-map
+          - generic [ref=e269]:
+            - strong [ref=e270]: 项目管理：范围、依赖与交付
+            - generic [ref=e271]: 管理与组织
+          - generic [ref=e272]: 查看课程 →
+        - link "工业质量：从测量到稳定过程 工业与自动化 查看课程 →" [ref=e273] [cursor=pointer]:
+          - /url: /explore/process-quality?from=star-map
+          - generic [ref=e274]:
+            - strong [ref=e275]: 工业质量：从测量到稳定过程
+            - generic [ref=e276]: 工业与自动化
+          - generic [ref=e277]: 查看课程 →
+        - link "工业实验：因素、交互与改进 工业与自动化 查看课程 →" [ref=e278] [cursor=pointer]:
+          - /url: /explore/industrial-experiments?from=star-map
+          - generic [ref=e279]:
+            - strong [ref=e280]: 工业实验：因素、交互与改进
+            - generic [ref=e281]: 工业与自动化
+          - generic [ref=e282]: 查看课程 →
+        - link "沟通：把判断讲清楚 语言与职场沟通 查看课程 →" [ref=e283] [cursor=pointer]:
+          - /url: /explore/structured-communication?from=star-map
+          - generic [ref=e284]:
+            - strong [ref=e285]: 沟通：把判断讲清楚
+            - generic [ref=e286]: 语言与职场沟通
+          - generic [ref=e287]: 查看课程 →
+        - link "谈判：利益、选项与承诺 语言与职场沟通 查看课程 →" [ref=e288] [cursor=pointer]:
+          - /url: /explore/negotiation-design?from=star-map
+          - generic [ref=e289]:
+            - strong [ref=e290]: 谈判：利益、选项与承诺
+            - generic [ref=e291]: 语言与职场沟通
+          - generic [ref=e292]: 查看课程 →
+        - link "批判性阅读：从主张到论证 哲学与人文 查看课程 →" [ref=e293] [cursor=pointer]:
+          - /url: /explore/critical-reading?from=star-map
+          - generic [ref=e294]:
+            - strong [ref=e295]: 批判性阅读：从主张到论证
+            - generic [ref=e296]: 哲学与人文
+          - generic [ref=e297]: 查看课程 →
+        - link "技术伦理：把价值冲突变成决策 哲学与人文 查看课程 →" [ref=e298] [cursor=pointer]:
+          - /url: /explore/technology-ethics?from=star-map
+          - generic [ref=e299]:
+            - strong [ref=e300]: 技术伦理：把价值冲突变成决策
+            - generic [ref=e301]: 哲学与人文
+          - generic [ref=e302]: 查看课程 →
+        - link "视觉表达：让信息被看懂 艺术与创作 查看课程 →" [ref=e303] [cursor=pointer]:
+          - /url: /explore/visual-explanation?from=star-map
+          - generic [ref=e304]:
+            - strong [ref=e305]: 视觉表达：让信息被看懂
+            - generic [ref=e306]: 艺术与创作
+          - generic [ref=e307]: 查看课程 →
+        - link "交互设计：状态、反馈与可访问性 艺术与创作 查看课程 →" [ref=e308] [cursor=pointer]:
+          - /url: /explore/accessible-design?from=star-map
+          - generic [ref=e309]:
+            - strong [ref=e310]: 交互设计：状态、反馈与可访问性
+            - generic [ref=e311]: 艺术与创作
+          - generic [ref=e312]: 查看课程 →
+        - link "权利与规则：识别作品和使用边界 法律与规则素养 查看课程 →" [ref=e313] [cursor=pointer]:
+          - /url: /explore/rights-literacy?from=star-map
+          - generic [ref=e314]:
+            - strong [ref=e315]: 权利与规则：识别作品和使用边界
+            - generic [ref=e316]: 法律与规则素养
+          - generic [ref=e317]: 查看课程 →
+        - link "AI 与知识产权：从输入到输出 法律与规则素养 查看课程 →" [ref=e318] [cursor=pointer]:
+          - /url: /explore/ai-rights?from=star-map
+          - generic [ref=e319]:
+            - strong [ref=e320]: AI 与知识产权：从输入到输出
+            - generic [ref=e321]: 法律与规则素养
+          - generic [ref=e322]: 查看课程 →
+        - link "研究方法：从问题到证据 科研与前沿 查看课程 →" [ref=e323] [cursor=pointer]:
+          - /url: /explore/research-design?from=star-map
+          - generic [ref=e324]:
+            - strong [ref=e325]: 研究方法：从问题到证据
+            - generic [ref=e326]: 科研与前沿
+          - generic [ref=e327]: 查看课程 →
+        - link "科研实践：复现、偏差与证据整合 科研与前沿 查看课程 →" [ref=e328] [cursor=pointer]:
+          - /url: /explore/research-reproducibility?from=star-map
+          - generic [ref=e329]:
+            - strong [ref=e330]: 科研实践：复现、偏差与证据整合
+            - generic [ref=e331]: 科研与前沿
+          - generic [ref=e332]: 查看课程 →
+  - alert [ref=e333]
+```

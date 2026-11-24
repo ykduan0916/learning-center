@@ -1,0 +1,164 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习工具" [ref=e10]:
+      - link "个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - link "我的学习" [ref=e12] [cursor=pointer]:
+        - /url: /learn
+      - link "知识与笔记" [ref=e13] [cursor=pointer]:
+        - /url: /knowledge
+      - link "找回资料" [ref=e14] [cursor=pointer]:
+        - /url: /search
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - heading "下一步，学点什么" [level=1] [ref=e17]
+        - paragraph [ref=e18]: 让已有的问题和材料，变成一次能开始的学习。
+      - link "调整学习目标" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - group "推荐视图" [ref=e20]:
+      - button "选择材料" [active] [pressed] [ref=e21] [cursor=pointer]
+      - button "我的推荐" [ref=e22] [cursor=pointer]
+      - button "归档" [ref=e23] [cursor=pointer]
+      - button "重新载入" [ref=e24] [cursor=pointer]
+    - status [ref=e25]: 建议已保存到账号。
+    - generic [ref=e26]:
+      - complementary [ref=e27]:
+        - heading "这次想学什么" [level=2] [ref=e28]
+        - text: 本次目标
+        - combobox "本次目标" [ref=e29]:
+          - option "探索已选材料"
+          - option "SQL执行计划" [selected]
+        - paragraph [ref=e30]: SQL执行计划 希望做到：从实际材料判断估算与测量的区别
+        - heading "可以带上的背景" [level=3] [ref=e31]
+        - paragraph [ref=e32]: 按需选择，发送前还会完整预览。
+        - generic [ref=e33]:
+          - generic [ref=e34]:
+            - checkbox "自报基础" [ref=e35]
+            - text: 自报基础
+          - group [ref=e36]:
+            - generic "查看内容" [ref=e37] [cursor=pointer]
+        - generic [ref=e38]:
+          - generic [ref=e39]:
+            - checkbox "时间与学习条件" [ref=e40]
+            - text: 时间与学习条件
+          - group [ref=e41]:
+            - generic "查看内容" [ref=e42] [cursor=pointer]
+        - link "管理学习记忆" [ref=e43] [cursor=pointer]:
+          - /url: /memory
+      - region "材料书架" [ref=e44]:
+        - generic [ref=e45]:
+          - generic [ref=e46]:
+            - heading "挑几份想用的材料" [level=2] [ref=e47]
+            - paragraph [ref=e48]: 公开导读和自己的积累都可以选；领域不限制身份。
+          - button "预览 1 份材料" [ref=e49] [cursor=pointer]
+        - generic [ref=e50]:
+          - generic [ref=e51]:
+            - text: 领域
+            - combobox "领域" [ref=e52]:
+              - option "全部" [selected]
+              - option "数据与分析"
+              - option "本体与AI"
+              - option "金融与投资研究"
+              - option "量化与经营预测"
+              - option "销售与客户"
+              - option "营销与增长"
+              - option "产品与用户研究"
+              - option "沟通与协作"
+              - option "内部教学单元"
+              - option "已选"
+          - generic [ref=e53]:
+            - text: 在材料中找
+            - searchbox "在材料中找" [ref=e54]
+        - generic [ref=e55]:
+          - article [ref=e56]:
+            - generic [ref=e57]:
+              - generic [ref=e58]: 数据与分析
+              - generic [ref=e59]: 公开材料
+            - heading "用查询回答一张表的问题" [level=3] [ref=e60]
+            - paragraph [ref=e61]: 用 SELECT 选择列、WHERE 限定记录、ORDER BY 排序，并区分 DISTINCT 去重与排序。
+            - generic [ref=e62]: 已核验页面的导读卡
+            - group [ref=e63]:
+              - generic "阅读起点与条件" [ref=e64] [cursor=pointer]
+            - generic [ref=e65] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e66]
+              - text: 选入本次推荐
+          - article [ref=e67]:
+            - generic [ref=e68]:
+              - generic [ref=e69]: 本体与AI
+              - generic [ref=e70]: 公开材料
+            - heading "本体中的类、实体与同一性" [level=3] [ref=e71]
+            - paragraph [ref=e72]: 用类、个体与属性表达知识，进一步阅读实体相等与不等的表示。官方 Primer 包含贯穿示例和多种语法。
+            - generic [ref=e73]: 已核验页面的导读卡
+            - group [ref=e74]:
+              - generic "阅读起点与条件" [ref=e75] [cursor=pointer]
+            - generic [ref=e76] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e77]
+              - text: 选入本次推荐
+          - article [ref=e78]:
+            - generic [ref=e79]:
+              - generic [ref=e80]: 本体与AI
+              - generic [ref=e81]: 公开材料
+            - heading "什么时候需要 Agent，什么时候需要工作流" [level=3] [ref=e82]
+            - paragraph [ref=e83]: 比较代码预定路径的工作流与模型动态选择步骤的 Agent；从任务可预测性、灵活性、延迟和成本选择模式。
+            - generic [ref=e84]: 已核验页面的导读卡
+            - group [ref=e85]:
+              - generic "阅读起点与条件" [ref=e86] [cursor=pointer]
+            - generic [ref=e87] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e88]
+              - text: 选入本次推荐
+          - article [ref=e89]:
+            - generic [ref=e90]:
+              - generic [ref=e91]: 本体与AI
+              - generic [ref=e92]: 公开材料
+            - heading "串起 Agent 的模型、工具与行动循环" [level=3] [ref=e93]
+            - paragraph [ref=e94]: 单元介绍列出模型、消息、工具，以及 Think—Act—Observe 循环，后续安排 smolagents 实作和测验。
+            - generic [ref=e95]: 仅核验介绍或登记说明
+            - group [ref=e96]:
+              - generic "阅读起点与条件" [ref=e97] [cursor=pointer]
+            - generic [ref=e98] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e99]
+              - text: 选入本次推荐
+          - article [ref=e100]:
+            - generic [ref=e101]:
+              - generic [ref=e102]: 金融与投资研究
+              - generic [ref=e103]: 公开材料
+            - heading "估值时先选对现金流口径" [level=3] [ref=e104]
+            - paragraph [ref=e105]: 介绍折现现金流模型及模型选择，区分企业估值与权益估值的现金流和折现口径。
+            - generic [ref=e106]: 已核验页面的导读卡
+            - group [ref=e107]:
+              - generic "阅读起点与条件" [ref=e108] [cursor=pointer]
+            - generic [ref=e109] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e110]
+              - text: 选入本次推荐
+          - article [ref=e111]:
+            - generic [ref=e112]:
+              - generic [ref=e113]: 量化与经营预测
+              - generic [ref=e114]: 公开材料
+            - heading "用时间顺序检验预测是否可靠" [level=3] [ref=e115]
+            - paragraph [ref=e116]: 本章提供基准预测、训练测试划分、预测误差和时间序列交叉验证；适合检查预测是否使用了当时不可知的信息。
+            - generic [ref=e117]: 已核验页面的导读卡
+            - group [ref=e118]:
+              - generic "阅读起点与条件" [ref=e119] [cursor=pointer]
+            - generic [ref=e120] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e121]
+              - text: 选入本次推荐
+        - generic [ref=e122]:
+          - generic [ref=e123]: 第 1 / 3 页，共 14 份
+          - button "上一页" [disabled] [ref=e124]
+          - button "下一页" [ref=e125] [cursor=pointer]
+  - contentinfo [ref=e126]:
+    - generic [ref=e127]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e128]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e129]
+```

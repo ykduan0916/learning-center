@@ -1,0 +1,423 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { pool } from "../db";
+import { readProfile, ProfileError } from "../profiles";
+import { readCatalog } from "../knowledge/store";
+import { readMemories, mutateMemory } from "../memory/store";
+import {
+  KNOWLEDGE_POINTS,
+  KNOWLEDGE_AUDIT_CANDIDATES,
+  findKnowledgePointByIdOrAlias,
+  type KnowledgePoint,
+  type KnowledgeAuditCandidate,
+} from "./knowledge-points";
+import {
+  MASTERY_BAND_LABELS,
+  MASTERY_OVERRIDE_TOPIC_PREFIX,
+  projectAllKnowledgePointMastery,
+  type MasteryBand,
+  type MasteryProjection,
+  type SessionFactInput,
+} from "./mastery";
+import {
+  AI_AGENT_OUTCOME_SLICE,
+  evaluateOutcomeSliceProgress,
+  getOutcomeSliceForUnit,
+  type OutcomeSliceSpec,
+} from "./agent-slice";
+import {
+  AUTO_RECOMMEND_SETTING_TOPIC,
+  assertNoPrivateLeak,
+  buildSanitizedProfileSummary,
+  generateInProcessRecommendations,
+  type InProcessRecommendationItem,
+  type SanitizedProfileSummary,
+} from "./in-process-recommend";
+import {
+  CUSTOM_SLICE_TOPIC_PREFIX,
+  listAllOutcomeSlicesForUser,
+  parseCustomOutcomeSlicesFromMemories,
+  synthesizeCustomOutcomeSlice,
+} from "./course-engine";
+
+export const learningLayerMutationSchema = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("override_mastery"),
+      kpId: z.string().min(1).max(120),
+      band: z.enum([
+        "unseen",
+        "exposed",
+        "assisted",
+        "independent",
+        "transferable",
+        "reset",
+      ]),
+      reason: z.string().max(400).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("set_auto_recommend"),
+      enabled: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("generate_custom_slice"),
+      topic: z.string().min(2).max(160),
+      outcome: z.string().max(300).optional(),
+      externalUrl: z.string().max(400).optional(),
+      domainId: z.string().max(80).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("remove_custom_slice"),
+      sliceId: z.string().min(1).max(160),
+    })
+    .strict(),
+]);
+
+export type LearningLayerMutation = z.infer<typeof learningLayerMutationSchema>;
+
+export type LearningLayerView = {
+  slice: OutcomeSliceSpec;
+  sliceProgress: ReturnType<typeof evaluateOutcomeSliceProgress>;
+  currentSliceContext: ReturnType<typeof getOutcomeSliceForUnit>;
+  customSlices: OutcomeSliceSpec[];
+  allSlices: OutcomeSliceSpec[];
+  knowledgePoints: readonly KnowledgePoint[];
+  auditCandidates: readonly KnowledgeAuditCandidate[];
+  masteryList: MasteryProjection[];
+  inProcessRecommendations: InProcessRecommendationItem[];
+  sanitizedSummary: SanitizedProfileSummary;
+  autoRecommendEnabled: boolean;
+};
+
+async function readSessionFacts(userId: string): Promise<{
+  sessions: SessionFactInput[];
+  privateAnswerSecrets: string[];
+}> {
+  const rows = (
+    await pool.query(
+      `SELECT s.id, s.archived, s.stage, s.updated_at, s.draft,
+        t.unit_id,
+        (SELECT coalesce(jsonb_agg(DISTINCT x.stage),'[]'::jsonb)
+         FROM learning_submissions x WHERE x.user_id=s.user_id AND x.session_id=s.id) AS submitted_stages,
+        (SELECT count(*)::int
+         FROM learning_help h WHERE h.user_id=s.user_id AND h.session_id=s.id) AS help_count,
+        (SELECT EXISTS(
+           SELECT 1 FROM learning_code_runs c
+           WHERE c.user_id=s.user_id AND c.session_id=s.id AND (c.report->>'ok')='true'
+         )) AS has_code_ok,
+        (SELECT max(r.level)::int
+         FROM learning_self_reviews r WHERE r.user_id=s.user_id AND r.session_id=s.id) AS max_rubric
+       FROM learning_sessions s
+       JOIN teaching_snapshots t ON t.id=s.snapshot_id
+       WHERE s.user_id=$1
+       ORDER BY s.updated_at DESC`,
+      [userId],
+    )
+  ).rows;
+
+  const privateAnswerSecrets: string[] = [];
+  const sessions: SessionFactInput[] = rows.map((r) => {
+    const draft = r.draft ?? {};
+    if (draft.answers && typeof draft.answers === "object") {
+      for (const val of Object.values(draft.answers)) {
+        if (typeof val === "string" && val.trim().length >= 8) {
+          privateAnswerSecrets.push(val.trim());
+        }
+      }
+    }
+    if (
+      draft.code &&
+      typeof draft.code === "object" &&
+      typeof draft.code.source === "string" &&
+      draft.code.source.trim().length >= 8
+    ) {
+      privateAnswerSecrets.push(draft.code.source.trim());
+    }
+    return {
+      id: r.id,
+      unitId: r.unit_id,
+      stage: r.stage,
+      submittedStages: Array.isArray(r.submitted_stages)
+        ? r.submitted_stages
+        : [],
+      externalHelp: Boolean(draft.externalHelp),
+      helpCount: Number(r.help_count ?? 0),
+      hasSuccessfulCodeRun: Boolean(r.has_code_ok),
+      highestRubricLevel:
+        r.max_rubric === null || r.max_rubric === undefined
+          ? null
+          : Number(r.max_rubric),
+      updatedAt:
+        r.updated_at instanceof Date
+          ? r.updated_at.toISOString()
+          : String(r.updated_at),
+      archived: Boolean(r.archived),
+    };
+  });
+
+  return { sessions, privateAnswerSecrets };
+}
+
+export async function readLearningLayerView(
+  userId: string,
+  options?: { unitId?: string | null },
+): Promise<LearningLayerView> {
+  const [profileRecord, memoryCatalog, knowledgeCatalog, sessionData] =
+    await Promise.all([
+      readProfile(userId),
+      readMemories(userId),
+      readCatalog(userId),
+      readSessionFacts(userId),
+    ]);
+
+  const memories = memoryCatalog.records.map((m) => ({
+    id: m.id,
+    category: m.category,
+    topic: m.topic,
+    body: m.body,
+    effective: m.effective,
+    updatedAt: m.updatedAt,
+  }));
+
+  const notes = knowledgeCatalog.nodes.map((n) => ({
+    id: n.id,
+    title: n.title,
+    originLessonId: n.originLessonId ?? null,
+    hasBody: n.noteLength > 0,
+    updatedAt: n.updatedAt,
+  }));
+
+  const masteryList = projectAllKnowledgePointMastery({
+    sessions: sessionData.sessions,
+    memories,
+    notes,
+  });
+
+  const autoSettingMem = memoryCatalog.records.find(
+    (m) => m.effective && m.topic === AUTO_RECOMMEND_SETTING_TOPIC,
+  );
+  const autoRecommendEnabled = autoSettingMem
+    ? !autoSettingMem.body.includes("disabled")
+    : true;
+
+  const sanitizedSummary = buildSanitizedProfileSummary({
+    goalTopic: profileRecord.profile.goal.topic,
+    goalOutcome: profileRecord.profile.goal.outcome,
+    currentUnitId: options?.unitId ?? null,
+    masteryList,
+  });
+
+  // 执行白名单安全断言：确保没有任何记忆正文或作答原文进入派生摘要
+  const privateMemories = memoryCatalog.records
+    .map((m) => m.body.trim())
+    .filter((b) => b.length >= 12);
+  assertNoPrivateLeak(sanitizedSummary, [
+    ...privateMemories,
+    ...sessionData.privateAnswerSecrets,
+  ]);
+
+  const inProcessRecommendations = generateInProcessRecommendations({
+    currentUnitId: options?.unitId ?? null,
+    masteryList,
+  });
+
+  const customSlices = parseCustomOutcomeSlicesFromMemories(memories);
+  const allSlices = listAllOutcomeSlicesForUser(memories);
+
+  const currentSliceContext = options?.unitId
+    ? getOutcomeSliceForUnit(options.unitId)
+    : {
+        slice: AI_AGENT_OUTCOME_SLICE,
+        currentStep: evaluateOutcomeSliceProgress(masteryList, AI_AGENT_OUTCOME_SLICE).nextRecommendedStep,
+        knowledgePoints: AI_AGENT_OUTCOME_SLICE.requiredKpIds
+          .map((id) => findKnowledgePointByIdOrAlias(id))
+          .filter((k): k is KnowledgePoint => k !== null),
+      };
+  const activeSlice = currentSliceContext?.slice ?? AI_AGENT_OUTCOME_SLICE;
+  const sliceProgress = evaluateOutcomeSliceProgress(masteryList, activeSlice);
+
+  return {
+    slice: activeSlice,
+    sliceProgress,
+    currentSliceContext,
+    customSlices,
+    allSlices,
+    knowledgePoints: KNOWLEDGE_POINTS,
+    auditCandidates: KNOWLEDGE_AUDIT_CANDIDATES,
+    masteryList,
+    inProcessRecommendations,
+    sanitizedSummary,
+    autoRecommendEnabled,
+  };
+}
+
+export async function mutateLearningLayer(
+  userId: string,
+  input: unknown,
+  options?: { unitId?: string | null },
+): Promise<LearningLayerView> {
+  const parsed = learningLayerMutationSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ProfileError(
+      400,
+      "INVALID_LEARNING_LAYER_INPUT",
+      "学习层操作参数格式不正确。",
+    );
+  }
+  const cmd = parsed.data;
+  const memoryCatalog = await readMemories(userId);
+
+  if (cmd.type === "override_mastery") {
+    const kp = findKnowledgePointByIdOrAlias(cmd.kpId);
+    if (!kp) {
+      throw new ProfileError(
+        404,
+        "KP_NOT_FOUND",
+        "未找到对应的跨课可复用知识点。",
+      );
+    }
+    const topic = `${MASTERY_OVERRIDE_TOPIC_PREFIX}${kp.id}`;
+    const existing = memoryCatalog.records.find((m) => m.topic === topic);
+
+    if (cmd.band === "reset") {
+      if (existing && existing.lifecycle === "active") {
+        await mutateMemory(userId, {
+          requestId: randomUUID(),
+          operation: {
+            type: "save",
+            revision: existing.revision,
+            data: {
+              id: existing.id,
+              category: existing.category,
+              topic: existing.topic,
+              body: existing.body,
+              nature: existing.nature,
+              confirmation: existing.confirmation,
+              lifecycle: "inactive",
+              source: { type: "keep" },
+              goal: { type: "keep" },
+            },
+          },
+        });
+      }
+    } else {
+      const label = MASTERY_BAND_LABELS[cmd.band as MasteryBand];
+      const body = `用户手动纠正「${kp.title}」掌握估计为「${label}」（${cmd.band}）${
+        cmd.reason?.trim() ? `；说明：${cmd.reason.trim()}` : ""
+      }`;
+      await mutateMemory(userId, {
+        requestId: randomUUID(),
+        operation: {
+          type: "save",
+          revision: existing ? existing.revision : 0,
+          data: {
+            id: existing ? existing.id : randomUUID(),
+            category: "preference",
+            topic,
+            body,
+            nature: "self_report",
+            confirmation: "confirmed",
+            lifecycle: "active",
+            source: existing ? { type: "keep" } : { type: "user_statement" },
+            goal: { type: "none" },
+          },
+        },
+      });
+    }
+  } else if (cmd.type === "set_auto_recommend") {
+    const existing = memoryCatalog.records.find(
+      (m) => m.topic === AUTO_RECOMMEND_SETTING_TOPIC,
+    );
+    const body = cmd.enabled
+      ? "enabled：允许将不含笔记与原答的派生画像摘要用于学习过程内推荐。"
+      : "disabled：已关闭自动过程推荐摘要外发，仅使用本地规则推荐。";
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing ? existing.revision : 0,
+        data: {
+          id: existing ? existing.id : randomUUID(),
+          category: "preference",
+          topic: AUTO_RECOMMEND_SETTING_TOPIC,
+          body,
+          nature: "self_report",
+          confirmation: "confirmed",
+          lifecycle: "active",
+          source: existing ? { type: "keep" } : { type: "user_statement" },
+          goal: { type: "none" },
+        },
+      },
+    });
+  } else if (cmd.type === "generate_custom_slice") {
+    const slice = synthesizeCustomOutcomeSlice({
+      topic: cmd.topic,
+      outcome: cmd.outcome,
+      externalUrl: cmd.externalUrl,
+      domainId: cmd.domainId,
+    });
+    const topic = `${CUSTOM_SLICE_TOPIC_PREFIX}${slice.id}`;
+    const existing = memoryCatalog.records.find((m) => m.topic === topic);
+    const body = JSON.stringify({
+      schemaVersion: "course-engine/custom-slice-v1",
+      createdAt: slice.createdAt ?? new Date().toISOString(),
+      auditStatus: "pending_human_review",
+      sliceId: slice.id,
+      topic: cmd.topic.trim(),
+      outcome: cmd.outcome?.trim() || undefined,
+      externalUrl: cmd.externalUrl?.trim() || undefined,
+      domainId: cmd.domainId,
+    });
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing ? existing.revision : 0,
+        data: {
+          id: existing ? existing.id : randomUUID(),
+          category: "preference",
+          topic,
+          body,
+          nature: "self_report",
+          confirmation: "confirmed",
+          lifecycle: "active",
+          source: existing ? { type: "keep" } : { type: "user_statement" },
+          goal: { type: "none" },
+        },
+      },
+    });
+  } else if (cmd.type === "remove_custom_slice") {
+    const topic = cmd.sliceId.startsWith(CUSTOM_SLICE_TOPIC_PREFIX)
+      ? cmd.sliceId
+      : `${CUSTOM_SLICE_TOPIC_PREFIX}${cmd.sliceId}`;
+    const existing = memoryCatalog.records.find((m) => m.topic === topic);
+    if (existing && existing.lifecycle === "active") {
+      await mutateMemory(userId, {
+        requestId: randomUUID(),
+        operation: {
+          type: "save",
+          revision: existing.revision,
+          data: {
+            id: existing.id,
+            category: existing.category,
+            topic: existing.topic,
+            body: existing.body,
+            nature: existing.nature,
+            confirmation: existing.confirmation,
+            lifecycle: "inactive",
+            source: { type: "keep" },
+            goal: { type: "keep" },
+          },
+        },
+      });
+    }
+  }
+
+  return readLearningLayerView(userId, options);
+}

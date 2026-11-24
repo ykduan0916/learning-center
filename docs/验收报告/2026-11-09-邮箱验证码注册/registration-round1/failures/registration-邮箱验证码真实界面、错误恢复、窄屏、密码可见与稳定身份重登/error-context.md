@@ -1,0 +1,54 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - complementary [ref=e10]:
+      - generic [ref=e11]:
+        - paragraph [ref=e12]: 从你开始
+        - generic [ref=e13]:
+          - text: 工作之外， 还有一个
+          - emphasis [ref=e14]: 正在生长的你。
+        - paragraph [ref=e15]: 从现在的处境出发， 为下一份好奇，留一点空间。
+      - img [ref=e16]
+      - paragraph [ref=e53]: 每个人，都可以有自己的学习路径
+    - generic [ref=e55]:
+      - list "注册进度" [ref=e56]:
+        - listitem [ref=e57]:
+          - generic [ref=e58]: "1"
+          - text: 邮箱
+        - listitem [ref=e59]:
+          - generic [ref=e60]: "2"
+          - text: 验证
+        - listitem [ref=e61]:
+          - generic [ref=e62]: "3"
+          - text: 密码
+      - heading "查收一封验证码邮件" [level=1] [ref=e63]
+      - paragraph [ref=e64]: 确认邮箱属于你，再设置密码。
+      - generic [ref=e65]:
+        - generic [ref=e66]: registration-qa-long-name-long-name-long-name-long-name-@example.test
+        - button "修改邮箱" [ref=e67] [cursor=pointer]
+      - generic [ref=e68]:
+        - text: 邮箱验证码
+        - textbox "邮箱验证码" [ref=e69]: "000000"
+        - generic [ref=e70]: 输入邮件里的6位数字，10分钟内有效。
+      - alert [ref=e71]: 验证码不正确，请核对邮件中的6位数字。
+      - button "验证并继续" [ref=e72] [cursor=pointer]
+      - button "60秒后可重新发送" [disabled] [ref=e73]
+      - paragraph [ref=e74]:
+        - text: 已有账号？
+        - link "用邮箱密码登录" [ref=e75] [cursor=pointer]:
+          - /url: /login
+  - contentinfo [ref=e76]:
+    - generic [ref=e77]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e78]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e79]
+```

@@ -1,0 +1,49 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - complementary [ref=e10]:
+      - generic [ref=e11]:
+        - paragraph [ref=e12]: 从你开始
+        - generic [ref=e13]:
+          - text: 工作之外， 还有一个
+          - emphasis [ref=e14]: 正在生长的你。
+        - paragraph [ref=e15]: 从现在的处境出发， 为下一份好奇，留一点空间。
+      - img [ref=e16]
+      - paragraph [ref=e53]: 每个人，都可以有自己的学习路径
+    - generic [ref=e55]:
+      - list "注册进度" [ref=e56]:
+        - listitem [ref=e57]:
+          - generic [ref=e58]: "1"
+          - text: 邮箱
+        - listitem [ref=e59]:
+          - generic [ref=e60]: "2"
+          - text: 验证
+        - listitem [ref=e61]:
+          - generic [ref=e62]: "3"
+          - text: 密码
+      - heading "创建你的学习账号" [level=1] [ref=e63]
+      - paragraph [ref=e64]: 从一个邮箱开始，保存你的目标、笔记和每次积累。
+      - generic [ref=e65]:
+        - text: 邮箱
+        - textbox "邮箱" [ref=e66]: registration-unavailable@example.test
+      - alert [ref=e67]: 验证码邮件暂时不可用，请稍后再试。已有账号可以继续登录。
+      - button "发送验证码" [ref=e68] [cursor=pointer]
+      - paragraph [ref=e69]:
+        - text: 已有账号？
+        - link "用邮箱密码登录" [ref=e70] [cursor=pointer]:
+          - /url: /login
+  - contentinfo [ref=e71]:
+    - generic [ref=e72]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e73]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e74]
+```

@@ -1,0 +1,248 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-analysis-modeling-3",
+      "version": "2.0.0",
+      "title": "用残差自助法诊断并沟通朴素预测的不确定性",
+      "subtitle": "围绕朴素预测基准，判断何时可用残差自助法构造预测区间，如何从一步误差递推出未来路径，以及怎样向决策者说明点预测、区间、模拟样本数与失效边界。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-analysis-modeling-3-goal-1",
+          "statement": "能根据残差是否互不相关、方差是否近似恒定，判断残差自助法是否可用，并说明它与正态假设区间的区别。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-analysis-modeling-3-goal-2",
+          "statement": "能给出一条可复做的模拟与百分位汇总流程，用点预测、区间、样本数、假设和失效边界向决策者说明不确定性，不把模拟结果当作保证。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-analysis-modeling-3-start-1",
+          "statement": "理解点预测与一步预测误差的含义",
+          "checkPrompt": "在什么条件下，残差自助法得到的预测区间比正态假设区间更适合用于决策沟通，又在什么条件下两者都不能直接使用？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-analysis-modeling-3-start-2",
+          "statement": "能读懂简单的 R 代码和百分位概念",
+          "checkPrompt": "在什么条件下，残差自助法得到的预测区间比正态假设区间更适合用于决策沟通，又在什么条件下两者都不能直接使用？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-analysis-modeling-3-start-3",
+          "statement": "知道时间序列验证应保留时间顺序",
+          "checkPrompt": "在什么条件下，残差自助法得到的预测区间比正态假设区间更适合用于决策沟通，又在什么条件下两者都不能直接使用？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "forecast-validation",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        },
+        {
+          "id": "nist-eda",
+          "version": "d05eadea75d4e2122e29041ea06198f6b182b4a427242d4ec805fb83348a69a3"
+        },
+        {
+          "id": "nist-experiment",
+          "version": "22fe3edd96776bca55998f08687e0fbfa2b5ba92d90325fe9e295a026c88e9cc"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-analysis-modeling-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读一组合成日数据，先判断能否确认残差自助法的前提，再按给定残差序列手算四条两步路径；最后为运营负责人写三句话，说明点预测、模拟范围和不能把四条路径当作正式 80% 区间的原因；再用两句话比较正态假设区间与残差自助区间的假设、相近但不相同的原因，以及两者共同失效的条件。\n\n合成日数据为第 1 至 6 天：50, 56, 54, 60, 58, 63。候选模型为朴素法，最后观测为 63。一步残差按时间顺序为：6, -2, 6, -2, 5。从残差池有放回抽取的四条两步路径为：[6, -2]、[-2, 5]、[6, 6]、[5, -2]。决策场景是估计未来两天工作量以安排人员；业务方希望看到 80% 区间，但当前只有四条演示路径。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先验证残差是否由相邻观测相减得到，再看残差数量、符号顺序和波动是否足以支持“互不相关、方差恒定”。路径要逐级累加，不要每步都从 63 出发。比较区间时抓住正态性假设与“不相关且方差稳定”前提。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "残差验证：$$56-50=6$$、$$54-56=-2$$、$$60-54=6$$、$$58-60=-2$$、$$63-58=5$$，与输入一致；残差均值为 $$2.6$$。只有 5 个残差，且符号交替，不能据此确认互不相关与方差恒定；交替可能只是小样本波动，但也说明证据不足，正式使用前应看更长的残差时间图和分段波动。四条路径为：A：63+6=69，69-2=67；B：63-2=61，61+5=66；C：63+6=69，69+6=75；D：63+5=68，68-2=66。第 1 步样本为 69,61,69,68；第 2 步样本为 67,66,75,66。朴素法不做重采样时两步点预测都为 63。四条路径只能展示机制，不能当作稳定 80% 区间；若只作演示范围，第 1 步为 61 到 69，第 2 步为 66 到 75，但必须注明样本极少。给运营负责人的三句话可写：“以朴素法为基准，未来两天中心预测均为 63；四条残差路径仅作机制演示，第 1 天落在 61 到 69、第 2 天落在 66 到 75，不能当作正式 80% 区间；只有在残差近似不相关且波动稳定时该模拟才适合排班参考，若出现连续同号残差或波动变大，需要增加历史数据并重新诊断模型。”区间比较：正态假设区间依赖残差服从正态分布；残差自助避免正态假设，但依赖残差近似互不相关且方差稳定。两者数值可能相近但不完全相同；若模型遗漏趋势、周周期或波动变化，两者都会失效。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-analysis-modeling-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-analysis-modeling-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "在什么条件下，残差自助法得到的预测区间比正态假设区间更适合用于决策沟通，又在什么条件下两者都不能直接使用？",
+      "transfer": {
+        "id": "public-course-analysis-modeling-3-transfer",
+        "version": "2.0.0",
+        "prompt": "换到客服中心每日工单量场景：已有两年数据，用朴素法得到的残差显示周一多为正、周末多为负，旺季方差明显增大；你用 5000 条自助路径得到 80% 区间，但第 5 天的区间反而比第 1 天更窄。请指出哪些前提失效、这些区间能否直接用于旺季排班沟通，并写出修改后的验证与沟通方案。\n\n场景：客服中心每日工单量；模型：朴素法；残差诊断：周一多为正、周末多为负，旺季方差增大；模拟设置：5000 条自助路径，80% 区间；异常现象：第 5 天区间比第 1 天更窄；使用目的：旺季排班沟通。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "周内正负残差说明残差并非互不相关，至少存在周内结构；旺季方差增大说明方差恒定前提也不成立。因此“未来误差类似过去误差”的自助前提不可信，5000 条路径再多也不能修正结构问题。第 5 天比第 1 天更窄与递推累积误差的机制不一致，应检查是否按完整路径累计、是否把不同季节混在一起，但即使技术设置无误，结构性前提已失效。修改方案：先按周内位置和旺季/淡季分层检查残差，改用能表达周周期的基准或把季节与波动纳入建模；在获得可验证的残差前，不把当前区间用于旺季排班承诺，只报告条件性情景范围，并明确说明它未覆盖周周期和旺季波动。沟通时写清模型、horizon、路径数、区间口径、已发现的失效边界和下一步验证。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "残差前提与区间类型诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只复述“非正态就用自助”，不检查残差相关性与方差，也分不清正态区间和自助区间；把窄区间直接当作可靠。"
+            },
+            {
+              "level": 1,
+              "description": "能说出残差自助要求互不相关、方差稳定，并能指出正态区间依赖残差正态性；但未结合残差的时间顺序或波动变化说明前提何时失效。"
+            },
+            {
+              "level": 2,
+              "description": "能用残差顺序与波动判断前提是否可信，说明自助只重放历史误差、不能修补遗漏的趋势、周期或波动；能比较正态区间依赖正态性、自助区间避免正态性但依赖不相关且方差稳定，两者可能相近但不相同，且都会因结构遗漏而失效。"
+            }
+          ],
+          "remediation": "回到第 1、3 节，用合成残差按时间排列并标注同号聚集和波动变化；重做反例，解释为什么零宽度区间反而暴露模型遗漏；再用一张两列对照表写出正态区间与自助区间的假设、形状和失效条件。",
+          "goalIds": [
+            "public-course-analysis-modeling-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "模拟复做与决策沟通",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只给点预测或把模拟区间称为保证，未写样本数、区间口径和前提。"
+            },
+            {
+              "level": 1,
+              "description": "能给出路径和区间，但未区分路径数、模拟均值偏移、模型误差与结构失效。"
+            },
+            {
+              "level": 2,
+              "description": "能逐级复做路径、注明路径数与百分位口径，并把点预测、区间、假设、失效边界和下一步验证一起交付。"
+            }
+          ],
+          "remediation": "按第 2、3 节手算两条路径并标注中间值，再用第 4 节模板改写三句结论；逐项检查是否写清路径数、预测步长、前提和不能承诺的部分。",
+          "goalIds": [
+            "public-course-analysis-modeling-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-analysis-modeling-3-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只展开朴素法下的残差自助预测区间，不覆盖其他预测模型、正式残差检验、分组重采样或变换后再还原区间的细节。",
+        "自助法只能重采样历史中观察到的残差；历史太短、存在结构突变、周周期或波动聚集时，得到的区间可能过窄或误导。",
+        "路径数和百分位算法会影响数值结果，实际使用时应核对软件实现与区间表现，不能只凭一次模拟输出下结论。",
+        "示例与练习均为合成数据，仅用于教学推演，不代表真实市场或运营结果，也不构成投资或经营决策建议。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 用残差自助法诊断并沟通朴素预测的不确定性\n\n围绕朴素预测基准，判断何时可用残差自助法构造预测区间，如何从一步误差递推出未来路径，以及怎样向决策者说明点预测、区间、模拟样本数与失效边界。\n\n## 学完能做什么\n\n- 能根据残差是否互不相关、方差是否近似恒定，判断残差自助法是否可用，并说明它与正态假设区间的区别。\n- 能给出一条可复做的模拟与百分位汇总流程，用点预测、区间、样本数、假设和失效边界向决策者说明不确定性，不把模拟结果当作保证。\n\n## 先诊断残差，再决定是否用自助区间\n\n预测区间不是只问模型会不会算，而是先问决策需要哪个预测步长、错误代价偏向哪一侧。若残差明显偏离正态，残差自助法可以作为替代：它只要求残差互不相关且方差大致恒定，然后用历史残差构造未来可能路径。诊断顺序应是先看原始序列与残差随时间的形态，寻找异常、趋势残留和波动聚集；再判断这些结构是否会让“未来误差类似过去误差”的假设失效。探索性分析强调让数据揭示结构并检验假设，而不是先套模型。若残差仍呈现周周期、连续同号或波动越来越大，自助区间只是重复历史误差形态，不能修补模型遗漏。同时，先写清决策目标并排序，避免用更宽的区间代替目标澄清。\n\n依据：[Prediction intervals from bootstrapped residuals / 结构块 151](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 158](https://otexts.com/fpp3/toolbox.html)；[1.1.1. What is EDA? / 结构块 1](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[5.3.1. What are the objectives? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)\n\n## 从一步误差到未来路径：递推机制\n\n把一步误差写清楚，递推就不会神秘。定义 $$e_t = y_t - \\hat{y}_{t|t-1}$$。对朴素法，$$\\hat{y}_{t|t-1}=y_{t-1}$$，所以 $$y_t = y_{t-1}+e_t$$。到了预测起点 $$T$$ 之后，从历史残差集合中随机抽取 $$e^{*}_{T+1}$$，得到一条可能路径的第一站：$$y^{*}_{T+1}=y_T+e^{*}_{T+1}$$。第二步不能重新从 $$y_T$$ 出发，而要从刚模拟出的 $$y^{*}_{T+1}$$ 出发：$$y^{*}_{T+2}=y^{*}_{T+1}+e^{*}_{T+2}$$。如此逐步累加，得到完整未来路径。关键点是：每次只抽一个历史残差，但路径中的误差会累积，所以第 $$h$$ 步的区间来自所有路径在第 $$h$$ 步的分布，而不是孤立地给每一步画一个总体误差。\n```r\nlibrary(fpp3)\nset.seed(123)\nfit <- google_2015 |> model(NAIVE(Close))\nsim <- fit |> generate(h = 2, times = 5, bootstrap = TRUE)\nfc <- fit |> forecast(h = 2, bootstrap = TRUE, times = 1000)\nfc |> hilo()\n```\n上面的调用先用 set.seed() 固定演示随机抽取；sim 展示少量可能未来，fc 用 1000 条路径完成正式模拟，hilo() 展开区间。正式计算区间时，路径数、预测步长和区间口径都要一起报告。\n\n依据：[Prediction intervals from bootstrapped residuals / 结构块 152](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 153](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 154](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 159](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 160](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 164](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 165](https://otexts.com/fpp3/toolbox.html)\n\n## 百分位区间、样本数与均值：读结果时别忽略模拟误差\n\n得到许多未来路径后，对每个预测步长分别取百分位。若共有 $$B$$ 条路径，第 $$h$$ 步的 80% 区间可由第 10 与第 90 百分位构成，95% 区间可由第 2.5 与第 97.5 百分位构成。由于没有正态假设，区间不一定对称。软件输出中的分布可能是数千条模拟路径，例如 5000 条；也可以用 times 参数改为 1000 条，再通过 hilo 展开 80% 与 95% 区间。样本数增加主要降低百分位估计的模拟抖动，不能让一个有结构缺陷的模型变得可靠。还要注意 .mean 是自助样本的均值，可能略不同于不做自助时的点预测。按本节递推，若残差池均值为 $$\\bar e$$，第 $$h$$ 步模拟中心约为 $$y_T+h\\bar e$$；所以残差均值明显不为零会让模拟中心随步长移动，这本身就是需要解释的诊断信号。正态假设区间与自助区间可能相近，但不会完全相同。\n\n依据：[Prediction intervals from bootstrapped residuals / 结构块 158](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 152](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 162](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 164](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 166](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 167](https://otexts.com/fpp3/toolbox.html)\n\n## 面向决策的说明：点、区间、前提和失效边界一起交付\n\n给决策者的说明应按固定顺序组织：决策问题与预测步长、基准点预测、区间口径、残差诊断与前提、失效边界和下一步验证。一个可用的句式是：“以朴素法为基准，未来第 1 天中心预测为 X；基于 B 条残差自助路径，80% 模拟区间为 [L,U]；该区间以残差近似不相关且方差稳定为前提，未覆盖结构性突变。”不要把区间写成必然覆盖或保证。正态假设区间强调残差正态性；残差自助避免正态假设，但引入了残差结构与方差稳定的前提。两者都可能因遗漏趋势、周周期或波动变化而失效。若区间很窄，也要检查它是否来自模型漏掉结构，而不是直接宣布预测精确。若残差依赖明显，应先改模型或重新定义分组，再谈区间沟通。\n\n依据：[Prediction intervals from bootstrapped residuals / 结构块 151](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 162](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 167](https://otexts.com/fpp3/toolbox.html)；[5.3.1. What are the objectives? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)\n\n## 五期合成序列的两步残差自助推演\n\n设合成序列为 $$y=(100,120,110,130,125)$$。朴素法一步残差依次为：$$120-100=20$$、$$110-120=-10$$、$$130-110=20$$、$$125-130=-5$$，残差池为 $$\\{20,-10,20,-5\\}$$，残差均值为 $$6.25$$。最后观测为 125，所以不做残差重采样时，朴素法对未来两步的点预测都是 125。\n\n从残差池有放回抽取五条两步路径：\n\n| 路径 | 第 1 个残差 | 第 2 个残差 | 第 1 步模拟值 | 第 2 步模拟值 |\n|---|---:|---:|---:|---:|\n| A | 20 | -10 | 145 | 135 |\n| B | -5 | 20 | 120 | 140 |\n| C | -10 | 20 | 115 | 135 |\n| D | 20 | 20 | 145 | 165 |\n| E | -5 | -10 | 120 | 110 |\n\n第 1 步样本为 $$(145,120,115,145,120)$$，均值 129；第 2 步样本为 $$(135,140,135,165,110)$$，均值 137。若只把这五条当教学演示，用线性插值取 10% 与 90% 分位，第 1 步约为 $$[117,145]$$，第 2 步约为 $$[120,155]$$。这不是稳定区间：五条路径太少，且残差均值为正使自助中心随步长上移，理论中心约为第 1 步 131.25、第 2 步 137.5，与五条路径的样本均值不完全相同。实际应增加路径数，并把残差诊断与区间一起报告。\n\n依据：[Prediction intervals from bootstrapped residuals / 结构块 152](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 158](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 162](https://otexts.com/fpp3/toolbox.html)\n\n## 残差全为同一符号就宣布“零不确定性”\n\n设合成序列严格上升：$$10,12,14,16,18$$。朴素法残差全为 2。机械地做残差自助，未来第 1 步为 $$18+2=20$$，第 2 步为 $$22$$；每条路径都相同，80% 区间宽度为 0。有人据此说未来可以精确预测，这是错误的。在本教学例中，残差全为正且数值相同，至少提示朴素法系统性低于观测值、持续上升的趋势没有被基准表达；应当检查更长序列和残差图，或改用能表达趋势的基准，而不是把零宽度区间当作高精度。若把零宽度区间拿去做排产承诺，就会把模型结构问题包装成确定性。\n\n依据：[Prediction intervals from bootstrapped residuals / 结构块 152](https://otexts.com/fpp3/toolbox.html)；[Prediction intervals from bootstrapped residuals / 结构块 158](https://otexts.com/fpp3/toolbox.html)\n\n## 使用时注意\n\n- 本节只展开朴素法下的残差自助预测区间，不覆盖其他预测模型、正式残差检验、分组重采样或变换后再还原区间的细节。\n- 自助法只能重采样历史中观察到的残差；历史太短、存在结构突变、周周期或波动聚集时，得到的区间可能过窄或误导。\n- 路径数和百分位算法会影响数值结果，实际使用时应核对软件实现与区间表现，不能只凭一次模拟输出下结论。\n- 示例与练习均为合成数据，仅用于教学推演，不代表真实市场或运营结果，也不构成投资或经营决策建议。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "forecast-validation",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/toolbox.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "nist-eda",
+        "version": "d05eadea75d4e2122e29041ea06198f6b182b4a427242d4ec805fb83348a69a3",
+        "title": "1.1.1. What is EDA?",
+        "author": "www.itl.nist.gov",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "nist-experiment",
+        "version": "22fe3edd96776bca55998f08687e0fbfa2b5ba92d90325fe9e295a026c88e9cc",
+        "title": "5.3.1. What are the objectives?",
+        "author": "www.itl.nist.gov",
+        "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某电商用朴素法预测日订单量，残差图显示连续多天为正后连续多天为负，大促期波动也明显增大；团队已跑出5000条残差自助路径。向备货负责人说明时，下面哪种做法最合适？",
+    "options": [
+      "先说明残差存在连续同号和波动变化，当前自助区间的前提不可信；不直接把区间当承诺，只报告条件性情景，并先检查模型或分层验证",
+      "因为已经跑了5000条路径，直接报告80%区间并承诺备货，路径越多越可靠",
+      "把第5天区间比第1天窄当作预测更准的证据，直接缩小备货范围"
+    ],
+    "correctIndex": 0,
+    "explanation": "残差自助区间依赖残差近似互不相关且方差稳定。连续同号提示残差相关，大促期波动增大提示方差变化，5000条路径不能修补这些结构问题；因此应先说明失效边界并检查模型，而不是把区间当承诺。"
+  },
+  "concepts": [
+    "残差",
+    "自助法",
+    "预测区间",
+    "百分位",
+    "模拟误差"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.499Z",
+    "sourceHashes": {
+      "forecast-validation": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+      "nist-eda": "d05eadea75d4e2122e29041ea06198f6b182b4a427242d4ec805fb83348a69a3",
+      "nist-experiment": "22fe3edd96776bca55998f08687e0fbfa2b5ba92d90325fe9e295a026c88e9cc"
+    },
+    "sourceUrls": {
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
+      "nist-eda": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+      "nist-experiment": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm"
+    },
+    "contractHash": "432baf7ebd6771153aefe064278e71b7aee9ee89bcb96bf217ee3a9e803b6433"
+  }
+}

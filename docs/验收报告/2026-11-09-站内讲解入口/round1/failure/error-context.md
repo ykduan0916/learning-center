@@ -1,0 +1,111 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "学习记录" [ref=e12] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e13] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e14] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e15] [cursor=pointer]:
+        - /url: /star-map
+      - link "搜索" [ref=e16] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e17] [cursor=pointer]:
+        - /url: /profile
+    - link "返回学习内容" [ref=e18] [cursor=pointer]:
+      - /url: /#directions
+    - generic [ref=e19]:
+      - paragraph [ref=e20]: 量化与预测
+      - heading "检验一个看起来很好的策略" [level=1] [ref=e21]
+      - paragraph [ref=e22]: 回测漂亮，是有效还是提前知道了答案？
+    - generic [ref=e23]:
+      - generic [ref=e24]:
+        - generic [ref=e25]:
+          - heading "这条路线的学习目标" [level=2] [ref=e26]
+          - paragraph [ref=e27]: 做出信息时点检查与成本敏感性分析。
+          - paragraph [ref=e28]: 这条路线与当前目标尚无明确词语对应，可作为另一个方向比较。
+        - generic [ref=e29]:
+          - heading "从这里走到成果" [level=2] [ref=e30]
+          - paragraph [ref=e31]: 先确认当时可得信息，再在固定教学模型中计算成本。共同排查研究里的两种偏差，不保证未来收益。
+          - list [ref=e32]:
+            - listitem [ref=e33]:
+              - generic [ref=e34]: "1"
+              - generic [ref=e35]:
+                - paragraph [ref=e36]: 25—45 分钟，可分次
+                - heading "按当时可得信息验证预测" [level=3] [ref=e37]:
+                  - link "按当时可得信息验证预测" [ref=e38] [cursor=pointer]:
+                    - /url: /learn/topics/point-in-time
+                - paragraph [ref=e39]: 回测命中率很漂亮，模型是不是偷看了未来？
+                - generic [ref=e40]:
+                  - text: 本节要能做到
+                  - paragraph [ref=e41]: 画出训练/验证时间边界，区分事件日期与可获得日期，并保留真正未参与选择的检验期。
+                - generic [ref=e42]:
+                  - paragraph [ref=e43]: 从这个问题开始
+                  - paragraph [ref=e45]: 一份历史预测报告的误差很小，并不一定说明方法能预测未来。它可能用了当时尚未公布的数据。本节沿着一个预测日，检查训练窗口、信息发布时间和模型选择过程，建立可以回查的时间边界。
+                  - group [ref=e46]:
+                    - generic "本节怎样讲 · 6 个章节" [ref=e47] [cursor=pointer]
+                  - link "阅读这节讲解 ：按当时可得信息验证预测" [ref=e48] [cursor=pointer]:
+                    - /url: /learn/topics/point-in-time
+                    - text: 阅读这节讲解
+                    - generic [ref=e49]: ：按当时可得信息验证预测
+                - group [ref=e50]:
+                  - generic "开始前需要了解什么" [ref=e51] [cursor=pointer]
+                - group [ref=e52]:
+                  - generic "参考来源" [ref=e53] [cursor=pointer]
+            - listitem [ref=e54]:
+              - generic [ref=e55]: "2"
+              - generic [ref=e56]:
+                - paragraph [ref=e57]: 20—35 分钟，可分次
+                - heading "收益领先，扣完成本以后呢？" [level=3] [ref=e58]:
+                  - link "收益领先，扣完成本以后呢？" [ref=e59] [cursor=pointer]:
+                    - /url: /learn/topics/quant-cost
+                - paragraph [ref=e60]: 用同一份数据，找出结论会在什么条件下翻转。
+                - generic [ref=e61]:
+                  - text: 本节要能做到
+                  - paragraph [ref=e62]: 把资金、成交额、费用的分母分清，复算净结果；求出排序改变的成本边界并说明适用假设；识别信息可得性缺口，限制研究结论
+                - generic [ref=e63]:
+                  - paragraph [ref=e64]: 从这个问题开始
+                  - paragraph [ref=e66]: 你收到两份策略研究。方案 A 的毛结果是 18%，B 是 12%。同事问：“是不是应该继续研究 A？”你要给出一份能复算、写明条件的判断，而不是选更高的那根柱子。
+                  - group [ref=e67]:
+                    - generic "本节怎样讲 · 10 个章节" [ref=e68] [cursor=pointer]
+                  - link "阅读这节讲解 ：收益领先，扣完成本以后呢？" [ref=e69] [cursor=pointer]:
+                    - /url: /learn/topics/quant-cost
+                    - text: 阅读这节讲解
+                    - generic [ref=e70]: ：收益领先，扣完成本以后呢？
+                - group [ref=e71]:
+                  - generic "开始前需要了解什么" [ref=e72] [cursor=pointer]
+                - group [ref=e73]:
+                  - generic "参考来源" [ref=e74] [cursor=pointer]
+        - generic [ref=e75]:
+          - heading "怎样检验这次学习" [level=2] [ref=e76]
+          - paragraph [ref=e77]: 每节先留下自己的起点判断，再阅读讲解、完成练习、换个情境作答。原答与使用过的提示分别保存；最后对照评价锚点自评，也能整理成独立笔记。
+          - paragraph [ref=e78]: 顺序是教学建议，可以先查看任一节。尚未诊断你的基础，跳过和看完都不会自动成为“掌握”。
+      - complementary [ref=e79]:
+        - heading "准备开始" [level=2] [ref=e80]
+        - paragraph [ref=e81]: 2 个单元，45—80 分钟。
+        - paragraph [ref=e82]: 先完成一个具体问题，之后再扩展。时间为设计估计，可以分次回来学。
+        - generic [ref=e83]:
+          - checkbox "关联总目标：本体与 Agent：把不同来源的对象、知识与证据组织起来，理解适用边界，能够解释自己方案中的判断依据" [ref=e84]
+          - text: 关联总目标：本体与 Agent：把不同来源的对象、知识与证据组织起来，理解适用边界，能够解释自己方案中的判断依据
+        - paragraph [ref=e85]: 这是一条可试学的专题路线，尚未领域审核。仅限合成教学数据，不连接券商或实盘。
+        - button "采用路线，开始第一节" [ref=e86] [cursor=pointer]
+        - generic [ref=e87]: 确认后保存在“我的路线”。学习内容和作答会按本次版本保留。
+  - contentinfo [ref=e88]:
+    - generic [ref=e89]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e90]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e91]
+```

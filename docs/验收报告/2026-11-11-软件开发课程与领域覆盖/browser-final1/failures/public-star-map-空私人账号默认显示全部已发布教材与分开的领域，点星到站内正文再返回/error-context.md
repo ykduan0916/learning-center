@@ -1,0 +1,179 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - link "学习中心" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e6]: ✧
+        - generic [ref=e7]: 学习中心
+      - navigation "星图导航" [ref=e8]:
+        - link "知识与笔记" [ref=e9] [cursor=pointer]:
+          - /url: /knowledge
+        - link "全部课程" [ref=e10] [cursor=pointer]:
+          - /url: /courses
+        - button "知识列表" [ref=e11] [cursor=pointer]
+    - region "知识图谱" [ref=e12]:
+      - generic:
+        - heading "你的知识星海" [level=1]
+        - navigation "知识范围" [ref=e13]:
+          - link "公共知识" [ref=e14] [cursor=pointer]:
+            - /url: /star-map
+          - link "我的知识" [ref=e15] [cursor=pointer]:
+            - /url: /star-map?layer=personal
+        - status:
+          - text: 量化与预测
+          - generic: 17 领域 · 44 课程 · 657 概念
+      - search [ref=e16]:
+        - generic [ref=e17]: 搜索图谱知识
+        - generic [ref=e18]: ⌕
+        - searchbox "搜索图谱知识" [ref=e19]: 按当时可得信息验证预测
+        - button "清空搜索" [ref=e20] [cursor=pointer]: ×
+      - generic [ref=e21]:
+        - group "星图层级" [ref=e22]:
+          - button "随缩放" [pressed] [ref=e23] [cursor=pointer]
+          - button "课程" [ref=e24] [cursor=pointer]
+          - button "单元" [ref=e25] [cursor=pointer]
+          - button "概念" [ref=e26] [cursor=pointer]
+        - generic [ref=e27]:
+          - generic [ref=e28]: 学习方向
+          - combobox "学习方向" [ref=e29]:
+            - option "全部学习方向" [selected]
+            - option "量化研究方法"
+            - option "回测与稳健验证"
+          - link "浏览这一领域的课程 ↗" [ref=e30] [cursor=pointer]:
+            - /url: /courses?domain=quantitative&track=
+        - generic [ref=e31]:
+          - generic [ref=e32]: 聚焦课程
+          - combobox "聚焦课程" [ref=e33]:
+            - option "全部课程" [selected]
+            - option "SQL：从问题到正确结果"
+            - option "数据库：模型、事务与执行计划"
+            - option "数据分析：从指标到判断"
+            - option "分析建模：维度、预测与解释"
+            - option "AI 应用：从任务到可靠输出"
+            - option "Agent：工具、状态与评测"
+            - option "知识建模：从业务对象到语义"
+            - option "本体：语义、约束与推理"
+            - option "量化研究：把想法变成可检验假设"
+            - option "量化验证：从好看回测到稳健证据"
+            - option "投资研究：读懂生意与报表"
+            - option "估值研究：现金流、折现与敏感性"
+            - option "经济学：用约束解释选择"
+            - option "市场机制：激励、信息与外部性"
+            - option "销售：从客户处境到需求证据"
+            - option "复杂销售：决策链与方案推进"
+            - option "营销：从人群到价值主张"
+            - option "增长实验：增量、归因与预算"
+            - option "产品研究：从现象到可验证问题"
+            - option "产品验证：原型、任务与可用性"
+            - option "团队管理：目标、决策与协作"
+            - option "项目管理：范围、依赖与交付"
+            - option "工业质量：从测量到稳定过程"
+            - option "工业实验：因素、交互与改进"
+            - option "沟通：把判断讲清楚"
+            - option "谈判：利益、选项与承诺"
+            - option "批判性阅读：从主张到论证"
+            - option "技术伦理：把价值冲突变成决策"
+            - option "视觉表达：让信息被看懂"
+            - option "交互设计：状态、反馈与可访问性"
+            - option "权利与规则：识别作品和使用边界"
+            - option "AI 与知识产权：从输入到输出"
+            - option "研究方法：从问题到证据"
+            - option "科研实践：复现、偏差与证据整合"
+            - option "编程：从数据到可验证的程序"
+            - option "计算机与网络：程序如何运行"
+            - option "Web 前端：从页面到交互"
+            - option "前端应用：类型、组件与状态"
+            - option "后端服务：从接口到业务一致性"
+            - option "软件架构：边界、容量与分布式取舍"
+            - option "软件测试：从规则到可信回归"
+            - option "应用安全：从信任边界到防护验证"
+            - option "工程交付：从 Git 到发布与观测"
+            - option "移动与桌面：生命周期、离线与权限"
+      - navigation "探索领域" [ref=e34]:
+        - button "全部领域 44 门课" [ref=e35] [cursor=pointer]:
+          - text: 全部领域
+          - generic [ref=e36]: 44 门课
+        - button "软件与数据库 12 门课" [ref=e37] [cursor=pointer]:
+          - text: 软件与数据库
+          - generic [ref=e39]: 12 门课
+        - button "数据分析与建模 2 门课" [ref=e40] [cursor=pointer]:
+          - text: 数据分析与建模
+          - generic [ref=e42]: 2 门课
+        - button "AI 与 Agent 2 门课" [ref=e43] [cursor=pointer]:
+          - text: AI 与 Agent
+          - generic [ref=e45]: 2 门课
+        - button "本体与语义建模 2 门课" [ref=e46] [cursor=pointer]:
+          - text: 本体与语义建模
+          - generic [ref=e48]: 2 门课
+        - button "量化与预测 2 门课" [pressed] [ref=e49] [cursor=pointer]:
+          - text: 量化与预测
+          - generic [ref=e51]: 2 门课
+        - button "金融与投资研究 2 门课" [ref=e52] [cursor=pointer]:
+          - text: 金融与投资研究
+          - generic [ref=e54]: 2 门课
+        - button "经济与行业研究 2 门课" [ref=e55] [cursor=pointer]:
+          - text: 经济与行业研究
+          - generic [ref=e57]: 2 门课
+        - button "销售与客户经营 2 门课" [ref=e58] [cursor=pointer]:
+          - text: 销售与客户经营
+          - generic [ref=e60]: 2 门课
+        - button "营销与增长 2 门课" [ref=e61] [cursor=pointer]:
+          - text: 营销与增长
+          - generic [ref=e63]: 2 门课
+        - button "产品与用户研究 2 门课" [ref=e64] [cursor=pointer]:
+          - text: 产品与用户研究
+          - generic [ref=e66]: 2 门课
+        - button "管理与组织 2 门课" [ref=e67] [cursor=pointer]:
+          - text: 管理与组织
+          - generic [ref=e69]: 2 门课
+        - button "工业与自动化 2 门课" [ref=e70] [cursor=pointer]:
+          - text: 工业与自动化
+          - generic [ref=e72]: 2 门课
+        - button "语言与职场沟通 2 门课" [ref=e73] [cursor=pointer]:
+          - text: 语言与职场沟通
+          - generic [ref=e75]: 2 门课
+        - button "哲学与人文 2 门课" [ref=e76] [cursor=pointer]:
+          - text: 哲学与人文
+          - generic [ref=e78]: 2 门课
+        - button "艺术与创作 2 门课" [ref=e79] [cursor=pointer]:
+          - text: 艺术与创作
+          - generic [ref=e81]: 2 门课
+        - button "法律与规则素养 2 门课" [ref=e82] [cursor=pointer]:
+          - text: 法律与规则素养
+          - generic [ref=e84]: 2 门课
+        - button "科研与前沿 2 门课" [ref=e85] [cursor=pointer]:
+          - text: 科研与前沿
+          - generic [ref=e87]: 2 门课
+      - generic "拖动旋转、滚动缩放的知识图谱" [ref=e88]:
+        - link "按当时可得信息验证预测，打开知识正文" [ref=e90] [cursor=pointer]:
+          - /url: /learn/topics/point-in-time?from=star-map
+          - generic [ref=e92]: 按当时可得信息验证预测
+      - generic "知识关系图例" [ref=e93]:
+        - generic [ref=e94]: ⟶ 先修
+        - generic [ref=e95]: ⟶ 应用
+        - generic [ref=e96]: ┄ 相关
+        - generic [ref=e97]: — 包含
+      - group "节点操作" [ref=e98]:
+        - button "点击阅读" [pressed] [ref=e99] [cursor=pointer]
+        - button "查看关系" [ref=e100] [cursor=pointer]
+      - generic [ref=e101]:
+        - button "开启漂移" [pressed] [ref=e102] [cursor=pointer]
+        - generic [ref=e103]:
+          - button "缩小图谱" [ref=e104] [cursor=pointer]: −
+          - generic [ref=e105]: 124%
+          - button "放大图谱" [ref=e106] [cursor=pointer]: ＋
+        - button "回到全景" [ref=e107] [cursor=pointer]: ↺
+      - paragraph:
+        - text: 点击星核或名称，进入知识正文
+        - generic: 拖动旋转 · 滚动靠近
+      - generic [ref=e108]:
+        - button "刷新知识" [ref=e109] [cursor=pointer]
+        - link "知识更新" [ref=e110] [cursor=pointer]:
+          - /url: /updates
+  - alert [ref=e111]
+```

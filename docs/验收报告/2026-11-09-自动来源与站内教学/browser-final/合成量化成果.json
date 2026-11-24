@@ -1,0 +1,643 @@
+{
+  "format": "learning-center/learning-outcome",
+  "version": 1,
+  "exportedAt": "2026-11-09T15:56:02.949Z",
+  "record": {
+    "path": null,
+    "learningSummary": {
+      "subtitle": "用同一份数据，找出结论会在什么条件下翻转。",
+      "domain": "量化研究",
+      "outcomes": [
+        "把资金、成交额、费用的分母分清，复算净结果",
+        "求出排序改变的成本边界并说明适用假设",
+        "识别信息可得性缺口，限制研究结论"
+      ],
+      "preview": "设两份研究都以固定的 100 万元为资金基准，累计毛盈亏分别是 18 万和 12 万。这里的百分数是“整个研究窗口累计盈亏 / 固定资金基准”，不是年化收益，也不是逐日复利收益。",
+      "minutes": {
+        "min": 20,
+        "max": 35
+      }
+    },
+    "submittedStages": [
+      "practice",
+      "start",
+      "transfer"
+    ],
+    "id": "a0762f67-3043-4758-964d-01bf71cfebc4",
+    "revision": 17,
+    "archived": false,
+    "stage": "outcome",
+    "createdAt": "2026-11-09T15:55:43.400Z",
+    "updatedAt": "2026-11-09T15:56:01.923Z",
+    "unitId": "quant-cost",
+    "unitVersion": "1.1.0",
+    "title": "收益领先，扣完成本以后呢？",
+    "submissions": 3,
+    "resumeNote": "继续核对时间可得性",
+    "resumeNoteTruncated": false,
+    "goalLabel": null,
+    "goalLabelTruncated": false,
+    "snapshotHash": "b80cba334267dfe6d4e3a7dcfd37fb7cf16eb862cc3de90eb580d9ac047bf927",
+    "goal": null,
+    "draft": {
+      "stage": "outcome",
+      "answers": {
+        "netX": "100",
+        "netY": "600",
+        "baseline": "成本分母和时间口径会影响判断。",
+        "reasoning": "这只是当前输入的线性结果，不能据此推断未来收益。",
+        "threshold": "2",
+        "prediction": "B",
+        "timeJudgment": "I1可用；I2公开晚；I3取得晚；I4未知。",
+        "interpretation": "成本增加会放大高成交额方案的劣势。"
+      },
+      "nextStep": "继续核对时间可得性",
+      "parameters": {
+        "fee": 2.5,
+        "window": "training",
+        "slippage": 6
+      },
+      "externalHelp": false,
+      "selectedEvidence": []
+    },
+    "content": {
+      "dataset": {
+        "id": "synthetic-strategy-cost",
+        "version": "1.0.0",
+        "title": "固定资金下的交易成本比较",
+        "provenance": "本项目原创合成数据，没有外部行情、证券代码或个人数据",
+        "purpose": "观察成本敏感性与时间可得性，不能验证策略收益或可成交性",
+        "grain": "strategies 每行是一个方案在一个人工研究窗口的汇总；information 每行是一条候选信息的可得性案例",
+        "coverage": "3 个人工窗口、6 个汇总；4 条时点案例。没有真实地区/资产/行情覆盖",
+        "timeSemantics": "汇总不含逐笔时序；information 的 event_at 是事件发生、available_at 是公开可得、ingested_at 是系统取得、decision_at 是使用决定。空可得时间表示未知，禁止填造",
+        "limitations": [
+          "缺少成交轨迹、市场冲击、容量、回撤、税费及融资模型",
+          "滑点按非负线性平均值假定，实际可正可负",
+          "固定资金累计比率不是可投资业绩",
+          "汇总和时点案例互为独立练习，不能据此宣称汇总已无未来信息"
+        ],
+        "fields": [
+          {
+            "name": "window",
+            "type": "enum",
+            "unit": "无",
+            "meaning": "training/validation/transfer 是人工定义的任务分区，不是真实市场样本切分",
+            "missing": "不允许"
+          },
+          {
+            "name": "strategy",
+            "type": "string",
+            "unit": "无",
+            "meaning": "虚构方案标识，与窗口联合唯一",
+            "missing": "不允许"
+          },
+          {
+            "name": "gross_pnl_bps",
+            "type": "number",
+            "unit": "bps of fixed reference capital",
+            "meaning": "窗口累计毛盈亏除以固定资金基准；非年化、非复利",
+            "missing": "不允许"
+          },
+          {
+            "name": "traded_notional_multiple",
+            "type": "number",
+            "unit": "倍",
+            "meaning": "买入与卖出绝对成交额合计/相同固定资金，已计双向",
+            "missing": "不允许"
+          }
+        ],
+        "files": [
+          {
+            "path": "strategies.csv",
+            "sha256": "9042dd0091ca3f8cbdfd07a26ba552fd932519caa6887e45cdfcd05aeb02d9ab",
+            "format": "csv",
+            "rows": 6
+          },
+          {
+            "path": "information.csv",
+            "sha256": "1ad5debe3e9089c4840d9b0de15d7afb37ecfdb4772807bb57e44d60039c8ac1",
+            "format": "csv",
+            "rows": 4
+          }
+        ]
+      },
+      "lesson": "# 收益领先，扣完成本以后呢？\n\n你收到两份策略研究。方案 A 的毛结果是 18%，B 是 12%。同事问：“是不是应该继续研究 A？”你要给出一份能复算、写明条件的判断，而不是选更高的那根柱子。\n\n这是人工构造的教学案例。A、B 不对应真实证券或可交易策略；数据没有价格轨迹，也不能验证策略能否成交。此处只研究成本口径及比较结论。\n\n## 先把分母说清楚\n\n设两份研究都以固定的 100 万元为资金基准，累计毛盈亏分别是 18 万和 12 万。这里的百分数是“整个研究窗口累计盈亏 / 固定资金基准”，**不是年化收益，也不是逐日复利收益**。\n\n`gross_pnl_bps` 记录这一比率的基点值。1 bp = 0.01 个百分点 = 0.0001；1800 bps 对应 18%。看到 8 bps 时，不能读成 8%。\n\n`traded_notional_multiple` 是窗口内所有买入和卖出的绝对成交金额之和，除以同一个资金基准。A 为 120 倍，B 为 30 倍。这个口径已经把买和卖都加进去；它不是可能含 1/2 因子的其他“换手率”定义。\n\n如果资金为 100 万，先买 100 万再卖 100 万，累计成交额为 200 万，即 2 倍。费率按每次成交额收取时，计算里用 2 倍即可，不能再额外乘一次“买卖双边”。\n\n## 费用与滑点分别在说什么\n\n费用可以理解为成交时发生的显式收费；滑点反映实际成交价格相对参考价格的偏离。买入时，原本预计以 100 元成交，实际以 100.06 元成交，每单位多支付 0.06 元，相对参考价为 0.06%，即 6 bps。若实际成交价更低，滑点也可能对买方有利。\n\n这节使用的是假设的平均不利滑点，不是对真实市场的预测。选择 6 bps 只是为了看清成本怎样累积；不同订单、交易时刻与市场状态下，这个值可能不同。\n\n费用与滑点都按成交额表达，毛结果却按资金基准表达。先把分母统一，才能相减。\n\n## 成本不是从毛收益里减一个费率\n\n用 $$T$$ 表示上述成交额倍数，$$f$$ 是每成交一元的费用率（bps），$$s$$ 是本次假设的平均不利滑点（bps）。在这个固定资金、线性成本的小模型中：\n\n$$\nc=f+s,\\qquad P_{net,bps}=P_{gross,bps}-T\\times c\n$$\n\n| 符号 | 含义 | 单位 |\n|---|---|---|\n| $$P_{gross,bps}$$ | 累计毛盈亏 / 固定资金基准 | bps，资金基准上的比率 |\n| $$T$$ | 买卖绝对成交额合计 / 固定资金基准 | 倍 |\n| $$c$$ | 每单位成交额的合计成本率 | bps，成交额上的比率 |\n| $$P_{net,bps}$$ | 近似累计净盈亏 / 固定资金基准 | bps，资金基准上的比率 |\n\n费用与滑点是不同来源的成本；滑点指预期成交价和实际成交价的差异，实际也可能有利。这里为了比较，用非负的平均不利滑点作情境假设，不把它说成市场固定值。来源在文末单独列出，下面直接把计算过程展开。\n\n## 公式是怎样推出来的\n\n记资金基准为 $$C$$ 元，累计成交额就是 $$C\\times T$$ 元。把成本从 bps 换为小数，需要除以 10000，所以成本金额为：\n\n$$\n\\text{成本金额}=C\\times T\\times\\frac{c}{10000}\n$$\n\n毛盈亏金额为 $$C\\times P_{gross,bps}/10000$$。两笔金额相减，再除以 $$C$$ 换回资金基准上的比率，就得到前面的净结果公式。它成立的关键是同一窗口、同一资金基准，以及本例采用的线性成本假设。\n\n例如 A 的资金基准为 100 万元，成交额倍数为 120：累计买卖成交额就是 1.2 亿元。8 bps 等于 0.0008，因此成本金额为 1.2 亿元乘 0.0008，即 9.6 万元。注意：8 bps 并不是直接对 100 万元只收一次。\n\n## 一个具体例子：看一次完整计算\n\n假设费用 2 bps、平均不利滑点 6 bps，合计 8 bps。\n\n- A：$$1800-120\\times8=840$$ bps，即 8.4 万元 / 100 万元 = 8.4%。\n- B：$$1200-30\\times8=960$$ bps，即 9.6 万元 / 100 万元 = 9.6%。\n\n| 逐步复算 | A | B |\n| --- | --- | --- |\n| 固定资金基准 | 100 万元 | 100 万元 |\n| 累计买卖成交额 | 1.2 亿元 | 3000 万元 |\n| 毛盈亏金额 | 18 万元 | 12 万元 |\n| 成本金额，成交额 × 0.0008 | 9.6 万元 | 2.4 万元 |\n| 净盈亏金额 | 8.4 万元 | 9.6 万元 |\n\nA 多出的毛盈亏是 600 bps，却多交易了 90 倍资金。成本对这 90 倍额外成交额收取，吃掉了领先。常见错误是算成 18% − 0.08%；这把成交额分母与资金分母混在了一起。\n\n## 不只问“选谁”，还要问“在哪些条件下”\n\n让两者净结果相等，得到比较的临界成本：\n\n$$\nc^*=\\frac{1800-1200}{120-30}=\\frac{20}{3}\\approx6.67\\ \\mathrm{bps}\n$$\n\n合计成本低于这个值时，A 在该窗口的这个指标上领先；高于它时，B 领先；相等时持平。在 5 bps 下，A 是 12%，B 是 10.5%。因此“选 B”仍然缺少条件，好的结论要写出“在本次数据和成本假设下”。\n\n如果两者成交额相同，分母为零，不能套这个交点公式：毛结果不同则不存在有限交点；毛结果也相同则所有成本下相同。反例帮助你判断公式什么时候不能用。\n\n## 把结论带到新窗口\n\n同一文件另有事先标记为 validation 的窗口：A 毛结果 500 bps、成交额 80 倍；B 为 420 bps、20 倍。它用于练习“换输入后重新判断”。如果读过这个窗口后不断调整策略，它就不再是新的未见检验；**这几行合成汇总也不足以证明样本外有效性**。\n\n净值更高不能替代风险、容量、回撤、税费、融资、真实执行与数据偏差检查。这里的滑点常数不建模订单规模与市场冲击；本小样没有这些数据，结论必须承认缺口。用模型找出需要继续核验的条件，比把一个净收益数当成投资结论更有用。\n\n## 事件发生过，不等于当时已知道\n\n`information.csv` 有事件时间、公开可得时间、研究系统取得时间和决策时间。一个月末事件在下月才发布，不能因为事件属于上月就回填到上月的决策。\n\n本任务要求“当时这个研究系统能否使用”：必须同时满足公开可得时间和系统取得时间不晚于决策时间。缺时间就记未知；通过这个检查仍不证明其他未来信息风险已排除。时间列是合成案例，未连接任何真实行情源。\n\n## 本次应留下的成果\n\n保存数据版本、费用/滑点、计算结果和一段解释：结论在什么条件下成立，哪个假设最可能改变它，还缺什么证据。数值核对只检查这一小模型里的计算；解释与研究判断需要按评价标准单独评议。之后再看新的变式，区分独立作答与使用提示后的完成。\n\n\n## 依据与阅读边界\n\n本节费用与滑点的概念核对 QuantConnect 官方说明；资金、策略摘要、时间记录、计算表和讲解均由本项目编写。完整外部出处可在“参考来源”展开。本站正文已经包含本题所需的定义、推导和示范，外部阅读用于延伸，不是进入练习的前置步骤。\n",
+      "materials": [
+        {
+          "id": "qc-fees",
+          "version": "checked-2026-11-06",
+          "title": "Transaction Fees — Key Concepts",
+          "author": "QuantConnect",
+          "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
+          "locator": "Introduction",
+          "teachingUse": "费用模型用于在回测中表达交易费用；本例费率为自定教学假设，不是券商费率。",
+          "access": "本次无需登录读取相关正文；地域/未来可用性未保证",
+          "checkedAt": "2026-11-06"
+        },
+        {
+          "id": "qc-slippage",
+          "version": "checked-2026-11-06",
+          "title": "Slippage — Key Concepts",
+          "author": "QuantConnect",
+          "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+          "locator": "Introduction; Factors Impacting Slippage",
+          "teachingUse": "实际成交价格与预期的偏差及相关影响因素；不从此页面推定本例的滑点数值。",
+          "access": "本次无需登录读取相关正文；地域/未来可用性未保证",
+          "checkedAt": "2026-11-06"
+        }
+      ],
+      "rulesVersion": "fixed-learning-v1",
+      "unit": {
+        "id": "quant-cost",
+        "version": "1.1.0",
+        "title": "收益领先，扣完成本以后呢？",
+        "subtitle": "用同一份数据，找出结论会在什么条件下翻转。",
+        "domain": "量化研究",
+        "status": "internal-draft",
+        "author": "项目教学样本（助手编写，待人审）",
+        "goals": [
+          {
+            "id": "QG1",
+            "statement": "把资金、成交额、费用的分母分清，复算净结果",
+            "evidence": "参数、单位与数值"
+          },
+          {
+            "id": "QG2",
+            "statement": "求出排序改变的成本边界并说明适用假设",
+            "evidence": "临界成本推导与解释"
+          },
+          {
+            "id": "QG3",
+            "statement": "识别信息可得性缺口，限制研究结论",
+            "evidence": "时点判断与不足说明"
+          }
+        ],
+        "prerequisites": [
+          {
+            "id": "QP1",
+            "statement": "理解百分比与除法",
+            "checkPrompt": "8 bps 等于多少个百分点？",
+            "ifUnknown": "先看分母说明和买卖 100 万的例子，不默认为零基础"
+          }
+        ],
+        "estimatedMinutes": {
+          "min": 20,
+          "max": 35,
+          "basis": "设计者估计，尚未试学"
+        },
+        "materials": [
+          {
+            "id": "qc-fees",
+            "version": "checked-2026-11-06"
+          },
+          {
+            "id": "qc-slippage",
+            "version": "checked-2026-11-06"
+          }
+        ],
+        "activities": [
+          {
+            "id": "quant-cost-practice",
+            "version": "1.0.0",
+            "type": "data-analysis",
+            "instructions": "先预测，再调费用与滑点，解释排序变化；回查数据口径。",
+            "evaluation": {
+              "id": "quant-cost-rubric",
+              "version": "1.0.0"
+            }
+          }
+        ]
+      },
+      "assessment": {
+        "id": "quant-cost-rubric",
+        "version": "1.0.0",
+        "baselinePrompt": "在成本完全相同时，毛结果更高就一定值得采用吗？说明你还需要哪些数据。",
+        "criteria": [
+          {
+            "id": "Q1",
+            "label": "口径与计算",
+            "anchors": [
+              {
+                "level": 0,
+                "description": "混淆分母/单位，或没有计算依据"
+              },
+              {
+                "level": 1,
+                "description": "结果基本正确但单位或双边口径未解释"
+              },
+              {
+                "level": 2,
+                "description": "按固定资金、已含买卖的成交额口径复算，单位一致"
+              }
+            ],
+            "remediation": "回看“先把分母说清楚”，用钱数再算一遍",
+            "goalIds": [
+              "QG1"
+            ]
+          },
+          {
+            "id": "Q2",
+            "label": "条件与临界成本",
+            "anchors": [
+              {
+                "level": 0,
+                "description": "只选方案，不给条件或交点逻辑错误"
+              },
+              {
+                "level": 1,
+                "description": "有成本假设与交点结果，但没解释排序区间"
+              },
+              {
+                "level": 2,
+                "description": "给出交点、两侧排序和线性模型前提"
+              }
+            ],
+            "remediation": "分别代入一个低成本和高成本，再解释为什么会变",
+            "goalIds": [
+              "QG2"
+            ]
+          },
+          {
+            "id": "Q3",
+            "label": "时点与研究边界",
+            "anchors": [
+              {
+                "level": 0,
+                "description": "以事件时间替代可得时间，或推断保证收益"
+              },
+              {
+                "level": 1,
+                "description": "能指出一项限制，但没区分可用/不可用/未知"
+              },
+              {
+                "level": 2,
+                "description": "比较公开与取得时点，保留未知，说明样本、执行和风险缺口"
+              }
+            ],
+            "remediation": "回到 information 时间列，并写一句“这项检查不能证明什么”",
+            "goalIds": [
+              "QG3"
+            ]
+          },
+          {
+            "id": "Q4",
+            "label": "可复查成果",
+            "anchors": [
+              {
+                "level": 0,
+                "description": "只留结论，无输入或理由"
+              },
+              {
+                "level": 1,
+                "description": "保留部分参数/版本或理由"
+              },
+              {
+                "level": 2,
+                "description": "保留数据版本、成本、结果、解释、帮助历史及待核验项"
+              }
+            ],
+            "remediation": "对照成果清单补齐复算需要的输入",
+            "goalIds": [
+              "QG1",
+              "QG2",
+              "QG3"
+            ]
+          }
+        ],
+        "judgment": "分项证据，不设未经验证的总分及格线；自评与人工评议分开",
+        "transfer": {
+          "id": "quant-cost-transfer",
+          "version": "1.0.0",
+          "prompt": "新方案 X 毛结果 1000 bps、成交额 150 倍；Y 毛结果 750 bps、成交额 25 倍。费用 2 bps、滑点 4 bps。算净结果和临界成本；检查 information.csv 的四条信息当时能否用；解释还能下什么结论。",
+          "assistancePolicy": "公开自学变式；查看提示或参考会记录帮助。不是保密考试题，也不能重复作答冒充独立迁移。",
+          "fields": [
+            {
+              "id": "netX",
+              "label": "X 的净结果（bps）",
+              "type": "number"
+            },
+            {
+              "id": "netY",
+              "label": "Y 的净结果（bps）",
+              "type": "number"
+            },
+            {
+              "id": "threshold",
+              "label": "两者相等时的合计成本（bps）",
+              "type": "number"
+            },
+            {
+              "id": "timeJudgment",
+              "label": "I1— I4 哪些可用、不可用或未知？为什么？",
+              "type": "text"
+            },
+            {
+              "id": "reasoning",
+              "label": "解释排序、分母和结论边界",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "helps": [
+        {
+          "id": "QH1",
+          "label": "查看提示 1"
+        },
+        {
+          "id": "QH2",
+          "label": "查看提示 2"
+        },
+        {
+          "id": "QH3",
+          "label": "查看提示 3"
+        },
+        {
+          "id": "transfer-reference",
+          "label": "查看参考思路"
+        }
+      ],
+      "strategies": [
+        {
+          "window": "training",
+          "strategy": "A",
+          "grossBps": 1800,
+          "tradedMultiple": 120
+        },
+        {
+          "window": "training",
+          "strategy": "B",
+          "grossBps": 1200,
+          "tradedMultiple": 30
+        },
+        {
+          "window": "validation",
+          "strategy": "A",
+          "grossBps": 500,
+          "tradedMultiple": 80
+        },
+        {
+          "window": "validation",
+          "strategy": "B",
+          "grossBps": 420,
+          "tradedMultiple": 20
+        },
+        {
+          "window": "transfer",
+          "strategy": "X",
+          "grossBps": 1000,
+          "tradedMultiple": 150
+        },
+        {
+          "window": "transfer",
+          "strategy": "Y",
+          "grossBps": 750,
+          "tradedMultiple": 25
+        }
+      ],
+      "experimentDataset": {
+        "id": "synthetic-strategy-cost",
+        "version": "1.0.0",
+        "filename": "strategies.csv",
+        "sha256": "9042dd0091ca3f8cbdfd07a26ba552fd932519caa6887e45cdfcd05aeb02d9ab",
+        "csv": "window,strategy,gross_pnl_bps,traded_notional_multiple\ntraining,A,1800,120\ntraining,B,1200,30\nvalidation,A,500,80\nvalidation,B,420,20\ntransfer,X,1000,150\ntransfer,Y,750,25\n"
+      },
+      "information": [
+        {
+          "id": "I1",
+          "event_at": "2025-01-01T16:00:00+08:00",
+          "available_at": "2025-01-01T16:30:00+08:00",
+          "ingested_at": "2025-01-01T17:00:00+08:00",
+          "decision_at": "2025-01-02T09:00:00+08:00"
+        },
+        {
+          "id": "I2",
+          "event_at": "2024-12-31T16:00:00+08:00",
+          "available_at": "2025-01-02T12:00:00+08:00",
+          "ingested_at": "2025-01-02T12:05:00+08:00",
+          "decision_at": "2025-01-02T09:00:00+08:00"
+        },
+        {
+          "id": "I3",
+          "event_at": "2025-01-01T16:00:00+08:00",
+          "available_at": "2025-01-01T16:30:00+08:00",
+          "ingested_at": "2025-01-02T10:00:00+08:00",
+          "decision_at": "2025-01-02T09:00:00+08:00"
+        },
+        {
+          "id": "I4",
+          "event_at": "2025-01-01T16:00:00+08:00",
+          "available_at": "",
+          "ingested_at": "",
+          "decision_at": "2025-01-02T09:00:00+08:00"
+        }
+      ],
+      "caseData": null
+    },
+    "help": [
+      {
+        "id": "2e4f44a8-c8c2-4f22-b00a-3b4036fb60b3",
+        "helpId": "QH1",
+        "kind": "hint",
+        "content": "先把累计成交额写成“多少倍资金”，买和卖已经算进去了。",
+        "createdAt": "2026-11-09T15:55:56.470Z"
+      }
+    ],
+    "runs": [
+      {
+        "id": "d9cac089-b4ad-4665-a650-5765829eaa48",
+        "result": {
+          "rows": [
+            {
+              "netBps": 780,
+              "costBps": 1020,
+              "grossBps": 1800,
+              "strategy": "A",
+              "tradedMultiple": 120
+            },
+            {
+              "netBps": 945,
+              "costBps": 255,
+              "grossBps": 1200,
+              "strategy": "B",
+              "tradedMultiple": 30
+            }
+          ],
+          "parameters": {
+            "fee": 2.5,
+            "window": "training",
+            "slippage": 6
+          },
+          "rulesVersion": "fixed-learning-v1"
+        },
+        "createdAt": "2026-11-09T15:55:52.287Z"
+      }
+    ],
+    "codeRuns": [],
+    "submissionsList": [
+      {
+        "id": "d593a22e-d173-44e1-9e21-0fab93d2b269",
+        "stage": "start",
+        "createdAt": "2026-11-09T15:55:45.386Z",
+        "draft": {
+          "stage": "start",
+          "answers": {
+            "baseline": "成本分母和时间口径会影响判断。"
+          },
+          "nextStep": "",
+          "parameters": {
+            "fee": 2,
+            "window": "training",
+            "slippage": 6
+          },
+          "externalHelp": false,
+          "selectedEvidence": []
+        },
+        "numericChecks": [],
+        "calculation": null,
+        "assistance": {
+          "scope": "同单元保留记录中的帮助与同阶段作答；不认证独立掌握",
+          "helpIds": [],
+          "tutorUses": [],
+          "externalHelp": false,
+          "previousSubmissions": 0
+        },
+        "explanationReview": "not_reviewed"
+      },
+      {
+        "id": "86675da9-257d-4c39-b473-1de94c5d2260",
+        "stage": "practice",
+        "createdAt": "2026-11-09T15:55:54.436Z",
+        "draft": {
+          "stage": "practice",
+          "answers": {
+            "baseline": "成本分母和时间口径会影响判断。",
+            "prediction": "B",
+            "interpretation": "成本增加会放大高成交额方案的劣势。"
+          },
+          "nextStep": "",
+          "parameters": {
+            "fee": 2.5,
+            "window": "training",
+            "slippage": 6
+          },
+          "externalHelp": false,
+          "selectedEvidence": []
+        },
+        "numericChecks": [],
+        "calculation": {
+          "rows": [
+            {
+              "netBps": 780,
+              "costBps": 1020,
+              "grossBps": 1800,
+              "strategy": "A",
+              "tradedMultiple": 120
+            },
+            {
+              "netBps": 945,
+              "costBps": 255,
+              "grossBps": 1200,
+              "strategy": "B",
+              "tradedMultiple": 30
+            }
+          ],
+          "parameters": {
+            "fee": 2.5,
+            "window": "training",
+            "slippage": 6
+          },
+          "rulesVersion": "fixed-learning-v1"
+        },
+        "assistance": {
+          "scope": "同单元保留记录中的帮助与同阶段作答；不认证独立掌握",
+          "helpIds": [],
+          "tutorUses": [],
+          "externalHelp": false,
+          "previousSubmissions": 0
+        },
+        "explanationReview": "not_reviewed"
+      },
+      {
+        "id": "8863d4da-016d-4a8b-a385-91116438aace",
+        "stage": "transfer",
+        "createdAt": "2026-11-09T15:55:58.487Z",
+        "draft": {
+          "stage": "transfer",
+          "answers": {
+            "netX": "100",
+            "netY": "600",
+            "baseline": "成本分母和时间口径会影响判断。",
+            "reasoning": "这只是当前输入的线性结果，不能据此推断未来收益。",
+            "threshold": "2",
+            "prediction": "B",
+            "timeJudgment": "I1可用；I2公开晚；I3取得晚；I4未知。",
+            "interpretation": "成本增加会放大高成交额方案的劣势。"
+          },
+          "nextStep": "",
+          "parameters": {
+            "fee": 2.5,
+            "window": "training",
+            "slippage": 6
+          },
+          "externalHelp": false,
+          "selectedEvidence": []
+        },
+        "numericChecks": [
+          {
+            "field": "netX",
+            "correct": true
+          },
+          {
+            "field": "netY",
+            "correct": true
+          },
+          {
+            "field": "threshold",
+            "correct": true
+          }
+        ],
+        "calculation": null,
+        "assistance": {
+          "scope": "同单元保留记录中的帮助与同阶段作答；不认证独立掌握",
+          "helpIds": [
+            "QH1"
+          ],
+          "tutorUses": [],
+          "externalHelp": false,
+          "previousSubmissions": 0
+        },
+        "explanationReview": "not_reviewed"
+      }
+    ],
+    "selfReviews": [
+      {
+        "id": "692b2ead-8649-4158-a532-0c33cc972b7b",
+        "submissionId": "8863d4da-016d-4a8b-a385-91116438aace",
+        "criterionId": "Q1",
+        "level": 1,
+        "basis": "结果相符，但还需解释分母。",
+        "supersedesId": null,
+        "createdAt": "2026-11-09T15:56:00.685Z",
+        "kind": "self_review"
+      },
+      {
+        "id": "c53a9839-0022-4ade-b705-3f4cacdb2943",
+        "submissionId": "8863d4da-016d-4a8b-a385-91116438aace",
+        "criterionId": "Q1",
+        "level": 2,
+        "basis": "补充说明成交额已含买卖后，更正自评。",
+        "supersedesId": "692b2ead-8649-4158-a532-0c33cc972b7b",
+        "createdAt": "2026-11-09T15:56:00.817Z",
+        "kind": "self_review"
+      }
+    ],
+    "previousSubmissions": 1,
+    "previousHelpIds": [
+      "QH1"
+    ],
+    "tutorCount": 0
+  },
+  "tutoring": [],
+  "note": "账号保存的内部试学记录；自评与数值核对不认证掌握。此文件不提供重新导入。"
+}

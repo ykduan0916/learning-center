@@ -1,0 +1,221 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-software-architecture-3",
+      "version": "1.0.0",
+      "title": "分布式数据：一致性窗口和失败重试",
+      "subtitle": "把一个读写分离方案拆成可见性时间线、重复投递路径和可验收的补偿与观测设计，并界定它何时不值得用。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-software-architecture-3-goal-1",
+          "statement": "通过时间线解释异步读模型的可见性和重复消息风险",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-software-architecture-3-goal-2",
+          "statement": "为一个读写分离方案规定补偿、去重与观测，并说明不适用场景",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-software-architecture-3-start-1",
+          "statement": "后端服务：从接口到业务一致性",
+          "checkPrompt": "某团队把商品库存查询迁到只读库，用消息队列把写入事件投影过去；消费者处理失败就无限重试。请先判断：在用户下单后立即查看库存的场景里，哪些读可能陈旧？重复投递会把哪一类业务数字改错？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "ms-cqrs",
+          "version": "ade719c79d5413063024b6be9e9a1e57fdc535b38bbf253abbee64dee8175025"
+        },
+        {
+          "id": "rabbitmq-acks",
+          "version": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-software-architecture-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为活动报名系统设计一次可验收的读写分离方案。要求：用时间线判断报名后立即查询的可见性；给出幂等消费、补偿和观测设计；指出至少一个不适用条件。\n\n写模型为关系库，事务提交后写 outbox；读模型为搜索索引；outbox 到索引的投影延迟 p50=300ms、p95=2s、最大=8s；消息至少一次，重复率约 0.5%；当前消费者在处理成功后、确认前可能断连；产品希望报名提交后立刻显示“报名成功”，并允许 3 秒内名额数字暂时偏旧；支付失败需要释放名额。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先画 t0 提交、t1 事件入队、t2 投影、tq 查询四个点，再决定哪些确认来自写模型、哪些来自读模型。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "写模型提交后可返回“报名已受理”，但不能宣称读模型已经显示最新名额。时间线：t0 提交，t2 最迟约 8 秒；tq=1 秒可能陈旧，不能承诺最新读。若产品必须显示最新数字，使用读己之写令牌或直接读主库。幂等消费以 event_id 唯一键与投影更新同事务，重复率 0.5% 意味着每 1000 条约有 5 条需要抑制。补偿：支付失败事件释放名额或标记报名失败，补偿必须可重放且幂等。观测：outbox 最老未发送事件年龄、投影 p95 与最大滞后、重复抑制数、重试数与死信深度。验收要注入重复和断连，验证名额只扣一次；3 秒目标与 8 秒最大滞后存在冲突，需要放宽承诺、优化投影或让关键读回主库。不适用：每次读都必须严格最新且无法回主库或使用令牌，或团队无法维护去重、补偿与监控。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-software-architecture-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-software-architecture-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "某团队把商品库存查询迁到只读库，用消息队列把写入事件投影过去；消费者处理失败就无限重试。请先判断：在用户下单后立即查看库存的场景里，哪些读可能陈旧？重复投递会把哪一类业务数字改错？",
+      "transfer": {
+        "id": "public-course-software-architecture-3-transfer",
+        "version": "1.0.0",
+        "prompt": "共享办公工位核销看板使用写库、事件总线和两个读侧消费者：投影消费者更新“剩余工位”，通知消费者发送欢迎邮件。事件总线至少一次投递，重复注入约 1%；投影消费者处理成功后、确认前崩溃的概率约 0.2%；通知消费者在邮件发出后、确认前崩溃的概率约 0.2%。读模型 p95 滞后 4 秒、最大 20 秒；运营希望看板 5 秒内可见，允许短暂偏旧；业务要求同一核销事件不能重复扣减工位，同一事件最多发一封欢迎邮件；门禁撤销会发出 DeskCheckOut 事件。请画出一条重复投递时间线，规定两个消费者的去重、补偿和观测，并说明一个不适用条件。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "时间线：事件到达投影消费者，工位从 12 减到 11，确认前连接断开，总线稍后重投同一事件。投影消费者以 event_id 唯一键与工位扣减同事务，重复到来时只增加 duplicate_suppressed，不再扣减。通知消费者以 event_id 加 notification_type 建立唯一发送记录，先占位后发送，避免重投造成第二封邮件。补偿：DeskCheckOut 事件增加工位并撤销看板状态，重放仍只生效一次；若欢迎邮件已经发出而核销被撤销，可发更正通知，不能补发第二封欢迎邮件。观测要分别看两个消费者的滞后、重复抑制数、发送失败数、重试数和死信深度。p95 为 4 秒而最大为 20 秒，5 秒目标只能覆盖多数请求，必须明确最大窗口或优化投影。按输入 1% 重复率，每 1000 次核销约 10 次重复；按每个消费者 0.2% 的确认前崩溃概率，每 1000 次处理约 2 次断连（两个消费者分别估算）。压测至少按此量级注入重复与断连，告警阈值要能区分正常重复抑制和异常重投。不适用：运营要求每次查看都严格最新且不允许读主库或读己之写令牌，或团队无法维护两套去重与监控。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "目标一：时间线与重复风险",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只描述“可能不一致”，没有给出提交、投影、查询的时间点，也未说明重复投递如何发生"
+            },
+            {
+              "level": 1,
+              "description": "能画出部分时间线并指出读可能陈旧，但未把确认丢失、重投和重复处理连成因果链"
+            },
+            {
+              "level": 2,
+              "description": "能用提交、事件记录、投影应用、查询四个点解释可见性，并说明处理成功但确认丢失如何导致重复投递"
+            }
+          ],
+          "remediation": "补画一条从写提交到读应用的横向时间线，在每个点标注状态与确认；再用“处理成功—连接断—重投”三步检查重复风险。",
+          "goalIds": [
+            "public-course-software-architecture-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "目标二：补偿、去重、观测与边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只写“重试”或“保证一致性”，没有幂等键、补偿动作和监控指标，也未说明不适用场景"
+            },
+            {
+              "level": 1,
+              "description": "给出幂等键或去重表，能列部分监控指标，但补偿与不适用条件不成体系"
+            },
+            {
+              "level": 2,
+              "description": "能把事件 ID 唯一约束与投影同事务、设计可重放的补偿、规定滞后与重复指标，并说明严格最新读或简单 CRUD 等不适用边界"
+            }
+          ],
+          "remediation": "用一个事件表写出“去重—应用—确认”顺序，再补三张清单：补偿触发条件、观测指标、禁止使用的业务条件。",
+          "goalIds": [
+            "public-course-software-architecture-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-software-architecture-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "未展开事件溯源的完整实现、跨区域多主复制和具体消息中间件配置。",
+        "一致性窗口和重复率必须结合目标环境压测与观测后确定，不能把示例数值当作承诺。",
+        "补偿动作依赖具体业务规则，需要业务负责人确认；示例均为合成场景。",
+        "未覆盖的运维细节和中间件配置需要另行验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 分布式数据：一致性窗口和失败重试\n\n把一个读写分离方案拆成可见性时间线、重复投递路径和可验收的补偿与观测设计，并界定它何时不值得用。\n\n## 学完能做什么\n\n- 通过时间线解释异步读模型的可见性和重复消息风险\n- 为一个读写分离方案规定补偿、去重与观测，并说明不适用场景\n\n## 一致性窗口：读模型可见性不是瞬间完成\n\n传统 CRUD 把读写压在同一数据模型上，起步简单，但读写负载、字段需求和查询复杂度并不对称：更新需要的字段，展示时未必需要；并发更新同一数据集会争用锁；复杂查询还会拖慢写入路径。读写分离后，写模型负责命令、校验和事务一致性，读模型只返回面向展示的数据传输对象，不承担领域逻辑。\n\n只要读模型不是和写模型在同一事务中提交，就存在一致性窗口。把写模型提交记为 $$t_0$$，事件被读模型应用记为 $$t_2$$，查询时刻记为 $$t_q$$。\n\n$$W = t_2 - t_0$$\n\n这里的 W 是这次变更的可见性窗口，不是系统永远固定的延迟。查询在窗口结束前到达，就可能读到旧值；窗口结束后，才可能读到新值。实际系统要看 p95、p99 和最大值，而不是只看平均值。所谓读模型可见性，就是某次查询能否包含此前已提交的写变更。\n\n例如写提交后 0.4 秒事件发出，2.4 秒投影完成，那么 0.8 秒时的查询仍可能显示旧库存，3.0 秒时才可能显示新库存。若产品要求“下单后立刻看到自己的扣减”，仅靠异步读模型不够，需要读己之写令牌、回读主库或明确提示“处理中”。\n\n依据：[Command Query Responsibility Segregation (CQRS) pattern / 结构块 4](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Context and problem / 结构块 5](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Context and problem / 结构块 6](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Context and problem / 结构块 7](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Context and problem / 结构块 8](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Context and problem / 结构块 9](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate read models and write models / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in a single data store / 结构块 18](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in a single data store / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in a single data store / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 33](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Considerations for how to combine the Event Sourcing and CQRS patterns / 结构块 56](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)\n\n## 重复投递：从处理成功到确认丢失的时间线\n\n在分布式消息路径里，发送成功不等于处理成功，处理成功也不等于确认成功。发布方与消息节点之间的发布确认，和消费者与消息节点之间的消费确认是两套正交机制：前者只覆盖发布方到节点及队列主副本，后者只说明某次投递已被消费者接收并处理。\n\n一条典型重复路径是：消费者收到消息，完成投影更新，但在发送确认前连接断开；消息节点没有收到确认，于是重新投递。若消费者再次执行“库存减一”而不做识别，就会把一次业务变更扣两次。负向确认并重新入队、网络重试、发件箱重放，也都会放大这种重复投递风险。投递标签只在所属通道内有效，跨通道确认会报错，因此确认必须回到原通道完成。\n\n时间线可以写成：t0 收到消息，t1 完成处理，t2 确认丢失，t3 消息重投，t4 重复处理。关键不是“有没有重试”，而是 t1 到 t4 之间有没有幂等保护。自动确认把消息发出后立即视为成功，吞吐更高，但消费者在真正处理前崩溃时消息可能丢失；手动确认配合有限预取更安全，却仍要处理重复。无限重新入队还会形成重投循环，需要记录重投次数，并设置延迟、丢弃或转入死信的条件。\n\n依据：[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 32](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[The Basics​ / 结构块 12](https://www.rabbitmq.com/docs/confirms)；[The Basics​ / 结构块 13](https://www.rabbitmq.com/docs/confirms)；[The Basics​ / 结构块 14](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 18](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 25](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 26](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 27](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 29](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 30](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 31](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 32](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 34](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 36](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 47](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 48](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 55](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)\n\n## 把重试变成可控：事务性发件箱、幂等消费、补偿与可观测性\n\n写侧先把业务状态变更和待发布事件写入同一个本地事务，这就是事务性发件箱：数据库提交成功，事件记录也一定在；再由后台投递器把事件发到消息系统。这样避免“数据库已改、消息没发”或反过来。消费者侧则做幂等消费：以事件 ID 或业务操作 ID 作为幂等键，在应用投影的同一事务里先插入已处理唯一键，再应用投影；唯一冲突时整个事务回滚，只增加抑制计数并确认，不再次修改业务数字。不要只做事务外预查，否则两个并发重复事件可能同时通过检查。\n\n```\non event e:\n  tx:\n    insert_seen(e.id)  // event_id 有唯一约束\n    apply_projection(e)\n  commit\n  ack(e) after commit\n\n// 若 insert_seen 因唯一冲突失败：\n// rollback 该事务，duplicate_suppressed += 1，然后 ack(e)\n```\n\n补偿不是跨库回滚。写模型接受命令后，如果后续支付失败、座位冲突或下游拒绝，应产生一个明确的失败或取消事件，读模型据此执行可重放的补偿投影，例如释放名额或标记订单失败。以下补偿规则（失败/取消事件释放名额等）是本节按场景合成的设计；来源只提示补偿动作可借助历史与事件，具体业务规则需业务负责人确认。补偿事件本身也必须幂等，否则一次释放可能变成多次释放。\n\n可观测性至少覆盖：发件箱最老未发送事件的年龄、投影滞后、重复抑制次数、重试与重投次数、死信深度、消费者错误率。投影滞后可用当前时间减去最近已应用事件的创建时间估算，也就是 $$L = t_{now} - t_{last}$$。只看平均值会掩盖尾部延迟，至少同时看 p95、p99 与最大窗口。以上指标与 L 估算属于本节合成的运维建议，需按实际系统验证；来源未给出固定阈值或公式。\n\n依据：[Solution / 结构块 13](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Solution / 结构块 15](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 34](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 36](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 48](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 55](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes, Prefetch and Throughput​ / 结构块 75](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes, Prefetch and Throughput​ / 结构块 76](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes, Prefetch and Throughput​ / 结构块 77](https://www.rabbitmq.com/docs/confirms)；[Related resources / 结构块 68](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)\n\n## 适用边界与验收：什么时候不该上读写分离\n\n读写分离适合读多写少、读写性能需要分别调节、任务型界面需要表达业务意图、多个团队可以分开开发读侧和写侧，以及系统需要隔离部分故障的场景。它也能让读模型采用更适合查询的结构，写模型专注事务与业务规则。\n\n但以下情况要谨慎甚至不用：业务简单、读写量都不高，引入两套模型和同步链路只会增加维护成本；每次查询都必须严格读到刚提交的值，且无法接受读主库、读己之写令牌或明确提示处理中；业务无法定义重复处理与补偿规则；团队没有能力监控发件箱、投影滞后、死信和重投循环。此时“上了读写分离”不等于更可靠，只是把一致性责任从数据库转移到了应用和运维。\n\n验收时不要只写“最终一致”。应规定可测目标，例如投影滞后的 p95 不超过 2 秒、最大值不超过 10 秒；注入重复事件后业务数字只变化一次；消费者断连后消息能重投且不产生重复副作用；补偿事件重放两次结果相同；发件箱积压和死信深度有告警。若产品要求 3 秒内可见，而实测最大窗口 8 秒，就要放宽承诺、优化投影或对关键读走主库，而不是在文档里写“通常很快”。上述不适用条件和 2 秒/10 秒等阈值是由来源中的复杂性与最终一致性提示推导出的教学检查项/合成验收示例，不是来源逐条列出的固定规则或承诺，具体项目需结合原文和实测确认。\n\n依据：[Problems and considerations / 结构块 31](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 32](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 33](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 35](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 36](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 39](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 40](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 41](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 42](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Considerations for how to combine the Event Sourcing and CQRS patterns / 结构块 56](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Considerations for how to combine the Event Sourcing and CQRS patterns / 结构块 57](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Considerations for how to combine the Event Sourcing and CQRS patterns / 结构块 58](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 36](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)\n\n## 合成推演：座位预订的 2.4 秒窗口与一次重复投递\n\n合成场景：一门线上课程有 40 个座位。10:00:00.000，写模型提交预订 R-104，可用座位从 37 变为 36，并在同一事务写入事件 seq=17。10:00:00.400 发件箱投递器发出事件，10:00:02.400 读模型应用完成。\n\n用户甲在 10:00:00.800 查询，此时 $$t_q=0.8$$ 秒，小于 $$t_2=2.4$$ 秒，读到 37，属于一致性窗口内的旧值；用户甲在 10:00:03.000 再查，读到 36，说明变更已可见。若页面承诺“提交后立刻显示最新余量”，这个承诺不成立，应显示“处理中”或提供读己之写令牌。\n\n重复路径：10:00:02.400 消费者更新投影成功，10:00:02.500 连接断开，确认未送达；10:00:18.000 消息重投 seq=17。幂等表以 event_id 唯一约束和投影更新放在同一事务，第二次插入已处理标记失败，系统只把 duplicate_suppressed 加一，然后确认，不再扣减座位。若没有幂等保护，座位会从 36 再减到 35，产生一次虚假占用。\n\n补偿路径：若 10:05 支付授权失败，写模型产生 ReservationFailed 事件；读模型据此把座位加回，而不是删除历史事件。补偿事件重放两次也必须只加回一次。\n\n依据：[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 33](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Delivery Identifiers: Delivery Tags​ / 结构块 25](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 26](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 27](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 34](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 36](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 55](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)；[Related resources / 结构块 68](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)\n\n## 反例：把自动确认和无限重试当作可靠性\n\n错误判断：只要把读库独立出来，再让消费者失败后无限重试，就能同时获得高吞吐和正确性。反例中，消费者使用自动确认，消息一发出就被视为成功；进程在更新投影前崩溃，消息不会再投，读模型永久少一次变更。另一个版本改用手动确认，却对重复事件直接再次执行“库存减一”；连接在确认前断开后，同一事件重投，库存被扣两次。无限重新入队还会让一条毒消息反复占用消费者，形成重投循环。\n\n这类方案不适用于：要求严格最新读且没有回读主库或读己之写机制；业务无法为重复处理定义幂等键；团队不能监控滞后、重复与死信；或者系统只是低复杂度 CRUD，引入异步投影的收益小于维护成本。\n\n依据：[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 33](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)\n\n## 使用时注意\n\n- 未展开事件溯源的完整实现、跨区域多主复制和具体消息中间件配置。\n- 一致性窗口和重复率必须结合目标环境压测与观测后确定，不能把示例数值当作承诺。\n- 补偿动作依赖具体业务规则，需要业务负责人确认；示例均为合成场景。\n- 未覆盖的运维细节和中间件配置需要另行验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "ms-cqrs",
+        "version": "ade719c79d5413063024b6be9e9a1e57fdc535b38bbf253abbee64dee8175025",
+        "title": "CQRS Pattern - Azure Architecture Center | Microsoft Learn",
+        "author": "learn.microsoft.com",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "rabbitmq-acks",
+        "version": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347",
+        "title": "Consumer Acknowledgements and Publisher Confirms | RabbitMQ",
+        "author": "www.rabbitmq.com",
+        "url": "https://www.rabbitmq.com/docs/confirms",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某系统把写入库提交后的变更通过 outbox 投影到读库，读库 p95 滞后 3 秒；消费者在处理成功后、发送确认前断连，消息被重新投递。以下哪个判断同时抓住了可见性和重复风险？",
+    "options": [
+      "读库在提交后约 3 秒内可能读到旧值；重复投递需用事件级幂等键抑制，并监控投影滞后与重复次数",
+      "只要消费者不断重试，读库就会在提交瞬间更新，重复投递不会改变结果",
+      "把消费者改成自动确认即可同时消除读库滞后和重复处理"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 0 同时指出异步投影的可见性窗口和重复投递的处理办法。选项 1 把重试当作消除投影延迟的手段，重复事件在非幂等处理下仍会重复修改。选项 2 混淆了确认时机与投影延迟；自动确认也不能消除滞后，且可能在处理失败时丢失消息。"
+  },
+  "concepts": [
+    "一致性窗口",
+    "读模型可见性",
+    "重复投递",
+    "幂等消费",
+    "事务性发件箱",
+    "补偿",
+    "可观测性"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.013Z",
+    "sourceHashes": {
+      "ms-cqrs": "ade719c79d5413063024b6be9e9a1e57fdc535b38bbf253abbee64dee8175025",
+      "rabbitmq-acks": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347"
+    },
+    "sourceUrls": {
+      "ms-cqrs": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs",
+      "rabbitmq-acks": "https://www.rabbitmq.com/docs/confirms"
+    },
+    "contractHash": "1adb7c607ce565ca0400436825d9d181051e1f72642598169d04ed399c2cc903"
+  }
+}

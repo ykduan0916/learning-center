@@ -1,0 +1,165 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "全部课程" [ref=e12] [cursor=pointer]:
+        - /url: /courses
+      - link "学习记录" [ref=e13] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e14] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e16] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e17] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e18] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - navigation "课程位置" [ref=e20]:
+      - link "课程" [ref=e21] [cursor=pointer]:
+        - /url: /courses
+      - generic [ref=e22]: /
+      - link "经济学：用约束解释选择" [ref=e23] [cursor=pointer]:
+        - /url: /explore/economic-reasoning
+      - generic [ref=e24]: / 模块 1
+    - generic [ref=e25]:
+      - paragraph [ref=e26]: 经济与行业研究 / 站内讲解
+      - heading "机会成本与边际决策：从稀缺选择到追加判断" [level=1] [ref=e27]
+      - paragraph [ref=e28]: 解决如何列出互斥替代、用最佳替代计算机会成本，并在明确的额外时段内比较额外收益、额外机会成本与额外显性成本的问题。
+    - generic [ref=e29]:
+      - complementary [ref=e30]:
+        - generic [ref=e31]:
+          - heading "带着问题读，再动手试" [level=2] [ref=e32]
+          - group [ref=e33]:
+            - generic "本次学习目标" [ref=e34] [cursor=pointer]
+          - button "开始这节学习并保存记录" [ref=e36] [cursor=pointer]
+          - paragraph [ref=e37]: 试学内容 · 待领域专家审核。
+        - generic [ref=e38]:
+          - heading "本节目录" [level=2] [ref=e39]
+          - navigation "本节目录" [ref=e40]:
+            - list [ref=e41]:
+              - listitem [ref=e42]:
+                - link "学完能做什么" [ref=e43] [cursor=pointer]:
+                  - /url: "#chapter-1"
+              - listitem [ref=e44]:
+                - link "稀缺怎样把愿望变成选择" [ref=e45] [cursor=pointer]:
+                  - /url: "#chapter-2"
+              - listitem [ref=e46]:
+                - link "机会成本是次优替代的价值" [ref=e47] [cursor=pointer]:
+                  - /url: "#chapter-3"
+              - listitem [ref=e48]:
+                - link "从整体选择到追加一单位的净增量" [ref=e49] [cursor=pointer]:
+                  - /url: "#chapter-4"
+              - listitem [ref=e50]:
+                - link "用五栏模板把两类判断按顺序排好" [ref=e51] [cursor=pointer]:
+                  - /url: "#chapter-5"
+              - listitem [ref=e52]:
+                - link "社区活动室的整块安排与延长判断" [ref=e53] [cursor=pointer]:
+                  - /url: "#chapter-6"
+              - listitem [ref=e54]:
+                - link "把未选方案相加或把付款当机会成本" [ref=e55] [cursor=pointer]:
+                  - /url: "#chapter-7"
+              - listitem [ref=e56]:
+                - link "使用时注意" [ref=e57] [cursor=pointer]:
+                  - /url: "#chapter-8"
+      - article [ref=e58]:
+        - generic [ref=e59]:
+          - region "学完能做什么" [ref=e60]:
+            - heading "学完能做什么" [level=2] [ref=e61]
+            - list [ref=e63]:
+              - listitem [ref=e64]: 从可行的互斥方案中识别被放弃的最佳替代，计算机会成本。
+              - listitem [ref=e65]: 在明确额外时段和约束下比较边际收益、显性支出与放弃的替代价值。
+          - region "稀缺怎样把愿望变成选择" [ref=e66]:
+            - heading "稀缺怎样把愿望变成选择" [level=2] [ref=e67]
+            - paragraph [ref=e69]: 经济学研究人在可选择的替代之间如何做选择；它涉及人的行为，也尽量用科学方法调查选择。理解这一点的起点不是背定义，而是看约束怎样把“想要”变成“必须放弃”。在任一时点，土地、工厂、石油、人的时间都有限，而欲望可以不断扩展；于是无限愿望与有限资源相撞，选择一件就意味着不能同时选另一件。稀缺在这里指“必须在替代中选”，不等于绝对数量少。判断一个东西是否稀缺，可以问：选这种用途，是否必须放弃另一种用途？如果是，它就是稀缺品；如果一种使用不要求放弃另一种使用，例如重力，它不是稀缺品。免费或收费不是判断标准。操作上，先列出互斥用途，再问被放弃的用途是什么。对一块地，建房、加油站、公园、暂不开发是不同替代；若决定建房，还要问建大房还是多套普通房、由谁使用，因为土地稀缺使类型和分配都成为选择。边界在于替代会变化：外太空过去只被观看时可不冲突，后来轨道位置用于通信卫星出现冲突，也就变得稀缺。
+            - group [ref=e70]:
+              - generic "核对本节出处" [ref=e71] [cursor=pointer]
+          - region "机会成本是次优替代的价值" [ref=e72]:
+            - heading "机会成本是次优替代的价值" [level=2] [ref=e73]
+            - paragraph [ref=e75]: 机会成本是做一个选择时放弃的最佳替代的价值。关键词是“最佳替代”，不是所有未选方案相加。假设你有20元，可以买盆栽，也可以买披萨、平装书或看电影；如果书中带来的享受是这些替代中价值最高的，那么买盆栽的机会成本就是那本书的享受价值，而不是披萨、书和电影价值的总和。计算可分四步：列出可行替代；用同一口径估计每个替代的价值；找出被放弃方案中价值最高者；把它的价值记为机会成本。付款只是可能进入比较的一部分，不能自动等同于机会成本。上大学要算学费、书费的最佳替代用途，更重要的是上课和学习时间被放弃的最佳用途；看医生也要把所付钱款的最佳替代用途和所花时间的最佳替代用途都纳入。边界是替代必须真实可行并受同一约束；如果某个用途不会因当前选择而被放弃，就不应硬算进去。估值口径也要写清，是收入、时间价值还是主观享受，否则数字不可比。
+            - group [ref=e76]:
+              - generic "核对本节出处" [ref=e77] [cursor=pointer]
+          - region "从整体选择到追加一单位的净增量" [ref=e78]:
+            - heading "从整体选择到追加一单位的净增量" [level=2] [ref=e79]
+            - generic [ref=e80]:
+              - paragraph [ref=e81]: 整体选择回答“选A还是B”，追加判断回答“在已选方案或额外时段上再多做一个动作是否值得”。先解释三个量：额外收益是追加动作新增的收入或价值，也可叫边际收益；额外机会成本是因追加动作而放弃的最佳替代的价值；额外显性成本是因追加动作新增的实际支付，如交通、清洁、耗材。计算步骤：固定不追加的现状；写出追加动作；只算因追加而新增的收益、放弃的最佳替代价值和新增支付；代入公式：
+              - generic [ref=e83]:
+                - region "公式，可横向滚动" [ref=e84]:
+                  - generic [ref=e86]:
+                    - math [ref=e88]:
+                      - generic [ref=e90]:
+                        - generic [ref=e91]: 净增量
+                        - generic [ref=e92]: =
+                        - generic [ref=e93]: 额外收益
+                        - generic [ref=e94]: −
+                        - generic [ref=e95]: 额外机会成本
+                        - generic [ref=e96]: −
+                        - generic [ref=e97]: 额外显性成本
+                    - generic [ref=e98]:
+                      - generic [ref=e99]: 净增量 =
+                      - generic [ref=e100]: 额外收益 −
+                      - generic [ref=e101]: 额外机会成本 −
+                      - generic [ref=e102]: 额外显性成本
+                - button "复制公式源码" [ref=e103] [cursor=pointer]: ⧉
+                - status [ref=e104]
+              - paragraph [ref=e105]: 如果净增量为正，按给定估值倾向做；为零表示没有差别，需要更多信息；为负则倾向不做。合成推演：活动室周六下午两小时只能整块安排一个方案，已安排读书会；两小时之外另可加订一小时，考虑延长读书会一小时。延长额外收益估35元；加订的这一小时会挤掉合唱团使用，价值50元，所以额外机会成本50元；延长还要额外清洁10元，所以额外显性成本10元。净增量=35-50-10=-25元，按给定估值不延长。这里的50元是被放弃的最佳替代价值，10元是新增支付，二者都减少净增量但不能混称。边界：被挤掉的用途要取其中价值最高者；与追加动作无关、不会因它改变的费用不应计入；估值改变时结论可能改变。下面的公式和推演是把来源中的机会成本定义用于追加动作的教学合成，所引来源直接支持机会成本定义，不直接给出该公式。
+            - group [ref=e106]:
+              - generic "核对本节出处" [ref=e107] [cursor=pointer]
+          - region "用五栏模板把两类判断按顺序排好" [ref=e108]:
+            - heading "用五栏模板把两类判断按顺序排好" [level=2] [ref=e109]
+            - paragraph [ref=e111]: 分析本节情境时，可按“约束—互斥方案—次优替代—追加动作—边界”五栏记录。第一栏约束：写清资源或时间上限，并分开整块时段和额外时段；第二栏互斥方案：在整块时段内只能选一个的可行方案；第三栏次优替代：被放弃方案中价值最高者，用来算机会成本；第四栏追加动作：在额外时段或已选方案上再多做一单位，列额外收益、额外机会成本和额外显性成本；第五栏边界：写明估值口径、哪些费用与追加动作无关、哪些替代不可行。这个五栏模板是把前述概念组织起来的教学合成，所引来源支持稀缺、选择和机会成本定义，不直接给出该模板。三个基本问题（生产什么、怎样生产、为谁生产）可作为检查约束和方案的提示：例如土地用于建房还是公园，是生产什么的选择；建大房还是多套普通房、由谁使用，是用途和分配的选择。在本节只需用它们识别互斥方案，不展开市场价格形成。这样能把“想要”与“能要”分开，也能避免把总额、付款和机会成本混在一起。
+            - group [ref=e112]:
+              - generic "核对本节出处" [ref=e113] [cursor=pointer]
+          - region "社区活动室的整块安排与延长判断" [ref=e114]:
+            - heading "社区活动室的整块安排与延长判断" [level=2] [ref=e115]
+            - paragraph [ref=e117]: 合成推演：某社区活动室周六下午两小时只能整块安排一个方案。方案A读书会，估成员总收益120元；方案B合唱团90元；方案C场地维护40元。若选A，被放弃的最佳替代是B，机会成本=90元；不能把B和C相加成130元。两小时整块之外另可加订一小时：若在A后延长，额外收益估35元；这一小时会挤掉合唱团使用，价值50元，所以额外机会成本50元；延长还需额外清洁10元，所以额外显性成本10元。净增量=35-50-10=-25元，所以按给定估值不延长。中间结果：选A的机会成本90元；追加动作的额外收益35元、额外机会成本50元、额外显性成本10元、净增量-25元。这个例子只使用给定估值；如果合唱团价值或清洁费改变，判断要重算。
+            - group [ref=e118]:
+              - generic "核对本节出处" [ref=e119] [cursor=pointer]
+          - region "把未选方案相加或把付款当机会成本" [ref=e120]:
+            - heading "把未选方案相加或把付款当机会成本" [level=2] [ref=e121]
+            - paragraph [ref=e123]: 错误判断之一：把机会成本当成所有未选方案价值之和。若在A、B、C中选A，B值90元、C值40元，就宣称机会成本是130元；这违背“最佳替代”的定义，正确是90元。错误判断之二：把付款直接当成机会成本。只看到某项支出，却漏掉被放弃的最佳用途，会低估成本；反过来，看到没有付款就认为没有成本，也会漏掉时间等放弃。错误判断之三：资源不冲突时硬算机会成本。两个人同时使用重力，不因一人使用而另一人不能用，不能把别人的使用算成你的机会成本。适用条件是替代真实互斥且受同一约束；对非竞争性使用、可同时共享的用途，不能套用“放弃最佳替代”的算法。
+            - group [ref=e124]:
+              - generic "核对本节出处" [ref=e125] [cursor=pointer]
+          - region "使用时注意" [ref=e126]:
+            - heading "使用时注意" [level=2] [ref=e127]
+            - list [ref=e129]:
+              - listitem [ref=e130]:
+                - strong [ref=e131]: 使用时注意
+                - paragraph [ref=e132]: 本节只覆盖两个到少数互斥方案下的机会成本与增量比较；多期收益、风险、税收、市场均衡和价格形成没有展开。
+              - listitem [ref=e133]:
+                - strong [ref=e134]: 使用时注意
+                - paragraph [ref=e135]: 例子中的收益数值都是合成估值，用于推演；增量公式和五栏模板是把来源中的机会成本定义用于本节情境的教学合成，来源不直接给出这些公式或模板。真实决策需要重新核实约束和估值口径。
+              - listitem [ref=e136]:
+                - strong [ref=e137]: 使用时注意
+                - paragraph [ref=e138]: “边际”在这里作为追加一单位或一个动作的比较方法使用，不表示已完整学习边际分析。
+        - group [ref=e139]:
+          - generic "参考资料 1 份" [ref=e140] [cursor=pointer]:
+            - text: 参考资料
+            - generic [ref=e141]: 1 份
+        - navigation "课程前后模块" [ref=e142]:
+          - link "← 回到课程" [ref=e143] [cursor=pointer]:
+            - /url: /explore/economic-reasoning
+          - link "下一模块：需求、供给与市场变化 →" [ref=e144] [cursor=pointer]:
+            - /url: /learn/topics/public-course-economic-reasoning-2
+        - generic [ref=e145]:
+          - heading "用自己的判断试一次" [level=2] [ref=e146]
+          - button "进入练习并保存记录" [ref=e148] [cursor=pointer]
+          - link "查看全部课程" [ref=e149] [cursor=pointer]:
+            - /url: /courses
+  - alert [ref=e150]
+```

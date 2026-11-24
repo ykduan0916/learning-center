@@ -1,0 +1,201 @@
+{
+  "unit": {
+    "id": "plan-cardinality",
+    "version": "1.0.0",
+    "title": "执行计划里的行数与重复工作",
+    "subtitle": "看到Index Scan就说明查询已经够快了吗？",
+    "domain": "数据与分析",
+    "status": "internal-draft",
+    "author": "学习中心原创教学编排",
+    "goals": [
+      {
+        "id": "plan-cardinality-goal",
+        "statement": "从估算行数、实际行数和loops定位值得验证的性能假设，而非只看节点名字。",
+        "evidence": "保存计划版本、参数、行数偏差与待验证假设。"
+      }
+    ],
+    "prerequisites": [
+      {
+        "id": "plan-cardinality-start",
+        "statement": "会写连接查询，能辨认计划树的父子关系；若只需业务分析，可先跳过此节点。",
+        "checkPrompt": "看到Index Scan就说明查询已经够快了吗？",
+        "ifUnknown": "先读本节的解释与例子；仍不理解时保留起点问题，不把跳过当作通过。"
+      }
+    ],
+    "estimatedMinutes": {
+      "min": 25,
+      "max": 45,
+      "basis": "按阅读、作答、变式和自评设计估计，未做真人时长验证；可分次完成。"
+    },
+    "materials": [
+      {
+        "id": "postgres-plan-18",
+        "version": "checked-2026-11-09"
+      }
+    ],
+    "activities": [
+      {
+        "id": "plan-cardinality-practice",
+        "version": "1.0.0",
+        "type": "scenario-judgment",
+        "instructions": "指出三项可核对结论和一项还不能作出的优化决定。提出一条能验证该决定的下一步观察。",
+        "hints": [
+          {
+            "id": "practice-hint",
+            "text": "先统一“每次”与“累计”的口径。"
+          },
+          {
+            "id": "practice-reference",
+            "text": "可说累计行输出约10000、累计节点时间约40ms、单次行数低估约10倍；不能据此保证加索引提速。可以先核对过滤列分布及统计信息，比较受控教学数据上的计划与测量。EXPLAIN ANALYZE会执行语句，不能随意对业务写语句使用。",
+            "kind": "reference"
+          }
+        ],
+        "evaluation": {
+          "id": "plan-cardinality-rubric",
+          "version": "1.0.0"
+        }
+      }
+    ]
+  },
+  "assessment": {
+    "id": "plan-cardinality-rubric",
+    "version": "1.0.0",
+    "baselinePrompt": "看到Index Scan就说明查询已经够快了吗？",
+    "transfer": {
+      "id": "plan-cardinality-transfer",
+      "version": "1.0.0",
+      "prompt": "同一计划在热门客户和冷门客户上差别很大，你需要按哪些参数和数据分布分组比较，而不是只测一次平均值？",
+      "fields": [
+        {
+          "id": "reasoning",
+          "label": "你的方案、依据和仍不确定的地方",
+          "type": "text"
+        }
+      ],
+      "reference": "分别按客户热度、相关记录数量、过滤选择性、时间窗口和参数值分组比较。对每组核对估算与实际行数、loops、缓存与访问情况，重复测量并保留分布，避免一条平均值掩盖长尾。不要只凭同一计划或Index Scan节点断言表现一致。",
+      "assistancePolicy": "提示与参考思路先记录再展示；自评不等于专业审核或掌握。"
+    },
+    "criteria": [
+      {
+        "id": "criterion-1",
+        "label": "区分cost和实际时间单位",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：区分cost和实际时间单位，并指出适用边界。"
+          }
+        ],
+        "remediation": "先统一“每次”与“累计”的口径。",
+        "goalIds": [
+          "plan-cardinality-goal"
+        ]
+      },
+      {
+        "id": "criterion-2",
+        "label": "正确理解loops与平均值",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：正确理解loops与平均值，并指出适用边界。"
+          }
+        ],
+        "remediation": "先统一“每次”与“累计”的口径。",
+        "goalIds": [
+          "plan-cardinality-goal"
+        ]
+      },
+      {
+        "id": "criterion-3",
+        "label": "不重复累加父子包含式时间",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：不重复累加父子包含式时间，并指出适用边界。"
+          }
+        ],
+        "remediation": "先统一“每次”与“累计”的口径。",
+        "goalIds": [
+          "plan-cardinality-goal"
+        ]
+      },
+      {
+        "id": "criterion-4",
+        "label": "优化建议有待验证的假设",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：优化建议有待验证的假设，并指出适用边界。"
+          }
+        ],
+        "remediation": "先统一“每次”与“累计”的口径。",
+        "goalIds": [
+          "plan-cardinality-goal"
+        ]
+      }
+    ],
+    "judgment": "开放判断按锚点自评，允许多种合理方案；尚未领域审核，不自动宣称掌握。"
+  },
+  "dataset": {
+    "id": "plan-cardinality-case",
+    "version": "1.0.0",
+    "title": "执行计划里的行数与重复工作教学案例",
+    "provenance": "本项目原创合成案例；非用户业务数据。",
+    "purpose": "从估算行数、实际行数和loops定位值得验证的性能假设，而非只看节点名字。",
+    "grain": "本节明确描述的对象、观察或判断情境。",
+    "coverage": "合成的非并行执行片段：内层节点估算rows=2；实际rows=20、loops=500，平均实际总时间0.08ms。",
+    "timeSemantics": "按题面给出的时间条件推理；未说明的条件保留未知。",
+    "limitations": [
+      "未测真实PostgreSQL计划，不将合成片段当实测。并行计划、缓存和I/O需后续专门单元。"
+    ],
+    "fields": [],
+    "files": []
+  },
+  "lesson": "# 执行计划里的行数与重复工作\n\n看到Index Scan就说明查询已经够快了吗？\n\n## 把问题讲清楚\n\nPostgreSQL的cost不是毫秒。计划树中父节点成本包含子节点；EXPLAIN ANALYZE中的实际时间与行数在多次执行时按每次执行平均展示，loops记录执行次数。\n\n因此一处很小的单次操作也可能重复很多次。先比较同一节点的估算与实际，再把重复次数纳入判断；不要把整棵树的包含式时间简单相加。\n\n行数偏差是调查线索，不能单独证明加某个索引必然更好。需核对数据分布、过滤条件、统计信息与实际访问模式。本样本只读合成计划，不在正式数据库试改。\n\n## 一个具体例子\n\n合成的非并行执行片段：内层节点估算rows=2；实际rows=20、loops=500，平均实际总时间0.08ms。\n\n| 读数 | 可推导什么 |\n| --- | --- |\n| 20 × 500 | 约10000次行输出，可能包含重复的同一行 |\n| 0.08 × 500 | 该节点累计约40ms，不等于整条查询独占40ms |\n| 实际20 / 估算2 | 该节点单次行数约低估10倍 |\n\n这组读数需要解释重复工作，而不是看到Index Scan就结束分析。\n\n## 容易误判的地方\n\n把cost=120读成120ms，或把每层actual time相加当总耗时。\n\n## 学完留下什么\n\n保存计划版本、参数、行数偏差与待验证假设。\n\n## 适用边界\n\n未测真实PostgreSQL计划，不将合成片段当实测。并行计划、缓存和I/O需后续专门单元。\n",
+  "materials": [
+    {
+      "id": "postgres-plan-18",
+      "version": "checked-2026-11-09",
+      "title": "PostgreSQL 18 · Using EXPLAIN",
+      "author": "PostgreSQL 18",
+      "url": "https://www.postgresql.org/docs/18/using-explain.html",
+      "locator": "14.1.1成本；14.1.2 loops与ANALYZE",
+      "teachingUse": "cost、父子包含关系、loops平均语义；本例数值为合成。",
+      "access": "正文已核对",
+      "checkedAt": "2026-11-09"
+    }
+  ],
+  "files": {},
+  "rulesVersion": "fixed-learning-v1"
+}

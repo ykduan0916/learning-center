@@ -1,0 +1,236 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-knowledge-modeling-2",
+      "version": "2.0.0",
+      "title": "类型、属性与关系：让业务对象可推断也能被校验",
+      "subtitle": "围绕一个设备巡检场景，说明如何把业务对象区分为类、对象属性和数据属性，写出三元组，并判断 domain/range 带来的推断与 SHACL 校验各自负责什么。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-knowledge-modeling-2-goal-1",
+          "statement": "给定业务对象清单，能为至少三个对象指定类、对象属性或数据属性，并写出对应的三元组。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-knowledge-modeling-2-goal-2",
+          "statement": "给定 domain/range 声明和异常数据，能推出新增类型，并判断应使用推断还是 SHACL 校验来防止误用。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-knowledge-modeling-2-start-1",
+          "statement": "能读懂主语-谓语-宾语三元组，并愿意为同一对象复用稳定 IRI；这是建议起点，不是已验证的先修要求。",
+          "checkPrompt": "参考答案：应期待推理机按 domain 推出 `:device-9 a :Inspection`，而不是期待系统报错；若业务要拒绝 `Device` 出现 `hasTemperature`，应在 SHACL 中给 `Device` 建闭合形状（或应用层校验），而不是改 domain/range。`hasTemperature` 的值是否真的是 `xsd:decimal`，则由工单侧的 `sh:datatype` 等形状检查。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "owl2-identity",
+          "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740"
+        },
+        {
+          "id": "rdf-primer",
+          "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921"
+        },
+        {
+          "id": "shacl",
+          "version": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-knowledge-modeling-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的维修工单片段，完成三项：1）把候选词分为类、对象属性、数据属性；2）写出至少两个三元组并指出一个可用 domain/range 声明；3）若设备记录被误加 `repairHours`，预测推断结果，并设计一个 SHACL 校验点来拒绝它。\n\n类候选：Person、Customer、Device、WorkOrder、Part。属性候选：customerName、ownsDevice、assignedTo、deviceCode、repairHours。\n\n```turtle\n:w-301 a :WorkOrder ;\n  :customerName \"Lin\"^^xsd:string ;\n  :assignedTo :p-8 ;\n  :repairHours \"2.5\"^^xsd:decimal .\n:d-12 a :Device ;\n  :deviceCode \"D12\"^^xsd:string .\n:c-4 a :Customer ;\n  :ownsDevice :d-12 .\n:p-8 a :Person .\n\n:assignedTo rdfs:domain :WorkOrder ; rdfs:range :Person .\n:repairHours rdfs:domain :WorkOrder ; rdfs:range xsd:decimal .\n:ownsDevice rdfs:domain :Customer ; rdfs:range :Device .\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问每个属性的宾语是资源还是字面量，再想 domain 会让主语得到什么类型。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "分类：Person、Customer、Device、WorkOrder、Part 是类；assignedTo、ownsDevice 的宾语是资源，属于对象属性；customerName、deviceCode、repairHours 的宾语是字面量，属于数据属性。三元组示例：`:w-301 :assignedTo :p-8` 表示工单分配给人员；`:c-4 :ownsDevice :d-12` 表示客户拥有设备。domain/range 可写 `:assignedTo domain WorkOrder, range Person`，`repairHours domain WorkOrder, range xsd:decimal`。若误写 `:d-12 :repairHours \"1.0\"^^xsd:decimal`，按 `repairHours` 的 domain 会推出 `:d-12 a :WorkOrder`，这是类型推断，不是报错。要拒绝设备出现 `repairHours`，可给 `Device` 建闭合形状：`targetClass Device`、`closed true`、允许 `deviceCode` 等属性，并忽略 `rdf:type`；这样 `repairHours` 未列入时会产生校验结果。注意闭合形状只检查被选中的焦点节点，不能替代对工单侧数值类型的检查，所以 `WorkOrder` 侧仍可用 `repairHours` 的 `sh:datatype xsd:decimal` 校验。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-knowledge-modeling-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-knowledge-modeling-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "参考答案：应期待推理机按 domain 推出 `:device-9 a :Inspection`，而不是期待系统报错；若业务要拒绝 `Device` 出现 `hasTemperature`，应在 SHACL 中给 `Device` 建闭合形状（或应用层校验），而不是改 domain/range。`hasTemperature` 的值是否真的是 `xsd:decimal`，则由工单侧的 `sh:datatype` 等形状检查。",
+      "transfer": {
+        "id": "public-course-knowledge-modeling-2-transfer",
+        "version": "2.0.0",
+        "prompt": "换到冷链场景：读取下面的片段，判断对象属性与数据属性，预测 Sensor-2 带 hasReading 时 domain 会推出什么；再说明 `:SensorShape` 设 `targetClass :Sensor`、`closed true`、只允许 `:sensorCode` 时，能否拒绝该数据，以及还有什么边界需要检查。\n\n```turtle\n:s-88 a :Shipment ;\n  :carriedBy :truck-3 .\n:sensor-2 a :Sensor ;\n  :sensorCode \"S2\"^^xsd:string ;\n  :hasReading \"4.2\"^^xsd:decimal .\n:truck-3 a :Vehicle .\n\n:carriedBy rdfs:domain :Shipment ; rdfs:range :Vehicle .\n:hasReading rdfs:domain :Reading ; rdfs:range xsd:decimal .\n```",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "carriedBy 的宾语是车辆资源，属于对象属性；hasReading 的宾语是十进制字面量，属于数据属性；sensorCode 也是数据属性。`sensor-2 :hasReading \"4.2\"^^xsd:decimal` 结合 `hasReading` 的 domain `Reading`，会推出 `:sensor-2 a :Reading`，这不是校验失败，而是类型推断。若 `SensorShape` 以 `Sensor` 为目标类并设为闭合形状，只允许 `sensorCode`，那么 `sensor-2` 作为焦点节点时，`hasReading` 未列入允许属性且未忽略，会产生一条闭合形状校验结果。但边界仍要检查：domain 推断不会因为 SHACL 报错而消失；闭合形状需要正确列出 `rdf:type` 等允许属性；如果有子类或额外忽略属性，焦点节点和允许集合可能变化。若业务既要保留推断又要拒绝异常，最好同时记录推断结果和校验报告，而不是只看其中一边。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "类、对象属性与数据属性的区分和三元组表达",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只能按名字猜属性类型，常把数据值写成对象关系，三元组缺少稳定的主语标识。"
+            },
+            {
+              "level": 1,
+              "description": "能区分多数对象属性与数据属性，但三元组有一处槽位或主语不一致，或不能说明类、对象属性、数据属性各自的槽位。"
+            },
+            {
+              "level": 2,
+              "description": "能稳定按宾语是资源还是字面量区分属性，写出主语稳定的三元组，并能为至少三个业务对象指定类、对象属性或数据属性。"
+            }
+          ],
+          "remediation": "回到“宾语位置决定属性种类”的判断题，用三个业务字段各写一条三元组，并逐条检查宾语是 IRI 还是字面量，以及主语是否复用同一 IRI。",
+          "goalIds": [
+            "public-course-knowledge-modeling-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "domain/range 推断与 SHACL 校验的边界判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 domain/range 当成录入白名单，认为异常数据会自动报错。"
+            },
+            {
+              "level": 1,
+              "description": "知道 domain（以及对象属性的 range）会补类型，但设计校验时仍选错对象或漏掉设备侧误用。"
+            },
+            {
+              "level": 2,
+              "description": "能推出 domain 带来的额外类型，指出其不等同于拒绝，并用目标类、路径和数据类型约束设计可执行的 SHACL 校验点。"
+            }
+          ],
+          "remediation": "用“猫有年龄”反例复述推断过程，再针对同一异常分别写一条推断说明和一条 SHACL 形状，比较两者输出。",
+          "goalIds": [
+            "public-course-knowledge-modeling-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-knowledge-modeling-2-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论类型、对象属性、数据属性、基本 domain/range 以及 SHACL 的类/数据类型/闭合校验，不展开复杂类表达式、基数限制和属性特征。",
+        "示例均为合成教学数据，不代表真实公司或实验结果；实际落地前需在所用推理机与 SHACL 处理器上复验数据类型和闭合形状行为。",
+        "不同 RDF 工具对数据类型的支持可能有差异，至少应确认字符串和语言标签字面量的处理。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 类型、属性与关系：让业务对象可推断也能被校验\n\n围绕一个设备巡检场景，说明如何把业务对象区分为类、对象属性和数据属性，写出三元组，并判断 domain/range 带来的推断与 SHACL 校验各自负责什么。\n\n## 学完能做什么\n\n- 给定业务对象清单，能为至少三个对象指定类、对象属性或数据属性，并写出对应的三元组。\n- 给定 domain/range 声明和异常数据，能推出新增类型，并判断应使用推断还是 SHACL 校验来防止误用。\n\n## 先分清槽位：类、对象属性、数据属性\n\n建模不是先写一堆词，而是先判断一个词在三元组里占什么位置。主语是资源，宾语可以是另一个资源或数据值，谓语表示二者关系的性质；主语、谓语、宾语三个位置组成一条三元组。一个对象属于哪个类，用 `rdf:type` 表达；类还可以通过 `subClassOf` 形成层次，属性也可以通过 `subPropertyOf` 细化。需要区分三类槽位：类回答“这是什么”，对象属性回答“它和另一个对象有什么关系”，数据属性回答“它带有什么数据值”。对象属性连接资源，数据属性连接字面量，例如年龄、编号、温度读数。\n\n以巡检为例：\n\n```turtle\n:inspector-17 rdf:type :Inspector .\n:inspection-204 rdf:type :Inspection .\n:inspection-204 :performedBy :inspector-17 .\n:inspection-204 :hasTemperature \"23.5\"^^xsd:decimal .\n```\n\n这里 `:performedBy` 的宾语是巡检员资源，因此是对象属性；`:hasTemperature` 的宾语是带数据类型的数据值，因此是数据属性。先把槽位分清，再谈约束和推理，模型才不会把“人”和“温度值”混在一个属性里。\n\n依据：[4.8 Datatypes / 结构块 154](https://www.w3.org/TR/owl2-primer/)；[3.1 Triples / 结构块 47](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 48](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / 结构块 80](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / #table-rdf-schema](https://www.w3.org/TR/rdf11-primer/#table-rdf-schema)\n\n## 对象属性还是数据属性：看值，不看名字\n\n判断一个属性是对象属性还是数据属性，不能只看中文名。关键看宾语位置：如果宾语是另一个资源（IRI 或空白节点），就是对象属性；如果宾语是数据值，就是数据属性。数据属性把个体连到数据值，并可使用 XML Schema 数据类型；例如把 John 的年龄写成 51 岁时，年龄值带有 `xsd:integer` 类型。\n\n```text\nDataPropertyAssertion( :hasAge :John \"51\"^^xsd:integer )\nNegativeDataPropertyAssertion( :hasAge :Jack \"53\"^^xsd:integer )\n```\n\n负数据属性断言表达的是某个具体取值不成立，例如“Jack 的年龄不是 53”，不要把它误读成“给 Jack 填 53 岁”。数据属性也可以声明 domain 和 range，但 range 是数据类型而不是类：\n\n```text\nDataPropertyDomain( :hasAge :Person )\nDataPropertyRange( :hasAge xsd:nonNegativeInteger )\n```\n\n这表示出现 `hasAge` 事实时，主语会被推断为 `Person`，宾语的值应属于 `xsd:nonNegativeInteger`。它描述的是语义条件，不是表单里的必填项或白名单。\n\n依据：[4.8 Datatypes / 结构块 154](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 155](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 165](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 167](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 170](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 171](https://www.w3.org/TR/owl2-primer/)\n\n## domain/range 产生推断，不是录入约束\n\n给属性声明 domain 和 range 时，最容易犯的错是把它当成数据库字段的校验规则。语义上，domain 是可推断的前提：若个体 x 通过属性 P 连到 y，且 P 的 domain 是 C，则 x 被推断为 C。对象属性的 range 会把宾语资源推断为 D；数据属性的 range 说明宾语字面量应属于某个数据类型，通常用于一致性判断，而不是给资源补一个类。因此 `hasAge` 的 domain 写成 `Person` 并不等于“系统只允许 Person 填年龄”。若 Felix 已经在 `Cat` 类中且有 `hasAge 9`，合起来会推出 Felix 也在 `Person` 类中，这通常不是建模者想要的结果。\n\n可以把选择压成两个问题：\n\n| 你想达到的效果 | 更适合放在哪里 |\n| --- | --- |\n| 让类型随已有事实补全，接受推断结果 | domain（以及对象属性的 range） |\n| 拒绝不符合业务规则的数据，要求报错 | SHACL 或应用层校验 |\n\ndomain 和对象属性的 range 的价值在于支持推理和查询补全，数据属性的 range 主要帮助检查取值的数据类型；它们都不是替代数据质量校验的万能规则。把两者混用，常见后果是异常数据没有报错，反而悄悄多出一个类型。\n\n依据：[4.8 Datatypes / 结构块 167](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 172](https://www.w3.org/TR/owl2-primer/)；[4. RDF Vocabularies / 结构块 80](https://www.w3.org/TR/rdf11-primer/)\n\n## 用 SHACL 补上可拒绝的校验\n\n当业务要求“这条数据不合法要报出来”时，用 SHACL 形状比继续堆 domain/range 更合适。形状可以先选焦点节点，再沿属性路径检查值。类目标用 `sh:targetClass`，属性形状用 `sh:path` 指出要检查的属性；`sh:datatype` 要求值节点具有指定数据类型，`sh:class` 要求值节点是某类的 SHACL 实例。多个 `sh:class` 值按合取理解，也就是要同时满足。\n\n```turtle\n:InspectionShape a sh:NodeShape ;\n  sh:targetClass :Inspection ;\n  sh:property [\n    sh:path :hasTemperature ;\n    sh:datatype xsd:decimal ;\n  ] .\n```\n\n这个形状只检查 `Inspection` 实例的 `hasTemperature` 值是否为 `xsd:decimal`。若还要禁止 `Device` 出现 `hasTemperature`，可以用闭合形状：目标类指向 `Device`，设置 `sh:closed true`，列出允许属性；出现未列入且未忽略的属性就产生校验结果。SHACL 使用 RDF/RDFS 词汇，但不要求完整 RDFS 推理作为前提；它负责报告不符合形状的数据，不会自动撤销推理机已经补出的类型。\n\n依据：[1.4 SHACL Example / 结构块 70](https://www.w3.org/TR/shacl/)；[1.5 Relationship between SHACL and RDFS inferencing / 结构块 71](https://www.w3.org/TR/shacl/)；[2.1.3.2 Class-based Targets (sh:targetClass) / 结构块 123](https://www.w3.org/TR/shacl/)；[2.1.3.2 Class-based Targets (sh:targetClass) / 结构块 125](https://www.w3.org/TR/shacl/)；[2.3 Property Shapes / 结构块 172](https://www.w3.org/TR/shacl/)；[2.3 Property Shapes / 结构块 173](https://www.w3.org/TR/shacl/)；[4.1.1 sh:class / 结构块 274](https://www.w3.org/TR/shacl/)；[4.1.1 sh:class / 结构块 276](https://www.w3.org/TR/shacl/)；[4.1.1 sh:class / 结构块 278](https://www.w3.org/TR/shacl/)；[4.1.2 sh:datatype / 结构块 284](https://www.w3.org/TR/shacl/)；[4.1.2 sh:datatype / 结构块 286](https://www.w3.org/TR/shacl/)\n\n## 合成推演：巡检记录中的推断与校验\n\n设有一个合成巡检图：\n\n```turtle\n:inspector-17 a :Inspector ;\n  :hasAge \"34\"^^xsd:integer .\n:inspection-204 a :Inspection ;\n  :performedBy :inspector-17 ;\n  :hasTemperature \"23.5\"^^xsd:decimal .\n:device-9 a :Device ;\n  :assetCode \"D-9\"^^xsd:string ;\n  :hasTemperature \"21.0\"^^xsd:decimal .\n\n:performedBy rdfs:domain :Inspection ; rdfs:range :Person .\n:hasAge rdfs:domain :Person ; rdfs:range xsd:nonNegativeInteger .\n:hasTemperature rdfs:domain :Inspection ; rdfs:range xsd:decimal .\n```\n\n先看推断：`:inspector-17 :hasAge \"34\"^^xsd:integer` 结合 `hasAge` 的 domain `Person`，推出 `:inspector-17 a :Person`；34 也符合非负整数范围。`:inspection-204 :hasTemperature \"23.5\"^^xsd:decimal` 的主语本来就是 `Inspection`，值也符合 `xsd:decimal`。问题出在 `:device-9 :hasTemperature \"21.0\"^^xsd:decimal`：按 `hasTemperature` 的 domain，系统会推出 `:device-9 a :Inspection`。这不是“设备不能有温度”的报错，而是额外的类型推断。\n\n再看校验。若加入一条 `:inspection-205 a :Inspection ; :hasTemperature \"cold\"`，用下面的形状检查，`\"cold\"` 没有 `xsd:decimal` 数据类型，会产生一条数据类型校验结果：\n\n```turtle\n:InspectionShape a sh:NodeShape ;\n  sh:targetClass :Inspection ;\n  sh:property [ sh:path :hasTemperature ; sh:datatype xsd:decimal ] .\n\n:DeviceShape a sh:NodeShape ;\n  sh:targetClass :Device ;\n  sh:closed true ;\n  sh:ignoredProperties ( rdf:type ) ;\n  sh:property [ sh:path :assetCode ; sh:datatype xsd:string ] .\n```\n\n`:DeviceShape` 把 `:device-9` 作为焦点节点，允许列表中只有 `assetCode` 等属性；`hasTemperature` 未列入且未忽略，因此会得到一条闭合形状校验结果。这样，domain/range 继续负责推理，SHACL 负责把不该出现的属性拒绝掉。\n\n依据：[4.8 Datatypes / 结构块 154](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 167](https://www.w3.org/TR/owl2-primer/)；[4.8 Datatypes / 结构块 172](https://www.w3.org/TR/owl2-primer/)；[1.4 SHACL Example / 结构块 70](https://www.w3.org/TR/shacl/)；[2.1.3.2 Class-based Targets (sh:targetClass) / 结构块 123](https://www.w3.org/TR/shacl/)；[2.3 Property Shapes / 结构块 172](https://www.w3.org/TR/shacl/)；[4.1.2 sh:datatype / 结构块 284](https://www.w3.org/TR/shacl/)\n\n## 反例：把 domain 当字段白名单\n\n有人为 `hasAge` 写 domain `Person` 后，认为任何非 Person 的个体只要出现 `hasAge` 就应该被系统直接拒绝。看到合成数据 `:felix a :Cat ; :hasAge \"9\"^^xsd:integer`，他把“拒绝”写成业务需求，却没有准备校验形状。按 domain 的语义，系统不会报“Cat 不能有年龄”，而是推断 `:felix a :Person`。若再声明 Cat 与 Person 不相交，图会不一致；若没有不相交声明，错误类型会悄悄进入查询结果。正确做法是：需要推断就保留 domain/range，需要拒绝就在 SHACL 或应用层对目标类、属性路径和数据类型写校验。把推断规则当约束使用，会让模型既不报错，又污染类型层次。\n\n依据：[4.8 Datatypes / 结构块 172](https://www.w3.org/TR/owl2-primer/)；[4.1.1 sh:class / 结构块 274](https://www.w3.org/TR/shacl/)；[4.1.2 sh:datatype / 结构块 284](https://www.w3.org/TR/shacl/)\n\n## 使用时注意\n\n- 只讨论类型、对象属性、数据属性、基本 domain/range 以及 SHACL 的类/数据类型/闭合校验，不展开复杂类表达式、基数限制和属性特征。\n- 示例均为合成教学数据，不代表真实公司或实验结果；实际落地前需在所用推理机与 SHACL 处理器上复验数据类型和闭合形状行为。\n- 不同 RDF 工具对数据类型的支持可能有差异，至少应确认字符串和语言标签字面量的处理。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "owl2-identity",
+        "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+        "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "rdf-primer",
+        "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921",
+        "title": "RDF 1.1 Primer",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/rdf11-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "shacl",
+        "version": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc",
+        "title": "Shapes Constraint Language (SHACL)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/shacl/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "片段：`:device-9 a :Device ; :hasTemperature \"21.0\"^^xsd:decimal .` 且 `:hasTemperature rdfs:domain :Inspection`。按语义，下面哪项判断正确？",
+    "options": [
+      "`:hasTemperature` 是数据属性；推理机会推出 `:device-9 a :Inspection`，要拒绝这种用法应另写 SHACL 或应用层校验",
+      "`:hasTemperature` 是对象属性；`domain :Inspection` 会自动把设备数据当成错误并报错",
+      "`:hasTemperature` 是数据属性；`domain :Inspection` 表示录入时必须选 Inspection，系统会自动拒绝 Device"
+    ],
+    "correctIndex": 0,
+    "explanation": "`:hasTemperature` 的宾语是带 `xsd:decimal` 的字面量，所以它是数据属性；`rdfs:domain :Inspection` 只让推理机把主语 `:device-9` 补成 `:Inspection`，不是拒绝规则。要拒绝 Device 出现该属性，应使用 SHACL（如闭合形状）或应用层校验。"
+  },
+  "concepts": [
+    "类",
+    "对象属性",
+    "数据属性",
+    "domain",
+    "range",
+    "SHACL"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.513Z",
+    "sourceHashes": {
+      "owl2-identity": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+      "rdf-primer": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921",
+      "shacl": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc"
+    },
+    "sourceUrls": {
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
+      "shacl": "https://www.w3.org/TR/shacl/"
+    },
+    "contractHash": "13ec531f13aa940ad7b64b9b6d1251aafb753b3c9e03d5d8ad0841ae328262cf"
+  }
+}

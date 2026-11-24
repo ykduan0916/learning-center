@@ -1,0 +1,182 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "返回个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - navigation "学习工具" [ref=e12]:
+        - link "我的学习" [ref=e13] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e14] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e15] [cursor=pointer]:
+          - /url: /knowledge
+        - link "记忆" [ref=e16] [cursor=pointer]:
+          - /url: /memory
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - link "我的学习记录" [ref=e19] [cursor=pointer]:
+          - /url: /learn
+        - paragraph [ref=e20]: 量化研究 · 内部试学
+        - heading "收益领先，扣完成本以后呢？" [level=1] [ref=e21]
+        - paragraph [ref=e22]: 用同一份数据，找出结论会在什么条件下翻转。
+      - generic [ref=e23]:
+        - status [ref=e24]: 已保存到账号
+        - button "下载已保存成果" [ref=e25] [cursor=pointer]
+    - navigation "学习步骤" [ref=e26]:
+      - button "起点" [ref=e27] [cursor=pointer]:
+        - generic [ref=e28]: "1"
+        - text: 起点
+      - button "理解" [ref=e29] [cursor=pointer]:
+        - generic [ref=e30]: "2"
+        - text: 理解
+      - button "练习" [ref=e31] [cursor=pointer]:
+        - generic [ref=e32]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "5"
+        - text: 留下成果
+    - generic [ref=e37]:
+      - region "练习" [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - heading "成本以后，还剩下多少？" [level=2] [ref=e41]
+            - paragraph [ref=e42]: 同一资金基准下，比较当前窗口的累计比率。
+            - img "A毛结果1800，净结果840bps；B毛结果1200，净结果960bps" [ref=e43]:
+              - generic [ref=e44]:
+                - generic [ref=e45]: A 毛结果
+                - generic [ref=e47]: 1,800
+              - generic [ref=e48]:
+                - generic [ref=e49]: A 净结果
+                - generic [ref=e51]: "840"
+              - generic [ref=e52]:
+                - generic [ref=e53]: B 毛结果
+                - generic [ref=e55]: 1,200
+              - generic [ref=e56]:
+                - generic [ref=e57]: B 净结果
+                - generic [ref=e59]: "960"
+            - paragraph [ref=e60]: 单位：bps / 资金。当前图为调参预览，尚不代表已保存计算。
+            - region "计算预览表" [ref=e61]:
+              - table [ref=e62]:
+                - rowgroup [ref=e63]:
+                  - row "方案 成交额 / 资金 成本（bps） 净结果（bps）" [ref=e64]:
+                    - cell "方案" [ref=e65]
+                    - cell "成交额 / 资金" [ref=e66]
+                    - cell "成本（bps）" [ref=e67]
+                    - cell "净结果（bps）" [ref=e68]
+                - rowgroup [ref=e69]:
+                  - row "A 120 倍 960 840" [ref=e70]:
+                    - cell "A" [ref=e71]
+                    - cell "120 倍" [ref=e72]
+                    - cell "960" [ref=e73]
+                    - cell "840" [ref=e74]
+                  - row "B 30 倍 240 960" [ref=e75]:
+                    - cell "B" [ref=e76]
+                    - cell "30 倍" [ref=e77]
+                    - cell "240" [ref=e78]
+                    - cell "960" [ref=e79]
+          - generic [ref=e80]:
+            - generic [ref=e81]:
+              - text: 研究窗口
+              - combobox "研究窗口" [ref=e82]:
+                - option "训练窗口" [selected]
+                - option "另一个窗口"
+            - generic [ref=e83]:
+              - text: 改变参数前，你预计谁领先？
+              - combobox "改变参数前，你预计谁领先？" [ref=e84]:
+                - option "先保留未知" [selected]
+                - option "方案 A"
+                - option "方案 B"
+                - option "可能持平"
+            - generic [ref=e85]:
+              - generic [ref=e86]:
+                - text: 费用（bps / 成交额）
+                - strong [ref=e87]: "2"
+              - slider "费用（bps / 成交额） 2" [ref=e88]: "2"
+            - generic [ref=e89]:
+              - generic [ref=e90]:
+                - text: 平均不利滑点（bps / 成交额）
+                - strong [ref=e91]: "6"
+              - slider "平均不利滑点（bps / 成交额） 6" [ref=e92]: "6"
+            - paragraph [ref=e93]: 各0—12 bps，合计后按累计买卖成交额计算。固定教学模型。
+            - button "保存这次计算" [ref=e94] [cursor=pointer]
+        - generic [ref=e95]:
+          - generic [ref=e96]: 解释变化：什么条件会改变你的结论？
+          - textbox "解释变化：什么条件会改变你的结论？" [ref=e97]
+        - group [ref=e98]:
+          - generic "用代码再算一次（SQL / Python）" [ref=e99] [cursor=pointer]
+          - paragraph [ref=e100]: 用同一份教学数据亲手计算。这里只提供小型预置数据；运行成功与保存到账号分别显示。
+          - generic [ref=e101]:
+            - generic [ref=e102]: 使用语言
+            - combobox "使用语言" [ref=e103]:
+              - option "SQL" [selected]
+              - option "Python"
+            - button "载入示例" [ref=e104] [cursor=pointer]
+          - generic [ref=e105]: SQL代码
+          - textbox "SQL代码" [ref=e106]: SELECT * FROM range(1000000000000) a CROSS JOIN range(1000000000) b ORDER BY random()
+          - generic [ref=e107]:
+            - button "运行代码" [ref=e108] [cursor=pointer]
+            - button "停止运行" [disabled] [ref=e109]
+            - status [ref=e110]: 运行失败，代码已保留
+          - paragraph [ref=e111]: 代码稿随本条学习记录保存。计算最多5秒；表格100行、文本约60KB。长代码和宽表可横向滚动。Python仅标准库，SQL使用DuckDB方言；不支持联网安装，也无法保证浏览器硬内存上限。
+          - generic [ref=e112]:
+            - heading "本次运行 · 尚未保存" [level=3] [ref=e113]
+            - paragraph [ref=e114]: "Out of Memory Error: could not allocate block of size 256.0 KiB (121.8 MiB/122.0 MiB used) Database is launched in in-memory mode and no temporary directory is specified. Unused blocks cannot be offloaded to disk. Launch the database with a persistent storage back-end Or set SET temp_directory='/path/to/tmp.tmp' Possible solutions: * Reducing the number of threads (SET threads=X) * Disabling insertion-order preservation (SET preserve_insertion_order=false) * Increasing the memory limit (SET memory_limit='...GB') See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads"
+            - paragraph [ref=e115]: 浏览器报告，不代表服务器验证正确。保存的是点击运行时的代码。
+            - generic [ref=e116]:
+              - button "保存这次运行" [ref=e117] [cursor=pointer]
+              - button "下载未保存结果" [ref=e118] [cursor=pointer]
+          - generic [ref=e119]:
+            - heading "已保存的代码运行" [level=3] [ref=e120]
+            - paragraph [ref=e121]: 浏览器运行记录；服务器未执行这些代码，不据此判定答案正确。
+            - group [ref=e122]:
+              - generic "SQL · 11/7 22:58 · 运行失败" [ref=e123] [cursor=pointer]
+        - button "记录这次练习" [ref=e124] [cursor=pointer]
+        - generic [ref=e125]:
+          - button "上一步：理解" [ref=e126] [cursor=pointer]
+          - button "继续：换个情境" [ref=e127] [cursor=pointer]
+      - complementary [ref=e128]:
+        - generic [ref=e129]:
+          - heading "这次留下了什么" [level=2] [ref=e130]
+          - generic [ref=e131]:
+            - generic [ref=e132]:
+              - term [ref=e133]: 原答
+              - definition [ref=e134]: 0 份
+            - generic [ref=e135]:
+              - term [ref=e136]: 计算
+              - definition [ref=e137]: 0 次
+            - generic [ref=e138]:
+              - term [ref=e139]: 代码运行
+              - definition [ref=e140]: 1 次
+            - generic [ref=e141]:
+              - term [ref=e142]: 提示 / 示范
+              - definition [ref=e143]: 0 类
+            - generic [ref=e144]:
+              - term [ref=e145]: 自评
+              - definition [ref=e146]: 0 条
+          - paragraph [ref=e147]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e148]:
+          - generic "材料与版本" [ref=e149] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e150] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e151]: （新标签页）
+        - button "归档这次记录" [ref=e152] [cursor=pointer]
+  - contentinfo [ref=e153]:
+    - generic [ref=e154]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e155]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e156]
+```

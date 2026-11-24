@@ -1,0 +1,159 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+        - link "画像与账号" [ref=e19] [cursor=pointer]:
+          - /url: /profile
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - link "返回这条学习路线" [ref=e22] [cursor=pointer]:
+          - /url: /paths/316c9fe2-fcc7-40cb-a68e-5b64b938e049?version=1
+        - paragraph [ref=e23]: 本体与AI · 内部试学
+        - heading "实体身份与跨来源对齐" [level=1] [ref=e24]
+        - paragraph [ref=e25]: 两个系统里的“同一个客户”，究竟凭什么说是同一个？
+      - generic [ref=e26]:
+        - status [ref=e27]: 已保存到账号
+        - button "记下下一步" [ref=e28] [cursor=pointer]
+        - button "下载已保存成果" [ref=e29] [cursor=pointer]
+    - navigation "学习步骤" [ref=e30]:
+      - button "起点" [ref=e31] [cursor=pointer]:
+        - generic [ref=e32]: "1"
+        - text: 起点
+      - button "理解" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "2"
+        - text: 理解
+      - button "练习" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e37] [cursor=pointer]:
+        - generic [ref=e38]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]: "5"
+        - text: 留下成果
+    - generic [ref=e41]:
+      - region "留下成果" [ref=e42]:
+        - generic [ref=e43]:
+          - generic [ref=e44]:
+            - heading "把这次的判断留成笔记" [level=3] [ref=e45]
+            - paragraph [ref=e46]: 选择已保存的成果，预览后放入自己的领域。以后可以继续编辑。
+          - button "整理为独立笔记" [ref=e47] [cursor=pointer]
+        - heading "留下原答，也留下判断的依据" [level=2] [ref=e48]
+        - paragraph [ref=e49]: 数值核对、自评和人工评议分别记录。这里不设置总分，不根据自评宣布掌握。
+        - generic [ref=e50]:
+          - heading "已经提交的原答" [level=3] [ref=e51]
+          - group [ref=e52]:
+            - generic "起点 · 11/10 12:06" [ref=e53] [cursor=pointer]
+          - group [ref=e54]:
+            - generic "练习 · 11/10 12:06" [ref=e55] [cursor=pointer]
+          - group [ref=e56]:
+            - generic "换个情境 · 11/10 12:06" [ref=e57] [cursor=pointer]
+        - generic [ref=e58]:
+          - heading "对照这一次作答" [level=3] [ref=e59]
+          - generic [ref=e60]:
+            - generic [ref=e61]: 选择作答
+            - combobox "选择作答" [ref=e62]:
+              - option "第 1 份 · 练习 · 11/10 12:06"
+              - option "第 2 份 · 换个情境 · 11/10 12:06" [selected]
+          - generic "评价维度" [ref=e63]:
+            - button "不以名称或电话单独证明同一性" [pressed] [ref=e64] [cursor=pointer]
+            - button "区分法人、品牌、门店等对象层次" [ref=e65] [cursor=pointer]
+            - button "确认依据有来源与时间边界" [ref=e66] [cursor=pointer]
+            - button "未确认时不合并事实，保留候选与缺口" [ref=e67] [cursor=pointer]
+          - heading "不以名称或电话单独证明同一性" [level=4] [ref=e68]
+          - list [ref=e69]:
+            - listitem [ref=e70]:
+              - strong [ref=e71]: 证据不足
+              - generic [ref=e72]: 还没有说明，或结论与依据不一致。
+            - listitem [ref=e73]:
+              - strong [ref=e74]: 部分支持
+              - generic [ref=e75]: 已经提到，但缺少可核查的解释或边界。
+            - listitem [ref=e76]:
+              - strong [ref=e77]: 本任务支持
+              - generic [ref=e78]: 能结合自己的答案解释：不以名称或电话单独证明同一性，并指出适用边界。
+          - paragraph [ref=e79]: 可以补：先写“这两行分别指什么对象”，再比较字段。不要从相似度分数开始。
+          - generic [ref=e80]:
+            - generic [ref=e81]:
+              - generic [ref=e82]: 你的自评
+              - combobox "你的自评" [ref=e83]:
+                - option "先保留未知" [selected]
+                - option "证据不足"
+                - option "部分支持"
+                - option "本任务支持"
+            - generic [ref=e84]:
+              - generic [ref=e85]: 依据哪段作答？更正时说明原因
+              - textbox "依据哪段作答？更正时说明原因" [ref=e86]
+            - button "保存这项自评" [disabled] [ref=e87]
+        - generic [ref=e88]:
+          - generic [ref=e89]: 下次从哪里继续？也可以写仍有疑问的地方
+          - textbox "下次从哪里继续？也可以写仍有疑问的地方" [ref=e90]: 下一节用同样的证据边界检查 Agent 的决策范围。
+        - generic [ref=e91]:
+          - heading "带着这次成果继续" [level=3] [ref=e92]
+          - paragraph [ref=e93]: 变式原答已保存。你可以对照锚点自评，或回到路线选择下一节。
+          - link "查看路线与下一节" [ref=e94] [cursor=pointer]:
+            - /url: /paths/316c9fe2-fcc7-40cb-a68e-5b64b938e049?version=1
+        - button "上一步：换个情境" [ref=e96] [cursor=pointer]
+      - complementary [ref=e97]:
+        - generic [ref=e98]:
+          - heading "这次留下了什么" [level=2] [ref=e99]
+          - generic [ref=e100]:
+            - generic [ref=e101]:
+              - term [ref=e102]: 原答
+              - definition [ref=e103]: 3 份
+            - generic [ref=e104]:
+              - term [ref=e105]: 计算
+              - definition [ref=e106]: 0 次
+            - generic [ref=e107]:
+              - term [ref=e108]: 代码运行
+              - definition [ref=e109]: 0 次
+            - generic [ref=e110]:
+              - term [ref=e111]: 提示 / 示范
+              - definition [ref=e112]: 1 类
+            - generic [ref=e113]:
+              - term [ref=e114]: AI 辅导
+              - definition [ref=e115]: 0 条
+            - generic [ref=e116]:
+              - term [ref=e117]: 自评
+              - definition [ref=e118]: 0 条
+          - paragraph [ref=e119]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e120]:
+          - generic "材料与版本" [ref=e121] [cursor=pointer]
+        - group [ref=e122]:
+          - generic "参考资料 1 份" [ref=e123] [cursor=pointer]:
+            - text: 参考资料
+            - generic [ref=e124]: 1 份
+        - link "打开我的笔记 （新标签页）" [ref=e125] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e126]: （新标签页）
+        - button "归档这次记录" [ref=e127] [cursor=pointer]
+  - contentinfo [ref=e128]:
+    - generic [ref=e129]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e130]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e131]
+```

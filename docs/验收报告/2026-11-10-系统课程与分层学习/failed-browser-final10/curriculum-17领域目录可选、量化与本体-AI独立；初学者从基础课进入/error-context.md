@@ -1,0 +1,86 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "全部课程" [ref=e12] [cursor=pointer]:
+        - /url: /courses
+      - link "学习记录" [ref=e13] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e14] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e16] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e17] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e18] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - region "全部课程" [ref=e20]:
+      - generic [ref=e21]:
+        - heading "全部课程" [level=2] [ref=e22]
+        - generic [ref=e23]:
+          - text: 搜索课程
+          - searchbox "搜索课程" [ref=e24]
+      - generic "按领域浏览" [ref=e25]:
+        - button "全部领域" [ref=e26] [cursor=pointer]
+        - button "软件与数据库" [ref=e27] [cursor=pointer]: 软件与数据库
+        - button "数据分析与建模" [ref=e29] [cursor=pointer]: 数据分析与建模
+        - button "AI 与 Agent" [ref=e31] [cursor=pointer]: AI 与 Agent
+        - button "本体与语义建模" [ref=e33] [cursor=pointer]: 本体与语义建模
+        - button "量化与预测" [ref=e35] [cursor=pointer]: 量化与预测
+        - button "金融与投资研究" [ref=e37] [cursor=pointer]: 金融与投资研究
+        - button "经济与行业研究" [ref=e39] [cursor=pointer]: 经济与行业研究
+        - button "销售与客户经营" [ref=e41] [cursor=pointer]: 销售与客户经营
+        - button "营销与增长" [ref=e43] [cursor=pointer]: 营销与增长
+        - button "产品与用户研究" [ref=e45] [cursor=pointer]: 产品与用户研究
+        - button "管理与组织" [ref=e47] [cursor=pointer]: 管理与组织
+        - button "工业与自动化" [ref=e49] [cursor=pointer]: 工业与自动化
+        - button "语言与职场沟通" [ref=e51] [cursor=pointer]: 语言与职场沟通
+        - button "哲学与人文" [active] [pressed] [ref=e53] [cursor=pointer]: 哲学与人文
+        - button "艺术与创作" [ref=e55] [cursor=pointer]: 艺术与创作
+        - button "法律与规则素养" [ref=e57] [cursor=pointer]: 法律与规则素养
+        - button "科研与前沿" [ref=e59] [cursor=pointer]: 科研与前沿
+      - generic [ref=e61]:
+        - link "哲学与人文 批判性阅读：从主张到论证 事实、解释与价值判断：把一段话还原成可检查的论证 演绎、归纳与论证强度 反例、偏差与结论边界：复杂条件下的论证检验 查看课程" [ref=e62] [cursor=pointer]:
+          - /url: /explore/critical-reading
+          - generic [ref=e67]: 起
+          - generic [ref=e68]:
+            - text: 哲学与人文
+            - heading "批判性阅读：从主张到论证" [level=3] [ref=e69]
+            - list [ref=e70]:
+              - listitem [ref=e71]: 事实、解释与价值判断：把一段话还原成可检查的论证
+              - listitem [ref=e72]: 演绎、归纳与论证强度
+              - listitem [ref=e73]: 反例、偏差与结论边界：复杂条件下的论证检验
+            - generic [ref=e74]:
+              - text: 查看课程
+              - generic [ref=e75]: ↗
+        - link "哲学与人文 技术伦理：把价值冲突变成决策 技术争议中的论证与利益相关者判断 后果、义务与公平视角：把价值冲突变成可复核决策 技术方案的影响与责任：可检验论证与可修正分配 查看课程" [ref=e76] [cursor=pointer]:
+          - /url: /explore/technology-ethics
+          - generic [ref=e81]: 进
+          - generic [ref=e82]:
+            - text: 哲学与人文
+            - heading "技术伦理：把价值冲突变成决策" [level=3] [ref=e83]
+            - list [ref=e84]:
+              - listitem [ref=e85]: 技术争议中的论证与利益相关者判断
+              - listitem [ref=e86]: 后果、义务与公平视角：把价值冲突变成可复核决策
+              - listitem [ref=e87]: 技术方案的影响与责任：可检验论证与可修正分配
+            - generic [ref=e88]:
+              - text: 查看课程
+              - generic [ref=e89]: ↗
+  - alert [ref=e90]
+```

@@ -1,0 +1,222 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-programming-core-2",
+      "version": "1.0.0",
+      "title": "分支、循环与函数：把规则写成步骤",
+      "subtitle": "把一条分段业务规则拆成可单独调用的函数，并用显式条件和循环追踪，验证空输入、阈值与越界输入的结果。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-programming-core-2-goal-1",
+          "statement": "将分段业务规则拆为有输入和返回值的函数",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-programming-core-2-goal-2",
+          "statement": "逐步追踪分支与循环，给出空输入和边界值的行为",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-programming-core-2-start-1",
+          "statement": "建议先能用变量保存一个值，并能阅读简单的 JavaScript 语句；本章从最基本的函数调用和条件判断讲起",
+          "checkPrompt": "给定一条包含无效范围、两三个等级的分段规则，以及可能为空的输入列表，你会先怎样确定函数的输入和返回值，再用哪些边界值检查分支与循环？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-js-control",
+          "version": "cc3020044e00264f0ffcb6219f8e82ac2925edb3cbb04bc2d7c26f96f6de433c"
+        },
+        {
+          "id": "mdn-js-functions",
+          "version": "ae413d9c5762b6830e420b0b35afd1edbc23cac038204c6d7296aff32450bf3e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-programming-core-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为客服工单响应写两个函数并给出结果：`slaLevel(minutes, isVip)` 接收分钟数和是否 VIP，返回等级；`countLevels(records)` 遍历记录数组，统计各等级数量。规则：minutes < 0 或 > 120 为 invalid；VIP 且 minutes >= 30 为 escalate；minutes <= 15 为 fast；minutes <= 60 为 normal；其余为 late。按此顺序判断。请写出 `countLevels(records)` 在上述 records 和 records = [] 时的返回值，并说明 0 分钟、120 分钟、121 分钟分别为什么归入该等级。\n\nrecords = [ { minutes: 10, isVip: false }, { minutes: 35, isVip: true }, { minutes: 35, isVip: false }, { minutes: 0, isVip: true }, { minutes: 120, isVip: false }, { minutes: 121, isVip: true } ]；另取空数组 records = []。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先排除无效范围，再按规则顺序判断 VIP 升级，最后才判断普通快慢；统计循环从初始全零对象开始。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "先排除 minutes < 0 或 > 120。\n```js\nfunction slaLevel(minutes, isVip) {\n  if (minutes < 0 || minutes > 120) return 'invalid';\n  if (isVip && minutes >= 30) return 'escalate';\n  if (minutes <= 15) return 'fast';\n  if (minutes <= 60) return 'normal';\n  return 'late';\n}\n\nfunction countLevels(records) {\n  const result = { invalid: 0, escalate: 0, fast: 0, normal: 0, late: 0 };\n  for (let i = 0; i < records.length; i++) {\n    const level = slaLevel(records[i].minutes, records[i].isVip);\n    result[level]++;\n  }\n  return result;\n}\n```\n逐条：10 分钟非 VIP -> 'fast'；35 分钟 VIP -> 'escalate'；35 分钟非 VIP -> 'normal'；0 分钟 VIP -> 不满足 >=30，满足 <=15 -> 'fast'；120 分钟非 VIP -> 不满足 <=60 -> 'late'；121 分钟 -> 先被无效范围挡住 -> 'invalid'。统计为 `{ invalid: 1, escalate: 1, fast: 2, normal: 1, late: 1 }`。空数组循环 0 次，返回全零对象。局限：只按整数分钟和给定顺序处理，未展开缺失字段、非整数或浮点分钟；若业务把 0 分钟视为无效，规则需要另写。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-programming-core-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-programming-core-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "给定一条包含无效范围、两三个等级的分段规则，以及可能为空的输入列表，你会先怎样确定函数的输入和返回值，再用哪些边界值检查分支与循环？",
+      "transfer": {
+        "id": "public-course-programming-core-2-transfer",
+        "version": "1.0.0",
+        "prompt": "换成库存补货情境，写 `stockStatus(quantity, reorderPoint)` 与 `summarizeStock(items)`。规则：任一参数小于 0 返回 invalid；先判断 quantity === 0 返回 out；再判断 quantity <= reorderPoint 返回 low；否则返回 ok。`summarizeStock` 遍历 items 统计 out/low/ok/invalid，空数组返回全零。输入 items = [ {quantity: 0, reorderPoint: 5}, {quantity: 5, reorderPoint: 5}, {quantity: 6, reorderPoint: 5}, {quantity: -1, reorderPoint: 5}, {quantity: 3, reorderPoint: 0}, {quantity: 0, reorderPoint: 0} ] 以及 items = []。请给出结果，并解释为什么 quantity = 0 要在 quantity <= reorderPoint 之前判断；再说明如果把这两个判断的顺序交换会怎样。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "先判断任一参数小于 0，再保留更具体的缺货判断：\n```js\nfunction stockStatus(quantity, reorderPoint) {\n  if (quantity < 0 || reorderPoint < 0) return 'invalid';\n  if (quantity === 0) return 'out';\n  if (quantity <= reorderPoint) return 'low';\n  return 'ok';\n}\n\nfunction summarizeStock(items) {\n  const result = { out: 0, low: 0, ok: 0, invalid: 0 };\n  for (let i = 0; i < items.length; i++) {\n    const level = stockStatus(items[i].quantity, items[i].reorderPoint);\n    result[level]++;\n  }\n  return result;\n}\n```\n逐项判断：0/5 先命中 quantity === 0，返回 'out'；5/5 不命中 0，5 <= 5 命中，返回 'low'；6/5 不命中前两者，返回 'ok'；-1/5 先被任一参数小于 0 挡住，返回 'invalid'；3/0 不命中 0，3 <= 0 为假，返回 'ok'；0/0 先命中 quantity === 0，返回 'out'。统计为 `{ out: 2, low: 1, ok: 2, invalid: 1 }`；空数组循环 0 次，返回全零对象。quantity = 0 时，0 <= 5 或 0 <= 0 也可能为真，若先判断 low，就会把缺货标成低库存；先判断 out 才能保留“缺货”这个更具体的语义。负值先判 invalid，避免 -1 进入 low 或 out。若交换这两个判断的顺序，0/5 和 0/0 会先命中 <=，被计为 low，结果为 `{ out: 0, low: 3, ok: 2, invalid: 1 }`。局限：只处理非负整数库存；未处理缺失字段或小数；判断顺序是给定业务约定，不是通用行业标准。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "目标一：分段规则拆成有输入和返回值的函数",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "没有拆出函数，规则重复或只写成一串判断，无法说明输入与返回结果"
+            },
+            {
+              "level": 1,
+              "description": "能拆出函数，但参数含义、无效输入或返回分支覆盖不完整"
+            },
+            {
+              "level": 2,
+              "description": "能拆出有明确参数与实参约定、返回值和无效输入处理的函数，分段条件保持互斥"
+            }
+          ],
+          "remediation": "按“输入—判断—返回值”三步重写，先列出函数名和接口，再画条件顺序表，并用至少三个代表值单独调用。",
+          "goalIds": [
+            "public-course-programming-core-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "目标二：追踪分支与循环并覆盖空输入和边界值",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只给出正常输入的最终结果，无法说明分支走向或循环次数"
+            },
+            {
+              "level": 1,
+              "description": "能追踪主要分支，但遗漏空输入、阈值或越界中的至少一项"
+            },
+            {
+              "level": 2,
+              "description": "能用追踪表逐步记录条件、循环下标和累计结果，并覆盖空输入、下界、阈值、阈值上下各一和越界"
+            }
+          ],
+          "remediation": "为每个函数列输入集：空输入、0、阈值、阈值减一、阈值加一、越界；逐行记录条件结果、循环次数和返回值，再与代码结果核对。",
+          "goalIds": [
+            "public-course-programming-core-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-programming-core-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只把规则限定在整数或明确给定的值上，未展开缺失字段、浮点数舍入和异步数据。",
+        "异常处理只用来说明“返回无效标记”与“抛出错误”是两种不同策略，未展开 try...catch、finally 和嵌套异常。",
+        "函数作用域、模块拆分和真实浏览器事件不在本节展开，需在后续章节继续验证。",
+        "示例中的阈值和判断顺序是合成业务规则，不能直接当作行业标准；使用前要结合具体数据契约补测试。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 分支、循环与函数：把规则写成步骤\n\n把一条分段业务规则拆成可单独调用的函数，并用显式条件和循环追踪，验证空输入、阈值与越界输入的结果。\n\n## 学完能做什么\n\n- 将分段业务规则拆为有输入和返回值的函数\n- 逐步追踪分支与循环，给出空输入和边界值的行为\n\n## 先把一条分段规则写成函数\n\n函数的作用是把一段可重复使用的计算封在名称下：说明它接收什么、做什么判断、交回什么结果。调用函数时在名称后写圆括号；声明形式的函数可以先定义再调用，也可以按语言规则在定义前调用。函数定义括号里的名字是参数与实参的来源：定义处列的是参数，调用处传入的具体值是实参，两者不要混用。\n\n拆函数时先写接口：函数名、参数与实参的含义、返回值约定、无效输入返回什么。例如合成规则可以拆成 `classifyScore(score)`，输入一个分数，返回 'invalid'、'A'、'pass' 或 'redo'；再写 `summarize(scores)`，输入列表，返回各等级计数。这样每个函数都能单独调用，也能单独用边界值检查。\n\n函数体内用 `return` 把结果交给调用处；没有显式返回时，调用结果可能是 undefined，例如把 `console.log(...)` 的返回值当作结果就是 undefined。默认参数可提供兜底，如 `hello(name = 'Chris')` 在不传参时使用默认值，但显式传入 0 或空字符串时不会自动变成默认值。拆分时让一个函数只承担一条可命名的规则，不要把读输入、判定、格式化输出和写界面混在一起。\n\n依据：[Invoking functions / 结构块 32](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Invoking functions / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Invoking functions / 结构块 35](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Function arguments and parameters / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Default parameters / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Functions versus methods / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Arrow functions / 结构块 80](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)\n\n## if...else 与 switch 与 break：只走第一条成立的路\n\n`if...else` 按顺序检查条件：条件为真时执行对应块，否则看下一个 `else if`；多个条件都为真时，只执行第一个为真的分支。要执行多条语句，用花括号组成块。条件不一定是布尔值；false、undefined、null、0、NaN 和空字符串会被当作假，其他值（包括对象）会被当作真。因此判断分数是否有效时，应写显式比较 `score < 0` 或 `score > 100`，不要写 `if (score)`，否则合法分数 0 会被误判。\n\n`switch 与 break` 用来处理一个表达式的多个匹配分支。程序寻找与表达式值匹配的 `case` 标签，匹配后执行该分支；每个 `case` 末尾的 `break` 让程序跳出 switch，继续执行 switch 后面的语句。漏写 break 会继续执行下一个 case 的语句。`default` 可以放最后，也可以没有；没有匹配且没有 default 时，控制会到 switch 之后。\n\n用分支表达互斥分段规则时，条件顺序要写成“从更具体/更窄条件到更宽条件”，或按阈值从高到低判断，并覆盖所有合法值。例如先排除无效范围，再判断高分段，再判断及格段，最后兜底。如果宽条件先返回，窄条件就永远到不了。\n\n依据：[if...else statement / 结构块 21](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[if...else statement / 结构块 25](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[if...else statement / 结构块 28](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 36](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 37](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 39](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 40](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 41](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 42](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 43](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[switch statement / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[switch statement / 结构块 59](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[switch statement / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[break statements / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 循环：初始化、条件、更新与边界值\n\n循环把同一段步骤重复执行。写循环至少要看三件事：循环开始前的初始值、每轮开始前检查的条件、以及每轮结束后让条件向前推进的更新。`while (x < 10) { x++; }` 中，块 `{ x++; }` 是循环体；只要 `x < 10` 为真就再执行一次。若初始值已经使条件为假，循环体一次也不执行；若忘记更新 x，条件可能永远为真，循环无法结束。\n\n另一种常见形式是 for 循环，把初始化、条件和更新放在一起。边界值要专门检查：条件用 `<` 还是 `<=` 会改变最后一次是否执行。例如 `for (let i = 0; i <= 1; i++)` 会让 i 依次为 0、1，共两轮；若写成 `i < 1`，只执行 i=0 一轮。空输入也是边界：如果待遍历列表长度为 0，循环条件一开始就是假，循环体执行 0 次，函数应返回预先设定好的计数或空结果。\n\n批量统计时先初始化结果对象；每轮只做一件可验证的事：取出一个元素、调用分类函数、把返回值对应的计数加一。循环结束后再返回结果。还要检查下界、阈值、阈值上下各一、上界、越界这些边界值，不要只跑中间值。\n\n依据：[Example / 结构块 10](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Example / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Example / 结构块 12](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[An aside on loop and conditional scope / 结构块 133](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)\n\n## 用追踪表把函数和循环走一遍\n\n追踪表是一张逐步记录变量和判断结果的表。每一行对应一次关键操作：调用函数、检查条件、进入分支、执行循环体、更新计数、返回结果。表头至少写输入、条件结果、当前返回值或计数。这样不必靠猜，能看出空输入和边界值为什么得到那个结果。\n\n例如对 `classifyScore`，先列输入集：0、59、60、89、90、100、-1、101；对 `summarize`，另列空数组和包含这些分数的数组。再对每个分数记录“无效范围是否成立”“是否 >=90”“是否 >=60”，最后记返回值。对批量函数，再记录循环下标、当前分数、分类结果、累计对象。特别要检查：空数组时循环是否 0 次；0 是否被显式比较而不是被当作假值；100 是否合法；101 是否被无效范围挡住；阈值 60 是否归入及格而不是低段。\n\n追踪时还要区分“函数抛出异常”和“返回无效标记”。本节示例选择返回字符串标记，因为它便于计数；如果规则要求调用方必须处理错误，可改为抛出异常，但这会改变控制流，后续异常章节再展开。不要把两种策略混在同一个函数里而不说明。最后把追踪表结果写成可重复的测试断言或手工核对清单。\n\n依据：[if...else statement / 结构块 28](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 36](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 40](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 84](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 分数分段与批量统计的合成追踪\n\n合成任务：把分数分段与批量统计拆成两个函数。规则：`score < 0` 或 `score > 100` 返回 'invalid'；`score >= 90` 返回 'A'；`score >= 60` 返回 'pass'；其余返回 'redo'。批量函数接收分数数组，返回各等级计数；空数组返回全零。\n\n```js\nfunction classifyScore(score) {\n  if (score < 0 || score > 100) return 'invalid';\n  if (score >= 90) return 'A';\n  if (score >= 60) return 'pass';\n  return 'redo';\n}\n\nfunction summarize(scores) {\n  const result = { A: 0, pass: 0, redo: 0, invalid: 0 };\n  for (let i = 0; i < scores.length; i++) {\n    const level = classifyScore(scores[i]);\n    result[level]++;\n  }\n  return result;\n}\n```\n\n取输入 `[95, 60, 59, -1, 100]` 逐步追踪：95 不落入无效范围，且 >=90，返回 'A'，不再检查 >=60；60 不落入无效范围，<90，但 >=60，返回 'pass'；59 两个阈值都不满足，返回 'redo'；-1 先被无效范围挡住，返回 'invalid'；100 合法且 >=90，返回 'A'。循环累计：i=0 后 A 为 1；i=1 后 pass 为 1；i=2 后 redo 为 1；i=3 后 invalid 为 1；i=4 后 A 为 2。最终返回 `{ A: 2, pass: 1, redo: 1, invalid: 1 }`。\n\n边界核对：空数组 `[]` 时 `i < scores.length` 一开始为假，循环 0 次，返回全零对象；0 分返回 'redo'，因为 0 是合法分数，不能用真值判断跳过；60 分归入 'pass'；90 和 100 归入 'A'；101 和 -1 归入 'invalid'。\n\n依据：[Function arguments and parameters / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[if...else statement / 结构块 28](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[An aside on loop and conditional scope / 结构块 133](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md)；[Falsy values / 结构块 36](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 84](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 用真值判断代替显式比较\n\n错误做法：把函数写成 `if (score) { ... }` 来检查分数是否有效，或在统计循环里用 `if (currentScore)` 跳过 0 分。0、空字符串、NaN 等会被当作假值；在分数规则中 0 是合法输入，应该按 `score < 0 || score > 100` 明确判断。另一个相关误区是认为 `new Boolean(false)` 在 if 中也为假；实际上对象在条件中为真，`if (b)` 会通过，而 `b == true` 又不成立。反例说明：只要规则把 0 或空值当成数据而不是“缺失”，就不能用真值判断代替显式比较；`new Boolean(false)` 这类包装对象也不适合作为条件标记。\n\n依据：[Falsy values / 结构块 36](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 40](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 42](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 45](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Falsy values / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 使用时注意\n\n- 本节只把规则限定在整数或明确给定的值上，未展开缺失字段、浮点数舍入和异步数据。\n- 异常处理只用来说明“返回无效标记”与“抛出错误”是两种不同策略，未展开 try...catch、finally 和嵌套异常。\n- 函数作用域、模块拆分和真实浏览器事件不在本节展开，需在后续章节继续验证。\n- 示例中的阈值和判断顺序是合成业务规则，不能直接当作行业标准；使用前要结合具体数据契约补测试。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-js-control",
+        "version": "cc3020044e00264f0ffcb6219f8e82ac2925edb3cbb04bc2d7c26f96f6de433c",
+        "title": "content/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-js-functions",
+        "version": "ae413d9c5762b6830e420b0b35afd1edbc23cac038204c6d7296aff32450bf3e",
+        "title": "content/files/en-us/learn_web_development/core/scripting/functions/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "给定函数 `level(n)`：若 `n < 0` 返回 'bad'；否则若 `n <= 10` 返回 'low'；否则返回 'ok'。另有 `count(list)` 遍历 list 调用 level 并统计各返回值，空列表返回全零。对 `list = [0, 10, 11]` 和 `list = []`，下列判断哪项正确？",
+    "options": [
+      "前者得到 low:2、ok:1，后者全零；0 与 10 都在 low 的范围内。",
+      "前者得到 bad:1、low:1、ok:1，因为 0 是假值会先落入 bad。",
+      "前者得到 low:1、ok:2，后者返回 undefined，因为没有元素可统计。"
+    ],
+    "correctIndex": 0,
+    "explanation": "0 和 10 都先通过 n<0 为假，再满足 n<=10，因此都是 low；11 不满足 <=10，返回 ok；空列表循环 0 次，返回初始全零计数。A 正确。B 把 0 当作假值并误以为会进入 bad，但条件是显式比较，且 0 并不小于 0。C 误判了 0 和 10 的等级，也误以为空列表返回 undefined；函数应返回预先初始化的计数对象。"
+  },
+  "concepts": [
+    "函数",
+    "参数与实参",
+    "返回值",
+    "if...else",
+    "switch 与 break",
+    "循环",
+    "边界值",
+    "追踪表"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.969Z",
+    "sourceHashes": {
+      "mdn-js-control": "cc3020044e00264f0ffcb6219f8e82ac2925edb3cbb04bc2d7c26f96f6de433c",
+      "mdn-js-functions": "ae413d9c5762b6830e420b0b35afd1edbc23cac038204c6d7296aff32450bf3e"
+    },
+    "sourceUrls": {
+      "mdn-js-control": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md",
+      "mdn-js-functions": "https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/functions/index.md"
+    },
+    "contractHash": "f840d0b6cb4f939de1f0b5099b37c6d6b9c4fb412210c80208c609386937bc92"
+  }
+}

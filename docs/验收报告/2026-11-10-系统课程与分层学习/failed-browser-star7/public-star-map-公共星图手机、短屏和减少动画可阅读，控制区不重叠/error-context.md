@@ -1,0 +1,125 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - link "学习中心" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e6]: ✧
+        - generic [ref=e7]: 学习中心
+      - navigation "星图导航" [ref=e8]:
+        - link "全部课程" [ref=e9] [cursor=pointer]:
+          - /url: /courses
+        - button "知识列表" [ref=e10] [cursor=pointer]
+    - region "知识图谱" [ref=e11]:
+      - generic:
+        - heading "你的知识星海" [level=1]
+        - navigation "知识范围" [ref=e12]:
+          - link "公共知识" [ref=e13] [cursor=pointer]:
+            - /url: /star-map
+          - link "我的知识" [ref=e14] [cursor=pointer]:
+            - /url: /star-map?layer=personal
+        - status:
+          - text: 跨领域全景
+          - generic: 17 领域 · 34 课程 · 408 概念
+      - search [ref=e15]:
+        - generic [ref=e16]: 搜索图谱知识
+        - generic [ref=e17]: ⌕
+        - searchbox "搜索图谱知识" [ref=e18]
+      - generic [ref=e19]:
+        - group "星图层级" [ref=e20]:
+          - button "随缩放" [pressed] [ref=e21] [cursor=pointer]
+          - button "课程" [ref=e22] [cursor=pointer]
+          - button "模块" [ref=e23] [cursor=pointer]
+          - button "概念" [ref=e24] [cursor=pointer]
+        - generic [ref=e25]:
+          - generic [ref=e26]: 聚焦课程
+          - combobox "聚焦课程" [ref=e27]:
+            - option "全部课程" [selected]
+            - option "SQL：从问题到正确结果"
+            - option "数据库：模型、事务与执行计划"
+            - option "数据分析：从指标到判断"
+            - option "分析建模：维度、预测与解释"
+            - option "AI 应用：从任务到可靠输出"
+            - option "Agent：工具、状态与评测"
+            - option "知识建模：从业务对象到语义"
+            - option "本体：语义、约束与推理"
+            - option "量化研究：把想法变成可检验假设"
+            - option "量化验证：从好看回测到稳健证据"
+            - option "投资研究：读懂生意与报表"
+            - option "估值研究：现金流、折现与敏感性"
+            - option "经济学：用约束解释选择"
+            - option "市场机制：激励、信息与外部性"
+            - option "销售：从客户处境到需求证据"
+            - option "复杂销售：决策链与方案推进"
+            - option "营销：从人群到价值主张"
+            - option "增长实验：增量、归因与预算"
+            - option "产品研究：从现象到可验证问题"
+            - option "产品验证：原型、任务与可用性"
+            - option "团队管理：目标、决策与协作"
+            - option "项目管理：范围、依赖与交付"
+            - option "工业质量：从测量到稳定过程"
+            - option "工业实验：因素、交互与改进"
+            - option "沟通：把判断讲清楚"
+            - option "谈判：利益、选项与承诺"
+            - option "批判性阅读：从主张到论证"
+            - option "技术伦理：把价值冲突变成决策"
+            - option "视觉表达：让信息被看懂"
+            - option "交互设计：状态、反馈与可访问性"
+            - option "权利与规则：识别作品和使用边界"
+            - option "AI 与知识产权：从输入到输出"
+            - option "研究方法：从问题到证据"
+            - option "科研实践：复现、偏差与证据整合"
+      - navigation "探索领域" [ref=e28]:
+        - button "全部领域" [pressed] [ref=e29] [cursor=pointer]
+        - button "软件与数据库" [ref=e30] [cursor=pointer]: 软件与数据库
+        - button "数据分析与建模" [ref=e32] [cursor=pointer]: 数据分析与建模
+        - button "AI 与 Agent" [ref=e34] [cursor=pointer]: AI 与 Agent
+        - button "本体与语义建模" [ref=e36] [cursor=pointer]: 本体与语义建模
+        - button "量化与预测" [ref=e38] [cursor=pointer]: 量化与预测
+        - button "金融与投资研究" [ref=e40] [cursor=pointer]: 金融与投资研究
+        - button "经济与行业研究" [ref=e42] [cursor=pointer]: 经济与行业研究
+        - button "销售与客户经营" [ref=e44] [cursor=pointer]: 销售与客户经营
+        - button "营销与增长" [ref=e46] [cursor=pointer]: 营销与增长
+        - button "产品与用户研究" [ref=e48] [cursor=pointer]: 产品与用户研究
+        - button "管理与组织" [ref=e50] [cursor=pointer]: 管理与组织
+        - button "工业与自动化" [ref=e52] [cursor=pointer]: 工业与自动化
+        - button "语言与职场沟通" [ref=e54] [cursor=pointer]: 语言与职场沟通
+        - button "哲学与人文" [ref=e56] [cursor=pointer]: 哲学与人文
+        - button "艺术与创作" [ref=e58] [cursor=pointer]: 艺术与创作
+        - button "法律与规则素养" [ref=e60] [cursor=pointer]: 法律与规则素养
+        - button "科研与前沿" [ref=e62] [cursor=pointer]: 科研与前沿
+      - generic "拖动旋转、滚动缩放的知识图谱" [ref=e64]:
+        - generic:
+          - generic: 软件与数据库
+          - generic: 数据分析与建模
+          - generic: 本体与语义建模
+          - generic: 经济与行业研究
+          - generic: 营销与增长
+          - generic: 管理与组织
+          - generic: 工业与自动化
+      - generic "知识关系图例" [ref=e66]:
+        - generic [ref=e67]: ⟶ 先修
+        - generic [ref=e68]: ⟶ 应用
+        - generic [ref=e69]: ┄ 相关
+        - generic [ref=e70]: — 包含
+      - group "节点操作" [ref=e71]:
+        - button "点击阅读" [pressed] [ref=e72] [cursor=pointer]
+        - button "查看关系" [ref=e73] [cursor=pointer]
+      - generic [ref=e74]:
+        - button "已减少动画" [disabled] [pressed] [ref=e75]
+        - generic [ref=e76]:
+          - button "缩小图谱" [ref=e77] [cursor=pointer]: −
+          - generic [ref=e78]: 100%
+          - button "放大图谱" [ref=e79] [cursor=pointer]: ＋
+        - button "回到全景" [active] [ref=e80] [cursor=pointer]: ↺
+      - paragraph: 点击星核或名称，进入知识正文
+      - generic [ref=e81]:
+        - button "刷新知识" [ref=e82] [cursor=pointer]
+        - link "知识更新" [ref=e83] [cursor=pointer]:
+          - /url: /updates
+  - alert [ref=e84]
+```

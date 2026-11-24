@@ -1,0 +1,245 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-validation-3",
+      "version": "2.0.0",
+      "title": "成本压力与组合风险：从费用、滑点到盈亏平衡",
+      "subtitle": "把交易费用与滑点拆成可复算的订单级成本，再放到组合层做压力测试，判断成本假设何时会让看似成立的验证结论失效。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-quant-validation-3-goal-1",
+          "statement": "能拆分并复算固定费、对数滑点和量比上限滑点在给定订单下的成本，说明费用与滑点模型的差异、符号和适用边界。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-quant-validation-3-goal-2",
+          "statement": "能为组合层设计成本压力测试，计算成本拖累和盈亏平衡门槛，并判断结论在规模扩大或流动性变化下是否稳健。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-validation-3-start-1",
+          "statement": "已完成“量化研究：把想法变成可检验假设”",
+          "checkPrompt": "给定固定费、量比上限滑点、年换手次数和毛边际，你能否算出基准与压力后的成本拖累，并说明该结论在订单规模扩大时是否仍成立？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-quant-validation-3-start-2",
+          "statement": "理解滚动验证与基线比较、多次试验与过拟合的基本做法",
+          "checkPrompt": "给定固定费、量比上限滑点、年换手次数和毛边际，你能否算出基准与压力后的成本拖累，并说明该结论在订单规模扩大时是否仍成立？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-quant-validation-3-start-3",
+          "statement": "会做百分比与基本代数运算",
+          "checkPrompt": "给定固定费、量比上限滑点、年换手次数和毛边际，你能否算出基准与压力后的成本拖累，并说明该结论在订单规模扩大时是否仍成立？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "forecast-validation",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        },
+        {
+          "id": "qc-fees",
+          "version": "1d33576e9552e750b85bd10b3bccd3693902960fcf37eb680a54fbf067d77098"
+        },
+        {
+          "id": "qc-slippage",
+          "version": "a8fb698d0ef96e29e18774227b4676646262a49546c3f386d7da4e76ed2b4877"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-validation-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "给定一个合成组合，计算基准、费用与滑点同乘 2、以及权益翻倍三种情形的单次成本和年成本拖累，并判断“成本可忽略”的结论是否成立。要求写出中间量 q/V、每股滑点、年成本和分母权益。\n\n权益 800,000；每年 10 次同规模换手；每次买入 16,000 股；参考价 25；前一分钟成交量 400,000；每单固定费 0.8；滑点模型 s=P*0.02*min(1,q/V)。策略年化毛边际 0.7%。情形 A：费用与滑点都乘 2。情形 B：权益翻倍到 1,600,000，同样仓位比例使数量变为 32,000，价格、成交量、费用和滑点模型不变。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算基准 q/V 和 s，再算单次总成本；情形 B 用 1,600,000 做分母，不要沿用 800,000。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "基准：q/V=16,000/400,000=0.04；s=25*0.02*0.04=0.02；滑点=16,000*0.02=320；费用=0.8；单次=320.8；年成本=3,208；拖累=3,208/800,000=0.401%。情形 A：单次滑点=640，费用=1.6，总=641.6；年成本=6,416；拖累=0.802%。相对 0.7% 毛边际，基准净约 0.299%，压力后净约 -0.102%。情形 B：q=32,000，q/V=0.08；s=25*0.02*0.08=0.04；滑点=1,280；费用=0.8；单次=1,280.8；年成本=12,808；分母 1,600,000；拖累=0.8005%；净约 -0.1005%。因此“成本可忽略”不成立：压力后成本已超过毛边际，且模型只含固定费和简单量比滑点；若实际执行分散、成交量不同或费用随成交价变化，结论需重算，不能据此做投资决策。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-validation-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-validation-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给定固定费、量比上限滑点、年换手次数和毛边际，你能否算出基准与压力后的成本拖累，并说明该结论在订单规模扩大时是否仍成立？",
+      "transfer": {
+        "id": "public-course-quant-validation-3-transfer",
+        "version": "2.0.0",
+        "prompt": "在一个两资产、买卖方向相反的组合中，按对数滑点模型和固定费计算基准年成本拖累、滑点乘 3 的压力拖累，以及权益翻倍后的压力拖累；再判断 0.8% 年化毛边际下结论是否稳健。\n\n权益 500,000；每年 6 次同规模换手；买入资产 A 10,000 股，参考价 30；卖出资产 B 15,000 股，参考价 20；每单固定费 0.6，共两单；两笔都用 s=P*0.0001*log10(2q) 作为每股滑点成本。压力 1：滑点乘 3，费用不变。压力 2：权益翻倍到 1,000,000，数量同比例翻倍为 A 20,000 股、B 30,000 股，价格和模型不变，同时在滑点乘 3 下计算。毛边际按年化 0.8% 处理。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "基准：A 的 log10(20,000)=4.3010，s=30*0.0001*4.3010=0.012903，成本=129.031；B 的 log10(30,000)=4.4771，s=20*0.0001*4.4771=0.008954，成本=134.314；滑点合计=263.345；费用=1.2；单次=264.545；年成本=1,587.27；拖累=1,587.27/500,000=0.3175%。压力 1：滑点=790.034，费用=1.2，单次=791.234；年成本=4,747.40；拖累=0.9495%；相对 0.8% 毛边际，净约 -0.1495%。压力 2：A 数量 20,000，log10(40,000)=4.6021，s=0.013806，成本=276.124；B 数量 30,000，log10(60,000)=4.7782，s=0.009556，成本=286.689；滑点=562.813；费用=1.2；单次=564.013；年成本=3,384.08；分母 1,000,000，拖累=0.3384%；再乘 3 倍滑点，单次=1,689.638，年成本=10,137.83，拖累=1.0138%，净约 -0.2138%。结论：基准低于 0.8%，但 3 倍滑点压力已使成本超过毛边际，不能称稳健；权益翻倍后因对数模型，拖累只从 0.3175% 升到 0.3384%，但压力后仍超过 0.8%。这些是合成情景，实际成交、费用和流动性数据会改变结果。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "成本模型拆分与复算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：把费用与滑点混为一个金额，或忽略 q/V、log10 定义域和单位。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：能算一个模型，但漏掉年换手、分母权益或压力只乘一个总成本。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：能按固定费、对数滑点、量比封顶分别算单次与年成本，并说明模型边界。"
+            }
+          ],
+          "remediation": "用两张小表分别记录 F、q、P、V、s、滑点成本、年成本和权益分母；对每个模型检查量纲和定义域，再做一次费用/滑点分开的压力。",
+          "goalIds": [
+            "public-course-quant-validation-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "组合压力与稳健性判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：看到基准成本低就判稳健，未比较毛边际和压力情景。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：会算压力成本拖累，但不区分费用、滑点和规模三种机制，也不说明失效边界。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：计算基准与压力拖累、盈亏平衡，比较规模变化，并明确模型不能替代实际成交验证。"
+            }
+          ],
+          "remediation": "重做基准、费用/滑点同乘、权益翻倍三类情景；每次都写分母权益和 q/V，再用毛边际做净额判断。",
+          "goalIds": [
+            "public-course-quant-validation-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-quant-validation-3-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖交易费用、滑点和组合层成本拖累的计算与压力解释，不覆盖完整组合优化、风险因子模型和真实成交校准。",
+        "示例均为合成数据；真实经纪商费用可能随成交价或数量变化，滑点受执行算法和市场状态影响，需要用实际成交或更细数据验证。",
+        "量比上限模型依赖前一分钟成交量作为流动性代表，若执行被分散到更长时间，该假设可能偏离实际。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 成本压力与组合风险：从费用、滑点到盈亏平衡\n\n把交易费用与滑点拆成可复算的订单级成本，再放到组合层做压力测试，判断成本假设何时会让看似成立的验证结论失效。\n\n## 学完能做什么\n\n- 能拆分并复算固定费、对数滑点和量比上限滑点在给定订单下的成本，说明费用与滑点模型的差异、符号和适用边界。\n- 能为组合层设计成本压力测试，计算成本拖累和盈亏平衡门槛，并判断结论在规模扩大或流动性变化下是否稳健。\n\n## 先把两类成本拆开：显式费用与成交价偏差\n\n回测中的交易费用模型把显式收费写进订单成本，目的是让结果更接近实盘；经纪商模型会给证券设定默认费用模型，也可以手动覆盖。费用是订单层面的金额，可能是每笔固定值、按比例的值、零，甚至因空头利息而为负。滑点则是“预期成交价”与“实际成交价”的差，可能为正也可能为负，来源包括交易引擎、经纪商连接和市场动态。\n\n组合层核算时先固定符号：买入实际价高于预期、卖出实际价低于预期都记为成本；费用与滑点不要重复计入。$$C=F+q s$$ 这里 F 是费用金额，q 是数量，s 是每股滑点成本。费用模型给出金额，滑点模型给出价格偏差，两者单位和触发机制不同。另一个边界是：算法内估计的是模型费用，实盘经纪商可能按成交价或成交量收取不同费用，所以压力测试应把费用和滑点分别放大，而不是只乘一个总成本。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Set Models / 结构块 6](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Zero Transaction Fees / 结构块 27](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Negative Transaction Fees / 结构块 31](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Factors Impacting Slippage / 结构块 6](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 可复算的成本核心：固定费、对数滑点与量比上限\n\n先用可复算模型建立直觉。固定费模型可直接返回常数，例如每单 0.50 美元；小单遇到最低收费时，费用占订单金额的比例会很高，所以会出现在费用足够低时才下单的做法。对数滑点可写成 $$s=P*0.0001*log10(2q)$$，q 越大，每股滑点上升，但边际上升较慢；它适合表达“大单有影响但影响递减”的假设。量比上限模型可写成 $$s=P*0.02*min(1,q/V)$$，V 是前一根分钟成交量，滑点随 q/V 线性上升，达到 V 后封顶为价格的 2%。\n\n算例：P=50，q=20000，V=500000，q/V=0.04；量比模型 s=50*0.02*0.04=0.04，滑点成本 800；对数模型 log10(40000)≈4.602，s≈0.0230，滑点成本约 460。两者差异说明模型选择会改变压力结论。边界也要写清：q=0 时对数式无定义；量比模型依赖 V 的代表性；封顶模型在订单远大于样本成交量时会把不同规模的单位滑点率封在同一上限，总滑点仍随 q 增长，可能低估极端流动性风险。\n\n依据：[Example 1: Fixed Fees / 结构块 35](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Buy When Fees Are Low / 结构块 39](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 1: Logarithmic Scaling / 结构块 31](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 1: Logarithmic Scaling / 结构块 32](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 35](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 36](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 组合层压力：换手、盈亏平衡与容量\n\n组合层要把单笔成本乘以换手次数，再除以权益。若每次换手的总成本近似相同，年成本拖累为 $$D=N(F+q s)/E$$，N 是年换手次数，E 是权益。D 可与毛边际比较：毛边际必须覆盖 D，净结果才不为负。压力测试至少做三种情景：费用与滑点同时放大、只放大滑点、以及规模扩大导致 q/V 上升。前两种改变成本参数，第三种改变订单相对流动性，不能混为一个乘数。\n\n规模扩大时，如果模型是 q/V 线性的，订单金额和每股滑点同时增加，成本占权益的比例可能成倍上升；如果模型封顶，超过阈值后单位滑点率固定，总成本仍随 q 增长，只是增速放缓，不能因此忽略极端流动性风险。风险判断不能只看平均成本：频繁小额交易会被最低费用侵蚀，大额交易会受流动性约束；成本压力后，原本靠很小边际成立的仓位可能变成负贡献。组合层还应记录成本在资产间的分布，而不仅是总和；高订单/成交量比的资产应作为待检验的容量风险点，不能只用组合总成本平均掉。这里只做成本可加总，不构建协方差或因子风险模型。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Buy When Fees Are Low / 结构块 39](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 35](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 36](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 验证记录：把成本压力变成可复核证据\n\n把成本压力写成可复核证据，需要先记录假设再计算：基准费用、基准滑点、年换手次数、订单规模/成交量、压力倍数、权益口径。其次报告三组结果：基准成本拖累、压力成本拖累、与毛边际比较后的盈亏平衡结论。再次检查稳健性：若把权益翻倍或把成交量下调，q/V 是否跨过线性区或封顶区；若跨境，原来的“成本可忽略”结论可能失效。\n\n滚动验证和基线比较仍然重要：成本压力只回答“在给定成本假设下还剩多少边际”，不能替代样本外检验，也不能用压力结果反向挑选参数。诊断和精度比较应作为评估的一部分，而不是只看一条成本后的净值曲线。最后写清失效边界：模型费用不等于实盘费用，滑点模型不是成交保证；没有实际成交数据时，只能把结果当作情景推演，不能当作已验证事实。\n\n依据：[5 The forecaster’s toolbox / 结构块 2](https://otexts.com/fpp3/toolbox.html)；[Check model performance (evaluate) / 结构块 33](https://otexts.com/fpp3/toolbox.html)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 合成组合的成本拖累与容量变化\n\n设一个合成组合权益 1,000,000，每月做一次同规模换手，共 12 次。每次买入 20,000 股，参考价 50，前分钟成交量 500,000。费用为每单 1。量比滑点：q/V=20,000/500,000=0.04；s=50*0.02*0.04=0.04；滑点成本=20,000*0.04=800；单次总成本=801；年成本=801*12=9,612；成本拖累=9,612/1,000,000=0.9612%。若费用和滑点都乘 2，单次=1,602，年成本=19,224，拖累=1.9224%。若毛边际为 1.5%，基准仍为正，压力后为负，说明结论依赖成本假设，不能直接说稳健。\n\n再看容量：若权益翻倍到 2,000,000，同样仓位比例使数量变为 40,000，q/V=0.08；s=50*0.02*0.08=0.08；滑点成本=40,000*0.08=3,200；单次=3,201；年成本=38,412；按 2,000,000 权益计算拖累=1.9206%，还没乘压力倍数就接近基准的两倍。这里展示的是成本压力下的盈亏平衡变化，不是收益预测，也不构成交易建议。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 35](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 36](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 只把手续费乘 2 就宣布压力通过\n\n反例：某团队只把固定手续费从 1 乘到 2，看到年拖累从 0.9612% 升到 0.9624%，低于其假设的 3% 毛边际，就判定“成本压力可忽略”。这个判断错在把费用压力等同于全部成本压力，也没有检查规模变化。沿用合成算例，若权益翻倍、数量从 20,000 增到 40,000，q/V 从 0.04 增到 0.08，量比滑点从 0.04 升到 0.08，单次滑点从 800 升到 3,200，而不是只翻倍；年成本 38,412，对 2,000,000 权益已是 1.9206%，再把滑点和费用同时乘 2，年成本变为 76,824，拖累约 3.84%，此时 3% 毛边际被覆盖。\n\n边界是：如果订单远小于成交量且执行被分散到更长时间，量比假设可能偏保守或偏激进；必须用实际成交和流动性数据校准。错误不是“压力测试没用”，而是用一个乘数替代了费用、滑点和容量三种机制。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 35](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 36](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 使用时注意\n\n- 只覆盖交易费用、滑点和组合层成本拖累的计算与压力解释，不覆盖完整组合优化、风险因子模型和真实成交校准。\n- 示例均为合成数据；真实经纪商费用可能随成交价或数量变化，滑点受执行算法和市场状态影响，需要用实际成交或更细数据验证。\n- 量比上限模型依赖前一分钟成交量作为流动性代表，若执行被分散到更长时间，该假设可能偏离实际。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "forecast-validation",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/toolbox.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "qc-fees",
+        "version": "1d33576e9552e750b85bd10b3bccd3693902960fcf37eb680a54fbf067d77098",
+        "title": "Key Concepts - QuantConnect.com",
+        "author": "www.quantconnect.com",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "qc-slippage",
+        "version": "a8fb698d0ef96e29e18774227b4676646262a49546c3f386d7da4e76ed2b4877",
+        "title": "Key Concepts - QuantConnect.com",
+        "author": "www.quantconnect.com",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "合成组合每年 10 次单笔换手。每次买入 10,000 股，参考价 40 美元，前分钟成交量 500,000 股；固定费 1 美元；量比上限滑点 s=40*0.02*min(1,10000/500000)。毛边际 0.5%，权益 1,000,000 美元。仅把滑点乘 2，哪项判断最合理？",
+    "options": [
+      "基准总成本 161 美元/次，年成本拖累 0.161%；滑点乘 2 后年拖累 0.321%，相对 0.5% 毛边际已占约六成，不能称可忽略，且还需检查规模变化。",
+      "滑点乘 2 后成本占比 0.642%，因为总成本会翻四倍，已经超过毛边际。",
+      "基准成本只有 1 美元/次，滑点不影响费用模型，所以年拖累约 0.001%，可忽略。"
+    ],
+    "correctIndex": 0,
+    "explanation": "q/V=10,000/500,000=0.02；s=40*0.02*0.02=0.016；滑点=10,000*0.016=160；加固定费 1，单次 161；年成本=1,610；拖累=1,610/1,000,000=0.161%。滑点乘 2 后单次滑点 320，总成本 321，年成本 3,210，拖累 0.321%；它仍低于 0.5%，但已占毛边际约 64.2%，不能简单称为可忽略，还要检查权益和订单规模变化。选项 B 错在把滑点翻倍误当成总成本翻四倍，实际总成本由 161 变为 321，拖累是 0.321% 而不是 0.642%。选项 C 忽略滑点和年换手，只看到固定费 1 美元，因而严重低估成本。"
+  },
+  "concepts": [
+    "盈亏平衡",
+    "滑点",
+    "容量"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.537Z",
+    "sourceHashes": {
+      "forecast-validation": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+      "qc-fees": "1d33576e9552e750b85bd10b3bccd3693902960fcf37eb680a54fbf067d77098",
+      "qc-slippage": "a8fb698d0ef96e29e18774227b4676646262a49546c3f386d7da4e76ed2b4877"
+    },
+    "sourceUrls": {
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
+      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
+      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+    },
+    "contractHash": "fa68032bbf534c34b3f48fc8716d1c1ce238794aa7cc18c788eb4e24111b0386"
+  }
+}

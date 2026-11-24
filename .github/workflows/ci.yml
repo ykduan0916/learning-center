@@ -1,0 +1,57 @@
+name: Learning Center CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: learning_center
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: learning_center
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Prepare synthetic CI environment
+        run: |
+          cat << 'EOF' > .env
+          POSTGRES_USER=learning_center
+          POSTGRES_DB=learning_center
+          POSTGRES_PASSWORD=ci_test_password
+          DATABASE_URL=postgresql://learning_center:ci_test_password@127.0.0.1:55432/learning_center
+          BETTER_AUTH_SECRET=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          BETTER_AUTH_URL=http://127.0.0.1:3210
+          EOF
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Audit curriculum engine coverage
+        run: node .agents/skills/learning-layer-course-engine/scripts/course-engine-cli.mjs --audit
+
+      - name: Run unit & integration tests
+        run: npm test

@@ -1,0 +1,127 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "全部课程" [ref=e12] [cursor=pointer]:
+        - /url: /courses
+      - link "学习记录" [ref=e13] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e14] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e16] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e17] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e18] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e20]:
+      - paragraph [ref=e21]: 本体与语义建模 / 软件与数据库 / 科研与前沿 / 站内讲解
+      - heading "合成验收：可核对的方案比较" [level=1] [ref=e22]
+      - paragraph [ref=e23]: 解决把数据库唯一键直觉带入OWL 2的问题：看到某人属于某个类、若干字段缺失时，如何区分已断言事实、可推理结论与仅仅缺失的信息，并说明为何不能仅凭缺失或字段相同就判定个体同一或不同。
+    - generic [ref=e24]:
+      - complementary [ref=e25]:
+        - generic [ref=e26]:
+          - heading "带着问题读，再动手试" [level=2] [ref=e27]
+          - group [ref=e28]:
+            - generic "本次学习目标" [ref=e29] [cursor=pointer]
+          - link "继续这节学习" [ref=e31] [cursor=pointer]:
+            - /url: /learn/session/58454279-d57d-4cbe-92d6-8666d49c5198
+          - paragraph [ref=e32]: 试学内容 · 待领域专家审核。
+        - generic [ref=e33]:
+          - heading "本节目录" [level=2] [ref=e34]
+          - navigation "本节目录" [ref=e35]:
+            - list [ref=e36]:
+              - listitem [ref=e37]:
+                - link "学完能做什么" [ref=e38] [cursor=pointer]:
+                  - /url: "#chapter-1"
+              - listitem [ref=e39]:
+                - link "先分清断言与实体：本体到底说了什么" [ref=e40] [cursor=pointer]:
+                  - /url: "#chapter-2"
+              - listitem [ref=e41]:
+                - link "开放世界：缺失不是否定" [ref=e42] [cursor=pointer]:
+                  - /url: "#chapter-3"
+              - listitem [ref=e43]:
+                - link "身份判断的操作步骤与边界" [ref=e44] [cursor=pointer]:
+                  - /url: "#chapter-4"
+              - listitem [ref=e45]:
+                - link "两条人员记录的合成推演" [ref=e46] [cursor=pointer]:
+                  - /url: "#chapter-5"
+              - listitem [ref=e47]:
+                - link "把“未填写”当“不相同”" [ref=e48] [cursor=pointer]:
+                  - /url: "#chapter-6"
+              - listitem [ref=e49]:
+                - link "使用时注意" [ref=e50] [cursor=pointer]:
+                  - /url: "#chapter-7"
+      - article [ref=e51]:
+        - generic [ref=e52]:
+          - region "学完能做什么" [ref=e53]:
+            - heading "学完能做什么" [level=2] [ref=e54]
+            - list [ref=e56]:
+              - listitem [ref=e57]: 能区分术语性知识与断言性知识，并识别ClassAssertion表达的具体断言
+              - listitem [ref=e58]: 能依据开放世界假设指出“未断言不等于假”的推理边界
+              - listitem [ref=e59]: 能对给定身份判断案例写出待定结论、所需补证与不应采用的数据库直觉
+          - region "先分清断言与实体：本体到底说了什么" [ref=e60]:
+            - heading "先分清断言与实体：本体到底说了什么" [level=2] [ref=e61]
+            - paragraph [ref=e63]: 读OWL 2本体，先分清两类内容：术语性知识给出词汇及相互关系，断言性知识谈具体对象。实体是类、属性、个体等指称，表达式把实体组合成复杂描述。例如 ClassAssertion(:Person :Mary) 只是在说Mary是Person的一个实例，不是在说Mary拥有某个唯一编号，也不自动回答她与另一条记录是否同一。身份讨论必须从这些显式公理出发，再看形式语义能否推出更多结论。
+            - group [ref=e64]:
+              - generic "核对本节出处" [ref=e65] [cursor=pointer]
+          - region "开放世界：缺失不是否定" [ref=e66]:
+            - heading "开放世界：缺失不是否定" [level=2] [ref=e67]
+            - paragraph [ref=e69]: OWL 2是声明式语言，推理器可在形式语义下推出隐含信息。但它采用开放世界假设：某事实没有出现在本体中，不等于它为假，可能只是缺失。这与数据库不同；数据库缺少记录常按封闭世界视为假，而OWL 2不能这样读。同时OWL 2不是用schema强制某字段必须出现。因此，看到一条人员记录没写工号，只能记为“未断言”，不能据此判为“没有工号”，更不能据此判为“不是同一人”。
+            - group [ref=e70]:
+              - generic "核对本节出处" [ref=e71] [cursor=pointer]
+          - region "身份判断的操作步骤与边界" [ref=e72]:
+            - heading "身份判断的操作步骤与边界" [level=2] [ref=e73]
+            - paragraph [ref=e75]: 处理身份问题可按三步：第一，列出显式类断言和属性断言，确认究竟说了谁属于什么类；第二，把“词汇定义”与“具体对象事实”分开，避免把术语关系误当个体身份证据；第三，问形式语义是否蕴涵同一或差异；若没有，结论应标为待定，并补充显式身份建模或业务核验。边界是：可见材料只出现Keys标题，没有键公理正文，不能据此写具体键语法，也不能把数据库唯一键当成OWL 2已声明的身份规则。
+            - group [ref=e76]:
+              - generic "核对本节出处" [ref=e77] [cursor=pointer]
+          - region "两条人员记录的合成推演" [ref=e78]:
+            - heading "两条人员记录的合成推演" [level=2] [ref=e79]
+            - paragraph [ref=e81]: 合成场景：系统A有 ClassAssertion(:Person :Mary)；系统B也有 ClassAssertion(:Person :Mary)，并另有一条备注“工号E-100”。若按数据库直觉，B缺少完整字段或两条记录字段不一致，就可能被处理成两个人；或看到同名就合并。开放世界读法不同：两条类断言只支持“Mary是Person”，备注是否成为正式公理还要看本体；缺失字段不等于否定，未写差异也不等于证明同一。正确动作是把“同一/不同”标为待定，补充显式身份断言、键建模或人工证据，而不是用姓名或空字段直接裁决。
+            - group [ref=e82]:
+              - generic "核对本节出处" [ref=e83] [cursor=pointer]
+          - region "把“未填写”当“不相同”" [ref=e84]:
+            - heading "把“未填写”当“不相同”" [level=2] [ref=e85]
+            - paragraph [ref=e87]: 反例：库存本体只写Device(d1)和Device(d2)，二者都没有序列号，便断言d1与d2不同。开放世界下未写序列号只表示未知；若无显式差异断言或相应约束，不能得出不等。反过来，两个记录序列号相同也不能自动视为同一，除非建模明确说明该字段承担身份判定。该反例不适用于已采用封闭世界约束、在数据库层做唯一性校验的系统；那是另一种语义与工程层。
+            - group [ref=e88]:
+              - generic "核对本节出处" [ref=e89] [cursor=pointer]
+          - region "使用时注意" [ref=e90]:
+            - heading "使用时注意" [level=2] [ref=e91]
+            - list [ref=e93]:
+              - listitem [ref=e94]:
+                - strong [ref=e95]: 使用时注意
+                - paragraph [ref=e96]: 只依据输入中可见的摘要、入门章节和类断言示例；键、同一性、基数等正文被省略，不能据此写完整OWL 2身份建模规范。
+              - listitem [ref=e97]:
+                - strong [ref=e98]: 使用时注意
+                - paragraph [ref=e99]: 未调用或验证任何推理器、工具或真实数据；例子均为合成。
+              - listitem [ref=e100]:
+                - strong [ref=e101]: 使用时注意
+                - paragraph [ref=e102]: 不覆盖OWL 2 DL/Full与profiles的细节，也不声称完整覆盖OWL 2语言。
+        - group [ref=e103]:
+          - generic "参考资料 1 份" [ref=e104] [cursor=pointer]:
+            - text: 参考资料
+            - generic [ref=e105]: 1 份
+        - generic [ref=e106]:
+          - heading "用自己的判断试一次" [level=2] [ref=e107]
+          - link "继续这节学习" [ref=e109] [cursor=pointer]:
+            - /url: /learn/session/58454279-d57d-4cbe-92d6-8666d49c5198
+          - link "查看全部课程" [ref=e110] [cursor=pointer]:
+            - /url: /courses
+  - alert [ref=e111]
+```

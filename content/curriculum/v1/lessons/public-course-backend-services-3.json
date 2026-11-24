@@ -1,0 +1,231 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-backend-services-3",
+      "version": "1.0.0",
+      "title": "校验与授权：有效输入不代表有权操作",
+      "subtitle": "围绕一个写接口，分清格式校验、身份认证和资源级授权，并设计可测试的服务端拒绝路径。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-backend-services-3-goal-1",
+          "statement": "分开格式校验、身份认证与针对具体资源的授权",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-backend-services-3-goal-2",
+          "statement": "针对跨用户资源请求设计服务端拒绝路径及越权测试",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-backend-services-3-start-1",
+          "statement": "能按 HTTP 方法、路径和 JSON 体描述一个接口",
+          "checkPrompt": "一个已登录用户提交了通过长度校验的备注，是否就能修改别人的工单？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-backend-services-3-start-2",
+          "statement": "能读懂 Python 函数与数据库主键的作用",
+          "checkPrompt": "一个已登录用户提交了通过长度校验的备注，是否就能修改别人的工单？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-backend-services-3-start-3",
+          "statement": "了解业务层与数据访问层的基本分工",
+          "checkPrompt": "一个已登录用户提交了通过长度校验的备注，是否就能修改别人的工单？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "django-validation",
+          "version": "af00fc65ddf724e266c0183751e882dd346c19eb47ad36b099deb3528b55920b"
+        },
+        {
+          "id": "owasp-authorization",
+          "version": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-backend-services-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "请写出服务端处理顺序，分别给出 u-mei 和 u-hao 的决策，并设计至少 3 个测试，其中必须有“合法请求 + 非作者非管理员”的越权测试，说明每个测试断言什么。\n\n合成情境：文档服务有 DELETE /documents/d-9。文档 d-9 属于工作区 w-1，作者是 u-lin；u-mei 是 w-1 的普通成员，不是作者也不是管理员；u-hao 是 w-1 管理员。策略是作者或工作区管理员可删除，其他成员拒绝。请求没有请求体，但路径中的文档 id 必须先能解析成合法标识。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问三件事：请求者是谁、目标文档是什么、他与文档或工作区是什么关系；再问测试如何证明没有删除。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "处理顺序：先解析路径 id；若 id 格式非法，返回请求错误，不进入认证和删除；若合法，认证请求者 → 加载 d-9 → 读取 author_id 和工作区成员关系 → 按“作者或工作区管理员”做资源级授权 → 拒绝或允许 → 执行删除或安全退出。u-mei：已认证，d-9 存在，但既非作者也非管理员，decision=deny；返回统一拒绝，不删除，记录审计。u-hao：已认证，是 w-1 管理员，decision=allow；执行删除。\n\n测试至少包括：1）u-mei 请求删除 d-9，断言被拒绝且 d-9 仍存在；2）u-hao 请求删除 d-9，断言成功且记录被删除；3）u-mei 用合法格式但猜测的 id 请求，断言拒绝且响应不泄露文档归属或内部细节；4）未认证请求，断言拒绝且未删除。每个拒绝测试都要查存储状态，不能只看响应。局限：状态码、错误文案、审计字段按团队契约；这里不展开软删除、事务和并发。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-backend-services-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-backend-services-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "一个已登录用户提交了通过长度校验的备注，是否就能修改别人的工单？",
+      "transfer": {
+        "id": "public-course-backend-services-3-transfer",
+        "version": "1.0.0",
+        "prompt": "合成情境：课程平台提供 GET /reports?student_id=u-an 导出学生成绩单。u-an 属于班级 c-7；u-zhou 是 c-7 的任课教师；u-qian 是另一班教师，不是 c-7 任课教师，也不是管理员。策略是只有学生所在班级的任课教师或管理员可导出该生成绩单。u-qian 已登录，student_id 格式合法。请说明服务端如何分开格式校验、身份认证和资源级授权，给出 u-qian 的拒绝路径，并设计一个能证明越权的测试。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "student_id 格式合法只说明参数形状可用。服务端认证 u-qian 后，加载 u-an 及其班级 c-7，再查 u-qian 与 c-7 的任课关系；u-qian 不是 c-7 任课教师也不是管理员，资源级授权为 deny。拒绝路径：在生成或返回 CSV 前终止，不把成绩数据写入响应，返回统一拒绝，记录 subject、action=export_report、resource=u-an、decision=deny；不泄露成绩或班级归属细节。测试：以 u-qian 身份请求 student_id=u-an，断言拒绝、响应无成绩字段、未生成导出文件或缓存；再加 u-zhou 成功和未认证拒绝作对照。局限：管理员覆盖规则、审计留存、缓存和下载令牌未展开。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "分开三类判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把表单有效或已登录直接当成可操作，未指出具体资源。"
+            },
+            {
+              "level": 1,
+              "description": "能说出格式校验、身份认证、资源级授权的区别，但决策仍停留在角色层，未落到具体对象。"
+            },
+            {
+              "level": 2,
+              "description": "能对给定主体、动作、资源分别判定三类结果，并明确有效输入不构成授权。"
+            }
+          ],
+          "remediation": "回到第1节，用主体—动作—资源三列重做决策表，再检查是否把角色当成对象权限。",
+          "goalIds": [
+            "public-course-backend-services-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "设计拒绝路径与越权测试",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只测成功路径，或只断言返回错误而没有检查数据是否改变。"
+            },
+            {
+              "level": 1,
+              "description": "有服务端拒绝分支，但未覆盖“合法输入 + 非资源所有者”，也未验证副作用未发生。"
+            },
+            {
+              "level": 2,
+              "description": "默认拒绝、集中安全退出，并用跨用户合法请求证明被拒且存储或外部副作用未发生。"
+            }
+          ],
+          "remediation": "按第3、4节补：先写 permitted 决策表，再为每个拒绝场景增加状态断言和审计断言。",
+          "goalIds": [
+            "public-course-backend-services-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-backend-services-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "覆盖表单或字段校验与资源级授权的主干；不展开完整认证协议、CSRF、限流、加密和合规审计。",
+        "示例是合成伪代码，状态码、错误文案、日志字段和是否隐藏资源存在性需按团队契约确定。",
+        "单元与集成测试不能替代专门的安全测试；复杂属性或关系权限模型需要单独评审。",
+        "Django ModelForm 的特殊 clean 行为、事务与并发边界不在本节展开。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 校验与授权：有效输入不代表有权操作\n\n围绕一个写接口，分清格式校验、身份认证和资源级授权，并设计可测试的服务端拒绝路径。\n\n## 学完能做什么\n\n- 分开格式校验、身份认证与针对具体资源的授权\n- 针对跨用户资源请求设计服务端拒绝路径及越权测试\n\n## 三个判断不能互相替代\n\n一个写接口至少要回答三个不同问题。格式校验问的是：这个值能否被转换成预期类型、是否满足长度或范围要求、多个字段组合是否自洽；它输出的是清洗后的数据和字段错误。身份认证问的是：请求者是谁，身份凭据是否成立；它只确认主体，不确认主体能做什么。资源级授权问的是：这个主体能否对这个具体对象执行这个动作，例如 u-bob 能否修改 t-42 的备注，而不只是“u-bob 是否登录”或“u-bob 是否是编辑角色”。\n\n三者关系可以写成：\n\n$$ 允许写操作 = 身份通过 ∧ 对具体资源有权限 ∧ 输入有效 $$\n\n这个式子不是口号，而是提醒我们三项都要成立。身份认证不是每个资源都必须：公开只读资源可以明确允许匿名访问；但这是策略选择，不是漏写检查。对于需要保护的写操作，有效输入不代表有权操作：表单通过只说明数据形状可用，登录成功只说明主体已知。默认拒绝要求没有明确许可时拒绝，而不是因为没有报错就放行。资源级检查必须落到具体对象，不能因为用户能访问某一类对象就放行该类所有对象。对每个请求执行检查，才能避免某个分支漏掉权限判断。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 校验流水线：先得到清洗数据，再做业务判断\n\n格式校验可以拆成三步来理解，先不要急着记框架钩子名。第一步是类型转换：把请求传来的原始值转成目标类型，例如把文本转成整数；转不了就是字段错误，该字段后面的字段级检查不再继续。第二步是字段约束：检查长度、范围、格式等，并把错误收集起来；一个字段失败通常不妨碍其他字段继续清洗，这样可一次返回多个错误。第三步是跨字段规则：在单个字段处理完后，检查多个字段是否自洽；此时要用 `cleaned_data.get(...)` 取已清洗的值，防止某个字段缺失。错误可以归到具体字段，也可以作为整体错误。\n\n清洗的产物是 `cleaned_data`（规范化后的数据）和错误集合，不是权限结论。`is_valid()` 为真只说明输入通过当前校验规则，不能证明请求者有权读取或修改目标记录。表单校验通过只表示“数据可用”；授权必须另做资源级检查。\n\n如果使用 Django，会看到 `to_python`、`validate`、`run_validators`、`Field.clean`、`clean_<fieldname>`、`Form.clean` 等钩子名：它们分别对应类型转换、字段约束、可复用校验器、字段清洗入口、表单特有的字段检查和跨字段检查。初学不必先背这些名字，先抓住“类型转换→字段约束→跨字段规则→输出 cleaned_data 与错误”的顺序即可；用到 Django 时再对照钩子名。某字段在字段清洗入口失败时，该字段的额外字段检查不再执行，但其他字段仍会继续清洗；跨字段检查在所有字段处理后执行，即使前面已有错误也可能运行，所以要用 get 防止缺失。\n\n依据：[Form and field validation¶ / 结构块 2](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 3](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 4](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 6](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 7](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 9](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 10](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 11](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 12](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)；[Form and field validation¶ / 结构块 14](https://docs.djangoproject.com/en/5.2/ref/forms/validation/)\n\n## 资源级授权：先决定能不能做，再产生副作用\n\n资源级授权要把请求拆成主体、动作、资源三个要素，必要时再加环境条件。主体来自已认证的身份或明确的匿名标记；动作是 update_note、delete_document 这类业务动作，不是 HTTP 方法本身；资源是按服务端主键或业务键查出的具体对象。决策不能只看角色名：有编辑角色只说明可能具备某类能力，仍要检查该主体与这个对象的关系或属性，例如是否为所有者、是否属于同一工作区、是否被指派为管理员。\n\n可复做的服务端顺序：1）解析路径和必要参数，得到目标标识；2）认证请求者，公开端点则显式标记匿名主体；3）在服务端加载目标资源，不能用客户端传来的 owner_id 代替数据库中的归属；4）按默认拒绝计算 allow = permitted(subject, action, resource, context)，没有明确规则就拒绝；5）在写入、返回敏感字段或触发外部副作用前执行拒绝路径；6）只有授权通过后才做完整业务校验和操作。纯格式解析可以更早进行，但不能因为格式通过就跳过第4步。\n\n拒绝路径要安全退出：集中处理失败，返回不泄露对象细节、SQL、堆栈或调试信息的拒绝结果；不要留下半更新状态；记录主体、动作、资源标识、决策和原因，便于审计。资源不存在与无权访问是否对调用方区分，应按产品和安全策略决定；当对象存在性本身敏感时，默认不要向无权者泄露对象是否存在、属于谁。客户端隐藏按钮只能改善体验，不能作为授权检查。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Verify that Authorization Checks are Performed in the Right Location¶ / 结构块 55](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Exit Safely when Authorization Checks Fail¶ / 结构块 57](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Exit Safely when Authorization Checks Fail¶ / 结构块 58](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Exit Safely when Authorization Checks Fail¶ / 结构块 60](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 越权测试：用合法输入攻击自己的授权边界\n\n越权测试的核心不是再测一遍成功路径，而是固定“请求格式合法、身份真实”，只改变主体与资源的关系，观察服务端是否拒绝并且不产生副作用。最小测试矩阵可以这样设计：\n\n| 场景 | 主体 | 资源 | 输入 | 期望 |\n| --- | --- | --- | --- | --- |\n| 所有者合法更新 | u-alice | t-42（她的） | 合法 | 允许，状态改变 |\n| 跨用户合法更新 | u-bob | t-42（alice 的） | 合法 | 拒绝，状态不变 |\n| 跨用户非法输入 | u-bob | t-42 | 非法 | 拒绝，状态不变，不泄露内部细节 |\n| 未认证访问 | 匿名 | t-42 | 合法 | 按策略拒绝 |\n\n第二行是最关键的越权测试：如果只在表单非法时才拒绝，合法输入就会穿透。集成测试要带上真实身份和真实路径，断言响应被拒绝、数据库记录未变、没有产生外部副作用；单元测试可直接测 permitted(...) 的决策表，覆盖所有者、同工作区普通成员、管理员、无关用户。还要测试猜到的资源 id、批量接口中的每个对象，以及错误路径是否集中处理。自动化测试能抓常见错误，但不能替代专门的安全测试。\n\n依据：[Enforce Least Privileges¶ / 结构块 10](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / #create-unit-and-integration-test-cases-for-authorization-logic](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#create-unit-and-integration-test-cases-for-authorization-logic)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 66](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 67](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 合成推演：合法备注请求被资源权限拦下\n\n合成情境：工单 t-42 属于 u-alice，状态为 open；u-bob 是同一团队的普通成员，不是所有者，也不是值班管理员。接口 PATCH /tickets/t-42/note 接收 JSON 体，其中 note 为“已检查”。策略规定只有所有者或值班管理员能改备注，备注长度上限 500。u-bob 已登录，note 是非空字符串且长度未超过 500。\n\n服务端逐步推演：1）先对路径 id 做纯格式解析，得到 t-42；2）认证 u-bob，identity_ok = True；3）认证通过后才从数据库加载 t-42，得到 owner_id = u-alice；4）计算 permitted(u-bob, update_note, t-42)：u-bob 不是所有者，也不是值班管理员，authorized = False；5）进入集中拒绝路径，返回不泄露归属细节的拒绝结果，记录审计事件；6）不执行 save，t-42.note 保持原值。测试请求里的备注本身合法；本顺序把完整备注解析放在授权通过之后，授权拒绝时无需解析请求体，即使先做纯格式解析，也不能跳过第4步。\n\n```python\npath_id = parse_ticket_id(request.path)   # 纯格式解析\nif path_id is None:\n    return invalid_identifier()\nactor = authenticate(request)              # u-bob\nif not actor:\n    return deny_authentication()\nticket = load_ticket(path_id)              # 认证通过后才加载 t-42, owner_id='u-alice'\nif not permitted(actor, 'update_note', ticket):\n    audit(actor, 'update_note', ticket.id, 'deny', 'not_owner_or_admin')\n    return deny_without_details()\npayload = parse_note(request)              # 授权通过后才解析备注\nif not valid_note(payload):\n    return invalid_input()\nticket.note = payload['note']\nticket.save()\nreturn ok()\n```\n\n这个例子里，identity_ok 和备注合法性都成立，但 authorized 是 False，所以最终拒绝；认证失败时不会加载 t-42，也不会解析备注。反过来，如果授权通过但输入非法，仍应返回校验失败；两个判断都不可省略。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Verify that Authorization Checks are Performed in the Right Location¶ / 结构块 55](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Exit Safely when Authorization Checks Fail¶ / 结构块 57](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Exit Safely when Authorization Checks Fail¶ / 结构块 58](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Exit Safely when Authorization Checks Fail¶ / 结构块 60](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 反例：把 is_valid() 当成通行证\n\n合成反例中，开发者写出这样的逻辑：只要 request.user.is_authenticated 为真且 form.is_valid() 为真，就执行 ticket.note = form.cleaned_data['note']; ticket.save()。u-bob 登录成功，备注也通过长度校验，于是 t-42 被改写。错误不在表单校验本身，而在于它回答的是“值是否可用”，没有回答“u-bob 能否操作 t-42”。加一个 is_member 角色判断也不够：如果 u-bob 是团队成员但不是所有者，仍然越权。客户端隐藏按钮同样不能阻止直接构造请求。\n\n适用边界：如果业务明确把某类资源设为“所有已登录成员都可修改的全局公告”，那么针对所有者的限制反而是过度约束；但这是显式策略，需要写进规则和测试，而不是因为校验通过就默认放行。对于私人工单、文档、成绩单等按用户或关系隔离的资源，缺少对象级检查就是错误。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Verify that Authorization Checks are Performed in the Right Location¶ / 结构块 55](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 使用时注意\n\n- 覆盖表单或字段校验与资源级授权的主干；不展开完整认证协议、CSRF、限流、加密和合规审计。\n- 示例是合成伪代码，状态码、错误文案、日志字段和是否隐藏资源存在性需按团队契约确定。\n- 单元与集成测试不能替代专门的安全测试；复杂属性或关系权限模型需要单独评审。\n- Django ModelForm 的特殊 clean 行为、事务与并发边界不在本节展开。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "django-validation",
+        "version": "af00fc65ddf724e266c0183751e882dd346c19eb47ad36b099deb3528b55920b",
+        "title": "Form and field validation | Django documentation | Django",
+        "author": "docs.djangoproject.com",
+        "url": "https://docs.djangoproject.com/en/5.2/ref/forms/validation/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "owasp-authorization",
+        "version": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2",
+        "title": "Authorization - OWASP Cheat Sheet Series",
+        "author": "cheatsheetseries.owasp.org",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "合成服务中，u-bob 已登录，向 PATCH /tickets/t-42/note 提交备注“已检查”。t-42 属于 u-alice；策略规定只有工单所有者或值班管理员可改备注，u-bob 两者都不是。备注长度未超过 500，格式校验会通过。团队要选一个实现与测试方案。哪一项最符合本节的两个目标？",
+    "options": [
+      "只要备注通过长度校验且 u-bob 已登录就更新；再补一个成功用例即可。",
+      "服务端先认证 u-bob，再加载 t-42 并按所有者或值班管理员规则拒绝；用“合法备注 + 非所有者”用例断言备注未变，格式和登录只作为前置条件。",
+      "在客户端隐藏编辑按钮，并只测试管理员能更新。"
+    ],
+    "correctIndex": 1,
+    "explanation": "B 把身份、格式和具体资源权限分开：先认证，再加载资源，按对象规则拒绝，并用越权测试验证没有写入。A 把格式与登录当成授权，会放过跨用户修改；C 依赖客户端且测试覆盖不足，不能证明服务端会拒绝直接请求。"
+  },
+  "concepts": [
+    "格式校验",
+    "身份认证",
+    "资源级授权",
+    "默认拒绝",
+    "越权测试"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.004Z",
+    "sourceHashes": {
+      "django-validation": "af00fc65ddf724e266c0183751e882dd346c19eb47ad36b099deb3528b55920b",
+      "owasp-authorization": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2"
+    },
+    "sourceUrls": {
+      "django-validation": "https://docs.djangoproject.com/en/5.2/ref/forms/validation/",
+      "owasp-authorization": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+    },
+    "contractHash": "e2ba86ef385ce60f220f6dc32c2db107f136082995e4ca6e44e4dc532886bbb4"
+  }
+}

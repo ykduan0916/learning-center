@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-validation-2",
+      "version": "2.0.0",
+      "title": "多次试验与过拟合：从最优回测到可检验证据",
+      "subtitle": "在有限样本上反复尝试模型、参数和规则后，学会识别选择偏差与过拟合，并用时间顺序验证、基线比较和试验记录把“好看回测”降级为待检验证据。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-quant-validation-2-goal-1",
+          "statement": "能在合成回测情境中识别多次试验、反复调参和测试集复用造成的选择偏差与过拟合，并说明其与样本内拟合优度的区别。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-quant-validation-2-goal-2",
+          "statement": "能设计包含时间顺序划分、滚动验证、基线比较和试验记录的可复做验证流程，并说明在样本小、非平稳或测试集已泄漏时的适用边界。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-validation-2-start-1",
+          "statement": "已完成滚动验证与基线比较，能区分训练段与测试段；会用表格记录模型输入和误差。",
+          "checkPrompt": "面对一组已经尝试多次的回测结果，你会如何判断样本内最优是否可能只是选择效应，并设计下一步验证？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "forecast-validation",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        },
+        {
+          "id": "forecast-accuracy",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        },
+        {
+          "id": "qc-overfit",
+          "version": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-validation-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "根据下面的合成回测记录，写出评估步骤、选择结论和适用边界。要求区分“训练段选择”和“测试段证据”，并说明测试集已被查看后应如何处理。\n\n某合成研究有 48 个月月度数据，预测跨度为 3 个月。研究者尝试了 40 组参数，并按训练误差选出模型 B。候选结果：基线测试 RMSE 为 3.5；模型 A 有 2 个参数，训练 RMSE 为 2.9，测试 RMSE 为 3.1；模型 B 有 12 个参数，训练 RMSE 为 2.1，测试 RMSE 为 3.9。训练 RMSE 与测试 RMSE 均按相同的 3 个月预测跨度计算；若记录不能确认这一点，就不要用训练与测试的差距判断过拟合，只比较同一测试上的候选与基线。最后 12 个月被当作测试集，但研究者已经查看该测试集 25 次，并据此改过模型。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问：测试集是否还被当作独立证据？再把训练误差、测试误差和基线放在同一张表里比较。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "第一步识别问题：在训练 RMSE 与测试 RMSE 同按 3 个月跨度计算的前提下，B 的训练误差最低，但测试误差 3.9 高于基线 3.5，属于训练段拟合更好、样本外更差的过拟合信号；A 的测试误差 3.1 低于基线，但它也是 40 次尝试后留下的候选，不能直接称为稳健。更严重的是，最后 12 个月被查看了 25 次并用于改模型，它已经参与了选择，不能再作为干净测试集。第二步设计流程：记录 40 组参数的试验日志；在训练段内部用时间顺序滚动验证选择参数；把当前测试集降级为“已污染的开发数据”，另留未查看测试段或等待新的未来数据；最终测试只评估一次；所有比较都与基线在相同切分和相同 3 个月跨度下进行。第三步给出结论边界：可把 A 作为待验证候选，而不是已证明优于基线的模型；B 应视为过拟合风险较高的候选。由于样本只有 48 个月，测试段虽覆盖 3 个月跨度，但单次结果仍可能波动；结构变化、样本短和测试复用都限制结论强度。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-validation-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-validation-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "面对一组已经尝试多次的回测结果，你会如何判断样本内最优是否可能只是选择效应，并设计下一步验证？",
+      "transfer": {
+        "id": "public-course-quant-validation-2-transfer",
+        "version": "2.0.0",
+        "prompt": "换一个低频、跨国家的情境：某团队用 20 年季度数据预测未来 4 个季度，尝试 60 个模型，用 AIC 在全部 20 年数据上选择模型；随后取最后 8 个季度报告误差，又根据该误差改了 3 轮参数。现在他们计划把最终模型不经调参直接套到另一个国家过去 10 年的数据上。请诊断这套证据的问题，设计验证与迁移步骤，并说明结论边界。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "问题诊断：在全部 20 年数据上用 AIC 选模型，已经让本应作为测试的最后 8 个季度进入选择过程；之后又根据这 8 个季度的误差改 3 轮参数，使测试集进一步变成开发数据。因此报告的样本外误差偏乐观，不能作为独立证据。验证设计：先按时间顺序划分训练段和未查看测试段，保留至少覆盖 4 个季度预测跨度的测试段；在训练段内部用滚动起点验证比较 60 个模型，并记录完整试验日志；与简单基线比较；最终测试只评估一次。跨国家迁移是额外检验：可先在目标国家数据上只做前向评估，不用目标国家数据回头挑参数；若必须调参，应另设目标国家的训练与测试切分。结论边界：若迁移表现明显变差，不能把原国家结果直接外推；若迁移表现尚可，也只是增加了证据，仍需未查看数据和结构变化检验。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "识别选择偏差与过拟合",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：把样本内最优或单次测试高分直接当作稳健证据，只把过拟合归因于参数多。"
+            },
+            {
+              "level": 1,
+              "description": "部分：能指出反复调参或测试集复用有问题，但不能说明选择最大或最小估计如何产生系统性偏差，也未区分训练拟合与样本外预测。"
+            },
+            {
+              "level": 2,
+              "description": "充分：能说明多次尝试会使被选中的样本内结果偏乐观，识别数据挖掘、超参数调优、测试集复用和模型复杂等至少两类来源，并用训练与测试差异或基线比较支持判断。"
+            }
+          ],
+          "remediation": "重读第 1 节，按试验次数与选择规则重做合成表；为每个候选写出训练误差、测试误差和基线误差，并标注选择发生在哪一步。",
+          "goalIds": [
+            "public-course-quant-validation-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "设计可复做的验证流程并说明边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：建议反复使用同一测试集选模型，或只看样本内结果；没有基线或试验记录。"
+            },
+            {
+              "level": 1,
+              "description": "部分：知道要留出测试集并做时间顺序划分，但未处理测试集被反复查看、样本太小或非平稳，结论边界不清，或误以为冻结已查看测试就能恢复独立。"
+            },
+            {
+              "level": 2,
+              "description": "充分：能给出时间顺序训练与测试、滚动验证、把已查看测试降级为开发数据并另建或等待未查看测试、记录全部试验、与基线比较的步骤；能说明小样本、长预测跨度、非平稳和测试已泄漏时证据会减弱。"
+            }
+          ],
+          "remediation": "用第 2、3 节步骤为练习情境画数据使用表，写明每段数据只允许做什么，并补写一条失效边界；同时写明已查看测试不能靠冻结恢复独立。",
+          "goalIds": [
+            "public-course-quant-validation-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-quant-validation-2-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只讨论多次试验与过拟合的验证逻辑，不展开具体统计检验、交易成本建模和组合风险。",
+        "数值例子均为合成演示，不是真实市场回测或收益证据；实际应用须用未查看数据和合适基线重新验证。",
+        "留出测试、滚动验证、跨市场检验和纸面交易只能增加证据，不能保证未来表现。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 多次试验与过拟合：从最优回测到可检验证据\n\n在有限样本上反复尝试模型、参数和规则后，学会识别选择偏差与过拟合，并用时间顺序验证、基线比较和试验记录把“好看回测”降级为待检验证据。\n\n## 学完能做什么\n\n- 能在合成回测情境中识别多次试验、反复调参和测试集复用造成的选择偏差与过拟合，并说明其与样本内拟合优度的区别。\n- 能设计包含时间顺序划分、滚动验证、基线比较和试验记录的可复做验证流程，并说明在样本小、非平稳或测试集已泄漏时的适用边界。\n\n## 为什么“最优回测”可能只是选择效应\n\n过拟合是把训练数据中的细节和噪声也拟合进去，结果在新数据上变差。它的核心风险不只是模型复杂，而是研究者在同一批有限数据上做了很多次选择，最后只报告被选中的赢家。设候选 $$j$$ 的真实样本外表现为 $$\\mu_j$$，有限样本估计为 $$\\hat{\\mu}_j$$，选择最大估计值时：\n\n$$\n\\hat{\\mu}_{(m)}=\\max_{1\\le j\\le m}\\hat{\\mu}_j,\\qquad \\hat{\\mu}_j=\\mu_j+\\varepsilon_j\n$$\n\n即使所有候选的真实表现相同，估计误差 $$\\varepsilon_j$$ 中的最大值也会让报告结果偏高。换成误差越小越好，本质相同：选择最小误差也会系统性地偏向样本内噪声较小的候选。\n\n常见的过拟合来源可以分开检查：\n\n| 做法 | 机制 | 常见误判 |\n|---|---|---|\n| 数据挖掘 | 对数据做很多统计试验，只关注显著的结果 | 把偶然显著当成稳定规律 |\n| 超参数调优 | 反复改参数以改善回测结果，却不换测试数据 | 把对旧数据的适应当成预测能力 |\n| 变量过多的回归或学习模型 | 用足够多的变量可以完美拟合训练集 | 把训练集拟合优度当成泛化能力 |\n| 测试数据长期不变 | 一直看同一段测试集并据此改进 | 测试集实际上参与了选择 |\n\n要记住两个判断：训练集拟合好不一定预测好；足够参数可以做出很好的样本内拟合，但这并不证明模型有用。过拟合和漏掉真实系统模式都可能让模型在新数据上失败。\n\n依据：[Training and test sets / 结构块 203](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 204](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 205](https://otexts.com/fpp3/toolbox.html)；[Overfitting / 结构块 765](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 766](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 768](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 时间顺序划分与滚动验证：让测试数据回答一次问题\n\n时间序列验证首先要按时间顺序切分，不能随机打乱，否则未来信息会进入训练段。可复做流程如下。第一步，明确最大预测跨度 $$h$$，测试段至少覆盖 $$h$$，常见做法是留出约 20% 的数据，但样本长短和预测距离会改变这个比例。第二步，只用训练段估计参数和做模型选择；模型选择可在训练段内部再做滚动验证或验证段。第三步，把测试段留到最终评估，尽量只查看一次。第四步，与简单基线在相同切分、相同预测跨度下比较。第五步，记录每次试验的数据切分、模型、参数和结果。\n\n单次测试误差可写成：\n\n$$\n\\mathrm{RMSE}_{test}=\\sqrt{\\frac{1}{H}\\sum_{h=1}^{H}(y_{T+h}-\\hat{y}_{T+h|T})^2}\n$$\n\n滚动验证则把训练窗口沿时间向前推进：用截至某一时刻的信息训练，预测下一段，再移动窗口重复。这样得到的多个样本外结果比单次留出更不容易被某一段的运气左右。若反复用同一个测试集比较几十个模型，测试集就已经参与了选择，不能再被当作干净证据；此时应重建测试段、改用滚动验证，或等待新的未来数据。\n\n依据：[Training and test sets / 结构块 200](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 201](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 202](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 200](https://otexts.com/fpp3/tscv.html)；[Training and test sets / 结构块 201](https://otexts.com/fpp3/tscv.html)；[Training and test sets / 结构块 202](https://otexts.com/fpp3/tscv.html)；[Overfitting / 结构块 769](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 把搜索过程记下来：试验日志、基线与假设\n\n防止自欺的关键不是声称“没有调参”，而是让搜索过程可检查。试验日志至少记录：试验编号、训练与测试切分、模型形式、参数、选择依据、样本外误差，以及测试集被查看或评估的次数、每次查看后是否用于改参数、最终测试是否只评估了一次。这样，最终结果旁边就有搜索空间大小，而不是只剩一个漂亮的赢家。比较多个模型时，要预先写清要检验的关系，例如“某个可观测原因变化会导致某种可检验的预测后果”，再决定验证方式；如果先看测试结果再编解释，解释很可能是事后合理化。\n\n证据检查可以按顺序做：先与简单基线比较；再看训练段内滚动验证是否支持；再看尚未查看的新测试段（必要时先冻结）的一次性结果；有条件时检查不同资产、不同市场或纸面运行结果。基线和跨情境检验不能保证未来表现，但它们能暴露“只在一个切分、一个市场上好看”的脆弱性。参数少也不等于安全：若在大量简单规则中反复筛选，选择偏差仍然存在。动态、能迁移到新数据的模型才更有价值，而这类判断必须靠未参与选择的证据支持。\n\n依据：[Hypothesis-Driven Research / 结构块 751](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Hypothesis-Driven Research / 结构块 752](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Hypothesis-Driven Research / 结构块 753](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Hypothesis-Driven Research / 结构块 754](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 767](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 769](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 770](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 771](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 失效边界：什么时候留出测试仍然不够\n\n留出测试段是必要工具，但不是万能证据。第一，测试集被反复查看并据此改参数后，它已经变成选择数据，最终测试误差会偏乐观。第二，测试段太短或预测跨度太长时，单次结果波动很大；测试段至少覆盖最大预测跨度只是最低要求，不代表估计稳定。第三，非平稳结构变化会让过去的关系失效，滚动验证也只能检验历史窗口内的稳定性。第四，只报告赢家、不记录尝试次数，会让读者无法判断搜索空间有多大；即使每个规则只有一个阈值，大量搜索仍可能过拟合。第五，跨市场、跨资产或纸面运行是额外检查，不是未来表现的保证。\n\n因此，遇到已泄漏的测试集，应缩小结论：把当前结果称为“待验证候选”，而不是稳健证据；然后重建未查看测试段、采用时间顺序滚动验证、与基线比较，并清楚说明样本长度、搜索次数和结构变化带来的限制。\n\n依据：[Training and test sets / 结构块 202](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 203](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 204](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 205](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 202](https://otexts.com/fpp3/tscv.html)；[Overfitting / 结构块 768](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 769](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 770](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 771](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 合成例子：16 组参数为何会把训练误差压低\n\n设一条合成时间序列有 80 期，预测跨度为 1 期，前 64 期训练，最后 16 期测试。研究者一共尝试 16 组参数：其中 15 组是结构相同的简单规则（各 2 个参数，只有阈值不同），另 1 组是 9 个参数的复杂模型 B。构造上让 15 组简单规则的真实样本外 RMSE 都约为 5.0，复杂模型 B 的真实泛化更差；有限样本仍会带来波动。观察到的中间结果如下：\n\n| 候选 | 参数数 | 训练 RMSE | 测试 RMSE | 说明 |\n|---|---:|---:|---:|---|\n| A | 2 | 4.8 | 5.1 | 15 组简单规则中训练误差最低，按训练误差被选中 |\n| 其他 14 组简单候选 | 2 | 4.9～5.6 | 4.9～5.8 | 与 A 同复杂度，只是阈值不同 |\n| B | 9 | 3.6 | 7.0 | 复杂模型，训练更低但测试更差 |\n| 基线 | 0 | 5.1 | 5.4 | 简单基准 |\n\n先看同复杂度筛选：15 组简单规则里，A 的训练误差最低，所以按训练误差会选 A；A 的测试误差 5.1 比基线 5.4 低 0.3，但这个优势只是 15 次挑选后的赢家结果，不能直接当成稳定优势。其他 14 组中可能有测试误差更低的候选，但那是事后看测试才知道；若用测试结果改选，就把测试集纳入了选择。再看复杂度：B 的训练误差 3.6 比 A 低 1.2，测试误差 7.0 却比基线高 1.6，说明更多参数可以把训练误差压得更低，却可能把噪声也拟合进去。\n\n正确结论是：B 应作为过拟合候选被淘汰或降级；A 只能进入下一轮时间顺序滚动验证，并保留新的未查看数据做最终检验。若再用测试集反复比较 A 和 B 并改参数，测试集也会失去独立性。\n\n依据：[Training and test sets / 结构块 203](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 204](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 205](https://otexts.com/fpp3/toolbox.html)；[Overfitting / 结构块 765](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 766](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 768](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 反例：参数少就一定不会过拟合\n\n某合成研究在 60 个月数据上尝试 200 个只有一个阈值的简单规则，用全样本滚动回测选出误差最低的前 5 个，然后报告这 5 个规则的平均误差很低，并声称“每个规则只有一个参数，所以不会过拟合”。这个判断错在把过拟合只归因于参数数量。真正的风险来自 200 次搜索和按同一批数据选择赢家：最优结果可能只是样本内噪声；如果滚动回测结果又被反复用于挑选规则，它同样参与了选择。参数少只能降低单个模型的复杂度，不能消除选择偏差。正确做法是记录 200 次试验、在训练段内选择、保留未查看测试或未来数据，并与基线比较。只有当规则事先固定、试验次数很少且结构相对稳定时，简单规则的证据才可能更强，但仍需验证。\n\n依据：[Training and test sets / 结构块 204](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 205](https://otexts.com/fpp3/toolbox.html)；[Overfitting / 结构块 766](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 768](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Overfitting / 结构块 769](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 使用时注意\n\n- 本节只讨论多次试验与过拟合的验证逻辑，不展开具体统计检验、交易成本建模和组合风险。\n- 数值例子均为合成演示，不是真实市场回测或收益证据；实际应用须用未查看数据和合适基线重新验证。\n- 留出测试、滚动验证、跨市场检验和纸面交易只能增加证据，不能保证未来表现。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "forecast-validation",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/toolbox.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "forecast-accuracy",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/tscv.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "qc-overfit",
+        "version": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e",
+        "title": "Research Guide - QuantConnect.com",
+        "author": "www.quantconnect.com",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某团队用 36 个月合成月度数据尝试了 120 组参数，按样本内误差最小选中模型；随后用最后 6 个月做测试，但根据测试结果又改了 12 次参数，最后报告测试集误差。哪个判断最符合稳健验证原则？",
+    "options": [
+      "记录试验过程，把已经查看过的测试段降级为开发数据，另建或等待未查看测试段；用时间顺序滚动验证和基线比较来评估；样本内最优不能直接当稳健证据。",
+      "因为最后 6 个月没有参与最初训练，所以最终测试误差仍是干净的样本外证据，可以直接采用。",
+      "只要最终模型参数少于 3 个，就自动消除 120 次试验和 12 次测试反馈带来的选择偏差。"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一个选项正确：测试集被查看并用于改参数后，已经参与选择，不再是干净证据；应记录试验、把已查看测试降级为开发数据，另建或等待未查看测试，并用滚动验证和基线比较。第二个选项错在只看“最初没有参与训练”，忽略了后续 12 次反馈已把测试信息带入模型选择。第三个选项错在把过拟合简化为参数个数；大量试验和测试集复用同样会产生选择偏差。"
+  },
+  "concepts": [
+    "选择偏差",
+    "滚动验证",
+    "失效边界"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.535Z",
+    "sourceHashes": {
+      "forecast-validation": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+      "forecast-accuracy": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+      "qc-overfit": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e"
+    },
+    "sourceUrls": {
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html",
+      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide"
+    },
+    "contractHash": "33492cb17c0b68752014509100d187f8ec5e9ee47b4e4be9722c6fd306d5a03a"
+  }
+}

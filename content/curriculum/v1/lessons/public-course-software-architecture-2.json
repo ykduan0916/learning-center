@@ -1,0 +1,226 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-software-architecture-2",
+      "version": "1.0.0",
+      "title": "容量与缓存：从请求负载估算瓶颈",
+      "subtitle": "把读、写和缓存未命中拆开，估算后端与缓存的工作量，再用延迟分位数、错误率和饱和度验证瓶颈，避免被平均延迟误导。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-software-architecture-2-goal-1",
+          "statement": "在给定负载、命中率和服务时间下估算后端工作量",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-software-architecture-2-goal-2",
+          "statement": "用延迟、错误和饱和度设计测量，说明平均值与尾延迟区别",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-software-architecture-2-start-1",
+          "statement": "后端服务：从接口到业务一致性",
+          "checkPrompt": "如果只知道总读取每秒 3000 次、命中率 90%，还缺哪些量才能判断后端是否成为瓶颈？这些量应怎样组合成可复核的估算？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-software-architecture-2-start-2",
+          "statement": "能进行百分比与毫秒/秒的单位换算（建议起点）",
+          "checkPrompt": "如果只知道总读取每秒 3000 次、命中率 90%，还缺哪些量才能判断后端是否成为瓶颈？这些量应怎样组合成可复核的估算？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "ms-cache-aside",
+          "version": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d"
+        },
+        {
+          "id": "azure-observability",
+          "version": "8ddf63c8fc41d9c7f48bdf3066b0988cf4a13e41d6652987446a6dbcdc4e22a8"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-software-architecture-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某订单查询服务在高峰窗口内：读请求 4000 次/秒，写请求 200 次/秒，缓存命中率 85%；后端读平均服务时间 15 毫秒，写平均服务时间 10 毫秒，后端有 10 个等效工作单元；缓存每次操作平均 0.8 毫秒，有 4 个缓存工作单元。监控还显示：平均延迟 45 毫秒，p99 为 220 毫秒，错误率 1.8%，后端 CPU 96%，连接池 95%，缓存 CPU 92%。请估算后端与缓存工作量，判断候选瓶颈，并给出至少三项测量或复核动作。\n\n读请求 4000 次/秒；写请求 200 次/秒；命中率 0.85；后端读 15 毫秒；后端写 10 毫秒；后端工作单元 10 个；缓存操作 0.8 毫秒；缓存工作单元 4 个；平均延迟 45 毫秒；p99 220 毫秒；错误率 1.8%；后端 CPU 96%；连接池 95%；缓存 CPU 92%。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先把毫秒换成秒，并分别列出未命中回源、写请求、缓存填充和写后失效；不要把总读取量直接当成后端读取量。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "后端读请求量=4000×(1-0.85)=600 次/秒。后端读工作=600×0.015=9 秒/秒；写工作=200×0.010=2 秒/秒；总工作=11 秒/秒；10 个工作单元下一阶利用率为 1.10，已经超过满负荷。缓存操作=4000 次读取+600 次填充+200 次写后失效=4800 次/秒；缓存工作=4800×0.0008=3.84 秒/秒；4 个工作单元下利用率为 0.96。候选瓶颈首先是后端存储，写请求也不能忽略；缓存估算利用率 96%，监控缓存 CPU 92%，都提示缓存接近饱和。平均延迟 45 毫秒并不算极端，但 p99 220 毫秒、错误率 1.8%、后端 CPU 96%、连接池 95% 和缓存 CPU 92% 共同提示排队与失败风险。复核动作可以包括：按读/写和命中/未命中分层看 p95/p99；核对连接池等待时间和队列深度；记录缓存填充耗时与未命中率；做同窗口的流量阶梯压测；检查写入突增时后端写路径和后续失效的影响。若服务时间随负载变化，公式只能作一阶估算，不能替代压测。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-software-architecture-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-software-architecture-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "如果只知道总读取每秒 3000 次、命中率 90%，还缺哪些量才能判断后端是否成为瓶颈？这些量应怎样组合成可复核的估算？",
+      "transfer": {
+        "id": "public-course-software-architecture-2-transfer",
+        "version": "1.0.0",
+        "prompt": "换一个情境：内部配置中心主要提供读服务。高峰读请求 1200 次/秒，写请求 20 次/秒，命中率 98%；后端读服务时间 25 毫秒，写服务时间 30 毫秒，后端有 4 个等效工作单元；缓存每次操作 0.4 毫秒，有 2 个缓存工作单元。监控显示平均延迟 18 毫秒，p99 为 420 毫秒，错误率 0.2%，后端 CPU 28%，连接池 35%，缓存 CPU 22%。请估算后端与缓存工作量，判断“容量是否明显不足”，并说明你会怎样用测量解释平均值与尾延迟的差异。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "后端读请求量=1200×(1-0.98)=24 次/秒；读工作=24×0.025=0.6 秒/秒；写工作=20×0.030=0.6 秒/秒；总工作=1.2 秒/秒；4 个工作单元下利用率约 0.30。缓存操作=1200 次读取+24 次填充+20 次写后失效=1244 次/秒；缓存工作=1244×0.0004=0.4976 秒/秒；2 个工作单元下利用率约 0.249。按这组平均服务时间和容量，后端与缓存都没有明显接近饱和，不能仅凭 p99 420 毫秒就断定要扩容。平均值 18 毫秒与 p99 420 毫秒的差异说明慢请求集中在少数样本；下一步应把读/写、命中/未命中、不同操作类型分开看 p95/p99，检查错误和超时的分布，用关联标识追踪慢请求经过的组件，并确认采样窗口是否包含短时突发。若分层后仍找不到慢请求集中的位置，只能缩小结论，继续收集调用链和资源等待数据，不能把“平均利用率低”当作“尾延迟没问题”的证明。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "目标1：后端工作量估算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只拿总请求量乘命中率，漏掉写请求或缓存填充，单位混用，得不出可复核的后端工作量。"
+            },
+            {
+              "level": 1,
+              "description": "能拆出读、写和未命中回源，但在服务时间、工作单元或时间窗口上有一处不一致，结论需要补算。"
+            },
+            {
+              "level": 2,
+              "description": "能按同一窗口拆分读、写、命中与未命中，正确计算后端请求量和服务器秒/秒，与工作单元比较，并说明平均服务时间和容量假设的边界。"
+            }
+          ],
+          "remediation": "回到第一节，用“读速率、命中率、写速率、读写服务时间、工作单元数”列一张固定字段表，先做单位换算，再按步骤复算两个不同流量场景。",
+          "goalIds": [
+            "public-course-software-architecture-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "目标2：测量设计与平均值/尾延迟区分",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看平均延迟或总错误率，把饱和度当成单一 CPU 百分比，无法解释慢请求为何被平均掩盖。"
+            },
+            {
+              "level": 1,
+              "description": "能列出 p95/p99、错误率和部分饱和度指标，但没有按命中/未命中或读/写分层，也未说明分位数与平均值的不同。"
+            },
+            {
+              "level": 2,
+              "description": "能用延迟分位数、错误率和饱和度组成测量方案，按请求类型分层，解释平均值与尾延迟差异，并说明需要压测或追踪验证的边界。"
+            }
+          ],
+          "remediation": "用第三节的 1000 个请求（989 个 10 毫秒、11 个 1000 毫秒）重算平均值和 p99，再为练习场景补一张“指标、分层、用途、局限”四列表。",
+          "goalIds": [
+            "public-course-software-architecture-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-software-architecture-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本课假设同一时间窗口内请求相对同质，服务时间取平均值；真实系统会有突发、长尾和请求混合变化，公式只能做一阶估算。",
+        "没有给出真实基准测试、生产观测或具体云产品性能数据；例子中的数字均为合成推演，不能当作容量承诺。",
+        "未展开分布式一致性协议、消息队列排队模型、缓存集群故障切换和多区域复制的细节，这些需要结合具体系统继续验证。",
+        "延迟分位数的边界计算在不同工具中可能不同；本课强调平均与尾延迟的差别，不提供某个固定阈值。",
+        "缓存旁路不保证存储与缓存一致；是否适合还要结合数据敏感性、命中率、写入模式和可接受的陈旧窗口判断。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 容量与缓存：从请求负载估算瓶颈\n\n把读、写和缓存未命中拆开，估算后端与缓存的工作量，再用延迟分位数、错误率和饱和度验证瓶颈，避免被平均延迟误导。\n\n## 学完能做什么\n\n- 在给定负载、命中率和服务时间下估算后端工作量\n- 用延迟、错误和饱和度设计测量，说明平均值与尾延迟区别\n\n## 先把请求拆成读、写和缓存未命中\n\n缓存旁路的第一笔账不是“缓存能提速多少”，而是“有多少请求会穿透到后端”。设一个稳定窗口内读请求速率为 $$Q_{读}$$，缓存命中率为 $$h$$，写请求速率为 $$Q_{写}$$。每次读先查缓存；命中直接返回，未命中才回源读取。于是后端读请求量和后端请求量分别是：\n$$\nQ_{后端读}=Q_{读}\\times(1-h)\n$$\n$$\nQ_{后端总}=Q_{读}\\times(1-h)+Q_{写}\n$$\n如果后端读、写平均服务时间分别为 $$S_{读}$$、$$S_{写}$$（单位换成秒），则每秒需要的后端服务时间为：\n$$\nW_{后端}=Q_{读}\\times(1-h)\\times S_{读}+Q_{写}\\times S_{写}\n$$\n若后端有 $$c$$ 个等效工作单元，一阶利用率可写成 $$U=W_{后端}/c$$。这里的“工作量”是服务器秒/秒，不是请求数本身。举例：$$Q_{读}=5000$$、$$h=0.9$$、$$S_{读}=0.02$$ 秒、$$Q_{写}=100$$、$$S_{写}=0.01$$ 秒、$$c=16$$。后端读为 500 次/秒，读工作为 10 秒/秒，写工作为 1 秒/秒，合计 11 秒/秒，利用率为 68.75%。若流量增加 20% 且命中率不变，读工作变为 12 秒/秒，写工作变为 1.2 秒/秒，利用率升到 82.5%。计算步骤是：固定同一时间窗口；分别统计读和写；实测命中率；分别测读、写服务时间；计算后端请求量与工作量；最后与工作单元数比较。还要意识到，缓存自身也有查询、未命中填充和写后失效删除的成本；若还要估算缓存自身工作量，可按 $$Q_{缓存操作}\\approx Q_{读}+Q_{读}\\times(1-h)+Q_{写}$$ 统计操作次数，再乘每次缓存操作的平均服务时间。未命中越多，填充操作越多；写请求越多，失效删除也越多。\n\n依据：[Cache-Aside pattern / 结构块 5](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Context and problem / 结构块 6](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 9](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 13](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 26](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 缓存旁路路径：命中、回源与写后失效\n\n读路径是：应用先查缓存；命中就直接返回；未命中时从数据存储读取，把结果放入缓存，再返回调用方。写路径则应先更新数据存储，再删除或失效缓存中的对应项。这个顺序很关键：如果先删缓存，再更新存储，中间可能有并发读请求发生未命中，从尚未更新的存储里读到旧值并重新写回缓存，之后即使存储更新了，缓存里也留下了旧数据。因此，写后失效比“先失效再写”更安全。\n```\nread(key):\n  v = cache.get(key)\n  if v 缺失:\n     v = store.get(key)\n     cache.set(key, v, ttl)\n  return v\n\nupdate(key, value):\n  store.update(key, value)\n  cache.delete(key)\n```\n这种写后失效意味着下一次读要重新回源并填充；在写完成到下一次读之间，读者可能遇到缓存未命中，或在并发与外部写入下短暂看到旧值。它和写穿不同：写穿在一次写操作中同时更新存储和缓存，成功写后读者更容易立即看到新值；缓存旁路则是“写存储、失效缓存、下次读再加载”。如果读多且要求写后立即读到新值，就要认真比较写穿方案。过期时间也不能随意设：太短会让应用不断回源并重新填充，太长会让缓存长期陈旧。缓存容量有限时通常会驱逐数据，最近最少使用是常见策略；对回源代价高的项，可以单独配置更长的保留时间。预热能减少启动后的冷缓存，但不能消除后续过期或驱逐。边界上，缓存旁路不保证存储与缓存一致；外部进程改存储不会自动反映到缓存。本地缓存还会让不同实例各有一份副本，更容易不一致。敏感或安全相关数据不宜放进共享缓存。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 13](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 17](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 18](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 19](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 22](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 28](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 测量设计：延迟、错误、饱和度与平均值/尾延迟\n\n要回答“后端是否成为瓶颈”，至少同时看延迟、错误和饱和度，而不是单看平均延迟。延迟是单个请求从进入到返回的耗时；平均值可写成 $$平均延迟=(L_1+L_2+...+L_n)/n$$。但平均值会把少数很慢的请求摊薄。更合适的是同时记录 p50、p95、p99 等分位数：p99 近似表示约 99% 的观测不高于该值（不同工具的边界处理可能略有差异）。它回答“慢请求有多慢”，不是“慢请求的平均值”。例如 1000 个请求中 989 个耗时 10 毫秒、11 个耗时 1000 毫秒，平均延迟是 20.89 毫秒，但 p99 为 1000 毫秒；只看平均会以为系统很健康。反过来，如果请求都集中在 20 毫秒附近，平均和尾延迟才会比较接近。\n\n错误要按错误数除以尝试数计算，并尽量拆成读、写、命中、未命中、超时和状态码；否则一个总错误率会掩盖局部问题。饱和度看的是资源是否接近服务上限，例如 CPU、内存、磁盘 I/O、网络、连接池和队列深度。达到多少算饱和要结合具体服务，不能把某个百分比当通用红线。测量设计可以按以下顺序：固定时间窗口并记录总请求量；按读/写和命中/未命中分层统计；每层给出 p50、p95、p99；记录错误率和超时；记录关键资源饱和度；用关联标识把一次请求在缓存、存储和各服务间的路径串起来；最后比较改动前后的同一组指标。这样，估算告诉你“应该关注谁”，测量告诉你“实际谁先恶化”。\n\n依据：[Architecture strategies for designing a monitoring system / 结构块 6](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Architecture strategies for designing a monitoring system / 结构块 10](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Emit telemetry from workload components / 结构块 14](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Emit telemetry from workload components / 结构块 15](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Emit telemetry from workload components / 结构块 21](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Correlate data for end-to-end insights / 结构块 40](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Correlate data for end-to-end insights / 结构块 41](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Analyze and visualize to support actionable decisions / 结构块 45](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Analyze and visualize to support actionable decisions / 结构块 47](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Use observability to support continuous improvement / 结构块 58](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)\n\n## 把估算接上验证：容量决策的复核顺序\n\n估算和测量必须形成闭环，否则公式只是纸面数字。复核时先画请求路径，明确读请求是否会查缓存、未命中是否回源、写请求是否总是落到存储、写后是否失效缓存。然后取同一高峰窗口，记录读速率、写速率、命中率、读写平均服务时间和工作单元数，分别计算存储与缓存的工作量。不要只比较请求数：每次回源的服务时间可能远高于缓存查询，写请求也不会因为读缓存命中而消失。利用率较高的一方是候选瓶颈，但还要看谁的 p99 和错误率先恶化；如果两者不一致，不要强行合并成一个分数。容量要留余量，余量大小由可接受的尾延迟和错误率决定，不能用一个固定比例代替测量。\n\n还要做条件变化推演：\n\n| 变化 | 先重算什么 | 观察什么 |\n|---|---|---|\n| 流量增加 20% | 读写速率同比例增加后的工作量 | p99、错误率、连接池和队列 |\n| 命中率从 0.9 降到 0.8 | 后端读请求量变为原来的两倍 | 回源是否压垮存储 |\n| 写入突发 | 写工作量与失效次数 | 存储写路径和后续未命中 |\n| 过期时间缩短 | 未命中与填充次数上升 | 缓存和存储是否被反复回源拖累 |\n\n缓存旁路适合按需加载、需求不易预先判断的场景，也适合缓存不提供原生读穿能力的系统。若多数请求都未命中，检查缓存和填充的开销可能大于收益；静态数据集可以考虑启动时预热并防止过期；敏感数据应回到主数据源读取。对于多实例本地缓存，副本之间可能很快不一致，应缩短过期时间或考虑共享缓存。所有这些结论都要用测量验证，不能只靠命中率或平均延迟下判断。\n\n依据：[Problems and considerations / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 17](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 22](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 25](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 26](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 28](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 29](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 30](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Emit telemetry from workload components / 结构块 21](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Analyze and visualize to support actionable decisions / 结构块 45](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)\n\n## 合成推演：商品目录服务的后端与缓存工作量\n\n以下为合成场景，用于演示计算，不代表真实系统基准。某商品目录查询服务在稳定高峰窗口内：读请求 3000 次/秒，写请求 150 次/秒，缓存命中率 0.90；后端读平均服务时间 12 毫秒（0.012 秒），写平均服务时间 8 毫秒（0.008 秒），后端有 8 个等效工作单元；缓存每次操作平均 0.5 毫秒（0.0005 秒），有 4 个缓存工作单元。\n\n先算后端：后端读请求量为 $$3000\\times(1-0.90)=300$$ 次/秒；读工作为 $$300\\times0.012=3.6$$ 秒/秒；写工作为 $$150\\times0.008=1.2$$ 秒/秒；后端总工作为 4.8 秒/秒，一阶利用率为 $$4.8/8=0.60$$。再算缓存：读取查缓存 3000 次/秒，未命中填充 300 次/秒，写后失效删除 150 次/秒，共 3450 次/秒；缓存工作为 $$3450\\times0.0005=1.725$$ 秒/秒，利用率为 $$1.725/4=0.43125$$（约 43.1%）。基线假设测得平均延迟 30 毫秒、p99 为 120 毫秒、错误率 0.1%，后端 CPU 约 60%，缓存 CPU 约 43%。\n\n若读、写流量都增加 50% 且命中率仍为 0.90：读变为 4500 次/秒，写变为 225 次/秒；后端读请求为 450 次/秒，读工作为 5.4 秒/秒，写工作为 1.8 秒/秒，总工作为 7.2 秒/秒，后端利用率升到 0.90；缓存操作为 4500+450+225=5175 次/秒，工作为 $$5175\\times0.0005=2.5875$$ 秒/秒，利用率约 0.647。假设此时测得平均延迟 55 毫秒、p99 为 240 毫秒、错误率 1.2%，后端 CPU 约 90%，连接池约 93%。判断时应把后端存储列为主要瓶颈候选，因为它的利用率最高；但不能忽略写请求，也不能因为平均延迟尚未爆表就认为安全。下一步是在同一窗口压测，按读/写、命中/未命中分层看 p99 和错误率，核对连接池和队列，再决定扩容、削峰或调整缓存策略。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 13](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 17](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Architecture strategies for designing a monitoring system / 结构块 10](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Analyze and visualize to support actionable decisions / 结构块 47](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)\n\n## 反例：高命中率不等于后端安全\n\n合成反例：某服务读请求 20000 次/秒，命中率 0.95，写请求 300 次/秒；后端读服务时间 20 毫秒（0.02 秒），写服务时间 8 毫秒（0.008 秒），后端只有 8 个等效工作单元；缓存每次操作 0.4 毫秒（0.0004 秒），有 10 个缓存工作单元。有人看到 95% 命中率，就判断“后端只承担 1000 次/秒，肯定没问题”，并忽略写请求。实际计算：后端读工作为 $$1000\\times0.02=20$$ 秒/秒，写工作为 $$300\\times0.008=2.4$$ 秒/秒，总工作为 22.4 秒/秒，后端一阶利用率为 $$22.4/8=2.8$$，已经超过 1；缓存操作为 20000+1000+300=21300 次/秒，缓存工作为 $$21300\\times0.0004=8.52$$ 秒/秒，利用率为 $$8.52/10=0.852$$。若监控又显示平均延迟 25 毫秒、p99 为 900 毫秒、错误率 3%，那么平均延迟会严重低估风险：p99、错误率和饱和度都在提示排队或失败。这个反例不是说高命中率没有价值，而是说命中率不能单独作为容量结论；当写请求少、缓存和存储都有余量、尾延迟与错误率达标时，高命中率仍然可能带来明显收益。判断前必须补上写负载、缓存自身容量和尾延迟。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[When to use this pattern / 结构块 30](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 使用时注意\n\n- 本课假设同一时间窗口内请求相对同质，服务时间取平均值；真实系统会有突发、长尾和请求混合变化，公式只能做一阶估算。\n- 没有给出真实基准测试、生产观测或具体云产品性能数据；例子中的数字均为合成推演，不能当作容量承诺。\n- 未展开分布式一致性协议、消息队列排队模型、缓存集群故障切换和多区域复制的细节，这些需要结合具体系统继续验证。\n- 延迟分位数的边界计算在不同工具中可能不同；本课强调平均与尾延迟的差别，不提供某个固定阈值。\n- 缓存旁路不保证存储与缓存一致；是否适合还要结合数据敏感性、命中率、写入模式和可接受的陈旧窗口判断。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "ms-cache-aside",
+        "version": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d",
+        "title": "Cache-Aside Pattern - Azure Architecture Center | Microsoft Learn",
+        "author": "learn.microsoft.com",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "azure-observability",
+        "version": "8ddf63c8fc41d9c7f48bdf3066b0988cf4a13e41d6652987446a6dbcdc4e22a8",
+        "title": "Architecture Strategies for Designing a Monitoring System - Microsoft Azure Well-Architected Framework | Microsoft Learn",
+        "author": "learn.microsoft.com",
+        "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某查询接口每秒 1000 次读，缓存命中率 90%；后端每次读平均 20 毫秒，有 8 个等效工作单元；另有 100 次/秒写，每次写平均 10 毫秒。监控显示平均延迟 25 毫秒、p99 为 300 毫秒、错误率 0.5%。下面哪个判断最合理？",
+    "options": [
+      "后端总工作量约 3 秒/秒，8 个工作单元下利用率约 37.5%；平均 25 毫秒不能解释 p99 300 毫秒，应按命中/未命中分层并同时看错误率和饱和度。",
+      "后端只承受 10% 的读，写请求可以忽略；平均延迟正常，所以 p99 和错误率不必进入容量判断。",
+      "命中率 90% 意味着后端读请求仍是 1000 次/秒，利用率超过 100%，应立即判定后端是唯一瓶颈。"
+    ],
+    "correctIndex": 0,
+    "explanation": "正确选项先算后端读请求为 1000×(1-0.9)=100 次/秒，读工作为 100×0.02=2 秒/秒；写工作为 100×0.01=1 秒/秒；总工作 3 秒/秒，8 个工作单元下利用率约 37.5%。平均延迟低不代表尾延迟低，p99 和错误率需要与饱和度、分层指标一起看。第二个选项忽略了写请求和尾延迟；第三个选项把总读取量误当成后端读请求量，且仅凭一个指标就断言唯一瓶颈，结论过强。"
+  },
+  "concepts": [
+    "缓存命中率",
+    "后端请求量",
+    "写后失效",
+    "饱和度",
+    "尾延迟"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.012Z",
+    "sourceHashes": {
+      "ms-cache-aside": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d",
+      "azure-observability": "8ddf63c8fc41d9c7f48bdf3066b0988cf4a13e41d6652987446a6dbcdc4e22a8"
+    },
+    "sourceUrls": {
+      "ms-cache-aside": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+      "azure-observability": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability"
+    },
+    "contractHash": "adff740743c7e6951d8911002298559ed985495131d6a7a2e75751e2d422162f"
+  }
+}

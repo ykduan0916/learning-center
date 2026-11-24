@@ -1,0 +1,225 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-sql-engineering-2",
+      "version": "2.0.0",
+      "title": "隔离级别与并发异常：判断写偏斜并处理序列化失败",
+      "subtitle": "围绕隔离级别与并发现象矩阵，训练学习者判断串行化异常、识别写偏斜，并为 Serializable 下的序列化失败设计重试处置。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-sql-engineering-2-goal-1",
+          "statement": "能依据隔离级别与现象矩阵，判断给定并发现象在 PostgreSQL 的对应级别下是否可能出现，并区分标准允许与 PostgreSQL 不出现。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-sql-engineering-2-goal-2",
+          "statement": "能用串行顺序检验写偏斜类异常，并为 Serializable 下的序列化失败设计重试处置。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-sql-engineering-2-start-1",
+          "statement": "能写基本的 SELECT、UPDATE 与 BEGIN/COMMIT。",
+          "checkPrompt": "在 PostgreSQL 的 Repeatable Read 下，两个事务读取同一条件后分别修改不同行，是否一定不会出现提交结果与任何串行顺序都不一致的情况？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-sql-engineering-2-start-2",
+          "statement": "理解主键、外键、CHECK 等基本约束的作用。",
+          "checkPrompt": "在 PostgreSQL 的 Repeatable Read 下，两个事务读取同一条件后分别修改不同行，是否一定不会出现提交结果与任何串行顺序都不一致的情况？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "postgres-constraints",
+          "version": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a"
+        },
+        {
+          "id": "postgres-isolation",
+          "version": "3cc687bf80ad227376ea801a9adde2b2982a4048db6edcf250e2de57caea8e1f"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-sql-engineering-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读合成场景并回答五问：① PostgreSQL 的 Read uncommitted 隔离级别下，脏读是否会出现？② PostgreSQL 的 Repeatable read 下，幻读是否会出现？不出现幻读是否等于可串行化？③ 表中哪一项最能解释两个事务都提交？④ 写出 T1→T2 与 T2→T1 两种串行顺序的最终余额，并判断是否可串行化。⑤ 若改用 Serializable，应用应如何处理可能的失败？\n\n表 account(id text primary key, balance integer)，初始行 ('A', 100)、('B', 100)。业务规则：account 中所有行 balance 的总和不得小于 100。T1 与 T2 都在 Repeatable Read 下执行：T1 先 `SELECT sum(balance) FROM account;` 读到 200，再 `UPDATE account SET balance = balance - 90 WHERE id = 'A';`；T2 先做同样的 SELECT 也读到 200，再 `UPDATE account SET balance = balance - 90 WHERE id = 'B';`。两个事务随后都提交，无其他事务。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先分别回答 PostgreSQL 在 Read uncommitted 脏读、Repeatable read 幻读上的矩阵边界，再固定快照，穷举 T1→T2 与 T2→T1，最后对照“串行化异常”列和重试范围。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① PostgreSQL 的 Read uncommitted 下脏读为“标准允许，但 PostgreSQL 不出现”，所以不会出现。② PostgreSQL 的 Repeatable read 下幻读为“标准允许，但 PostgreSQL 不出现”，所以不会出现；但该级别仍可能出现串行化异常，不能据此认为等价于 Serializable。③ 表中 Repeatable read 的“串行化异常：可能”最能解释两个事务都提交；不能选幻读，因为 PG 的 RR 不出现幻读，且两者改不同行，没有同一行的更新冲突。④ 初态 A=100、B=100，总和=200。串行 T1→T2：T1 从 A 取 90，A=10、B=100、总和=110；T2 串行执行时读总和=110，再从 B 取 90 会使总和=20<100，按规则应拒绝，最终 A=10、B=100。串行 T2→T1：最终 A=100、B=10。并发都提交时 A=10、B=10、总和=20，不对应任何串行顺序，故不可串行化。⑤ 改 Serializable 后，可能有一个事务收到 `could not serialize access due to read/write dependencies among transactions` 并回滚；应用应重跑整个事务，重新读取总和，再决定是否取款。不能只重发 UPDATE。具体哪个事务失败由执行决定，结论是可能发生，不是每次必然。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-sql-engineering-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-sql-engineering-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "在 PostgreSQL 的 Repeatable Read 下，两个事务读取同一条件后分别修改不同行，是否一定不会出现提交结果与任何串行顺序都不一致的情况？",
+      "transfer": {
+        "id": "public-course-sql-engineering-2-transfer",
+        "version": "2.0.0",
+        "prompt": "表 booking(id int primary key, day date, room text)，初始只有一行 (1, '2026-05-01', 'R1')。业务规则：同一天最多 2 条预订。T1 与 T2 都在 Repeatable Read 下执行：T1 `SELECT count(*) FROM booking WHERE day='2026-05-01';` 读到 1，然后插入 (2,'2026-05-01','R2')；T2 同样 count 也读到 1，然后插入 (3,'2026-05-01','R3')。两者都提交，无其他事务。回答：①表中哪一项最能解释最终出现 3 条预订？注意 Repeatable read 的幻读列是“标准允许，但 PostgreSQL 不出现”，这是否使结论变成“不可能”？②写出两种串行顺序的最终行集合，并判断是否可串行化。③若改用 Serializable，可能收到什么错误，应用应重试什么范围？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "① 应选 Repeatable read 的“串行化异常：可能”。PG 的 RR 不出现幻读，意味着 T2 的 count 不会看到 T1 新插入的行；但两个事务插入不同主键，各自基于 count=1 做决定，仍可能都提交，最终 3 条，超出规则。没有幻读并不等于可串行化。② T1→T2：T1 插入后为 2 条；T2 串行执行时 count=2，按规则应拒绝插入，最终 {R1,R2}。T2→T1：最终 {R1,R3}。两种都不是 {R1,R2,R3}，故不可串行化。③ Serializable 下可能有一个事务因 read/write dependencies 被回滚，错误文本为 `could not serialize access due to read/write dependencies among transactions`；应用应重试整个事务，重新 count 后再决定插入。具体是否触发、哪个事务触发取决于执行。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "隔离级别矩阵判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把标准允许直接当成 PostgreSQL 必然出现，或认为 Repeatable read 不出现幻读就等于可串行化，或不能说明 PG 的 Read uncommitted 下脏读不出现。"
+            },
+            {
+              "level": 1,
+              "description": "能读出 PG 不出现 Read uncommitted 脏读和 Repeatable read 幻读，但仍把“不出现幻读”误当成“没有串行化异常”。"
+            },
+            {
+              "level": 2,
+              "description": "能准确对照矩阵，说明 PG 的 Read uncommitted 不出现脏读、Repeatable read 不出现幻读，并指出后者仍可能出现串行化异常。"
+            }
+          ],
+          "remediation": "重画四行四列矩阵，逐格用“标准是否允许”和“PG 是否出现”两栏复述；再分别用脏读和幻读各一个小例子检验，不把某一现象不出现当成级别整体保证。",
+          "goalIds": [
+            "public-course-sql-engineering-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "串行化异常判定与重试处置",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看是否修改同一行，忽略跨行业务不变量，或认为 Serializable 不需要重试。"
+            },
+            {
+              "level": 1,
+              "description": "能发现最终状态违反规则，但没有穷举串行顺序，或重试范围只覆盖最后一条语句。"
+            },
+            {
+              "level": 2,
+              "description": "能穷举两种串行顺序并证明无一致顺序；在 Serializable 下捕获序列化失败并重跑整个事务。"
+            }
+          ],
+          "remediation": "用两事务、多行数据的合成场景练习“列读写—穷举顺序—比较不变量—设计重试范围”。",
+          "goalIds": [
+            "public-course-sql-engineering-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-sql-engineering-2-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只围绕隔离级别表、Serializable 的检测与重试、串行化异常和唯一约束边界展开；脏读、不可重复读、幻读的精确定义与检测细节没有展开。",
+        "例子均为合成场景，用来说明判断方法，不代表真实系统压测或特定版本的每次调度结果。",
+        "PostgreSQL 的具体行为、错误文本和参数应以目标版本和实际环境复核；业务不变量能否用重试解决，还取决于应用是否能安全重放整个事务。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 隔离级别与并发异常：判断写偏斜并处理序列化失败\n\n围绕隔离级别与并发现象矩阵，训练学习者判断串行化异常、识别写偏斜，并为 Serializable 下的序列化失败设计重试处置。\n\n## 学完能做什么\n\n- 能依据隔离级别与现象矩阵，判断给定并发现象在 PostgreSQL 的对应级别下是否可能出现，并区分标准允许与 PostgreSQL 不出现。\n- 能用串行顺序检验写偏斜类异常，并为 Serializable 下的序列化失败设计重试处置。\n\n## 先读隔离级别表：标准允许与 PostgreSQL 实际行为分开看\n\n先认四类现象，再看矩阵。脏读：一个事务读到了另一个事务尚未提交的写入；若对方回滚，这个值从未正式存在。不可重复读：同一事务两次读同一行，第二次看到另一事务已提交的修改或删除，因而两次结果不同。幻读：同一事务两次按同一条件查询，第二次多出或少掉满足条件的行。串行化异常：一组并发事务都提交后的结果，不符合把这些事务按某种顺序一次只跑一个的任何结果。\n\n检查方法：开两个会话，都 BEGIN；按顺序做读、改、提交，记录每个事务读到的值、最终行和业务不变量；再把两个事务按 T1→T2 和 T2→T1 各跑一遍，看是否有串行顺序能产生同样的提交结果。这个“列读写—穷举串行顺序—比较最终状态”的动作后面会反复用。\n\n隔离级别是数据库对并发事务之间可见性和结果的一组承诺，不是“越高越快”或“越高越慢”的单一档位。判断时先画矩阵：行是级别，列是脏读、不可重复读、幻读、串行化异常。可见的矩阵如下：\n\n| 隔离级别 | 脏读 | 不可重复读 | 幻读 | 串行化异常 |\n|---|---|---|---|---|\n| Read uncommitted | 标准允许，但 PostgreSQL 不出现 | 可能 | 可能 | 可能 |\n| Read committed | 不可能 | 可能 | 可能 | 可能 |\n| Repeatable read | 不可能 | 不可能 | 标准允许，但 PostgreSQL 不出现 | 可能 |\n| Serializable | 不可能 | 不可能 | 不可能 | 不可能 |\n\n读表要抓住两个边界。第一，“标准允许”不等于“PostgreSQL 会出现”：Read uncommitted 的脏读、Repeatable read 的幻读都标为 PG 不出现，不能把标准矩阵直接当成 PG 的实际现象清单。第二，Repeatable read 虽然在这张表里不出现脏读、不可重复读和 PG 中的幻读，却仍可能出现串行化异常，所以它不等价于 Serializable。级别通过 SET TRANSACTION 设置；选级别时要先问业务能容忍哪些现象，再问失败后能否重试。\n\n依据：[13.2. Transaction Isolation # / 结构块 2](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 11](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 14](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 17](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## Serializable 的代价：检测依赖、回滚和重试\n\nSerializable 的做法不是把所有事务排成一队加锁。它与 Repeatable read 的工作方式相同，额外监视可能让一组并发事务的结果不符合任何串行执行顺序的条件；这种监视不引入超过 Repeatable read 的阻塞，但有额外开销，一旦检测到条件就触发序列化失败。因此它给的是“可串行化”的结果承诺，不是“永不报错”。应用步骤可以固定为：1）用 SET TRANSACTION 把事务设为 Serializable；2）执行完整业务读写并提交；3）如果收到 `ERROR: could not serialize access due to read/write dependencies among transactions`，回滚并从头重做整个事务，而不是只重发最后一条语句；4）重做时重新读取数据，让新决策基于新快照。这个流程的重点是：失败是并发控制的一部分，业务必须允许重试。\n\n依据：[13.2. Transaction Isolation # / 结构块 17](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 48](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 56](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## 用串行顺序检验：写偏斜为什么不是普通冲突\n\n串行化异常有一个可操作的检验方法：把每个事务的读写列出来，再穷举这些事务一次只跑一个的所有顺序，比较最终状态和业务不变量。若没有任何串行顺序能产生同样的提交结果，就不是可串行化。写偏斜是常见形态：两个事务读取同一个条件，各自修改不同的行，单看每一行都没有更新冲突，合起来却破坏了跨行规则。例如规则是“至少一人值班”，T1 读到两人在岗后把 A 设为离岗，T2 读到两人在岗后把 B 设为离岗；两个事务改的是不同行，但在串行执行中，第二个事务会看到只剩一人并应拒绝。这里的错误不是“读到了脏数据”，而是两个独立决定共同越过了不变量。\n\n依据：[13.2. Transaction Isolation # / 结构块 2](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 11](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 14](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## 边界：唯一约束、延迟检查和“没有幻读”不等于可串行化\n\n两个容易误判的边界要单独记住。第一，“Repeatable read 在 PostgreSQL 中不出现幻读”只说明某一类现象被挡住，不说明所有串行化异常都被挡住；上面的写偏斜不需要幻读就能发生。第二，Serializable 也不是“任何错误都不会出现”：在重叠的 Serializable 事务中，即使先查过键不存在再插入，仍可能遇到唯一约束冲突；要降低这类问题，插入潜在冲突键的所有 Serializable 事务应遵循一致的先检查协议，而不是有的直接盲插。约束检查时机也会改变错误出现的位置：只有外键约束本身允许延迟检查，并且该检查确实被延迟到事务稍后时，NO ACTION 才可能让其他命令先修正引用；默认仍是立即检查。RESTRICT 不允许这种推迟。不要把“错误晚出现”误判成隔离级别失效。\n\n依据：[5.5.5. Foreign Keys # / 结构块 99](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 100](https://www.postgresql.org/docs/18/ddl-constraints.html)；[13.2. Transaction Isolation # / 结构块 14](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 48](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 62](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## 合成推演：两人值班规则下的写偏斜与 Serializable 回滚\n\n设表 roster(name, on_call) 的初始行为 ('A', true)、('B', true)，业务规则是 roster 中至少有一行 on_call=true。两个事务都使用 Repeatable read：\n\n```sql\n-- T1\nBEGIN;\nSET TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nSELECT count(*) FROM roster WHERE on_call; -- 读到 2\nUPDATE roster SET on_call = false WHERE name = 'A';\nCOMMIT;\n\n-- T2\nBEGIN;\nSET TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nSELECT count(*) FROM roster WHERE on_call; -- 也读到 2\nUPDATE roster SET on_call = false WHERE name = 'B';\nCOMMIT;\n```\n\n在这个交错下，两个事务可能都提交，最终 A=false、B=false，值班人数为 0。检查两种串行顺序：T1→T2 时，T1 先改 A，T2 串行执行时 count 为 1，按规则应拒绝改 B，最终 A=false、B=true；T2→T1 时，最终 A=true、B=false。没有任何串行顺序能得到 A=false、B=false，因此这是串行化异常。级别表里 Repeatable read 的“串行化异常”为可能，所以两个都提交并不矛盾。若改用 Serializable，其中一个事务可能以 `could not serialize access due to read/write dependencies among transactions` 回滚；应用重跑整个事务后重新 count，才会依据只剩一人的状态拒绝第二次离岗更新。\n\n依据：[13.2. Transaction Isolation # / 结构块 2](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 11](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2. Transaction Isolation # / 结构块 14](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 48](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 56](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## 反例：把“Repeatable read 不出现幻读”当成“已经可串行化”\n\n错误判断：既然 PostgreSQL 的 Repeatable read 不会出现幻读，那么两个事务各改不同行也一定安全。这个判断把“某一现象不出现”偷换成“所有串行化异常都不出现”。在值班例子里，T2 的 count 一直在自己的快照里读到 2，并没有依赖看到 T1 新提交的行；它仍然和 T1 一起把两人都设为离岗。最终状态不对应 T1→T2 或 T2→T1 的任何一种串行执行。另一个错误是认为 Serializable 不会报错；它可能以序列化失败回滚一个事务，应用必须重试。若业务不能重试，就不能只靠切换到 Serializable 来获得保证。\n\n依据：[13.2. Transaction Isolation # / 结构块 14](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 48](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 56](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## 使用时注意\n\n- 只围绕隔离级别表、Serializable 的检测与重试、串行化异常和唯一约束边界展开；脏读、不可重复读、幻读的精确定义与检测细节没有展开。\n- 例子均为合成场景，用来说明判断方法，不代表真实系统压测或特定版本的每次调度结果。\n- PostgreSQL 的具体行为、错误文本和参数应以目标版本和实际环境复核；业务不变量能否用重试解决，还取决于应用是否能安全重放整个事务。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "postgres-constraints",
+        "version": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a",
+        "title": "PostgreSQL: Documentation: 18: 5.5. Constraints",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/ddl-constraints.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "postgres-isolation",
+        "version": "3cc687bf80ad227376ea801a9adde2b2982a4048db6edcf250e2de57caea8e1f",
+        "title": "PostgreSQL: Documentation: 18: 13.2. Transaction Isolation",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 PostgreSQL 的 Repeatable read 隔离级别下，下列哪项最准确？",
+    "options": [
+      "标准允许幻读，但 PostgreSQL 不出现幻读；该级别仍可能出现串行化异常",
+      "标准允许脏读，PostgreSQL 也会出现脏读；但不会出现不可重复读",
+      "不会出现脏读、不可重复读和幻读，因此等价于 Serializable"
+    ],
+    "correctIndex": 0,
+    "explanation": "正确项是 0：表 13.1 中 Repeatable read 的幻读为“标准允许，但 PG 不出现”，串行化异常仍为“可能”。1 错在 PostgreSQL 的 Read uncommitted 也不出现脏读；2 错在把“不出现幻读”误当成“没有串行化异常”，Repeatable read 不等价于 Serializable。"
+  },
+  "concepts": [
+    "事务",
+    "隔离级别",
+    "串行化异常",
+    "写偏斜",
+    "回滚",
+    "重试"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.475Z",
+    "sourceHashes": {
+      "postgres-constraints": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a",
+      "postgres-isolation": "3cc687bf80ad227376ea801a9adde2b2982a4048db6edcf250e2de57caea8e1f"
+    },
+    "sourceUrls": {
+      "postgres-constraints": "https://www.postgresql.org/docs/18/ddl-constraints.html",
+      "postgres-isolation": "https://www.postgresql.org/docs/18/transaction-iso.html"
+    },
+    "contractHash": "e434bb9890167e9ba6db5a2ed857ff67f5c0fd4f969f5e13c0bdb45badcf5fdd"
+  }
+}

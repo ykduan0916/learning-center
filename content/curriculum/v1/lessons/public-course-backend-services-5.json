@@ -1,0 +1,221 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-backend-services-5",
+      "version": "1.0.0",
+      "title": "缓存与异步任务：交付可恢复的服务流程",
+      "subtitle": "围绕缓存旁路的读写顺序、陈旧窗口和消息确认边界，设计可解释、可检查的失败恢复流程。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-backend-services-5-goal-1",
+          "statement": "为缓存读取和失效设计一致性规则，并说明陈旧窗口",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-backend-services-5-goal-2",
+          "statement": "区分发布确认和消费确认，为重投递设计业务去重与失败恢复",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-backend-services-5-start-1",
+          "statement": "具备 HTTP API、业务层与数据访问、事务与并发的基本经验；知道缓存和消息队列的用途即可开始，不要求先掌握本章的去重与确认设计",
+          "checkPrompt": "某库存服务采用缓存旁路：更新数据源后删除缓存。但一次并发读在删除后把旧值回填，随后命中缓存的请求看到了旧库存。请指出这条路径中陈旧值如何形成、陈旧窗口受什么影响，并说明发布确认和消费确认分别能证明什么、不能证明什么。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "ms-cache-aside",
+          "version": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d"
+        },
+        {
+          "id": "rabbitmq-acks",
+          "version": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-backend-services-5-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "库存服务用缓存旁路读取 SKU:7，更新规则是先写数据源再删除缓存。异步侧发布库存变更事件 E-7，发布者开启发布确认，消费者手动确认，业务动作是写审计记录并更新索引。请完成两项：(1) 按给定时间线指出缓存中的值和陈旧窗口，提出一条一致性规则并说明其边界；(2) 说明发布确认与消费确认各覆盖哪一段，并设计消费者在“写完审计后、确认前崩溃”时的去重与恢复步骤。\n\n缓存 TTL 为 60 秒。数据源初始库存为 10。t=0 读请求 R1 未命中，读数据源得 10，回填缓存。t=9 缓存键因容量回收被提前逐出，读请求 R2 未命中，读数据源得 10 后暂停。t=10 管理端把数据源改为 8，随后删除缓存键。t=11 R2 恢复，把 10 写回缓存。事件 E-7 的消费者可能重复收到同一事件；消费者写完审计记录后、发送确认前可能崩溃。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先把每个读请求读到的数据源值和时间点对齐，再分别画出发布者到 broker、broker 到消费者两段路径。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "时间线：t=0 缓存为 10；t=9 R2 读到数据源 10 后暂停；t=10 数据源变为 8，缓存键被删；t=11 R2 把 10 写回，缓存为 10，而数据源为 8。陈旧窗口从 t=11 开始，若无其他失效，在无提前逐出、主动失效或版本校验等事件时持续到 TTL 到期（约 t=71），期间命中缓存会返回旧值。规则：写路径坚持先更新数据源再删除缓存，读路径未命中时回填，并为键设置与访问模式匹配的 TTL；对并发回填可用版本条件写入或读后校验来加固。边界：缓存旁路不保证强一致；若业务要求写后立即读到新值，应直接从主数据源读取或评估写穿等替代方案。确认边界：发布确认只覆盖发布者到 broker 的接收或处理，不证明消费者已处理；消费确认才表示该交付已被消费者处理。恢复步骤：以 E-7 为去重键；消费者在业务事务中写审计记录和去重记录，提交后确认；若在提交后、确认前崩溃，重投递命中去重记录，跳过重复审计并确认；若提交前崩溃，重投递重新执行。若索引更新是外部副作用，需要额外幂等键或状态记录；持续失败应延迟重试或转入死信，避免重投递循环。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-backend-services-5-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-backend-services-5-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "某库存服务采用缓存旁路：更新数据源后删除缓存。但一次并发读在删除后把旧值回填，随后命中缓存的请求看到了旧库存。请指出这条路径中陈旧值如何形成、陈旧窗口受什么影响，并说明发布确认和消费确认分别能证明什么、不能证明什么。",
+      "transfer": {
+        "id": "public-course-backend-services-5-transfer",
+        "version": "1.0.0",
+        "prompt": "预约服务缓存会议室 Room:9 的占用状态，TTL 为 30 秒；更新预约时先写数据源再删除缓存。异步 worker 处理 reservation.confirmed 事件发送确认邮件，发布者开启发布确认，worker 手动确认。请给出：(1) 一个两个读请求夹一次写请求、最终把旧状态写回缓存的交错时间线，指出陈旧窗口，并说明一条规则及其失效边界；(2) 区分发布确认与消费确认，设计邮件重投递的去重键和崩溃恢复顺序。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "可构造：t=0 R1 未命中读到“空闲”并缓存；t=10 缓存键因容量回收被提前逐出，R2 未命中读到“空闲”后暂停；t=11 写者把数据源改为“已预约”并删除缓存；t=12 R2 恢复把“空闲”写回缓存。此后缓存返回旧状态，直到 TTL 到期（约 t=42）或下一次失效，形成陈旧窗口。规则仍是写后失效、读未命中回填，并给 TTL；边界是缓存旁路不保证写后立即一致，若预约冲突判断必须实时准确，应以主数据源或带版本的原子条件为准，不能只依赖缓存。确认边界：发布确认只说明发布者到 broker 这一段被接收或处理，不等于 worker 已发邮件；消费确认发生在 worker 处理成功后，表示该交付可删除。邮件重投递可用 reservation.confirmed 的事件 ID 作为业务去重键；顺序是查去重记录、发送或记录发送状态、写去重记录、确认。若邮件服务支持幂等键，应使用它；若不支持，崩溃在“已发送、未记录”之间仍可能重复，需要产品上接受或增加补偿。持续失败不要无限重新入队，应延迟重试或转入死信。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "缓存一致性规则与陈旧窗口",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只记住先写库再删缓存，无法说明并发回填为何产生旧值，也说不清窗口边界。"
+            },
+            {
+              "level": 1,
+              "description": "能说明写后失效和 TTL，但漏掉并发读回填，或把该规则误当成强一致保证。"
+            },
+            {
+              "level": 2,
+              "description": "能用时间线指出旧值如何回填、陈旧窗口何时开始和结束，并说明规则适用边界。"
+            }
+          ],
+          "remediation": "重画两条读请求夹一次写请求的时间线，标出数据源更新、缓存删除和回填时刻；补学写穿与缓存旁路的差异。",
+          "goalIds": [
+            "public-course-backend-services-5-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "确认边界与重投递恢复",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把发布确认当成消费完成，或认为手动确认后就不会重复处理。"
+            },
+            {
+              "level": 1,
+              "description": "能区分两个确认方向，但去重键、提交与确认的顺序不完整，未处理崩溃点。"
+            },
+            {
+              "level": 2,
+              "description": "能说明两个确认各覆盖哪一段，并用稳定业务键和提交后确认的顺序推演崩溃前后恢复。"
+            }
+          ],
+          "remediation": "把消息路径拆成发布者到 broker、broker 到消费者两段，分别写出确认能证明什么；再用提交前崩溃、提交后确认前崩溃两个点做推演。",
+          "goalIds": [
+            "public-course-backend-services-5-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-backend-services-5-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "缓存旁路只能降低陈旧概率，不能保证数据源与缓存强一致；需要强一致的读取应重新评估方案。",
+        "这里不展开缓存集群故障切换、跨数据源复制、消息 broker 持久化参数和具体客户端 API 的完整配置。",
+        "业务去重依赖稳定业务键和可原子记录的去重存储；外部副作用如邮件、第三方接口还需对方支持幂等或接受有限重复。",
+        "TTL、预取和重试次数要按访问模式与压测确定，示例中的时间只用于推演。",
+        "不展开语义缓存、敏感数据入缓存的安全审查和分布式事务的完整实现。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 缓存与异步任务：交付可恢复的服务流程\n\n围绕缓存旁路的读写顺序、陈旧窗口和消息确认边界，设计可解释、可检查的失败恢复流程。\n\n## 学完能做什么\n\n- 为缓存读取和失效设计一致性规则，并说明陈旧窗口\n- 区分发布确认和消费确认，为重投递设计业务去重与失败恢复\n\n## 按需读缓存与写后失效：最小闭环\n\n按需读缓存的最小闭环由三个对象组成：应用、缓存和数据源。应用先用业务键尝试读缓存；命中就直接返回；未命中时从数据源读取，得到非空值后写入缓存，再把结果返回调用方。更新路径则相反：先把变更写入数据源，再让缓存中的对应键失效。这里的“写后失效”通常指删除缓存项，而不是把新值直接覆盖进缓存；下一次读取会按需回填。顺序不能随意交换：如果先删缓存再写数据源，删后到写完成之间若有读请求未命中，它可能从数据源读到旧值并回填，随后写操作完成，缓存里却留下旧值。读命中是缓存返回；读未命中是数据源读并回填；写操作是数据源更新后删除缓存。这个闭环能降低重复读的压力，但不等于强一致。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 13](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 41](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 陈旧窗口、TTL 与并发回填\n\n“陈旧窗口”是指数据源已经出现新值，而缓存仍可能返回旧值的那段时间。它至少有两个来源。第一，写操作先更新数据源、再删除缓存，在删除完成前，读请求仍可能命中旧缓存。第二，即使删除顺序正确，并发读也可能把旧值带回缓存：某读者未命中后从数据源读到旧值并暂停，写者随后更新数据源并删除缓存，读者恢复后把旧值写回缓存，此后直到下一次失效或过期，缓存都可能返回旧值。TTL 能给出一个时间上界，但不是唯一上界；过期太短会造成频繁回源，过期太长会延长陈旧风险。设计时应明确：业务能容忍多长的陈旧窗口；键的粒度和访问模式；是否需要对昂贵条目单独配置；本地缓存是否会让多个实例各存一份。若读取路径要求“写成功后立刻读到新值”，缓存旁路本身不足，应评估写穿缓存或直接从主数据源读取。\n\n依据：[Problems and considerations / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 17](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 18](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 22](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 发布确认与消费确认：两个方向、两个失败点\n\n发布确认与消费确认发生在消息路径的两端，不能互相替代。发布确认覆盖发布者与 broker 节点及其队列 leader 之间的交互：发布者把消息写出后，网络失败并不等于消息一定丢失或一定到达，因此需要确认机制来判断 broker 是否已接收并处理到相应环节。它不知道消费者是谁，也不能证明消费者已经处理。消费确认覆盖 broker 向消费者交付之后的方向：消费者在处理成功后向节点确认，节点才可把该交付标记为可删除；若在手动确认模式下消费者在处理完成前断开，消息可被重新交付。两者是正交的。\n\n| 机制 | 方向 | 能说明 | 不能说明 |\n|---|---|---|---|\n| 发布确认 | 发布者到 broker | broker 已接收或处理到相应环节 | 消费者已处理 |\n| 消费确认 | 消费者到 broker | 该交付已被消费者处理 | 发布者已收到确认 |\n\n还要注意交付标识按通道作用域，确认必须在收到交付的同一通道上完成。自动确认在消息发出后即视为成功，吞吐可能更高，但消费者崩溃时消息可能丢失，且没有未确认窗口来限制过载，因此只适合能稳定快速处理且可接受丢失的场景。\n\n依据：[The Basics​ / 结构块 14](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 15](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 18](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 27](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 28](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 29](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)\n\n## 重投递下的业务去重与失败恢复\n\n允许重投递的系统必须把“消息到达”与“业务只执行一次”分开设计。重投递可能来自消费者在业务处理后、确认前崩溃，也可能来自显式拒绝并重新入队；因此消费端需要稳定业务键和业务去重。一个可复做的顺序是：为消息确定稳定键，例如事件 ID；在处理前查询去重记录；若已处理则直接确认；若未处理，则在同一个业务事务中写入业务结果和去重记录，提交后再确认。\n\n```\n处理消息 m：\n  若去重表存在 m.id：确认 m；返回\n  开启事务\n    写入业务结果\n    写入去重记录 m.id\n  提交\n  确认 m\n```\n\n这样，崩溃发生在提交前，重投递会重新处理；崩溃发生在提交后、确认前，重投递会命中去重记录并跳过重复副作用，然后确认。若副作用是外部邮件或第三方接口，无法与本地事务原子提交，就要么使用外部系统支持的幂等键，要么记录发送状态并接受有限重复。拒绝并重新入队只适合瞬时故障；对持续失败应记录重投次数、延迟重试或转入死信，避免重投递循环消耗带宽和 CPU。预取窗口控制未确认消息数量，过大也会放大内存压力。\n\n依据：[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 47](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 48](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes, Prefetch and Throughput​ / 结构块 76](https://www.rabbitmq.com/docs/confirms)\n\n## 订单缓存与事件消费的合成推演\n\n设定一个合成场景：订单 42 的摘要缓存在 t=0 未命中，读请求 R1 从数据源读到 v1，写入缓存；TTL 为 300 秒。t=50 写请求 W 先把数据源更新为 v2，再删除缓存键，并向 broker 发布事件 E-100，开启发布确认；broker 返回发布确认，只说明发布者到 broker 的这一段已被接收，不说明搜索索引消费者已处理。t=51 读请求 R2 未命中，从数据源读到 v2 并回填，此时缓存为 v2。t=49 时缓存键因容量回收被提前逐出；另一个读请求 R3 此时未命中，读到 v1 后暂停；t=52 它恢复并把 v1 写回缓存，于是缓存重新变成 v1，直到 TTL 到期或下一次失效才恢复，形成陈旧窗口。异步侧，消费者 C1 收到 E-100，先写去重记录和索引更新，提交后确认；若它在提交后、确认前崩溃，重投递时去重记录命中，跳过第二次索引更新再确认；若在提交前崩溃，重投递会重新执行。这个例子说明写后失效降低但不消除并发回填风险，也说明发布确认不能替代消费确认和业务去重。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)\n\n## 先删缓存且把发布确认当消费完成\n\n一种常见错误是：更新时先删除缓存，再更新数据源，并认为“发布确认成功”就等于消费者已处理。先删缓存会留下一个窗口：其他读请求未命中后可能从尚未更新的数据源读到旧值并回填，等数据源更新完成，缓存里仍是旧值。把发布确认当作消费完成则会漏掉消费者崩溃、处理失败或重投递的情况；若消费者采用自动确认，消息在发出后就被视为成功，进程崩溃时甚至可能直接丢失。即使发布者收到确认，消费者仍可能在确认前失败，因此重投递时没有业务去重就会重复产生副作用。这个判断不适用于要求写后立即读到新值的路径，也不适用于把敏感数据放入共享缓存的场景。\n\n依据：[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)；[When to use this pattern / 结构块 28](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 使用时注意\n\n- 缓存旁路只能降低陈旧概率，不能保证数据源与缓存强一致；需要强一致的读取应重新评估方案。\n- 这里不展开缓存集群故障切换、跨数据源复制、消息 broker 持久化参数和具体客户端 API 的完整配置。\n- 业务去重依赖稳定业务键和可原子记录的去重存储；外部副作用如邮件、第三方接口还需对方支持幂等或接受有限重复。\n- TTL、预取和重试次数要按访问模式与压测确定，示例中的时间只用于推演。\n- 不展开语义缓存、敏感数据入缓存的安全审查和分布式事务的完整实现。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "ms-cache-aside",
+        "version": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d",
+        "title": "Cache-Aside Pattern - Azure Architecture Center | Microsoft Learn",
+        "author": "learn.microsoft.com",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "rabbitmq-acks",
+        "version": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347",
+        "title": "Consumer Acknowledgements and Publisher Confirms | RabbitMQ",
+        "author": "www.rabbitmq.com",
+        "url": "https://www.rabbitmq.com/docs/confirms",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某订单服务用缓存旁路读取订单摘要：读时先查缓存，未命中再查数据库并回填；更新时先写数据库，再删除缓存。异步侧，发布者已开启发布确认，消费者采用手动确认并在业务处理后 ack。一次消费者在写入业务结果后、发送 ack 前断开，消息被重新投递。下列判断哪项最完整？",
+    "options": [
+      "删除缓存后仍可能因并发读回填旧值而出现陈旧窗口；发布确认不能证明消费者已处理，重投递需用业务键去重后再 ack",
+      "先写数据库再删缓存已保证强一致；发布确认等同于消费者确认，重投递不会产生重复副作用",
+      "只要消费者改为自动确认就能避免重复；缓存 TTL 设得足够长可消除陈旧窗口"
+    ],
+    "correctIndex": 0,
+    "explanation": "正确项同时指出两点：写后删缓存仍可能被并发读回填旧值，形成陈旧窗口；发布确认与消费确认正交，消费者崩溃后的重投递必须依靠业务键去重后再确认。选项 B 错在把写后删缓存当成强一致，并把发布确认当成消费确认。选项 C 错在自动确认会降低安全性，且长 TTL 只会延长陈旧风险，不能消除并发回填造成的陈旧。"
+  },
+  "concepts": [
+    "按需读缓存",
+    "写后失效",
+    "陈旧窗口",
+    "发布确认",
+    "消费确认",
+    "业务去重"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.007Z",
+    "sourceHashes": {
+      "ms-cache-aside": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d",
+      "rabbitmq-acks": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347"
+    },
+    "sourceUrls": {
+      "ms-cache-aside": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+      "rabbitmq-acks": "https://www.rabbitmq.com/docs/confirms"
+    },
+    "contractHash": "d55062a3faabb5498b93c577b5fad04939ae94298b5270e576d390c15fffe512"
+  }
+}

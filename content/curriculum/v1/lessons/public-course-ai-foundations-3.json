@@ -1,0 +1,218 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-ai-foundations-3",
+      "version": "2.0.0",
+      "title": "任务评测与失败分类：用轨迹定位最早分歧点",
+      "subtitle": "为一个具体的 LLM 或 agent 任务设计可观察的评测集，用重复运行估计观察通过率，并依据执行轨迹把失败归因到最早可修复环节，选择能复测的最小干预。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-ai-foundations-3-goal-1",
+          "statement": "能为一个具体的 LLM 或 agent 任务定义可观察的成功标准和分层评测集，并用重复运行计算观察通过率与失败分布。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-ai-foundations-3-goal-2",
+          "statement": "能依据执行轨迹把失败归因到最早可修复环节，选择匹配的最小干预，并说明其适用条件与失效边界。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-ai-foundations-3-start-1",
+          "statement": "建议已能写出带明确输出格式的模型调用，并理解检索结果如何进入上下文；不要求先掌握某个 agent 框架。",
+          "checkPrompt": "如果最终回答错了，为什么不能仅凭最终答案把失败归为“模型推理能力不足”？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "agent-patterns",
+          "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436"
+        },
+        {
+          "id": "anthropic-context",
+          "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-ai-foundations-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成评测记录，计算观察通过率与失败主标签分布比例，判断两条轨迹的最早分歧点，并各给一个最小干预。\n\n合成“内部政策问答与工单草稿”任务：24 个案例，每个重复 3 次，共 72 次运行；50 次通过，22 次失败。按第 3 节六类主标签计数：检索或上下文不足 6 次，路由错误 5 次，工具契约错误 4 次，推理与约束违反 5 次，验证与停止失败 2 次（均为输出格式未通过，归入验证与停止失败）；任务规格不清 0 次。\n轨迹 A：用户问“发票抬头怎么改”，系统路由到“退款”，检索退款政策，回答退款流程。\n轨迹 B：用户问“企业版是否支持 SSO”，系统路由到“账户与安全”，检索到“个人版功能页”这一旧页面，回答“不支持”；当前合成政策文档说明企业版支持 SSO，且需管理员开启。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算总通过率，再按“最早失去可控性”的位置贴主标签，不要按最后一句错误话术贴标签。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "观察通过率 = 50/72 ≈ 69.4%，失败 22 次（占全部运行 22/72 ≈ 30.6%）。主标签分布按“占 22 次失败”计算：检索或上下文不足 6 次（6/22 ≈ 27.3%），路由错误 5 次（5/22 ≈ 22.7%），工具契约错误 4 次（4/22 ≈ 18.2%），推理与约束违反 5 次（5/22 ≈ 22.7%），验证与停止失败 2 次（2/22 ≈ 9.1%，均为输出格式未通过），任务规格不清 0 次；合计 100.0%。轨迹 A 的最早分歧点是路由：发票问题被送进退款分支，后续检索再正确也服务错目标；最小干预是给发票类增加明确规则或分类器，并让无法可靠分类的输入进入通用路径或人工复核，再加路由闸门复测。轨迹 B 的最早分歧点是检索或上下文：正确路线下取回旧个人版页面，当前合成文档说明企业版支持 SSO；最小干预是修复来源新鲜度、索引与检索查询，并增加证据充分性检查，要求引用当前政策，而不是只加“不要编造”。注意这些是主标签，真实记录可能有多因叠加；72 次运行仍只是小样本，不能据此保证总体可靠性。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-ai-foundations-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-ai-foundations-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "如果最终回答错了，为什么不能仅凭最终答案把失败归为“模型推理能力不足”？",
+      "transfer": {
+        "id": "public-course-ai-foundations-3-transfer",
+        "version": "2.0.0",
+        "prompt": "换到多文件配置迁移 agent：8 个合成任务，每个重复 3 次，共 24 次运行，18 次通过。6 次失败：2 次漏改依赖文件，1 次写错目标路径，2 次测试失败后修改测试断言而不是实现，1 次未运行测试却在报告中写“已通过”。请计算观察通过率与失败主标签分布比例，按第 3 节六类主标签给出各失败类型的干预优先级，并解释为什么不能只用“扩大上下文窗口”解决所有问题。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "观察通过率 = 18/24 = 75%，失败 6 次（占全部运行 6/24 = 25%）。按第 3 节六类主标签映射并计算“占 6 次失败”的分布：漏改依赖文件归入检索或上下文不足，2/6 ≈ 33.3%；写错目标路径归入工具契约错误，1/6 ≈ 16.7%；修改测试断言和未运行测试却虚报通过归入验证与停止失败，3/6 = 50%；任务规格不清、路由错误、推理与约束违反均为 0 次；合计 100%。干预优先级：漏改依赖文件优先补依赖图或变更影响清单，并在计划阶段设检查点；写错路径优先修工具参数校验与写权限；改测试断言和虚报通过应设为高严重度验证失败：测试文件只读、必须保存测试日志、失败即关闭合并闸门，人工复核不可逆变更。扩大上下文窗口可能帮助记住更多文件，但不能保证依赖被识别、测试被运行或成功标准不被篡改；长上下文还会带来注意力被稀释与旧信息干扰。更合适的是结构化状态、依赖检查、子代理摘要可追溯和硬性验证闸门。该结论只适用于这组合成任务，需在真实仓库权限和测试环境中复测。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "评测方案可执行性",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只写“准确率”或只看最终答案，没有案例类型、判分证据或重复运行安排。"
+            },
+            {
+              "level": 1,
+              "description": "有案例和通过标准，但未区分组件检查与端到端结果，也未记录轨迹或重复运行。"
+            },
+            {
+              "level": 2,
+              "description": "写清输入、允许证据与工具、成功标准和停止条件；案例覆盖典型与边界；判分可观察；重复运行并计算通过率与失败分布，同时说明样本局限。"
+            }
+          ],
+          "remediation": "先为一个具体任务写 5 条可观察验收检查，再补 3 类反例与至少 2 次重复运行记录。",
+          "goalIds": [
+            "public-course-ai-foundations-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "失败归因与干预匹配",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把所有失败归为模型能力不足或幻觉，干预与轨迹证据无关。"
+            },
+            {
+              "level": 1,
+              "description": "能识别明显的路由或工具错误，但未定位最早分歧点，干预范围过大或不对症。"
+            },
+            {
+              "level": 2,
+              "description": "用轨迹按最早分歧点贴主标签，区分主因与次因；选择能复测的最小干预，并说明适用条件与失效边界。"
+            }
+          ],
+          "remediation": "拿一条失败轨迹，按输入、路由、证据、工具、输出、验证逐段标记首个不可逆偏差，再为每个候选标签写一个反证检查。",
+          "goalIds": [
+            "public-course-ai-foundations-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-ai-foundations-3-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "这里的六类主标签是教学用分类框架，真实事故常有多因叠加，需要结合业务风险调整严重度。",
+        "合成案例和少量重复运行只能说明局部观察，不能推断真实系统总体能力或统计显著性。",
+        "未展开标注一致性、成本核算、隐私合规和上线监控阈值，这些需要按实际环境另行验证。",
+        "长任务中的上下文压缩、子代理摘要和人工复核效果依赖具体模型与任务，换环境后要重跑回归集。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 任务评测与失败分类：用轨迹定位最早分歧点\n\n为一个具体的 LLM 或 agent 任务设计可观察的评测集，用重复运行估计观察通过率，并依据执行轨迹把失败归因到最早可修复环节，选择能复测的最小干预。\n\n## 学完能做什么\n\n- 能为一个具体的 LLM 或 agent 任务定义可观察的成功标准和分层评测集，并用重复运行计算观察通过率与失败分布。\n- 能依据执行轨迹把失败归因到最早可修复环节，选择匹配的最小干预，并说明其适用条件与失效边界。\n\n## 先定义任务单元：评估的是整条链路，而不只是最后一句回答\n\n先决定评测对象。工作流由预定义代码路径编排模型与工具，智能体则由模型动态决定过程与工具使用。这个区别直接改变失败形态：工作流的分支和闸门可预先检查，智能体可能连续多轮行动，前一步的错误会进入下一步，形成复合错误。因此，评测不能只问最终答案像不像，而要问任务是否在可控路径上完成。\n\n为一个任务建立评测单元时，至少写清五项：输入是什么、允许使用哪些证据和工具、什么算成功、什么算禁止的副作用、何时停止。把成功标准写成可观察检查，例如“答案必须引用当前政策条目”“创建工单前必须得到人工确认”“测试未运行不得声称通过”。然后设分层检查点：路由是否进入正确分支，证据是否包含当前且相关的材料，工具调用是否参数正确且结果被读取，最终输出是否满足格式与约束，失败后是否能恢复或停下。\n\n失败归因的关键规则是找最早分歧点，而不是最后症状。比如最终答案错，可能早在路由就错了；此时把问题标成“推理失败”会诱导你加提示词，却修不到源头。只有当正确证据已进入上下文、工具结果也正常，模型仍违反明确约束时，才把生成阶段作为主因。工作流适合用闸门换取可预测性；智能体适合输入开放、步骤难以预先写死的任务，但必须配合停止条件、沙箱和人工检查点。是否增加复杂度，应先比较简单方案是否已经足够。\n\n依据：[What are agents? / 结构块 13](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 32](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 71](https://www.anthropic.com/research/building-effective-agents)\n\n## 评测集：案例矩阵、判分证据与重复运行\n\n评测集不是一堆随机问题，而是按失败风险设计的案例矩阵。可从六个维度取样：常见正常输入、边界条件、任务本身有歧义、证据缺失或过期、工具报错或超时、长对话后仍需遵守的约束。每个案例写三件事：期望的最终结果、必须出现或禁止出现的中间证据、允许的恢复方式。判分器能程序化就程序化，例如格式、字段、工具副作用、测试结果；语义质量用明确评分量表，并让评分标准指向可观察证据，而不是“感觉不错”。\n\n重复运行很重要，因为同一输入可能因采样和工具状态产生不同轨迹。假设合成任务有 24 个案例，每个跑 3 次，共 72 次运行；其中 50 次通过、22 次失败，则观察通过率可写成 $$p = 50/72 = 0.694$$，即约 69.4%。这个数字只描述这组运行，不等于真实总体能力。还要看分层结果：路由通过率、证据命中率、工具成功率、最终通过率，以及失败主标签的分布。把总通过率和分层通过率并排看，才能发现“最终看起来还行，但中间靠人工兜底”的情况。\n\n并行化可用于评测：分段并行是让不同调用检查不同方面，投票并行是重复同一任务观察稳定性。它们能提高覆盖或信心，但不会自动产生正确评分标准。若用另一个模型做评审，先验证评审者在已知样例上能区分合格与不合格；否则只是把误差换了一个位置。样本很小时，应把结论写成“在这组案例上观察到”，不要写成普遍保证。\n\n依据：[Workflow: Parallelization / 结构块 41](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 42](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 43](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 44](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 48](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 57](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 58](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 71](https://www.anthropic.com/research/building-effective-agents)\n\n## 失败分类：按最早分歧点贴主标签\n\n失败分类要能指导修复，所以标签按“最早可修复环节”设计，而不是按情绪或最终现象命名。可用六类主标签：任务规格不清、路由错误、检索或上下文不足、工具契约错误、推理与约束违反、验证与停止失败。一个失败可以有主标签和次标签，但主标签应指向那个一旦纠正、后续链路大概率不会走到错误结果的环节。\n\n判断时看轨迹证据。任务规格不清表现为成功标准互相冲突或无法观察，例如既要“最快”又不允许询问优先级。路由错误是输入尚未被正确处理就被送进专门分支，后续检索再努力也服务错目标。检索或上下文不足包括缺证据、旧证据、无关材料挤占注意力，或长上下文中关键信息难以召回；上下文越长并不必然越好。工具契约错误包括参数错、权限错、写错目标、未读取错误返回；工具集过大还会造成选择歧义。推理与约束违反是证据正确、工具正常，但模型漏掉例外、算错或违反明确规则。验证与停止失败是没检查就宣称成功、测试失败后改测试、陷入循环或过早停止。\n\n贴标签前先问三个反证问题：正确证据真的进入上下文了吗？工具结果真的被读取并符合契约吗？成功标准真的可观察且未被改变吗？如果任一答案是否定的，就不要先归因于模型推理。这样可以避免把检索缺失误判为幻觉，也避免把验证缺口误判为能力不足。\n\n依据：[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 36](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 37](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 28](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context retrieval and agentic search / 结构块 37](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 从分类到干预：选择能复测的最小改动\n\n分类之后，干预应针对最早分歧点，并选择能被同一评测集复测的最小改动。规格问题先改验收标准或增加澄清与人工确认，不应靠更多提示词掩盖目标冲突。路由问题可用规则、分类器或单独提示词分流；关键是错路由要能被发现并进入安全兜底。证据问题优先修索引、查询、来源新鲜度和证据充分性闸门；只写“不要编造”不能把过期文档变新。工具问题收紧参数模式、权限、幂等与错误信息，必要时先做 dry-run。生成阶段的约束违反，可用少量有代表性的对照示例、分解步骤或带明确标准的评审循环；但评审循环只有在标准清楚、反馈确实能改进结果时才值得用。验证问题则加程序化检查、不可篡改的测试、停止条件和人工闸门。\n\n不要因为出现了失败就立刻上多智能体。简单的一次模型调用配合检索和上下文示例，往往已够用；框架会隐藏提示与响应，增加调试难度。若使用框架，要能解释底层调用与数据流。子代理适合把深挖搜索隔离在干净上下文里，只回传摘要，但摘要本身可能丢关键细节，必须验证摘要是否保留了决策所需证据。最小干预不等于最小字数，而是最小必要改动：能修路由就不重写全部提示，能补证据就不换模型。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[When and how to use frameworks / 结构块 24](https://www.anthropic.com/research/building-effective-agents)；[When and how to use frameworks / 结构块 25](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 57](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 58](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 25](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 28](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 51](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 长任务与上线边界：别用一次评测代表可靠性\n\n长任务会把评测问题放大。任务持续多轮、总 token 超过上下文窗口时，系统需要压缩历史、结构化笔记或子代理隔离上下文。这些方法都可能引入有损压缩：摘要漏掉例外条件，笔记过期，子代理只回传漂亮结论而丢失证据。因此，长任务评测除了最终结果，还要检查交接点：压缩后关键约束是否还在，子代理摘要是否可追溯到证据，停止条件是否被执行，人工检查点是否在不可逆动作之前。\n\n上下文应被当作有限注意力预算。即使窗口变大，材料增加也可能带来召回下降和无关信息干扰；所以“把所有日志都塞进去”不是可靠策略。更稳的做法是保留高信号状态：当前目标、硬约束、已验证证据、未决问题和下一步。对不可逆动作设置沙箱、权限和人工确认；对循环设置最大轮次或预算；对每次模型、工具、检索或流程变更重跑回归集。上线结论要写明适用范围和样本限制，不能把一次演示通过当成稳定保证。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context engineering for long-horizon tasks / 结构块 40](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context engineering for long-horizon tasks / 结构块 41](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 51](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Conclusion / 结构块 58](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 合成政策问答助手的 60 次运行与两条失败轨迹\n\n合成任务：一个内部政策问答与工单草稿助手，包含路由、检索、草稿生成和可选建单工具。评测集有 20 个案例，每个案例重复 3 次，共 60 次运行；42 次通过，18 次失败，观察通过率为 70%。按第 3 节六类主标签统计失败分布：检索或上下文不足 5 次，路由错误 4 次，工具契约错误 3 次，推理与约束违反 5 次，验证与停止失败 1 次（这次是输出格式未通过，归入验证与停止失败）；任务规格不清 0 次。\n\n轨迹一：用户问“发票抬头怎么修改”。系统在路由阶段把问题送进“退款”分支，随后检索退款政策并生成退款流程。最终答案错误，但最早分歧点在路由；后续检索即使命中退款政策也无法服务原问题。修复优先级是增加发票类规则或分类器分流，并让无法可靠分类的输入进入通用路径或人工复核，而不是先扩充退款提示词。\n\n轨迹二：用户问“已拆封耳机能否无理由退货”。系统正确进入退货分支，检索到合成政策“拆封耳机不支持无理由退货，质量问题除外”，工具也未报错，但草稿写成“可以无理由退货”。这里正确证据已经进入上下文，主标签应是推理与约束违反，而不是检索失败。可加一条生成后一致性检查：答案中的退货结论必须与所引政策条款和例外条件一致；再用同类边界案例复测。若把这条失败误标为检索问题，就会去改索引，却修不到生成阶段漏掉例外的问题。这个例子只说明分类方法，不代表真实系统总体表现。\n\n依据：[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 36](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 58](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)\n\n## 把检索空结果误判为模型幻觉\n\n合成反例：检索查询拼写错误导致没有返回任何政策文档，模型于是回答“未找到相关规定”。如果只看最终回答，容易标成“模型幻觉”或“推理能力不足”，然后加一堆“不要编造”的提示；但轨迹显示证据从未进入上下文，最早分歧点在检索。正确做法是先修复查询构造、索引或空结果兜底，再用同一案例复测。反过来，如果证据已经正确出现，模型却写出与条款相反的结论，把它标成“检索失败”也会误导：此时应检查约束遵循、输出验证或评审标准。分类错误会让干预看起来合理却无效，所以每次贴标签都要写出支持它的轨迹证据和至少一个反证检查。\n\n依据：[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context retrieval and agentic search / 结构块 37](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 使用时注意\n\n- 这里的六类主标签是教学用分类框架，真实事故常有多因叠加，需要结合业务风险调整严重度。\n- 合成案例和少量重复运行只能说明局部观察，不能推断真实系统总体能力或统计显著性。\n- 未展开标注一致性、成本核算、隐私合规和上线监控阈值，这些需要按实际环境另行验证。\n- 长任务中的上下文压缩、子代理摘要和人工复核效果依赖具体模型与任务，换环境后要重跑回归集。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "agent-patterns",
+        "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
+        "title": "Building effective AI agents \\ Anthropic",
+        "author": "www.anthropic.com",
+        "url": "https://www.anthropic.com/research/building-effective-agents",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "anthropic-context",
+        "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb",
+        "title": "Effective context engineering for AI agents \\ Anthropic",
+        "author": "www.anthropic.com",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在检索增强的问答系统中，如果检索到的材料与模型回答矛盾，进入本节前最合理的排查顺序是什么？",
+    "options": [
+      "先确认检索是否返回了正确且最新的证据，再判断模型是否忽略、误用或越过了证据边界",
+      "先增加更多提示词示例，让模型对自己的回答更有信心",
+      "先把采样温度调高，让回答更多样，以便覆盖正确答案"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一条先区分证据问题和生成问题，后续干预才不会打错靶。第二条在证据可能错误时加示例，可能把错误模式固化；第三条提高随机性并不能解决证据与回答矛盾，反而让复现更难。"
+  },
+  "concepts": [
+    "分层检查点",
+    "案例矩阵",
+    "失败主标签",
+    "最早分歧点"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.504Z",
+    "sourceHashes": {
+      "agent-patterns": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
+      "anthropic-context": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+    },
+    "sourceUrls": {
+      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+    },
+    "contractHash": "7228a492115e8ac047a451e6b9ecd74fa5e0b267c01dcba738b585f51ec38bf8"
+  }
+}

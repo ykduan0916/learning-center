@@ -1,0 +1,218 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-knowledge-modeling-3",
+      "version": "2.0.0",
+      "title": "事实图与问题驱动建模：从问句到可推理边界",
+      "subtitle": "解决如何把业务问句拆成可连接的事实图、用类型层次和命名图组织语义，并判断推理与剖面边界的问题。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-knowledge-modeling-3-goal-1",
+          "statement": "能在给定业务问句和事实表时，画出支撑答案的最小事实图，并说明每个关键类型、关系、等价或子类承诺服务于哪个问句。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-knowledge-modeling-3-goal-2",
+          "statement": "能判断事实图的推理边界与剖面限制，区分缺失、冲突和来源假设，并说明替代处理或需要验证的部分。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-knowledge-modeling-3-start-1",
+          "statement": "建议起点：能在业务记录中划出对象、稳定标识、类型、属性和关系。",
+          "checkPrompt": "要回答“哪些设备当前未归还”，能否仅凭图中没有归还三元组就推出“未归还”？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "owl2-identity",
+          "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740"
+        },
+        {
+          "id": "rdf-primer",
+          "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-knowledge-modeling-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下列合成排课数据，完成四件事：(1) 写出回答 Q1 所需的三元组连接路径并列出课程，同时说明 ExternalInstructor 类型、taughtBy、room、locatedIn 各服务 Q1 的哪一步；若额外给出 ex:p1 a ex:Person，是否还需要把 ExternalInstructor 声明为 Person 的子类才能回答 Q1？说明理由。(2) 判断 Q2 能否由缺失状态推出正常开课，说明理由。(3) 判断 Q3 合并各图后能否声称各来源对“r1 在 A 楼”达成一致。(4) 判断 Q4 对 r3 所在楼出现冲突时应如何处理，能否直接选一个值当作真值。要求同时指出至少一个需要显式记录或验证的假设。\n\n前缀 ex: 代表合成命名空间 http://example.org/training#。\n图 ex:scheduleGraph：\nex:c1 ex:taughtBy ex:p1 .\nex:c1 ex:room ex:r1 .\nex:c2 ex:taughtBy ex:p2 .\nex:c2 ex:room ex:r2 .\nex:c3 ex:taughtBy ex:p1 .\nex:c3 ex:room ex:r1 .\nex:c4 ex:room ex:r3 .\n图 ex:peopleGraph：\nex:p1 a ex:ExternalInstructor .\nex:p2 a ex:InternalInstructor .\n图 ex:locationGraph：\nex:r1 ex:locatedIn ex:buildingA .\nex:r2 ex:locatedIn ex:buildingB .\nex:r3 ex:locatedIn ex:buildingA .\n图 ex:auditGraph：\nex:r3 ex:locatedIn ex:buildingC .\n图中没有任何 ex:status 或 ex:cancelled 三元组。\nQ1：哪些课程由外部讲师讲授且教室在 A 楼？\nQ2：没有任何状态三元组，能否推出所有课程都正常开课？\nQ3：合并上述各图后，能否说各来源对“r1 在 A 楼”达成一致？\nQ4：合并 ex:locationGraph 与 ex:auditGraph 后，r3 同时被断言在 buildingA 和 buildingC。应如何处理这个冲突？能否直接选一个值当作真值？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先找课程到讲师、课程到教室、教室到楼宇的连续边，再单独检查缺失状态、命名图假设和冲突值。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "Q1 路径：c1、c3 都由 taughtBy 指向 p1；p1 的类型语句 ex:p1 a ex:ExternalInstructor 用于满足“外部讲师”；c1、c3 由 room 指向 r1；r1 由 locatedIn 指向 buildingA，用于满足“教室在 A 楼”。匹配结果是 c1 和 c3。c4 虽指向 r3，但没有 taughtBy 语句，不能进入 Q1。若额外给出 ex:p1 a ex:Person，回答 Q1 仍不需要把 ExternalInstructor 声明为 Person 的子类；只有当另一个问句要求把外部讲师当作 Person 查询时，才需要这条子类承诺（或等价声明）。Q2 不能由缺失推出正常开课。没有状态语句只说明未断言；RDF 图不能把缺失当作否定。若业务规定“无取消记录即正常”，必须把它写成显式默认规则，说明适用范围，并最好另设校验。Q3 不能仅凭合并声称各来源一致；图名标识语句组，不标准地表示来源，合并只是把语句放在同一数据集。需要外部来源约定或元数据。Q4 合并后 r3 同时有 buildingA 和 buildingC 两个 locatedIn 值，应保留冲突，不能自动判定谁真谁假；应回到来源规则、元数据或校验流程，若业务必须选一个值，也要写成显式优先级并验证。可记录的假设包括：图名分别代表排课、人员、位置、审计来源；缺失状态按业务默认处理；A 楼标识唯一；冲突值的优先级有组织约定。若这些假设不成立，结论需要重算。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-knowledge-modeling-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-knowledge-modeling-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "要回答“哪些设备当前未归还”，能否仅凭图中没有归还三元组就推出“未归还”？",
+      "transfer": {
+        "id": "public-course-knowledge-modeling-3-transfer",
+        "version": "2.0.0",
+        "prompt": "在新的订单履约场景中完成四项判断，并写出全部依据。\n输入如下，前缀 ex: 代表 http://example.org/order#。\n图 ex:orderGraph：\nex:o1 ex:shipTo ex:cityA .\nex:o1 ex:warehouse ex:w1 .\nex:o2 ex:shipTo ex:cityB .\nex:o2 ex:warehouse ex:w1 .\nex:o3 ex:shipTo ex:cityC .\nex:o3 ex:warehouse ex:w2 .\n图 ex:warehouseGraph：\nex:w1 ex:city ex:cityA .\nex:w2 ex:city ex:cityC .\nex:w3 ex:city ex:cityD .\n图 ex:carrierGraph：\nex:o1 ex:carrier ex:c1 .\nex:o2 ex:carrier ex:c2 .\n图 ex:auditGraph：\nex:w3 ex:city ex:cityE .\n(a) 列出收货城市与仓库城市相同的订单及连接路径。\n(b) 能否由 o3 缺失承运商三元组推出 o3 没有承运商？\n(c) 若业务要求“每个订单必须有一个承运商”，能否直接在 OWL 2 RL 中表达？说明你会采用什么替代处理，并写出一个需要验证的假设。\n(d) 合并 ex:warehouseGraph 与 ex:auditGraph 后，w3 同时被断言在 cityD 和 cityE。应如何处理这个冲突？能否直接选一个值当作真值？并写出一个需要验证的假设。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "(a) 路径是：订单沿 shipTo 到收货城市，沿 warehouse 到仓库，仓库沿 city 到仓库城市，再比较两个城市是否相同。o1 是 cityA 对 cityA，匹配；o2 是 cityB 对 cityA，不匹配；o3 是 cityC 对 cityC，匹配。所以结果是 o1 和 o3。w3 虽在 warehouseGraph 与 auditGraph 中分别有 cityD 和 cityE，但没有订单使用 w3，因此不影响 (a) 的匹配结果。\n(b) 不能。没有承运商语句只是未断言，不能直接推出“没有承运商”；需要显式校验规则或业务默认规则。\n(c) “每个订单必须有一个承运商”要求每个订单存在一个承运商个体，属于由某个个体的存在强制另一个个体存在的陈述。OWL 2 RL 不允许这类表达，例如“每个人都有一个父母”不能直接写成 RL。替代处理可以是采用更强表达并接受推理代价，或把“必须存在”作为独立约束或校验流程。需要验证的假设包括：收货城市与仓库城市使用同一套城市标识；图名与来源的对应关系符合组织约定；缺失承运商按异常处理，而不是自动补一个默认承运商。\n(d) 合并后 w3 同时有 cityD 和 cityE 两个城市值，应保留冲突，不能自动判定谁真谁假；应回到来源规则、元数据或校验流程。若业务必须选一个值，也要写成显式优先级并验证。需要验证的假设包括：两个图名分别对应可区分的来源规则；冲突值的优先级有组织约定；城市标识在不同来源间可对齐。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "问句到事实图的建模",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只把字段换成术语，无法给出回答问句所需的连接路径，或引入与问句无关的承诺"
+            },
+            {
+              "level": 1,
+              "description": "能给出基本三元组和连接路径，但对等价类、子类或命名图承诺的理由不完整"
+            },
+            {
+              "level": 2,
+              "description": "每个关键类型与关系都能追溯到问句，路径完整，等价或子类选择有实例集合理由，并记录来源与缺失假设"
+            }
+          ],
+          "remediation": "回到问句清单，用“删掉这个术语会丢失哪个答案”重做最小模型，并为每个等价或子类写出反例测试。",
+          "goalIds": [
+            "public-course-knowledge-modeling-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "推理边界与替代方案",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把缺失当否定、把图名直接当来源、把合并冲突自动判某一方为真，或误以为所有剖面都能表达存在约束"
+            },
+            {
+              "level": 1,
+              "description": "能指出部分限制，但替代处理、冲突保留或验证条件说不清"
+            },
+            {
+              "level": 2,
+              "description": "能区分逻辑推理、业务默认和校验，说明命名图、DL/Full/RL、缺失与冲突处理的边界，并给出可执行的替代方案"
+            }
+          ],
+          "remediation": "用“删除一条状态边”“换图名”“制造两个来源冲突”“增加必须存在约束”四个反例重新检查结论，补写决策记录。",
+          "goalIds": [
+            "public-course-knowledge-modeling-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-knowledge-modeling-3-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "公开材料只提供入门性说明，不能据此判断具体推理器、完整 OWL 2 语法或某个行业的来源规则。",
+        "命名图是否代表来源、缺失值是否按默认规则处理，需要结合组织约定另行确认。",
+        "未展开 RDF 具体序列化、SHACL 校验细节和推理算法；涉及工具性能或合规性的结论需单独验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 事实图与问题驱动建模：从问句到可推理边界\n\n解决如何把业务问句拆成可连接的事实图、用类型层次和命名图组织语义，并判断推理与剖面边界的问题。\n\n## 学完能做什么\n\n- 能在给定业务问句和事实表时，画出支撑答案的最小事实图，并说明每个关键类型、关系、等价或子类承诺服务于哪个问句。\n- 能判断事实图的推理边界与剖面限制，区分缺失、冲突和来源假设，并说明替代处理或需要验证的部分。\n\n## 问题清单先于三元组：把业务问句拆成可连接的事实\n\n事实图建模的第一步不是把所有字段换成术语，而是写清业务问句需要的答案形状。RDF 语句固定为三部分：主语、谓语、宾语；谓语表示从主语指向宾语的关系，因此方向不能随意颠倒。同一个资源可以出现在多条语句的主语或宾语位置，正是这种复用让多个事实连成路径。例如要回答“某设备当前由谁借用”，至少要能沿“借用记录—设备”“借用记录—借用人”两条边移动，再用状态筛出当前记录。操作上可按四步：列出问句；确定答案中必须区分的对象；为每个对象设稳定标识；只保留能组成答案路径或支持必要推理的关系。图中的语句被断言为真；整张图只有在全部语句都为真的解释下才为真，单条语句在具体解释中是否成立仍要看语义。图中没有某条语句时，不能仅凭图本身推出其否定；这个边界决定了“缺失”类问题必须另行设计，而不能直接当作逻辑结论。\n\n依据：[3.1 Triples / 结构块 46](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 47](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 48](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 50](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 51](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 160](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 161](https://www.w3.org/TR/rdf11-primer/)\n\n## 术语层与事实层分开：类型层次和等价类只承诺问题需要的区分\n\n术语层回答“允许出现哪些类型、类型之间如何关联”，事实层回答“哪些具体对象被断言为某类型或处于某关系”，两者应分开维护。类型层次的核心是子类关系：若外部讲师是讲师、讲师是人，则推理器可把某个外部讲师归入人；子类关系具有传递性，也反身成立，即每个类都是自己的子类。等价类更强：两个类等价，意味着两个方向都成立，任何一个类的实例都是另一个类的实例。把“会员”和“客户”设成等价，等于承诺两个集合完全相同；如果现实中只是部分重叠，就会产生错误归类。相反，若问题只需要把外部讲师当作人查询，用子类链就够了，不必额外声明等价。建模时应逐个检查：这个区分是否被某个问句或必要推理使用？等价的两个类是否真的实例集合相同？子类链是否会把某个对象推到业务不希望的类别？没有用途的类和关系可以暂缓，以免承诺过多语义。\n\n依据：[2 What is OWL 2? / 结构块 45](https://www.w3.org/TR/owl2-primer/)；[4.2 Class Hierarchies / 结构块 91](https://www.w3.org/TR/owl2-primer/)；[4.2 Class Hierarchies / 结构块 92](https://www.w3.org/TR/owl2-primer/)；[4.2 Class Hierarchies / 结构块 93](https://www.w3.org/TR/owl2-primer/)\n\n## 命名图不是来源证明：把多源事实与数据责任分开\n\n当一个数据集包含多张图时，命名图用来把语句分组，并用一个 IRI 作为图名；数据集可以有多个命名图，至多一个默认图。图名首先标识“这是一组语句”，并不自动等于“这组语句的来源”。如果业务把图名当作发布者或抓取地址，那是额外假设，需要组织约定或单独的元数据说明，读者不能仅凭图名推出。操作上可这样处理：为每批数据保留图名；把发布者、许可证、抓取时间等写成关于图 IRI 的元数据；查询时明确是跨图合并还是逐图检查；合并后若出现冲突，不要自动判定谁真谁假，而是保留冲突并回到来源规则。跨图连接能产生新路径，例如排课图给出课程与教室，位置图给出教室与楼宇，合并后可回答“课程是否在 A 楼”；但这只说明语句被放在一起，不说明两个来源对同一事实达成一致。若需要权威优先级，应把它写成显式策略并验证。\n\n依据：[3.5 Multiple graphs / 结构块 66](https://www.w3.org/TR/rdf11-primer/)；[3.5 Multiple graphs / 结构块 67](https://www.w3.org/TR/rdf11-primer/)；[3.5 Multiple graphs / 结构块 70](https://www.w3.org/TR/rdf11-primer/)；[3.5 Multiple graphs / 结构块 73](https://www.w3.org/TR/rdf11-primer/)；[3.5 Multiple graphs / 结构块 74](https://www.w3.org/TR/rdf11-primer/)；[3.5 Multiple graphs / 结构块 75](https://www.w3.org/TR/rdf11-primer/)；[3.5 Multiple graphs / 结构块 76](https://www.w3.org/TR/rdf11-primer/)\n\n## 推理、语义与剖面：哪些结论由模型保证，哪些只是实现选择\n\nOWL 2 是声明式语言，不是编程语言：它描述世界状态，推理器再依据形式语义推导结论；同一个问题在合规实现中应有由语义决定的正确回答，但算法和性能取决于实现。选择语义与剖面会改变可表达内容和可计算性。OWL 2 DL 是受语法限制的子集，可借助 Direct Semantics 获得较可控的推理；OWL 2 Full 更接近 RDF 图视角，但整体不可判定，不能期待一个推理器对任意问题都给出是或否。OWL 2 RL 面向规则实现，在可扩展性和表达力之间取舍，适合在 RDF 数据上做规则补全；但它不允许“每个 A 必须存在某个 B”这类由一个个体的存在强制另一个个体存在的陈述，例如“每个人都有一个父母”不能直接写成 RL 语句。简单推理可以用 RDF 语义说明：若知道 Bob 认识 Alice，且“认识”的定义域是人，则可推出 Bob 是人。对建模者而言，先问结论是“由已知关系推出类型”，还是“检查必须存在的边是否缺失”；后者通常需要单独校验或更强表达，不能假装是同一件事。\n\n依据：[2 What is OWL 2? / 结构块 46](https://www.w3.org/TR/owl2-primer/)；[9 OWL 2 DL and OWL 2 Full / 结构块 446](https://www.w3.org/TR/owl2-primer/)；[9 OWL 2 DL and OWL 2 Full / 结构块 447](https://www.w3.org/TR/owl2-primer/)；[9 OWL 2 DL and OWL 2 Full / 结构块 448](https://www.w3.org/TR/owl2-primer/)；[9 OWL 2 DL and OWL 2 Full / 结构块 450](https://www.w3.org/TR/owl2-primer/)；[10.3 OWL 2 RL / 结构块 489](https://www.w3.org/TR/owl2-primer/)；[10.3 OWL 2 RL / 结构块 490](https://www.w3.org/TR/owl2-primer/)；[10.3 OWL 2 RL / 结构块 491](https://www.w3.org/TR/owl2-primer/)；[6. Semantics of RDF Graphs / 结构块 166](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 167](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 168](https://www.w3.org/TR/rdf11-primer/)\n\n## 评审一张事实图：用问题、反例和替代方案做边界检查\n\n一张事实图是否可靠，不看术语数量，而看它能否回答目标问题并暴露失效边界。评审时可做一张决策记录：问句、需要的路径、涉及的类型与关系、推理或校验方式、关键假设、反例测试。具体检查包括：每个类和关系是否能追溯到问句；缺失值如何处理是否写明；命名图名是否被误当来源；等价类是否真的实例集合相同；所选剖面能否表达“必须存在”的约束。替代方案也要写清：如果不需要推理，可以把结果物化为字段；如果问题是查缺失，应设计显式校验或业务默认规则；如果需要更强存在约束，就要接受更复杂语义或单独流程。反例测试可以问：删掉一条状态语句，结论会不会被误判？换一个来源图名，结论是否仍成立？把等价改成子类，哪些结论消失？只有这些边界被记录，模型选择才是可解释、可复查的。\n\n依据：[2 What is OWL 2? / 结构块 45](https://www.w3.org/TR/owl2-primer/)；[4.2 Class Hierarchies / 结构块 92](https://www.w3.org/TR/owl2-primer/)；[9 OWL 2 DL and OWL 2 Full / 结构块 450](https://www.w3.org/TR/owl2-primer/)；[10.3 OWL 2 RL / 结构块 491](https://www.w3.org/TR/owl2-primer/)；[3.5 Multiple graphs / 结构块 76](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 160](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 161](https://www.w3.org/TR/rdf11-primer/)\n\n## 合成推演：共享设备借用的可回答路径\n\n合成场景：共享设备借用管理。问句是“当前未归还设备的借用人是谁”。输入事实如下（前缀为合成命名空间）：\n```\n@prefix ex: <http://example.org/synthetic#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\nex:device17 a ex:Device ;\n    ex:ownedBy ex:labA .\nex:loan3 a ex:Loan ;\n    ex:device ex:device17 ;\n    ex:borrower ex:person8 ;\n    ex:status ex:open .\nex:loan2 a ex:Loan ;\n    ex:device ex:device17 ;\n    ex:borrower ex:person9 ;\n    ex:status ex:closed .\nex:person8 a ex:Student .\nex:Student rdfs:subClassOf ex:Person .\n```\n逐步推演：第一步，按状态找当前借用记录，loan3 有 `ex:status ex:open`，loan2 是 closed，不进入结果；第二步，从 loan3 沿 `ex:device` 到 device17；第三步，从 loan3 沿 `ex:borrower` 到 person8；第四步，person8 被断言为 Student，而 Student 是 Person 的子类，因此可推出 person8 也是 Person；第五步，输出设备 device17 与借用人 person8。这个结果依赖“用显式 open 状态表示未归还”的建模选择。若某条借用记录没有状态语句，不能自动推出它未归还；需要业务默认规则或单独校验。若还需要判断来源，则要另看命名图或元数据，不能把设备编号本身当作来源证明。\n\n依据：[3.1 Triples / 结构块 46](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 47](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 48](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 50](https://www.w3.org/TR/rdf11-primer/)；[4.2 Class Hierarchies / 结构块 91](https://www.w3.org/TR/owl2-primer/)；[6. Semantics of RDF Graphs / 结构块 160](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 161](https://www.w3.org/TR/rdf11-primer/)\n\n## 反例：把缺失当否定，把图名当权威来源\n\n反例：某分析者看到 loan5 有设备 device18 和借用人 person20，但图中没有归还边，就判定设备未归还；同时把所在图名 ex:erpExport 当作“ERP 权威导出”的证明。这里有两个错误。第一，RDF 图只断言已有语句；没有归还语句不等于“已归还为假”或“未归还为真”，除非业务明确采用缺省规则或另做校验。第二，图名只标识语句组，把它解释为来源需要外部约定；即使来源叫 ERP，也不能由命名自动推出内容正确。另一个常见错误是把某一时点实例集合相同的“可借”和“未借出”直接设为等价类，换到预约、维修或保留状态就会失效。正确做法是显式记录状态、写清缺省规则及其适用范围，并把来源假设和等价承诺放进评审记录。\n\n依据：[3.5 Multiple graphs / 结构块 76](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 160](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 161](https://www.w3.org/TR/rdf11-primer/)；[4.2 Class Hierarchies / 结构块 92](https://www.w3.org/TR/owl2-primer/)\n\n## 使用时注意\n\n- 公开材料只提供入门性说明，不能据此判断具体推理器、完整 OWL 2 语法或某个行业的来源规则。\n- 命名图是否代表来源、缺失值是否按默认规则处理，需要结合组织约定另行确认。\n- 未展开 RDF 具体序列化、SHACL 校验细节和推理算法；涉及工具性能或合规性的结论需单独验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "owl2-identity",
+        "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+        "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "rdf-primer",
+        "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921",
+        "title": "RDF 1.1 Primer",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/rdf11-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在某 RDF 事实图中，若某条期望的语句没有出现，最稳妥的解释是什么？",
+    "options": [
+      "它只是未被断言，不能直接当作否定；需要显式默认规则或另行校验",
+      "它一定为假，因为图应被视为完整无遗漏的数据集",
+      "它一定为真，因为推理器会自动补全所有缺失语句"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一个选项成立：RDF 图只断言已有语句，没有某条语句不等于其否定。第二个选项把图当成完整无遗漏的数据集，第三个选项把推理器当成能补全所有缺失语句，均超出材料支持。"
+  },
+  "concepts": [
+    "事实图",
+    "问题清单",
+    "类型层次",
+    "命名图",
+    "OWL 2 DL"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.515Z",
+    "sourceHashes": {
+      "owl2-identity": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+      "rdf-primer": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921"
+    },
+    "sourceUrls": {
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/"
+    },
+    "contractHash": "1410967e9cbbcc81d1b32fe5bcfc91a8c9ef3f0184f85b9c1e9b4a07f5f53b70"
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-delivery-engineering-1",
+      "version": "1.0.0",
+      "title": "Git 协作：从提交图到可审阅合并",
+      "subtitle": "学会用提交图判断快进合并与三方合并，区分内容冲突和语义冲突，并把小型协作任务拆成可审阅提交，在解决冲突后完成针对性验证。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-delivery-engineering-1-goal-1",
+          "statement": "用提交图解释分支与合并结果，区分内容冲突和语义冲突",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-delivery-engineering-1-goal-2",
+          "statement": "为小型协作任务拆分可审阅提交并给出冲突解决后的检验步骤",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-delivery-engineering-1-start-1",
+          "statement": "能编辑文件、在终端运行命令，并理解修改后要用测试或手工检查来验收；不要求先会 Git 分支命令。",
+          "checkPrompt": "main 在 C2；feature 从 C2 出发有 F1（实现新筛选）和 F2（测试新筛选），main 未前进。团队要把 feature 合入 main，并在合并后验收。请判断：这次合并会快进还是产生合并提交？F1、F2 的拆分是否足以支持审阅？合并后没有冲突标记，是否就能确认新旧筛选行为都成立？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "git-branch",
+          "version": "e04f96f3fa735bbc9de31b88f926f20d175fb5de668b90643bdb5e1c752538d9"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-delivery-engineering-1-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的库存汇总协作记录，完成三件事：(1) 描述 V1 合入 main、main 增加 V2 后再合并 report-total 的提交图，标明快进与合并提交的父提交；(2) 评价 V1、V2、R1、R2 的拆分是否可审阅，并给出必要改法；(3) 给出冲突解决后的检验清单，指出一个仅靠冲突标记发现不了的语义风险。\n\n起点 C0，main 上 `report.py`：\n\n```python\ndef summarize(rows):\n    return {'count': len(rows)}\n```\n\n分支 `validate-amount` 从 C0 出发，只有 V1：\n\n```python\ndef summarize(rows):\n    for r in rows:\n        if 'amount' not in r:\n            raise ValueError('amount required')\n    return {'count': len(rows)}\n```\n\nV1 同时增加测试：缺失 `amount` 的行应抛出 `ValueError`。该分支先合入 main，main 从 C0 快进到 V1。之后 main 增加 V2：新增 `test_legacy.py`，断言 `summarize([{'amount': 1}]) == {'count': 1}`。\n\n分支 `report-total` 从 C0 出发，有两个提交：R1 把 `report.py` 改为：\n\n```python\ndef summarize(rows, currency='CNY'):\n    total = sum(r['amount'] for r in rows)\n    return {'count': len(rows), 'total': total, 'currency': currency}\n```\n\nR2 新增 `test_total.py`：空列表返回 `{'count': 0, 'total': 0, 'currency': 'CNY'}`；一行金额 2、`currency='USD'` 时币种为 USD。现在执行 `git checkout main` 后 `git merge report-total`，输出 `CONFLICT (content): Merge conflict in report.py`；测试文件之间没有文本冲突。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先画 C0 之后的父链，再判断 main 的 V2 是否为 R2 的祖先；解决冲突后不要只跑新增测试，还要跑 main 上已有的旧测试。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "提交图：C0→V1→V2 在 main 上；C0→R1→R2 在 report-total 上。V1 合入 main 时 main 在 C0，V1 直接领先，故为快进，main 移到 V1。之后 V2 加在 V1 后。合并 report-total 时 main 在 V2，来源尖端 R2 与 V2 从 C0 分叉，故为三方合并；因 `report.py` 同一函数区域被两边修改，冲突暂停。解决后提交 M 的父是 V2 和 R2。\n\n拆分评价：V1 是“修复并带回归测试”的单一意图，可审阅；V2 是“固定旧返回结构”的测试提交，也可审阅，但它暴露了契约。R1 实现新返回结构，R2 补测试，两者按实现与验证拆分，可作为一个审查单元一起看；若团队要求每个提交自带测试，应合并 R1 和 R2，或明确 R1 的手工验证步骤。\n\n解决与检验：冲突文件应保留 V1 的金额字段校验，同时实现 total 和 currency，并让校验发生在求和之前。删除标记后运行 V1 的缺失 amount 测试、R2 的空列表和 USD 测试，再运行全量测试；此时 V2 的旧断言 `== {'count': 1}` 必然失败：指定解决保留 total 和 currency 后，返回结构多了这两个键，相等断言不成立。这是一个仅靠文本冲突发现不了的语义风险：V2 是旧调用方契约，是否需要更新调用方、放宽测试或保持兼容，必须由接口约定决定。最后用 `git status` 确认没有未合并路径，用 `git log --graph --oneline` 确认 M 有两个父，并审阅最终 diff。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-delivery-engineering-1-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-delivery-engineering-1-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "main 在 C2；feature 从 C2 出发有 F1（实现新筛选）和 F2（测试新筛选），main 未前进。团队要把 feature 合入 main，并在合并后验收。请判断：这次合并会快进还是产生合并提交？F1、F2 的拆分是否足以支持审阅？合并后没有冲突标记，是否就能确认新旧筛选行为都成立？",
+      "transfer": {
+        "id": "public-course-delivery-engineering-1-transfer",
+        "version": "1.0.0",
+        "prompt": "权限模块协作推演。main 在 C0 的 `access.py`：\n\n```python\ndef can_edit(user, doc):\n    return user.role in ('owner', 'editor')\n```\n\n分支 `admin-edit` 从 C0 出发，有 A1、A2。A1：\n\n```python\ndef can_edit(user, doc):\n    return user.role in ('owner', 'editor', 'team_admin')\n```\n\nA2 新增测试：`team_admin` 可以编辑，`viewer` 不可以。分支 `deny-suspended` 从 C0 出发，有 H1、H2。H1：\n\n```python\ndef can_edit(user, doc):\n    if user.suspended:\n        return False\n    return user.role in ('owner', 'editor')\n```\n\nH2 新增测试：被停用的 owner 不能编辑。先把 `deny-suspended` 合入 main，main 快进到 H2；再把 `admin-edit` 合入 main，`access.py` 出现内容冲突。请给出提交图、合并类型、冲突解决顺序、A1/A2 与 H1/H2 的可审阅性评价，以及合并后的验收测试；特别说明一个仅靠冲突标记发现不了的语义风险。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "提交图为 C0→H1→H2 在 main 上，C0→A1→A2 在 admin-edit 上。`deny-suspended` 合入 main 是快进，main 移到 H2；`admin-edit` 合入时 main 在 H2，来源尖端 A2 与 H2 从 C0 分叉，故为三方合并，`access.py` 出现内容冲突，解决后合并提交 M 的父是 H2 和 A2。\n\n冲突解决顺序应先判断 `user.suspended`，再判断角色集合，并把 `team_admin` 放入允许角色；这样停用检查对所有角色生效。A1/H1 是实现提交，A2/H2 是验证提交，按意图可审阅；但 A1 与 A2、H1 与 H2 有依赖，应成对审查，并确认中间提交仍能构建。若团队要求测试随实现提交，可把每组两提交合并。\n\n验收至少运行：H2 的停用 owner 测试；A2 的 team_admin 允许和 viewer 拒绝测试；新增“停用的 team_admin 也必须拒绝”的组合测试。还要运行全量权限测试、检查最终 diff、`git status` 和 `git log --graph`。仅靠冲突标记发现不了的风险是：若解决时先按角色返回 True、后检查 suspended，停用的 team_admin 会被错误放行；现有两侧测试分别覆盖“team_admin 正常”和“owner 停用”，但没有覆盖两者的交叉情形，必须补组合测试。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "提交图与冲突类型判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：只看命令是否报错或提交数量，不能说明快进合并还是三方合并，也把没有冲突标记当成语义正确。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：能判断多数快进或三方合并，但漏掉共同祖先，或把内容冲突与语义冲突混为一谈。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：能用父链和共同祖先解释合并结果，指出合并提交的父，并说明内容冲突与语义冲突各自需要什么证据。"
+            }
+          ],
+          "remediation": "回到提交图重画 C0—分支—合并的父链，分别写一条内容冲突和一条无标记但行为不成立的例子，再练一次判断。",
+          "goalIds": [
+            "public-course-delivery-engineering-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "可审阅拆分与合并后检验",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：按文件数或行数拆提交，冲突解决后只删标记就提交，没有测试或审阅清单。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：能按意图拆分并运行部分测试，但没有覆盖两边契约、旧调用方或合并图检查。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：按意图和依赖拆分提交，说明审查单元，冲突后检查状态、标记、双方测试、全量回归、接口契约和合并提交父关系。"
+            }
+          ],
+          "remediation": "选一个真实的小改动，先写验收条件，再列提交拆分和冲突后检查表；补一条组合两边行为的测试。",
+          "goalIds": [
+            "public-course-delivery-engineering-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-delivery-engineering-1-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖基础分支、快进/三方合并和简单冲突解决；不展开变基、拣选、贮藏、子模块、签名和复杂历史重写。",
+        "语义冲突没有通用自动检测方法；本课用合成例子说明契约不一致，实际项目要结合自己的接口、测试和审阅规则判断。",
+        "合并后的完整回归、构建和发布门槛属于后续课程；这里只给最小检验思路，不能替代项目验收规范。",
+        "不同 Git 版本的提示文字可能略有差异；命令行为还受本地配置和工作区状态影响。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# Git 协作：从提交图到可审阅合并\n\n学会用提交图判断快进合并与三方合并，区分内容冲突和语义冲突，并把小型协作任务拆成可审阅提交，在解决冲突后完成针对性验证。\n\n## 学完能做什么\n\n- 用提交图解释分支与合并结果，区分内容冲突和语义冲突\n- 为小型协作任务拆分可审阅提交并给出冲突解决后的检验步骤\n\n## 提交图、分支指针与 HEAD：先建立可推演的对象关系\n\n把仓库想成一张有向图：每个提交是一个快照节点，箭头指向它的父提交；普通提交通常有一个父，合并提交有两个或更多父。分支不是文件夹副本，而是一个指向某个提交的可移动指针；HEAD 指向当前检出的分支。理解了这三件事，很多命令输出就能读成“哪个指针移动了、工作区切到了哪个快照”。下面用 main 作默认分支名；有些仓库叫 master，名称不同不改变模型。\n\n例如从 C0、C1、C2 的 main 出发，执行 `git checkout -b iss53`，Git 新建 `iss53` 指针，并让 HEAD 指向它；这条命令等价于先 `git branch iss53` 再 `git checkout iss53`。此时 `iss53` 和 `main` 都指向 C2。你在 `iss53` 上提交 C3 后，只有 `iss53` 前进到 C3，main 仍停在 C2：\n\n```text\nC0──C1──C2  main\n          \\\n           C3  iss53 (HEAD)\n```\n\n切回 main 后，Git 会把工作目录恢复成 main 最后一次提交的样子，而不是保留 iss53 的文件状态。因此分支切换的前提是未提交改动不会与目标分支冲突；有冲突时 Git 会阻止切换。这个模型也解释了为什么删掉一个已合并分支通常不会删除提交：删的是指针，提交仍可由其他分支到达。\n\n依据：[Basic Branching / 结构块 12](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 13](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 15](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 16](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 20](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 21](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 28](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 快进合并与三方合并：用祖先关系判断结果\n\n执行合并时，先检出接收改动的分支，再合并来源分支：`git checkout main` 后 `git merge feature`。结果先看祖先关系。若当前分支尖端是来源分支尖端的祖先，说明来源分支只是在当前历史上继续前进，Git 做快进合并：把当前分支指针直接移到来源尖端，不创建合并提交，也不进行两边内容的拼接。\n\n若来源分支尖端是当前分支尖端的祖先，说明当前分支已经包含来源分支，Git 通常提示 `Already up to date.`，合并无操作，也不创建提交。\n\n若两边从某个共同祖先分叉，当前尖端不是来源尖端的祖先，来源尖端也不是当前尖端的祖先，Git 以两个尖端和共同祖先做三方合并。无冲突时，它生成一个新快照，并创建一个有两个父的合并提交。\n\n| 图上的关系 | 合并动作 | 新提交 |\n| --- | --- | --- |\n| 当前分支尖端是来源分支尖端的祖先 | 快进合并，指针前移 | 不创建 |\n| 来源分支尖端是当前分支尖端的祖先 | 已包含，提示 Already up to date | 不创建 |\n| 两边从共同祖先分叉，且自动合并成功 | 三方合并，生成组合快照 | 创建，有两个父 |\n| 同一文件同一区域被两边改成不同内容 | 暂停合并，等待解决冲突 | 解决后创建 |\n\n判断口诀是：先找共同祖先，再看两个尖端的祖先关系：当前尖端能沿父链走到来源尖端，就是快进；来源尖端能沿父链走到当前尖端，就是已包含；两者都不能，才可能三方合并。提交数量多不多不是判据。\n\n依据：[Basic Branching / 结构块 25](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 26](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merging / 结构块 33](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merging / 结构块 34](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merging / 结构块 35](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merging / 结构块 36](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 合并冲突与语义冲突：Git 停在哪里，人还要查什么\n\n合并冲突是 Git 在文本层面发出的信号：两个分支改了同一文件的同一区域，Git 无法自动决定保留哪边，于是暂停合并，把冲突标记写进文件。典型块如下：\n\n```text\n<<<<<<< HEAD\n当前分支的内容\n=======\n来源分支的内容\n>>>>>>> feature\n```\n\nHEAD 一侧是当前检出分支的版本，另一侧是来源分支。解决时要选择一边、另一边或合成内容，删除标记，运行 `git add` 把文件标记为已解决，最后 `git commit` 完成合并提交。只删标记而不判断语义，仍然可能留下坏代码。\n\n语义冲突则是另一种层面：两边改动在文本上不重叠，Git 自动合并成功，但组合后的系统违反接口、单位、空值、权限或错误处理契约。它不会产生冲突标记，可能只在集成测试、代码审阅或运行时暴露。内容冲突问的是“Git 能不能自动拼接这段文本”，语义冲突问的是“拼好的系统是否仍满足两边意图”。二者可以同时出现，也可以只有其一；没有冲突标记不等于没有语义冲突，但也不能反过来假定每次干净合并都有问题，仍要看契约和证据。\n\n依据：[Basic Merge Conflicts / 结构块 39](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 40](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 43](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 44](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 45](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 47](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 54](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 把任务拆成可审阅提交：以意图和验证为单位\n\n可审阅提交不是“行数少”的提交，而是围绕一个可说明意图、能让审阅者独立判断行为变化、并带有相应验证的提交。拆分时按意图和依赖，不按文件数量机械切分。一个实用流程是：先写清这次要改变的行为和验收方式；再把“实现行为”“补充验证”“机械格式化”分开；确认每个提交的父提交清楚、提交信息能说明为什么；最后用 `git diff` 和 `git diff --cached` 自查，再请人审阅。\n\n例如小型任务“让配置解析支持缺失超时”，可以先用一个提交实现默认值，再用一个相邻提交补缺失配置的测试；提交信息写成 `feat(config): accept optional timeout default`，而不是 `update`。如果两个提交有依赖，审阅时应把它们作为一个审查单元一起看，并确认中间提交仍能构建。反过来，把格式化、重命名和修 bug 塞进同一个提交，虽然文件数可能不多，审阅者却无法分离行为变化。边界是：如果某次机械改动必须与行为改动同时存在才能构建，可以放在同一审查单元，但仍应在说明中标出哪部分是机械改动。\n\n依据：[Basic Branching / 结构块 12](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 17](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 23](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Branching / 结构块 31](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 冲突解决后的检验：从冲突标记到行为证据\n\n冲突解决后的第一层检查是状态：`git status` 应列出未合并路径；编辑完并 `git add` 后，应显示“所有冲突已修复但仍在合并中”；最后 `git commit` 才真正结束合并。第二层检查是文本：确认 `<<<<<<<`、`=======`、`>>>>>>>` 标记已清除，可用 `git diff --check` 辅助发现残留标记或空白问题。第三层检查是行为：分别运行来源分支和当前分支相关的测试，再跑更广的测试集；没有自动测试时，按两边的验收条件做手工清单。\n\n第四层检查是图与审阅：用 `git log --graph --oneline --decorate -n 8` 看合并提交是否有两个父，或确认这次确实是快进；查看最终 diff，确认两边的意图都保留，或被明确放弃。第五层是语义核对：检查接口签名、返回结构、单位、空值、权限和错误类型是否仍然一致。一个合并可以没有冲突标记却让旧调用方失败，所以“能提交”只是起点，不是验收完成。\n\n依据：[Basic Merge Conflicts / 结构块 41](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 42](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 47](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 52](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 53](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 54](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 56](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 从 C0 到合并提交：一个超时配置的合成推演\n\n设仓库起点 C0 的 `config.py` 只有一个函数：\n\n```python\ndef parse_timeout(raw):\n    return int(raw)\n```\n\n团队从 C0 建 `feature-timeout`，拆成两个提交：F1 实现可选默认值，F2 补缺失配置的测试。F1 后函数为：\n\n```python\ndef parse_timeout(raw, default=30):\n    if raw is None:\n        return default\n    return int(raw)\n```\n\nF1 同时让客户端在配置缺失时传 `None`；F2 只增加测试 `parse_timeout(None) == 30`，不改变实现行为。另一边从 C0 建 `hotfix-validation`，H1 修复非正超时，增加测试并提交：\n\n```python\ndef parse_timeout(raw):\n    value = int(raw)\n    if value <= 0:\n        raise ValueError('timeout must be positive')\n    return value\n```\n\n先把 H1 合入 main，main 快进到 H1；再把 `feature-timeout`（尖端 F2）合入 main。此时 main 的 H1 与 F2 从 C0 分叉，Git 做三方合并，因两边都改 `parse_timeout` 的同一区域而报内容冲突。冲突块中 HEAD 一侧是 H1，另一侧是 `feature-timeout`。一个初步解决是：\n\n```python\ndef parse_timeout(raw, default=30):\n    if raw is None:\n        return default\n    value = int(raw)\n    if value <= 0:\n        raise ValueError('timeout must be positive')\n    return value\n```\n\n删除标记、`git add config.py`、`git commit` 后得到合并提交 M，M 的父是 H1 和 F2。现有测试都过：H1 的负值测试过，F2 的 `None` 默认 30 测试也过。但这里藏着语义冲突：H1 的契约是“任何生效的超时值都必须为正”，而 F1 允许传入 `default=0`；初步解决在 `raw is None` 时直接返回 default，跳过了校验，所以 `parse_timeout(None, default=0)` 返回 0。补一条组合测试即可暴露：\n\n```python\ndef test_default_must_be_positive():\n    try:\n        parse_timeout(None, default=0)\n    except ValueError:\n        return\n    raise AssertionError('default 0 should be rejected')\n```\n\n修正为先把 `raw` 或 `default` 统一成 `value`，再校验 `value <= 0`，最后返回。这个例子说明：提交图决定合并类型，冲突标记只处理文本重叠，组合契约要靠新增测试和审阅来验收。\n\n依据：[Basic Merging / 结构块 35](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merging / 结构块 36](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 39](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 44](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 47](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 54](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 没有冲突标记不等于合并正确\n\n错误判断：`git merge` 没有报冲突，`git status` 也干净，就宣布合并完成。假设一个分支把金额单位从元改成分，另一个分支在新报表中仍按元格式化；两处改动位于不同文件，Git 自动合并成功，但最终金额会放大 100 倍。这不是内容冲突，而是语义冲突：文本可以拼接，组合后的单位契约不成立。另一个错误是把格式化、重命名和修 bug 压进同一个提交，再用“只改了几个文件”证明它可审阅；审阅者无法分离行为变化，回归时也难以定位。反例的适用边界是：冲突标记只能提示同一文本区域的自动拼接失败，不能证明接口、单位、空值、权限和错误路径仍然一致；同样，提交小也不等于可审阅，关键是意图单一且验证可追踪。\n\n依据：[Basic Merge Conflicts / 结构块 39](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 40](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)；[Basic Merge Conflicts / 结构块 45](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)\n\n## 使用时注意\n\n- 只覆盖基础分支、快进/三方合并和简单冲突解决；不展开变基、拣选、贮藏、子模块、签名和复杂历史重写。\n- 语义冲突没有通用自动检测方法；本课用合成例子说明契约不一致，实际项目要结合自己的接口、测试和审阅规则判断。\n- 合并后的完整回归、构建和发布门槛属于后续课程；这里只给最小检验思路，不能替代项目验收规范。\n- 不同 Git 版本的提示文字可能略有差异；命令行为还受本地配置和工作区状态影响。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "git-branch",
+        "version": "e04f96f3fa735bbc9de31b88f926f20d175fb5de668b90643bdb5e1c752538d9",
+        "title": "Git - Basic Branching and Merging",
+        "author": "git-scm.com",
+        "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "main 在 C2；feature 从 C2 出发有 F1（实现新筛选）和 F2（测试新筛选），main 未前进。团队要把 feature 合入 main，并在合并后验收。哪个判断最完整？",
+    "options": [
+      "因为 main 是 feature 的祖先，合并会快进，不产生合并提交；F1、F2 表达实现与验证两个意图，合并后还要运行覆盖新旧行为的测试。",
+      "因为 feature 有两个提交，合并必然产生有两个父提交的合并提交。",
+      "只要 F1、F2 都能提交，合并后就不必再检查行为；只有冲突标记才是风险。"
+    ],
+    "correctIndex": 0,
+    "explanation": "main 的 C2 是 feature 尖端 F2 的祖先，所以合并是快进，不创建合并提交；提交数量不是判据。F1、F2 按实现与验证拆分，但验收仍要运行新旧行为测试，因为没有冲突标记不能排除语义冲突。第二个选项错在把提交数量当作合并类型判据；第三个选项错在把冲突标记当作唯一风险。"
+  },
+  "concepts": [
+    "提交图",
+    "HEAD",
+    "快进合并",
+    "三方合并",
+    "合并冲突",
+    "语义冲突",
+    "可审阅提交"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.025Z",
+    "sourceHashes": {
+      "git-branch": "e04f96f3fa735bbc9de31b88f926f20d175fb5de668b90643bdb5e1c752538d9"
+    },
+    "sourceUrls": {
+      "git-branch": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging"
+    },
+    "contractHash": "a97b2865dfebd485c3f5344a19b99be58e1e2d020186595c8a3ef0c91784d5ec"
+  }
+}

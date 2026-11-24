@@ -1,0 +1,144 @@
+{
+  "id": "quant-cost-rubric",
+  "version": "1.0.0",
+  "goals": [
+    "QG1",
+    "QG2",
+    "QG3"
+  ],
+  "baselinePrompt": "在成本完全相同时，毛结果更高就一定值得采用吗？说明你还需要哪些数据。",
+  "transfer": {
+    "id": "quant-cost-transfer",
+    "version": "1.0.0",
+    "prompt": "新方案 X 毛结果 1000 bps、成交额 150 倍；Y 毛结果 750 bps、成交额 25 倍。费用 2 bps、滑点 4 bps。算净结果和临界成本；检查 information.csv 的四条信息当时能否用；解释还能下什么结论。",
+    "fields": [
+      {
+        "id": "netX",
+        "label": "X 的净结果（bps）",
+        "type": "number",
+        "expected": 100,
+        "tolerance": 0.01
+      },
+      {
+        "id": "netY",
+        "label": "Y 的净结果（bps）",
+        "type": "number",
+        "expected": 600,
+        "tolerance": 0.01
+      },
+      {
+        "id": "threshold",
+        "label": "两者相等时的合计成本（bps）",
+        "type": "number",
+        "expected": 2,
+        "tolerance": 0.01
+      },
+      {
+        "id": "timeJudgment",
+        "label": "I1— I4 哪些可用、不可用或未知？为什么？",
+        "type": "text"
+      },
+      {
+        "id": "reasoning",
+        "label": "解释排序、分母和结论边界",
+        "type": "text"
+      }
+    ],
+    "reference": "X 净 100 bps，Y 净 600 bps，临界合计成本 2 bps。I1 可用；I2 公开晚了；I3 系统取得晚了；I4 未知。Y 只在本次输入和假设的指标上领先，不能据此证明可交易或未来更好。",
+    "assistancePolicy": "公开自学变式；查看提示或参考会记录帮助。不是保密考试题，也不能重复作答冒充独立迁移。"
+  },
+  "criteria": [
+    {
+      "id": "Q1",
+      "label": "口径与计算",
+      "anchors": [
+        {
+          "level": 0,
+          "description": "混淆分母/单位，或没有计算依据"
+        },
+        {
+          "level": 1,
+          "description": "结果基本正确但单位或双边口径未解释"
+        },
+        {
+          "level": 2,
+          "description": "按固定资金、已含买卖的成交额口径复算，单位一致"
+        }
+      ],
+      "remediation": "回看“先把分母说清楚”，用钱数再算一遍",
+      "goalIds": [
+        "QG1"
+      ]
+    },
+    {
+      "id": "Q2",
+      "label": "条件与临界成本",
+      "anchors": [
+        {
+          "level": 0,
+          "description": "只选方案，不给条件或交点逻辑错误"
+        },
+        {
+          "level": 1,
+          "description": "有成本假设与交点结果，但没解释排序区间"
+        },
+        {
+          "level": 2,
+          "description": "给出交点、两侧排序和线性模型前提"
+        }
+      ],
+      "remediation": "分别代入一个低成本和高成本，再解释为什么会变",
+      "goalIds": [
+        "QG2"
+      ]
+    },
+    {
+      "id": "Q3",
+      "label": "时点与研究边界",
+      "anchors": [
+        {
+          "level": 0,
+          "description": "以事件时间替代可得时间，或推断保证收益"
+        },
+        {
+          "level": 1,
+          "description": "能指出一项限制，但没区分可用/不可用/未知"
+        },
+        {
+          "level": 2,
+          "description": "比较公开与取得时点，保留未知，说明样本、执行和风险缺口"
+        }
+      ],
+      "remediation": "回到 information 时间列，并写一句“这项检查不能证明什么”",
+      "goalIds": [
+        "QG3"
+      ]
+    },
+    {
+      "id": "Q4",
+      "label": "可复查成果",
+      "anchors": [
+        {
+          "level": 0,
+          "description": "只留结论，无输入或理由"
+        },
+        {
+          "level": 1,
+          "description": "保留部分参数/版本或理由"
+        },
+        {
+          "level": 2,
+          "description": "保留数据版本、成本、结果、解释、帮助历史及待核验项"
+        }
+      ],
+      "remediation": "对照成果清单补齐复算需要的输入",
+      "goalIds": [
+        "QG1",
+        "QG2",
+        "QG3"
+      ]
+    }
+  ],
+  "judgment": "分项证据，不设未经验证的总分及格线；自评与人工评议分开",
+  "appeal": "保留原答、criterionId、争议片段与依据，由对应领域审核者复核；更正保留版本"
+}

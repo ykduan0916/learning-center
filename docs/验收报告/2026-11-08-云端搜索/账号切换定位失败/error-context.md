@@ -1,0 +1,85 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "返回个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - navigation "学习工具" [ref=e12]:
+        - link "我的学习" [ref=e13] [cursor=pointer]:
+          - /url: /learn
+        - link "知识与笔记" [ref=e14] [cursor=pointer]:
+          - /url: /knowledge
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "记忆" [ref=e16] [cursor=pointer]:
+          - /url: /memory
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - heading "找回资料" [level=1] [ref=e19]
+        - paragraph [ref=e20]: 记得一个词，或只记得大概意思，都可以从这里找起。
+      - button "管理云端范围" [ref=e21] [cursor=pointer]: 管理云端范围 ↗
+    - generic [ref=e22]:
+      - generic [ref=e23]: 搜索自己的资料与教学单元
+      - generic [ref=e24]:
+        - img [ref=e25]
+        - searchbox "搜索自己的资料与教学单元" [ref=e28]: 交易成本
+        - button "查找" [ref=e29] [cursor=pointer]
+      - generic [ref=e30]:
+        - generic [ref=e31]:
+          - checkbox "按意思一起找" [ref=e32]
+          - text: 按意思一起找
+        - generic [ref=e33]: 当前只做本地关键词查找，不发送搜索词。
+    - alert [ref=e34]:
+      - text: 账号已变化，请重新登录原账号后继续。本次未发送搜索词或资料。
+      - button "重新读取状态" [ref=e35] [cursor=pointer]
+      - link "重新登录" [ref=e36] [cursor=pointer]:
+        - /url: /login
+    - generic [ref=e37]:
+      - complementary [ref=e38]:
+        - navigation "结果类型" [ref=e39]:
+          - button "全部资料" [pressed] [ref=e40] [cursor=pointer]
+          - button "知识与笔记 1" [ref=e41] [cursor=pointer]:
+            - text: 知识与笔记
+            - generic [ref=e42]: "1"
+          - button "收藏来源 1" [ref=e43] [cursor=pointer]:
+            - text: 收藏来源
+            - generic [ref=e44]: "1"
+          - button "学习路线 1" [ref=e45] [cursor=pointer]:
+            - text: 学习路线
+            - generic [ref=e46]: "1"
+          - button "学习成果 0" [ref=e47] [cursor=pointer]:
+            - text: 学习成果
+            - generic [ref=e48]: "0"
+          - button "教学单元 2" [ref=e49] [cursor=pointer]:
+            - text: 教学单元
+            - generic [ref=e50]: "2"
+        - generic [ref=e51]:
+          - strong [ref=e52]: 云端检索范围
+          - paragraph [ref=e53]: 1 / 3 条资料已更新
+          - generic [ref=e54]: 来源、正文与版本仍保存在本机。未更新的资料只参与关键词查找。
+          - button "更新授权资料" [ref=e55] [cursor=pointer]
+          - status
+      - region "搜索结果" [ref=e56]:
+        - generic [ref=e57]:
+          - img [ref=e58]
+          - heading "从一个还记得的问题开始" [level=2] [ref=e63]
+          - paragraph [ref=e64]: 找回笔记里的解释、收藏过的来源，或以前留下的学习成果。
+          - generic [ref=e65]:
+            - button "回测中的交易成本" [ref=e66] [cursor=pointer]
+            - button "如何判断客户的购买意愿" [ref=e67] [cursor=pointer]
+          - generic [ref=e68]: 示例只填入搜索框，点击“查找”才会检索。
+  - contentinfo [ref=e69]:
+    - generic [ref=e70]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e71]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e72]
+```

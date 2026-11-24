@@ -1,0 +1,216 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-agent-engineering-1",
+      "version": "2.0.0",
+      "title": "工作流与自主循环：从固定编排到有限自主",
+      "subtitle": "解决如何区分单次增强调用、工作流与自主循环，并依据任务不确定性、环境反馈、成本与监督需求选择最小可行架构的问题。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-agent-engineering-1-goal-1",
+          "statement": "能区分单次增强调用、固定工作流和自主循环，并针对给定任务说明选择及成本、时延、可预测性取舍。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-agent-engineering-1-goal-2",
+          "statement": "能为一个需要自主性的任务画出目标—行动—环境反馈—判断的循环，写出停止条件、人工检查点和至少两项防护。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-agent-engineering-1-start-1",
+          "statement": "能把一个业务流程写成步骤；了解 LLM 接收提示并产生输出；不要求先掌握某个 Agent 框架。",
+          "checkPrompt": "给定一个任务：步骤稳定、可预先列出，且每个中间结果都能用规则检查；请从单次增强调用、固定工作流和有限自主循环中选择最小可行架构，并说明判断依据、成本/时延/可预测性取舍，以及为何不选更简单或更复杂的方案。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "agent-patterns",
+          "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436"
+        },
+        {
+          "id": "anthropic-context",
+          "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-agent-engineering-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为供应商合同审阅设计架构。请回答：1）主流程采用单次调用、工作流还是完全自主循环？说明选择依据和成本、时延取舍；2）如果要为少数合同加入自主检索，画出循环步骤，写出环境反馈、停止条件和至少两项防护。\n\n每月 800 份供应商合同，5–30 页；约 70% 使用标准模板，30% 含自定义条款；已有明确条款检查表；法务必须最终确认；系统需要在 1 个工作日内返回初审意见；外部判例库可查询，但不能修改合同或自动发送邮件。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先按任务可预测性分段；对固定检查用程序化 gate，对未知信息需求才开放有限循环。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "推荐采用“路由 + 固定审阅工作流为主、有限自主检索为辅”。步骤：1）分类合同是否标准模板、语言与条款类型；分类置信度低于阈值时转人工。2）标准合同走提示链：切分条款→按检查表逐项比对→生成修改建议→gate 检查所有必填项→法务复核。3）非标准或检查表无法判定的条款，路由到有限检索循环：提取争点→构造只读查询→检索判例库→记录结果→判断证据是否足够；最多 3 次查询，若连续一轮没有新增证据、达到查询上限或需要法律判断则停止并转人工。4）所有输出仅为草稿，人工批准后才能发送；工具只读；记录每次查询和依据。为什么不是全自主：大多数步骤和判定标准明确，固定工作流更可预测、可审计；全自主会增加时延、成本和错误累积，且法务责任不能外包给模型。局限：若合同模板与检查表尚未数字化，需要先补规则；分类置信度阈值需用标注样本验证。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-agent-engineering-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-agent-engineering-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给定一个任务：步骤稳定、可预先列出，且每个中间结果都能用规则检查；请从单次增强调用、固定工作流和有限自主循环中选择最小可行架构，并说明判断依据、成本/时延/可预测性取舍，以及为何不选更简单或更复杂的方案。",
+      "transfer": {
+        "id": "public-course-agent-engineering-1-transfer",
+        "version": "2.0.0",
+        "prompt": "为跨境电商退货客服设计处理架构。请按三类请求分别选择机制并说明理由；对复杂争议设计有限自主循环，写出环境反馈、停止条件和防护。\n\n每月 5 万工单，英语、西语、德语；约 60% 是政策问答，例如退货窗口与运费；25% 是退款进度查询，需要读取订单状态；15% 是复杂争议，例如商品损坏、缺失证据、多包裹，需要从订单、物流、照片描述等多个来源收集信息，步骤不固定。政策规则固定且需可审计；政策问答需 2 分钟内响应；复杂争议允许人工介入；系统只能读数据，不能直接退款。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "推荐用路由先按语言与意图分类，再分三类处理。政策问答走单次增强调用，检索固定政策库后生成回答，并保留政策条款依据。退款进度走固定工作流：提取订单号→查询状态→应用固定政策→生成回复→异常或例外转人工。复杂争议走有限自主循环：明确争议目标→选择只读工具，如订单、物流、照片描述→读取结果→判断证据是否足够→最多 5 次工具调用，或连续两轮没有新增信息则停止转人工。停止条件包括证据齐全、达到调用上限、无新增信息、需要政策例外判断。防护包括只读权限、不可直接退款、记录工具调用、例外人工审批、按类别监控分类错误率；分类置信度低时转人工。为什么不是全自主：政策问答和退款进度步骤固定、需要可审计，全自主会增加时延与成本；复杂争议步骤不可预测，因此不能硬编码成固定链路。局限：分类阈值和证据充分性标准需用历史工单验证，不能直接当作已校准规则。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "架构选择与取舍",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只贴“用 Agent”标签，未区分单次调用、工作流和自主循环，也忽略成本、时延与可预测性。"
+            },
+            {
+              "level": 1,
+              "description": "能区分工作流与自主循环，但选择依据单一，未说明分类可靠性、任务不确定性和人工监督条件。"
+            },
+            {
+              "level": 2,
+              "description": "能按任务不确定性、类别稳定性、反馈可用性和监督需求选择最小可行架构，并说明不选更复杂方案的理由与边界。"
+            }
+          ],
+          "remediation": "回看第 1、4 节，用判定表重做练习第 1 问；对每个选择补写“为什么不用更复杂或更简单的方案”。",
+          "goalIds": [
+            "public-course-agent-engineering-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "自主循环与边界设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "循环没有环境反馈或停止条件，或把本可固定的流程硬说成自主循环。"
+            },
+            {
+              "level": 1,
+              "description": "有循环和停止条件，但缺少人工检查点、工具权限或错误累积防护。"
+            },
+            {
+              "level": 2,
+              "description": "能画出目标—行动—环境反馈—判断的循环，明确停止条件、人工介入、只读或沙箱权限、日志，并说明何时退回固定工作流。"
+            }
+          ],
+          "remediation": "回看第 3 节，补写每轮的工具反馈、停止条件和至少两项防护；用反例检查是否把固定流程误设为开放循环。",
+          "goalIds": [
+            "public-course-agent-engineering-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-agent-engineering-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论公开正文支持的工作流、自主循环与选择原则，不展开工具 schema、状态持久化和评测指标的具体实现。",
+        "成本、时延和错误累积属于设计权衡，不是对任何具体模型或供应商的性能结论。",
+        "合成案例中的工单、合同和指标用于练习判断，并非实测结果；上线前需在沙箱中验证并保留人工审查。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 工作流与自主循环：从固定编排到有限自主\n\n解决如何区分单次增强调用、工作流与自主循环，并依据任务不确定性、环境反馈、成本与监督需求选择最小可行架构的问题。\n\n## 学完能做什么\n\n- 能区分单次增强调用、固定工作流和自主循环，并针对给定任务说明选择及成本、时延、可预测性取舍。\n- 能为一个需要自主性的任务画出目标—行动—环境反馈—判断的循环，写出停止条件、人工检查点和至少两项防护。\n\n## 三个层级：增强调用、工作流与自主循环\n\n先把三个层级分开，后面的选择才不会混乱。第一层是单次增强调用：给一次 LLM 调用配上检索结果、示例和必要上下文，让它完成分类、抽取或生成。第二层是工作流：LLM 与工具由预定义代码路径编排，步骤和分支在运行前大体确定。第三层是自主循环：模型在每一轮根据环境和工具结果自行决定下一步，代码主要提供工具、状态和边界。工作流追求可预测和一致，适合定义清楚的任务；自主循环换来确定性更低但更灵活的决策能力，适合步骤难以预先写死的开放问题。\n\n选择时先问最简方案是否足够。优化一次 LLM 调用，加入检索和上下文示例，往往已经能覆盖不少应用；只有确实需要时才增加复杂度。工作流和自主循环通常会拿时延与成本换任务表现，因此要把这个交换说清楚：省下的确定性是否值得，增加的成本是否可接受，错误是否可检查。增强 LLM 是基础积木，工作流和自主循环都建立在它之上，而不是替代它。\n\n依据：[What are agents? / 结构块 13](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Building blocks, workflows, and agents / 结构块 27](https://www.anthropic.com/research/building-effective-agents)；[Building block: The augmented LLM / 结构块 30](https://www.anthropic.com/research/building-effective-agents)\n\n## 固定编排的几种形态与适用条件\n\n工作流不是一种模式，而是几种可组合的固定编排。提示链把任务拆成顺序步骤，每一步接收上一步输出，并可在中间插入程序化检查；它适合能干净拆成固定子任务、愿意用更多时延换准确率的场景。路由先分类，再把输入送到专门的后续任务；它适合类别清楚且分类可靠的任务，因为分类错了，后续越专业错得越远。\n\n并行化有两种：分片把独立子任务同时跑，投票把同一任务多次跑以增加置信度。它适合可并行的独立部分或多视角判断，不适合强依赖的顺序步骤。编排者—工作者由中央 LLM 动态拆任务、派给工作者再汇总，关键是子任务不预先定义；这把它与并行分片区分开。评估者—优化者让一个调用生成、另一个按明确标准评估并反馈，适合评价标准清楚且迭代确实能改进结果的任务；标准模糊时会变成空转。\n\n这些模式的共同边界是：步骤由代码路径控制。只要任务能稳定分解，固定编排通常更容易测试、审计和估算成本；如果输入会不断改变子任务数量与性质，硬套固定编排就会在异常分支上断裂。\n\n依据：[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 32](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 36](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 37](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 41](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 42](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 43](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 44](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Orchestrator-workers / 结构块 52](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Orchestrator-workers / 结构块 53](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 57](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Evaluator-optimizer / 结构块 58](https://www.anthropic.com/research/building-effective-agents)\n\n## 自主循环：模型决策、环境反馈与停止\n\n自主循环的骨架可以写成四步：明确目标与约束；选择下一步行动或工具；读取环境返回的真实结果；根据结果决定继续、改计划、请求人工还是停止。关键不在“模型很聪明”，而在每一轮都有环境反馈作为依据，例如工具调用结果、代码执行结果或查询返回。没有反馈，循环只是在自说自话；有了反馈，模型才能判断自己是否更接近目标。\n\n循环开始前要让人把任务说清楚，执行中可以在检查点暂停，遇到阻塞时回到人那里。工具集和工具说明要清楚、自洽，因为模型就是靠这些接口理解自己能做什么。循环还必须设停止条件：任务完成、达到最大轮数、预算耗尽、连续没有新信息，或需要人的判断。没有停止条件的自主性，会把成本和风险一起放大。\n\n自主循环适合步骤数量难以预测、无法硬编码固定路径的开放问题，并且需要你对模型决策有一定信任；它不适合步骤本来就很稳定的任务。自主性越高，成本和错误累积的风险通常越高，因此要在沙箱环境充分测试，并加上权限、人工确认和日志等护栏。\n\n依据：[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 63](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)；[Context retrieval and agentic search / 结构块 31](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 按不确定性做选择：从最简方案到有限自主\n\n实际设计时，按“不确定性从哪里来”做选择，而不是按流行词选择。可以先用下面的判定表做第一轮判断：\n\n| 任务特征 | 优先考虑 | 主要理由与边界 |\n| --- | --- | --- |\n| 一次调用即可完成，且不需要固定多步编排 | 单次增强调用 | 先优化检索、示例和上下文，通常成本与时延最低；不要把可一次完成的任务硬拆成多步 |\n| 步骤固定、每步可清楚定义 | 提示链 | 每步更简单可提高准确率，但会增加时延；步骤频繁变化时维护成本高 |\n| 输入有稳定类别，且分类可验证 | 路由 | 专门提示可减少相互干扰；分类错误会污染下游 |\n| 子任务彼此独立或需要多视角 | 并行分片或投票 | 可换速度或置信度；强依赖步骤不适合并行 |\n| 子任务数量与性质无法预先确定，但仍需外层控制 | 编排者—工作者 | 中央模型动态拆解并汇总；要防止拆解失控和汇总遗漏 |\n| 需要多轮读环境、模型自主决定下一步，且错误可被检查 | 有限自主循环 | 灵活处理开放问题；成本、时延和错误累积更高，必须有停止条件和护栏 |\n\n一个稳妥路径是先把单次调用或简单工作流做到可测，再根据失败模式增加一层复杂度。框架能帮助起步，但进入生产时可以逐层减少抽象，回到可理解、可替换的基本组件。还要注意，选择不是二选一：外层流程清楚、只有局部需要探索时，可以用固定工作流包住一个有限自主循环，让开放部分有边界，让固定部分保持可审计。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 32](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 37](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 44](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Orchestrator-workers / 结构块 53](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)；[Combining and customizing these patterns / #combining-and-customizing-these-patterns](https://www.anthropic.com/research/building-effective-agents#combining-and-customizing-these-patterns)；[Summary / 结构块 76](https://www.anthropic.com/research/building-effective-agents)\n\n## 合成案例：客服工单该走固定链路还是有限循环\n\n合成设定：星桥零售有两条工单。T-1042：“我续费后没生效，能退差价吗？登录还报 502。” T-1043：“批量导入商品后库存同步延迟，日志提示 lock timeout，不确定是哪个服务。” 退款处理有固定三步：查订单状态、核对退款政策、生成回复并人工确认；技术排障没有固定步骤，需要查日志、指标和部署记录，最多 6 次工具调用。\n\n第一步不是直接让自主循环接管，而是路由：T-1042 同时含退款和技术问题，先拆成两个子请求；退款部分进入固定工作流，技术部分进入有限自主循环。T-1043 归入排障循环。\n\n退款分支：读取订单 O-8821，确认续费状态与政策条件，生成“可退/不可退”的草稿，经过人工确认才发送。因为步骤固定、政策要可审计，固定工作流比开放循环更合适。\n\n排障分支：第 1 轮查错误日志，发现数据库连接池耗尽；第 2 轮查部署记录，发现 13:58 连接池配置从 20 改为 5；第 3 轮建议回滚配置并等待人工批准。停止条件是根因确认、达到 6 次工具调用或需要人工判断。这样既利用环境反馈推进，又不会无限试错。全自主处理退款会多花时延且可能跳过政策核对；把排障硬编码成固定三步则遇到未知原因会卡住。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 32](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 36](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 37](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)\n\n## 反例：按标签选架构，而不是按任务选架构\n\n反例一：把所有请求都交给自主循环，只设“最多 30 轮”，不设人工检查点。退款政策本来是可审计的固定流程，模型却可能把“查订单—核政策—人工确认”改成先回复再补查；轮数多还会放大成本和错误累积。反例二：把开放排障硬编码成固定三步，遇到未预料的锁等待就无路可走。两种错误的共同点是按标签选架构，而不是按任务不确定性、反馈可用性和监督需求选架构。固定流程并不意味着低级，自主循环也不等于更先进；选错层级会让系统在可预测性和可控性上同时受损。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 32](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 65](https://www.anthropic.com/research/building-effective-agents)\n\n## 使用时注意\n\n- 只讨论公开正文支持的工作流、自主循环与选择原则，不展开工具 schema、状态持久化和评测指标的具体实现。\n- 成本、时延和错误累积属于设计权衡，不是对任何具体模型或供应商的性能结论。\n- 合成案例中的工单、合同和指标用于练习判断，并非实测结果；上线前需在沙箱中验证并保留人工审查。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "agent-patterns",
+        "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
+        "title": "Building effective AI agents \\ Anthropic",
+        "author": "www.anthropic.com",
+        "url": "https://www.anthropic.com/research/building-effective-agents",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "anthropic-context",
+        "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb",
+        "title": "Effective context engineering for AI agents \\ Anthropic",
+        "author": "www.anthropic.com",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某团队每周生成经营周报：从三个固定数据表取数，按固定四步汇总并生成说明，每一步都有规则检查，异常转人工。步骤稳定且结果需可审计。下面哪种是最小可行架构？",
+    "options": [
+      "固定工作流：用代码按固定顺序调用 LLM 和工具，并在中间设置规则检查，异常转人工",
+      "单次增强调用：把三个数据表和全部要求一次放进提示，直接生成最终周报，不做中间检查",
+      "有限自主循环：让模型每轮自行决定取哪些数、调用哪个工具，不预设固定步骤"
+    ],
+    "correctIndex": 0,
+    "explanation": "步骤固定、中间结果可规则检查，固定工作流最可预测、可审计；单次调用会丢掉中间检查，自主循环会增加成本、时延和不确定性。工作流是用预定义代码路径编排 LLM 与工具；自主循环由模型逐轮根据环境反馈决定下一步。"
+  },
+  "concepts": [
+    "工作流",
+    "自主循环",
+    "停止条件"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.505Z",
+    "sourceHashes": {
+      "agent-patterns": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
+      "anthropic-context": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+    },
+    "sourceUrls": {
+      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+    },
+    "contractHash": "fd30bb37b876a622823c37dff2d59860cbdef26f36f4c1125113cecdd0981cc8"
+  }
+}

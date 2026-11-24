@@ -1,0 +1,111 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "返回个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - navigation "学习工具" [ref=e12]:
+        - link "我的学习" [ref=e13] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e14] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e15] [cursor=pointer]:
+          - /url: /knowledge
+        - link "记忆" [ref=e16] [cursor=pointer]:
+          - /url: /memory
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - link "我的学习记录" [ref=e19] [cursor=pointer]:
+          - /url: /learn
+        - paragraph [ref=e20]: 销售与客户经营 · 内部试学
+        - heading "客户要一套设备，还是要一个结果？" [level=1] [ref=e21]
+        - paragraph [ref=e22]: 把一次急着报价的沟通，变成有依据的下一步。
+      - generic [ref=e23]:
+        - status [ref=e24]: 已保存到账号
+        - button "记下下一步" [ref=e25] [cursor=pointer]
+        - button "下载已保存成果" [ref=e26] [cursor=pointer]
+    - navigation "学习步骤" [ref=e27]:
+      - button "起点" [ref=e28] [cursor=pointer]:
+        - generic [ref=e29]: "1"
+        - text: 起点
+      - button "理解" [ref=e30] [cursor=pointer]:
+        - generic [ref=e31]: "2"
+        - text: 理解
+      - button "练习" [ref=e32] [cursor=pointer]:
+        - generic [ref=e33]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e34] [cursor=pointer]:
+        - generic [ref=e35]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e36] [cursor=pointer]:
+        - generic [ref=e37]: "5"
+        - text: 留下成果
+    - generic [ref=e38]:
+      - region "留下成果" [ref=e39]:
+        - generic [ref=e40]:
+          - generic [ref=e41]:
+            - heading "把这次的判断留成笔记" [level=3] [ref=e42]
+            - paragraph [ref=e43]: 选择已保存的成果，预览后放入自己的领域。以后可以继续编辑。
+          - button "整理为独立笔记" [ref=e44] [cursor=pointer]
+          - dialog "整理为独立笔记" [ref=e45]:
+            - generic [ref=e46]:
+              - heading "整理为独立笔记" [level=2] [ref=e47]
+              - button "关闭对话框" [ref=e48] [cursor=pointer]: ×
+            - status [ref=e50]:
+              - heading "笔记已保存到账号" [level=3] [ref=e51]
+              - paragraph [ref=e52]: 这是一份独立副本。编辑笔记不会改动原答；归档学习记录也会保留笔记。
+              - link "打开笔记继续编辑 （新标签页）" [active] [ref=e53] [cursor=pointer]:
+                - /url: /knowledge/dbdee14d-6dc1-4033-92f1-5b377236ebd0
+                - text: 打开笔记继续编辑
+                - generic [ref=e54]: （新标签页）
+        - heading "留下原答，也留下判断的依据" [level=2] [ref=e55]
+        - paragraph [ref=e56]: 数值核对、自评和人工评议分别记录。这里不设置总分，不根据自评宣布掌握。
+        - generic [ref=e57]:
+          - heading "已经提交的原答" [level=3] [ref=e58]
+          - group [ref=e59]:
+            - generic "起点 · 11/8 00:55" [ref=e60] [cursor=pointer]
+        - generic [ref=e61]:
+          - generic [ref=e62]: 下次从哪里继续？也可以写仍有疑问的地方
+          - textbox "下次从哪里继续？也可以写仍有疑问的地方" [ref=e63]
+        - button "上一步：换个情境" [ref=e65] [cursor=pointer]
+      - complementary [ref=e66]:
+        - generic [ref=e67]:
+          - heading "这次留下了什么" [level=2] [ref=e68]
+          - generic [ref=e69]:
+            - generic [ref=e70]:
+              - term [ref=e71]: 原答
+              - definition [ref=e72]: 1 份
+            - generic [ref=e73]:
+              - term [ref=e74]: 计算
+              - definition [ref=e75]: 0 次
+            - generic [ref=e76]:
+              - term [ref=e77]: 代码运行
+              - definition [ref=e78]: 0 次
+            - generic [ref=e79]:
+              - term [ref=e80]: 提示 / 示范
+              - definition [ref=e81]: 0 类
+            - generic [ref=e82]:
+              - term [ref=e83]: 自评
+              - definition [ref=e84]: 0 条
+          - paragraph [ref=e85]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e86]:
+          - generic "材料与版本" [ref=e87] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e88] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e89]: （新标签页）
+        - button "归档这次记录" [ref=e90] [cursor=pointer]
+  - contentinfo [ref=e91]:
+    - generic [ref=e92]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e93]
+```

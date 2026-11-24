@@ -1,0 +1,216 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+        - link "画像与账号" [ref=e19] [cursor=pointer]:
+          - /url: /profile
+    - heading "从这里开始， 下次接着来。" [level=1] [ref=e22]:
+      - text: 从这里开始，
+      - text: 下次接着来。
+    - region "我的学习记录" [ref=e23]:
+      - generic [ref=e24]:
+        - heading "我的学习记录" [level=2] [ref=e25]
+        - generic "记录范围" [ref=e26]:
+          - button "当前" [pressed] [ref=e27] [cursor=pointer]
+          - button "已归档" [ref=e28] [cursor=pointer]
+      - list [ref=e29]:
+        - listitem [ref=e30]:
+          - link "客户要一套设备，还是要一个结果？ 接着看：理解 · 版本 1.1.0 11/10 12:56 保存 · 0 次已记录作答 继续" [ref=e31] [cursor=pointer]:
+            - /url: /learn/session/1ca007e3-98dd-4d3e-8ce9-d1b71d8da092
+            - generic [ref=e32]:
+              - strong [ref=e33]: 客户要一套设备，还是要一个结果？
+              - generic [ref=e34]: 接着看：理解 · 版本 1.1.0
+              - generic [ref=e35]: 11/10 12:56 保存 · 0 次已记录作答
+            - generic [ref=e36]: 继续 ↗
+        - listitem [ref=e37]:
+          - link "客户要一套设备，还是要一个结果？ 接着看：起点 · 版本 1.1.0 11/10 12:56 保存 · 0 次已记录作答 继续" [ref=e38] [cursor=pointer]:
+            - /url: /learn/session/d5100417-1334-4103-89b0-f1ccdd9399e8
+            - generic [ref=e39]:
+              - strong [ref=e40]: 客户要一套设备，还是要一个结果？
+              - generic [ref=e41]: 接着看：起点 · 版本 1.1.0
+              - generic [ref=e42]: 11/10 12:56 保存 · 0 次已记录作答
+            - generic [ref=e43]: 继续 ↗
+        - listitem [ref=e44]:
+          - link "客户要一套设备，还是要一个结果？ 接着看：起点 · 版本 1.1.0 11/10 12:56 保存 · 0 次已记录作答 继续" [ref=e45] [cursor=pointer]:
+            - /url: /learn/session/55a3c19f-4892-4d2c-ace3-ea9f856682f3
+            - generic [ref=e46]:
+              - strong [ref=e47]: 客户要一套设备，还是要一个结果？
+              - generic [ref=e48]: 接着看：起点 · 版本 1.1.0
+              - generic [ref=e49]: 11/10 12:56 保存 · 0 次已记录作答
+            - generic [ref=e50]: 继续 ↗
+        - listitem [ref=e51]:
+          - link "客户要一套设备，还是要一个结果？ 接着看：起点 · 版本 1.1.0 11/10 12:56 保存 · 0 次已记录作答 继续" [ref=e52] [cursor=pointer]:
+            - /url: /learn/session/a2ffb01f-6ab4-4fb9-86d5-fb67ebde1a28
+            - generic [ref=e53]:
+              - strong [ref=e54]: 客户要一套设备，还是要一个结果？
+              - generic [ref=e55]: 接着看：起点 · 版本 1.1.0
+              - generic [ref=e56]: 11/10 12:56 保存 · 0 次已记录作答
+            - generic [ref=e57]: 继续 ↗
+        - listitem [ref=e58]:
+          - link "客户要一套设备，还是要一个结果？ 接着看：起点 · 版本 1.1.0 11/10 12:56 保存 · 0 次已记录作答 继续" [ref=e59] [cursor=pointer]:
+            - /url: /learn/session/f9332727-d89c-4dae-afa4-3607bc4f8046
+            - generic [ref=e60]:
+              - strong [ref=e61]: 客户要一套设备，还是要一个结果？
+              - generic [ref=e62]: 接着看：起点 · 版本 1.1.0
+              - generic [ref=e63]: 11/10 12:56 保存 · 0 次已记录作答
+            - generic [ref=e64]: 继续 ↗
+      - button "查看其余 5 条记录" [ref=e65] [cursor=pointer]
+    - heading "开始新的学习" [level=2] [ref=e66]
+    - generic [ref=e67]:
+      - generic [ref=e68]: 内部试学
+      - paragraph [ref=e69]: 待领域审核
+    - region "可开始的学习单元" [ref=e70]:
+      - article [ref=e71]:
+        - generic [ref=e72]:
+          - generic [ref=e73]: 毛结果
+          - generic [ref=e75]: 成本之后
+        - paragraph [ref=e77]: 量化研究
+        - heading "收益领先，扣完成本以后呢？" [level=2] [ref=e78]
+        - paragraph [ref=e79]: 用同一份数据，找出结论会在什么条件下翻转。
+        - group [ref=e80]:
+          - generic "这次要练习什么" [ref=e81] [cursor=pointer]
+        - button "开始这次试学" [ref=e82] [cursor=pointer]
+      - article [ref=e83]:
+        - generic [ref=e84]:
+          - generic [ref=e85]: 客户说法
+          - generic [ref=e87]: 证据支持什么
+          - generic [ref=e89]: 下一步
+        - paragraph [ref=e90]: 销售与客户经营
+        - heading "客户要一套设备，还是要一个结果？" [level=2] [ref=e91]
+        - paragraph [ref=e92]: 把一次急着报价的沟通，变成有依据的下一步。
+        - group [ref=e93]:
+          - generic "这次要练习什么" [ref=e94] [cursor=pointer]
+        - button "开始这次试学" [ref=e95] [cursor=pointer]
+      - article [ref=e96]:
+        - generic [ref=e97]:
+          - generic [ref=e98]: 本体与AI
+          - generic [ref=e100]: 讲解、练习与自己的判断
+        - paragraph [ref=e101]: 本体与AI
+        - heading "实体身份与跨来源对齐" [level=2] [ref=e102]
+        - paragraph [ref=e103]: 两个系统里的“同一个客户”，究竟凭什么说是同一个？
+        - group [ref=e104]:
+          - generic "这次要练习什么" [ref=e105] [cursor=pointer]
+        - button "开始这次试学" [ref=e106] [cursor=pointer]
+      - article [ref=e107]:
+        - generic [ref=e108]:
+          - generic [ref=e109]: 本体与AI
+          - generic [ref=e111]: 讲解、练习与自己的判断
+        - paragraph [ref=e112]: 本体与AI
+        - heading "Agent的决策边界" [level=2] [ref=e113]
+        - paragraph [ref=e114]: 哪些步骤值得交给模型决定，哪些必须由流程规定？
+        - group [ref=e115]:
+          - generic "这次要练习什么" [ref=e116] [cursor=pointer]
+        - button "开始这次试学" [ref=e117] [cursor=pointer]
+      - article [ref=e118]:
+        - generic [ref=e119]:
+          - generic [ref=e120]: 数据与分析
+          - generic [ref=e122]: 讲解、练习与自己的判断
+        - paragraph [ref=e123]: 数据与分析
+        - heading "数据粒度与连接放大" [level=2] [ref=e124]
+        - paragraph [ref=e125]: SQL能跑通，为什么一个订单的金额被算了两遍？
+        - group [ref=e126]:
+          - generic "这次要练习什么" [ref=e127] [cursor=pointer]
+        - button "开始这次试学" [ref=e128] [cursor=pointer]
+      - article [ref=e129]:
+        - generic [ref=e130]:
+          - generic [ref=e131]: 数据与分析
+          - generic [ref=e133]: 讲解、练习与自己的判断
+        - paragraph [ref=e134]: 数据与分析
+        - heading "执行计划里的行数与重复工作" [level=2] [ref=e135]
+        - paragraph [ref=e136]: 看到Index Scan就说明查询已经够快了吗？
+        - group [ref=e137]:
+          - generic "这次要练习什么" [ref=e138] [cursor=pointer]
+        - button "开始这次试学" [ref=e139] [cursor=pointer]
+      - article [ref=e140]:
+        - generic [ref=e141]:
+          - generic [ref=e142]: 量化与经营预测
+          - generic [ref=e144]: 讲解、练习与自己的判断
+        - paragraph [ref=e145]: 量化与经营预测
+        - heading "按当时可得信息验证预测" [level=2] [ref=e146]
+        - paragraph [ref=e147]: 回测命中率很漂亮，模型是不是偷看了未来？
+        - group [ref=e148]:
+          - generic "这次要练习什么" [ref=e149] [cursor=pointer]
+        - button "开始这次试学" [ref=e150] [cursor=pointer]
+      - article [ref=e151]:
+        - generic [ref=e152]:
+          - generic [ref=e153]: 金融与投资研究
+          - generic [ref=e155]: 讲解、练习与自己的判断
+        - paragraph [ref=e156]: 金融与投资研究
+        - heading "现金流与折现率要匹配" [level=2] [ref=e157]
+        - paragraph [ref=e158]: 同样100万元现金流，为什么不能随手选一个折现率？
+        - group [ref=e159]:
+          - generic "这次要练习什么" [ref=e160] [cursor=pointer]
+        - button "开始这次试学" [ref=e161] [cursor=pointer]
+      - article [ref=e162]:
+        - generic [ref=e163]:
+          - generic [ref=e164]: 销售与客户
+          - generic [ref=e166]: 讲解、练习与自己的判断
+        - paragraph [ref=e167]: 销售与客户
+        - heading "需求证据与采购条件" [level=2] [ref=e168]
+        - paragraph [ref=e169]: 客户说“发份报价”，是否就证明有采购机会？
+        - group [ref=e170]:
+          - generic "这次要练习什么" [ref=e171] [cursor=pointer]
+        - button "开始这次试学" [ref=e172] [cursor=pointer]
+      - article [ref=e173]:
+        - generic [ref=e174]:
+          - generic [ref=e175]: 营销与增长
+          - generic [ref=e177]: 讲解、练习与自己的判断
+        - paragraph [ref=e178]: 营销与增长
+        - heading "渠道贡献与增量效果" [level=2] [ref=e179]
+        - paragraph [ref=e180]: 广告带来的订单，和本来就会发生的订单，怎样分开？
+        - group [ref=e181]:
+          - generic "这次要练习什么" [ref=e182] [cursor=pointer]
+        - button "开始这次试学" [ref=e183] [cursor=pointer]
+      - article [ref=e184]:
+        - generic [ref=e185]:
+          - generic [ref=e186]: 产品与用户研究
+          - generic [ref=e188]: 讲解、练习与自己的判断
+        - paragraph [ref=e189]: 产品与用户研究
+        - heading "从功能愿望追到实际行为" [level=2] [ref=e190]
+        - paragraph [ref=e191]: “如果有这个功能你会用吗”，到底能帮我们决定什么？
+        - group [ref=e192]:
+          - generic "这次要练习什么" [ref=e193] [cursor=pointer]
+        - button "开始这次试学" [ref=e194] [cursor=pointer]
+      - article [ref=e195]:
+        - generic [ref=e196]:
+          - generic [ref=e197]: 沟通与协作
+          - generic [ref=e199]: 讲解、练习与自己的判断
+        - paragraph [ref=e200]: 沟通与协作
+        - heading "立场、利益与可协商方案" [level=2] [ref=e201]
+        - paragraph [ref=e202]: 对方坚持周五上线，你只能答应或拒绝吗？
+        - group [ref=e203]:
+          - generic "这次要练习什么" [ref=e204] [cursor=pointer]
+        - button "开始这次试学" [ref=e205] [cursor=pointer]
+    - paragraph [ref=e206]:
+      - link "查看旧教学小样与浏览器稿" [ref=e207] [cursor=pointer]:
+        - /url: /samples
+      - text: 。旧草稿保留在原入口，不会自动写入账号。
+  - contentinfo [ref=e208]:
+    - generic [ref=e209]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e210]
+```

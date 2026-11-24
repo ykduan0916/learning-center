@@ -1,0 +1,78 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - complementary [ref=e10]:
+      - generic [ref=e11]:
+        - paragraph [ref=e12]: 从你开始
+        - generic [ref=e13]:
+          - text: 工作之外， 还有一个
+          - emphasis [ref=e14]: 正在生长的你。
+        - paragraph [ref=e15]: 从现在的处境出发， 为下一份好奇，留一点空间。
+      - img [ref=e16]
+      - paragraph [ref=e53]: 每个人，都可以有自己的学习路径
+    - region "了解你的起点" [ref=e55]:
+      - generic [ref=e56]:
+        - generic "第 1 步，共 3 步" [ref=e57]
+        - button "稍后再说" [ref=e61] [cursor=pointer]
+      - generic [ref=e62]:
+        - paragraph [ref=e63]: 先了解一点你的日常
+        - heading "你目前主要从事什么？" [level=1] [ref=e64]
+        - paragraph [ref=e65]:
+          - text: 行业、岗位，写你习惯的说法就好。
+          - text: 这只帮助我们选择案例，不限制你能学什么。
+        - generic [ref=e66]:
+          - img [ref=e67]
+          - textbox "输入行业或工作内容" [ref=e70]:
+            - /placeholder: 例如：医疗、物流、自由职业…
+        - group "行业快捷选择" [ref=e71]:
+          - button "互联网 / 科技" [ref=e72] [cursor=pointer]:
+            - generic [ref=e73]: ⌘
+            - text: 互联网 / 科技
+            - generic [ref=e74]: ✓
+          - button "金融 / 财会" [ref=e75] [cursor=pointer]:
+            - generic [ref=e76]: ◈
+            - text: 金融 / 财会
+            - generic [ref=e77]: ✓
+          - button "商业 / 服务" [ref=e78] [cursor=pointer]:
+            - generic [ref=e79]: ▥
+            - text: 商业 / 服务
+            - generic [ref=e80]: ✓
+          - button "制造 / 工程" [ref=e81] [cursor=pointer]:
+            - generic [ref=e82]: ⬡
+            - text: 制造 / 工程
+            - generic [ref=e83]: ✓
+          - button "教育 / 医疗" [ref=e84] [cursor=pointer]:
+            - generic [ref=e85]: ⊕
+            - text: 教育 / 医疗
+            - generic [ref=e86]: ✓
+          - button "文化 / 创意" [ref=e87] [cursor=pointer]:
+            - generic [ref=e88]: ✧
+            - text: 文化 / 创意
+            - generic [ref=e89]: ✓
+        - generic [ref=e90]:
+          - button "暂不工作" [ref=e91] [cursor=pointer]
+          - generic [ref=e92]: /
+          - button "不想填写" [ref=e93] [cursor=pointer]
+      - generic [ref=e94]:
+        - generic [ref=e95]: 也可以直接输入自己的行业
+        - button "继续" [ref=e97] [cursor=pointer]:
+          - text: 继续
+          - generic [ref=e98]: →
+      - generic [ref=e99]:
+        - status [ref=e100]: 尚未保存
+        - button "退出账号" [ref=e102] [cursor=pointer]
+  - contentinfo [ref=e103]:
+    - generic [ref=e104]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e105]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e106]
+```

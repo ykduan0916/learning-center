@@ -1,0 +1,224 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-ai-foundations-1",
+      "version": "2.0.0",
+      "title": "模型、上下文与输出约束：把不可控生成变成可检查交付",
+      "subtitle": "围绕一次有限任务，学会区分模型、输入上下文和输出约束，理解模型回答不能自动成为事实，并写出含所需上下文、输出格式和可核对成功条件的方案；再按最小复杂度选择单次调用、固定流程或自主循环。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-ai-foundations-1-goal-1",
+          "statement": "区分模型、输入上下文和输出约束的作用，指出模型回答不能自动成为事实的原因。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-ai-foundations-1-goal-2",
+          "statement": "为一个有限任务写出所需上下文、输出格式和可核对的成功条件。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-ai-foundations-1-start-1",
+          "statement": "能把一个业务任务写成输入、期望结果和禁止项。",
+          "checkPrompt": "某模型在售后工单中偶尔漏掉订单日期并给出错误路由。请按“模型、输入上下文、输出约束”三层说明：你会先检查哪一层、如何用同一小批样本复测，以及为什么不能把模型给出的路由直接当成事实？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-ai-foundations-1-start-2",
+          "statement": "理解 LLM 的输出会受当前可见上下文与训练中形成的模式共同影响，业务事实需要显式提供并校验。",
+          "checkPrompt": "某模型在售后工单中偶尔漏掉订单日期并给出错误路由。请按“模型、输入上下文、输出约束”三层说明：你会先检查哪一层、如何用同一小批样本复测，以及为什么不能把模型给出的路由直接当成事实？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "agent-patterns",
+          "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436"
+        },
+        {
+          "id": "anthropic-context",
+          "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-ai-foundations-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成采购审批场景，完成三件事：(1) 按“模型、输入上下文、输出约束”判断当前失败主要在哪一层，并说明最小修改；(2) 为一个有限任务写出所需上下文、输出格式和可核对的成功条件；(3) 说明当前为什么不需要自主代理，以及模型输出“金额较高”为什么不能直接当事实。\n\n合成制度摘要：采购金额不超过 5000 元且供应商在合格清单内，可自动通过；金额超过 5000 元，或供应商不在清单内，必须转人工；金额或供应商状态缺失时，标记补件。\n申请单：`amount=6800`，`supplier=A`，`supplier_on_list=true`，`department=marketing`。\n当前提示：“判断是否转人工，尽量准确。”\n当前上下文：上述制度摘要、申请单、最近 50 条与采购无关的聊天记录、20 页品牌手册。\n当前输出：“金额较高，建议人工再看看。”\n团队计划：再加一句“请务必非常准确”，并附上更多品牌资料。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先找会改变结论的字段，再把模型输出逐项与输入字段和规则对照；不要先讨论模型大小。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "正确判断：制度规则固定，主要问题在输出约束和上下文噪声；模型把“金额较高”说得像结论，但这只是生成文本，必须用 `amount=6800` 和规则核对。金额 6800 大于 5000，供应商虽在清单内，按“金额超过 5000 元必须转人工”仍应为 `human_review`，理由代码可用 `AMOUNT_OVER_LIMIT`。最小修改：删去无关聊天和品牌手册，保留制度摘要与申请单；输出 JSON 可含 `decision`（`auto_approve|human_review|needs_info`）、`reason_code`、`evidence`（只允许 `amount`、`supplier_on_list`、`policy.amount_limit`）、`missing_info`。可核对成功条件：JSON 可解析；金额为数值；金额大于 5000 时 `decision=human_review`；`evidence` 含 `amount` 或 `policy.amount_limit`；`missing_info` 为空。校验门检查字段、枚举、决策与规则一致。路径固定，单次调用加程序校验足够；只有需要跨系统调查、步骤无法预先确定且下一步依赖每次工具结果时，才考虑自主代理。局限：制度为合成示例，真实审批还要核对权限、留痕和合规要求。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-ai-foundations-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-ai-foundations-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "某模型在售后工单中偶尔漏掉订单日期并给出错误路由。请按“模型、输入上下文、输出约束”三层说明：你会先检查哪一层、如何用同一小批样本复测，以及为什么不能把模型给出的路由直接当成事实？",
+      "transfer": {
+        "id": "public-course-ai-foundations-1-transfer",
+        "version": "2.0.0",
+        "prompt": "换到合成客服场景：客户对订单 B-77 的咖啡机提出退货，已签收 20 天，称漏水，但未上传照片、未提供序列号。请完成三件事：(1) 选择单次调用、固定流程或自主循环中的一种，并说明所需上下文；(2) 给出内部路由和对外回复草稿的输出格式与可核对成功条件；(3) 指出模型回复中哪类句子可能只是生成、必须核对后才能发出。所需信息全部如下。\n合成规则：签收 7 天内可无理由退货；签收 8—30 天出现质量问题，走换修评估，需照片和序列号；超过 30 天转售后人工；任何承诺退款都必须人工确认。\n已知字段：`delivered_days=20`，`issue=leak`，`photo=missing`，`serial=missing`。\n输出要给内部路由，也要给客户回复草稿，不能直接承诺退货或退款。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "应选单次调用加确定性规则校验，不需要自主循环：路径由签收天数和缺失字段决定，步骤可预先写清。所需上下文只保留合成规则和已知字段：`delivered_days=20`、`issue=leak`、`photo=missing`、`serial=missing`。20 天落在 8—30 天质量窗口，但照片和序列号缺失，所以内部路由应为 `quality_service` 或 `needs_info`；回复草稿应请客户补充照片与序列号并说明进入换修评估，不能写“退货已批准”或“退款已批准”。输出格式可含 `route`（`return|quality_service|after_sales|needs_info`）、`reason_code`、`evidence`（只允许 `delivered_days`、`issue`、`photo`、`serial`）、`missing_info`、`reply_draft`、`human_review_required`。可核对成功条件：`missing_info` 非空时，`reply_draft` 必须包含补件要求；出现“退货已批准”或“退款已批准”等承诺则拦截；`human_review_required` 在涉及退款承诺时必须为 true。模型生成的“已批准退货”之类句子只是文本，必须用规则和缺失字段核对后才能对外。若后续需要跨物流、支付、维修系统反复调查，且下一步依赖每次工具结果，才考虑固定流程或带停止条件的自主循环。局限：规则为合成示例，真实客服需按当前政策和隐私要求复核。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "区分三层并核验事实",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把模型输出直接当事实，或只归因于模型，不检查输入上下文和输出约束"
+            },
+            {
+              "level": 1,
+              "description": "能指出一个层面并做最小修改，但未说明模型回答为何不能直接当事实，或缺少复测步骤"
+            },
+            {
+              "level": 2,
+              "description": "能区分模型、输入上下文和输出约束的作用；说明模型生成需用输入字段、工具结果或规则核验；信息齐备且契约可检查后仍系统性失败，才考虑换模型或升复杂度"
+            }
+          ],
+          "remediation": "用第一节术语表和操作顺序重做归因：先补决策必需字段，再把输出改成可检查契约，用同一小批样本复测；仍系统性失败再讨论换模型或升复杂度。",
+          "goalIds": [
+            "public-course-ai-foundations-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "为有限任务写上下文、输出格式与成功条件",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只写“准确、专业”等要求，或把全部资料塞入上下文，没有输出格式和成功条件"
+            },
+            {
+              "level": 1,
+              "description": "列出部分上下文或输出格式，但缺少证据来源、缺信息处理、校验门或复杂度选择理由"
+            },
+            {
+              "level": 2,
+              "description": "为一个有限任务列出必要上下文、输出字段及允许值、证据来源、缺信息处理、校验门和可核对成功条件，并说明单次调用、固定流程或代理的选择边界"
+            }
+          ],
+          "remediation": "用第三节五步契约和第二节上下文取舍步骤重写方案，再用第四节复杂度阶梯检查每一步是否必要。",
+          "goalIds": [
+            "public-course-ai-foundations-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-ai-foundations-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只建立基础分析框架，不展开检索系统实现、完整评测方法和具体 API 参数。",
+        "长上下文导致召回下降是趋势性描述，不应转成固定 token 阈值；实际表现要用目标模型和真实任务测试。",
+        "示例与规则均为合成推演，不代表真实组织结果；真实业务中的合规、隐私、权限和人工复核要求需另行确认。",
+        "模型与工具能力会变化，落地前应核对当前文档，并用小样本失败案例验证约束是否有效。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 模型、上下文与输出约束：把不可控生成变成可检查交付\n\n围绕一次有限任务，学会区分模型、输入上下文和输出约束，理解模型回答不能自动成为事实，并写出含所需上下文、输出格式和可核对成功条件的方案；再按最小复杂度选择单次调用、固定流程或自主循环。\n\n## 学完能做什么\n\n- 区分模型、输入上下文和输出约束的作用，指出模型回答不能自动成为事实的原因。\n- 为一个有限任务写出所需上下文、输出格式和可核对的成功条件。\n\n## 先认术语：模型、输入上下文、输出约束与事实核验\n\n先按顺序认词，再判断问题。**模型**是这次调用的 LLM，它根据训练中形成的模式和当前输入续写文本；模型会生成看起来合理的内容，但生成结果本身不是事实来源。**输入上下文**是一次调用中模型能看到的全部 token 内容，包括系统指令、用户问题、工具说明、检索资料、示例和对话历史。**token** 是模型读写文本的计量单位，可粗略理解为词或字片段；**上下文窗口**是一次调用中可见 token 的总量上限。**输出约束（输出契约）**是对交付结果的明确要求：字段、类型、允许值、证据、缺信息时怎么办、失败时转到哪里。**事实核验**是把模型给出的结论与输入字段、工具结果或已确认规则对照。\n\n| 层 | 含义 | 操作时先问 | 常见缺口 |\n|---|---|---|---|\n| 模型 | 本次 LLM 及其生成倾向 | 任务所需信息已给全、输出可检查后，是否仍在同类样本上系统性失败？ | 把“说得像”当成“已核实” |\n| 输入上下文 | 本次可见的 token 内容 | 哪些字段会改变结论？无关材料是否挤占注意？ | 缺关键字段、旧版本冲突、噪声过多 |\n| 输出约束 | 交付格式和检查规则 | 程序能否检查字段、枚举、证据和缺信息？ | 只写“准确、专业” |\n| 事实核验 | 结论与来源对照 | 每个结论引用了哪个输入字段、工具结果或规则？ | 模型补全缺失值或编造理由 |\n\n建议操作顺序：①写清有限任务和禁止项；②补齐会改变结论的输入字段；③把输出改成可检查契约；④用同一小批样本复测；⑤若信息已齐备、契约可检查，仍在同类样本上系统性失败，才考虑换模型或升复杂度。最后一条是经验性排查顺序，不是保证；换模型或升复杂度后也要重测。\n\n依据：[Context engineering vs. prompt engineering / 结构块 13](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context engineering vs. prompt engineering / 结构块 14](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 25](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 23](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 22](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 上下文是有限注意预算：先列必需字段，再删噪声\n\n上下文窗口有上限；对 n 个 token，全局注意力近似有 n² 个两两关系。这个 n² 和下面的“预算公式”只是帮助理解的比喻，不是计费公式。材料描述的趋势是：token 越多，模型准确回忆长上下文信息的能力可能下降，表现为渐进坡度而非突然断崖；不同模型程度不同。\n\n上下文预算 ≈ 系统规则 + 工具说明 + 示例 + 对话历史 + 业务资料。\n\n操作步骤：①列出会改变结论的字段（如金额、日期、状态）；②放必要规则和工具说明；③选一两个覆盖典型边界的示例；④删去不改变判断的聊天、旧版本和宣传材料；⑤检查删完后是否仍能按规则做出判断。最小不等于越短越好；删掉决策必需信息也会失败。系统规则要处在“刚好的高度”：给出可执行边界，又不把几十条脆弱分支硬编码进提示。工具返回结果也应尽量简洁，并清楚说明参数与用途。\n\n依据：[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 18](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 20](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 22](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 23](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 29](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 把输出写成契约：结构、语义、证据、缺信息与校验门\n\n输出约束的目标不是让文字“看起来规范”，而是让错误在交付前暴露。按五步写：①结构：字段名、类型、允许值；②语义：每个字段表示什么，什么情况下置空；③证据：结论必须引用允许的输入字段、规则或工具结果；④缺信息处理：追问、标记低置信度或转人工，不能默默补全；⑤校验门与停止条件：解析失败、枚举非法、必填字段缺失、证据越界或规则冲突时，进入修复、重试或人工检查；循环任务还要有最大轮次或预算。\n\n例如，一个合成的最小契约可以写成：\n\ndecision: approve|reject|needs_info\nreason_code: string\nevidence: [input.field]\nmissing_info: [string]\nconfidence: high|medium|low\n\n程序先检查字段能否解析、枚举值是否合法、evidence 是否来自允许的输入字段；人工再抽查语义是否真的成立。若任务包含固定中间步骤，可以在步骤之间加程序检查门，确认前一步结果满足条件后再继续。约束也不能走向另一个极端：把大量业务分支硬编码成脆弱规则，会让维护困难，并在规则变化时制造新的错误。好的约束是具体到可验证，同时给模型留出处理正常变体的空间。\n\n依据：[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 25](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 23](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 29](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 复杂度阶梯：先单次调用，再固定流程，最后自主循环\n\n先定义三种选择。**单次调用**：给一次 LLM 调用配好上下文和输出契约；**固定流程**：把任务拆成预先写好的步骤，用提示链、分类路由或并行检查连接，并在中间加程序检查门；**自主循环**：模型根据工具结果等环境反馈决定下一步，可能多轮运行。\n\n选择时先问三个问题：任务路径能否预先写清？下一步是否必须依赖每次环境反馈？延迟和成本能否接受更高复杂度？操作顺序：①先试单次调用；②步骤可预测但单步太难时，用固定流程；③步骤数量难以预测、不能硬编码路径且环境可信时，才用带停止条件的自主循环。\n\n复杂度上升会用延迟和成本换任务表现，不是免费升级。若单次调用配合程序校验已能覆盖大多数输入，就不应为“更智能”改成自主循环；反过来，若任务需要根据每次工具结果改变调查路径，单次调用也很难可靠完成。判断标准不是哪个架构更先进，而是任务路径、验证方式和风险边界是否匹配。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Routing / 结构块 36](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Parallelization / 结构块 41](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 63](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 71](https://www.anthropic.com/research/building-effective-agents)\n\n## 合成推演：售后工单的路由与回复草稿\n\n设定一个合成场景：客服系统要让 LLM 判断一张工单应走“退货”“换修”还是“转人工”，并生成内部路由，不直接承诺退款。输入工单为：“订单 A-1042 的耳机左耳没声音，签收大约十天，想退货。”可用上下文只放三项：订单记录（order_id=A-1042，delivered_days=10，状态已签收）、合成售后规则（签收 7 天内可无理由退货；8—15 天出现质量问题走换修检测，需上传照片；缺少必要信息则转人工补件）、以及本工单文本。无关的促销问答和旧聊天记录不放入。\n\n输出契约要求返回 decision、recommended_route、reason_code、evidence、missing_info、reply_draft、confidence。允许值：decision 为 approve|reject|needs_info；recommended_route 为 return|exchange_or_repair|human_review；confidence 为 high|medium|low；evidence 只允许引用 order.* 与 policy.* 字段。模型生成的中间结果是：decision=needs_info，recommended_route=exchange_or_repair，因为 delivered_days=10 落在 8—15 天质量窗口，但照片尚未提供；reason_code=QUALITY_WINDOW_PHOTO_REQUIRED；evidence=[order.delivered_days, policy.quality_window]；missing_info=[检测所需照片]；reply_draft=“请补充检测所需照片，之后进入换修检测。”；confidence=medium。\n\n校验门依次检查：字段能否解析；decision、recommended_route、confidence 是否在允许枚举内；evidence 是否只引用 order.* 与 policy.*；若 missing_info 非空，reply_draft 必须包含补件要求，且不能出现“退货已批准”或“退款已批准”。通过后，系统生成“请补充照片并进入换修检测”的草稿；若解析失败或规则冲突，则转人工。这个推演说明：同一模型下，减少无关上下文、明确规则和输出字段，能让错误在交付前被拦住；模型写的“请补充照片”也仍要按规则核对后才能发出。\n\n依据：[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Context engineering vs. prompt engineering / 结构块 15](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 22](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 23](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 反例：用“更长的提示和更大的模型”替代缺失信息与检查\n\n一个合成团队要让模型判断采购申请是否转人工。申请单只写了“金额较高，供应商待确认”，制度文件却放了三十页不相关 FAQ；提示最后加了一句“请务必非常准确”。模型输出“建议人工再看看”，团队准备换更大模型并继续增加资料。\n\n这个判断错在把可靠性问题当成模型规模问题。当前缺的是决策必需字段（具体金额、供应商是否在合格清单）和可检查输出（结论、理由代码、证据、缺信息处理），不是更多无关文本。增加资料可能带来旧版本冲突和注意负担；只写“务必准确”没有给出可验证标准，属于空泛要求。另一个反向错误是把所有规则都硬编码成大量脆弱分支，导致规则一改就失效。\n\n这个反例也有边界：如果任务确实是开放式调查，步骤无法预先确定，单次调用可能不够，需要流程或自主循环。但即使升级架构，仍然要保留任务定义、上下文取舍、输出契约和停止条件，不能用复杂度替代可检查性。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Context engineering vs. prompt engineering / 结构块 15](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 23](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 29](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 使用时注意\n\n- 本节只建立基础分析框架，不展开检索系统实现、完整评测方法和具体 API 参数。\n- 长上下文导致召回下降是趋势性描述，不应转成固定 token 阈值；实际表现要用目标模型和真实任务测试。\n- 示例与规则均为合成推演，不代表真实组织结果；真实业务中的合规、隐私、权限和人工复核要求需另行确认。\n- 模型与工具能力会变化，落地前应核对当前文档，并用小样本失败案例验证约束是否有效。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "agent-patterns",
+        "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
+        "title": "Building effective AI agents \\ Anthropic",
+        "author": "www.anthropic.com",
+        "url": "https://www.anthropic.com/research/building-effective-agents",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "anthropic-context",
+        "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb",
+        "title": "Effective context engineering for AI agents \\ Anthropic",
+        "author": "www.anthropic.com",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "要减少一次 LLM 输出漏掉关键字段的问题，首先最应确认什么？",
+    "options": [
+      "输出要求是否明确到可检查，并且完成任务所需信息是否在可见上下文中",
+      "是否使用了参数规模最大的模型",
+      "是否把所有历史资料一次性放进上下文"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一项直接对应可检查输出与必要信息；模型规模不是可靠性的充分条件；全量上下文可能增加噪声和注意负担，不是默认解法。"
+  },
+  "concepts": [
+    "模型",
+    "输入上下文",
+    "输出契约",
+    "校验门"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.500Z",
+    "sourceHashes": {
+      "agent-patterns": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
+      "anthropic-context": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+    },
+    "sourceUrls": {
+      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+    },
+    "contractHash": "0c4e27313c8e81f484939f686576a3984c87940db348f804920973a783fa92c2"
+  }
+}

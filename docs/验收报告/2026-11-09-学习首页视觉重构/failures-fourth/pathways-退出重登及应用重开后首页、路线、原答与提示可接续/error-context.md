@@ -1,0 +1,232 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "学习中心首页" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - img [ref=e6]
+        - text: 学习中心
+      - navigation "学习导航" [ref=e8]:
+        - link "学习首页" [ref=e9] [cursor=pointer]:
+          - /url: /
+        - link "我的路线" [ref=e10] [cursor=pointer]:
+          - /url: /routes
+        - link "学习记录" [ref=e11] [cursor=pointer]:
+          - /url: /learn
+        - link "笔记" [ref=e12] [cursor=pointer]:
+          - /url: /knowledge
+        - link "知识星图" [ref=e13] [cursor=pointer]:
+          - /url: /star-map
+      - generic [ref=e14]:
+        - link "搜索知识与笔记" [ref=e15] [cursor=pointer]:
+          - /url: /search
+          - img [ref=e16]
+          - generic [ref=e19]: 搜索知识与笔记
+        - link "画像与账号" [ref=e20] [cursor=pointer]:
+          - /url: /profile
+          - img [ref=e21]
+    - main [ref=e24]:
+      - region "总学习目标" [ref=e25]:
+        - generic [ref=e26]:
+          - generic [ref=e27]:
+            - img [ref=e28]
+            - generic [ref=e32]: 总学习目标
+          - heading "本体与 Agent：把不同来源的对象、知识与证据组织起来，理解适用边界，能够解释自己方案中的判断依据" [level=1] [ref=e33]
+          - paragraph [ref=e34]: 为实际研究任务写出一份可以检查的方案，区分事实、推断和未知；识别哪些步骤需要人工确认，保留来源、版本以及下一次可以继续验证的问题。
+          - group [ref=e35]:
+            - generic "调整目标" [ref=e36] [cursor=pointer]:
+              - img [ref=e37]
+              - text: 调整目标
+        - link "我的知识星图 把留下的知识，连成自己的星空。" [ref=e39] [cursor=pointer]:
+          - /url: /star-map
+          - img [ref=e40]
+          - generic [ref=e195]:
+            - text: 我的知识星图
+            - paragraph [ref=e196]: 把留下的知识，连成自己的星空。
+          - img [ref=e198]
+      - region "从功能愿望追到实际行为" [ref=e200]:
+        - article [ref=e201]:
+          - generic [ref=e202]:
+            - text: 继续学习
+            - generic [ref=e204]: 产品与用户研究
+          - generic [ref=e205]:
+            - generic [ref=e206]:
+              - heading "从功能愿望追到实际行为" [level=2] [ref=e207]
+              - paragraph [ref=e208]: “如果有这个功能你会用吗”，到底能帮我们决定什么？
+            - img [ref=e209]
+          - generic [ref=e219]:
+            - heading "这次学习目标" [level=3] [ref=e220]
+            - paragraph [ref=e221]: 把诱导性的功能问题改写为可获得实际经历的访谈问题，分清发现与验证。
+          - generic [ref=e222]:
+            - generic [ref=e223]:
+              - img [ref=e224]
+              - text: 停在「起点」
+            - link "继续学习" [ref=e227] [cursor=pointer]:
+              - /url: /learn/session/469360d7-9397-43d3-835e-6ca867ddde5b
+              - text: 继续学习
+              - img [ref=e228]
+        - complementary [ref=e230]:
+          - generic [ref=e231]:
+            - img [ref=e232]
+            - heading "当前学习单元" [level=3] [ref=e236]
+          - paragraph [ref=e237]: 独立单元学习
+          - list [ref=e238]:
+            - listitem [ref=e239]:
+              - generic [ref=e240]: "1"
+              - generic [ref=e241]:
+                - strong [ref=e242]: 从功能愿望追到实际行为
+                - generic [ref=e243]: 学习中 · 起点
+          - link "查看我的学习记录" [ref=e244] [cursor=pointer]:
+            - /url: /learn
+            - text: 查看我的学习记录
+            - img [ref=e245]
+          - generic [ref=e247]:
+            - img [ref=e248]
+            - generic [ref=e250]:
+              - text: 正文一瞥
+              - paragraph [ref=e251]: GOV.UK的访谈指南建议使用开放、中性的问法，追问具体故事与实际例子；访谈围绕研究问题设计，并在试访后修订。
+      - region "探索学习内容" [ref=e252]:
+        - generic [ref=e253]:
+          - generic [ref=e254]:
+            - heading "探索学习内容" [level=2] [ref=e255]
+            - paragraph [ref=e256]: 从理解一个概念，到做出一次有依据的判断。
+          - generic [ref=e257]:
+            - generic [ref=e258]: 学习领域
+            - combobox "学习领域" [ref=e259]:
+              - option "全部方向" [selected]
+              - option "本体与 AI"
+              - option "数据与分析"
+              - option "量化与预测"
+              - option "金融与投资"
+              - option "销售与客户"
+              - option "营销与增长"
+              - option "产品与用户研究"
+              - option "沟通与协作"
+        - generic [ref=e260]:
+          - link "本体与 AI 让知识与 Agent 有据可依 怎样让跨系统的数据和 Agent 判断靠得住？ 你的目标提到了“本体、agent”，这条路线覆盖其中的一个具体问题。 2 个单元 50—90 分钟" [ref=e261] [cursor=pointer]:
+            - /url: /explore/ai-systems
+            - generic [ref=e262]:
+              - generic [ref=e263]: 本体与 AI
+              - img [ref=e264]
+            - generic [ref=e279]:
+              - heading "让知识与 Agent 有据可依" [level=3] [ref=e280]
+              - paragraph [ref=e281]: 怎样让跨系统的数据和 Agent 判断靠得住？
+              - generic [ref=e282]: 你的目标提到了“本体、agent”，这条路线覆盖其中的一个具体问题。
+              - generic [ref=e283]:
+                - generic [ref=e284]: 2 个单元 / 50—90 分钟
+                - img [ref=e285]
+          - link "产品与用户研究 把功能愿望问成真实问题 用户说想要一个功能，下一句怎么问？ 你的目标提到了“研究”，这条路线覆盖其中的一个具体问题。 1 个单元 25—45 分钟" [ref=e287] [cursor=pointer]:
+            - /url: /explore/user-research
+            - generic [ref=e288]:
+              - generic [ref=e289]: 产品与用户研究
+              - img [ref=e290]
+            - generic [ref=e300]:
+              - heading "把功能愿望问成真实问题" [level=3] [ref=e301]
+              - paragraph [ref=e302]: 用户说想要一个功能，下一句怎么问？
+              - generic [ref=e303]: 你的目标提到了“研究”，这条路线覆盖其中的一个具体问题。
+              - generic [ref=e304]:
+                - generic [ref=e305]: 1 个单元 / 25—45 分钟
+                - img [ref=e306]
+          - link "数据与分析 从 SQL 结果到可信分析 查询能跑通，结果和性能都可信么？ 2 个单元 50—90 分钟" [ref=e308] [cursor=pointer]:
+            - /url: /explore/sql-analysis
+            - generic [ref=e309]:
+              - generic [ref=e310]: 数据与分析
+              - img [ref=e311]
+            - generic [ref=e322]:
+              - heading "从 SQL 结果到可信分析" [level=3] [ref=e323]
+              - paragraph [ref=e324]: 查询能跑通，结果和性能都可信么？
+              - generic [ref=e325]:
+                - generic [ref=e326]: 2 个单元 / 50—90 分钟
+                - img [ref=e327]
+          - link "量化与预测 检验一个看起来很好的策略 回测漂亮，是有效还是提前知道了答案？ 2 个单元 45—80 分钟" [ref=e329] [cursor=pointer]:
+            - /url: /explore/quant-research
+            - generic [ref=e330]:
+              - generic [ref=e331]: 量化与预测
+              - img [ref=e332]
+            - generic [ref=e339]:
+              - heading "检验一个看起来很好的策略" [level=3] [ref=e340]
+              - paragraph [ref=e341]: 回测漂亮，是有效还是提前知道了答案？
+              - generic [ref=e342]:
+                - generic [ref=e343]: 2 个单元 / 45—80 分钟
+                - img [ref=e344]
+          - link "金融与投资 读懂估值背后的假设 一张估值表，究竟在计算谁的价值？ 1 个单元 25—45 分钟" [ref=e346] [cursor=pointer]:
+            - /url: /explore/investment-research
+            - generic [ref=e347]:
+              - generic [ref=e348]: 金融与投资
+              - img [ref=e349]
+            - generic [ref=e361]:
+              - heading "读懂估值背后的假设" [level=3] [ref=e362]
+              - paragraph [ref=e363]: 一张估值表，究竟在计算谁的价值？
+              - generic [ref=e364]:
+                - generic [ref=e365]: 1 个单元 / 25—45 分钟
+                - img [ref=e366]
+          - link "销售与客户 从客户说法到需求证据 客户很感兴趣，就意味着值得推进吗？ 2 个单元 45—80 分钟" [ref=e368] [cursor=pointer]:
+            - /url: /explore/customer-discovery
+            - generic [ref=e369]:
+              - generic [ref=e370]: 销售与客户
+              - img [ref=e371]
+            - generic [ref=e379]:
+              - heading "从客户说法到需求证据" [level=3] [ref=e380]
+              - paragraph [ref=e381]: 客户很感兴趣，就意味着值得推进吗？
+              - generic [ref=e382]:
+                - generic [ref=e383]: 2 个单元 / 45—80 分钟
+                - img [ref=e384]
+          - link "营销与增长 分清渠道贡献与真实增量 ROI 最高的渠道，应该继续加预算吗？ 1 个单元 25—45 分钟" [ref=e386] [cursor=pointer]:
+            - /url: /explore/marketing-growth
+            - generic [ref=e387]:
+              - generic [ref=e388]: 营销与增长
+              - img [ref=e389]
+            - generic [ref=e398]:
+              - heading "分清渠道贡献与真实增量" [level=3] [ref=e399]
+              - paragraph [ref=e400]: ROI 最高的渠道，应该继续加预算吗？
+              - generic [ref=e401]:
+                - generic [ref=e402]: 1 个单元 / 25—45 分钟
+                - img [ref=e403]
+          - link "沟通与协作 在不同立场之间找到方案 都说不能让步时，还有什么可以谈？ 1 个单元 25—45 分钟" [ref=e405] [cursor=pointer]:
+            - /url: /explore/collaboration
+            - generic [ref=e406]:
+              - generic [ref=e407]: 沟通与协作
+              - img [ref=e408]
+            - generic [ref=e417]:
+              - heading "在不同立场之间找到方案" [level=3] [ref=e418]
+              - paragraph [ref=e419]: 都说不能让步时，还有什么可以谈？
+              - generic [ref=e420]:
+                - generic [ref=e421]: 1 个单元 / 25—45 分钟
+                - img [ref=e422]
+        - generic [ref=e424]:
+          - generic [ref=e425]: 按自己的节奏，可以分次学。
+          - link "结合我的目标与材料找内容" [ref=e426] [cursor=pointer]:
+            - /url: /recommend
+            - text: 结合我的目标与材料找内容
+            - img [ref=e427]
+      - generic [ref=e429]:
+        - generic [ref=e430]:
+          - heading "我的学习路线" [level=2] [ref=e431]
+          - link "管理路线" [ref=e432] [cursor=pointer]:
+            - /url: /routes
+            - text: 管理路线
+            - img [ref=e433]
+        - generic [ref=e435]:
+          - link "分清渠道贡献与真实增量 已确认版本 1" [ref=e436] [cursor=pointer]:
+            - /url: /paths/761ada02-44f1-41c1-9236-acc54d60bc35?version=1
+            - img [ref=e437]
+            - generic [ref=e441]:
+              - strong [ref=e442]: 分清渠道贡献与真实增量
+              - generic [ref=e443]: 已确认版本 1
+            - img [ref=e444]
+          - link "让知识与 Agent 有据可依 已确认版本 1" [ref=e446] [cursor=pointer]:
+            - /url: /paths/48d5ef51-71f1-4d42-ae22-822f83e7753d?version=1
+            - img [ref=e447]
+            - generic [ref=e451]:
+              - strong [ref=e452]: 让知识与 Agent 有据可依
+              - generic [ref=e453]: 已确认版本 1
+            - img [ref=e454]
+      - generic [ref=e456]:
+        - generic [ref=e457]: 学习中心
+        - paragraph [ref=e458]: 当前内容可直接试学。来源与适用边界见路线详情，独立领域审核仍在等待安排。
+  - alert [ref=e459]
+```

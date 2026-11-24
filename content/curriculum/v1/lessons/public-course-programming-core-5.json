@@ -1,0 +1,231 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-programming-core-5",
+      "version": "1.0.0",
+      "title": "模块接口与异常路径：交付可复用小程序",
+      "subtitle": "解决如何把输入校验、业务计算和输出拆成模块，并用稳定的错误标识与测试矩阵交付跨模块小程序。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-programming-core-5-goal-1",
+          "statement": "将输入校验、业务计算和输出拆成明确的模块接口",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-programming-core-5-goal-2",
+          "statement": "为不合法输入与执行异常设计可测试的错误路径，完成跨模块小程序",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-programming-core-5-start-1",
+          "statement": "能用函数封装一段带返回值的计算",
+          "checkPrompt": "在一个从原始报名记录到报价单的小程序里，怎样划分模块边界，才能让 0 座输入既被拒绝、又能被自动测试稳定识别？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-programming-core-5-start-2",
+          "statement": "能用数组或映射保存多条记录",
+          "checkPrompt": "在一个从原始报名记录到报价单的小程序里，怎样划分模块边界，才能让 0 座输入既被拒绝、又能被自动测试稳定识别？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-programming-core-5-start-3",
+          "statement": "知道分支与循环的基本写法；不要求已经掌握 export/import 或异常处理语法",
+          "checkPrompt": "在一个从原始报名记录到报价单的小程序里，怎样划分模块边界，才能让 0 座输入既被拒绝、又能被自动测试稳定识别？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-js-modules",
+          "version": "f618a0886fc2a4482f887514cd9912c86a82c14f30e4ceb6ea8aebfc0d8b6a29"
+        },
+        {
+          "id": "mdn-js-control",
+          "version": "cc3020044e00264f0ffcb6219f8e82ac2925edb3cbb04bc2d7c26f96f6de433c"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-programming-core-5-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为读书会座位报价设计 `validate.js`、`compute.js`、`render.js`、`app.js` 四个模块，并写出成功、非法座位、非法票种三类测试的期望结果。\n\n规则：原始记录必须是对象；`member` 是非空字符串；`seats` 是 1 到 4 的整数；`unitPriceCents` 是 1 到 100000 的整数；`ticket` 只能是 `MEMBER` 或 `GUEST`。计算：小计 = `seats * unitPriceCents`；`MEMBER` 折扣 = `Math.round(小计 * 0.2)`，`GUEST` 折扣为 0；应付 = 小计 - 折扣。输出格式：`成员 预订 座位数 座，应付 金额 分`。三条输入：(1) `{ member: 'Lin', seats: 2, unitPriceCents: 5000, ticket: 'MEMBER' }`；(2) `{ member: 'Bo', seats: 0, unitPriceCents: 5000, ticket: 'MEMBER' }`；(3) `{ member: 'Kai', seats: 1, unitPriceCents: 5000, ticket: 'UNKNOWN' }`。要求非法输入由 `normalize` 抛出 `name` 为 `InputError` 的错误，`message` 分别使用 `E_SEATS` 或 `E_TICKET`；`app.run(raw)` 返回成功文本或失败信封。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先写接口表，再写校验顺序；不要在校验失败时返回默认座位数。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "参考拆分：`validate.js` 导出 `normalize(raw)`，只做形状与范围校验并返回规范化字段；`compute.js` 不导入 `normalize`，只导出 `quote(reg)` 计算 `subtotal/discount/total` 并返回含 `member`、`seats`、`total` 的结果对象；`render.js` 导出 `render(result)`；`app.js` 导入三者，导出 `run(raw)`，在 `try` 中依次调用 `normalize`、`quote`、`render`。私有错误构造可放在校验模块内，不导出，避免调用方伪造错误。\n\n复算：Lin：小计 `2×5000=10000`，折扣 `Math.round(10000×0.2)=2000`，应付 `8000`，成功文本为 `Lin 预订 2 座，应付 8000 分`。Kai 的座位合法，但票种 `UNKNOWN` 不合法，应在校验阶段抛 `InputError`，消息 `E_TICKET`；Bo 的 `seats: 0` 抛 `InputError`，消息 `E_SEATS`。`run` 对这三种输入分别返回 `{ok:true,text:'...'}`、`{ok:false,errorName:'InputError',code:'E_SEATS'}`、`{ok:false,errorName:'InputError',code:'E_TICKET'}`。\n\n测试至少断言：成功结果的总价；两种失败的错误名与稳定代码；校验失败时 `compute` 与 `render` 没有被调用（可通过测试桩或纯函数分隔证明）。局限：本练习只覆盖同步模块与预期输入错误，未覆盖网络失败、动态导入拒绝或清理逻辑。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-programming-core-5-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-programming-core-5-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "在一个从原始报名记录到报价单的小程序里，怎样划分模块边界，才能让 0 座输入既被拒绝、又能被自动测试稳定识别？",
+      "transfer": {
+        "id": "public-course-programming-core-5-transfer",
+        "version": "1.0.0",
+        "prompt": "把模块与错误路径迁移到设备巡检汇总。给定原始记录数组：`[{ id: 'T-1', minutes: 45, severity: 'high', readings: [3, 5] }, { id: 'T-2', minutes: -2, severity: 'low', readings: [] }, { id: 'T-3', minutes: 30, severity: 'urgent', readings: [4] }]`。规则：`id` 为非空字符串；`minutes` 为 1 到 480 的整数；`severity` 只能是 `low`、`medium`、`high`；`readings` 是有限数字组成的数组。风险分 = `minutes / 60 + severity 权重 + readings.length * 0.5`，权重为 `low:0`、`medium:1`、`high:2`，结果四舍五入到两位小数。输出格式 `id：风险 分值`。请设计 `validateInspection`、`scoreInspection`、`formatInspection` 与 `app.js`；`app.runOne(raw)` 返回成功文本或失败信封。另设计 `loadDetails()`，只在调用时用动态导入加载 `./details.js`，并说明加载成功与拒绝时分别如何返回。要求非法输入抛 `InputError`，`message` 为 `E_ID`、`E_MINUTES`、`E_SEVERITY` 或 `E_READINGS` 中对应项。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "参考思路：校验模块导出 `validateInspection(raw)`，逐项检查并返回规范化对象（含 `id`、`minutes`、`severity`、`readings`）；评分模块导出 `scoreInspection(reg)`，只接收规范化对象，返回 `{ id, score }`；格式化模块导出 `formatInspection(result)`，输出 `id：风险 分值`；协调模块 `app.js` 在 `try` 中依次调用三者，并由 `runOne(raw)` 把预期错误捕获为 `{ok:false,errorName:'InputError',code:...}`。`T-1` 的分为 `45/60 + 2 + 2×0.5 = 0.75+2+1 = 3.75`，输出 `T-1：风险 3.75`。`T-2` 因 `minutes: -2` 失败，代码 `E_MINUTES`；`T-3` 因 `severity: 'urgent'` 失败，代码 `E_SEVERITY`。\n\n`loadDetails()` 必须把 `import('./details.js')` 当异步操作处理：成功时返回 `{ ok: true, value: module.default }`；拒绝时返回 `{ ok: false, stage: 'details', message: error.message }`，不要留下未处理的 Promise 拒绝。测试要分别覆盖 T-1 成功、T-2 与 T-3 的校验失败，以及详情模块加载失败；不要用静态导入替代动态导入后再声称测试了按需加载。局限：动态导入的具体说明符规则依赖运行环境，本章只讲调用形态与错误时序。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "模块接口拆分",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仍把校验、计算、输出混在同一文件，或靠全局变量传递数据，公开边界不清楚。"
+            },
+            {
+              "level": 1,
+              "description": "已分文件，但导出或导入边界不稳定，部分模块仍读取外部状态，或错误接口由各模块各自发明。"
+            },
+            {
+              "level": 2,
+              "description": "能用命名导出或默认导出形成清楚接口，参数、返回值、失败标识一致，协调模块只负责组合。"
+            }
+          ],
+          "remediation": "回到接口表，先写每个模块的输入、输出和错误名，再删掉跨模块的隐式全局变量；用一个成功案例检查依赖方向。",
+          "goalIds": [
+            "public-course-programming-core-5-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "错误路径与跨模块测试",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只覆盖成功路径；非法输入被静默修正或只打印日志，无法断言失败。"
+            },
+            {
+              "level": 1,
+              "description": "能抛出并捕获错误，但错误类别不稳定，或没有覆盖意外异常、清理与动态加载拒绝。"
+            },
+            {
+              "level": 2,
+              "description": "对每类非法输入使用稳定错误标识，成功与失败都有可断言结果，并按场景覆盖异常与加载失败。"
+            }
+          ],
+          "remediation": "建立测试矩阵：成功、每个校验分支、意外异常、可选加载失败；让每个失败都返回固定 `name` 或代码，不要只比较自然语言提示。",
+          "goalIds": [
+            "public-course-programming-core-5-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-programming-core-5-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本章以 ES 模块的语法与同步异常控制流为重点，不展开浏览器、Node.js、打包器各自对模块说明符的完整差异。",
+        "循环依赖、JSON 或文本模块的宿主规则、静态导入与动态导入的全部加载细节没有展开；涉及这些场景时需在目标运行环境中另行验证。",
+        "示例、练习与迁移题均使用合成数据；价格、折扣和风险分公式只用于演示接口与错误路径，不代表真实业务参数。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 模块接口与异常路径：交付可复用小程序\n\n解决如何把输入校验、业务计算和输出拆成模块，并用稳定的错误标识与测试矩阵交付跨模块小程序。\n\n## 学完能做什么\n\n- 将输入校验、业务计算和输出拆成明确的模块接口\n- 为不合法输入与执行异常设计可测试的错误路径，完成跨模块小程序\n\n## 先划清三层接口：校验、计算、输出\n\n模块作用域是这一节最关键的约束。普通脚本在顶层声明的变量容易落到全局，后续脚本可以随手读取；模块则在自己的作用域中执行，顶层的变量、函数和类默认不对外可见，必须用命名导出或默认导出明确公开。对外公开的名字、参数形状、返回值以及可能抛出的错误，合起来就是模块接口。\n\n拆成三层：\n\n1. 校验模块接收原始记录，返回“已规范化”的对象；不合法就抛错。\n2. 计算模块只接收已规范化的对象，返回业务结果；它不应从页面读取隐藏状态。\n3. 输出模块接收业务结果，生成字符串或视图数据，不负责判断输入是否合法。\n\n命名导出适合公开多个稳定函数，例如 `normalize` 与 `quote`；默认导出适合“一个模块就是一个主值”的情况。导入绑定是只读视图，不能在导入方重新赋值；若需要改变状态，应由导出模块提供函数。这样拆分后，测试可以单独导入校验函数，而不必启动整个页面。\n\n```js\n// app.js\nimport { normalize } from './validate.js';\nimport { quote } from './compute.js';\nimport { render } from './render.js';\n\nexport function run(raw) {\n  return render(quote(normalize(raw)));\n}\n```\n\n这里 `app.js` 只负责组合，不复制校验规则，也不直接拼输出字符串。接口一旦固定，后续把输出从纯文本改成结构化数据时，校验与计算模块不必跟着重写。\n\n依据：[What's a module? / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Named exports / 结构块 66](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Named imports / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Named imports / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Default exports and imports / 结构块 83](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)\n\n## 把非法输入与执行异常变成可测试路径\n\n先把错误分成两类，并让它们有不同的可观察标记。第一类是预期内的不合法输入，例如座位数为 0、优惠码不在允许集合中；它应当被校验模块主动抛出。第二类是执行异常，例如对象形状意外导致读取属性失败；它同样会中断当前 `try` 块，但不应伪装成“用户填错了”。给预期错误设置稳定的 `name` 与简短的 `message`（例如 `InputError` 与 `E_SEATS`），测试就能断言错误类别，而不是只比较一句会变的提示。\n\n可复做的控制流是：校验模块在函数顶层检查条件；失败时 `throw new Error(...)`，并在抛出前设置固定标识；协调模块把 `normalize`、`quote`、`render` 放进同一个 `try`；`catch` 只在需要把异常转成结果信封时捕获，保留错误标识，不要静默继续。`catch` 的参数只在对应块内有效，不能拿到别处使用。\n\n```js\nfunction makeInputError(code) {\n  const error = new Error(code);\n  error.name = 'InputError';\n  return error;\n}\n\nexport function normalize(raw) {\n  if (!raw || typeof raw !== 'object') {\n    throw makeInputError('E_OBJECT');\n  }\n  if (typeof raw.seats !== 'number' || raw.seats < 1) {\n    throw makeInputError('E_SEATS');\n  }\n  return { seats: raw.seats };\n}\n\nexport function run(raw) {\n  try {\n    return { ok: true, text: render(quote(normalize(raw))) };\n  } catch (error) {\n    return { ok: false, errorName: error.name, code: error.message };\n  }\n}\n```\n\n`finally` 适合释放资源或恢复状态，并且无论是否抛错都会执行。但要避免在 `finally` 里 `return`：它会覆盖 `try` 或 `catch` 中已经准备好的返回值，甚至吞掉刚抛出的异常。下面的错误路径因此应明确测试：合法输入成功、每个校验分支失败、意外异常不被误标为输入错误、以及清理代码是否执行。\n\n依据：[throw statement / 结构块 74](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 80](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 82](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The catch block / 结构块 85](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The catch block / 结构块 88](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The catch block / 结构块 89](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The finally block / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The finally block / 结构块 101](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The finally block / 结构块 103](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Utilizing Error objects / 结构块 111](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[Utilizing Error objects / 结构块 113](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 跨模块组合：命名冲突、聚合与只读绑定\n\n多个模块共同完成一件事时，接口冲突比语法错误更常见。若两个模块都导出 `draw`，直接同名导入会触发重复声明错误；这时可以在导入处使用 `as` 重命名，或在不被控制的三方模块场景下只在导入侧改名。若一个模块只有一个主函数，默认导入的本地名字可以自选，但一个模块最多只有一个默认导出；命名导出与默认导出可以共存。\n\n聚合导出适合把若干子模块组成稳定入口，例如用一个 `index.js` 重新导出 `normalize`、`quote` 与 `render`，调用方只依赖这个入口。直接 `export { ... } from` 能在一行完成转出；`export *` 会把目标模块除默认导出外的命名导出全部转出，可能意外暴露内部函数，只有在确实要整体公开时才用。需要成组访问时，命名空间导入（`import * as`）能把命名导出收在一个对象下，减少顶层名字冲突。\n\n```js\n// features.js\nexport { normalize as normalizeRegistration } from './validate.js';\nexport { quote as quoteRegistration } from './compute.js';\n```\n\n静态导入声明会被提升，导入模块的副作用会在本模块其余代码运行前产生；这不意味着可以依赖书写顺序做初始化，仍应把导入放在顶部，让依赖一眼可见。跨模块的错误接口也要统一：校验模块抛出的错误标识必须能被协调模块和测试稳定识别，不能在不同模块里用不同名字表示同一种失败。导入绑定虽然是只读视图，但如果导出的是对象，导入方仍可能修改对象属性，因此共享对象应被视为约定上的只读数据，修改状态要经过导出模块提供的函数。\n\n依据：[Named imports / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Default exports and imports / 结构块 91](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Avoiding naming conflicts / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Renaming imports and exports / 结构块 102](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Renaming imports and exports / 结构块 108](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Creating a module namespace object / 结构块 113](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Aggregating modules / 结构块 140](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Aggregating modules / 结构块 146](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Aggregating modules / 结构块 147](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Aggregating modules / 结构块 148](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Import declarations are hoisted / 结构块 154](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)\n\n## 完成跨模块小程序：可复做步骤与失效边界\n\n把小程序交付出去，可以按固定顺序做。第一步写接口表：每个模块导出什么、输入必须满足什么、成功返回什么、失败用哪个错误标识。第二步实现三个纯模块：校验、计算、输出；私有辅助函数不导出，避免调用方绕过校验。第三步写协调模块，用 `try` 串起调用，把成功与失败都转成可断言的结果对象。第四步建立最小测试矩阵：一个成功案例；每个非法输入各一个案例；一个意外异常案例；若有清理逻辑，再验证清理是否执行。\n\n模块加载也影响可测试性。只为副作用导入模块（只写模块说明符）适合安装 polyfill 一类初始化，但测试中会引入隐式副作用，需明确知道它何时运行。静态导入会被提升，依赖及其副作用先于本模块主体执行；因此不要把关键初始化藏在某一行导入的前后顺序里。若某个详情模块体积大或很少使用，可以用动态导入：`import()` 返回 Promise，成功时得到模块命名空间对象，失败时走 Promise 的拒绝路径。调用方必须等待或显式处理拒绝，不能把它当成同步值。\n\n```js\nexport async function loadDetails() {\n  try {\n    const module = await import('./details.js');\n    return { ok: true, value: module.default };\n  } catch (error) {\n    return { ok: false, stage: 'details', message: error.message };\n  }\n}\n```\n\n边界在于：本章示范的是语言层的模块接口与同步异常控制流，不展开不同运行环境对模块说明符的具体规则，也不展开循环依赖和打包器行为。动态导入的失败处理与静态 `try/catch` 不是同一个时序问题，必须单独测试。\n\n依据：[Named exports / 结构块 66](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Importing a module for its side effects / 结构块 150](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Import declarations are hoisted / 结构块 154](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Dynamic module loading / 结构块 165](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Dynamic module loading / 结构块 167](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Dynamic module loading / 结构块 168](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[throw statement / 结构块 74](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 80](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 82](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 合成推演：工作坊报名从原始记录到错误信封\n\n设一个工作坊报名程序，原始记录为 `{ name: 'Ada', seats: 2, unitPriceCents: 15000, coupon: 'EARLY10' }`。`validate.js` 导出 `normalize(raw)`：先检查 `raw` 是对象；再要求 `name` 是非空字符串、`seats` 是 1 到 6 的整数、`unitPriceCents` 是正整数、`coupon` 属于 `NONE` 或 `EARLY10`；通过后返回 `{ name, seats, unitPriceCents, coupon }`。若 `seats` 为 0，函数抛出 `name` 为 `InputError`、`message` 为 `E_SEATS` 的错误；其他校验失败也按字段使用稳定代码（如 `E_NAME`）。\n\n`compute.js` 不导入 `normalize`，只接收已规范化的对象；`quote(reg)` 计算小计 `2 × 15000 = 30000` 分、`EARLY10` 折扣 `3000` 分、应付 `27000` 分，并返回 `{ name: 'Ada', seats: 2, total: 27000 }`。`render.js` 把这个结果变成 `Ada：2 座，应付 27000 分`。`app.js` 的 `run(raw)` 在 `try` 中依次调用 `normalize`、`quote`、`render`；成功返回 `{ ok: true, text: ... }`。若传入同样记录但 `seats: 0`，返回 `{ ok: false, errorName: 'InputError', code: 'E_SEATS' }`。这样同一套模块既产生正常结果，也让非法输入有可重复检查的失败结果；若把逻辑都挂在全局变量上，测试就必须模拟整个页面状态。\n\n依据：[What's a module? / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Named exports / 结构块 66](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Named imports / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[throw statement / 结构块 74](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 80](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[try...catch statement / 结构块 82](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 把所有逻辑塞进一个脚本，并且打印后继续\n\n一种常见错误判断是：把所有函数和变量放在一个普通脚本的顶层，靠全局名字共享，然后在出错处只写 `console.log('bad input')` 后继续执行。这个结构看似能跑，但没有明确接口：其他脚本可以绕过校验直接调用计算函数；同名函数增加到两个模块时还会产生重声明冲突。更关键的是，打印日志不会形成可断言的失败结果，测试无法区分“拒绝了 0 座输入”和“把 0 座算成了 0 元”。\n\n另一种错误是把清理写成 `finally { return { ok: false }; }`。`finally` 的返回值会覆盖 `try` 或 `catch` 中已有的返回或抛出，导致真正的异常被吞掉；这会把错误路径变成看似成功返回的失败对象。\n\n这种批评有适用边界：一次性的极小脚本、没有复用和自动测试需求时，单文件写法可以接受；但一旦声称提供“模块接口”或“可测试错误路径”，就必须把公开边界和失败标识落实，而不是只在注释里说明。\n\n依据：[What's a module? / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Named exports / 结构块 66](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[Avoiding naming conflicts / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md)；[try...catch statement / 结构块 82](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The finally block / 结构块 101](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)；[The finally block / 结构块 103](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md)\n\n## 使用时注意\n\n- 本章以 ES 模块的语法与同步异常控制流为重点，不展开浏览器、Node.js、打包器各自对模块说明符的完整差异。\n- 循环依赖、JSON 或文本模块的宿主规则、静态导入与动态导入的全部加载细节没有展开；涉及这些场景时需在目标运行环境中另行验证。\n- 示例、练习与迁移题均使用合成数据；价格、折扣和风险分公式只用于演示接口与错误路径，不代表真实业务参数。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-js-modules",
+        "version": "f618a0886fc2a4482f887514cd9912c86a82c14f30e4ceb6ea8aebfc0d8b6a29",
+        "title": "content/files/en-us/web/javascript/guide/modules/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-js-control",
+        "version": "cc3020044e00264f0ffcb6219f8e82ac2925edb3cbb04bc2d7c26f96f6de433c",
+        "title": "content/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "需求是把报名记录转成报价；记录含 `seats` 与 `coupon`，其中 `{ seats: 0, coupon: 'EARLY10' }` 应被拒绝。团队要交付一个能在测试中重复运行的小程序。下面哪种做法最符合“明确模块接口 + 可测试错误路径”？",
+    "options": [
+      "将校验、计算、输出分别放在独立模块中显式导出，非法输入抛出带稳定 `name` 与 `message` 的错误，协调模块捕获后返回结构化结果。",
+      "把全部逻辑放在一个普通脚本中，依赖全局变量传值；非法座位数时 `console.log` 后把座位改成 1 继续。",
+      "只让计算模块检查座位数，出错时返回 `undefined`，由输出模块根据 `undefined` 猜测错误原因。"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一项同时具备显式导出与导入的接口边界和可断言的错误标识，成功与失败可以分别测试。第二项依赖全局状态，且打印日志并静默修正输入，既没有可测试失败结果，也改变了业务含义。第三项把校验藏在计算层，并用 `undefined` 丢掉原因，输出模块只能猜测；即使程序不崩溃，也无法稳定区分错误。"
+  },
+  "concepts": [
+    "模块作用域",
+    "命名导出",
+    "导入绑定",
+    "错误路径",
+    "聚合导出",
+    "动态导入"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.976Z",
+    "sourceHashes": {
+      "mdn-js-modules": "f618a0886fc2a4482f887514cd9912c86a82c14f30e4ceb6ea8aebfc0d8b6a29",
+      "mdn-js-control": "cc3020044e00264f0ffcb6219f8e82ac2925edb3cbb04bc2d7c26f96f6de433c"
+    },
+    "sourceUrls": {
+      "mdn-js-modules": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/modules/index.md",
+      "mdn-js-control": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/control_flow_and_error_handling/index.md"
+    },
+    "contractHash": "ec7f5d537bdf9984809850dc74db2b13e38c05a51db7a087cf2ba9d8366432b9"
+  }
+}

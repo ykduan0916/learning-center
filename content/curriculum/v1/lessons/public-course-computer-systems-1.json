@@ -1,0 +1,225 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-computer-systems-1",
+      "version": "1.0.0",
+      "title": "字节、文本与编码：同一份数据怎样表示",
+      "subtitle": "解决同一段内容在字符、编码字节和数值视图下计数与读取不一致的问题，并给出可复做的缓冲区追踪方法。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-computer-systems-1-goal-1",
+          "statement": "区分字符数、编码后字节数和数值表示",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-computer-systems-1-goal-2",
+          "statement": "追踪缓冲区视图的读写，并解释字节序或编码误用造成的结果",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-computer-systems-1-start-1",
+          "statement": "能在浏览器控制台运行几行 JavaScript，知道变量、数组下标和函数调用的基本写法。",
+          "checkPrompt": "给你一段能解码成“你”的字节序列，以及一个覆盖同一缓冲区的 DataView：你会分别用哪三种计数或读取方式回答“几个字符、几个字节、数值是多少”，又怎样判断一次异常结果是端序问题还是编码问题？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-computer-systems-1-start-2",
+          "statement": "不要求先掌握字符编码或二进制运算；本节从零解释用到的对象和符号。",
+          "checkPrompt": "给你一段能解码成“你”的字节序列，以及一个覆盖同一缓冲区的 DataView：你会分别用哪三种计数或读取方式回答“几个字符、几个字节、数值是多少”，又怎样判断一次异常结果是端序问题还是编码问题？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-js-typed",
+          "version": "2c434d707669e804d6a242cc87e7d7cf7aa11efe6f786c40d96998a64e738c66"
+        },
+        {
+          "id": "mdn-js-values",
+          "version": "abd2e71b197185a260e9fafa8ed3663e071bc9e1e31613b72d49fc7dea581812"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-computer-systems-1-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "使用输入中的 10 字节 `bytes` 和已构造的 `dv`，完成三项并说明每一步的单位：① 只解码索引 0–2，报告解出的文本、字符数、UTF-8 字节数，以及同一区间前两字节按大端 16 位整数读出的十进制值；② 用 `DataView` 从索引 3 开始读 32 位无符号整数，分别给出大端和小端结果；③ 仅把索引 5 的字节从 0x00 改成 0x01，重新计算大端 32 位整数，并判断索引 0–2 的文本是否变化。\n\n```js\nconst bytes = new Uint8Array([0xE4,0xBD,0xA0,0x00,0x00,0x00,0x2A,0x41,0x42,0x43]);\nconst dv = new DataView(bytes.buffer);\n```\n索引从 0 开始。索引 0–2 是一个 UTF-8 文本字段；索引 3–6 是一个 32 位无符号整数字段；索引 7–9 是 ASCII 字段。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先画索引 0 1 2 | 3 4 5 6 | 7 8 9；遇到多字节数值先写原始字节，再按端序从高到低或从低到高拼，最后才转十进制。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① `bytes.subarray(0,3)` 是 `E4 BD A0`，UTF-8 解码为“你”；“你”是 1 个字符，UTF-8 占 3 字节；`dv.getUint16(0,false)` 取前两字节 `E4 BD`，大端为 `0xE4BD = 58,557`。注意 58,557 不是“你”的 UTF-16 码元（该码元为 0x4F60），它只是另一种数值解释。\n② 索引 3–6 原为 `00 00 00 2A`。大端 `dv.getUint32(3,false)=0x0000002A=42`；小端 `dv.getUint32(3,true)=0x2A000000=704,643,072`。端序只改变多字节数值的组合顺序，不改变原始字节。\n③ 把索引 5 改为 `01` 后，索引 3–6 变成 `00 00 01 2A`，大端为 `0x0000012A=298`；索引 0–2 没有被修改，所以 UTF-8 文本仍是“你”。这题的关键是分别报告字符数、编码字节数和数值，并沿着偏移追踪修改影响了哪一个字段。\n局限：这里假定协议规定的字段偏移和端序如题目所述；如果真实记录有长度字段、压缩或字段不对齐，必须按格式说明重新计算。若 UTF-8 字节被截断，解码结果需要另行确认，不能套用本题答案。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-computer-systems-1-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-computer-systems-1-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "给你一段能解码成“你”的字节序列，以及一个覆盖同一缓冲区的 DataView：你会分别用哪三种计数或读取方式回答“几个字符、几个字节、数值是多少”，又怎样判断一次异常结果是端序问题还是编码问题？",
+      "transfer": {
+        "id": "public-course-computer-systems-1-transfer",
+        "version": "1.0.0",
+        "prompt": "一个 8 字节记录为 `[0x60,0x4F,0x7D,0x59,0x00,0x00,0x00,0x2A]`。先建立 `const bytes = new Uint8Array([0x60,0x4F,0x7D,0x59,0x00,0x00,0x00,0x2A]); const dv = new DataView(bytes.buffer);`。前 4 字节按两个 16 位无符号整数的 UTF-16 码元存储，后 4 字节按一个 32 位无符号整数存储数量。请完成：① 用 `dv.getUint16(0,true)` 和 `dv.getUint16(2,true)` 读出两个码元，再用 `String.fromCharCode` 组成文本；报告文本内容、字符数、UTF-16 码元数和这 4 个字节的字节数；② 用 `dv.getUint32(4,false)` 与 `dv.getUint32(4,true)` 读出后 4 字节的两种数值；③ 若把前 4 字节改成 `[0x4F,0x60,0x59,0x7D]`，仍按小端读取两个 16 位码元，还能得到同一文本吗？写出实际读到的两个码元（十六进制）并说明原因。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "① `dv.getUint16(0,true)` 把 `60 4F` 读成 `0x4F60`（20320）；`dv.getUint16(2,true)` 把 `7D 59` 读成 `0x597D`（22909）。`String.fromCharCode(0x4F60,0x597D)` 得到“你好”；字符数 2，UTF-16 码元数 2，前 4 字节共 4 字节。注意这里两个码元刚好对应两个字符，不能由此推断所有文本都如此，代理对等情况需另查。\n② 后 4 字节 `00 00 00 2A`：大端 `dv.getUint32(4,false)=0x0000002A=42`；小端 `dv.getUint32(4,true)=0x2A000000=704,643,072`。\n③ 改成 `4F 60 59 7D` 后，小端读法得到 `0x604F` 和 `0x7D59`，不再是 `0x4F60`、`0x597D`，所以不能得到“你好”。原因是每个 16 位码元的两个字节被交换，端序假设与数据实际排列不一致；这不等于 UTF-8 解码失败，而是 16 位码元的数值被读错。\n局限：本题只覆盖两个基本多文种平面码元的合成记录；代理对、异常端序和真实协议字段偏移需要额外确认。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "字符、编码字节与数值的区分",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把字符串 length、UTF-8 字节数和 DataView 读出的整数混为一谈"
+            },
+            {
+              "level": 1,
+              "description": "能说出三者不同，但在具体例子里仍用错计数或单位"
+            },
+            {
+              "level": 2,
+              "description": "能为给定文本分别报告字符数、指定编码的字节数，以及同一字节按指定视图得到的数值"
+            }
+          ],
+          "remediation": "回到第 1 节表格，用“你好”的 6 个 UTF-8 字节和 2 个 UTF-16 码元各写一次，再手算 0xE4BD=58557 检查单位。",
+          "goalIds": [
+            "public-course-computer-systems-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "视图读写的追踪与误用解释",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看结果，不追踪 byteOffset 和元素宽度，把数据错误与端序错误混在一起"
+            },
+            {
+              "level": 1,
+              "description": "能算单次读取，但遇到同一缓冲多视图或编码错误时说不清原因"
+            },
+            {
+              "level": 2,
+              "description": "能画出偏移覆盖范围，区分端序错与编码错，并说明修改某字节会影响哪些视图"
+            }
+          ],
+          "remediation": "按第 2、3 节画 8 字节格子，标出每个视图覆盖区间；用 0x12 0x34 的两种端序各算一次，再把 UTF-8 文本换成错误视图解释结果。",
+          "goalIds": [
+            "public-course-computer-systems-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-computer-systems-1-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖单执行上下文中的 ArrayBuffer、typed array 与 DataView；SharedArrayBuffer 的并发同步只点到为止。",
+        "不展开完整 Unicode 规范化、代理对和异常字节序列的替换规则，也不比较各运行时差异。",
+        "例子为合成数据；真实协议必须依据格式说明确认字段偏移、编码和字节序。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 字节、文本与编码：同一份数据怎样表示\n\n解决同一段内容在字符、编码字节和数值视图下计数与读取不一致的问题，并给出可复做的缓冲区追踪方法。\n\n## 学完能做什么\n\n- 区分字符数、编码后字节数和数值表示\n- 追踪缓冲区视图的读写，并解释字节序或编码误用造成的结果\n\n## 三个不同的量：字符数、编码字节数与数值\n\n先建立三个不同的计数对象。第一，字符数是文本层面的单位，例如“你好”有两个字符；但 JavaScript 字符串本身由 16 位无符号整数序列表示，`length` 数的是这些码元，不一定等于人眼看到的字符数。第二，编码后的字节数是存储或传输层面的单位：例如字节序列 `[228, 189, 160, 229, 165, 189]` 用 UTF-8 解码得到“你好”，所以“你好”的 UTF-8 表示占 6 个字节；同一个“你好”用两个 16 位码元 `0x4F60`、`0x597D` 表示时，占 2 个码元，也就是 4 个字节。第三，数值表示是把同一段字节按某种数值视图解释出来的结果，例如把前两个 UTF-8 字节 `0xE4`、`0xBD` 按大端 16 位整数读，得到 `0xE4BD`，即 58557；这个数既不是“你”的字符数，也不是它的 UTF-16 码元。\n\n把三层分开后，遇到长度问题先问：“我要的是字符数、某种编码的字节数，还是某个视图的数值？”三者的读取方式不同。文本用解码器；原始字节用 `Uint8Array`；固定宽度数值用 `DataView` 或 typed array 视图。`Array.isArray(new Uint8Array(3))` 为 false，说明 typed array 不是普通数组；它提供类似数组的接口，但不能用 `push` 和 `pop` 改变长度。这些边界能防止把数组方法当成编码工具。\n\n| 观察对象 | “你好”的例子 | 使用的读取路径 |\n| --- | --- | --- |\n| 字符数 | 2 个字符 | 文本解码后按文本单位看 |\n| UTF-8 字节数 | 6 字节：E4 BD A0 E5 A5 BD | `Uint8Array` |\n| UTF-16 码元数 | 2 个码元：0x4F60、0x597D | `Uint16Array` 或 `String.fromCharCode` |\n\n依据：[content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub / 结构块 4](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Reading text from a buffer / 结构块 76](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Reading text from a buffer / 结构块 78](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[String type / 结构块 53](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub / 结构块 5](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Typed array views / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)\n\n## 缓冲区与视图：从偏移和元素宽度追踪读写\n\n`ArrayBuffer` 表示一块原始内存，创建时字节初始化为 0，但它本身没有格式，也不能直接下标读写；要访问内容必须建立视图。视图提供三件事：数据类型、起始偏移、元素个数。对 typed array，构造函数的第三个参数是元素个数，不是字节数；`byteLength` 才是覆盖的字节数。设某个视图的 `byteOffset` 为起始字节，元素下标为 $$i$$，每元素字节数为 `BYTES_PER_ELEMENT`，那么第 $$i$$ 个元素覆盖的起始字节为：\n$$\n\\text{起始字节}=\\text{byteOffset}+i\\times \\text{BYTES\\_PER\\_ELEMENT}\n$$\n它覆盖“起始字节”到“起始字节 + 每元素字节数 - 1”的区间。比如 `new Uint16Array(buffer, 2, 2)` 从字节 2 开始，包含 2 个元素；每个 `Uint16` 占 2 字节，所以覆盖字节 2、3、4、5，`byteLength` 为 4。`subarray()` 建立的新视图与原视图共享同一个缓冲区，只是覆盖范围更窄；这适合先截出某个字段再解码。\n\n```js\nconst buffer = new ArrayBuffer(8);       // 8 个字节，初始全 0\nconst u8 = new Uint8Array(buffer);      // 8 个 1 字节元素\nu8.set([0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08]);\nconst u16 = new Uint16Array(buffer, 2, 2);\nconsole.log(u8.byteLength);  // 8\nconsole.log(u16.byteOffset); // 2\nconsole.log(u16.byteLength); // 4\n```\n\n这里不要用 `u16.length` 当字节数：`u16.length` 是 2 个元素。越界读取会得到 `undefined`，越界写入不报错但没有效果；所以读取前要先检查 `byteLength` 和记录长度，不能靠越界访问探测数据。普通定长缓冲区上的 typed array 不能直接改变长度；若底层缓冲区是可变的，并且视图是 length-tracking，才会随缓冲区伸缩自动调整。本节先处理定长布局。\n\n依据：[content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Buffers / 结构块 8](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Buffers / 结构块 10](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Views / 结构块 17](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Views / 结构块 22](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Views / 结构块 24](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Typed array views / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Typed array views / 结构块 30](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Typed array views / 结构块 31](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Typed array views / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Typed array views / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)\n\n## 字节序与解码：同一串字节为什么读出不同结果\n\n同一串字节可被解释成不同数值，原因有两个：元素宽度或类型不同，以及多字节数值的字节序不同。`Uint8` 一个元素 1 字节，`Uint16` 2 字节，`Uint32` 4 字节，`Float64` 8 字节；把同一组位按不同视图读，结果自然不同。还要注意，若先写入整数再按浮点读，通常会得到很奇怪的结果，因为位模式按另一种格式解释。\n\n字节序方面，typed array 视图使用平台本地字节序；`DataView` 允许读方法显式指定端序，默认大端。所谓大端，是把最高有效字节放在最低地址；小端相反。例如两个字节 `0x12, 0x34`，大端 `getUint16(0, false)` 得到 `0x1234`，十进制 4660；小端 `getUint16(0, true)` 得到 `0x3412`，十进制 13330。\n\n编码方面，UTF-8 字节应交给 `TextDecoder` 解码；如果把三个 UTF-8 字节当作 `getUint16` 的输入，得到的是 16 位数值，而不是文本。例如 `[228,189,160,229,165,189]` 用 UTF-8 解码得到“你好”，而 `Uint16Array` 中的 `0x4F60,0x597D` 再通过 `String.fromCharCode` 也得到同样的“你好”。两条路径都能得到文本，但要求的输入编码不同。`DataView` 的多字节读写可以从任意偏移开始，不要求对齐；这使它能读记录中不落在偶数边界上的 32 位整数。但任意偏移不等于任意端序都对：协议必须说明端序，否则同一个 4 字节字段可能被读成两个不同的数。\n\n依据：[Typed array views / 结构块 27](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[DataView / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[DataView / 结构块 39](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Multiple views on the same data / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Reading text from a buffer / 结构块 76](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Reading text from a buffer / 结构块 78](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)\n\n## 按记录读字节：定位、解码、核对\n\n把一条记录读对，顺序比堆 API 更重要。先根据格式说明确定总字节数和字段区间；再检查缓冲区是否足够长；文本字段只取该区间并用对应编码解码；数值字段在明确端序后用 `DataView` 读取；最后用原始字节或重新编码核对结果。下面是一个用于教学的合成固定布局：24 字节缓冲区中，`id` 是偏移 0 的 4 字节无符号整数，`username` 是偏移 4 的 16 个字节，`amountDue` 是偏移 20 的 4 字节浮点数。这里不依赖 C 的 `unsigned long` 宽度；真实 ABI 的字段宽度必须按协议或格式说明核对。\n\n按这个布局，`id` 覆盖字节 0–3，`username` 覆盖 4–19，`amountDue` 覆盖 20–23，互不重叠。用 `DataView` 显式指定端序读数值字段，可以写成：\n\n```js\nconst buffer = new ArrayBuffer(24); // 假设原始数据已经填入\nconst dv = new DataView(buffer);\nconst usernameView = new Uint8Array(buffer, 4, 16);\nconst id = dv.getUint32(0, false);       // 端序按协议填写：false 大端，true 小端\nconst amountDue = dv.getFloat32(20, false); // 同样按协议选择端序\n```\n\n这里 `usernameView` 只是 16 个字节；如果用户名是 UTF-8，必须再把这些字节解码成文本，不能直接把 `usernameView[0]` 当作一个字符。`id` 和 `amountDue` 都是多字节数值，端序错会得到字节交换后的错误数值；所以示例用 `DataView` 的第二个参数显式写出端序，而不是依赖 typed array 的平台本地端序。\n\n边界：固定布局不处理变长字段、压缩或缺失字段；遇到这些情况要先读长度字段或格式标记，再计算偏移。`SharedArrayBuffer` 可被多个执行上下文共享，可能引入竞态，需配合同步手段；本节只把单上下文读写讲清楚，不展开并发。\n\n依据：[Working with complex data structures / 结构块 80](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Working with complex data structures / 结构块 84](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Working with complex data structures / 结构块 85](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[DataView / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Buffers / 结构块 14](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)\n\n## 合成例：8 字节里的文字与整数\n\n构造 8 个字节：前 3 字节放 UTF-8 的“你”，索引 3–6 放 `0x12 0x34 0x56 0x78`，索引 7 放 `0x9A`。\n\n```js\nconst buffer = new ArrayBuffer(8);\nconst bytes = new Uint8Array(buffer);\nbytes.set([0xE4, 0xBD, 0xA0, 0x12, 0x34, 0x56, 0x78, 0x9A]);\n\nconst text = new TextDecoder().decode(bytes.subarray(0, 3));\nconst dv = new DataView(buffer);\n\nconsole.log(bytes.length);            // 8：8 个字节元素\nconsole.log(text);                    // '你'\nconsole.log(text.length);             // 1：一个 UTF-16 码元\nconsole.log(dv.getUint16(0, false));  // 58557，即 0xE4BD（大端）\nconsole.log(dv.getUint16(0, true));   // 48612，即 0xBDE4（小端）\nconsole.log(dv.getUint32(3, false));  // 305419896，即 0x12345678\nconsole.log(dv.getUint32(3, true));   // 2018915346，即 0x78563412\n```\n\n推演：前三个字节 `E4 BD A0` 是文本“你”的 UTF-8 表示，字符数为 1，编码字节数为 3；如果错误地把前两个字节当数值，`getUint16(0,false)` 给出 58557，这只是 16 位整数，不是字符的码元。索引 3–6 的四个字节按大端组成 `0x12345678`，按小端组成 `0x78563412`；只改端序开关，数值就变了。可见“文本正确解码”“字节数”“数值解释”是三个需要分别核对的问题。\n\n依据：[Reading text from a buffer / 结构块 76](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[DataView / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[DataView / 结构块 39](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[String type / 结构块 53](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)\n\n## 反例：把字节长度或 16 位整数当成字符编码\n\n错法一：看到 `new Uint8Array(buffer)` 的第一个值是 0xE4，又说 `getUint16(0,false)` 是 58557，于是把 58557 当成“你”的字符编码；或者看到 `Uint8Array` 长度为 3 就说“你”有 3 个字符。0xE4BD 只是把前两个字节按 16 位整数解释，58557 不是 UTF-8 解码结果；文本必须交给正确的解码器。字节数、元素数和字符数也不是同一个量：`Uint8Array` 长度 3 只表示 3 个字节元素。\n\n错法二：协议规定某字段是大端 32 位整数，却直接用平台本地端序的 typed array 读，看到数值不对就以为是文本编码坏了。端序错和编码错会产生不同层面的症状：端序错通常把同一组字节读成字节交换后的数；编码错则是在文本解码这一步使用了不匹配的编码或视图。若字节实际是 `60 4F`，大端读成 `0x604F`，小端才读成 `0x4F60`；因此没有协议说明时，不能认定哪一个对。\n\n适用边界：如果任务只需要原始字节校验或纯数值运算，不要强行套文本解码；如果协议明确是 UTF-16 码元并且端序已知，用 `Uint16` 读取是合理的。反例针对的是把“看起来像”当成“已经按格式解码”。\n\n依据：[content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub / 结构块 4](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Reading text from a buffer / 结构块 76](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[DataView / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)；[Reading text from a buffer / 结构块 78](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md)\n\n## 使用时注意\n\n- 只覆盖单执行上下文中的 ArrayBuffer、typed array 与 DataView；SharedArrayBuffer 的并发同步只点到为止。\n- 不展开完整 Unicode 规范化、代理对和异常字节序列的替换规则，也不比较各运行时差异。\n- 例子为合成数据；真实协议必须依据格式说明确认字段偏移、编码和字节序。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-js-typed",
+        "version": "2c434d707669e804d6a242cc87e7d7cf7aa11efe6f786c40d96998a64e738c66",
+        "title": "content/files/en-us/web/javascript/guide/typed_arrays/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-js-values",
+        "version": "abd2e71b197185a260e9fafa8ed3663e071bc9e1e31613b72d49fc7dea581812",
+        "title": "content/files/en-us/web/javascript/guide/data_structures/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一段 `Uint8Array` 的前三个字节是 `[0xE4, 0xBD, 0xA0]`，用 `TextDecoder` 以 UTF-8 解码得到“你”。另有一个 `DataView` 覆盖同一缓冲区，执行 `getUint16(0, false)`。下列哪项同时说对了字符/字节计数和读取结果？",
+    "options": [
+      "文本是 1 个字符、3 个 UTF-8 字节；`getUint16(0, false)` 得到 0xE4BD，即 58557",
+      "文本是 3 个字符、3 个 UTF-8 字节；`getUint16(0, false)` 得到 0xE4BD，即 58557",
+      "文本是 1 个字符、1 个 UTF-8 字节；`getUint16(0, false)` 得到 0xBDE4，即 48612"
+    ],
+    "correctIndex": 0,
+    "explanation": "UTF-8 的“你”是三个字节，TextDecoder 解出一个字符；大端 getUint16 把前两个字节 0xE4 和 0xBD 组合为 0xE4BD = 58557。第二个选项把字节数误当字符数；第三个选项把字节数和端序都说反了。"
+  },
+  "concepts": [
+    "字符数",
+    "UTF-8",
+    "ArrayBuffer",
+    "视图",
+    "字节序",
+    "DataView"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.978Z",
+    "sourceHashes": {
+      "mdn-js-typed": "2c434d707669e804d6a242cc87e7d7cf7aa11efe6f786c40d96998a64e738c66",
+      "mdn-js-values": "abd2e71b197185a260e9fafa8ed3663e071bc9e1e31613b72d49fc7dea581812"
+    },
+    "sourceUrls": {
+      "mdn-js-typed": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/typed_arrays/index.md",
+      "mdn-js-values": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md"
+    },
+    "contractHash": "4627699b999918ebcfba3106c08954071d052691b8d17e82c8788f534a1b430b"
+  }
+}

@@ -1,0 +1,125 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+        - link "画像与账号" [ref=e19] [cursor=pointer]:
+          - /url: /profile
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - link "返回学习首页" [ref=e22] [cursor=pointer]:
+          - /url: /
+        - paragraph [ref=e23]: 销售与客户经营 · 内部试学
+        - heading "客户要一套设备，还是要一个结果？" [level=1] [ref=e24]
+        - paragraph [ref=e25]: 把一次急着报价的沟通，变成有依据的下一步。
+      - generic [ref=e26]:
+        - status [ref=e27]: 已保存到账号
+        - button "记下下一步" [ref=e28] [cursor=pointer]
+        - button "下载已保存成果" [ref=e29] [cursor=pointer]
+    - navigation "学习步骤" [ref=e30]:
+      - button "起点" [ref=e31] [cursor=pointer]:
+        - generic [ref=e32]: "1"
+        - text: 起点
+      - button "理解" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "2"
+        - text: 理解
+      - button "练习" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e37] [cursor=pointer]:
+        - generic [ref=e38]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]: "5"
+        - text: 留下成果
+    - generic [ref=e41]:
+      - region "留下成果" [ref=e42]:
+        - generic [ref=e43]:
+          - generic [ref=e44]:
+            - heading "把这次的判断留成笔记" [level=3] [ref=e45]
+            - paragraph [ref=e46]: 选择已保存的成果，预览后放入自己的领域。以后可以继续编辑。
+          - button "整理为独立笔记" [ref=e47] [cursor=pointer]
+          - dialog "整理为独立笔记" [ref=e48]:
+            - generic [ref=e49]:
+              - heading "整理为独立笔记" [level=2] [ref=e50]
+              - button "关闭对话框" [active] [ref=e51] [cursor=pointer]: ×
+            - generic [ref=e52]:
+              - paragraph [ref=e53]: 只包含你勾选的已保存原答或运行记录。创建后可在笔记里修改，原始学习记录保留。
+              - paragraph [ref=e54]: 还没有可以整理的成果。先记录一次作答或运行；草稿不会自动作为原答。
+        - heading "留下原答，也留下判断的依据" [level=2] [ref=e55]
+        - paragraph [ref=e56]: 数值核对、自评和人工评议分别记录。这里不设置总分，不根据自评宣布掌握。
+        - paragraph [ref=e57]: 还没有记录作答。草稿已经单独保存，完成练习或变式后再来对照。
+        - generic [ref=e58]:
+          - generic [ref=e59]: 下次从哪里继续？也可以写仍有疑问的地方
+          - textbox "下次从哪里继续？也可以写仍有疑问的地方" [ref=e60]
+        - generic [ref=e61]:
+          - heading "带着这次成果继续" [level=3] [ref=e62]
+          - paragraph [ref=e63]: 本次还没有保存变式原答。可以返回补上，也可以保留疑问以后继续。
+          - link "回学习首页" [ref=e64] [cursor=pointer]:
+            - /url: /
+        - group [ref=e65]:
+          - generic "需要一点帮助？ 围绕当前步骤解释、提示或检查思路 AI 辅导 +" [ref=e66] [cursor=pointer]:
+            - generic [ref=e67]:
+              - strong [ref=e68]: 需要一点帮助？
+              - generic [ref=e69]: 围绕当前步骤解释、提示或检查思路
+            - generic [ref=e70]: AI 辅导 +
+        - button "上一步：换个情境" [ref=e72] [cursor=pointer]
+      - complementary [ref=e73]:
+        - generic [ref=e74]:
+          - heading "这次留下了什么" [level=2] [ref=e75]
+          - generic [ref=e76]:
+            - generic [ref=e77]:
+              - term [ref=e78]: 原答
+              - definition [ref=e79]: 0 份
+            - generic [ref=e80]:
+              - term [ref=e81]: 计算
+              - definition [ref=e82]: 0 次
+            - generic [ref=e83]:
+              - term [ref=e84]: 代码运行
+              - definition [ref=e85]: 0 次
+            - generic [ref=e86]:
+              - term [ref=e87]: 提示 / 示范
+              - definition [ref=e88]: 0 类
+            - generic [ref=e89]:
+              - term [ref=e90]: AI 辅导
+              - definition [ref=e91]: 0 条
+            - generic [ref=e92]:
+              - term [ref=e93]: 自评
+              - definition [ref=e94]: 0 条
+          - paragraph [ref=e95]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e96]:
+          - generic "材料与版本" [ref=e97] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e98] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e99]: （新标签页）
+        - button "归档这次记录" [ref=e100] [cursor=pointer]
+  - contentinfo [ref=e101]:
+    - generic [ref=e102]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e103]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e104]
+```

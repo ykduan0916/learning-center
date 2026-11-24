@@ -1,0 +1,161 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+        - link "画像与账号" [ref=e19] [cursor=pointer]:
+          - /url: /profile
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - link "返回学习首页" [ref=e22] [cursor=pointer]:
+          - /url: /
+        - paragraph [ref=e23]: 量化研究 · 内部试学
+        - heading "收益领先，扣完成本以后呢？" [level=1] [ref=e24]
+        - paragraph [ref=e25]: 用同一份数据，找出结论会在什么条件下翻转。
+      - generic [ref=e26]:
+        - status [ref=e27]: 已保存到账号
+        - button "记下下一步" [ref=e28] [cursor=pointer]
+        - button "下载已保存成果" [ref=e29] [cursor=pointer]
+    - navigation "学习步骤" [ref=e30]:
+      - button "起点" [ref=e31] [cursor=pointer]:
+        - generic [ref=e32]: "1"
+        - text: 起点
+      - button "理解" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "2"
+        - text: 理解
+      - button "练习" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e37] [cursor=pointer]:
+        - generic [ref=e38]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]: "5"
+        - text: 留下成果
+    - generic [ref=e41]:
+      - region "留下成果" [ref=e42]:
+        - generic [ref=e43]:
+          - generic [ref=e44]:
+            - heading "把这次的判断留成笔记" [level=3] [ref=e45]
+            - paragraph [ref=e46]: 选择已保存的成果，预览后放入自己的领域。以后可以继续编辑。
+          - button "整理为独立笔记" [ref=e47] [cursor=pointer]
+          - dialog "整理为独立笔记" [ref=e48]:
+            - generic [ref=e49]:
+              - heading "整理为独立笔记" [level=2] [ref=e50]
+              - button "关闭对话框" [active] [ref=e51] [cursor=pointer]: ×
+            - generic [ref=e52]:
+              - paragraph [ref=e53]: 只包含你勾选的已保存原答或运行记录。创建后可在笔记里修改，原始学习记录保留。
+              - generic [ref=e54]:
+                - generic [ref=e55]:
+                  - generic [ref=e56]: 笔记标题
+                  - textbox "笔记标题" [ref=e57]: 收益领先，扣完成本以后呢？ · 学习笔记
+                - generic [ref=e58]:
+                  - generic [ref=e59]: 放入哪个领域
+                  - combobox "放入哪个领域" [ref=e60]:
+                    - option "选择自己的领域" [selected]
+                - paragraph [ref=e61]:
+                  - text: 还没有自定义领域。
+                  - link "先创建领域（新标签页）" [ref=e62] [cursor=pointer]:
+                    - /url: /knowledge
+                  - text: ，回来刷新即可。
+                - button "刷新领域" [ref=e63] [cursor=pointer]
+                - group "选择成果（最多12项）" [ref=e64]:
+                  - generic [ref=e65]: 选择成果（最多12项）
+                  - generic [ref=e66]:
+                    - checkbox "固定参数计算 11/9 15:32 · 训练窗口，费用2、滑点6 bps" [ref=e67]
+                    - generic [ref=e68]:
+                      - strong [ref=e69]: 固定参数计算
+                      - generic [ref=e70]: 11/9 15:32 · 训练窗口，费用2、滑点6 bps
+                  - generic [ref=e71]:
+                    - checkbox "SQL运行记录 11/9 15:32 · 浏览器报告，包含代码与已保存输出" [ref=e72]
+                    - generic [ref=e73]:
+                      - strong [ref=e74]: SQL运行记录
+                      - generic [ref=e75]: 11/9 15:32 · 浏览器报告，包含代码与已保存输出
+                - paragraph [ref=e76]: 已选0项。单篇笔记最多5万字符，超过时会提示减少选择。
+                - button "预览笔记" [disabled] [ref=e77]
+        - heading "留下原答，也留下判断的依据" [level=2] [ref=e78]
+        - paragraph [ref=e79]: 数值核对、自评和人工评议分别记录。这里不设置总分，不根据自评宣布掌握。
+        - generic [ref=e80]:
+          - heading "已保存的代码运行" [level=3] [ref=e81]
+          - paragraph [ref=e82]: 浏览器运行记录；服务器未执行这些代码，不据此判定答案正确。
+          - group [ref=e83]:
+            - generic "SQL · 11/9 15:32 · 运行完成" [ref=e84] [cursor=pointer]
+        - generic [ref=e85]:
+          - heading "已保存的固定计算" [level=3] [ref=e86]
+          - group [ref=e87]:
+            - generic "固定计算 · 11/9 15:32" [ref=e88] [cursor=pointer]
+        - paragraph [ref=e89]: 还没有记录作答。草稿已经单独保存，完成练习或变式后再来对照。
+        - generic [ref=e90]:
+          - generic [ref=e91]: 下次从哪里继续？也可以写仍有疑问的地方
+          - textbox "下次从哪里继续？也可以写仍有疑问的地方" [ref=e92]
+        - generic [ref=e93]:
+          - heading "带着这次成果继续" [level=3] [ref=e94]
+          - paragraph [ref=e95]: 本次还没有保存变式原答。可以返回补上，也可以保留疑问以后继续。
+          - link "回学习首页" [ref=e96] [cursor=pointer]:
+            - /url: /
+        - group [ref=e97]:
+          - generic "需要一点帮助？ 围绕当前步骤解释、提示或检查思路 AI 辅导 +" [ref=e98] [cursor=pointer]:
+            - generic [ref=e99]:
+              - strong [ref=e100]: 需要一点帮助？
+              - generic [ref=e101]: 围绕当前步骤解释、提示或检查思路
+            - generic [ref=e102]: AI 辅导 +
+        - button "上一步：换个情境" [ref=e104] [cursor=pointer]
+      - complementary [ref=e105]:
+        - generic [ref=e106]:
+          - heading "这次留下了什么" [level=2] [ref=e107]
+          - generic [ref=e108]:
+            - generic [ref=e109]:
+              - term [ref=e110]: 原答
+              - definition [ref=e111]: 0 份
+            - generic [ref=e112]:
+              - term [ref=e113]: 计算
+              - definition [ref=e114]: 1 次
+            - generic [ref=e115]:
+              - term [ref=e116]: 代码运行
+              - definition [ref=e117]: 1 次
+            - generic [ref=e118]:
+              - term [ref=e119]: 提示 / 示范
+              - definition [ref=e120]: 0 类
+            - generic [ref=e121]:
+              - term [ref=e122]: AI 辅导
+              - definition [ref=e123]: 0 条
+            - generic [ref=e124]:
+              - term [ref=e125]: 自评
+              - definition [ref=e126]: 0 条
+          - paragraph [ref=e127]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e128]:
+          - generic "材料与版本" [ref=e129] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e130] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e131]: （新标签页）
+        - button "归档这次记录" [ref=e132] [cursor=pointer]
+  - contentinfo [ref=e133]:
+    - generic [ref=e134]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e135]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e136]
+```

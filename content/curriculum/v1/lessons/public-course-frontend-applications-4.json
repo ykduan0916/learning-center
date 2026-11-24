@@ -1,0 +1,237 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-frontend-applications-4",
+      "version": "1.0.0",
+      "title": "单页应用导航：URL、历史状态与恢复验收",
+      "subtitle": "解决：在单页应用中把可分享定位、可恢复快照和临时组件状态分开，并让加载、错误与键盘焦点在前进后退中可验证。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-frontend-applications-4-goal-1",
+          "statement": "划分URL、组件与持久化状态，让分享链接和后退恢复一致",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-frontend-applications-4-goal-2",
+          "statement": "设计加载、错误和键盘焦点的跨页面行为，并给出可重复验收步骤",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-frontend-applications-4-start-1",
+          "statement": "建议已完成“组件与状态：谁拥有哪一份数据”和“副作用与异步：同步外部世界而不重复执行”，能读懂组件 props、useState、async/await 与 fetch 示例；不要求事先掌握 History API 的状态恢复写法。",
+          "checkPrompt": "一个单页应用点击卡片后只更新了组件内容，却没有写入会话历史；用户按浏览器后退时会期待什么，实际可能发生什么？设计时你会把哪些信息放进 URL、哪些放进历史状态、哪些留在组件状态？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-history",
+          "version": "a4138437eb7ac67425230729d69796a9ed71b6adba0def9fbfa83e2b0eff1c9b"
+        },
+        {
+          "id": "react-state",
+          "version": "2626d50cd8fba97ca0da2e12ffa7a95a00c1cc48e698ef24c1ed0dccaab94e44"
+        },
+        {
+          "id": "mdn-a11y",
+          "version": "9ba547f31178eefd2b7f6315c50d447bb209fe1692f082cfdf2e6aeb65a1fa58"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-frontend-applications-4-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为下面的“文档阅读器”单页应用完成状态划分与恢复方案，而不只是改一段样式。\n\n现有结构：App 组件持有 selectedDoc；DocList 与 DocDetail 各自用 useState 保存 isLoading；点击卡片时只 setSelectedDoc，然后 fetch 文档并 setContent；没有调用 History API，也没有 popstate 监听。卡片目前是 div onClick，详情标题是 h2#doc-title。需求：1）分享链接 /docs/42 直接打开应显示第 42 篇；2）点击后后退/前进要恢复标题、正文摘要和滚动位置，URL 与内容一致；3）列表页搜索词是临时输入，不要求分享；4）“收藏”按钮状态只要求当前页面内保持，不承诺刷新后仍在；5）加载慢时显示“正在载入”；6）请求失败显示可重试错误，且不新增失败历史条目；7）全键盘可完成打开与返回。请给出状态归属表（URL、history.state、组件 state）、成功与失败的事件流、关键改造伪代码，以及至少 6 条验收步骤，其中至少 3 条只用键盘。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问“这个值必须能从分享链接复现吗”，再问“返回该历史条目时最少需要哪些数据才能恢复视图”。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "参考方案：URL 放 /docs/:id 作为可分享定位，列表页可仍用 /docs；搜索词放 App 或列表组件的临时 state，不进 URL；收藏状态可放组件 state 并注明不承诺跨刷新；详情摘要、标题、滚动位置放入 history.state 的最小快照；isLoading 与 error 放统一导航函数或详情组件的临时 state。把 selectedDoc、isLoading 与导航动作提升/集中到 App 的导航函数，DocDetail 改为受控：接收 doc 与 loading/error，不自行决定历史。点击卡片时先设 loading，fetch 成功后更新内容与滚动快照，再 pushState(snapshot, '', `/docs/${id}`)；失败则设 error、保留当前 URL 与内容，不 pushState。启动时读取 location.pathname，fetch 对应文档；成功后用 replaceState 绑定当前真实加载条目的快照，使返回入口时也有状态。监听 popstate：event.state 存在则恢复快照；否则按 URL 重新 fetch。卡片用原生链接或按钮；详情标题加 tabindex=-1，成功导航后移入焦点。验收至少包括：直接打开 /docs/42 内容正确；Tab 到第一张卡片并按 Enter 打开；加载提示出现后消失；后退恢复上一条目且 URL 一致；在详情请求失败时地址不新增条目且重试可用；导航后焦点在详情标题上。局限：示例不指定路由库与自动化框架，滚动位置恢复的具体浏览器差异需实测；跨刷新持久化不在本题承诺范围。\n\n补全验收：后退之后再按前进，URL、详情正文与保存的滚动位置应一致。纯键盘至少三项：①Tab 定位卡片并按 Enter 打开；②使用浏览器后退/前进快捷键恢复页面；③模拟失败后，Tab 到重试按钮并按 Enter，加载状态结束后焦点仍可见。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-frontend-applications-4-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-frontend-applications-4-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "一个单页应用点击卡片后只更新了组件内容，却没有写入会话历史；用户按浏览器后退时会期待什么，实际可能发生什么？设计时你会把哪些信息放进 URL、哪些放进历史状态、哪些留在组件状态？",
+      "transfer": {
+        "id": "public-course-frontend-applications-4-transfer",
+        "version": "1.0.0",
+        "prompt": "情境：团队目录单页应用已有 /team 列表和 /team/:id 详情；左侧有部门下拉筛选，右侧列表卡片打开详情，详情有滚动长文。现有实现把 department、selectedId、scrollTop 都放在 App 的 useState，点击卡片只 setSelectedId；没有 History API；筛选用原生 select，卡片是原生 button。新需求：1）分享 /team?department=design 时筛选应恢复，分享 /team/123 时详情应恢复；2）后退/前进要恢复筛选、详情和滚动位置；3）搜索框内容只是临时草稿，不要求分享；4）详情请求失败时显示可重试错误且不新增失败历史条目；5）只用 Tab、Enter/Space 可完成筛选、打开详情与返回。请给出 URL、history.state、组件 state 的归属表，说明成功与失败事件流，写出 pushState/popstate 的关键伪代码，并列出至少 5 条可重复验收步骤。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "参考思路：目录入口 /team 显示列表；详情用 /team/:id 作为可分享路径。部门筛选若产品希望分享后仍保留，就放查询参数 /team?department=design，而不是藏在组件 state；搜索草稿若只是临时输入，可放组件 state。滚动位置与详情摘要快照放 history.state，返回条目时由 popstate 恢复；筛选和详情 id 以 URL 为准，避免 state 与 URL 打架。详情请求成功后再 pushState；失败时保留当前 URL 和列表、显示可重试错误，不生成失败条目。启动直接打开带查询参数的 URL 时，先按 URL 取列表和详情，再用 replaceState 将当前真实加载条目的最小快照绑定。键盘：筛选用原生 select 与 label，详情入口用原生链接或按钮；Tab 可达，Enter 打开；返回后焦点落到列表标题或详情标题。验收：直接打开 /team?department=design 时筛选正确；点击详情后 URL 变为 /team/123；后退恢复筛选、详情和滚动；失败重试不改变历史；全键盘可完成筛选、打开与返回；焦点可见。局限：题目不引入真实路由库、不承诺跨标签或刷新后的历史状态一致性，需在目标浏览器验证。\n\n另测前进：先后退回筛选后的列表，再前进到详情，分别核对地址、部门筛选、详情 ID 和滚动位置。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "目标一：状态划分与分享/后退一致性",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：把资源 id、筛选条件、加载错误都塞进组件 state，未说明 URL、history.state 与组件状态的边界；后退时没有唯一恢复源。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：能区分 URL 与组件 state，但 history.state 只保存整页大对象或与 URL 重复，失败请求也会写入历史，导致内容与地址不一致。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：明确每份状态拥有者；可分享定位在 URL，返回所需最小快照在 history.state，临时交互在组件 state；成功后才写历史，popstate 有缺失状态的回退策略。"
+            }
+          ],
+          "remediation": "回到第二节的三列表，逐项回答“分享后是否必须复现”“返回时最少要恢复什么”“谁拥有它”，再用后退/前进场景检查是否只有一个真实来源。",
+          "goalIds": [
+            "public-course-frontend-applications-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "目标二：加载、错误、键盘焦点与验收",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：只写正常加载路径，不说明失败时不新增历史条目；键盘只写“支持”，没有可执行动作，也没有导航后的焦点落点。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：有加载和错误提示，但错误仍写入历史或重试会污染 URL；键盘验收只测 Tab 或只测 Enter，焦点管理不成体系。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：成功后才更新并写历史，失败保留当前条目并可重试；使用原生控件，导航后把焦点移到合理落点；验收步骤覆盖直接打开、后退/前进、失败、只用键盘和焦点可见。"
+            }
+          ],
+          "remediation": "用第四节验收表逐项演练：成功、失败、后退、直接打开、只用键盘各做一次，并记录 URL、内容和焦点三个断言。",
+          "goalIds": [
+            "public-course-frontend-applications-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-frontend-applications-4-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论单文档会话历史中的导航与恢复，不展开路由库、服务端渲染和跨标签同步。",
+        "history.state 的跨刷新、多标签和容量行为未在本节展开，需在目标浏览器实测。",
+        "键盘与焦点建议需用真实辅助技术和目标浏览器验证，本节不覆盖完整 ARIA 或无障碍认证。",
+        "示例与练习均为合成材料，不对应真实公司、线上站点或实验结果。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 单页应用导航：URL、历史状态与恢复验收\n\n解决：在单页应用中把可分享定位、可恢复快照和临时组件状态分开，并让加载、错误与键盘焦点在前进后退中可验证。\n\n## 学完能做什么\n\n- 划分URL、组件与持久化状态，让分享链接和后退恢复一致\n- 设计加载、错误和键盘焦点的跨页面行为，并给出可重复验收步骤\n\n## 会话历史、pushState 与 popstate：后退为何会错\n\n浏览器为每个窗口维护一份会话历史，也就是用户在该窗口访问过的页面列表；访问新页面会把条目加入列表，后退与前进是在条目间移动。传统站点每次点击链接都加载新页面，浏览器自然知道历史边界；单页应用则拦截链接默认行为，用 fetch 获取数据并只更新当前页面，因此浏览器并没有看到一次“新页面加载”。结果是用户觉得页面换了，按后退时浏览器却可能直接退回进入单页应用之前的页面。\n\nHistory API 中修改当前会话历史条目的两件工具是 pushState 与 replaceState：前者添加新条目，后者更新当前条目；两者都接受一个可序列化的状态参数。之后浏览器导航到该条目时，会触发 popstate，事件中的 state 就是当时保存的对象。pushState 的三个参数依次是状态对象、为兼容保留且通常应为空字符串的标题参数、同源的 URL。关键边界是：pushState 只记录条目并改变地址栏，不会替你加载或渲染内容；内容更新和从 event.state 恢复必须由应用自己完成。popstate 也不是每次调用 pushState 都触发，而是在真正导航到某个历史条目时才触发。\n\n依据：[content/files/en-us/web/api/history_api/working_with_the_history_api/index.md at main · mdn/content · GitHub / 结构块 3](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[content/files/en-us/web/api/history_api/working_with_the_history_api/index.md at main · mdn/content · GitHub / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 20](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 21](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 22](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 23](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 31](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 32](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 38](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 39](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 40](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 41](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)\n\n## 划分 URL、history.state 与组件状态\n\n先给三种存放位置划清责任。URL 负责可分享、可定位的视图身份：同一路径或查询参数再次打开时，用户应看到同一资源或同一筛选结果，因此资源 id、决定内容范围的筛选条件适合放 URL。history.state 负责“回到这个历史条目时，需要把页面恢复成什么样子”的序列化快照，例如标题、简介、图片地址与替代文本；它由 pushState 或 replaceState 写入，并在 popstate 中读回。组件状态负责当前文档里的临时交互，例如加载标志、错误信息、输入草稿和未提交的展开状态；这些信息不应自动伪装成可分享定位。\n\n当两个子组件需要协调时，把共享状态提升到最近共同父组件：子组件不再拥有该状态，父组件用 props 下发当前值，同时下发事件处理函数，让子组件请求改变父状态。这样选中项只有一个拥有者，避免两个子组件各存一份而互相打架。受控组件指重要信息由 props 驱动，非受控组件指重要信息由自身 state 驱动；协调要求越高，越倾向受控。单一真实来源不是说所有状态都放一个地方，而是每份状态有明确拥有者，不复制共享状态。\n\n本节的“持久化状态”限定为随会话历史条目保存、返回时可读回的最小快照。状态参数可包含可序列化对象，但不要把不可序列化值、敏感数据或大型资源塞进去；能用 URL 重新获取的内容，优先让 URL 承担定位，state 只保存恢复视图所需的最小差异。跨刷新、多标签与存储容量边界不在本节展开，需要时另行验证。\n\n依据：[content/files/en-us/web/api/history_api/working_with_the_history_api/index.md at main · mdn/content · GitHub / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 37](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 39](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Sharing State Between Components / 结构块 2](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 17](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 18](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 19](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 20](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 41](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 46](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 47](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 48](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 52](https://react.dev/learn/sharing-state-between-components)\n\n## 加载、错误与键盘焦点：让导航对所有人都成立\n\n一次单页导航至少有四段：用户动作、请求开始、请求成功更新、请求失败恢复。请求是异步的，所以界面要能说明正在加载；成功后再更新内容并写入历史条目，避免失败请求也生成一个看似可后退的“假页面”。示例在成功路径里先显示内容，再调用 pushState，并在 catch 中处理错误；实际产品还应给用户可见的错误说明和重试入口，而不是只把错误留在控制台。失败时保留当前列表和当前 URL，让用户能重试或继续操作，是更稳妥的恢复边界。\n\n键盘焦点要按操作语义选择元素。原生 button 天生能被 Tab 聚焦，并可用 Space、Return 或 Enter 激活；原生链接也能被 Tab 聚焦，并按 Enter 跟随。使用正确的链接、按钮、表单控件与 label，就免费获得这些行为。把按钮画成 div 会立即失去原生键盘能力；即使加 tabindex=0 和 role=button 补回可聚焦与语义，还要自己补键盘激活与边界行为，工作更多且容易漏。tabindex=-1 不是让元素进入普通 Tab 顺序，而是允许脚本把焦点移过去，可用于导航完成后把焦点放到新内容的标题或主区域。源顺序也要先写对，再用 CSS 调整视觉位置，避免键盘与屏幕阅读器顺序和视觉顺序矛盾。\n\n验收时不要只说“支持键盘”，而要写出可复做动作：从地址栏开始按 Tab 是否能到卡片；按 Enter 是否打开详情；加载时是否有状态提示；失败时是否可重试且 URL 没跳到错误页；后退后焦点是否有合理落点。辅助技术的最终体验仍需用真实环境验证，本节不覆盖完整 ARIA 与屏幕阅读器矩阵。\n\n依据：[Single-page applications and session history / 结构块 25](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 37](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[HTML and accessibility / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Structure page sections logically / 结构块 44](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Use semantic UI controls where possible / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Use semantic UI controls where possible / 结构块 50](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Use semantic UI controls where possible / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Use semantic UI controls where possible / 结构块 56](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Building keyboard accessibility back in / 结构块 61](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Building keyboard accessibility back in / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Building keyboard accessibility back in / 结构块 65](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)\n\n## 把恢复流程写成可重复验收\n\n把流程固定成一条可检查的导航管线：启动时读取 location 判断当前资源；如果是 SPA 的入口条目，收集初始视图快照并用 replaceState 绑定到当前真实加载条目，这样后退回入口时 popstate 能拿到初始状态。点击导航时，先进入加载状态，请求成功后再更新内容并 pushState；请求失败不写入历史，保留当前条目并显示错误。监听 popstate，若 event.state 存在就恢复快照；若不存在，则按 URL 重新获取或显示可解释的空状态，不能默默保持旧内容。\n\n验收表可以按动作与期望组织：直接打开分享 URL，应显示对应资源且地址不变；点击卡片后，地址变为新资源，内容与标题同步；按后退，地址回到上一条目，内容、标题和图片恢复到该条目；按前进，恢复另一条目；在详情加载失败时，地址不新增失败条目且错误可重试；只用 Tab 与 Enter 能完成打开与返回；导航后焦点落在新内容标题或主区域，并且有可见焦点样式。每条检查都记录输入地址、执行动作和期望结果，失败时记录浏览器与辅助技术。\n\n边界：本节只覆盖单文档会话历史中的导航与恢复，不展开路由库、服务端渲染、跨标签同步和完整无障碍认证。历史条目状态适合保存可序列化的小快照；需要长期保存的数据应另设数据层并单独验证。\n\n依据：[Using pushState() / 结构块 37](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using the popstate event / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 50](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 55](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 56](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 57](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 58](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Building keyboard accessibility back in / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)\n\n## 合成推演：三条历史条目的标本浏览页\n\n设定一个合成站点“标本浏览页”，入口为 /creatures/，初始视图有标题“首页”、简介、图片 src 与 alt。启动代码读取入口当前内容，组成 initialState，并执行 replaceState(initialState, '', document.location.href)，使真实加载的入口条目也带快照。\n\n用户点击“Eagle”卡片：应用阻止整页跳转，fetch 成功拿到 Eagle 的 JSON，先调用展示函数更新标题、简介、图片，再执行 pushState(eagleState, '', '/creatures/eagle')。此时历史条目依次为“入口”“Eagle”。再点“Owl”，同样成功后才 pushState(owlState, '', '/creatures/owl')，历史条目变为“入口”“Eagle”“Owl”。\n\n用户按后退：当前条目切到 Eagle，浏览器触发 popstate，event.state 是之前保存的 Eagle 快照；处理器调用展示函数，标题、简介和图片都回退到 Eagle，地址栏显示 /creatures/eagle。再按后退：当前条目切到入口，因为启动时用 replaceState 绑定过 initialState，event.state 仍可取到，页面恢复首页；再后退才会离开这个单页应用。\n\n加载与键盘验收也在同一流程中：点击后先显示“正在载入 Eagle”，成功后消失；若请求失败，显示“载入失败，可重试”，地址仍停在入口且不新增失败条目。卡片用原生链接或按钮承载导航，因此可 Tab 到达并用 Enter 激活；内容更新后把焦点移到带 tabindex=-1 的详情标题，确保键盘用户不会留在已被替换的控件上。这个例子是教学合成的，不声称对应真实站点或实验结果。\n\n依据：[content/files/en-us/web/api/history_api/working_with_the_history_api/index.md at main · mdn/content · GitHub / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 37](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 39](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using pushState() / 结构块 41](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using the popstate event / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using the popstate event / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 50](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 55](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 56](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 57](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using replaceState() / 结构块 58](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[HTML and accessibility / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Building keyboard accessibility back in / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)\n\n## 反例：只改 URL 或只改子组件状态\n\n错误判断一：认为调用 pushState 就等于完成了单页导航。实际它只添加历史条目并改变 URL，不渲染内容；如果没有监听 popstate 并用 event.state 恢复，用户后退时地址可能变了而内容仍停在原处，或者直接离开应用。错误判断二：把选中项放在每个子组件自己的 state 里，期待后退自动协调两个组件。子组件各自为政时，父级没有统一的快照和选中项，返回某条目也没有唯一内容源；需要把共享状态提升到共同父组件并用 props 下发。错误判断三：把按钮写成 div，只加 tabindex=0 就宣称键盘可用。这样还要补 role、键盘激活和焦点行为，容易漏掉 Space 等激活方式，也不如原生 button 稳。边界：如果导航本来就是整页加载，浏览器会管理历史，不必合成条目；如果只是同页展开一块面板，也不应伪装成页面导航。\n\n依据：[content/files/en-us/web/api/history_api/working_with_the_history_api/index.md at main · mdn/content · GitHub / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 31](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 32](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Single-page applications and session history / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Using the popstate event / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md)；[Sharing State Between Components / 结构块 2](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 41](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 46](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 47](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 48](https://react.dev/learn/sharing-state-between-components)；[Use semantic UI controls where possible / 结构块 56](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Building keyboard accessibility back in / 结构块 61](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)；[Building keyboard accessibility back in / 结构块 65](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md)\n\n## 使用时注意\n\n- 只讨论单文档会话历史中的导航与恢复，不展开路由库、服务端渲染和跨标签同步。\n- history.state 的跨刷新、多标签和容量行为未在本节展开，需在目标浏览器实测。\n- 键盘与焦点建议需用真实辅助技术和目标浏览器验证，本节不覆盖完整 ARIA 或无障碍认证。\n- 示例与练习均为合成材料，不对应真实公司、线上站点或实验结果。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-history",
+        "version": "a4138437eb7ac67425230729d69796a9ed71b6adba0def9fbfa83e2b0eff1c9b",
+        "title": "content/files/en-us/web/api/history_api/working_with_the_history_api/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "react-state",
+        "version": "2626d50cd8fba97ca0da2e12ffa7a95a00c1cc48e698ef24c1ed0dccaab94e44",
+        "title": "Sharing State Between Components – React",
+        "author": "react.dev",
+        "url": "https://react.dev/learn/sharing-state-between-components",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-a11y",
+        "version": "9ba547f31178eefd2b7f6315c50d447bb209fe1692f082cfdf2e6aeb65a1fa58",
+        "title": "content/files/en-us/learn_web_development/core/accessibility/html/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一个合成单页应用点击详情后执行 pushState(detailSnapshot, '', '/items/7')，已监听 popstate 并用 event.state 恢复内容；详情入口用原生 button，成功导航后把焦点移到带 tabindex=-1 的标题。以下哪项判断最准确？",
+    "options": [
+      "URL 提供可分享定位，history.state 保存恢复快照，popstate 负责返回时恢复；原生按钮与焦点落点同时覆盖键盘验收。",
+      "pushState 会自动更新页面内容，因此不再需要 popstate 或展示函数。",
+      "只要把详情数据留在子组件 useState，后退时浏览器会自动拼接出正确内容，无需 URL 或 state。"
+    ],
+    "correctIndex": 0,
+    "explanation": "第 1 项把三种状态责任与键盘行为连成闭环：URL 定位、state 快照、popstate 恢复，原生 button 与 tabindex=-1 的焦点落点支持键盘验收，所以最准确。第 2 项错在把 pushState 当成渲染函数；它只添加历史条目并改 URL，内容与返回恢复仍需应用处理。第 3 项错在把可恢复内容只放在子组件本地状态，既无法分享，也没有统一快照供 popstate 恢复。"
+  },
+  "concepts": [
+    "会话历史",
+    "pushState",
+    "replaceState",
+    "popstate",
+    "受控组件",
+    "键盘焦点"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.998Z",
+    "sourceHashes": {
+      "mdn-history": "a4138437eb7ac67425230729d69796a9ed71b6adba0def9fbfa83e2b0eff1c9b",
+      "react-state": "2626d50cd8fba97ca0da2e12ffa7a95a00c1cc48e698ef24c1ed0dccaab94e44",
+      "mdn-a11y": "9ba547f31178eefd2b7f6315c50d447bb209fe1692f082cfdf2e6aeb65a1fa58"
+    },
+    "sourceUrls": {
+      "mdn-history": "https://github.com/mdn/content/blob/main/files/en-us/web/api/history_api/working_with_the_history_api/index.md",
+      "react-state": "https://react.dev/learn/sharing-state-between-components",
+      "mdn-a11y": "https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/accessibility/html/index.md"
+    },
+    "contractHash": "a67a75ceb9dae0d179b868e0d677c8cbd261ab8d65160db656f0469e91706c47"
+  }
+}

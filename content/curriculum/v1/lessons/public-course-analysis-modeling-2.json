@@ -1,0 +1,203 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-analysis-modeling-2",
+      "version": "2.0.0",
+      "title": "基线预测与滚动原点时间验证",
+      "subtitle": "解决如何用简单基线作为比较起点，按时间顺序做训练/测试切分，并用滚动原点交叉验证判断候选模型是否真正改善了多步预测，而不是被训练残差或随机切分误导。",
+      "domain": "数据分析与建模 / 量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-analysis-modeling-2-goal-1",
+          "statement": "能为一个时间序列设定可复现的基线预测，并按同一训练/测试切分、同一预测步长和同一误差指标比较基线与候选方法。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-analysis-modeling-2-goal-2",
+          "statement": "能构造滚动原点交叉验证，解释训练集只含测试时点之前信息、早期样本不设为测试集的原因，并用RMSE等指标和步长效应做出有边界的模型选择。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-analysis-modeling-2-start-1",
+          "statement": "建议已完成事实表与维度表学习，知道观测值、时间顺序、平均值和平方根的基本含义。",
+          "checkPrompt": "问题：如果要用滚动原点验证比较基线与候选模型，训练集为什么只能包含测试时点之前的观测？\n\n参考答案：滚动原点要模拟真实预测时点；若训练集混入测试时点之后的未来观测，模型就提前看到了要预测的信息，验证误差会偏乐观，模型比较也失效。因此每个训练集必须止于该折测试起点之前。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "forecast-validation",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-analysis-modeling-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某门店有8个月的合成销量（千件）：50，53，49，55，58，57，61，64。采用初始训练长度4、步长1、预测步长1的滚动原点验证。基线A用上期值，规则B用上期值加2。请列出4个训练/测试窗口，计算两法在一步预测上的MAE和RMSE，并判断在这组数据上能否选择B。\n\n序列：t1=50，t2=53，t3=49，t4=55，t5=58，t6=57，t7=61，t8=64；初始训练长度4；步长1；预测步长1；A=上期值；B=上期值+2。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先固定初始训练长度为4，再把每个原点后的下一个点作为测试点；A和B必须使用同一个测试点。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "第1折：训练t1–t4，测试t5=58。A=55，误差3；B=57，误差1。第2折：训练t1–t5，测试t6=57。A=58，误差-1；B=60，误差-3。第3折：训练t1–t6，测试t7=61。A=57，误差4；B=59，误差2。第4折：训练t1–t7，测试t8=64。A=61，误差3；B=63，误差1。A的MAE=11/4=2.75，RMSE=sqrt(35/4)≈2.96；B的MAE=7/4=1.75，RMSE=sqrt(15/4)≈1.94。按这组合成数据，B的滚动验证RMSE更小，可作为候选；但B的加2是人为设定，样本只有4个测试点，不能保证未来。若规则是看过数据后才定的，还需要用未参与设定的数据重新验证。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-analysis-modeling-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-analysis-modeling-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "问题：如果要用滚动原点验证比较基线与候选模型，训练集为什么只能包含测试时点之前的观测？\n\n参考答案：滚动原点要模拟真实预测时点；若训练集混入测试时点之后的未来观测，模型就提前看到了要预测的信息，验证误差会偏乐观，模型比较也失效。因此每个训练集必须止于该折测试起点之前。",
+      "transfer": {
+        "id": "public-course-analysis-modeling-2-transfer",
+        "version": "2.0.0",
+        "prompt": "某客服中心有连续12个工作日的合成来电量（千次）：80，84，82，88，90，92，95，94，98，101，100，104。要比较基线A（上期值）和规则B（最近3期平均值）。采用初始训练长度6、步长2、预测步长2的滚动原点验证。请列出3个训练/测试窗口，计算两法在全部6个预测误差上的MAE和RMSE，并回答：只看第1步会漏掉什么？\n\n序列：80，84，82，88，90，92，95，94，98，101，100，104；初始训练长度6；步长2；预测步长2；A=上期值；B=最近3期平均值。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "原点6：训练t1–t6，测试t7–t8。A=92，92，误差3，2；B=(88+90+92)/3=90，误差5，4。原点8：训练t1–t8，测试t9–t10。A=94，94，误差4，7；B=(92+95+94)/3≈93.667，误差4.333，7.333。原点10：训练t1–t10，测试t11–t12。A=101，101，误差-1，3；B=(94+98+101)/3≈97.667，误差2.333，6.333。A的MAE=20/6≈3.33，RMSE=sqrt(88/6)≈3.83；B的MAE≈29.33/6≈4.89，RMSE≈sqrt(159.11/6)≈5.15。在这组合成数据上，A在2步验证中更好。只看第1步只覆盖3个误差，会漏掉第2步误差和预测步长增加带来的误差变化；如果业务更关心第2步，就必须保留并分步长报告。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "基线选择与公平比较",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只比较训练残差，或让基线与候选模型使用不同训练期、不同预测步长、不同误差指标。"
+            },
+            {
+              "level": 1,
+              "description": "知道要留出测试集，但没有固定预测步长，或没有说明残差与预测误差的口径差异。"
+            },
+            {
+              "level": 2,
+              "description": "能用同一训练/测试切分、同一预测步长和同一指标比较基线与候选方法，并明确残差不是测试集多步预测误差。"
+            }
+          ],
+          "remediation": "复习训练集/测试集和残差/预测误差两节，重做一次同一预测步长下的基线比较。",
+          "goalIds": [
+            "public-course-analysis-modeling-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "滚动原点验证与选择边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "采用随机切分或只做一次留出评价，无法说明训练集是否只含测试时点之前的信息。"
+            },
+            {
+              "level": 1,
+              "description": "能列出滚动原点，但忽略早期样本不宜作为测试集，或把不同预测步长的误差混在一起比较。"
+            },
+            {
+              "level": 2,
+              "description": "能正确构造只含历史观测的多个训练集，汇总各折误差，按相同预测步长比较RMSE，并说明样本量、规则设定和预测分布评价的边界。"
+            }
+          ],
+          "remediation": "用纸笔重画3个训练/测试窗口，检查每个训练集是否只含测试点之前的数据，再按MAE和RMSE公式复算。",
+          "goalIds": [
+            "public-course-analysis-modeling-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-analysis-modeling-2-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "可见材料只给出工具章节的骨架、少量代码片段和示例方向，没有完整展开所有基准方法、误差公式和软件输出；本课中的数值均为合成推演。",
+        "滚动原点验证能检查时间顺序和样本外误差，但不能替代对结构性变化、数据泄漏和预测分布适当性的检查；业务规则变化时应重新设定验证窗口和步长。",
+        "点预测的MAE和RMSE不评价整个预测分布；分布预测需要分位数评分等分布型指标，本课只说明边界，不展开计算。",
+        "示例中的固定增量规则是人为设定，只能用于演示比较流程，不能当作真实业务模型或效果保证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 基线预测与滚动原点时间验证\n\n解决如何用简单基线作为比较起点，按时间顺序做训练/测试切分，并用滚动原点交叉验证判断候选模型是否真正改善了多步预测，而不是被训练残差或随机切分误导。\n\n## 学完能做什么\n\n- 能为一个时间序列设定可复现的基线预测，并按同一训练/测试切分、同一预测步长和同一误差指标比较基线与候选方法。\n- 能构造滚动原点交叉验证，解释训练集只含测试时点之前信息、早期样本不设为测试集的原因，并用RMSE等指标和步长效应做出有边界的模型选择。\n\n## 基线不是陪跑：它定义比较的最低参照\n\n基线预测是用一个规则简单、容易复现的预测作为比较起点。它的作用不是证明复杂模型一定更好，而是给出一个最低参照：如果候选模型在同样的验证条件下还不如基线，就没有足够证据采用它。基准方法可以很简单，例如只沿用最近的观测，或在最近观测上加一个固定增量；具体选哪种取决于序列特征和业务可解释性。\n\n基线比较必须公平。公平至少意味着：使用同一段训练数据、同一段测试数据、同一预测步长和同一误差指标。若基线用一步误差、候选模型用四步误差，或者基线在测试集上评价、候选模型在训练集上评价，结论就不可比。某些示例中朴素方法可能得到最好结果，这提示基线不可省略；但这只是一组比较的结果，不能直接外推为所有序列都适用。\n\n依据：[5 The forecaster’s toolbox / 结构块 2](https://otexts.com/fpp3/toolbox.html)；[5 The forecaster’s toolbox / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[Example: Employment in the US retail sector / 结构块 197](https://otexts.com/fpp3/toolbox.html)；[Examples / 结构块 247](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 199](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)\n\n## 按时间切分，分清残差与预测误差\n\n时间序列不能像普通横截面数据那样随机打乱后切分。训练集应只包含测试起点之前的信息，测试集放在其后，才能模拟真实预测时点。一个基本流程是：先确认时间粒度；再留出最后一段作为测试集；用测试段之前的数据设定基线或拟合模型；对测试段产生预测；最后在测试段上计算误差。\n\n预测误差定义为 $$e_t = y_t - \\hat{y}_t$$，其中 $$y_t$$ 是实际值，$$\\hat{y}_t$$ 是预测值。常用汇总指标为\n\n$$\n\\mathrm{MAE} = \\frac{1}{n}\\sum_{t=1}^{n}|e_t|,\n\\qquad\n\\mathrm{RMSE} = \\sqrt{\\frac{1}{n}\\sum_{t=1}^{n}e_t^2}\n$$\n\nMAE表示平均绝对误差，RMSE对大误差更敏感。需要注意，残差在训练集上计算，预测误差在测试集上计算；残差通常基于一步拟合，预测误差可以涉及多步预测。因此，不能把训练残差的RMSE直接与测试集多步预测的RMSE比较。\n\n依据：[5.8 Evaluating point forecast accuracy / 结构块 198](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 199](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 222](https://otexts.com/fpp3/toolbox.html)；[Scale-dependent errors / 结构块 223](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)\n\n## 滚动原点交叉验证：让验证窗口向前移动\n\n一次留出测试集只得到一个时间切分，结论容易受某一段数据影响。滚动原点交叉验证用一系列训练集和测试集来缓解这个问题：每次只用一个或一段后续观测作为测试集，训练集只包含该测试时点之前的观测；然后把原点向前移动，重复这个过程。因为预测所依据的原点随时间滚动，所以也叫滚动预测原点评价。\n\n设初始训练长度为 $$m$$，每次向前移动 $$s$$ 个时间单位，预测步长为 $$h$$。第一折用前 $$m$$ 个观测训练，预测第 $$m+1$$ 到第 $$m+h$$ 个观测；第二折把训练集扩展到前 $$m+s$$ 个观测，再预测接下来的 $$h$$ 个观测；如此重复。最早的若干观测通常不设为测试集，因为训练样本太短，预测不可靠。若业务关心多步预测，可以保留多步误差，而不只做一步评价。\n\n下面这段代码展示了用初始长度3、步长1生成多个训练集的做法；其中 `.id` 用来标识不同的训练集：\n\n```\ngoogle_2015_tr <- google_2015 |>\n  stretch_tsibble(.init = 3, .step = 1) |>\n  relocate(Date, Symbol, .id)\n```\n\n在这个设定中，`.init = 3` 表示初始训练集长度为3，`.step = 1` 表示后续训练集每次增加1个观测。验证时要把各折的测试误差汇总起来，而不是只看某一折。\n\n依据：[5.10 Time series cross-validation / 结构块 279](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 281](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 283](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 284](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 285](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 287](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 288](https://otexts.com/fpp3/toolbox.html)\n\n## 用RMSE选择，但要按步长和预测类型设边界\n\n在相同的滚动原点设计下，可以用RMSE等指标比较模型。一个常见做法是选择交叉验证RMSE较小的模型，因为它在大误差上的惩罚更强。但RMSE低只说明在这组数据、这组原点和这个步长上误差较小，不等于模型在所有未来情境都可靠。还要检查误差是否集中在某些时间段、是否随着预测步长增加而明显变大。\n\n预测步长必须单独看。给出的示例中，1到8步漂移预测的误差随着预测步长增加而增加，这符合多步预测不确定性累积的直觉。因此，比较两个模型时，应把同一步长的误差放在一起；若一个模型一步更好、四步更差，选择就取决于业务真正需要的预测距离，不能把不同步长的误差随意混成一个数字。\n\n此外，前面这些指标主要评价点预测。若输出的是预测分布，就需要使用分位数评分等分布型指标，而不能只用点预测的MAE或RMSE。点预测做得好，不代表整个预测分布校准得好。\n\n依据：[Forecast distributions / 结构块 127](https://otexts.com/fpp3/toolbox.html)；[5.9 Evaluating distributional forecast accuracy / 结构块 248](https://otexts.com/fpp3/toolbox.html)；[5.9 Evaluating distributional forecast accuracy / 结构块 249](https://otexts.com/fpp3/toolbox.html)；[Quantile scores / 结构块 250](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 294](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/toolbox.html)\n\n## 合成销量序列：同原点比较基线与固定增量规则\n\n设有8个月的合成销量（单位：千件）：t1=100，t2=108，t3=121，t4=129，t5=140，t6=149，t7=161，t8=172。初始训练长度设为4，步长为1，预测步长为1。基线A用上期值；规则B用上期值加10。规则B是人为设定的合成规则，只用于演示比较流程，不代表真实业务模型。\n\n| 原点 | 训练集 | 测试点 | A预测 | A误差 | B预测 | B误差 |\n|---|---|---|---|---|---|---|\n| 4 | t1–t4 | t5=140 | 129 | 11 | 139 | 1 |\n| 5 | t1–t5 | t6=149 | 140 | 9 | 150 | -1 |\n| 6 | t1–t6 | t7=161 | 149 | 12 | 159 | 2 |\n| 7 | t1–t7 | t8=172 | 161 | 11 | 171 | 1 |\n\n基线A的MAE为 $$43/4=10.75$$，RMSE为 $$\\sqrt{467/4}\\approx 10.81$$。规则B的MAE为 $$5/4=1.25$$，RMSE为 $$\\sqrt{7/4}\\approx 1.32$$。在这组合成数据和这4个滚动原点上，B的交叉验证RMSE更小。\n\n但结论要加边界：样本只有4个测试点，规则B的加10是人为设定；如果这个规则是看过数据后才定的，结果会偏乐观。严谨做法是保留未参与规则设定的数据，或至少报告验证窗口、步长和指标，再决定是否继续验证B。\n\n依据：[Training and test sets / 结构块 199](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 222](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)\n\n## 把未来信息混进训练集，再拿训练残差与测试误差比较\n\n错误做法是：把8个时间点随机打乱，取一部分做训练、另一部分做测试；或者先用全部数据拟合模型，报告训练残差RMSE，再拿它与另一个方法在测试集上的RMSE比较。前者的问题在于随机切分可能让未来观测进入训练集，测试集不再模拟真实预测时点；后者的问题在于训练残差基于训练集且通常是一步拟合，而测试预测误差可以涉及多步，两者口径不同。\n\n例如，某模型训练残差RMSE为1.2，基线测试RMSE为10.8，不能据此说模型更好，因为1.2不是它在未见时间点上的多步误差。正确的比较要求同一时间切分、同一预测步长、同一指标。若业务需要四步预测，就要在滚动原点中保留四步误差；若只看一步误差，就不能把结论外推到四步。\n\n依据：[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)\n\n## 使用时注意\n\n- 可见材料只给出工具章节的骨架、少量代码片段和示例方向，没有完整展开所有基准方法、误差公式和软件输出；本课中的数值均为合成推演。\n- 滚动原点验证能检查时间顺序和样本外误差，但不能替代对结构性变化、数据泄漏和预测分布适当性的检查；业务规则变化时应重新设定验证窗口和步长。\n- 点预测的MAE和RMSE不评价整个预测分布；分布预测需要分位数评分等分布型指标，本课只说明边界，不展开计算。\n- 示例中的固定增量规则是人为设定，只能用于演示比较流程，不能当作真实业务模型或效果保证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "forecast-validation",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/toolbox.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某序列已观察到 t1 到 t6，t6 的观测值为 92。若用“上期值”作为基线做一步预测，t7 的基线预测值是多少？",
+    "options": [
+      "92",
+      "95",
+      "90"
+    ],
+    "correctIndex": 0,
+    "explanation": "上期值基线把最近一次观测作为下一期预测，因此 t7 的预测值等于 t6 的观测值 92；它不是最近3期平均值90，也不是额外设定的95。"
+  },
+  "concepts": [
+    "基线预测",
+    "训练集",
+    "测试集",
+    "预测误差",
+    "残差",
+    "滚动原点交叉验证"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.496Z",
+    "sourceHashes": {
+      "forecast-validation": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+    },
+    "sourceUrls": {
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html"
+    },
+    "contractHash": "a7aeb92dce9c96d2e7bc41927a04dbbcd0613cd882015d0726ff5e66e991cf67"
+  }
+}

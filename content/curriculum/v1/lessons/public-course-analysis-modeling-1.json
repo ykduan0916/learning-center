@@ -1,0 +1,199 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-analysis-modeling-1",
+      "version": "2.0.0",
+      "title": "事实表与维度表：角色、粒度与关系",
+      "subtitle": "围绕销售分析中的表角色判断，解决事实表与维度表如何区分、事实粒度如何声明、一对多关系如何影响筛选与汇总的问题。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-analysis-modeling-1-goal-1",
+          "statement": "能根据表中每一行的业务含义、键列和度量列，判断某表在给定分析问题中承担维度还是事实角色，并说明依据。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-analysis-modeling-1-goal-2",
+          "statement": "能为一个销售场景写出事实表粒度、标出一对多关系方向，并检查按维度筛选和汇总时是否会出现重复计数或无法筛选。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-analysis-modeling-1-start-1",
+          "statement": "能阅读二维表的行列结构，并理解求和、计数等基本汇总",
+          "checkPrompt": "一张销售表同时包含日期、产品名称、品类、门店、订单号、数量、单价和销售额。有人打算直接把它当作事实表使用。你会先检查哪两件事，以判断是否需要拆出维度表，以及这张表的事实粒度是什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "powerbi-star",
+          "version": "6c15965238a14902080d569d49f19a3bdcf646ff5cf71a771d4b22b75044d219"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-analysis-modeling-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "根据下列合成表，完成角色判断、粒度声明和汇总路径检查，指出一个会导致重复计数的风险，并说明若门店维度与销售明细的关系缺失或方向反了，按城市筛选会出现什么筛选问题。\n\n表A：日期(DateKey, 月份, 是否促销月)；表B：产品(ProductKey, 品类, 品牌)；表C：门店(StoreKey, 城市, 店型)；表D：销售明细(OrderLineId, OrderId, DateKey, ProductKey, StoreKey, 数量, 单价, 销售额, 订单运费)。业务问题：按月份和品类汇总销售额；按城市筛选；检查某产品在某门店的销售额。已知表D中同一日期、同一产品、同一门店可以有多条订单行，且订单运费是订单级金额。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问每张表一行代表什么，再看关系的一侧和多侧；再分别检查行级度量与订单级度量。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "表A、B、C是维度表：每行描述日期、产品、门店，并用唯一键支持筛选和分组；表D是事实表：每行记录一条销售订单行，含维度键和数值度量。事实粒度应写成：一行=一个订单行，键组合为 DateKey、ProductKey、StoreKey、OrderLineId；其中 DateKey、ProductKey、StoreKey 是维度键，OrderLineId 用于区分同一日期—产品—门店下的多个订单行。关系为日期、产品、门店各一对多到表D；按城市筛选门店会传到表D，再对销售额求和。按月份和品类汇总时，从日期取月份、从产品取品类，再汇总表D销售额；不应把产品表或门店表的描述列相加。检查某产品在某门店的销售额时，同时用产品维度 ProductKey 和门店维度 StoreKey 筛选表D，再对销售额求和。重复计数风险：订单运费是订单级度量，却被复制到每条订单行；若直接按行求和，同一订单多条行会重复运费。应把运费放到订单级事实表，或只对订单运费按 OrderId 去重后汇总；销售明细仍按订单行汇总销售额，不要对整张销售明细按 OrderId 去重。筛选风险：若表C与表D没有建立关系，或关系方向反了，按城市维度筛选不会传到表D，汇总销售额不会随城市维度变化；这是无法筛选的检查点。局限是：若还有折扣分摊、退货等规则，需要重新核对业务口径和事实粒度。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-analysis-modeling-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-analysis-modeling-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "一张销售表同时包含日期、产品名称、品类、门店、订单号、数量、单价和销售额。有人打算直接把它当作事实表使用。你会先检查哪两件事，以判断是否需要拆出维度表，以及这张表的事实粒度是什么？",
+      "transfer": {
+        "id": "public-course-analysis-modeling-1-transfer",
+        "version": "2.0.0",
+        "prompt": "合成医院门诊模型：日期(DateKey, 月份, 季度)；科室(DeptKey, 科室名称, 院区)；医生(DoctorKey, 医生姓名, 职称)；门诊处置明细(VisitProcedureId, DateKey, DeptKey, DoctorKey, 处置项目数, 单价, 处置收入)。业务问题：按月份和科室汇总处置收入；按医生职称筛选；已知同一医生可能在不同科室出诊。请判断维度/事实角色，写出一行事实的业务含义与粒度，说明一对多关系和筛选传播，解释为什么不能仅凭医生维度推断科室，并说明若医生维度与明细没有建立关系或关系方向反了，按职称筛选会出现什么结果。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "日期、科室、医生是维度表；门诊处置明细是事实表。一行代表一次门诊处置项目，粒度为日期—科室—医生—处置项目，VisitProcedureId 用于区分项目行。关系是三张维度表各一对多到明细，明细为多侧；按医生职称筛选时，筛选从医生维度传到明细，再汇总处置收入。按月份和科室汇总时，从日期取月份、从科室取科室名称，然后汇总。不能仅凭医生推断科室，因为同一医生可在不同科室出诊；明细中必须保留 DeptKey，事件才能记录实际科室。若把科室硬塞进医生维度，会丢失多科室出诊的事实。若医生维度与明细没有建立关系，或关系方向反了，按职称筛选不会传到处置明细，汇总收入不会随职称变化；这是无法筛选的检查点。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "维度/事实角色判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "按表名或行数判定，不能说明每行代表什么，忽视筛选/汇总用途。"
+            },
+            {
+              "level": 1,
+              "description": "能说出定义，但对含描述列的事件表或窄维度表判断摇摆，依据不完整。"
+            },
+            {
+              "level": 2,
+              "description": "能根据行代表实体/事件、键与度量、关系的一侧/多侧判断，并指出反例条件。"
+            }
+          ],
+          "remediation": "重做第1节和第3节，给三张表各写一句“一行代表……”，再标出用于筛选/分组的列与用于汇总的列。",
+          "goalIds": [
+            "public-course-analysis-modeling-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "粒度与关系落地",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只说事实表行数多，未写粒度；关系方向或一对多位置写反；直接汇总混合粒度度量；未检查维度筛选能否传到事实表。"
+            },
+            {
+              "level": 1,
+              "description": "写了粒度但未检查同键重复；能连关系但未说明筛选传播，或只说筛选会传播而未检查关系缺失/方向错误；风险识别不完整。"
+            },
+            {
+              "level": 2,
+              "description": "用一句话写清粒度，列出唯一性检查，正确标出一侧/多侧，能识别订单级度量重复等风险并提出拆分或只对订单级度量去重，还能指出关系缺失或方向反了会导致按维度筛选无法传到事实表。"
+            }
+          ],
+          "remediation": "用第2节的三步法重写粒度句，并画维度键到事实表的箭头；对每个度量问“它属于行级还是订单级”，再故意删掉一条关系或反向画一次，检查按维度筛选时度量是否变化。",
+          "goalIds": [
+            "public-course-analysis-modeling-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-analysis-modeling-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论事实表与维度表的角色、粒度、关系与雪花维度取舍，不展开缓慢变化维度、角色扮演维度、代理键细节和预测评估。",
+        "合成表只用于推演，不表示任何真实企业结构；实际建模还需核对主键唯一性、业务口径和数据质量。",
+        "一对多关系是常见情形，但现实模型可能有其他关系；本节不把它们当作完整覆盖。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 事实表与维度表：角色、粒度与关系\n\n围绕销售分析中的表角色判断，解决事实表与维度表如何区分、事实粒度如何声明、一对多关系如何影响筛选与汇总的问题。\n\n## 学完能做什么\n\n- 能根据表中每一行的业务含义、键列和度量列，判断某表在给定分析问题中承担维度还是事实角色，并说明依据。\n- 能为一个销售场景写出事实表粒度、标出一对多关系方向，并检查按维度筛选和汇总时是否会出现重复计数或无法筛选。\n\n## 先把表放回业务：描述对象还是记录事件\n\n判断一张表是维度表还是事实表，先不要看表名，而要看每一行代表什么。维度表描述业务实体，例如产品、人员、地点或日期；它通常有唯一标识键，以及用于筛选和分组的描述列。事实表记录观察或事件，例如销售订单、库存余额、汇率或温度；它含有指向维度表的键列，以及需要汇总的数值度量列。报表视觉对象通常用维度列筛选和分组，用事实度量做汇总。因此，产品表用于回答“哪个品类”，销售明细表用于回答“卖了多少”。一个表可以因为包含产品名称而看起来像产品表，但如果它的每一行是一次销售事件，它的角色仍要按事件和度量来判断。\n\n依据：[维度表 / 结构块 11](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 20](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 21](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 22](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 粒度：事实表一行到底代表什么\n\n事实表最容易出错的地方不是字段多少，而是粒度含混。事实表的维度键列决定它有哪些维度；键列里实际存放的值决定粒度。例如同样有 DateKey 和 ProductKey，若 DateKey 存的是每月第一天，粒度就是“月—产品”；若存到具体日期，粒度就是“日—产品”。可用一个句子锁定：一行事实代表一次什么事件，发生在哪个维度组合上。设计时先列出事件，再列维度键，再检查同一组合是否可能重复出现；若会重复，需要把订单行号等行级标识纳入唯一性判断，或把度量拆到正确事件层。可把粒度写成一句判断：\n$$\n\\text{事实粒度} = (\\text{DateKey}, \\text{ProductKey})\n$$\n这里的键组合只是示例，关键是键值实际代表的业务层级。事实表通常行数多且随时间增长，维度表通常行数少，但行数只是倾向，不是判定标准；真正要保证的是事实表以一致粒度加载。\n\n依据：[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 13](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 关系基数：一对多怎样决定筛选与汇总\n\n在模型中，表类型不是靠某个“表属性”设置出来的，而是由关系中的位置体现。常见关系是一对多：一侧是维度表，多侧是事实表。筛选从维度表沿关系传到事实表，汇总则在事实表度量上进行。判断时可以做三步：第一，写出业务问题中的筛选维度，例如按城市、按品类；第二，找出被汇总的数值，例如销售额、数量；第三，检查维度键是否唯一、事实表外键是否能匹配。若把维度属性和事件度量混在同一张表，筛选和汇总会互相干扰，也会让同一产品信息重复存储。设计良好的模型应让表承担清晰角色，避免在同一表中混用维度和事实。\n\n依据：[与 Power BI 语义模型的星型架构相关性 / 结构块 20](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 21](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 22](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 23](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 设计检查与边界：什么时候需要拆表或合并\n\n完成初稿后，用检查表验证：每张事实表能否用一句话说明粒度；每个维度键是否有唯一对应；按任意维度汇总时是否会把同一事件重复相加；筛选维度后度量是否沿正确关系传播。若一张表既有大量事件度量，又塞入产品描述、门店描述，优先拆成事实表与维度表。遇到雪花维度，即一个业务实体被规范化为多张相关表，可以在模型中保留多表，也可以合并为单个维度表。保留多表会增加表数量、关系链长度和“数据”窗格的复杂度，也可能无法直接建立跨多表的层次结构；合并单表便于筛选和层次展示，但可能增加冗余存储。取舍要看数据量、性能和可用性要求，不能把某一种做法当成绝对规则。\n\n依据：[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 25](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 48](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 50](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 51](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 52](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 53](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 54](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 合成推演：书店销售模型的事实粒度与汇总\n\n设有合成数据：日期维度 DateKey 存月份，列为月份、是否促销月；图书维度 BookKey 存图书、品类；销售事实 Sales 的列为 OrderLineId、OrderId、DateKey、BookKey、数量、单价、销售额、订单运费。Sales 中同一月同一本书可以有多条订单行。此时粒度不能写成“月—图书”，而应写成“月—图书—订单行”，即一行代表一个订单行，用 OrderLineId 区分。销售额和数量是行级度量，按订单行相加得到多笔订单行的合计，这不是重复计数。真正会重复计数的是订单运费：它是订单级金额，若同一订单的多条订单行都复制了同一笔运费，按行 SUM(订单运费) 会得到 nF 而不是 F。业务问题“按品类和月份汇总销售额”的推演：先用 BookKey 从图书维度取品类，用 DateKey 从日期维度取月份，再对 Sales 的销售额按订单行求和。关系上，日期和图书是“一”侧，Sales 是“多”侧；筛选品类时，筛选沿图书到 Sales 传播，汇总销售额时不把图书维度中的描述列相加。中间检查：如果发现某月某书有两行，先确认它们是两笔不同订单行还是同一订单行的重复载入；若是不同订单行，销售额可相加，但表粒度必须包含 OrderLineId；若要按订单汇总运费，应先按 OrderId 去重或把运费放到订单级事实表。若日期或图书与 Sales 没有建立关系，或关系方向反了，按品类筛选不会传到 Sales，销售额不会随品类变化，这是“无法筛选”的风险。\n\n依据：[维度表 / 结构块 11](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 23](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 反例：用行数和表名替代关系判断\n\n有人看到销售明细行数远多于产品表，就断言“行数多的一定是事实表，行数少的一定是维度表”，并把产品名称、品类直接留在销售明细中，不再建产品维度。这个判断在常见销售场景可能碰巧成立，但依据错了：事实表记录事件并含维度键和数值度量，维度表描述实体并提供筛选分组列；表类型最终由关系中的“一”侧和“多”侧体现，而不是由行数或表名决定。把产品描述塞进事件表后，同一产品的描述会在每条订单行重复存储；如果不同批次写入的名称不一致，按名称分组时可能把同一产品拆成多个组，这是非规范化存储可能带来的后果，需要结合数据质量核对。另一个更直接的风险是：若订单级金额（如运费）被复制到多条订单行，按行求和会重复计数。反例的教训是，先说明一行代表什么事件、它通过哪些键连接哪些实体，再决定拆表；行数只能作为倾向线索。\n\n依据：[维度表 / 结构块 11](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 13](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[规范化与非规范化 / 结构块 15](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[规范化与非规范化 / 结构块 16](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 23](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 使用时注意\n\n- 只讨论事实表与维度表的角色、粒度、关系与雪花维度取舍，不展开缓慢变化维度、角色扮演维度、代理键细节和预测评估。\n- 合成表只用于推演，不表示任何真实企业结构；实际建模还需核对主键唯一性、业务口径和数据质量。\n- 一对多关系是常见情形，但现实模型可能有其他关系；本节不把它们当作完整覆盖。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "powerbi-star",
+        "version": "6c15965238a14902080d569d49f19a3bdcf646ff5cf71a771d4b22b75044d219",
+        "title": "了解星型架构及其对 Power BI 的重要性 - Power BI | Microsoft Learn",
+        "author": "learn.microsoft.com",
+        "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在一个销售模型中，要判断一张表是否主要承担事实表角色，最可靠的线索是什么？",
+    "options": [
+      "它的每一行记录可汇总的业务事件或观察，并含指向维度的键列与数值度量列",
+      "它的表名中带有“事实”两个字",
+      "它的行数一定比所有其他表都多"
+    ],
+    "correctIndex": 0,
+    "explanation": "正确选项把事实表的核心特征放在“记录可汇总的事件或观察，并带维度键和数值度量”。表名、行数多只是常见现象或命名线索，不能单独决定角色；行数少的表也可能是事实表，行数多的表也可能混入描述列。"
+  },
+  "concepts": [
+    "事实表",
+    "维度表",
+    "事实粒度"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.493Z",
+    "sourceHashes": {
+      "powerbi-star": "6c15965238a14902080d569d49f19a3bdcf646ff5cf71a771d4b22b75044d219"
+    },
+    "sourceUrls": {
+      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
+    },
+    "contractHash": "435b1cd13fa6cf23df91b282726ff00b5ab542307dd0855687c009513fdfddbe"
+  }
+}

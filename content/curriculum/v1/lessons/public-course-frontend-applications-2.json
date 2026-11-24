@@ -1,0 +1,208 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-frontend-applications-2",
+      "version": "1.0.0",
+      "title": "组件与状态：谁拥有哪一份数据",
+      "subtitle": "围绕两个兄弟组件需要联动的问题，确定数据拥有者，使用状态提升和 props 传递变化，消除可推导的重复状态，并解释受控输入的设计代价。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-frontend-applications-2-goal-1",
+          "statement": "按数据拥有者拆分组件并通过props传递变化",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-frontend-applications-2-goal-2",
+          "statement": "消除可推导的重复状态，解释受控输入和状态提升的代价",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-frontend-applications-2-start-1",
+          "statement": "Web 前端：从页面到交互",
+          "checkPrompt": "合成页面有两个兄弟面板，各自用本地 `open` 状态控制展开；现在要求任一时刻只展开一个。你会把哪些状态放在哪里、向子组件传什么 props，以及哪些布尔值不应该再单独保存？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-frontend-applications-2-start-2",
+          "statement": "能读懂函数组件、JSX 与 useState 的基本写法（建议起点，不是验证过的先修）",
+          "checkPrompt": "合成页面有两个兄弟面板，各自用本地 `open` 状态控制展开；现在要求任一时刻只展开一个。你会把哪些状态放在哪里、向子组件传什么 props，以及哪些布尔值不应该再单独保存？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "react-state",
+          "version": "2626d50cd8fba97ca0da2e12ffa7a95a00c1cc48e698ef24c1ed0dccaab94e44"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-frontend-applications-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "重构下面的合成 `ProjectPage`：两个 `Card` 在任一时刻只展开一个，初始展开 `summary`；字符数与是否超长必须由 `text` 计算，不能作为独立 state。写清父级状态、每个子组件的 props、事件路径，并说明一个不适用本方案的条件。\n\n```jsx\nconst content = '组件状态应该由数据拥有者管理；可推导值不要重复保存。';\n\nfunction ProjectPage() {\n  return (\n    <>\n      <Card id=\"summary\" text={content} />\n      <Card id=\"detail\" text={content} />\n    </>\n  );\n}\n\nfunction Card({ id, text }) {\n  const [open, setOpen] = useState(false);\n  const [charCount, setCharCount] = useState(text.length);\n  const [isLong, setIsLong] = useState(text.length > 20);\n  return (\n    <section>\n      <h3>{id}</h3>\n      {open ? <p>{text}</p> : <button onClick={() => setOpen(true)}>展开</button>}\n      <small>{charCount} 字，{isLong ? '较长' : '较短'}</small>\n    </section>\n  );\n}\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问一句话：“当前展开哪一个”能否用一个值表达？再把 `charCount` 与 `isLong` 改写成渲染时的计算。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "父级：`const [openId, setOpenId] = useState('summary')`。渲染 `<Card id=\"summary\" text={content} open={openId === 'summary'} onOpen={() => setOpenId('summary')} />`，`detail` 同理传入 `open={openId === 'detail'}` 与对应回调。`Card` 删除 `open`、`charCount`、`isLong` 三个 state，改为接收 `({ id, text, open, onOpen })`；在函数体计算 `const charCount = text.length; const isLong = charCount > 20;`，按钮用 `onClick={onOpen}`。事件路径是：子按钮 → `onOpen` → 父级 `setOpenId` → 父级重渲染 → 两个子组件收到新的 `open` props。`charCount` 与 `isLong` 是推导值，随 `text` 自动变化。不适用条件：若两个 Card 本来就允许各自独立展开，父级 `openId` 反而制造了不需要的耦合；若 `text` 会由子组件独立编辑，则还需决定由谁拥有编辑中的文本，不能保留两份可写副本。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-frontend-applications-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-frontend-applications-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "合成页面有两个兄弟面板，各自用本地 `open` 状态控制展开；现在要求任一时刻只展开一个。你会把哪些状态放在哪里、向子组件传什么 props，以及哪些布尔值不应该再单独保存？",
+      "transfer": {
+        "id": "public-course-frontend-applications-2-transfer",
+        "version": "1.0.0",
+        "prompt": "合成搜索页 `SearchPage` 渲染两个 `Input`、一个字数提示和一个搜索按钮。初始关键字为空；编辑任一输入框时另一个立即显示同一文本；提示必须显示当前字数；关键字为空时按钮禁用。说明谁拥有状态、两个输入各收哪些 props、哪些值是计算的；再说明若产品后来允许两个输入独立编辑，设计应怎样变。\n\n```jsx\nfunction SearchPage() {\n  return (\n    <>\n      <Input label=\"城市\" />\n      <Input label=\"仓库\" />\n      <span>已输入 0 字</span>\n      <button disabled>搜索</button>\n    </>\n  );\n}\n\nfunction Input({ label }) {\n  const [text, setText] = useState('');\n  return (\n    <label>\n      {label}\n      <input value={text} onChange={(e) => setText(e.target.value)} />\n    </label>\n  );\n}\n```",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "父级 `SearchPage` 拥有 `const [keyword, setKeyword] = useState('');`。两个 `Input` 改为受控：`<Input label=\"城市\" value={keyword} onChange={setKeyword} />` 与仓库同理；`Input({ label, value, onChange })` 删除本地 `text`，使用 `<input value={value} onChange={(e) => onChange(e.target.value)} />`。计数和禁用都是推导值：`const count = keyword.length; const disabled = keyword.length === 0;`，不另设 `count` 或 `isEmpty` state。事件路径是任一输入 → 父级 `setKeyword` → 两个输入和提示一起重渲染。若后来允许两个输入独立编辑，则同步需求消失，可以恢复各自本地状态，或由父级保存两个不同字段；不能一边要求同步一边保留两个可写副本。局限：本方案没有处理请求、缓存或浏览器历史恢复，这些不在本节。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "目标一：找到数据拥有者，并用 props 传递值与变化请求",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仍在兄弟组件各存一份，只靠互相通知，无法指出唯一拥有者。"
+            },
+            {
+              "level": 1,
+              "description": "能指出父级拥有状态，但事件回调缺失，或错误地把 setter 当作普通值向下传，子组件无法请求变化。"
+            },
+            {
+              "level": 2,
+              "description": "能用最近公共父级持有最小状态，通过 props 传当前值、通过回调传变化请求，并说明点击到重新渲染的路径。"
+            }
+          ],
+          "remediation": "回读第 1 节，画出组件树并标注“谁保存、谁接收、谁发事件”，再用三行伪代码写出值向下和事件向上的方向。",
+          "goalIds": [
+            "public-course-frontend-applications-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "目标二：消除可推导状态，并说明受控输入与状态提升的代价",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把两个布尔值或同一文本同时存进父子/兄弟，认为多存一份更安全。"
+            },
+            {
+              "level": 1,
+              "description": "能在示例中删除一个冗余布尔值，但说不清哪些值是推导值、受控组件需要哪些 props，以及提升后父级的配置成本。"
+            },
+            {
+              "level": 2,
+              "description": "用索引或值作为单一数据源，布尔和计数按需计算；能说明受控组件需要父级配置、事件路径变长，并指出不必提升的边界。"
+            }
+          ],
+          "remediation": "用“值能否由已有状态算出”逐项审查 state；对每个受控子组件列出必需 props 和回调，并写一条“不提升更简单”的反例。",
+          "goalIds": [
+            "public-course-frontend-applications-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-frontend-applications-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖同一父级附近的状态协调，不展开跨远距离组件的共享、异步数据和浏览器历史恢复。",
+        "受控与非受控是设计讨论用语，不是严格类型分类；实际项目应结合组件 API 和维护成本验证。",
+        "示例为合成推演，未包含真实性能测量或第三方库行为。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 组件与状态：谁拥有哪一份数据\n\n围绕两个兄弟组件需要联动的问题，确定数据拥有者，使用状态提升和 props 传递变化，消除可推导的重复状态，并解释受控输入的设计代价。\n\n## 学完能做什么\n\n- 按数据拥有者拆分组件并通过props传递变化\n- 消除可推导的重复状态，解释受控输入和状态提升的代价\n\n## 先找数据拥有者：把共享状态提升到最近公共父级\n\n当两个兄弟组件需要同步变化时，先不要急着让它们互相调用。问一个问题：这份会变化的数据由谁负责保存？如果两个子组件各存一份，任何一次点击都只改自己那份，另一份没有理由跟着变。做法是找到需要共享这份数据的最近公共父级，把它当作数据拥有者，再把状态提升上去。\n\n具体方向是“值向下、事件向上”：父级持有状态，用 props 把当前值和变化请求传给子组件；子组件不直接改父级变量，而是调用父级传下来的事件处理函数。父级收到请求后更新自己的状态，重新渲染时两个子组件都收到新 props。这样协调逻辑集中在拥有者处，子组件只描述“我收到什么、点击时请求什么”。\n\n依据：[Sharing State Between Components / 结构块 2](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 17](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 18](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 19](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 20](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 38](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 39](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 40](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 41](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 55](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 56](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 57](https://react.dev/learn/sharing-state-between-components)\n\n## 消除可推导状态：保存索引而不是两个开关\n\n在两个面板只允许一个展开的例子中，常见错误是保存两个布尔值：`summaryOpen` 和 `detailOpen`。这会形成两份可写的共享事实（两个状态来源），需要每次手工保证“一个真、另一个假”。一旦新增重置、第三个面板或漏掉一条分支，就可能出现两个都开或两个都关。\n\n更小的状态形状是保存“当前打开的是谁”：`const [openId, setOpenId] = useState('summary')`。每个子组件的 `open` 不再单独保存，而是计算 `openId === 'summary'` 或 `openId === 'detail'`。这里 `openId` 是单一数据源，`open` 是可推导状态：它由已有状态和比较表达式算出，删除它不会丢失信息。判断规则是：能从现有状态算出的值，不要再用另一个 `useState` 保存；如果保留，就必须手动同步，成本高且容易失配。\n\n依据：[Step 3: Add state to the common parent / #step-3-add-state-to-the-common-parent](https://react.dev/learn/sharing-state-between-components#step-3-add-state-to-the-common-parent)；[Step 3: Add state to the common parent / 结构块 34](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 35](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 36](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 37](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 42](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / #a-single-source-of-truth-for-each-state](https://react.dev/learn/sharing-state-between-components#a-single-source-of-truth-for-each-state)；[A single source of truth for each state / 结构块 51](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 52](https://react.dev/learn/sharing-state-between-components)\n\n## 受控与非受控：能力更大，配置成本也更高\n\n把子组件的重要信息改为由 props 驱动，就叫它受控组件：父级决定 `value` 或 `isActive` 等值，子组件通过回调请求变化，不能自己暗改。仍由组件内部 state 决定关键行为的，可称为非受控组件，它更容易直接放进页面，但父级难以协调多个实例。\n\n选择受控就要承担状态提升的代价：父级要保管状态、定义回调、为每个子组件配置 props，事件路径也变长；子组件从“自己决定”变成“按父级配置行动”。因此并非越受控越好：只有一个输入框自己使用文本时，本地 state 更省事；两个输入框必须同步时，才值得把文本提升到共同父级。受控输入通常写成父级持有 `text`，两个输入都接收 `value={text}` 和 `onChange`，由父级统一更新。\n\n依据：[Controlled and uncontrolled components / 结构块 46](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 47](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 48](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 49](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 51](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 52](https://react.dev/learn/sharing-state-between-components)；[Challenge 1 of 2: Synced inputs / #synced-inputs](https://react.dev/learn/sharing-state-between-components#synced-inputs)；[Challenge 1 of 2: Synced inputs / 结构块 59](https://react.dev/learn/sharing-state-between-components)；[Challenge 1 of 2: Synced inputs / 结构块 60](https://react.dev/learn/sharing-state-between-components)\n\n## 可复做的重构步骤与判断边界\n\n可复做步骤：第一，列出会随交互变化且需要共享的字段，标出每个字段的拥有者；第二，找使用它的最近公共父级；第三，用最小状态形状表达它，例如用 `openId` 代替多个布尔值；第四，删除子组件的本地副本，改为接收 props，并把 `setX` 替换为 `onX` 回调；第五，逐项验证初始渲染、点击另一个子组件、重复点击、空值或重置等路径。\n\n边界也要先写清：两个面板本来就可以独立展开时，各自保留本地状态更简单；数据只在一个子树里使用时，不要为了“统一”而提升。若共享状态要跨很远的组件分支，逐层传 props 会变得笨重，这属于组件结构设计的下一步问题，本节不展开。重构后如果代码仍需在两个地方同时维护同一事实，说明重复状态没有真正消除。\n\n依据：[Lifting state up by example / 结构块 18](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 19](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 20](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 46](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 47](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 48](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 49](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 50](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 53](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 55](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 56](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 57](https://react.dev/learn/sharing-state-between-components)；[Recap / 结构块 58](https://react.dev/learn/sharing-state-between-components)\n\n## 合成示例：从两个独立开关到单展开设置页\n\n合成页面 `SettingsPage` 有两个折叠区 `SummaryPanel` 与 `DetailPanel`。初始错误版本让两个子组件各自保存 `open` 布尔值。需求改成任一时刻只展开一个。用户先点 `Summary` 展开，再点 `Detail` 时，两个独立布尔值可能都变成真，于是两个区域同时展开。\n\n重构后，父级建立 `const [openId, setOpenId] = useState('summary')`。传给 `SummaryPanel`：`open={openId === 'summary'}`、`onOpen={() => setOpenId('summary')}`；传给 `DetailPanel`：`open={openId === 'detail'}`、`onOpen={() => setOpenId('detail')}`。删除子组件的 `open` state。中间结果：点击 `Detail` 的按钮后，子组件调用自己的 `onOpen`，父级把 `openId` 从 `'summary'` 改为 `'detail'`；下一次渲染时，`SummaryPanel` 收到 `open=false`，`DetailPanel` 收到 `open=true`。`open` 是按 `openId` 算出的可推导状态，不再另存。\n\n依据：[Sharing State Between Components / 结构块 2](https://react.dev/learn/sharing-state-between-components)；[Lifting state up by example / 结构块 17](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / #step-3-add-state-to-the-common-parent](https://react.dev/learn/sharing-state-between-components#step-3-add-state-to-the-common-parent)；[Step 3: Add state to the common parent / 结构块 34](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 35](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 36](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 37](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 38](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 39](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 40](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 41](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 42](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 51](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 52](https://react.dev/learn/sharing-state-between-components)\n\n## 反例：提升了位置，却仍保留两份可写事实\n\n反例：父级确实保存了 `firstOpen` 和 `secondOpen` 两个布尔值，点击第一个时写 `setFirstOpen(true); setSecondOpen(false)`，点击第二个时反过来。表面上是状态提升，实际上仍保留两个需要手工同步的可写状态；用一个 `openId` 就能表达“谁打开”。当新增第三个面板或新增“全部收起”按钮时，每条路径都要记得同时修正两个布尔值，漏掉一处就出现两个展开或全部错误。\n\n另一个反例是把同一段文本同时存在父级 `text` 和子级 `text`，再用事件互相覆盖；这不是受控输入，而是两份可写的文本副本（两个状态来源）。若两个面板本来就允许独立展开，或输入各自独立使用，则不必强行提升，保留本地状态反而更清楚。\n\n依据：[Step 3: Add state to the common parent / #step-3-add-state-to-the-common-parent](https://react.dev/learn/sharing-state-between-components#step-3-add-state-to-the-common-parent)；[Step 3: Add state to the common parent / 结构块 34](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 35](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 36](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 37](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 38](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 39](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 40](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 41](https://react.dev/learn/sharing-state-between-components)；[Step 3: Add state to the common parent / 结构块 42](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 46](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 47](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 48](https://react.dev/learn/sharing-state-between-components)；[Controlled and uncontrolled components / 结构块 49](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 51](https://react.dev/learn/sharing-state-between-components)；[A single source of truth for each state / 结构块 52](https://react.dev/learn/sharing-state-between-components)\n\n## 使用时注意\n\n- 只覆盖同一父级附近的状态协调，不展开跨远距离组件的共享、异步数据和浏览器历史恢复。\n- 受控与非受控是设计讨论用语，不是严格类型分类；实际项目应结合组件 API 和维护成本验证。\n- 示例为合成推演，未包含真实性能测量或第三方库行为。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "react-state",
+        "version": "2626d50cd8fba97ca0da2e12ffa7a95a00c1cc48e698ef24c1ed0dccaab94e44",
+        "title": "Sharing State Between Components – React",
+        "author": "react.dev",
+        "url": "https://react.dev/learn/sharing-state-between-components",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "合成页面有两个兄弟折叠卡，需求是任一时刻只展开一个；另有一个“已输入 N 字”提示，N 必须来自输入文本。以下哪种设计最符合本节目标？",
+    "options": [
+      "父级保存 `openId` 和 `keyword`；折叠卡的 `open` 与字数提示的 `N` 都按当前值计算，子组件通过回调请求父级更新。",
+      "两个折叠卡各自保存 `open`，输入框和提示各自保存文本或字数，再在变化时互相通知。",
+      "父级保存两个折叠布尔值和一份字数 state，并在每次输入时同时修改文本和字数。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项一同时做到：共享数据由最近公共父级拥有，变化经 props 和回调传递；`open` 与 `N` 是从 `openId`、`keyword` 推导出的值，没有第二份可写副本。选项二让多个组件各存共享事实，需要手工同步，容易出现不一致。选项三虽然把状态放到父级，却保留多个需要手工同步的状态（两个折叠布尔值和字数副本），维护成本高，容易漏改。"
+  },
+  "concepts": [
+    "数据拥有者",
+    "状态提升",
+    "可推导状态",
+    "受控组件",
+    "非受控组件",
+    "单一数据源"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.995Z",
+    "sourceHashes": {
+      "react-state": "2626d50cd8fba97ca0da2e12ffa7a95a00c1cc48e698ef24c1ed0dccaab94e44"
+    },
+    "sourceUrls": {
+      "react-state": "https://react.dev/learn/sharing-state-between-components"
+    },
+    "contractHash": "f7c27cef944270945db110f3e42761b84f645cc4b9215891b7817e3b597871bd"
+  }
+}

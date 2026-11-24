@@ -1,0 +1,137 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - link "✧ 学习中心" [ref=e5] [cursor=pointer]:
+        - /url: /profile
+        - text: ✧
+        - generic [ref=e6]: 学习中心
+      - navigation "星图导航" [ref=e7]:
+        - link "知识与笔记" [ref=e8] [cursor=pointer]:
+          - /url: /knowledge
+        - link "学习工作区" [ref=e9] [cursor=pointer]:
+          - /url: /learn
+        - button "知识列表" [ref=e10] [cursor=pointer]
+    - region "知识图谱" [ref=e11]:
+      - generic:
+        - heading "你的知识星海" [level=1]
+        - paragraph: 从联系出发，回到真正的理解。
+        - status:
+          - text: 我的跨领域全景
+          - generic: 48 个知识点 · 56 条关系
+      - search [ref=e12]:
+        - generic [ref=e13]: 搜索图谱知识
+        - generic [ref=e14]: ⌕
+        - textbox "搜索图谱知识" [ref=e15]:
+          - /placeholder: 寻找一个知识点
+      - navigation "探索领域" [ref=e16]:
+        - button "全部领域 48" [pressed] [ref=e17] [cursor=pointer]:
+          - text: 全部领域
+          - generic [ref=e18]: "48"
+        - button "人工智能 6" [ref=e19] [cursor=pointer]:
+          - text: 人工智能
+          - generic [ref=e21]: "6"
+        - button "数据分析 6" [ref=e22] [cursor=pointer]:
+          - text: 数据分析
+          - generic [ref=e24]: "6"
+        - button "量化研究 6" [ref=e25] [cursor=pointer]:
+          - text: 量化研究
+          - generic [ref=e27]: "6"
+        - button "客户与市场 6" [ref=e28] [cursor=pointer]:
+          - text: 客户与市场
+          - generic [ref=e30]: "6"
+        - button "产品与设计 6" [ref=e31] [cursor=pointer]:
+          - text: 产品与设计
+          - generic [ref=e33]: "6"
+        - button "商业与财务 6" [ref=e34] [cursor=pointer]:
+          - text: 商业与财务
+          - generic [ref=e36]: "6"
+        - button "表达与创作 6" [ref=e37] [cursor=pointer]:
+          - text: 表达与创作
+          - generic [ref=e39]: "6"
+        - button "学习与认知 6" [ref=e40] [cursor=pointer]:
+          - text: 学习与认知
+          - generic [ref=e42]: "6"
+      - generic "拖动旋转、滚动缩放的知识图谱" [ref=e43]:
+        - generic:
+          - link "语义建模，打开知识正文" [ref=e45] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000006a?view=read&from=star-map
+            - generic [ref=e47]: 语义建模
+          - link "SQL 的分析粒度，打开知识正文" [ref=e48] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000006b?view=read&from=star-map
+            - generic [ref=e50]: SQL 的分析粒度
+          - link "窗口函数，打开知识正文" [ref=e51] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000006c?view=read&from=star-map
+            - generic [ref=e53]: 窗口函数
+          - link "数据质量，打开知识正文" [ref=e54] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000070?view=read&from=star-map
+            - generic [ref=e56]: 数据质量
+          - link "需求证据，打开知识正文" [ref=e57] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000077?view=read&from=star-map
+            - generic [ref=e59]: 需求证据
+          - link "探索式访谈，打开知识正文" [ref=e60] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000078?view=read&from=star-map
+            - generic [ref=e62]: 探索式访谈
+          - link "价值主张，打开知识正文" [ref=e63] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000079?view=read&from=star-map
+            - generic [ref=e65]: 价值主张
+          - link "购买决策链，打开知识正文" [active] [ref=e66] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000007a?view=read&from=star-map
+            - generic [ref=e68]: 购买决策链
+          - link "客户细分，打开知识正文" [ref=e69] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000007c?view=read&from=star-map
+            - generic [ref=e71]: 客户细分
+          - link "问题定义，打开知识正文" [ref=e72] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000007d?view=read&from=star-map
+            - generic [ref=e74]: 问题定义
+          - link "资本成本，打开知识正文" [ref=e75] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000086?view=read&from=star-map
+            - generic [ref=e77]: 资本成本
+          - link "情景分析，打开知识正文" [ref=e78] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000087?view=read&from=star-map
+            - generic [ref=e80]: 情景分析
+          - link "信息可视化，打开知识正文" [ref=e81] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-00000000008c?view=read&from=star-map
+            - generic [ref=e83]: 信息可视化
+          - link "知识迁移，打开知识正文" [ref=e84] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000090?view=read&from=star-map
+            - generic [ref=e86]: 知识迁移
+          - link "认知负荷，打开知识正文" [ref=e87] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000091?view=read&from=star-map
+            - generic [ref=e89]: 认知负荷
+          - link "反馈与修正，打开知识正文" [ref=e90] [cursor=pointer]:
+            - /url: /knowledge/00000000-0000-4000-8000-000000000092?view=read&from=star-map
+            - generic [ref=e92]: 反馈与修正
+        - generic:
+          - generic: 人工智能
+          - generic: 产品与设计
+          - generic: 商业与财务
+      - generic "知识关系图例" [ref=e93]:
+        - generic [ref=e94]: ⟶ 先修
+        - generic [ref=e95]: ⟶ 应用
+        - generic [ref=e96]: ┄ 相关
+        - generic [ref=e97]: 外圈：已留笔记，不代表掌握
+      - group "节点操作" [ref=e98]:
+        - button "点击阅读" [pressed] [ref=e99] [cursor=pointer]
+        - button "查看关系" [ref=e100] [cursor=pointer]
+      - generic [ref=e101]:
+        - button "有笔记 16" [ref=e102] [cursor=pointer]
+        - button "开启漂移" [pressed] [ref=e103] [cursor=pointer]
+        - generic [ref=e104]:
+          - button "缩小图谱" [ref=e105] [cursor=pointer]: −
+          - generic [ref=e106]: 120%
+          - button "放大图谱" [ref=e107] [cursor=pointer]: ＋
+        - button "回到全景" [ref=e108] [cursor=pointer]: ↺
+      - paragraph:
+        - text: 点击星核或名称，进入知识正文
+        - generic: 拖动旋转 · 滚动靠近
+      - generic [ref=e109]:
+        - button "刷新知识" [ref=e110] [cursor=pointer]
+        - link "整理知识与关系" [ref=e111] [cursor=pointer]:
+          - /url: /knowledge
+  - alert [ref=e112]
+```

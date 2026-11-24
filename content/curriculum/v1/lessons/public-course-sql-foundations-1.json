@@ -1,0 +1,235 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-sql-foundations-1",
+      "version": "2.0.0",
+      "title": "表、键与结果粒度：让连接后的每一行都有业务含义",
+      "subtitle": "从一张表开始，弄清一行代表什么、怎样标识它，再手算两张表连接后的结果，发现重复计数。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-sql-foundations-1-goal-1",
+          "statement": "在给定表格中说明每行代表的对象或事件，并选择不会重复的标识。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-sql-foundations-1-goal-2",
+          "statement": "通过小型数据推演区分源表行、连接后的行和最终结果行，发现重复计算风险。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-sql-foundations-1-start-1",
+          "statement": "能阅读表格和进行简单计数；不要求已会写SQL。",
+          "checkPrompt": "一个员工表中有两位同名员工，另一个报销表中同一员工有多张报销单。姓名适合作员工标识吗？把两表配对后，能直接把结果行数当员工人数吗？先写出你的判断。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "postgres-select-18",
+          "version": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4"
+        },
+        {
+          "id": "postgres-joins",
+          "version": "2016ce9b6d611a58817c54e78d4cd414b0b125bba53a3e488bced3c1beb6e201"
+        },
+        {
+          "id": "postgres-constraints",
+          "version": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-sql-foundations-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "分别说明两张表每行的含义，选择主键候选。按员工号逐行推演内连接与以employees为左表的左连接，列出员工号/报销号的结果。若目标是保留所有员工，选哪一种？为什么结果行数不能直接当员工数？可用表格作答，不要求背SQL。\n\n合成员工表employees：E1/王宁、E2/王宁、E3/周怡、E4/韩青。报销表claims：R1/E1/100、R2/E1/60、R3/E3/90；报销号不重复。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先逐个员工写出匹配的报销号；没有匹配时，内连接丢弃，左连接保留一个空值行。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "员工表一行一位员工，以employee_id（E1等）标识，姓名重复不能作主键；报销表一行一张报销单，以claim_id标识，员工号可重复。内连接输出E1-R1、E1-R2、E3-R3，共3行。左连接再保留E2-NULL与E4-NULL，共5行。保留全部员工应使用左连接；实际4位员工，5行包含E1两张报销单，所以不能按结果行计人数。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-sql-foundations-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-sql-foundations-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "一个员工表中有两位同名员工，另一个报销表中同一员工有多张报销单。姓名适合作员工标识吗？把两表配对后，能直接把结果行数当员工人数吗？先写出你的判断。",
+      "transfer": {
+        "id": "public-course-sql-foundations-1-transfer",
+        "version": "2.0.0",
+        "prompt": "合成阅读会员表：M1、M2、M3；借阅表：B1/M2/书A、B2/M2/书B、B3/M3/书C。会员号和借阅号各自唯一。现在要列出“每次借阅一行，并带会员信息”，哪张表作为起点？逐行写出匹配结果及不重复标识。再把问题改为“所有会员及其借阅，包括没有借阅的会员”，结果会怎样变化？解释两个问题为什么不能共用同一个人数计算。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "第一个问题从借阅表出发，每笔借阅按会员号匹配唯一会员，结果B1-M2、B2-M2、B3-M3共3行，借阅号标识每行。第二个问题从会员表左连接借阅表，结果M1-NULL、M2-B1、M2-B2、M3-B3共4行。会员共3位，有借阅的会员2位，借阅事件3次；三个数回答不同问题。会员表的唯一性只保证每个借阅最多匹配一位会员，不保证一位会员只匹配一次借阅。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "行含义与不重复标识",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "看表名或列名猜一行，不能说明每行代表的对象或事件，也说不清哪一列或列组能标识一行。"
+            },
+            {
+              "level": 1,
+              "description": "能说出业务上一行代表什么，但选择标识时只看列名或只看单列，未检查唯一、非空或复合键整体。"
+            },
+            {
+              "level": 2,
+              "description": "能针对给定表格说明每行代表的对象或事件，并选择主键、唯一非空列或业务上可保证不重复的列组作为标识，说明为何不会重复。"
+            }
+          ],
+          "remediation": "用一张小表和业务句子练习：先写“一行代表____”，再列候选标识，逐项检查唯一与非空；复合键必须按列组整体检查。",
+          "goalIds": [
+            "public-course-sql-foundations-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "源表行、连接行与结果行推演",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只数最终结果或只看 SELECT 列表，不能区分源表行、连接产生的组合行和最终输出行，容易把重复行当正常或盲目去重。"
+            },
+            {
+              "level": 1,
+              "description": "能说明连接会配对行，但推演时漏掉一对多、未匹配行或 NULL 补行，行数计算不完整。"
+            },
+            {
+              "level": 2,
+              "description": "能用小型数据分别列出源表行、连接后的组合行和最终结果行，核对行数与粒度，并指出重复计算风险及应保持或改变哪一种行。"
+            }
+          ],
+          "remediation": "固定三栏手算：源表行→连接组合行→最终输出行；对一对多和左外连接各做一个例子，标出每一行为什么保留或丢失。",
+          "goalIds": [
+            "public-course-sql-foundations-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-sql-foundations-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节先学表格含义、标识和连接的逐行推演；筛选、聚合与窗口计算在后续模块展开。",
+        "例子使用合成小表。真实数据中的唯一性和引用关系需要核对约束及实际数据。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 表、键与结果粒度：让连接后的每一行都有业务含义\n\n从一张表开始，弄清一行代表什么、怎样标识它，再手算两张表连接后的结果，发现重复计数。\n\n## 学完能做什么\n\n- 在给定表格中说明每行代表的对象或事件，并选择不会重复的标识。\n- 通过小型数据推演区分源表行、连接后的行和最终结果行，发现重复计算风险。\n\n## 表、行、列：先说清一行是什么\n\n数据库中的表，可以先理解成带有列名的一组记录。列描述一种信息，行记录一个对象或一次事件。例如客户表一行对应一位客户，订单表一行对应一笔订单；同一位客户可以有多笔订单，所以客户数和订单数不能混着算。\n\n| order_id（订单号） | customer_id（客户号） | amount（金额） |\n|---|---|---:|\n| O1 | C1 | 80 |\n| O2 | C1 | 120 |\n| O3 | C2 | 50 |\n\n这里有3笔订单，但客户号只出现C1、C2两种值。称“一行代表一笔订单”为这张表的粒度。粒度说明记录的层次，不是数值精确到几位小数。写查询前，先把目标说成一句话：我要每笔订单一行，还是每位客户一行？若这句话没有确定，结果即使能运行，也可能回答了另一件事。\n\n依据：[2.5. Querying a Table # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 3](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 4](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 13](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 键：稳定地找到一行\n\n主键是表中用来唯一标识一行的列或列组，不能重复，也不能为空。上表的order_id可以作为订单的主键；customer_id不行，因为C1有两笔订单。客户表则可以用customer_id标识客户。名字通常不适合作键：两个人可能同名，同一个人也可能改名。\n\n外键表示一个表里的值引用另一张表的标识。例如订单的customer_id引用客户表的customer_id，帮助避免订单写了一个根本不存在的客户号。这里要分清：客户号在客户表中唯一，在订单表中可以重复。外键并不把所有订单变成一位客户只有一笔。\n\n如果业务要标识“某商品在某仓库的一条库存记录”，可能要一起使用商品号和仓库号，这叫列组。检查时看整个组合是否唯一，不能要求其中每一列都不重复。本节先会判断，不要求写建表约束或理解索引实现。\n\n依据：[5.5.4. Primary Keys # / 结构块 64](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.4. Primary Keys # / 结构块 69](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.4. Primary Keys # / 结构块 70](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.4. Primary Keys # / 结构块 71](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 82](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## SELECT：先从一张表取出需要的行和列\n\nSQL是向数据库描述要取什么数据的语言。下面三个词足以读懂本节的单表例子：SELECT列出要看的列，FROM指定表，WHERE写保留行的条件。\n\n```sql\nSELECT order_id, amount\nFROM orders\nWHERE amount >= 80;\n```\n\n对开头的订单表，这条查询得到O1/80和O2/120两行。它挑出了金额至少80的订单，并只显示订单号与金额；没有把两笔订单合并成一位客户。如果没有WHERE，就保留表中全部行。SQL中的分号表示语句结束。\n\n还要区分“数据未记录”与“值等于零”。NULL表示未知或缺失，不能当成金额0或空字符串随意计算；本节先把它读成“没有匹配的资料”，下一课再细看筛选、聚合中的空值行为。查询默认没有保证行顺序，若要求稳定顺序需明确排序规则。\n\n依据：[2.5. Querying a Table # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 3](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 4](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 13](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 连接：不是把表并排贴起来，而是逐行配对\n\n连接（JOIN）按条件匹配两张表的行。设客户表是C1/小林、C2/小周、C3/小夏；订单表是开头的三笔订单。按客户号连接时，C1匹配O1和O2，C2匹配O3，C3没有订单。\n\n内连接只保留匹配成功的组合，因此得到3行：C1-O1、C1-O2、C2-O3。左连接还保留左表没有匹配的行；若客户是左表，就再加C3-NULL，共4行。C1的主键在客户表里没有重复，但连接结果里出现两次，因为它匹配了两笔订单。\n\n```sql\nSELECT c.customer_id, o.order_id\nFROM customers AS c\nLEFT JOIN orders AS o\n  ON c.customer_id = o.customer_id;\n```\n\nAS c和AS o是给表起简短别名，c.customer_id表示客户表的客户号，ON后面写配对条件。LEFT JOIN就是左连接。逐行检查结果时，用三栏记下：源表有谁→各自匹配谁→最终输出什么。结果4行不是4位客户；如果把每个结果行都当一位客户，C1就被重复计数了。\n\n依据：[2.6. Joins Between Tables # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 3](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 7](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 18](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## 按问题检查结果，而不是看到重复就删行\n\n重复的客户号有时是正确结果，因为目标本来就是列出每位客户的每笔订单。若目标是客户总人数，同样的重复就必须处理。应先确定对象层次，再选保留客户、汇总订单或筛选某一笔订单的方法；具体汇总放到下一课。\n\nDISTINCT只删除所选列完全相同的行。选择客户号和订单号时，C1-O1与C1-O2不同，不会合并；只选择客户号可以合并C1，但订单明细也不再显示。它不是修复所有连接问题的按钮。\n\n最后检查两个方向：本应保留的对象有没有因内连接丢掉？本应只计一次的对象有没有因一对多匹配重复？把结果中的每行用一句业务话读出来，再对照最初的问题，是发现错误的直接办法。\n\n依据：[2.5. Querying a Table # / 结构块 13](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 20](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 22](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 25](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 27](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 28](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 示范：3位客户为什么得到4行\n\n合成客户表为C1/小林、C2/小周、C3/小夏，订单表为O1/C1/80、O2/C1/120、O3/C2/50。任务是列出每位客户及其订单，并保留尚未下单的客户。\n\n| 客户 | 匹配的订单 | 左连接输出行数 |\n|---|---|---:|\n| C1 | O1、O2 | 2 |\n| C2 | O3 | 1 |\n| C3 | 无 | 1（订单号为NULL） |\n\n源客户表有3行，连接后有4行，最终显示客户号和订单号仍是4行。每个已匹配行代表“客户的一笔订单”，C3那行代表“当前没有订单的客户”。如果改用内连接，C3消失，只剩3行，恰好与客户数相同，却不是一人一行。这说明不能只凭行数相同就判定查询正确，必须检查每行是谁和为什么出现。\n\n依据：[2.6. Joins Between Tables # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 3](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 7](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 18](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## 反例：行数相同，不代表对象相同\n\n有人说：“客户表3行，内连接结果也3行，所以一行就是一个客户。”这个结论忽略了C1出现两次、C3完全丢失。总行数碰巧抵消了两种错误。再加DISTINCT客户号，只能得到C1、C2，仍找不回被内连接排除的C3。应先决定要不要保留无订单客户，然后检查每位客户匹配订单的数量；当目标是客户人数时，应在客户层次计数，不把订单明细行直接当人数。\n\n依据：[2.6. Joins Between Tables # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 3](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 7](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 18](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## 使用时注意\n\n- 本节先学表格含义、标识和连接的逐行推演；筛选、聚合与窗口计算在后续模块展开。\n- 例子使用合成小表。真实数据中的唯一性和引用关系需要核对约束及实际数据。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "postgres-select-18",
+        "version": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4",
+        "title": "PostgreSQL: Documentation: 18: 2.5. Querying a Table",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "postgres-joins",
+        "version": "2016ce9b6d611a58817c54e78d4cd414b0b125bba53a3e488bced3c1beb6e201",
+        "title": "PostgreSQL: Documentation: 18: 2.6. Joins Between Tables",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/tutorial-join.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "postgres-constraints",
+        "version": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a",
+        "title": "PostgreSQL: Documentation: 18: 5.5. Constraints",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/ddl-constraints.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "要判断一个连接查询的结果粒度，最可靠的起点是什么？",
+    "options": [
+      "先看业务要求的一行是什么，并检查连接列在对方表中是否为主键、唯一约束或普通列",
+      "只要 SELECT 列表包含主键列，连接后该主键在每个结果行中就不会重复",
+      "只要在 SELECT 前加 DISTINCT，结果就一定符合业务要求的一行粒度"
+    ],
+    "correctIndex": 0,
+    "explanation": "业务粒度决定目标行是什么；主键只保证基表内唯一，不能阻止连接列非唯一时的一对多重复。DISTINCT 只删除选择列完全相同的行，不能自动修复粒度，也不保证排序。"
+  },
+  "concepts": [
+    "表",
+    "行",
+    "列",
+    "键",
+    "SELECT",
+    "连接"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.465Z",
+    "sourceHashes": {
+      "postgres-select-18": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4",
+      "postgres-joins": "2016ce9b6d611a58817c54e78d4cd414b0b125bba53a3e488bced3c1beb6e201",
+      "postgres-constraints": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a"
+    },
+    "sourceUrls": {
+      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
+      "postgres-joins": "https://www.postgresql.org/docs/18/tutorial-join.html",
+      "postgres-constraints": "https://www.postgresql.org/docs/18/ddl-constraints.html"
+    },
+    "contractHash": "5d37d7dcc0a9544b36323f9d03064e3d7d53294a0792fa08e97ce3599a5b8cf6"
+  }
+}

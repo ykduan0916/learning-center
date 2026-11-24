@@ -1,0 +1,81 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "当前位置" [ref=e10]:
+      - link "在星图中定位" [ref=e11] [cursor=pointer]:
+        - /url: /star-map?focus=ade6924a-0ff7-4e78-8a87-b1c74c748fac
+      - link "我的知识" [ref=e12] [cursor=pointer]:
+        - /url: /knowledge
+      - link "留下学习记忆" [ref=e13] [cursor=pointer]:
+        - /url: /memory?source=ade6924a-0ff7-4e78-8a87-b1c74c748fac
+      - generic [ref=e14]: /
+      - link "量化研究" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge?domain=7894f47c-a7cf-4ebb-b493-2c912b74e4a9
+      - link "我的起点" [ref=e16] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - paragraph [ref=e19]: 自己的理解，可以继续生长
+        - heading "交易成本怎样影响研究结果" [level=1] [ref=e20]
+      - generic [ref=e21]:
+        - status [ref=e22]: 编辑中
+        - button "立即保存" [ref=e23] [cursor=pointer]
+        - group [ref=e24]:
+          - generic "更多" [ref=e25] [cursor=pointer]
+    - navigation "知识视图" [ref=e26]:
+      - button "阅读" [ref=e27] [cursor=pointer]
+      - button "编辑笔记" [pressed] [ref=e28] [cursor=pointer]
+      - button "来源与关系" [ref=e29] [cursor=pointer]
+    - generic [ref=e30]:
+      - button "完成编辑，更新检索" [disabled] [ref=e32]
+      - link "找回资料" [ref=e33] [cursor=pointer]:
+        - /url: /search
+    - generic [ref=e35]:
+      - generic [ref=e36]:
+        - generic [ref=e37]:
+          - text: 知识标题
+          - textbox "知识标题" [ref=e38]: 交易成本怎样影响研究结果
+        - generic [ref=e39]:
+          - text: 所在领域
+          - combobox "所在领域" [ref=e40]:
+            - option "量化研究" [selected]
+            - option "客户与市场"
+      - generic [ref=e41]:
+        - text: 一句自己的概述
+        - textbox "一句自己的概述" [ref=e42]
+      - generic [ref=e43]:
+        - generic "笔记格式工具" [ref=e44]:
+          - button "标题" [ref=e45] [cursor=pointer]
+          - button "粗体" [ref=e46] [cursor=pointer]
+          - button "列表" [ref=e47] [cursor=pointer]
+          - button "引用" [ref=e48] [cursor=pointer]
+          - button "表格" [ref=e49] [cursor=pointer]
+          - button "代码" [ref=e50] [cursor=pointer]
+          - button "行内公式" [ref=e51] [cursor=pointer]
+          - button "独立公式" [ref=e52] [cursor=pointer]
+        - generic [ref=e53]:
+          - text: 我的笔记
+          - generic [ref=e54]: 用自己的话，写下理解与疑问
+        - textbox "我的笔记 用自己的话，写下理解与疑问" [active] [ref=e55]:
+          - /placeholder: 可以从一个问题开始：它是什么，为什么值得理解，还有哪里没想明白…
+          - text: "## 先看清这个简化例子的假设 这一条是合成验收笔记，用来检查公式和来源保存。金额 $100 与 $250 应保留原样。 行内公式 $$a^2+b^2=c^2$$ 可以保留 TeX 源码。 $$ R_{\\mathrm{net}}=R_{\\mathrm{gross}}-C $$ | 项目 | 说明 | | --- | --- | | 假设 | 在同一简化口径下比较 | | 待核对 | 成本计算的边界 | > 先写明假设，再解释结果。 ```sql select '这里只展示，不执行代码'; ``` $$ \\frac{1}{ $$ 错误公式之后的这段文字仍然可读。 <script>window.noteExecuted = true</script> [不安全链接](javascript:alert(1)) ![不自动加载的图片](https://example.invalid/track.png) 重新登录后继续保留的理解"
+        - generic [ref=e56]:
+          - generic [ref=e57]: Markdown 格式 · 公式用 TeX
+          - generic [ref=e58]: 428 / 50,000 字符
+      - group [ref=e59]:
+        - generic "格式与公式怎么写" [ref=e60] [cursor=pointer]
+  - contentinfo [ref=e61]:
+    - generic [ref=e62]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e63]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e64]
+```

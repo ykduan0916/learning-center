@@ -1,0 +1,203 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-programming-core-1",
+      "version": "1.0.0",
+      "title": "值、类型与变量：预测赋值并控制隐式转换",
+      "subtitle": "通过变量重新赋值、原始值与对象引用的差异、null 与 undefined 的判断、Number 与 BigInt 的边界，学会预测数值、字符串和对象操作的结果，并把业务输入显式转换为目标类型。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-programming-core-1-goal-1",
+          "statement": "预测数值、字符串与对象赋值的结果，区分值和引用",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-programming-core-1-goal-2",
+          "statement": "把业务输入转换为明确类型，并识别隐式转换风险",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-programming-core-1-start-1",
+          "statement": "能读写简单算术表达式",
+          "checkPrompt": "阅读 `let n = 7; n = '7'; const total = n + 1;`，请先判断 total 的值和类型，并说明这个结果说明变量类型和 `+` 的哪条规则。若业务输入本来是字符串 `'7'`，你会怎样把它变成明确的整数类型，并避免与普通 number 混用？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-js-values",
+          "version": "abd2e71b197185a260e9fafa8ed3663e071bc9e1e31613b72d49fc7dea581812"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-programming-core-1-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "下面是一段库存处理的合成代码。请完成两问：\n1. 预测 stock、total、batch.code、batch.checked、batch.owner、tag 的最终值和类型（能判断时写出类型），并指出哪些变化是原始值重新赋值，哪些是对象属性修改；说明 alias 这一行为什么会影响 batch.owner。\n2. 业务输入 `const raw = '9007199254740993';` 表示一个大整数编号。请写出显式 BigInt 转换和一次安全的加一运算，并解释为什么 `raw + 1` 与 `id + 1` 都不适合直接使用。\n\n```js\nlet stock = 12;\nstock = '12';\n\nlet batch = { code: 'B-01', checked: false };\nbatch.code = 'B-02';\nbatch.checked = true;\nbatch.owner = 'lin';\n\nconst alias = batch;\nalias.owner = 'zhao';\n\nconst total = stock + 1;\nconst tag = batch.code + '!';\n```\n\n另：`const raw = '9007199254740993';` 的目标是得到大整数编号并计算编号加一。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先逐个读变量当前值，再盯住 `+` 两边类型；涉及对象时先画箭头：batch 与 alias 是否指向同一个对象。BigInt 运算要两边都是 BigInt，字面量写成 1n。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "第一问：stock 先为 number 12，随后被重新赋值为 string '12'；total 是 `'12' + 1`，因一边是字符串而做拼接，得到 string '121'。batch 是对象；`batch.code = 'B-02'`、`batch.checked = true`、`batch.owner = 'lin'` 都是在改同一对象的属性；随后 `const alias = batch;` 让 alias 与 batch 引用同一个对象，`alias.owner = 'zhao'` 改的仍是同一属性，所以 batch.owner 最终为 string 'zhao'，batch.code 为 'B-02'，batch.checked 为 true；tag 是 'B-02!'。第二问：`const id = BigInt(raw);` 后 id 为 9007199254740993n；安全加一写成 `const next = id + 1n;`，得到 9007199254740994n。`raw + 1` 会得到字符串 '90071992547409931'，因为字符串参与 `+` 时走拼接；`id + 1` 会抛 TypeError，因为 BigInt 不能与普通 number 在算术中混用。这个输入已超过 Number 的安全整数上界，所以若坚持用 Number，不能假设整数精确；应改用 BigInt 或先拒绝该输入。局限：这里只处理可解析的整数字符串，非数字字符的校验不在本节展开。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-programming-core-1-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-programming-core-1-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "阅读 `let n = 7; n = '7'; const total = n + 1;`，请先判断 total 的值和类型，并说明这个结果说明变量类型和 `+` 的哪条规则。若业务输入本来是字符串 `'7'`，你会怎样把它变成明确的整数类型，并避免与普通 number 混用？",
+      "transfer": {
+        "id": "public-course-programming-core-1-transfer",
+        "version": "1.0.0",
+        "prompt": "换到活动签到场景。阅读合成代码：\n```js\nlet gate = 8;\ngate = '8';\n\nconst seat = { '12': 'A', zone: 'B' };\nseat[12] = 'C';\nseat.zone = 'D';\n\nconst aliasSeat = seat;\naliasSeat.zone = 'E';\n\nconst sign = gate + seat.zone;\n```\n请回答：gate 的最终类型和值是什么？seat 中键 12 对应的值、zone 分别是什么？aliasSeat 与 seat 是什么关系，为什么 aliasSeat.zone 的修改会出现在 seat 上？sign 是什么？然后，业务输入 `const seatsRaw = '24';` 要按整数处理并加 2，请写出显式 BigInt 版本，并解释 `seatsRaw + 2` 与 `id + 2` 的结果为何不同。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "gate 被重新赋值为字符串 '8'。`seat[12] = 'C'` 中，数字 12 作为对象索引会被隐式转换成字符串键 '12'，所以原来键 '12' 的值从 'A' 变成 'C'；seat.zone 先改为 'D'，随后 `const aliasSeat = seat;` 让 aliasSeat 与 seat 引用同一个对象，`aliasSeat.zone = 'E'` 改的是同一属性，因此 seat.zone 最终为 'E'。`sign = gate + seat.zone` 是 `'8' + 'E'`，得到字符串 '8E'。业务输入用 `const id = BigInt(seatsRaw); const result = id + 2n;`，id 为 24n，result 为 26n。`seatsRaw + 2` 是字符串拼接，得到 '242'；`id + 2` 则是 BigInt 与 number 混用，会抛 TypeError。两段代码都涉及 `+`，但前者是字符串拼接，后者是非法混合运算。局限：这里只演示可解析的整数字符串；负数和带格式的输入需要额外规则，本节不展开。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "预测赋值结果并区分值和引用",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仍把变量当固定类型，看到重新赋值、对象属性修改或两个变量指向同一对象就预测错，不能说明原始值不可变。"
+            },
+            {
+              "level": 1,
+              "description": "能预测多数 `+` 和属性修改结果，但对 typeof null、字符串不可变或引用别名仍有混淆。"
+            },
+            {
+              "level": 2,
+              "description": "能逐个说明变量当前类型、`+` 走拼接还是数值加法，区分原始值不可变与对象属性可改，并解释两个变量引用同一对象时一处修改会从另一处看到。"
+            }
+          ],
+          "remediation": "回到第 1、2 节，用两列表格分别记录变量重赋值和对象属性修改；再画 batch 与 alias 指向同一对象的箭头，并做一次类似练习。",
+          "goalIds": [
+            "public-course-programming-core-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "显式类型化与识别隐式转换",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接把业务字符串与数字相加，或把 BigInt 与 number 混用，不能指出错误原因。"
+            },
+            {
+              "level": 1,
+              "description": "知道要用 BigInt()，但仍可能忽略 `raw + 1` 的字符串拼接或 Number 安全整数边界。"
+            },
+            {
+              "level": 2,
+              "description": "能先判断输入用途，显式建立 BigInt 或检查 Number.isSafeInteger，并说明字符串拼接与 BigInt 混用 TypeError 的区别。"
+            }
+          ],
+          "remediation": "重做第 4 节代码，给每条 `+` 标注操作数类型；把 `raw + 1`、`id + 1n`、`id + 1` 三种写法并列比较。",
+          "goalIds": [
+            "public-course-programming-core-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-programming-core-1-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只覆盖值、类型、变量、原始值、对象可变性、null/undefined、Number/BigInt 和 `+` 的基本转换；不展开字符串全部方法、对象属性描述符、Symbol、JSON、Date、位运算和完整强制转换算法。",
+        "例子均为合成推演；具体输出应在目标 JavaScript 环境中复跑，尤其要确认输入字符串能否被 BigInt() 接受以及运行时版本。",
+        "关于 Number 的安全整数边界和 BigInt 混用限制有依据；更复杂的对象转换只点到为止，不能据此处理所有强制转换。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 值、类型与变量：预测赋值并控制隐式转换\n\n通过变量重新赋值、原始值与对象引用的差异、null 与 undefined 的判断、Number 与 BigInt 的边界，学会预测数值、字符串和对象操作的结果，并把业务输入显式转换为目标类型。\n\n## 学完能做什么\n\n- 预测数值、字符串与对象赋值的结果，区分值和引用\n- 把业务输入转换为明确类型，并识别隐式转换风险\n\n## 变量不是类型容器：动态类型与弱类型\n\n先建立最小模型：变量名不是固定类型的盒子，它只是当前值的一个标签。执行 `let foo = 42;` 时，foo 的值是数值；再执行 `foo = 'bar';`，同一个变量改为字符串；再执行 `foo = true;`，又改为布尔值。变量可以被重新赋值为不同类型，这就是动态类型。动态类型不等于随便转换：当一次运算的两个操作数类型不匹配时，弱类型语言往往会先做隐式转换，而不是立刻抛错。对 `+` 来说，只要有一个操作数是字符串，就执行字符串拼接；否则执行数值加法。因此 `const count = 42; const label = count + '1';` 得到字符串 421，而不是 43。能预测结果的关键不是背答案，而是先看当前变量值是什么类型，再看运算符会把它们带向哪条规则。隐式转换很方便，但当程序期望字符串转数字却实际发生数字转字符串时，就会产生难查的缺陷。\n\n依据：[Dynamic and weak typing / 结构块 5](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 7](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 8](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 9](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive coercion / 结构块 116](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)\n\n## 原始值不可原地改，对象属性可以增删\n\n先分清原始值和对象。除 Object 外的类型定义原始值，原始值不可变；字符串就是原始值。执行 `const base = 'ab'; const joined = base + 'c';` 后，joined 是 abc，但 base 仍是 ab，拼接产生的是新字符串，而不是在原字符串上改一个字符。对原始值读取属性时，语言会临时包装成对应的包装对象；但 null 和 undefined 没有包装对象，直接访问它们的属性会抛 TypeError。对象则不同：对象是唯一可变的值，可以看成一组对象属性，每个属性是键值对，值可以是任意类型，属性可以增加、修改、删除。对象是内存中的值，并可能由标识符引用；因此改对象属性不是把变量换成另一个原始值，而是在改这个对象本身。把对象赋给另一个变量时，复制的是对同一对象的引用，不是复制一份对象：执行 `const a = { x: 1 }; const b = a; b.x = 2;` 后，b 和 a 指向同一个对象，所以 a.x 也变成 2。若要让 b 指向另一个对象，必须给 b 重新赋值（需用 let 声明），例如 `let c = a; c = { x: 3 };`，这时 c 改指向新对象，a.x 仍是 2。对象属性键是字符串或 Symbol；用数字去索引对象时，数字键会被隐式转换成字符串，这也是一个容易忽略的转换点。\n\n依据：[Primitive values / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive values / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[String type / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[String type / 结构块 56](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Objects / 结构块 67](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Properties / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)\n\n## null、undefined 与 typeof：缺失值怎么判断\n\n接下来处理缺失值。undefined 类型只有一个值 undefined，表示缺少值；null 表示缺少对象，在核心语言里常用于原型链终点这类位置。语言通常在“没有值”时默认给出 undefined：函数执行到没有返回值的 return、访问不存在的对象属性、声明变量但没有初始化、查找方法没有找到结果，都可能得到 undefined。判断时要避开一个著名例外：除 null 外，原始类型可以用 typeof 测试；但 `typeof null` 返回的是 object 字符串，所以不能据此把 null 当成可用的普通对象，判断 null 应使用 `=== null`。同时，访问 null 或 undefined 上的属性会抛 TypeError；读取可能缺失的属性前要先判断，或用可选链避免直接向下访问。\n\n依据：[Primitive values / 结构块 12](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive values / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 19](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 20](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 21](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 22](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 23](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 24](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Undefined type / 结构块 25](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)\n\n## 数字边界与 BigInt：什么时候必须显式类型\n\n最后看数字边界。Number 是双精度 64 位 IEEE 754 值，能安全表示的整数范围是 $$-(2^{53}-1)$$ 到 $$2^{53}-1$$；超出这个范围后，number 仍可能存在，但整数不再保证精确，可用 `Number.isSafeInteger()` 检查。超出可表示范围的正数会自动变成 Infinity，正数小于最小正数会变成 0，负数对应变成 -Infinity 或 -0；NaN 是算术结果无法表示为数字时的特殊 number，而且不等于自身。BigInt 表示任意大小整数，用整数末尾加 n 或调用 `BigInt()` 创建，适合超过安全整数范围的整数。它不能表示小数，也不是 Number 的通用替代；BigInt 与普通 number 在算术中混用会抛 TypeError。处理业务输入时，先保留原始字符串并判断用途，再用 `BigInt(raw)` 建立明确整数类型；不要写 `raw + 1` 依赖隐式转换，因为只要一边是字符串，`+` 就会拼接。\n\n依据：[Number type / 结构块 31](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Number type / 结构块 32](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Number type / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Number type / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Number type / 结构块 35](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Number type / 结构块 36](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Number type / 结构块 40](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[BigInt type / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[BigInt type / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[BigInt type / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive coercion / 结构块 116](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)\n\n## 合成推演：变量、字符串、对象属性与大整数\n\n设有一段合成代码：\n\n```js\nlet marker = 42;\nmarker = 'bar';\nmarker = true;\n\nconst count = 42;\nconst label = count + '1';\n\nconst base = 'ab';\nconst joined = base + 'c';\n\nlet order = { state: 'new' };\norder.state = 'done';\norder.owner = 'A';\n\nconst orderAlias = order;\norderAlias.owner = 'B';\n\nconst raw = '42';\nconst id = BigInt(raw);\nconst nextId = id + 1n;\n```\n\n逐步推演：marker 先数值、再字符串、最后布尔值，所以最终类型是 boolean；count 仍是 number，label 因 `+` 的一边是字符串而成为字符串 421；base 没有被改写，仍是 ab，joined 是新字符串 abc；order 指向对象，`order.state = 'done'` 和新增 owner 改的是对象属性，不是把 order 换成原始值。`const orderAlias = order;` 让 orderAlias 与 order 引用同一个对象，因此 `orderAlias.owner = 'B'` 改的是同一对象的 owner；前面虽然写过 order.owner = 'A'，最终 order.owner 是 B，orderAlias.owner 也是 B。若要让别名指向另一个对象，需要重新赋值，而不是只改属性。业务输入 raw 先是字符串，调用 `BigInt(raw)` 后 id 是 bigint；nextId 用 `id + 1n` 得到 43n。这里故意把 BigInt 与 BigInt 相加；若写 `id + 1`，不是自动转成数字，而是抛 TypeError。\n\n依据：[Dynamic and weak typing / 结构块 5](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 8](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 9](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive values / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[BigInt type / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[BigInt type / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[String type / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[String type / 结构块 56](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Objects / 结构块 67](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Properties / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)\n\n## 三种常见误判：字符串拼接、typeof null、BigInt 混用\n\n常见错误一：看到 `count + '1'` 中 count 是 42，就按数学加法预测 43。实际只要有一个操作数是字符串，`+` 就走字符串拼接，得到 421；这里不是先自动转数字，而是数字被转成字符串。常见错误二：看到 `typeof null` 返回 object，便把 null 当普通对象去读属性；null 没有包装对象，访问属性会抛 TypeError，判断 null 要用 `=== null`。常见错误三：把 BigInt 和普通 number 直接相加，希望自动统一类型；实际会抛 TypeError。适用边界是：两个 number 之间的 `+` 才是数值加法；大整数场景要显式建立 BigInt，并让参与运算的另一边也是 BigInt。\n\n依据：[Dynamic and weak typing / 结构块 8](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Dynamic and weak typing / 结构块 9](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive values / 结构块 12](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive values / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[BigInt type / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)；[Primitive coercion / 结构块 116](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md)\n\n## 使用时注意\n\n- 本节只覆盖值、类型、变量、原始值、对象可变性、null/undefined、Number/BigInt 和 `+` 的基本转换；不展开字符串全部方法、对象属性描述符、Symbol、JSON、Date、位运算和完整强制转换算法。\n- 例子均为合成推演；具体输出应在目标 JavaScript 环境中复跑，尤其要确认输入字符串能否被 BigInt() 接受以及运行时版本。\n- 关于 Number 的安全整数边界和 BigInt 混用限制有依据；更复杂的对象转换只点到为止，不能据此处理所有强制转换。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-js-values",
+        "version": "abd2e71b197185a260e9fafa8ed3663e071bc9e1e31613b72d49fc7dea581812",
+        "title": "content/files/en-us/web/javascript/guide/data_structures/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "阅读合成代码：`let qty = 3; qty = '3'; const item = { sku: 'X', state: 'new' }; item.state = 'done'; const shown = qty + item.sku;` 以下哪项对结果的判断正确？",
+    "options": [
+      "qty 是字符串 '3'，shown 是字符串 '3X'，item.state 变为 'done'；对象属性可变，字符串参与 `+` 时做拼接。",
+      "qty 仍是数字 3，shown 是字符串 '3X'，item.state 不变；对象赋值会创建新对象。",
+      "qty 是字符串 '3'，shown 是字符串 '33'，item.state 变为 'done'；因为 sku 会被隐式转成数字。"
+    ],
+    "correctIndex": 0,
+    "explanation": "qty 被重新赋值为字符串 '3'；`qty + item.sku` 中一边是字符串，所以 `+` 做拼接，得到 '3X'。`item.state = 'done'` 修改的是同一对象的属性，不是把 qty 变成对象，也不会把 sku 转成数字。B 错在认为变量保留旧类型且对象属性不可改；C 错在把字符串拼接误判为数值转换。"
+  },
+  "concepts": [
+    "动态类型",
+    "弱类型",
+    "原始值",
+    "对象属性",
+    "undefined",
+    "BigInt",
+    "隐式转换"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.965Z",
+    "sourceHashes": {
+      "mdn-js-values": "abd2e71b197185a260e9fafa8ed3663e071bc9e1e31613b72d49fc7dea581812"
+    },
+    "sourceUrls": {
+      "mdn-js-values": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/data_structures/index.md"
+    },
+    "contractHash": "507d743e006b032915659cdc37d68e5c708c558d5cefbc4ff115547be55e9578"
+  }
+}

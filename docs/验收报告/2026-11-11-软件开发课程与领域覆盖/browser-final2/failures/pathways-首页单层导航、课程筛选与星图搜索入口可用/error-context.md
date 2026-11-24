@@ -1,0 +1,203 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - link "学习中心首页" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - img [ref=e6]
+        - text: 学习中心
+      - navigation "学习导航" [ref=e8]:
+        - link "学习首页" [ref=e9] [cursor=pointer]:
+          - /url: /
+        - link "全部课程" [ref=e10] [cursor=pointer]:
+          - /url: /courses
+        - link "我的路线" [ref=e11] [cursor=pointer]:
+          - /url: /routes
+        - link "学习记录" [ref=e12] [cursor=pointer]:
+          - /url: /learn
+        - link "笔记" [ref=e13] [cursor=pointer]:
+          - /url: /knowledge
+        - link "知识星图" [ref=e14] [cursor=pointer]:
+          - /url: /star-map
+        - link "知识更新" [ref=e15] [cursor=pointer]:
+          - /url: /updates
+      - generic [ref=e16]:
+        - link "搜索知识与笔记" [ref=e17] [cursor=pointer]:
+          - /url: /search
+          - img [ref=e18]
+        - link "画像与账号" [ref=e21] [cursor=pointer]:
+          - /url: /profile
+          - img [ref=e22]
+    - main [ref=e25]:
+      - region "总学习目标" [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - img [ref=e29]
+            - generic [ref=e33]: 总学习目标
+          - heading "本体与 Agent：把不同来源的对象、知识与证据组织起来，理解适用边界，能够解释自己方案中的判断依据" [level=1] [ref=e34]
+          - paragraph [ref=e35]: 为实际研究任务写出一份可以检查的方案，区分事实、推断和未知；识别哪些步骤需要人工确认，保留来源、版本以及下一次可以继续验证的问题。
+          - group [ref=e36]:
+            - generic "调整目标" [ref=e37] [cursor=pointer]:
+              - img [ref=e38]
+              - text: 调整目标
+        - link "我的知识星图" [ref=e40] [cursor=pointer]:
+          - /url: /star-map
+          - img [ref=e41]
+          - generic [ref=e196]: 我的知识星图
+          - img [ref=e198]
+      - region "从功能愿望追到实际行为" [ref=e200]:
+        - article [ref=e201]:
+          - generic [ref=e202]:
+            - text: 继续学习
+            - generic [ref=e204]: 产品与用户研究
+          - generic [ref=e206]:
+            - heading "从功能愿望追到实际行为" [level=2] [ref=e207]
+            - paragraph [ref=e208]: “如果有这个功能你会用吗”，到底能帮我们决定什么？
+          - generic [ref=e209]:
+            - heading "这次学习目标" [level=3] [ref=e210]
+            - paragraph [ref=e211]: 把诱导性的功能问题改写为可获得实际经历的访谈问题，分清发现与验证。
+          - generic [ref=e212]:
+            - generic [ref=e213]:
+              - img [ref=e214]
+              - text: 停在「起点」
+            - link "继续学习" [ref=e217] [cursor=pointer]:
+              - /url: /learn/session/b20f5019-3c30-48d4-b778-9b8c1e99ff33
+              - text: 继续学习
+              - img [ref=e218]
+        - complementary [ref=e220]:
+          - generic [ref=e221]:
+            - img [ref=e222]
+            - heading "当前学习单元" [level=3] [ref=e226]
+          - paragraph [ref=e227]: 独立单元学习
+          - list [ref=e228]:
+            - listitem [ref=e229]:
+              - generic [ref=e230]: "1"
+              - generic [ref=e231]:
+                - strong [ref=e232]: 从功能愿望追到实际行为
+                - generic [ref=e233]: 学习中 · 起点
+          - link "查看我的学习记录" [ref=e234] [cursor=pointer]:
+            - /url: /learn
+            - text: 查看我的学习记录
+            - img [ref=e235]
+      - region "课程与领域" [ref=e238]:
+        - generic [ref=e239]:
+          - heading "课程与领域" [level=2] [ref=e240]
+          - link "浏览 17 个领域" [ref=e241] [cursor=pointer]:
+            - /url: /courses
+        - button "全部领域 切换领域 ↓" [ref=e242] [cursor=pointer]:
+          - generic [ref=e243]: 全部领域
+          - generic [ref=e244]: 切换领域 ↓
+        - region "课程结果" [ref=e245]:
+          - generic [ref=e246]:
+            - link "数据库与存储 SQL：从问题到正确结果 完成表、键与结果粒度的基础判断，运用筛选、连接与聚合处理案例，再用窗口计算与结果核验检验复杂条件下的结论。 表、键与结果粒度 筛选、连接与聚合 窗口计算与结果核验 3 个学习单元 查看课程 ↗" [ref=e247] [cursor=pointer]:
+              - /url: /explore/sql-foundations
+              - generic [ref=e252]: 起
+              - generic [ref=e253]:
+                - text: 数据库与存储
+                - heading "SQL：从问题到正确结果" [level=3] [ref=e254]
+                - paragraph [ref=e255]: 完成表、键与结果粒度的基础判断，运用筛选、连接与聚合处理案例，再用窗口计算与结果核验检验复杂条件下的结论。
+                - list [ref=e256]:
+                  - listitem [ref=e257]: 表、键与结果粒度
+                  - listitem [ref=e258]: 筛选、连接与聚合
+                  - listitem [ref=e259]: 窗口计算与结果核验
+                - generic [ref=e260]:
+                  - generic [ref=e261]: 3 个学习单元
+                  - generic [ref=e262]: 查看课程 ↗
+            - link "指标与分析方法 数据分析：从指标到判断 完成指标口径与分析单位的基础判断，运用分布、抽样与不确定性处理案例，再用对照比较与混杂因素检验复杂条件下的结论。 指标口径与分析单位 分布、抽样与不确定性 对照比较与混杂因素 3 个学习单元 查看课程 ↗" [ref=e263] [cursor=pointer]:
+              - /url: /explore/analysis-foundations
+              - generic [ref=e268]: 起
+              - generic [ref=e269]:
+                - text: 指标与分析方法
+                - heading "数据分析：从指标到判断" [level=3] [ref=e270]
+                - paragraph [ref=e271]: 完成指标口径与分析单位的基础判断，运用分布、抽样与不确定性处理案例，再用对照比较与混杂因素检验复杂条件下的结论。
+                - list [ref=e272]:
+                  - listitem [ref=e273]: 指标口径与分析单位
+                  - listitem [ref=e274]: 分布、抽样与不确定性
+                  - listitem [ref=e275]: 对照比较与混杂因素
+                - generic [ref=e276]:
+                  - generic [ref=e277]: 3 个学习单元
+                  - generic [ref=e278]: 查看课程 ↗
+            - link "AI 应用与模型判断 AI 应用：从任务到可靠输出 完成模型、上下文与输出约束的基础判断，运用检索增强与证据组织处理案例，再用任务评测与失败分类检验复杂条件下的结论。 模型、上下文与输出约束 检索增强与证据组织 任务评测与失败分类 3 个学习单元 查看课程 ↗" [ref=e279] [cursor=pointer]:
+              - /url: /explore/ai-foundations
+              - generic [ref=e284]: 起
+              - generic [ref=e285]:
+                - text: AI 应用与模型判断
+                - heading "AI 应用：从任务到可靠输出" [level=3] [ref=e286]
+                - paragraph [ref=e287]: 完成模型、上下文与输出约束的基础判断，运用检索增强与证据组织处理案例，再用任务评测与失败分类检验复杂条件下的结论。
+                - list [ref=e288]:
+                  - listitem [ref=e289]: 模型、上下文与输出约束
+                  - listitem [ref=e290]: 检索增强与证据组织
+                  - listitem [ref=e291]: 任务评测与失败分类
+                - generic [ref=e292]:
+                  - generic [ref=e293]: 3 个学习单元
+                  - generic [ref=e294]: 查看课程 ↗
+            - link "对象与知识建模 知识建模：从业务对象到语义 完成记录、对象与稳定标识的基础判断，运用类型、属性与关系处理案例，再用事实图与问题驱动建模检验复杂条件下的结论。 记录、对象与稳定标识 类型、属性与关系 事实图与问题驱动建模 3 个学习单元 查看课程 ↗" [ref=e295] [cursor=pointer]:
+              - /url: /explore/knowledge-modeling
+              - generic [ref=e300]: 起
+              - generic [ref=e301]:
+                - text: 对象与知识建模
+                - heading "知识建模：从业务对象到语义" [level=3] [ref=e302]
+                - paragraph [ref=e303]: 完成记录、对象与稳定标识的基础判断，运用类型、属性与关系处理案例，再用事实图与问题驱动建模检验复杂条件下的结论。
+                - list [ref=e304]:
+                  - listitem [ref=e305]: 记录、对象与稳定标识
+                  - listitem [ref=e306]: 类型、属性与关系
+                  - listitem [ref=e307]: 事实图与问题驱动建模
+                - generic [ref=e308]:
+                  - generic [ref=e309]: 3 个学习单元
+                  - generic [ref=e310]: 查看课程 ↗
+            - link "量化研究方法 量化研究：把想法变成可检验假设 完成收益、回撤与比较基准的基础判断，运用信息时点与样本构造处理案例，再用回测、手续费与滑点检验复杂条件下的结论。 收益、回撤与比较基准 信息时点与样本构造 回测、手续费与滑点 3 个学习单元 查看课程 ↗" [ref=e311] [cursor=pointer]:
+              - /url: /explore/quant-foundations
+              - generic [ref=e316]: 起
+              - generic [ref=e317]:
+                - text: 量化研究方法
+                - heading "量化研究：把想法变成可检验假设" [level=3] [ref=e318]
+                - paragraph [ref=e319]: 完成收益、回撤与比较基准的基础判断，运用信息时点与样本构造处理案例，再用回测、手续费与滑点检验复杂条件下的结论。
+                - list [ref=e320]:
+                  - listitem [ref=e321]: 收益、回撤与比较基准
+                  - listitem [ref=e322]: 信息时点与样本构造
+                  - listitem [ref=e323]: 回测、手续费与滑点
+                - generic [ref=e324]:
+                  - generic [ref=e325]: 3 个学习单元
+                  - generic [ref=e326]: 查看课程 ↗
+            - link "财务与商业分析 投资研究：读懂生意与报表 完成利润、现金流与资产负债的基础判断，运用增长、资本投入与回报处理案例，再用风险来源与情境假设检验复杂条件下的结论。 利润、现金流与资产负债 增长、资本投入与回报 风险来源与情境假设 3 个学习单元 查看课程 ↗" [ref=e327] [cursor=pointer]:
+              - /url: /explore/financial-reading
+              - generic [ref=e332]: 起
+              - generic [ref=e333]:
+                - text: 财务与商业分析
+                - heading "投资研究：读懂生意与报表" [level=3] [ref=e334]
+                - paragraph [ref=e335]: 完成利润、现金流与资产负债的基础判断，运用增长、资本投入与回报处理案例，再用风险来源与情境假设检验复杂条件下的结论。
+                - list [ref=e336]:
+                  - listitem [ref=e337]: 利润、现金流与资产负债
+                  - listitem [ref=e338]: 增长、资本投入与回报
+                  - listitem [ref=e339]: 风险来源与情境假设
+                - generic [ref=e340]:
+                  - generic [ref=e341]: 3 个学习单元
+                  - generic [ref=e342]: 查看课程 ↗
+      - generic [ref=e343]:
+        - generic [ref=e344]:
+          - heading "我的学习路线" [level=2] [ref=e345]
+          - link "管理路线" [ref=e346] [cursor=pointer]:
+            - /url: /routes
+            - text: 管理路线
+            - img [ref=e347]
+        - generic [ref=e349]:
+          - link "分清渠道贡献与真实增量 已确认版本 1" [ref=e350] [cursor=pointer]:
+            - /url: /paths/16f7281e-9c9c-45e0-9e11-f227245979e3?version=1
+            - img [ref=e351]
+            - generic [ref=e355]:
+              - strong [ref=e356]: 分清渠道贡献与真实增量
+              - generic [ref=e357]: 已确认版本 1
+            - img [ref=e358]
+          - link "让知识与 Agent 有据可依 已确认版本 1" [ref=e360] [cursor=pointer]:
+            - /url: /paths/90c84a5d-63e8-474c-9735-a9c7fa2a631f?version=1
+            - img [ref=e361]
+            - generic [ref=e365]:
+              - strong [ref=e366]: 让知识与 Agent 有据可依
+              - generic [ref=e367]: 已确认版本 1
+            - img [ref=e368]
+  - alert [ref=e370]
+```

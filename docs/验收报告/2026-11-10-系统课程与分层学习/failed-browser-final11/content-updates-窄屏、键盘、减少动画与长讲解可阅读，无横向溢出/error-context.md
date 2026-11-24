@@ -1,0 +1,236 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "全部课程" [ref=e12] [cursor=pointer]:
+        - /url: /courses
+      - link "学习记录" [ref=e13] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e14] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e16] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e17] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e18] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e20]:
+      - heading "让知识继续生长" [level=1] [ref=e22]
+      - link "回到我的学习" [ref=e23] [cursor=pointer]:
+        - /url: /
+    - generic [ref=e24]:
+      - generic "内容类型" [ref=e25]:
+        - button "可学习专题" [pressed] [ref=e26] [cursor=pointer]
+        - button "待核对讲解" [ref=e27] [cursor=pointer]
+        - button "来源动态" [ref=e28] [cursor=pointer]
+      - generic [ref=e29]:
+        - text: 领域
+        - combobox "领域" [ref=e30]:
+          - option "全部领域" [selected]
+          - option "软件与数据库"
+          - option "数据分析与建模"
+          - option "AI 与 Agent"
+          - option "本体与语义建模"
+          - option "量化与预测"
+          - option "金融与投资研究"
+          - option "经济与行业研究"
+          - option "销售与客户经营"
+          - option "营销与增长"
+          - option "产品与用户研究"
+          - option "管理与组织"
+          - option "工业与自动化"
+          - option "语言与职场沟通"
+          - option "哲学与人文"
+          - option "艺术与创作"
+          - option "法律与规则素养"
+          - option "科研与前沿"
+    - generic [ref=e31]:
+      - article [ref=e32]:
+        - paragraph [ref=e33]: 本体与语义建模 / 软件与数据库 / 科研与前沿
+        - heading "合成验收：可核对的方案比较" [level=2] [ref=e34]
+        - paragraph [ref=e35]: 解决把数据库唯一键直觉带入OWL 2的问题：看到某人属于某个类、若干字段缺失时，如何区分已断言事实、可推理结论与仅仅缺失的信息，并说明为何不能仅凭缺失或字段相同就判定个体同一或不同。
+        - generic [ref=e36]:
+          - generic [ref=e37]: 开放世界假设
+          - generic [ref=e38]: 个体身份与类断言
+          - generic [ref=e39]: 本体与数据库语义边界
+        - generic [ref=e40]:
+          - link "阅读并开始学习" [ref=e41] [cursor=pointer]:
+            - /url: /learn/topics/public-owl2-identity-87afe1b22d7b
+          - generic [ref=e42]: 编辑已核对
+      - article [ref=e43]:
+        - paragraph [ref=e44]: 管理与组织 / 产品与用户研究 / 销售与客户经营
+        - heading "把模糊业务问题框定为可设计、可界定范围的挑战" [level=2] [ref=e45]
+        - paragraph [ref=e46]: 帮助专业人员在启动跨职能项目前判断是否值得做挑战框定，并把框定结果转成含时间、团队、交付与权衡的范围计划。
+        - generic [ref=e47]:
+          - generic [ref=e48]: 挑战框定
+          - generic [ref=e49]: 范围界定
+          - generic [ref=e50]: 三重约束权衡
+        - generic [ref=e51]:
+          - link "阅读并开始学习" [ref=e52] [cursor=pointer]:
+            - /url: /learn/topics/public-sf-scope-e3be6d509946
+          - generic [ref=e53]: 编辑已核对
+      - article [ref=e54]:
+        - paragraph [ref=e55]: 产品与用户研究
+        - heading "设计并主持可用的深度访谈：从研究问题到讨论指南" [level=2] [ref=e56]
+        - paragraph [ref=e57]: 解决如何把模糊的用户问题转成有结构但不僵化的深访计划，并说明场次安排、主持追问与收尾边界。
+        - generic [ref=e58]:
+          - generic [ref=e59]: 深访适用边界
+          - generic [ref=e60]: 讨论指南设计
+          - generic [ref=e61]: 场次规划与主持
+          - generic [ref=e62]: 访谈收尾与数据安全
+        - generic [ref=e63]:
+          - link "阅读并开始学习" [ref=e64] [cursor=pointer]:
+            - /url: /learn/topics/public-research-interviews-fd4355d4551a
+          - generic [ref=e65]: 编辑已核对
+      - article [ref=e66]:
+        - paragraph [ref=e67]: 销售与客户经营
+        - heading "用 SPIN 提问把客户问题推进到可承诺的下一步" [level=2] [ref=e68]
+        - paragraph [ref=e69]: 解决把 SPIN 当固定台词、过早展示方案的问题；练习从客户原话区分事实、困难、后果与价值，并把调查接到具体下一步。
+        - generic [ref=e70]:
+          - generic [ref=e71]: SPIN 四类问题的功能区分
+          - generic [ref=e72]: 暗示问题的后果追问
+          - generic [ref=e73]: 需求回报与能力展示衔接
+        - generic [ref=e74]:
+          - link "阅读并开始学习" [ref=e75] [cursor=pointer]:
+            - /url: /learn/topics/public-spin-528374981599
+          - generic [ref=e76]: 编辑已核对
+      - article [ref=e77]:
+        - paragraph [ref=e78]: 语言与职场沟通 / 管理与组织
+        - heading "协作式谈判：从立场争执到利益拆分" [level=2] [ref=e79]
+        - paragraph [ref=e80]: 帮助职场人士识别谈判立场背后的利益，设计不靠简单折中的协作方案，并判断协作的适用边界。
+        - generic [ref=e81]:
+          - generic [ref=e82]: 立场与利益区分
+          - generic [ref=e83]: 协作式谈判五步
+          - generic [ref=e84]: 折中方案的边界判断
+        - generic [ref=e85]:
+          - link "阅读并开始学习" [ref=e86] [cursor=pointer]:
+            - /url: /learn/topics/public-negotiating-faed23934c2a
+          - generic [ref=e87]: 编辑已核对
+      - article [ref=e88]:
+        - paragraph [ref=e89]: 数据分析与建模 / 软件与数据库
+        - heading "Power BI 星型模型的表角色与粒度判定" [level=2] [ref=e90]
+        - paragraph [ref=e91]: 围绕 Power BI 语义模型，训练从查询动作、键值和关系基数判定事实/维度与粒度，并对雪花维度的合并或保留作出有边界的取舍。
+        - generic [ref=e92]:
+          - generic [ref=e93]: 事实表与维度表角色判定
+          - generic [ref=e94]: 事实粒度与一对多关系
+          - generic [ref=e95]: 雪花维度合并取舍
+        - generic [ref=e96]:
+          - link "阅读并开始学习" [ref=e97] [cursor=pointer]:
+            - /url: /learn/topics/public-powerbi-star-c907d65fb220
+          - generic [ref=e98]: 编辑已核对
+      - article [ref=e99]:
+        - paragraph [ref=e100]: 软件与数据库 / 数据分析与建模
+        - heading "写出可解释、可复现的 SELECT：投影、过滤、排序与去重" [level=2] [ref=e101]
+        - paragraph [ref=e102]: 围绕一次表查询，拆解 SELECT 的选择列表、表列表与可选条件，判断 WHERE 如何筛行，并区分 ORDER BY 的排序需求与 DISTINCT 的去重需求，避免把偶然输出顺序当成稳定契约。
+        - generic [ref=e103]:
+          - generic [ref=e104]: SELECT 子句结构与输出列命名
+          - generic [ref=e105]: WHERE 布尔条件筛选行
+          - generic [ref=e106]: ORDER BY 与 DISTINCT 的可复现性边界
+        - generic [ref=e107]:
+          - link "阅读并开始学习" [ref=e108] [cursor=pointer]:
+            - /url: /learn/topics/public-postgres-select-18-10e781de4ef7
+          - generic [ref=e109]: 编辑已核对
+      - article [ref=e110]:
+        - paragraph [ref=e111]: 软件与数据库 / 数据分析与建模
+        - heading "读懂 PostgreSQL EXPLAIN 的成本、行数与计划选择" [level=2] [ref=e112]
+        - paragraph [ref=e113]: 用 EXPLAIN 文本计划诊断成本、行数与节点选择，避免把输出行数误当扫描行数。
+        - generic [ref=e114]:
+          - generic [ref=e115]: EXPLAIN 文本计划树
+          - generic [ref=e116]: 成本与行数估算
+          - generic [ref=e117]: Filter 与 Index Cond 的区别
+          - generic [ref=e118]: LIMIT 对计划选择的影响
+        - paragraph [ref=e119]: 依据已有新版本，需要重新核对。
+        - generic [ref=e120]:
+          - link "阅读并开始学习" [ref=e121] [cursor=pointer]:
+            - /url: /learn/topics/public-postgres-plan-18-5dc4b91aa877
+          - generic [ref=e122]: 编辑已核对
+      - article [ref=e123]:
+        - paragraph [ref=e124]: 量化与预测 / 软件与数据库
+        - heading "滑点模型的单位、订单量响应与数据边界" [level=2] [ref=e125]
+        - paragraph [ref=e126]: 用可复算的合成订单比较两种滑点函数，区分价格单位与百分比，识别默认零滑点、成交量缺失和动态证券初始化的边界。
+        - generic [ref=e127]:
+          - generic [ref=e128]: 滑点来源与正负方向
+          - generic [ref=e129]: 默认经纪商模型与SetSlippageModel
+          - generic [ref=e130]: 自定义滑点返回单位与成交量边界
+        - generic [ref=e131]:
+          - link "阅读并开始学习" [ref=e132] [cursor=pointer]:
+            - /url: /learn/topics/public-qc-slippage-7ad381b3d2be
+          - generic [ref=e133]: 编辑已核对
+      - article [ref=e134]:
+        - paragraph [ref=e135]: 金融与投资研究
+        - heading "DCF模型选择：现金流、增长阶段与盈利正常化" [level=2] [ref=e136]
+        - paragraph [ref=e137]: 围绕DCF模型选择，解决三件事：现金流与折现率如何配对、增长阶段如何选、何时及如何正常化盈利。用合成案例练习解释与边界判断。
+        - generic [ref=e138]:
+          - generic [ref=e139]: 现金流—折现率配对
+          - generic [ref=e140]: 增长阶段选择
+          - generic [ref=e141]: 盈利正常化
+        - generic [ref=e142]:
+          - link "阅读并开始学习" [ref=e143] [cursor=pointer]:
+            - /url: /learn/topics/public-dcf-models-7b9f4549cde5
+          - generic [ref=e144]: 编辑已核对
+      - article [ref=e145]:
+        - paragraph [ref=e146]: 销售与客户经营
+        - heading "客户洞察会谈：从3L分层到白板共识" [level=2] [ref=e147]
+        - paragraph [ref=e148]: 解决如何把研究转成可讨论的客户洞察，并在会谈中校正、分层和记录的问题；不覆盖后续方案实施。
+        - generic [ref=e149]:
+          - generic [ref=e150]: 客户洞察会谈准备
+          - generic [ref=e151]: 3L问题分层
+          - generic [ref=e152]: 六问追问
+          - generic [ref=e153]: 白板共创与记录
+        - generic [ref=e154]:
+          - link "阅读并开始学习" [ref=e155] [cursor=pointer]:
+            - /url: /learn/topics/public-sf-discovery-943da969b63b
+          - generic [ref=e156]: 编辑已核对
+      - article [ref=e157]:
+        - paragraph [ref=e158]: 量化与预测 / 数据分析与建模
+        - heading "用基准预测法建立可比较的预测基线" [level=2] [ref=e159]
+        - paragraph [ref=e160]: 围绕均值、朴素、季节朴素和漂移四种简单方法，判断何时可作为基线、如何生成预测，以及怎样用拟合值和残差识别误用边界。
+        - generic [ref=e161]:
+          - generic [ref=e162]: 基准预测方法
+          - generic [ref=e163]: 拟合值与残差诊断
+          - generic [ref=e164]: 预测验证流程
+        - generic [ref=e165]:
+          - link "阅读并开始学习" [ref=e166] [cursor=pointer]:
+            - /url: /learn/topics/public-forecast-validation-acb19830cfba
+          - generic [ref=e167]: 编辑已核对
+      - article [ref=e168]:
+        - paragraph [ref=e169]: 量化与预测 / 金融与投资研究
+        - heading "费用模型覆盖与下单前估算：回测逼真度与实盘扣费边界" [level=2] [ref=e170]
+        - paragraph [ref=e171]: 以覆盖路径和估算边界为主线，帮助量化开发者在回测中正确设置费用模型，并避免把模型估算误当成券商实际扣费。
+        - generic [ref=e172]:
+          - generic [ref=e173]: 交易费用模型覆盖
+          - generic [ref=e174]: 动态 universe 初始化器
+          - generic [ref=e175]: 下单前费用估算
+        - generic [ref=e176]:
+          - link "阅读并开始学习" [ref=e177] [cursor=pointer]:
+            - /url: /learn/topics/public-qc-fees-239cbbe2604f
+          - generic [ref=e178]: 编辑已核对
+      - article [ref=e179]:
+        - paragraph [ref=e180]: AI 与 Agent
+        - heading "为调研任务选择工作流或自主 Agent" [level=2] [ref=e181]
+        - paragraph [ref=e182]: 为具体任务判断该用单次增强调用、工作流还是自主 Agent，并写出可验证的边界。
+        - generic [ref=e183]:
+          - generic [ref=e184]: 工作流与自主 Agent 的架构边界
+          - generic [ref=e185]: 按可预测性、反馈与错误代价选择复杂度
+        - generic [ref=e186]:
+          - link "阅读并开始学习" [ref=e187] [cursor=pointer]:
+            - /url: /learn/topics/public-agent-patterns-186d87f1ce4b
+          - generic [ref=e188]: 编辑已核对
+  - alert [ref=e189]
+```

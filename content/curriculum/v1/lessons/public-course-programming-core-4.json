@@ -1,0 +1,236 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-programming-core-4",
+      "version": "1.0.0",
+      "title": "查找与排序：用比较次数判断方案是否值得",
+      "subtitle": "围绕精确查找与数值升序，学会写出线性查找和二分查找步骤、计算比较次数，并用排序比较器与预处理成本判断是否值得先排序。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-programming-core-4-goal-1",
+          "statement": "对线性查找与有序数据上的二分查找给出步骤和比较次数",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-programming-core-4-goal-2",
+          "statement": "写出数值排序的比较规则，并说明预处理成本与重复查询的权衡",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-programming-core-4-start-1",
+          "statement": "能在数组中用下标读取元素，能写循环、条件与函数；知道升序和比较的含义。",
+          "checkPrompt": "有 10,000 条按工号升序排列的记录，需要连续做 500 次按工号精确查找；另有一份长度相同但未排序的记录，只需要查 1 次。你会分别选择线性查找还是先排序再二分？请写出你准备记录的成本项目，并说明不能只凭“二分更快”下结论的理由。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-js-indexed",
+          "version": "df2f17aae6aa203d7556587738e918fc79bdfe6e224152b0acfba86ca76810f2"
+        },
+        {
+          "id": "mdn-js-keyed",
+          "version": "4691027627fe23c5a9ef7f94c1f023e2b43432165ec6501d316efdeb6bda7a32"
+        },
+        {
+          "id": "python-bisect",
+          "version": "713ca57e45a8adae744d48c8406d57686e165950a77ec1a8b9324951fdf43f59"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-programming-core-4-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "对给定库存量数组，先写出按数值升序的排序比较器并手工做插入排序，边排边数比较次数；再用二分查找依次查四个目标，记录每次比较次数和总成本。最后判断在这个查询规模下，先排序再二分是否比每次线性查找更省，并说明你的计数口径。\n\n初始数组 [42, 17, 93, 8, 56, 31]；升序插入排序；查询目标依次为 [17, 31, 56, 99]，每个只查一次；线性查找命中即停，找不到时比较到末尾；二分使用半开区间 [lo, hi)，按本节 mid=floor((lo+hi)/2) 的写法；线性方案在原始未排序数组上查询。每访问一个候选与目标比较记一轮，不单独数 ===、<、下标运算与循环条件。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先数排序，每个待插入值从已排好的右端向左比较；再分别数四次线性与四次二分，最后把排序成本加到二分一侧。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "排序比较器为 (a,b)=>a-b。插入排序过程：42；插入17与42比1次，得[17,42]；插入93与42比1次，得[17,42,93]；插入8依次与93、42、17比3次，得[8,17,42,93]；插入56与93、42比2次，得[8,17,42,56,93]；插入31与93、56、42、17比4次，得[8,17,31,42,56,93]。排序共11次比较。线性查找：17是第2个元素（下标1），2次；31是原数组第6个元素（下标5），6次；56是第5个元素（下标4），5次；99缺失，6次；合计19次。二分查找（半开区间）：17的路径为mid=3(42)>17、mid=1(17)命中，2次；31为mid=3(42)>31、mid=1(17)<31、mid=2(31)命中，3次；56为mid=3(42)<56、mid=5(93)>56、mid=4(56)命中，3次；99为mid=3(42)<99、mid=5(93)<99，lo=hi=6未命中，2次；合计10次。先排序再二分总成本约11+10=21次，高于四次线性查找的19次，因此在这个小查询规模下线性更省。局限：实际内置排序的成本可能不同，且这里只数比较、不数内存操作。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-programming-core-4-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-programming-core-4-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "有 10,000 条按工号升序排列的记录，需要连续做 500 次按工号精确查找；另有一份长度相同但未排序的记录，只需要查 1 次。你会分别选择线性查找还是先排序再二分？请写出你准备记录的成本项目，并说明不能只凭“二分更快”下结论的理由。",
+      "transfer": {
+        "id": "public-course-programming-core-4-transfer",
+        "version": "1.0.0",
+        "prompt": "一家小图书馆有 7 本合成图书的出版年代号数组 [23, 5, 41, 5, 12, 30, 18]。要求按数值升序整理，并分别查询代号 5、18、41。请：(1) 写出数值比较器并手工插入排序，数出排序比较次数；(2) 分别计算每个目标查询 1 次、总共 3 次时的线性与二分成本；(3) 再计算每个目标重复 3 次、总共 9 次时的成本；(4) 解释重复值 5 对“返回一个匹配”和“返回最左匹配”的影响。\n\n沿用本节半开区间算法与候选访问轮数口径，线性查询使用原数组。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "排序比较器为 (a,b)=>a-b。插入排序：插入第一个5比1次；插入41比1次；插入第二个5与41、23、5比3次；插入12与41、23、5比3次；插入30与41、23比2次；插入18与41、30、23、12比4次；排序共14次，得[5,5,12,18,23,30,41]。线性查询在原数组中：5需2次，18需7次，41需3次，一轮12次。二分：5需2次（mid=3的18，再mid=1的5），18需1次（mid=3），41需3次（mid=3的18、mid=5的30、mid=6的41），一轮6次。3次总查询即每个一次时，线性12次；先排序再二分14+6=20次，线性更省。9次总查询即每个重复3次时，线性36次；先排序再二分14+18=32次，排序开始划算。重复值5：通用二分返回下标1，若业务要最左匹配应返回0，要插在所有5之后则插入点为2；所以“查到5”和“稳定地定位哪一个5”不是同一要求。局限：内置排序实际比较数可能不同，且只数比较不代表全部运行时间。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "查找步骤与比较次数",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不能区分线性查找与二分查找，忽略有序前提，比较次数明显算错或漏算找不到的情况"
+            },
+            {
+              "level": 1,
+              "description": "能写出两种查找的大体步骤，但对半开区间边界、找不到或重复值的计数不完整"
+            },
+            {
+              "level": 2,
+              "description": "能给出线性和半开区间二分的完整步骤，说明最多比较次数，并正确处理找不到与重复值"
+            }
+          ],
+          "remediation": "回到第二节，用空数组、单元素、目标在首尾、目标缺失四种案例逐行走二分，并把每次中点比较单独记数。",
+          "goalIds": [
+            "public-course-programming-core-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "数值比较器与预处理权衡",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把比较器写成 true/false，或直接断言二分永远更快而不计算排序成本"
+            },
+            {
+              "level": 1,
+              "description": "能写出正确的数值比较器，但对查询次数变化、排序成本或数据更新成本分析不完整"
+            },
+            {
+              "level": 2,
+              "description": "能用负数、零、正数的规则写数值比较器，并建立排序成本加多次查询成本的账，说明小查询与大查询的不同结论"
+            }
+          ],
+          "remediation": "用同一组数据分别计算 3 次和 9 次查询的总比较成本，明确 C_sort 的来源，再判断何时值得先排序。",
+          "goalIds": [
+            "public-course-programming-core-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-programming-core-4-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本课只讨论精确查找、升序数值排序和一种半开区间二分写法；其他二分写法可能相差一次比较。",
+        "没有展开具体排序算法的实现、稳定性证明和内存成本，C_sort 需要按实际算法或运行环境测量。",
+        "比较次数不等于全部运行时间；数据频繁更新、键不是数值或需要范围查询时，要重新选择结构。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 查找与排序：用比较次数判断方案是否值得\n\n围绕精确查找与数值升序，学会写出线性查找和二分查找步骤、计算比较次数，并用排序比较器与预处理成本判断是否值得先排序。\n\n## 学完能做什么\n\n- 对线性查找与有序数据上的二分查找给出步骤和比较次数\n- 写出数值排序的比较规则，并说明预处理成本与重复查询的权衡\n\n## 先定义查找任务：返回下标还是插入点\n\n查找的第一步不是写循环，而是说清返回什么。数组用索引引用元素，索引从 0 开始：在 [10, 20, 30] 中，10 在 0 号位，30 在 2 号位。精确查找通常返回第一个匹配的下标，找不到返回 -1；插入点则返回一个位置，把新值放在那里后仍保持有序。两者都可能有正确结果，但输出含义不同，不能把插入点直接当成“找到了”。例如在 [10, 20, 30] 中找 20，精确查找应得到下标 1；找 25 时没有匹配，二分式插入点可能是 2，因为把 25 放在 20 和 30 之间仍有序。空数组是边界：精确查找应返回 -1，插入点则是 0。开始写代码前，先写明输入是否已排序、要找的是精确下标还是插入点、重复值要返回哪一个。\n\n依据：[content/files/en-us/web/javascript/guide/indexed_collections/index.md at main · mdn/content · GitHub / 结构块 4](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Referring to array elements / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 97](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[bisect — Array bisection algorithm¶ / 结构块 4](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 7](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 12](https://docs.python.org/3.14/library/bisect.html)\n\n## 线性查找与二分查找：步骤与比较次数\n\n线性查找从下标 0 走到 n-1，逐个比较，命中就返回，走完仍未命中就返回 -1。最坏和找不到时都要比较 n 次，最好一次命中。二分查找只适用于已按同一规则排好序的数据：维护半开区间 [lo, hi)，先看中点 mid；相等就返回；中点值小于目标就让 lo = mid + 1；中点值大于目标就让 hi = mid；当 lo 等于 hi 时停止。\n```js\nfunction binarySearch(a, target) {\n  let lo = 0, hi = a.length;\n  while (lo < hi) {\n    const mid = Math.floor((lo + hi) / 2);\n    if (a[mid] === target) return mid;\n    if (a[mid] < target) lo = mid + 1;\n    else hi = mid;\n  }\n  return -1;\n}\n```\n在这套写法里，n 个元素最多比较约 ⌈log₂(n+1)⌉ 次，比线性的 n 次少得多，但前提是排序和比较规则正确。若数组未排序，中点比较会把你引向错误的一半，即使目标确实存在也可能返回 -1。若存在重复值，这个写法只保证返回其中一个匹配，不保证最左；需要最左或最右时，要分别采用 bisect_left 与 bisect_right 的边界含义。本节每访问一个候选元素并与目标判断大小，记为一轮比较；代码可能先执行 === 再执行 <，这里不把这两个布尔运算分别计次，也不计循环条件和下标计算。所有方案采用这个相同口径。\n\n依据：[bisect — Array bisection algorithm¶ / 结构块 3](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 4](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 7](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 12](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 18](https://docs.python.org/3.14/library/bisect.html)\n\n## 排序比较器：把先后写成负数、零、正数\n\n排序比较器不是判断“a 是否小于 b”的布尔函数，而是三向回答：a 应排在 b 前面就返回负数，a 应排在后面就返回正数，二者在你的排序规则下等价就返回 0。给数值升序排序时，可以写 (a, b) => a - b：17 和 42 比较得到 -25，所以 17 在前；42 和 17 比较得到 25，所以 42 在后；两个 42 比较得到 0，表示在这个次序里等价。若写成只返回 true 或 false 的比较，排序器拿不到“负数、零、正数”这三种方向，结果就不可靠。sort() 会原地修改数组并返回同一个数组的引用，因此要保留原数组时应先复制。排序比较器的调用顺序不由你控制，它也可能对同一对值多次调用，所以不要用它累计总数或做必须按元素顺序发生的副作用。\n\n依据：[Array methods / 结构块 90](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 92](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 93](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 94](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 95](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 105](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)\n\n## 预处理成本与重复查询：什么时候排序才划算\n\n预处理成本要这样记账：设数据有 n 个元素，要做 q 次精确查询。若每次都用线性查找，最多约 q × n 次元素比较。若先排序再二分，总成本可粗略写成 C_sort + q × ⌈log₂(n+1)⌉，其中 C_sort 是把数据排成正确次序所花的比较成本。q 很小时，C_sort 往往还没被摊平，直接线性查找可能更省；q 很大且数据不变时，每次省下的比较才可能超过一次排序的代价。重复查询越多，预处理越可能值得，但这不是自动成立的口号，必须用真实 n、q 和可测的比较成本算一遍。数据经常插入时还要注意：维持有序列表的查找是 O(log n)，但插入本身是 O(n)，不能只看查找快。若需求只是按键取一个值而不是找范围，字典或映射通常更直接。\n\n依据：[bisect — Array bisection algorithm¶ / 结构块 3](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 18](https://docs.python.org/3.14/library/bisect.html)；[Performance Notes¶ / 结构块 27](https://docs.python.org/3.14/library/bisect.html)\n\n## 边界案例：空数组、重复值与失效的有序性\n\n边界案例决定结果是否可信。空数组做精确查找应返回 -1；单元素数组只需一次比较；找不到目标时，精确查找返回 -1，而插入点 API 返回 0 到 n 之间的位置。重复值要特别说明：在 [1, 2, 2, 4] 中找 2，二分可能返回下标 1 或 2；若业务要求最左匹配，应返回 1，若要求插在所有 2 之后，插入点是 3。排序后还应做一次相邻检查，确认前一个元素不大于后一个元素，再进行二分；数据被追加、删除或改写后，原来的有序性可能失效，必须重新排序或用能维持次序的插入方式。最后，用“目标在开头、末尾、缺失、重复”四类案例各跑一次，记录返回值和比较次数，才能说明程序不仅在一个例子上正确。\n\n依据：[Array methods / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[bisect — Array bisection algorithm¶ / 结构块 3](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 4](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 7](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 12](https://docs.python.org/3.14/library/bisect.html)\n\n## 两轮 16 次查询时已摊平排序成本\n\n合成数据：工号初始为 [8, 3, 7, 1, 6, 2, 5, 4]。为了能数清比较，采用相邻插入式排序，并按 (a, b) => a - b 的规则判断先后。依次插入：3 与 8 比 1 次；7 依次与 8、3 比 2 次；1 与 8、7、3 比 3 次；6 与 8、7、3 比 3 次；2 与 8、7、6、3、1 比 5 次；5 与 8、7、6、3 比 4 次；4 与 8、7、6、5、3 比 5 次。排序共 23 次比较，得到 [1,2,3,4,5,6,7,8]。接着把 1 到 8 每个工号查询两轮，共 16 次重复查询。半开区间二分对 1、2、3、4、5、6、7、8 的比较次数分别是 4、3、2、3、1、3、2、3，一轮共 21 次，两轮 42 次；加上排序共 65 次。若每次都线性查找，在原未排序数组上按目标 1 到 8 查询，一轮比较次数为 4、6、2、8、7、5、3、1，总共 36，两轮 72 次。于是这个合成场景中，16 次查询时“先排序再二分”以 65 比 72 略胜；若只查一轮，则 23+21=44 大于 36，线性查找更省。\n\n这里只比较一轮和两轮，16 次不是所有查询顺序下的精确盈亏阈值。\n\n依据：[Array methods / 结构块 90](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 92](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[bisect — Array bisection algorithm¶ / 结构块 4](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 7](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 18](https://docs.python.org/3.14/library/bisect.html)\n\n## 差不多有序不等于可以二分\n\n错误判断一：看到数组“差不多有序”就直接二分。取 [1, 3, 5, 7, 9, 2] 做精确查找 2：lo=0、hi=6，mid=3 得 7，目标更小，hi 变 3；mid=1 得 3，目标更小，hi 变 1；mid=0 得 1，目标更大，lo 变 1，循环结束时 lo=hi=1，程序会报告没找到，但 2 明明在末尾。原因是排序前提不成立，二分把搜索范围引到了错误的一半。错误判断二：用 (a, b) => a < b 作为数值排序比较器。它只返回 true 或 false，无法表达负数、零、正数三种方向，排序器不能可靠判断先后。这个反例不适用于已经完全有序的数据，也不适用于只查一次且数据量很小、排序明显不划算的场景；那些情况要重新计算成本。\n\n依据：[Array methods / 结构块 92](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 94](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 95](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[bisect — Array bisection algorithm¶ / 结构块 3](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 4](https://docs.python.org/3.14/library/bisect.html)；[bisect — Array bisection algorithm¶ / 结构块 7](https://docs.python.org/3.14/library/bisect.html)\n\n## 使用时注意\n\n- 本课只讨论精确查找、升序数值排序和一种半开区间二分写法；其他二分写法可能相差一次比较。\n- 没有展开具体排序算法的实现、稳定性证明和内存成本，C_sort 需要按实际算法或运行环境测量。\n- 比较次数不等于全部运行时间；数据频繁更新、键不是数值或需要范围查询时，要重新选择结构。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-js-indexed",
+        "version": "df2f17aae6aa203d7556587738e918fc79bdfe6e224152b0acfba86ca76810f2",
+        "title": "content/files/en-us/web/javascript/guide/indexed_collections/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-js-keyed",
+        "version": "4691027627fe23c5a9ef7f94c1f023e2b43432165ec6501d316efdeb6bda7a32",
+        "title": "content/files/en-us/web/javascript/guide/keyed_collections/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "python-bisect",
+        "version": "713ca57e45a8adae744d48c8406d57686e165950a77ec1a8b9324951fdf43f59",
+        "title": "bisect — Array bisection algorithm — Python 3.14.10 documentation",
+        "author": "docs.python.org",
+        "url": "https://docs.python.org/3.14/library/bisect.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "已有一个按数值升序排列的数组 [3,8,12,17,21,30]。要用半开区间 [lo,hi) 的二分查找精确找到 17，同时判断是否需要先排序。下面哪项做法正确？",
+    "options": [
+      "必须先调用数值排序比较器重新排序；然后从 lo=0, hi=6 开始，mid=3 时得到 17。",
+      "无需再排序；从 lo=0, hi=6 开始，mid=3 时得到 17，一次比较即可返回下标 3。",
+      "无需再排序；从下标 1 开始逐个比较，两次比较后得到 17。"
+    ],
+    "correctIndex": 1,
+    "explanation": "数组已经是升序，所以不需要先排序。半开区间从 lo=0、hi=6 开始，mid=floor((0+6)/2)=3，a[3] 正好是 17，一次比较即可返回下标 3。选项一错在把重新排序当成必要步骤，虽然排完仍是升序，但增加了成本；选项三错在改成线性查找，而且从下标 1 比较 8、12、17 需要三次比较，不是两次。"
+  },
+  "concepts": [
+    "线性查找",
+    "二分查找",
+    "比较次数",
+    "排序比较器",
+    "预处理成本",
+    "重复查询"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.974Z",
+    "sourceHashes": {
+      "mdn-js-indexed": "df2f17aae6aa203d7556587738e918fc79bdfe6e224152b0acfba86ca76810f2",
+      "mdn-js-keyed": "4691027627fe23c5a9ef7f94c1f023e2b43432165ec6501d316efdeb6bda7a32",
+      "python-bisect": "713ca57e45a8adae744d48c8406d57686e165950a77ec1a8b9324951fdf43f59"
+    },
+    "sourceUrls": {
+      "mdn-js-indexed": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md",
+      "mdn-js-keyed": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md",
+      "python-bisect": "https://docs.python.org/3.14/library/bisect.html"
+    },
+    "contractHash": "5e7d7d92830b0022c3c9bd13c0a6080f052bfff4afdca8486111f4c7fbc881c0"
+  }
+}

@@ -1,0 +1,154 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "返回个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - link "我的学习记录" [ref=e21] [cursor=pointer]:
+          - /url: /learn
+        - paragraph [ref=e22]: 销售与客户经营 · 内部试学
+        - heading "客户要一套设备，还是要一个结果？" [level=1] [ref=e23]
+        - paragraph [ref=e24]: 把一次急着报价的沟通，变成有依据的下一步。
+      - generic [ref=e25]:
+        - status [ref=e26]: 已保存到账号
+        - button "记下下一步" [ref=e27] [cursor=pointer]
+        - button "下载已保存成果" [ref=e28] [cursor=pointer]
+    - navigation "学习步骤" [ref=e29]:
+      - button "起点" [ref=e30] [cursor=pointer]:
+        - generic [ref=e31]: "1"
+        - text: 起点
+      - button "理解" [ref=e32] [cursor=pointer]:
+        - generic [ref=e33]: "2"
+        - text: 理解
+      - button "练习" [ref=e34] [cursor=pointer]:
+        - generic [ref=e35]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e36] [cursor=pointer]:
+        - generic [ref=e37]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e38] [cursor=pointer]:
+        - generic [ref=e39]: "5"
+        - text: 留下成果
+    - generic [ref=e40]:
+      - region "理解" [ref=e41]:
+        - generic [ref=e42]:
+          - generic [ref=e43]:
+            - paragraph [ref=e44]: 你负责仓储设备与流程服务。客户禾川食品提出：“旺季错发和晚发太多，给我们报一套自动分拣设备，预算尽量压低。”两周后要二次沟通。你的产出是一份有证据、可推进也可暂缓的需求判断，不是马上背出一套销售话术。
+            - paragraph [ref=e45]: 禾川食品、访谈和数字均为本项目虚构，不来自真实客户。不同合理方案都可以进入评价；没有承诺成交的标准答案。
+          - group [ref=e46]:
+            - generic "同一句话，可以包含不同东西" [ref=e47] [cursor=pointer]
+            - generic [ref=e48]:
+              - paragraph [ref=e49]:
+                - text: “负责人提出买设备”是访谈里确实出现的
+                - strong [ref=e50]: 说法
+                - text: 。它不直接证明“分拣能力就是晚发的根因”，也不证明“预算已经获批”。
+              - paragraph [ref=e51]: 把信息分成四层，判断时就不会跳步：
+              - region "可横向滚动的表格" [ref=e52]:
+                - table [ref=e53]:
+                  - rowgroup [ref=e54]:
+                    - row "层次 在本例中的写法 还需要什么" [ref=e55]:
+                      - cell "层次" [ref=e56]
+                      - cell "在本例中的写法" [ref=e57]
+                      - cell "还需要什么" [ref=e58]
+                  - rowgroup [ref=e59]:
+                    - row "说法/观察 E1：业务负责人报告晚发投诉，并提出自动分拣 样本、定义、时期，核对说法" [ref=e60]:
+                      - cell "说法/观察" [ref=e61]
+                      - cell "E1：业务负责人报告晚发投诉，并提出自动分拣" [ref=e62]
+                      - cell "样本、定义、时期，核对说法" [ref=e63]
+                    - row "待验证解释 分拣速度可能限制了出库 各环节时间、订单类型、峰谷对照" [ref=e64]:
+                      - cell "待验证解释" [ref=e65]
+                      - cell "分拣速度可能限制了出库" [ref=e66]
+                      - cell "各环节时间、订单类型、峰谷对照" [ref=e67]
+                    - row "业务影响 客诉、补发、工时可能增加 可归因损失、受影响客户与频率" [ref=e68]:
+                      - cell "业务影响" [ref=e69]
+                      - cell "客诉、补发、工时可能增加" [ref=e70]
+                      - cell "可归因损失、受影响客户与频率" [ref=e71]
+                    - row "决策条件 什么改善足以支持试验或采购 责任人、预算审批、比较方案、限制与退出条件" [ref=e72]:
+                      - cell "决策条件" [ref=e73]
+                      - cell "什么改善足以支持试验或采购" [ref=e74]
+                      - cell "责任人、预算审批、比较方案、限制与退出条件" [ref=e75]
+              - paragraph [ref=e76]: 这里的“证据编号”只表示可以回到具体片段，不给它自动盖上“真实因果”的章。客户说法、操作日志、抽样统计的支持范围不同。
+          - group [ref=e77]:
+            - generic "一个会改变销售动作的细节" [ref=e78] [cursor=pointer]
+          - group [ref=e79]:
+            - generic "问题要改变一个决定" [ref=e80] [cursor=pointer]
+          - group [ref=e81]:
+            - generic "看一份有边界的下一步计划" [ref=e82] [cursor=pointer]
+          - group [ref=e83]:
+            - generic "客户后来改了说法怎么办" [ref=e84] [cursor=pointer]
+          - group [ref=e85]:
+            - generic "本次应留下的成果" [ref=e86] [cursor=pointer]
+        - group [ref=e87]:
+          - generic "需要一点帮助？ 围绕当前步骤解释、提示或检查思路 AI 辅导 +" [ref=e88] [cursor=pointer]:
+            - generic [ref=e89]:
+              - strong [ref=e90]: 需要一点帮助？
+              - generic [ref=e91]: 围绕当前步骤解释、提示或检查思路
+            - generic [ref=e92]: AI 辅导 +
+        - generic [ref=e93]:
+          - button "上一步：起点" [ref=e94] [cursor=pointer]
+          - button "继续：练习" [ref=e95] [cursor=pointer]
+      - complementary [ref=e96]:
+        - generic [ref=e97]:
+          - heading "这次留下了什么" [level=2] [ref=e98]
+          - generic [ref=e99]:
+            - generic [ref=e100]:
+              - term [ref=e101]: 原答
+              - definition [ref=e102]: 0 份
+            - generic [ref=e103]:
+              - term [ref=e104]: 计算
+              - definition [ref=e105]: 0 次
+            - generic [ref=e106]:
+              - term [ref=e107]: 代码运行
+              - definition [ref=e108]: 0 次
+            - generic [ref=e109]:
+              - term [ref=e110]: 提示 / 示范
+              - definition [ref=e111]: 0 类
+            - generic [ref=e112]:
+              - term [ref=e113]: AI 辅导
+              - definition [ref=e114]: 0 条
+            - generic [ref=e115]:
+              - term [ref=e116]: 自评
+              - definition [ref=e117]: 0 条
+          - paragraph [ref=e118]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e119]:
+          - generic "记下下次从哪里继续" [ref=e120] [cursor=pointer]
+          - paragraph [ref=e121]: 写下还没想清楚的地方，回来时接着看。
+          - generic [ref=e122]:
+            - generic [ref=e123]: 下次从哪里继续？也可以写仍有疑问的地方
+            - textbox "下次从哪里继续？也可以写仍有疑问的地方" [active] [ref=e124]
+        - group [ref=e125]:
+          - generic "材料与版本" [ref=e126] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e127] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e128]: （新标签页）
+        - button "归档这次记录" [ref=e129] [cursor=pointer]
+  - contentinfo [ref=e130]:
+    - generic [ref=e131]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e132]
+```

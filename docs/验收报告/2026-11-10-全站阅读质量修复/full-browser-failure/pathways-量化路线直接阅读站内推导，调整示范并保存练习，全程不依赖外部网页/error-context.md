@@ -1,0 +1,547 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "学习记录" [ref=e12] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e13] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e14] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e15] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e16] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e17] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e18] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e19]:
+      - paragraph [ref=e20]: 量化研究 / 站内讲解
+      - heading "收益领先，扣完成本以后呢？" [level=1] [ref=e21]
+      - paragraph [ref=e22]: 用同一份数据，找出结论会在什么条件下翻转。
+    - generic [ref=e23]:
+      - complementary [ref=e24]:
+        - generic [ref=e25]:
+          - heading "带着问题读，再动手试" [level=2] [ref=e26]
+          - group [ref=e27]:
+            - generic "本次学习目标" [ref=e28] [cursor=pointer]
+          - paragraph [ref=e29]: 完整讲解就在本页。进入学习记录后，可保存自己的起点、练习和变式。
+          - button "开始这节学习并保存记录" [ref=e31] [cursor=pointer]
+          - paragraph [ref=e32]: 试学内容 · 待领域专家审核。
+        - generic [ref=e33]:
+          - heading "本节目录" [level=2] [ref=e34]
+          - navigation "本节目录" [ref=e35]:
+            - list [ref=e36]:
+              - listitem [ref=e37]:
+                - link "先把分母说清楚" [ref=e38] [cursor=pointer]:
+                  - /url: "#chapter-1"
+              - listitem [ref=e39]:
+                - link "费用与滑点分别在说什么" [ref=e40] [cursor=pointer]:
+                  - /url: "#chapter-2"
+              - listitem [ref=e41]:
+                - link "成本不是从毛收益里减一个费率" [ref=e42] [cursor=pointer]:
+                  - /url: "#chapter-3"
+              - listitem [ref=e43]:
+                - link "公式是怎样推出来的" [ref=e44] [cursor=pointer]:
+                  - /url: "#chapter-4"
+              - listitem [ref=e45]:
+                - link "一个具体例子：看一次完整计算" [ref=e46] [cursor=pointer]:
+                  - /url: "#chapter-5"
+              - listitem [ref=e47]:
+                - link "不只问“选谁”，还要问“在哪些条件下”" [ref=e48] [cursor=pointer]:
+                  - /url: "#chapter-6"
+              - listitem [ref=e49]:
+                - link "把结论带到新窗口" [ref=e50] [cursor=pointer]:
+                  - /url: "#chapter-7"
+              - listitem [ref=e51]:
+                - link "事件发生过，不等于当时已知道" [ref=e52] [cursor=pointer]:
+                  - /url: "#chapter-8"
+              - listitem [ref=e53]:
+                - link "本次应留下的成果" [ref=e54] [cursor=pointer]:
+                  - /url: "#chapter-9"
+              - listitem [ref=e55]:
+                - link "依据与阅读边界" [ref=e56] [cursor=pointer]:
+                  - /url: "#chapter-10"
+      - article [ref=e57]:
+        - generic [ref=e58]:
+          - generic [ref=e60]:
+            - paragraph [ref=e61]: 你收到两份策略研究。方案 A 的毛结果是 18%，B 是 12%。同事问：“是不是应该继续研究 A？”你要给出一份能复算、写明条件的判断，而不是选更高的那根柱子。
+            - paragraph [ref=e62]: 这是人工构造的教学案例。A、B 不对应真实证券或可交易策略；数据没有价格轨迹，也不能验证策略能否成交。此处只研究成本口径及比较结论。
+          - region "先把分母说清楚" [ref=e63]:
+            - heading "先把分母说清楚" [level=2] [ref=e64]
+            - generic [ref=e65]:
+              - paragraph [ref=e66]:
+                - text: 设两份研究都以固定的 100 万元为资金基准，累计毛盈亏分别是 18 万和 12 万。这里的百分数是“整个研究窗口累计盈亏 / 固定资金基准”，
+                - strong [ref=e67]: 不是年化收益，也不是逐日复利收益
+                - text: 。
+              - paragraph [ref=e68]:
+                - code [ref=e69]: gross_pnl_bps
+                - text: 记录这一比率的基点值。1 bp = 0.01 个百分点 = 0.0001；1800 bps 对应 18%。看到 8 bps 时，不能读成 8%。
+              - paragraph [ref=e70]:
+                - code [ref=e71]: traded_notional_multiple
+                - text: 是窗口内所有买入和卖出的绝对成交金额之和，除以同一个资金基准。A 为 120 倍，B 为 30 倍。这个口径已经把买和卖都加进去；它不是可能含 1/2 因子的其他“换手率”定义。
+              - paragraph [ref=e72]: 如果资金为 100 万，先买 100 万再卖 100 万，累计成交额为 200 万，即 2 倍。费率按每次成交额收取时，计算里用 2 倍即可，不能再额外乘一次“买卖双边”。
+          - region "费用与滑点分别在说什么" [ref=e73]:
+            - heading "费用与滑点分别在说什么" [level=2] [ref=e74]
+            - generic [ref=e75]:
+              - paragraph [ref=e76]: 费用可以理解为成交时发生的显式收费；滑点反映实际成交价格相对参考价格的偏离。买入时，原本预计以 100 元成交，实际以 100.06 元成交，每单位多支付 0.06 元，相对参考价为 0.06%，即 6 bps。若实际成交价更低，滑点也可能对买方有利。
+              - paragraph [ref=e77]: 这节使用的是假设的平均不利滑点，不是对真实市场的预测。选择 6 bps 只是为了看清成本怎样累积；不同订单、交易时刻与市场状态下，这个值可能不同。
+              - paragraph [ref=e78]: 费用与滑点都按成交额表达，毛结果却按资金基准表达。先把分母统一，才能相减。
+          - region "成本不是从毛收益里减一个费率" [ref=e79]:
+            - heading "成本不是从毛收益里减一个费率" [level=2] [ref=e80]
+            - generic [ref=e81]:
+              - paragraph [ref=e82]:
+                - text: 用
+                - generic [ref=e83]:
+                  - generic [ref=e85]:
+                    - math [ref=e87]:
+                      - generic [ref=e90]: T
+                    - generic [ref=e92]: T
+                  - button "复制公式源码" [ref=e93] [cursor=pointer]: ⧉
+                  - status [ref=e94]
+                - text: 表示上述成交额倍数，
+                - generic [ref=e95]:
+                  - generic [ref=e97]:
+                    - math [ref=e99]:
+                      - generic [ref=e102]: f
+                    - generic [ref=e104]: f
+                  - button "复制公式源码" [ref=e105] [cursor=pointer]: ⧉
+                  - status [ref=e106]
+                - text: 是每成交一元的费用率（bps），
+                - generic [ref=e107]:
+                  - generic [ref=e109]:
+                    - math [ref=e111]:
+                      - generic [ref=e114]: s
+                    - generic [ref=e116]: s
+                  - button "复制公式源码" [ref=e117] [cursor=pointer]: ⧉
+                  - status [ref=e118]
+                - text: 是本次假设的平均不利滑点（bps）。在这个固定资金、线性成本的小模型中：
+              - generic [ref=e120]:
+                - region "公式，可横向滚动" [ref=e121]:
+                  - generic [ref=e123]:
+                    - math [ref=e125]:
+                      - generic [ref=e127]:
+                        - generic [ref=e128]: c
+                        - generic [ref=e129]: =
+                        - generic [ref=e130]: f
+                        - generic [ref=e131]: +
+                        - generic [ref=e132]: s
+                        - generic [ref=e133]: ","
+                        - generic [ref=e134]:
+                          - generic [ref=e135]: P
+                          - generic [ref=e136]:
+                            - generic [ref=e137]: "n"
+                            - generic [ref=e138]: e
+                            - generic [ref=e139]: t
+                            - generic [ref=e140]: ","
+                            - generic [ref=e141]: b
+                            - generic [ref=e142]: p
+                            - generic [ref=e143]: s
+                        - generic [ref=e144]: =
+                        - generic [ref=e145]:
+                          - generic [ref=e146]: P
+                          - generic [ref=e147]:
+                            - generic [ref=e148]: g
+                            - generic [ref=e149]: r
+                            - generic [ref=e150]: o
+                            - generic [ref=e151]: s
+                            - generic [ref=e152]: s
+                            - generic [ref=e153]: ","
+                            - generic [ref=e154]: b
+                            - generic [ref=e155]: p
+                            - generic [ref=e156]: s
+                        - generic [ref=e157]: −
+                        - generic [ref=e158]: T
+                        - generic [ref=e159]: ×
+                        - generic [ref=e160]: c
+                    - generic [ref=e161]:
+                      - generic [ref=e162]: c =
+                      - generic [ref=e163]: f +
+                      - generic [ref=e164]:
+                        - text: s,
+                        - generic [ref=e165]:
+                          - text: P
+                          - generic [ref=e171]: net,bps
+                        - text: =
+                      - generic [ref=e175]:
+                        - generic [ref=e176]:
+                          - text: P
+                          - generic [ref=e182]: gross,bps
+                        - text: −
+                      - generic [ref=e186]: T ×
+                      - generic [ref=e187]: c
+                - button "复制公式源码" [ref=e188] [cursor=pointer]: ⧉
+                - status [ref=e189]
+              - region "可横向滚动的表格" [ref=e190]:
+                - table [ref=e191]:
+                  - rowgroup [ref=e192]:
+                    - row "符号 含义 单位" [ref=e193]:
+                      - cell "符号" [ref=e194]
+                      - cell "含义" [ref=e195]
+                      - cell "单位" [ref=e196]
+                  - rowgroup [ref=e197]:
+                    - row "复制公式源码 累计毛盈亏 / 固定资金基准 bps，资金基准上的比率" [ref=e198]:
+                      - cell "复制公式源码" [ref=e199]:
+                        - generic [ref=e200]:
+                          - generic [ref=e202]:
+                            - math [ref=e204]:
+                              - generic [ref=e207]:
+                                - generic [ref=e208]: P
+                                - generic [ref=e209]:
+                                  - generic [ref=e210]: g
+                                  - generic [ref=e211]: r
+                                  - generic [ref=e212]: o
+                                  - generic [ref=e213]: s
+                                  - generic [ref=e214]: s
+                                  - generic [ref=e215]: ","
+                                  - generic [ref=e216]: b
+                                  - generic [ref=e217]: p
+                                  - generic [ref=e218]: s
+                            - generic [ref=e221]:
+                              - text: P
+                              - generic [ref=e227]: gross,bps
+                          - button "复制公式源码" [ref=e231] [cursor=pointer]: ⧉
+                          - status [ref=e232]
+                      - cell "累计毛盈亏 / 固定资金基准" [ref=e233]
+                      - cell "bps，资金基准上的比率" [ref=e234]
+                    - row "复制公式源码 买卖绝对成交额合计 / 固定资金基准 倍" [ref=e235]:
+                      - cell "复制公式源码" [ref=e236]:
+                        - generic [ref=e237]:
+                          - generic [ref=e239]:
+                            - math [ref=e241]:
+                              - generic [ref=e244]: T
+                            - generic [ref=e246]: T
+                          - button "复制公式源码" [ref=e247] [cursor=pointer]: ⧉
+                          - status [ref=e248]
+                      - cell "买卖绝对成交额合计 / 固定资金基准" [ref=e249]
+                      - cell "倍" [ref=e250]
+                    - row "复制公式源码 每单位成交额的合计成本率 bps，成交额上的比率" [ref=e251]:
+                      - cell "复制公式源码" [ref=e252]:
+                        - generic [ref=e253]:
+                          - generic [ref=e255]:
+                            - math [ref=e257]:
+                              - generic [ref=e260]: c
+                            - generic [ref=e262]: c
+                          - button "复制公式源码" [ref=e263] [cursor=pointer]: ⧉
+                          - status [ref=e264]
+                      - cell "每单位成交额的合计成本率" [ref=e265]
+                      - cell "bps，成交额上的比率" [ref=e266]
+                    - row "复制公式源码 近似累计净盈亏 / 固定资金基准 bps，资金基准上的比率" [ref=e267]:
+                      - cell "复制公式源码" [ref=e268]:
+                        - generic [ref=e269]:
+                          - generic [ref=e271]:
+                            - math [ref=e273]:
+                              - generic [ref=e276]:
+                                - generic [ref=e277]: P
+                                - generic [ref=e278]:
+                                  - generic [ref=e279]: "n"
+                                  - generic [ref=e280]: e
+                                  - generic [ref=e281]: t
+                                  - generic [ref=e282]: ","
+                                  - generic [ref=e283]: b
+                                  - generic [ref=e284]: p
+                                  - generic [ref=e285]: s
+                            - generic [ref=e288]:
+                              - text: P
+                              - generic [ref=e294]: net,bps
+                          - button "复制公式源码" [ref=e298] [cursor=pointer]: ⧉
+                          - status [ref=e299]
+                      - cell "近似累计净盈亏 / 固定资金基准" [ref=e300]
+                      - cell "bps，资金基准上的比率" [ref=e301]
+              - paragraph [ref=e302]: 费用与滑点是不同来源的成本；滑点指预期成交价和实际成交价的差异，实际也可能有利。这里为了比较，用非负的平均不利滑点作情境假设，不把它说成市场固定值。来源在文末单独列出，下面直接把计算过程展开。
+          - region "公式是怎样推出来的" [ref=e303]:
+            - heading "公式是怎样推出来的" [level=2] [ref=e304]
+            - generic [ref=e305]:
+              - paragraph [ref=e306]:
+                - text: 记资金基准为
+                - generic [ref=e307]:
+                  - generic [ref=e309]:
+                    - math [ref=e311]:
+                      - generic [ref=e314]: C
+                    - generic [ref=e316]: C
+                  - button "复制公式源码" [ref=e317] [cursor=pointer]: ⧉
+                  - status [ref=e318]
+                - text: 元，累计成交额就是
+                - generic [ref=e319]:
+                  - generic [ref=e321]:
+                    - math [ref=e323]:
+                      - generic [ref=e325]:
+                        - generic [ref=e326]: C
+                        - generic [ref=e327]: ×
+                        - generic [ref=e328]: T
+                    - generic [ref=e329]:
+                      - generic [ref=e330]: C ×
+                      - generic [ref=e331]: T
+                  - button "复制公式源码" [ref=e332] [cursor=pointer]: ⧉
+                  - status [ref=e333]
+                - text: 元。把成本从 bps 换为小数，需要除以 10000，所以成本金额为：
+              - generic [ref=e335]:
+                - region "公式，可横向滚动" [ref=e336]:
+                  - generic [ref=e338]:
+                    - math [ref=e340]:
+                      - generic [ref=e342]:
+                        - generic [ref=e343]: 成本金额
+                        - generic [ref=e344]: =
+                        - generic [ref=e345]: C
+                        - generic [ref=e346]: ×
+                        - generic [ref=e347]: T
+                        - generic [ref=e348]: ×
+                        - generic [ref=e349]:
+                          - generic [ref=e350]: c
+                          - generic [ref=e351]: "10000"
+                    - generic [ref=e352]:
+                      - generic [ref=e353]:
+                        - generic [ref=e354]: 成本金额
+                        - text: =
+                      - generic [ref=e355]: C ×
+                      - generic [ref=e356]: T ×
+                      - generic [ref=e362]:
+                        - generic [ref=e363]: "10000"
+                        - generic [ref=e365]: c
+                - button "复制公式源码" [ref=e369] [cursor=pointer]: ⧉
+                - status [ref=e370]
+              - paragraph [ref=e371]:
+                - text: 毛盈亏金额为
+                - generic [ref=e372]:
+                  - generic [ref=e374]:
+                    - math [ref=e376]:
+                      - generic [ref=e378]:
+                        - generic [ref=e379]: C
+                        - generic [ref=e380]: ×
+                        - generic [ref=e381]:
+                          - generic [ref=e382]: P
+                          - generic [ref=e383]:
+                            - generic [ref=e384]: g
+                            - generic [ref=e385]: r
+                            - generic [ref=e386]: o
+                            - generic [ref=e387]: s
+                            - generic [ref=e388]: s
+                            - generic [ref=e389]: ","
+                            - generic [ref=e390]: b
+                            - generic [ref=e391]: p
+                            - generic [ref=e392]: s
+                        - generic [ref=e393]: /
+                        - generic [ref=e394]: "10000"
+                    - generic [ref=e395]:
+                      - generic [ref=e396]: C ×
+                      - generic [ref=e397]:
+                        - generic [ref=e398]:
+                          - text: P
+                          - generic [ref=e404]: gross,bps
+                        - text: /10000
+                  - button "复制公式源码" [ref=e408] [cursor=pointer]: ⧉
+                  - status [ref=e409]
+                - text: 。两笔金额相减，再除以
+                - generic [ref=e410]:
+                  - generic [ref=e412]:
+                    - math [ref=e414]:
+                      - generic [ref=e417]: C
+                    - generic [ref=e419]: C
+                  - button "复制公式源码" [ref=e420] [cursor=pointer]: ⧉
+                  - status [ref=e421]
+                - text: 换回资金基准上的比率，就得到前面的净结果公式。它成立的关键是同一窗口、同一资金基准，以及本例采用的线性成本假设。
+              - paragraph [ref=e422]: 例如 A 的资金基准为 100 万元，成交额倍数为 120：累计买卖成交额就是 1.2 亿元。8 bps 等于 0.0008，因此成本金额为 1.2 亿元乘 0.0008，即 9.6 万元。注意：8 bps 并不是直接对 100 万元只收一次。
+          - region "一个具体例子：看一次完整计算" [ref=e423]:
+            - heading "一个具体例子：看一次完整计算" [level=2] [ref=e424]
+            - generic [ref=e425]:
+              - paragraph [ref=e426]: 假设费用 2 bps、平均不利滑点 6 bps，合计 8 bps。
+              - list [ref=e427]:
+                - listitem [ref=e428]:
+                  - text: A：
+                  - generic [ref=e429]:
+                    - generic [ref=e431]:
+                      - math [ref=e433]:
+                        - generic [ref=e435]:
+                          - generic [ref=e436]: "1800"
+                          - generic [ref=e437]: −
+                          - generic [ref=e438]: "120"
+                          - generic [ref=e439]: ×
+                          - generic [ref=e440]: "8"
+                          - generic [ref=e441]: =
+                          - generic [ref=e442]: "840"
+                      - generic [ref=e443]:
+                        - generic [ref=e444]: 1800 −
+                        - generic [ref=e445]: 120 ×
+                        - generic [ref=e446]: 8 =
+                        - generic [ref=e447]: "840"
+                    - button "复制公式源码" [ref=e448] [cursor=pointer]: ⧉
+                    - status [ref=e449]
+                  - text: bps，即 8.4 万元 / 100 万元 = 8.4%。
+                - listitem [ref=e450]:
+                  - text: B：
+                  - generic [ref=e451]:
+                    - generic [ref=e453]:
+                      - math [ref=e455]:
+                        - generic [ref=e457]:
+                          - generic [ref=e458]: "1200"
+                          - generic [ref=e459]: −
+                          - generic [ref=e460]: "30"
+                          - generic [ref=e461]: ×
+                          - generic [ref=e462]: "8"
+                          - generic [ref=e463]: =
+                          - generic [ref=e464]: "960"
+                      - generic [ref=e465]:
+                        - generic [ref=e466]: 1200 −
+                        - generic [ref=e467]: 30 ×
+                        - generic [ref=e468]: 8 =
+                        - generic [ref=e469]: "960"
+                    - button "复制公式源码" [ref=e470] [cursor=pointer]: ⧉
+                    - status [ref=e471]
+                  - text: bps，即 9.6 万元 / 100 万元 = 9.6%。
+              - region "可横向滚动的表格" [ref=e472]:
+                - table [ref=e473]:
+                  - rowgroup [ref=e474]:
+                    - row "逐步复算 A B" [ref=e475]:
+                      - cell "逐步复算" [ref=e476]
+                      - cell "A" [ref=e477]
+                      - cell "B" [ref=e478]
+                  - rowgroup [ref=e479]:
+                    - row "固定资金基准 100 万元 100 万元" [ref=e480]:
+                      - cell "固定资金基准" [ref=e481]
+                      - cell "100 万元" [ref=e482]
+                      - cell "100 万元" [ref=e483]
+                    - row "累计买卖成交额 1.2 亿元 3000 万元" [ref=e484]:
+                      - cell "累计买卖成交额" [ref=e485]
+                      - cell "1.2 亿元" [ref=e486]
+                      - cell "3000 万元" [ref=e487]
+                    - row "毛盈亏金额 18 万元 12 万元" [ref=e488]:
+                      - cell "毛盈亏金额" [ref=e489]
+                      - cell "18 万元" [ref=e490]
+                      - cell "12 万元" [ref=e491]
+                    - row "成本金额，成交额 × 0.0008 9.6 万元 2.4 万元" [ref=e492]:
+                      - cell "成本金额，成交额 × 0.0008" [ref=e493]
+                      - cell "9.6 万元" [ref=e494]
+                      - cell "2.4 万元" [ref=e495]
+                    - row "净盈亏金额 8.4 万元 9.6 万元" [ref=e496]:
+                      - cell "净盈亏金额" [ref=e497]
+                      - cell "8.4 万元" [ref=e498]
+                      - cell "9.6 万元" [ref=e499]
+              - paragraph [ref=e500]: A 多出的毛盈亏是 600 bps，却多交易了 90 倍资金。成本对这 90 倍额外成交额收取，吃掉了领先。常见错误是算成 18% − 0.08%；这把成交额分母与资金分母混在了一起。
+            - figure "动手看：成本怎样吃掉毛结果" [ref=e501]:
+              - generic [ref=e502]: 动手看：成本怎样吃掉毛结果
+              - paragraph [ref=e503]: 沿用上面的合成案例，资金基准都是 100 万元。费用固定为 2 bps，调整滑点，观察同一成本率对不同成交额的影响。
+              - generic [ref=e504]: 平均不利滑点：6 bps
+              - slider "平均不利滑点：6 bps" [ref=e505]: "6"
+              - generic [ref=e506]:
+                - button "合计 5 bps" [ref=e507] [cursor=pointer]
+                - button "合计 8 bps" [pressed] [ref=e508] [cursor=pointer]
+              - generic [ref=e509]:
+                - paragraph [ref=e510]: 当前合计成本：2 + 6 = 8 bps
+                - generic [ref=e511]:
+                  - strong [ref=e512]: 方案 A
+                  - paragraph [ref=e516]:
+                    - text: 18 万毛盈亏 − 9.6 万成本 =
+                    - strong [ref=e517]: 8.4 万净盈亏
+                  - generic [ref=e518]: 成交额 12000 万元 × 8 / 10000 = 9.6 万元
+                - generic [ref=e519]:
+                  - strong [ref=e520]: 方案 B
+                  - paragraph [ref=e524]:
+                    - text: 12 万毛盈亏 − 2.4 万成本 =
+                    - strong [ref=e525]: 9.6 万净盈亏
+                  - generic [ref=e526]: 成交额 3000 万元 × 8 / 10000 = 2.4 万元
+                - paragraph [ref=e527]: 在这个成本假设下，B 的净结果较高。毛结果不变，比较结论仍会随成本改变。
+              - paragraph [ref=e528]: 青色为净盈亏，斜纹为成本。这里用于看懂例子；进入练习后再保存自己的参数和判断。
+          - region "不只问“选谁”，还要问“在哪些条件下”" [ref=e529]:
+            - heading "不只问“选谁”，还要问“在哪些条件下”" [level=2] [ref=e530]
+            - generic [ref=e531]:
+              - paragraph [ref=e532]: 让两者净结果相等，得到比较的临界成本：
+              - generic [ref=e534]:
+                - region "公式，可横向滚动" [ref=e535]:
+                  - generic [ref=e537]:
+                    - math [ref=e539]:
+                      - generic [ref=e541]:
+                        - generic [ref=e542]:
+                          - generic [ref=e543]: c
+                          - generic [ref=e544]: ∗
+                        - generic [ref=e545]: =
+                        - generic [ref=e546]:
+                          - generic [ref=e547]:
+                            - generic [ref=e548]: "1800"
+                            - generic [ref=e549]: −
+                            - generic [ref=e550]: "1200"
+                          - generic [ref=e551]:
+                            - generic [ref=e552]: "120"
+                            - generic [ref=e553]: −
+                            - generic [ref=e554]: "30"
+                        - generic [ref=e555]: =
+                        - generic [ref=e556]:
+                          - generic [ref=e557]: "20"
+                          - generic [ref=e558]: "3"
+                        - generic [ref=e559]: ≈
+                        - generic [ref=e560]: "6.67"
+                        - generic [ref=e561]:
+                          - generic [ref=e562]: b
+                          - generic [ref=e563]: p
+                          - generic [ref=e564]: s
+                    - generic [ref=e565]:
+                      - generic [ref=e566]:
+                        - generic [ref=e567]:
+                          - text: c
+                          - generic [ref=e572]: ∗
+                        - text: =
+                      - generic [ref=e573]:
+                        - generic [ref=e578]:
+                          - generic [ref=e579]: 120 − 30
+                          - generic [ref=e581]: 1800 − 1200
+                        - text: =
+                      - generic [ref=e585]:
+                        - generic [ref=e590]:
+                          - generic [ref=e591]: "3"
+                          - generic [ref=e593]: "20"
+                        - text: ≈
+                      - generic [ref=e597]:
+                        - text: "6.67"
+                        - generic [ref=e599]: bps
+                - button "复制公式源码" [ref=e600] [cursor=pointer]: ⧉
+                - status [ref=e601]
+              - paragraph [ref=e602]: 合计成本低于这个值时，A 在该窗口的这个指标上领先；高于它时，B 领先；相等时持平。在 5 bps 下，A 是 12%，B 是 10.5%。因此“选 B”仍然缺少条件，好的结论要写出“在本次数据和成本假设下”。
+              - paragraph [ref=e603]: 如果两者成交额相同，分母为零，不能套这个交点公式：毛结果不同则不存在有限交点；毛结果也相同则所有成本下相同。反例帮助你判断公式什么时候不能用。
+          - region "把结论带到新窗口" [ref=e604]:
+            - heading "把结论带到新窗口" [level=2] [ref=e605]
+            - generic [ref=e606]:
+              - paragraph [ref=e607]:
+                - text: 同一文件另有事先标记为 validation 的窗口：A 毛结果 500 bps、成交额 80 倍；B 为 420 bps、20 倍。它用于练习“换输入后重新判断”。如果读过这个窗口后不断调整策略，它就不再是新的未见检验；
+                - strong [ref=e608]: 这几行合成汇总也不足以证明样本外有效性
+                - text: 。
+              - paragraph [ref=e609]: 净值更高不能替代风险、容量、回撤、税费、融资、真实执行与数据偏差检查。这里的滑点常数不建模订单规模与市场冲击；本小样没有这些数据，结论必须承认缺口。用模型找出需要继续核验的条件，比把一个净收益数当成投资结论更有用。
+          - region "事件发生过，不等于当时已知道" [ref=e610]:
+            - heading "事件发生过，不等于当时已知道" [level=2] [ref=e611]
+            - generic [ref=e612]:
+              - paragraph [ref=e613]:
+                - code [ref=e614]: information.csv
+                - text: 有事件时间、公开可得时间、研究系统取得时间和决策时间。一个月末事件在下月才发布，不能因为事件属于上月就回填到上月的决策。
+              - paragraph [ref=e615]: 本任务要求“当时这个研究系统能否使用”：必须同时满足公开可得时间和系统取得时间不晚于决策时间。缺时间就记未知；通过这个检查仍不证明其他未来信息风险已排除。时间列是合成案例，未连接任何真实行情源。
+          - region "本次应留下的成果" [ref=e616]:
+            - heading "本次应留下的成果" [level=2] [ref=e617]
+            - paragraph [ref=e619]: 保存数据版本、费用/滑点、计算结果和一段解释：结论在什么条件下成立，哪个假设最可能改变它，还缺什么证据。数值核对只检查这一小模型里的计算；解释与研究判断需要按评价标准单独评议。之后再看新的变式，区分独立作答与使用提示后的完成。
+          - region "依据与阅读边界" [ref=e620]:
+            - heading "依据与阅读边界" [level=2] [ref=e621]
+            - paragraph [ref=e623]: 本节费用与滑点的概念核对 QuantConnect 官方说明；资金、策略摘要、时间记录、计算表和讲解均由本项目编写。完整外部出处可在“参考来源”展开。本站正文已经包含本题所需的定义、推导和示范，外部阅读用于延伸，不是进入练习的前置步骤。
+        - group [ref=e624]:
+          - generic "参考资料 2 份" [ref=e625] [cursor=pointer]:
+            - text: 参考资料
+            - generic [ref=e626]: 2 份
+        - generic [ref=e627]:
+          - heading "用自己的判断试一次" [level=2] [ref=e628]
+          - paragraph [ref=e629]: 读懂示范后，换一个情境检验理解。答案、用过的提示和自己的反思会分开保存。
+          - button "进入练习并保存记录" [ref=e631] [cursor=pointer]
+          - link "查看全部学习方向" [ref=e632] [cursor=pointer]:
+            - /url: /#directions
+  - contentinfo [ref=e633]:
+    - generic [ref=e634]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e635]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e636]
+```

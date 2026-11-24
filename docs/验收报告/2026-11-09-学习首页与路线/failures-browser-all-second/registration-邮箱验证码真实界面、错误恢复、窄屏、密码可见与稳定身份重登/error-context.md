@@ -1,0 +1,43 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - complementary [ref=e10]:
+      - generic [ref=e11]:
+        - paragraph [ref=e12]: 从你开始
+        - generic [ref=e13]:
+          - text: 工作之外， 还有一个
+          - emphasis [ref=e14]: 正在生长的你。
+        - paragraph [ref=e15]: 从现在的处境出发， 为下一份好奇，留一点空间。
+      - img [ref=e16]
+      - paragraph [ref=e53]: 每个人，都可以有自己的学习路径
+    - generic [ref=e55]:
+      - paragraph [ref=e56]: 把学习接回自己的生活
+      - heading "欢迎回来" [level=1] [ref=e57]
+      - paragraph [ref=e58]: 用邮箱和密码，回到自己的学习空间。
+      - generic [ref=e59]:
+        - text: 邮箱
+        - textbox "邮箱" [ref=e60]: registration-qa-long-name-long-name-long-name-long-name-@example.test
+      - generic [ref=e61]:
+        - text: 密码
+        - textbox "密码" [ref=e62]: [合成密码已隐藏]
+      - alert [ref=e63]: 登录尝试较频繁，请稍等后再试；当前草稿仍保留。
+      - button "登录" [ref=e64] [cursor=pointer]
+      - paragraph [ref=e65]:
+        - text: 还没有账号？
+        - link "注册账号" [ref=e66] [cursor=pointer]:
+          - /url: /register
+  - contentinfo [ref=e67]:
+    - generic [ref=e68]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e69]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e70]
+```

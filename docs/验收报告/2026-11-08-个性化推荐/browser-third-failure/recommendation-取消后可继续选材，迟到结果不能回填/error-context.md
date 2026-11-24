@@ -1,0 +1,131 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习工具" [ref=e10]:
+      - link "个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - link "我的学习" [ref=e12] [cursor=pointer]:
+        - /url: /learn
+      - link "知识与笔记" [ref=e13] [cursor=pointer]:
+        - /url: /knowledge
+      - link "找回资料" [ref=e14] [cursor=pointer]:
+        - /url: /search
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - heading "下一步，学点什么" [level=1] [ref=e17]
+        - paragraph [ref=e18]: 让已有的问题和材料，变成一次能开始的学习。
+      - link "调整学习目标" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - group "推荐视图" [ref=e20]:
+      - button "选择材料" [pressed] [ref=e21] [cursor=pointer]
+      - button "我的推荐" [ref=e22] [cursor=pointer]
+      - button "归档" [ref=e23] [cursor=pointer]
+      - button "重新载入" [ref=e24] [cursor=pointer]
+    - alert [ref=e25]:
+      - text: 已取消等待，不再保存这次结果。
+      - link "需要时重新登录" [ref=e26] [cursor=pointer]:
+        - /url: /login
+    - generic [ref=e27]:
+      - complementary [ref=e28]:
+        - heading "这次想学什么" [level=2] [ref=e29]
+        - text: 本次目标
+        - combobox "本次目标" [ref=e30]:
+          - option "探索已选材料"
+          - option "SQL执行计划" [selected]
+        - paragraph [ref=e31]: SQL执行计划 希望做到：变化后的比较目标
+        - heading "可以带上的背景" [level=3] [ref=e32]
+        - paragraph [ref=e33]: 按需选择，发送前还会完整预览。
+        - generic [ref=e34]:
+          - generic [ref=e35]:
+            - checkbox "自报基础" [ref=e36]
+            - text: 自报基础
+          - group [ref=e37]:
+            - generic "查看内容" [ref=e38] [cursor=pointer]
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - checkbox "时间与学习条件" [ref=e41]
+            - text: 时间与学习条件
+          - group [ref=e42]:
+            - generic "查看内容" [ref=e43] [cursor=pointer]
+        - link "管理学习记忆" [ref=e44] [cursor=pointer]:
+          - /url: /memory
+      - region "材料书架" [ref=e45]:
+        - generic [ref=e46]:
+          - generic [ref=e47]:
+            - heading "挑几份想用的材料" [level=2] [ref=e48]
+            - paragraph [ref=e49]: 公开导读和自己的积累都可以选；领域不限制身份。
+          - button "预览 1 份材料" [ref=e50] [cursor=pointer]
+        - generic [ref=e51]:
+          - generic [ref=e52]:
+            - text: 领域
+            - combobox "领域" [ref=e53]:
+              - option "全部"
+              - option "数据与分析" [selected]
+              - option "本体与AI"
+              - option "金融与投资研究"
+              - option "量化与经营预测"
+              - option "销售与客户"
+              - option "营销与增长"
+              - option "产品与用户研究"
+              - option "沟通与协作"
+              - option "内部教学单元"
+              - option "已选"
+          - generic [ref=e54]:
+            - text: 在材料中找
+            - searchbox "在材料中找" [ref=e55]
+        - generic [ref=e56]:
+          - article [ref=e57]:
+            - generic [ref=e58]:
+              - generic [ref=e59]: 数据与分析
+              - generic [ref=e60]: 公开材料
+            - heading "读懂 SQL 执行计划" [level=3] [ref=e61]
+            - paragraph [ref=e62]: 从计划树、扫描和连接节点入手，区分估算成本、估算行数与实际运行指标。观察统计信息和数据规模如何影响计划。
+            - generic [ref=e63]: 已核验页面的导读卡
+            - group [ref=e64]:
+              - generic "阅读起点与条件" [ref=e65] [cursor=pointer]
+            - generic [ref=e66] [cursor=pointer]:
+              - checkbox "已选入本次" [checked] [ref=e67]
+              - text: 已选入本次
+          - article [ref=e68]:
+            - generic [ref=e69]:
+              - generic [ref=e70]: 数据与分析
+              - generic [ref=e71]: 公开材料
+            - heading "用查询回答一张表的问题" [level=3] [ref=e72]
+            - paragraph [ref=e73]: 用 SELECT 选择列、WHERE 限定记录、ORDER BY 排序，并区分 DISTINCT 去重与排序。
+            - generic [ref=e74]: 已核验页面的导读卡
+            - group [ref=e75]:
+              - generic "阅读起点与条件" [ref=e76] [cursor=pointer]
+            - generic [ref=e77] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e78]
+              - text: 选入本次推荐
+          - article [ref=e79]:
+            - generic [ref=e80]:
+              - generic [ref=e81]: 数据与分析
+              - generic [ref=e82]: 公开材料
+            - heading "让业务报表建立在一致的数据粒度上" [level=3] [ref=e83]
+            - paragraph [ref=e84]: 区分维度与事实，利用业务实体、键与事实粒度建立可筛选和汇总的数据模型；讨论语义模型中的关系。
+            - generic [ref=e85]: 已核验页面的导读卡
+            - group [ref=e86]:
+              - generic "阅读起点与条件" [ref=e87] [cursor=pointer]
+            - generic [ref=e88] [cursor=pointer]:
+              - checkbox "选入本次推荐" [ref=e89]
+              - text: 选入本次推荐
+        - generic [ref=e90]:
+          - generic [ref=e91]: 第 1 / 1 页，共 3 份
+          - button "上一页" [disabled] [ref=e92]
+          - button "下一页" [disabled] [ref=e93]
+  - contentinfo [ref=e94]:
+    - generic [ref=e95]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e96]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e97]
+```

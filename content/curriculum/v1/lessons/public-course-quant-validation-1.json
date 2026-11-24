@@ -1,0 +1,224 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-validation-1",
+      "version": "2.0.0",
+      "title": "滚动验证与基线比较：从好看回测到可比证据",
+      "subtitle": "解决如何按时间顺序构造无未来信息泄漏的滚动验证，并用同一把误差尺子判断候选预测是否真的优于简单基线，以及何时只能写“暂不区分”。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-quant-validation-1-goal-1",
+          "statement": "能根据时间顺序构造至少一个无未来信息泄漏的滚动起点验证方案，并说明训练集、测试集和预测原点。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-quant-validation-1-goal-2",
+          "statement": "能在同一验证起点和预测步长下计算候选模型与基线的误差汇总，依据 RMSE 差异作出有边界的模型选择。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-validation-1-start-1",
+          "statement": "已完成“量化研究：把想法变成可检验假设”，知道预测需要事先说明检验方式。",
+          "checkPrompt": "一个模型在训练数据上的误差很小，另一个简单方法在最近几次预测中更准。你会依据哪些数据决定采用哪个？写出你打算怎样比较，以及目前还缺什么信息。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-quant-validation-1-start-2",
+          "statement": "能读懂按时间排列的观测表并进行四则运算；不要求事先会滚动验证或 RMSE。",
+          "checkPrompt": "一个模型在训练数据上的误差很小，另一个简单方法在最近几次预测中更准。你会依据哪些数据决定采用哪个？写出你打算怎样比较，以及目前还缺什么信息。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "forecast-validation",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        },
+        {
+          "id": "forecast-accuracy",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-validation-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某合成日度订单序列为 y1..y8 = 20,22,21,24,23,26,25,28。初始训练长度为 4，之后每次增加 1 个观测，做一步预测，预测原点为 t=4,5,6,7，分别预测 y5..y8。候选模型：用训练集最后两个观测的平均值预测下一个值；基线：用训练集最后一个观测值预测下一个值。请写出每个原点的训练集、候选预测、基线预测和误差，计算两者 RMSE，并给出选择及适用边界。\n\n序列 y1..y8 = 20,22,21,24,23,26,25,28；初始训练长度 4；每次增加 1 个观测；一步预测；原点 t=4,5,6,7；候选规则为最后两个训练观测的平均值；基线规则为最后一个训练观测值。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先列一张原点表，再逐行计算“误差 = 实际值 - 预测值”；最后分别对候选和基线的四个误差做平方、平均、开平方。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "原点与训练段：t=4 用 y1..y4，t=5 用 y1..y5，t=6 用 y1..y6，t=7 用 y1..y7。候选预测分别为 (21+24)/2=22.5、(24+23)/2=23.5、(23+26)/2=24.5、(26+25)/2=25.5；基线预测分别为 24、23、26、25。实际值为 y5=23、y6=26、y7=25、y8=28，所以候选误差为 0.5、2.5、0.5、2.5，基线误差为 -1、3、-1、3。候选 RMSE=sqrt((0.25+6.25+0.25+6.25)/4)=sqrt(3.25)≈1.803；基线 RMSE=sqrt((1+9+1+9)/4)=sqrt(5)≈2.236。在这 4 个一步预测上，候选模型的 RMSE 更低，可作为暂定选择。边界：只有 4 个测试点、一个步长，不能证明候选模型在其他时期或更长步长上仍更好；也没有做统计显著性检验。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-validation-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-validation-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "一个模型在训练数据上的误差很小，另一个简单方法在最近几次预测中更准。你会依据哪些数据决定采用哪个？写出你打算怎样比较，以及目前还缺什么信息。",
+      "transfer": {
+        "id": "public-course-quant-validation-1-transfer",
+        "version": "2.0.0",
+        "prompt": "另一家公司要预测未来 2 个月的合成来电量。序列为 y1..y8 = 30,33,31,35,34,38,36,40。初始训练长度为 3，之后每次增加 1 个观测，预测原点为 t=3,4,5,6，每次做 2 步预测。候选模型：用训练集最后两个观测的平均值作为未来两个月的预测（两个月相同）；基线：用训练集最后一个观测值作为未来两个月的预测（两个月相同）。请列出每个原点产生的一共 8 个预测误差，分别计算候选与基线的 RMSE，并说明这个比较能支持什么、不能支持什么。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "各原点训练段只用原点前数据，因此没有未来信息进入训练。t=3 用 y1..y3：候选 32，基线 31，实际 y4=35、y5=34，候选误差 3、2，基线误差 4、3。t=4 用 y1..y4：候选 33，基线 35，实际 y5=34、y6=38，候选误差 1、5，基线误差 -1、3。t=5 用 y1..y5：候选 34.5，基线 34，实际 y6=38、y7=36，候选误差 3.5、1.5，基线误差 4、2。t=6 用 y1..y6：候选 36，基线 38，实际 y7=36、y8=40，候选误差 0、4，基线误差 -2、2。候选平方和 9+4+1+25+12.25+2.25+0+16=69.5，RMSE=sqrt(69.5/8)≈2.947；基线平方和 16+9+1+9+16+4+4+4=63，RMSE=sqrt(63/8)≈2.806。在这 8 个两步预测上基线更低。能支持：在同一滚动起点和两步步长下，基线汇总误差更小；不能支持：基线在所有步长、所有时间段都更好，也不能说明差异具有统计显著性。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "滚动验证构造",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：把未来观测混入训练，或只写“做交叉验证”却说不清原点、训练段、测试段和步长。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：能列出滚动起点，但初始训练长度、步长或测试段边界有一处含混，或多步预测仍用未来信息。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：明确目标变量、初始训练长度、滚动步长、每个原点的训练/测试段及步长，并保证每个预测只用原点前数据。"
+            }
+          ],
+          "remediation": "重画时间轴，从每个测试点向左画训练段，标出预测原点；用表格逐行检查是否引用了 t 以后的值。",
+          "goalIds": [
+            "public-course-quant-validation-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "基线比较与边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：拿训练残差和测试 RMSE 直接比较，或候选与基线不在同一批测试点/步长上比较。"
+            },
+            {
+              "level": 1,
+              "description": "部分做到：能在同一验证序列上算 RMSE，但忽略步长分层、样本量或差幅，直接宣称模型更优。"
+            },
+            {
+              "level": 2,
+              "description": "充分做到：同起点同步长计算候选与基线 RMSE，报告样本数与差幅，并根据证据强度写出选择或暂不区分。"
+            }
+          ],
+          "remediation": "先列“比较对象—数据范围—步长—样本数”四列表，再做 RMSE；若表中有不一致，先修正再下结论。",
+          "goalIds": [
+            "public-course-quant-validation-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-quant-validation-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节的验证只覆盖训练/测试划分、预测误差、滚动起点和 RMSE 比较；不展开统计显著性、置信区间、多次试验选择偏差和交易成本。",
+        "合成例子只用于演示计算与判断，不代表真实市场、公司或实验结果；小样本结论不能外推到其他时期、资产或预测步长。",
+        "只依据可见材料讨论预测验证；基线规则是教学中的合成设定，不是唯一或强制标准。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 滚动验证与基线比较：从好看回测到可比证据\n\n解决如何按时间顺序构造无未来信息泄漏的滚动验证，并用同一把误差尺子判断候选预测是否真的优于简单基线，以及何时只能写“暂不区分”。\n\n## 学完能做什么\n\n- 能根据时间顺序构造至少一个无未来信息泄漏的滚动起点验证方案，并说明训练集、测试集和预测原点。\n- 能在同一验证起点和预测步长下计算候选模型与基线的误差汇总，依据 RMSE 差异作出有边界的模型选择。\n\n## 残差与预测误差：为什么训练集好看不够\n\n预测验证的第一件事，是把模型拟合时看过的数据和判断效果时用的数据分开。训练数据用来估计参数；测试数据不参与确定预测，因此更接近模型遇到新数据时的表现。若训练数据为 $$y_1,\\dots,y_T$$，测试观测为 $$y_{T+h}$$，预测为 $$\\hat{y}_{T+h|T}$$，则预测误差写成：\n\n$$e_{T+h}=y_{T+h}-\\hat{y}_{T+h|T}$$\n\n训练集上的残差则写成：\n\n$$e_t=y_t-\\hat{y}_t,\\quad t=1,\\dots,T$$\n\n其中 $$\\hat{y}_t$$ 是模型在训练期对 $$y_t$$ 的拟合值；计算残差时，观测和拟合值都来自训练集。\n\n这里的“误差”不是程序写错，而是观测中模型没有解释掉的部分。它和残差有两个关键区别：残差在训练集上计算，预测误差在测试集上计算；残差通常基于一步预测，预测误差可以涉及多步预测。模型参数足够多时，训练集可以被拟合得很完美，但这样的模型不一定预测得好；过拟合和漏掉系统模式一样会损害新数据表现。因此，训练残差小只能说明拟合了已有数据，不能单独证明预测可靠。\n\n依据：[Training and test sets / 结构块 200](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 201](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 203](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 204](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 205](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 220](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 200](https://otexts.com/fpp3/tscv.html)；[Training and test sets / 结构块 201](https://otexts.com/fpp3/tscv.html)；[Training and test sets / 结构块 203](https://otexts.com/fpp3/tscv.html)；[Training and test sets / 结构块 204](https://otexts.com/fpp3/tscv.html)；[Training and test sets / 结构块 205](https://otexts.com/fpp3/tscv.html)；[Forecast errors / 结构块 220](https://otexts.com/fpp3/tscv.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/tscv.html)\n\n## 滚动起点：把一次留出变成一串可比检验\n\n一次留出法的做法是把最早一段作为训练集，把最后一段留作测试集，测试段不参与拟合。测试段通常约占总样本的 20%，但还要满足一个更重要的条件：它至少应覆盖你需要的最大预测步长；如果只想预测未来 4 步，测试段却只有 1 个点，就无法评估 4 步预测。\n\n滚动起点验证把这一次切分变成一串切分。每个预测原点向前移动，训练集只包含该原点之前的观测，测试点是原点之后的观测；最早几段因为训练太短，通常不作为测试。以 8 个观测、初始训练 4 个、一步预测、每次增加 1 个观测为例：\n\n| 预测原点 | 训练数据 | 测试观测 |\n|---|---|---|\n| t=4 | y1..y4 | y5 |\n| t=5 | y1..y5 | y6 |\n| t=6 | y1..y6 | y7 |\n| t=7 | y1..y7 | y8 |\n\n多步预测时，原点同样滚动，只是每个测试段包含 h 步，训练集仍只能来自原点之前。这样做的核心不是“多算几次”，而是让每个预测都在当时可知的信息边界内产生，避免未来观测泄漏进训练。\n\n依据：[Training and test sets / 结构块 202](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 284](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 284](https://otexts.com/fpp3/tscv.html)\n\n## 误差汇总与基线：在同一把尺子上比较\n\n有了滚动预测，还要把一串误差变成同一把尺子上的汇总。常用的 RMSE 是：先把每个预测误差平方，求平均，再开平方。\n\n$$\\mathrm{RMSE}=\\sqrt{\\frac{1}{n}\\sum_{i=1}^{n} e_i^2}$$\n\n平方让正误差和负误差都受到惩罚，开平方把结果送回原单位。比较时，基线是一个事先固定的简单参照预测，例如“下一个值等于最近一个观测值”。它回答的问题是：候选模型是否比最简单、可复做的做法更好？基线必须和候选模型使用同一批滚动起点、同一预测步长、同一测试观测；否则 RMSE 不可比。\n\n多步预测要按步长 h 分开汇报。通常随着 h 增大，预测误差会增大；把 1 步误差和 8 步误差混成一个数，会掩盖这种差异。RMSE 更小只是当前验证样本上的比较证据，不等于未来保证；还要看差幅、样本数、时间段和不同步长下是否一致。\n\n依据：[Forecast errors / 结构块 222](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 294](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/tscv.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 294](https://otexts.com/fpp3/tscv.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/tscv.html)\n\n## 把验证写成决策：可复做流程与边界\n\n把验证做成可复做决策，可以按下面顺序写下来。第一，固定预测任务：目标变量是什么、预测步长 h 是多少、预测原点怎样滚动。第二，固定切分规则：初始训练长度、每次增加的观测数、测试段范围，以及基线的具体规则；这些应在看结果前写明。第三，对每个原点只用之前的数据训练，生成 h 步预测。第四，逐点计算预测误差，按 h 或整体汇总，把候选和基线放在同一张表里。第五，比较 RMSE 的差幅和样本数；如果差异很小或测试点很少，结论应写成“暂不区分”，而不是硬选更复杂的模型。\n\n| 比较 | 是否可比 | 原因 |\n|---|---|---|\n| 候选与基线在同一滚动起点、同一 h 上 | 可比 | 测试观测和预测难度相同 |\n| 候选训练残差与基线滚动 RMSE | 不可比 | 数据范围和预测方式不同 |\n| 候选 1 步 RMSE 与基线 4 步 RMSE | 不可比 | 预测步长不同 |\n\n还要注意：如果看到测试结果后反复调整基线或候选，直到某个模型胜出，测试段就被间接用于选择，证据会变弱。后续的多次试验与过拟合问题需要单独处理；本节只要求把一次可比比较写清楚。\n\n依据：[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 294](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/tscv.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 294](https://otexts.com/fpp3/tscv.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/tscv.html)\n\n## 合成周度工单量的滚动一步比较\n\n取一条合成的周度工单量序列（synthetic:true）：y1..y10 = 10,12,11,13,14,13,15,16,15,17。初始训练长度为 5，之后每次增加 1 个观测，做一步预测，原点为 t=5 到 t=9，分别预测 y6 到 y10。基线规则：用训练集最后一个观测值预测下一个值。候选规则：用“最后一个观测值 + 训练集一阶差分的平均值”预测下一个值。每个原点只用该原点前的数据。\n\n| 原点 | 最后观测 | 平均差分 | 候选预测 | 实际 | 候选误差 | 基线预测 | 基线误差 |\n|---|---:|---:|---:|---:|---:|---:|---:|\n| t=5 | 14 | 1.000 | 15.000 | 13 | -2.000 | 14 | -1 |\n| t=6 | 13 | 0.600 | 13.600 | 15 | 1.400 | 13 | 2 |\n| t=7 | 15 | 0.833 | 15.833 | 16 | 0.167 | 15 | 1 |\n| t=8 | 16 | 0.857 | 16.857 | 15 | -1.857 | 16 | -1 |\n| t=9 | 15 | 0.625 | 15.625 | 17 | 1.375 | 15 | 2 |\n\n候选误差平方和约为 11.327，平均 2.265，RMSE 约为 1.505；基线误差平方和为 11，平均 2.200，RMSE 约为 1.483。基线在这 5 个一步预测上略好。由于差异很小、样本只有 5 个测试点，合理结论是“当前证据不支持候选模型优于基线”，而不是宣布基线在任何时期都更好。\n\n依据：[Forecast errors / 结构块 220](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/tscv.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/tscv.html)\n\n## 拿训练残差和一个测试点下结论\n\n某团队有 24 个按时间排列的观测。复杂模型在训练集上的残差 RMSE 为 0.4；他们只留出最后 1 个点，复杂模型的预测误差为 -3，而基线在同一个点上的误差为 -1.2。于是有人判断“复杂模型一定更差”。这里有两个问题：第一，训练残差和测试预测误差的数据范围不同，复杂模型训练残差小并不能直接和基线的测试误差比较；第二，只有 1 个测试点，无法看出误差在多次滚动起点上的稳定性。更稳妥的做法是让复杂模型和基线使用同一组滚动起点、同一预测步长，逐点列出误差并汇总。如果汇总后复杂模型 RMSE 为 3.8、基线为 3.2，也只能说在这批测试点上基线更好；不能反过来说复杂模型在所有时期都无效。\n\n依据：[Training and test sets / 结构块 200](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/tscv.html)\n\n## 使用时注意\n\n- 本节的验证只覆盖训练/测试划分、预测误差、滚动起点和 RMSE 比较；不展开统计显著性、置信区间、多次试验选择偏差和交易成本。\n- 合成例子只用于演示计算与判断，不代表真实市场、公司或实验结果；小样本结论不能外推到其他时期、资产或预测步长。\n- 只依据可见材料讨论预测验证；基线规则是教学中的合成设定，不是唯一或强制标准。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "forecast-validation",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/toolbox.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "forecast-accuracy",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/tscv.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某团队有 12 个月销量。候选模型在训练集上的残差 RMSE 为 0.8；他们又在相同的 6 个滚动原点上各做一步预测，候选模型 RMSE=5.0，简单基线也在这 6 个原点上各做一步预测，RMSE=4.2。若只能根据这些信息判断，下面哪种结论最稳妥？",
+    "options": [
+      "候选模型训练残差更小，所以应选候选模型。",
+      "应在相同滚动起点和步长上比较，当前证据支持基线，因为其 RMSE 更低；但样本只有 6 次，不能保证新数据上永远更好。",
+      "基线 RMSE 更低说明候选模型存在未来信息泄漏。"
+    ],
+    "correctIndex": 1,
+    "explanation": "选项一混淆了训练残差与测试预测误差，训练残差小不能证明新数据上好。题干已说明候选和基线使用相同的 6 个滚动原点、相同的单步预测，因此它们的 RMSE 可比；当前 6 次测试中基线 RMSE 更低，但没有更多样本和时期证据，不能保证新数据上永远更好，所以选项二最稳妥。选项三把“基线 RMSE 更低”直接解释为泄漏，证据不足；泄漏需要额外证据。"
+  },
+  "concepts": [
+    "滚动起点验证",
+    "预测误差",
+    "残差",
+    "RMSE",
+    "基线"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.530Z",
+    "sourceHashes": {
+      "forecast-validation": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+      "forecast-accuracy": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+    },
+    "sourceUrls": {
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html"
+    },
+    "contractHash": "835a6244cf858eb051f9c8ef48b2479a4d36eaca026ae918ca8e650d52c84930"
+  }
+}

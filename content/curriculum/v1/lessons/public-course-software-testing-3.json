@@ -1,0 +1,215 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-software-testing-3",
+      "version": "1.0.0",
+      "title": "端到端回归：稳定不等于放宽断言",
+      "subtitle": "从用户可见结果出发编写端到端检查，区分由异步未完成引发的竞态与由共享状态引发的测试污染，并在不削弱业务断言的前提下修复和验证回归。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-software-testing-3-goal-1",
+          "statement": "用用户可见角色与状态编写可重复的端到端检查",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-software-testing-3-goal-2",
+          "statement": "定位不稳定测试的竞态或污染，并用有意义断言核验修复",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-software-testing-3-start-1",
+          "statement": "能读懂 JavaScript 的 async/await 与基本 Playwright 测试结构",
+          "checkPrompt": "在合成购物车页中，点击“加入购物车”后徽标需从 0 变 1；现有测试偶发失败。你应该如何判断失败来自竞态还是测试污染，并在不放宽业务断言的前提下修复？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-software-testing-3-start-2",
+          "statement": "知道角色、文本、按钮等常见 Web 页面元素",
+          "checkPrompt": "在合成购物车页中，点击“加入购物车”后徽标需从 0 变 1；现有测试偶发失败。你应该如何判断失败来自竞态还是测试污染，并在不放宽业务断言的前提下修复？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-software-testing-3-start-3",
+          "statement": "做过单元测试或接口测试，理解期望结果与实际结果的差别",
+          "checkPrompt": "在合成购物车页中，点击“加入购物车”后徽标需从 0 变 1；现有测试偶发失败。你应该如何判断失败来自竞态还是测试污染，并在不放宽业务断言的前提下修复？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "playwright-best",
+          "version": "b8b0b5403b102ee4949b37494928e024e46a80a76c11d0183565ac01b0aed0a6"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-software-testing-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "合成通知页有两个通知行：'通知 A' 和 '通知 B'，每行有按钮 '标记已读'。需求：从两条通知都未读开始，点击 B 行 '标记已读' 后，未读数应为 '1'；接口约 400 ms。现状：整套运行时测试 2 偶发通过但最终未读数变 '0'，单独运行又偶发读到 '2'；测试 1 会先标记 A 已读且不清理数据，旧测试用未限定范围的未读数立即读取并断言为 '1'。请完成：(1) 写出测试 2 的用户可见定位和有意义断言；(2) 给出判断竞态与污染的证据表；(3) 说明修复后的验证步骤。\n\n页面结构：`page.getByRole('listitem')` 返回两个通知行，文本分别为 '通知 A' 和 '通知 B'，每行有按钮 '标记已读'；未读数有 data-testid `unread-count`，文本为数量。测试 1 在测试 2 之前运行。允许使用 beforeEach 重建两条未读通知。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问失败是否与顺序有关，再问点击后断言是否立即读取旧状态。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "定位用 `const row = page.getByRole('listitem').filter({ hasText: '通知 B' });`，点击 `row.getByRole('button', { name: '标记已读' })`，断言 `await expect(page.getByTestId('unread-count')).toHaveText('1')`。证据表：单独运行测试 2 失败时若未读数仍为 '2' 且 trace 显示请求未完成，指向竞态；整套运行出现假通过、初始未读数已是 '1'，且调换测试 1/2 顺序后结果改变，指向污染；两者可并存。修复：beforeEach 重建两条未读通知，消除测试 1 的影响；用上述链式定位限定 B 行；用 Web-first 断言等待文本 '1'。验证：测试 2 单独通过；整套通过；调换顺序通过；把期望临时改为 '0' 应失败（修复后正确值是 1）。局限：若真实缺陷导致未读数不更新或不正确，测试应继续失败，不能靠延长等待掩盖。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-software-testing-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-software-testing-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "在合成购物车页中，点击“加入购物车”后徽标需从 0 变 1；现有测试偶发失败。你应该如何判断失败来自竞态还是测试污染，并在不放宽业务断言的前提下修复？",
+      "transfer": {
+        "id": "public-course-software-testing-3-transfer",
+        "version": "1.0.0",
+        "prompt": "合成后台有两个项目行：'项目 Alpha' 和 '项目 Beta'，每行按钮 '导出'，每行状态格有 data-testid `export-status`，初始文本为 '待生成'。需求：从无历史任务的数据开始，点击 Alpha 行的 '导出' 后，Alpha 状态格应在任务完成后显示 '已生成'；接口约 600 ms 返回。现有测试 3 用 `page.getByRole('button', { name: '导出' }).first().click()` 点击（当前页面顺序 Alpha 在前），随后立即读取 `page.getByTestId('export-status').first().textContent()`；测试 2 运行过 Beta 导出但未清理历史任务。测试 3 整套偶发失败，单独运行也偶发失败。请重写测试 3 的定位和断言，并说明如何用运行顺序、trace 和反向检查区分竞态/污染并确认修复没有放水。 页面两个项目行均为 listitem，文本分别包含项目 Alpha 和项目 Beta。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "定位 Alpha 行：`const row = page.getByRole('listitem').filter({ hasText: '项目 Alpha' });`；点击 `row.getByRole('button', { name: '导出' })`；断言 `await expect(row.getByTestId('export-status')).toHaveText('已生成')`。状态定位应在 `row` 内，避免命中 Beta 或历史任务。诊断：单独运行也偶发，且 trace 显示点击后 600 ms 内状态仍为旧值 '待生成'，指向竞态；执行前存在 Beta 历史任务本身不能证明污染；还要对照清理前后及调换顺序的结果，并检查该历史任务是否实际改变 Alpha 的定位、任务队列或状态。只有存在因果线索时才将污染列为原因。修复：测试前清理历史任务；用链式过滤锁定 Alpha；用 Web-first 断言等待 '已生成'。验证：单独、整套、调换顺序都通过；在初始状态为 '待生成' 的前提下，把期望改成 '已失败' 应失败；不能用 '待生成' 做反向值，因为它可能一开始就通过。若清理后仍失败，应查真实功能，而不是删断言。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "用户可见且可重复的端到端检查",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：使用 CSS 类、无范围的同名按钮或只检查入口存在，不能证明业务结果。"
+            },
+            {
+              "level": 1,
+              "description": "部分：能写角色/文本定位和 Web-first 断言，但未充分隔离，或定位范围不够精确。"
+            },
+            {
+              "level": 2,
+              "description": "充分：能从业务结果出发，用角色/文本、链式过滤和等待断言定位目标，并保证每例有可控起点。"
+            }
+          ],
+          "remediation": "回看第 1、2 节，重写一个包含两个同名按钮和异步计数/状态结果的练习，并为每个测试补上状态重建步骤。",
+          "goalIds": [
+            "public-course-software-testing-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "竞态/污染诊断与修复后的断言强度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：靠删断言、立即 isVisible 或放宽期望转绿。"
+            },
+            {
+              "level": 1,
+              "description": "部分：能识别一种原因并修复，但未比较单跑、整套和顺序，或未做反向检查。"
+            },
+            {
+              "level": 2,
+              "description": "充分：用单跑、整套、顺序和 trace 区分竞态与污染，修复后用有意义断言并做反向检查确认仍会失败。"
+            }
+          ],
+          "remediation": "按第 3、4 节的证据表重做练习，补一次临时错误期望的失败验证。",
+          "goalIds": [
+            "public-course-software-testing-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-software-testing-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论用户可见行为、测试隔离、竞态与污染诊断、断言强度，不覆盖视觉回归细节、CI 配置、权限模型或性能基准。",
+        "Web-first 断言能等待条件，但不证明条件在某个时限内出现；有时效要求时需要另行测量。",
+        "登录态复用、数据库控制策略和第三方依赖拦截需要结合真实系统验证，本地通过不等于生产环境保证。",
+        "trace 能否使用取决于项目是否记录 trace；未记录时要先补配置或保留可复现证据。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 端到端回归：稳定不等于放宽断言\n\n从用户可见结果出发编写端到端检查，区分由异步未完成引发的竞态与由共享状态引发的测试污染，并在不削弱业务断言的前提下修复和验证回归。\n\n## 学完能做什么\n\n- 用用户可见角色与状态编写可重复的端到端检查\n- 定位不稳定测试的竞态或污染，并用有意义断言核验修复\n\n## 把业务结果映射成用户可见行为\n\n端到端检查的核心对象是用户可见行为：用户完成某个动作后，应当看到什么可观察结果。这个结果应是页面渲染出来的角色、名称、文本或状态，而不是函数名、数组类型或临时 CSS 类。Playwright 的定位器支持自动等待和重试；在点击等动作前，它会检查元素是否可见、可用。但动作能执行，并不等于异步业务结果已经出现。例如点击“加入购物车”后，购物车徽标可能要先等接口返回，才从 0 变 1。此时应把“哪个商品行的哪个按钮被点击”和“哪个用户可见状态发生变化”分开表达：先用角色加名称定位动作，再用 Web-first 断言等待最终文本或可见性。若只断言按钮存在，检查会变得稳定，却没有验证用户真正关心的结果。\n\n```js\nconst row = page.getByRole('listitem').filter({ hasText: '合成商品 B' });\nawait row.getByRole('button', { name: '加入购物车' }).click();\nawait expect(page.getByTestId('cart-badge')).toHaveText('1');\n```\n\n这里 `row` 把范围缩到目标商品，`await expect` 等待徽标文本达到期望。边界是：自动等待降低异步未完成造成的误报，但不证明结果在某个性能时限内出现；如果有时效要求，需要另行测量。\n\n依据：[Test user-visible behavior​ / 结构块 3](https://playwright.dev/docs/best-practices)；[Use locators​ / 结构块 12](https://playwright.dev/docs/best-practices)；[Prefer user-facing attributes to XPath or CSS selectors​ / 结构块 18](https://playwright.dev/docs/best-practices)；[Prefer user-facing attributes to XPath or CSS selectors​ / 结构块 19](https://playwright.dev/docs/best-practices)；[Use web first assertions​ / 结构块 34](https://playwright.dev/docs/best-practices)\n\n## 用测试隔离切断顺序依赖\n\n测试隔离不是把测试数量变多，而是让每个测试拥有自己的起点。若测试 A 往购物车加了商品，测试 B 又假设购物车为空，二者共享同一份 local storage、session storage、cookie 或后端数据时，B 的结果就依赖运行顺序；这类由前一测试遗留状态引起的失败就是测试污染。可复现的端到端检查应在每个测试开始前把需要的状态准备好，例如通过 `beforeEach` 重新进入页面并完成登录，或使用 setup project 复用登录态，避免每个测试重复登录。登录态复用解决的是准备成本，不自动解决业务数据污染；涉及可变数据时仍要让测试拥有可控起点。第三方页面和不受控接口也不要拿来当被测对象，可用网络拦截返回固定响应。数据库场景同样要控制数据，并让测试环境保持稳定。边界是：隔离要针对会互相影响的状态，不是无条件复制所有环境；若测试刻意验证跨步骤流程，应把它们组织成一个有明确边界的场景，而不是让无关测试互相依赖。\n\n依据：[Make tests as isolated as possible​ / 结构块 4](https://playwright.dev/docs/best-practices)；[Make tests as isolated as possible​ / 结构块 5](https://playwright.dev/docs/best-practices)；[Make tests as isolated as possible​ / 结构块 6](https://playwright.dev/docs/best-practices)；[Make tests as isolated as possible​ / 结构块 7](https://playwright.dev/docs/best-practices)；[Avoid testing third-party dependencies​ / 结构块 8](https://playwright.dev/docs/best-practices)；[Avoid testing third-party dependencies​ / 结构块 9](https://playwright.dev/docs/best-practices)；[Avoid testing third-party dependencies​ / 结构块 10](https://playwright.dev/docs/best-practices)；[Testing with a database​ / 结构块 11](https://playwright.dev/docs/best-practices)\n\n## 把不稳定拆成竞态与测试污染\n\n遇到偶发失败，先分类再改代码。竞态指测试在异步结果出现前就做了判断。例如 `expect(await page.getByText('welcome').isVisible()).toBe(true)` 只等待读取动作，不等待“welcome 变为可见”；如果提示要半秒才出现，它会立即返回旧值。Web-first 断言 `await expect(page.getByText('welcome')).toBeVisible()` 会等待并重试条件。测试污染则常见于单独运行通过、整套运行失败，或调换顺序后结果改变。诊断步骤可以是：第一，单独运行失败测试，再运行整套或改变顺序，观察是否只在共享状态存在时失败；第二，查看 trace 的时间线、DOM 快照和网络请求，判断失败时是响应尚未到达、页面处于旧数据，还是定位器命中了别的元素；第三，按证据修复：竞态换成会等待的 Web-first 断言，污染清理或重建测试起点，第三方依赖用固定响应。边界是：trace 很有用，但若项目没有记录 trace，不能把“看不到证据”当成“没有竞态”。\n\n依据：[Use web first assertions​ / 结构块 34](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 35](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 36](https://playwright.dev/docs/best-practices)；[Make tests as isolated as possible​ / 结构块 4](https://playwright.dev/docs/best-practices)；[Debugging on CI​ / 结构块 56](https://playwright.dev/docs/best-practices)；[Avoid testing third-party dependencies​ / 结构块 10](https://playwright.dev/docs/best-practices)\n\n## 修复时保留断言力度\n\n修复不稳定测试时，不能用降低检查力度换绿色。常见错误是删掉断言、只检查按钮可点击，或保留 `isVisible()` 的立即读取；这些做法可能让测试通过，却无法发现“成功提示没出现”或“购物车数量错误”。有意义的断言应描述业务结果，并保留用户可见的定位方式。定位多个相似元素时，用 locator 链式过滤先锁定列表项，再在其中找按钮或状态，避免点到同名按钮。修复后要验证三件事：失败测试单独运行通过；整套运行通过；调换相关测试顺序后仍通过。还应确认断言仍会在业务结果错误时失败，例如临时把期望数量改成错误值，观察测试是否变红。边界是：稳定性来自消除竞态和污染，而不是来自更宽松的断言；Web-first 断言会等待条件，但不应被用来掩盖需求本身没有实现。\n\n依据：[Use web first assertions​ / 结构块 34](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 35](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 36](https://playwright.dev/docs/best-practices)；[Use chaining and filtering​ / 结构块 15](https://playwright.dev/docs/best-practices)；[Use chaining and filtering​ / 结构块 17](https://playwright.dev/docs/best-practices)；[Make tests as isolated as possible​ / 结构块 4](https://playwright.dev/docs/best-practices)\n\n## 合成商店：一个假通过、一个偶发失败\n\n合成场景：商店有商品 A、B。测试 1 点击 A 的“加入购物车”后没有清理数据；测试 2 应从空购物车开始，点击 B 后徽标文本应为 '1'。服务端返回约 300 ms。第一次整套运行时，测试 2 出现假通过：初始徽标已经是 '1'，点击 B 后立即读取仍是 '1'，但响应到达后会变成 '2'。单独运行测试 2 时初始为 '0'，点击后立即读取又可能读到 '0'，于是偶发失败。这里的中间证据是：顺序改变会影响初始徽标，300 ms 延迟会影响读取时点；前者指向测试污染，后者指向竞态。修复分两步：每个测试开始时重建空购物车，消除测试 1 的遗留数据；把检查改成 `const row = page.getByRole('listitem').filter({ hasText: '合成商品 B' }); await row.getByRole('button', { name: '加入购物车' }).click(); await expect(page.getByTestId('cart-badge')).toHaveText('1');`。验证时依次单独运行、整套运行、调换顺序运行，三次都通过；再把期望改成 '2' 做反向检查，确认测试会失败。\n\n依据：[Make tests as isolated as possible​ / 结构块 4](https://playwright.dev/docs/best-practices)；[Use chaining and filtering​ / 结构块 15](https://playwright.dev/docs/best-practices)；[Use chaining and filtering​ / 结构块 17](https://playwright.dev/docs/best-practices)；[Use web first assertions​ / 结构块 34](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 35](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 36](https://playwright.dev/docs/best-practices)\n\n## 把偶发失败改成“永远绿”的假修复\n\n团队发现成功提示偶发缺失，于是删掉提示断言，只保留“提交按钮可见”；又把 `await expect(...).toBeVisible()` 改成 `expect(await ...isVisible()).toBe(true)`，测试从此大多为绿。问题在于：前者没有验证用户是否得到成功反馈，后者不会等待异步提示出现，遇到慢响应仍会立即读取旧状态。即使延长外层等待，如果只断言按钮存在，也无法发现“提示根本没有渲染”的业务错误。适用边界是：如果测试目标只是验证按钮存在，这样断言并非错误；但在结算、导出、提交等端到端流程中，目标通常是结果状态，不能降级为入口控件存在。正确修复应先确认提示缺失是竞态、污染还是功能缺陷，再保留对成功结果的用户可见断言。\n\n依据：[Test user-visible behavior​ / 结构块 3](https://playwright.dev/docs/best-practices)；[Use web first assertions​ / 结构块 34](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 35](https://playwright.dev/docs/best-practices)；[Don't use manual assertions​ / 结构块 36](https://playwright.dev/docs/best-practices)\n\n## 使用时注意\n\n- 只讨论用户可见行为、测试隔离、竞态与污染诊断、断言强度，不覆盖视觉回归细节、CI 配置、权限模型或性能基准。\n- Web-first 断言能等待条件，但不证明条件在某个时限内出现；有时效要求时需要另行测量。\n- 登录态复用、数据库控制策略和第三方依赖拦截需要结合真实系统验证，本地通过不等于生产环境保证。\n- trace 能否使用取决于项目是否记录 trace；未记录时要先补配置或保留可复现证据。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "playwright-best",
+        "version": "b8b0b5403b102ee4949b37494928e024e46a80a76c11d0183565ac01b0aed0a6",
+        "title": "Best Practices | Playwright",
+        "author": "playwright.dev",
+        "url": "https://playwright.dev/docs/best-practices",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在合成购物车页中，点击“加入购物车”后徽标文本应从 '0' 变 '1'，接口约 300 ms 返回；现有测试点击后立即读取徽标文本（`textContent()`），CI 偶发失败。哪项处理同时保留业务检查意图并降低误报？",
+    "options": [
+      "点击后用目标商品行限定范围，并用 `await expect(徽标).toHaveText('1')` 等待业务结果；若仍偶发，比较单跑与整套并查看 trace 判断竞态或污染。",
+      "点击后循环执行立即读取，直到读到 '1' 为止，并关闭该断言的失败输出。",
+      "删掉徽标断言，只检查“加入购物车”按钮可点击，以减少失败。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 0 同时保留了对用户可见业务结果的检查，并用目标行限定范围、用 Web-first 断言等待异步结果；出现余留失败时再区分竞态与污染。选项 1 仍是围绕立即读取打补丁，且关闭失败输出会掩盖问题。选项 2 把检查降级为入口控件存在，测试虽更稳定，却无法发现数量错误或成功结果缺失。"
+  },
+  "concepts": [
+    "用户可见行为",
+    "测试隔离",
+    "Web-first 断言",
+    "竞态",
+    "测试污染",
+    "locator 链式过滤"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.020Z",
+    "sourceHashes": {
+      "playwright-best": "b8b0b5403b102ee4949b37494928e024e46a80a76c11d0183565ac01b0aed0a6"
+    },
+    "sourceUrls": {
+      "playwright-best": "https://playwright.dev/docs/best-practices"
+    },
+    "contractHash": "b4002da82c7ff538bf84da82cf65cf9ff373f635b6581885e5ed853706cf935f"
+  }
+}

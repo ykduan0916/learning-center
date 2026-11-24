@@ -1,0 +1,208 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-sql-engineering-1",
+      "version": "2.0.0",
+      "title": "约束与数据建模：用外键把业务规则落到表结构",
+      "subtitle": "围绕外键、复合键、自引用与连接表，练习把业务规则翻译成可检查的表结构，并判断删除和 NULL 情形。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-sql-engineering-1-goal-1",
+          "statement": "能根据实体关系写出含单列外键、自引用外键和连接表的 DDL，并说明被引用键与引用列各自受什么约束。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-sql-engineering-1-goal-2",
+          "statement": "能预判插入、删除与 NULL 组合下的约束结果，区分默认 NO ACTION 与 CASCADE 的适用条件。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-sql-engineering-1-start-1",
+          "statement": "能读懂 SELECT 的列清单、FROM 与 WHERE 的基本作用。",
+          "checkPrompt": "给出一张订单表和一张产品表，业务要求“订单只能引用已存在的产品，且一张订单可包含多个产品”，你会把外键放在哪里、是否需要第三张表？为什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-sql-engineering-1-start-2",
+          "statement": "知道行、列、NULL 与主键这些基本概念；不熟悉时可先补齐基础查询。",
+          "checkPrompt": "给出一张订单表和一张产品表，业务要求“订单只能引用已存在的产品，且一张订单可包含多个产品”，你会把外键放在哪里、是否需要第三张表？为什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "postgres-constraints",
+          "version": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-sql-engineering-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为维修工单与零件建立连接表，写出 DDL，并判断四个独立场景的结果。\n\n已有表：\nwork_orders(order_id integer PRIMARY KEY, status text)\nparts(part_no integer PRIMARY KEY, name text)\n现有数据：\nwork_orders: (1,'open'),(2,'closed')\nparts: (100,'bolt'),(101,'filter')\n每个场景都从上述初始数据开始，且尚无连接行。\n业务规则：一张工单可用多个零件，一个零件可用于多张工单；同一工单同一零件只能记一次；删除工单时其明细应自动删除；删除零件时若仍被明细引用应阻止。\n要求：\n1. 写出 work_order_parts 的 DDL，包含键、外键、空值与删除动作。\n2. 判断：\nA. INSERT INTO work_order_parts(work_order_id, part_no, quantity) VALUES (1,999,2);\nB. 先插入 (1,100,2)，再重复插入 (1,100,3)，第二次会怎样？\nC. 先插入 (1,100,2)，再 DELETE FROM parts WHERE part_no=100;\nD. 先插入 (1,100,2)，再 DELETE FROM work_orders WHERE order_id=1; 明细行和零件行分别怎样？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先判断哪张表是连接表；再分别按“明细必须存在”和“零件删除要保守”选择空值与删除动作。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "一种满足规则的 DDL 如下：\n```sql\nCREATE TABLE work_order_parts (\n  work_order_id integer NOT NULL REFERENCES work_orders ON DELETE CASCADE,\n  part_no integer NOT NULL REFERENCES parts,\n  quantity integer NOT NULL,\n  PRIMARY KEY (work_order_id, part_no)\n);\n```\n两个引用列都写 NOT NULL，避免出现没有工单或没有零件的明细；复合主键阻止同一工单同一零件重复。删除工单时使用 ON DELETE CASCADE，因为明细离开工单没有独立意义；删除零件时保留默认 NO ACTION，因为历史工单明细仍引用该零件时应阻止误删。\n判断：A 中零件 999 不存在，外键拒绝插入。B 第一次成功，第二次因 (1,100) 违反复合主键而失败。C 因 (1,100) 仍引用零件 100，默认 NO ACTION 阻止删除。D 删除工单 1 会级联删除明细 (1,100)，但不会删除零件 100，因为零件是独立实体。局限：本节没有展开 quantity 的正数检查、延迟约束和具体错误文本，实际数据库还需验证这些细节。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-sql-engineering-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-sql-engineering-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给出一张订单表和一张产品表，业务要求“订单只能引用已存在的产品，且一张订单可包含多个产品”，你会把外键放在哪里、是否需要第三张表？为什么？",
+      "transfer": {
+        "id": "public-course-sql-engineering-1-transfer",
+        "version": "2.0.0",
+        "prompt": "换到团队项目情境。设表：teams(team_id integer PRIMARY KEY, name text UNIQUE)；employees(emp_id integer PRIMARY KEY, team_id integer NULL REFERENCES teams, mentor_id integer NULL REFERENCES employees, email text UNIQUE)；projects(project_id integer PRIMARY KEY, owner_id integer NOT NULL REFERENCES employees)；memberships(project_id integer, emp_id integer, role text, PRIMARY KEY(project_id, emp_id))。现有数据：teams: (1,'core')；employees: (1,1,NULL,'a@example.test'),(2,NULL,NULL,'b@example.test')；projects: (10,2)；memberships: (10,1,'lead')。业务要求：员工可以暂时没有团队，也可以没有导师；若填写团队或导师，必须引用真实行；项目必须有负责人；删除项目应自动删除成员关系；删除员工时若仍是成员应阻止。请写出 memberships 中 project_id 与 emp_id 两个外键的删除动作，并判断：1) 执行 INSERT INTO employees(emp_id, team_id, mentor_id, email) VALUES (201,99,NULL,'c@example.test');（按题中四列定义，不另加必填列）会怎样？为什么 mentor_id=NULL 没有“救回” team_id=99？2) 删除 project_id=10 时，memberships 中 (10,1,'lead') 与 employees 行分别怎样？3) 删除 emp_id=1 时为什么会被阻止？若先删除成员关系 (10,1,'lead') 再删除 emp_id=1，本组数据下结果如何？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "memberships 中可写：project_id integer NOT NULL REFERENCES projects ON DELETE CASCADE；emp_id integer NOT NULL REFERENCES employees（默认 NO ACTION）；再加 role 与 PRIMARY KEY(project_id, emp_id)。employees.team_id 和 mentor_id 均保持可空，分别 REFERENCES teams 与 employees（自引用）。\n1) 插入 (201,99,NULL,'c@example.test')：先确认 201 和 email 未冲突、mentor_id 允许 NULL；mentor_id=NULL 通常可绕过导师外键匹配，但 team_id=99 非空且 teams 中不存在 99，所以团队外键拒绝整行插入。NULL 只影响它所在的引用列，不会让另一列的非空值变成合法引用。\n2) 删除 project_id=10：memberships.project_id 的 ON DELETE CASCADE 会删除成员关系 (10,1,'lead')，projects 行 10 删除；employees 行保留。\n3) 删除 emp_id=1：memberships.emp_id 默认 NO ACTION，且 (10,1,'lead') 仍引用它，所以删除通常被阻止。若先删除该成员关系，再删除 emp_id=1，在本组数据中没有其他引用，删除可成功；实际数据库还要检查其他外键与并发操作。\n局限：这里没有展开延迟约束和并发删除，实际行为需在目标数据库中验证。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "外键与键约束建模",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只能罗列约束名，不能判断外键应放在哪张表；漏掉连接表，或把复合主键写成单列主键。"
+            },
+            {
+              "level": 1,
+              "description": "能写出基本外键和多对多连接表，但对被引用列必须是主键或唯一约束、引用列不自动建索引说明不完整。"
+            },
+            {
+              "level": 2,
+              "description": "能根据实体关系放置单列、自引用外键和连接表，说明主键、唯一约束、NOT NULL 与索引边界，并能检查可执行 DDL。"
+            }
+          ],
+          "remediation": "回看第1、2节，用作者—书—标签模型重画关系；对每个外键标注被引用键和引用列，再检查是否需要 NOT NULL。",
+          "goalIds": [
+            "public-course-sql-engineering-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "写操作与删除、NULL 策略判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 NO ACTION 理解为一定立即报错，或把 CASCADE 当成默认；忽略 NULL 对单列外键的影响。"
+            },
+            {
+              "level": 1,
+              "description": "能判断常见插入和删除结果，但 NOT NULL 与 NULL 绕过的边界说不清。"
+            },
+            {
+              "level": 2,
+              "description": "能区分 NO ACTION 与 CASCADE，说明 NULL 绕过限制，并针对业务生命周期选择删除动作和必要索引。"
+            }
+          ],
+          "remediation": "用练习中的四个场景逐条画引用行；再检查 NOT NULL 对必填引用的作用，确认 NULL 只影响所在引用列。",
+          "goalIds": [
+            "public-course-sql-engineering-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-sql-engineering-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论本节用到的外键、主键或唯一约束、NO ACTION、CASCADE、MATCH FULL 和引用列索引提示；检查约束、排他约束和延迟约束细节未展开。",
+        "示例是合成模型，不包含真实生产数据、性能测试或迁移步骤；具体错误文本和执行时间需在目标数据库验证。",
+        "是否给引用列建索引仍需结合查询、数据量和执行计划验证，本节不保证性能。",
+        "MATCH FULL 只按材料说明多列全空与混合空值的边界，未展开所有匹配模式。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 约束与数据建模：用外键把业务规则落到表结构\n\n围绕外键、复合键、自引用与连接表，练习把业务规则翻译成可检查的表结构，并判断删除和 NULL 情形。\n\n## 学完能做什么\n\n- 能根据实体关系写出含单列外键、自引用外键和连接表的 DDL，并说明被引用键与引用列各自受什么约束。\n- 能预判插入、删除与 NULL 组合下的约束结果，区分默认 NO ACTION 与 CASCADE 的适用条件。\n\n## 外键约束表达的是“引用必须存在”\n\n外键约束规定：引用列（或列组）的取值必须匹配另一张表某些行中的被引用列，从而维护两张相关表之间的引用完整性。建模时先找“谁引用谁”：订单引用产品，就在订单表放产品号外键；一本书引用作者，就在书表放作者号外键。被引用列不能随便选，必须是主键、唯一约束列，或来自非部分唯一索引的列，这样数据库才有可靠匹配依据。外键声明本身不会自动为引用列建索引；如果删除或更新被引用行时需要频繁检查引用表，是否给引用列加索引要另行判断。另一个常见边界是 NULL：通常引用列只要含 NULL 就可以不满足外键匹配，若业务要求必填，应把引用列声明为 NOT NULL，而不是只靠外键。\n\n依据：[5.5.5. Foreign Keys # / 结构块 73](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 77](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 108](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 109](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## 单列、复合与自引用：把关系放到正确的表\n\n一对多关系通常把外键放在“多”的一侧。例如订单只能引用已存在的产品，就在订单表写 product_no REFERENCES products，这样能阻止不存在的产品号进入订单。多对多关系不能只在一边加外键，而要建立连接表：连接表分别引用两边实体，并用复合主键限制同一对组合只出现一次。复合外键要写成表约束形式，引用列与被引用列的数量和类型必须匹配。自引用外键则让同一张表引用自己，例如树结构中的 parent_id REFERENCES tree：顶层节点的 parent_id 可以是 NULL，非 NULL 的 parent_id 必须指向表中的有效行。把关系放错表，会出现“订单只能有一个产品”或“连接行重复”等模型错误。\n\n依据：[5.5.5. Foreign Keys # / 结构块 76](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 85](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 86](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 87](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 88](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 89](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 90](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 91](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## 删除动作与 NULL：默认拒绝、级联和组合空值\n\n删除被引用行时，默认动作是 ON DELETE NO ACTION：删除语句在原则上被允许，但外键约束仍须成立，所以只要还有引用行，这个操作通常会报错。若约束检查被推迟，其他命令可能先修正引用关系，再在稍后检查；这一细节本节不展开。ON DELETE CASCADE 则会在被引用行删除时自动删除引用它的行，适合“子行离开父行就没有独立意义”的关系。NULL 边界要单独看：一般只要引用列中有 NULL，该行就可以不满足外键匹配；对多列外键使用 MATCH FULL 时，只有所有引用列都为 NULL 才可绕过，混合 NULL 与非 NULL 会失败。MATCH FULL 不能替代 NOT NULL；如果业务要求必须引用，仍需显式声明 NOT NULL。\n\n依据：[5.5.5. Foreign Keys # / 结构块 99](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 101](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 108](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## 从模型到可检查的 DDL：一条可复做的顺序\n\n第一步列出实体和候选键，确认被引用列是主键或唯一约束列。第二步判断关系：一对多把外键放在多侧；多对多建立连接表，两个外键分别引用两端，并用复合主键表达“同一组合只出现一次”。第三步决定空值：必填引用写 NOT NULL，可暂不归属的引用才允许 NULL。第四步按业务生命周期选择删除动作：默认 NO ACTION 更保守，CASCADE 只用于确实应从属父行的明细或连接行。第五步考虑索引：被引用列需要可高效匹配，引用列并不自动获得索引；删除父行时若需扫描引用表，是否补索引要结合实际查询与数据分布验证。最后用孤儿插入、复合键重复、删除父行三类检查验证约束语义。\n\n依据：[5.5.5. Foreign Keys # / 结构块 91](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 99](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 101](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 108](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 109](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## 合成例：作者—书—标签模型的三次写入\n\n建立如下合成模型，并用它观察约束而不是依赖真实数据：\n```sql\nCREATE TABLE authors (\n  author_id integer PRIMARY KEY,\n  email text UNIQUE NOT NULL\n);\nCREATE TABLE books (\n  book_id integer PRIMARY KEY,\n  author_id integer NOT NULL REFERENCES authors,\n  title text NOT NULL\n);\nCREATE TABLE tags (\n  tag_id integer PRIMARY KEY,\n  name text UNIQUE NOT NULL\n);\nCREATE TABLE book_tags (\n  book_id integer NOT NULL REFERENCES books,\n  tag_id integer NOT NULL REFERENCES tags,\n  PRIMARY KEY (book_id, tag_id)\n);\n```\n写入初始数据：authors 为 (1,'a@example.test')、(2,'b@example.test')；books 为 (10,1,'模型')、(11,1,'查询')、(12,2,'事务')；tags 为 (100,'database')、(101,'practice')；book_tags 为 (10,100)、(10,101)、(11,101)。第一次执行 INSERT INTO books VALUES (13,9,'孤儿')：作者 9 不存在，books.author_id 的外键拒绝插入。第二次执行 INSERT INTO book_tags VALUES (10,100)：组合 (10,100) 已存在，复合主键拒绝重复。第三次执行 DELETE FROM tags WHERE tag_id=100：book_tags.tag_id 使用默认 NO ACTION，且 (10,100) 仍引用它，所以删除通常被阻止；若把该外键改为 ON DELETE CASCADE，则会先删除连接行，标签和书本身仍保留。\n\n依据：[5.5.5. Foreign Keys # / 结构块 73](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 91](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 99](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 101](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 108](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## 反例：用一个产品号外键表达“一单多产品”，并假设引用列自动有索引\n\n设 orders(order_id PRIMARY KEY, product_no REFERENCES products, quantity)。如果业务要求一张订单包含多个产品，这个模型每行只能放一个产品号；同一订单要装两个产品时，只能重复 order_id 或把多个产品号塞进一个字段，而外键无法逐个验证逗号串中的产品号。正确方向是增加 order_items(order_id, product_no, quantity)，两个外键分别引用 orders 与 products，复合主键限制同一订单同一产品只出现一次。另一个错误是认为 orders.product_no 会自动拥有索引；外键只要求被引用列有主键或唯一约束，并不会自动给引用列建索引，删除父行时可能需要扫描引用表，是否补索引要另行评估。\n\n依据：[5.5.5. Foreign Keys # / 结构块 90](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 91](https://www.postgresql.org/docs/18/ddl-constraints.html)；[5.5.5. Foreign Keys # / 结构块 109](https://www.postgresql.org/docs/18/ddl-constraints.html)\n\n## 使用时注意\n\n- 只讨论本节用到的外键、主键或唯一约束、NO ACTION、CASCADE、MATCH FULL 和引用列索引提示；检查约束、排他约束和延迟约束细节未展开。\n- 示例是合成模型，不包含真实生产数据、性能测试或迁移步骤；具体错误文本和执行时间需在目标数据库验证。\n- 是否给引用列建索引仍需结合查询、数据量和执行计划验证，本节不保证性能。\n- MATCH FULL 只按材料说明多列全空与混合空值的边界，未展开所有匹配模式。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "postgres-constraints",
+        "version": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a",
+        "title": "PostgreSQL: Documentation: 18: 5.5. Constraints",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/ddl-constraints.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "已有 products(product_no integer PRIMARY KEY, name text) 和 orders(order_id integer PRIMARY KEY, product_no integer REFERENCES products, quantity integer)，且 products 中没有 product_no=9。在默认立即检查外键的情况下，执行 INSERT INTO orders(order_id, product_no, quantity) VALUES (1,9,2); 通常结果是什么？",
+    "options": [
+      "插入被拒绝，因为 product_no=9 在 products 中不存在",
+      "插入成功，因为 product_no 只是普通整数列",
+      "插入成功，并自动在 products 中创建 product_no=9 的行"
+    ],
+    "correctIndex": 0,
+    "explanation": "外键要求 orders.product_no 的取值匹配 products 中某个 product_no。9 不存在，所以插入被拒绝；外键不会自动创建产品，也不会因为 quantity 合法就放行。"
+  },
+  "concepts": [
+    "外键",
+    "引用完整性",
+    "复合外键",
+    "CASCADE",
+    "NO ACTION"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.473Z",
+    "sourceHashes": {
+      "postgres-constraints": "06233642f8b7160670a019c6fe924c1253f4fb61341a97387d55feb770fb560a"
+    },
+    "sourceUrls": {
+      "postgres-constraints": "https://www.postgresql.org/docs/18/ddl-constraints.html"
+    },
+    "contractHash": "054c4cd8a3bf4f890d47204e8ff75c50a8185bfdd43b94760bb1320f3ddf69cd"
+  }
+}

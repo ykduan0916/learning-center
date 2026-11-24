@@ -1,0 +1,111 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "返回个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - navigation "学习工具" [ref=e12]:
+        - link "我的学习" [ref=e13] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e14] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e15] [cursor=pointer]:
+          - /url: /knowledge
+        - link "记忆" [ref=e16] [cursor=pointer]:
+          - /url: /memory
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - link "我的学习记录" [ref=e19] [cursor=pointer]:
+          - /url: /learn
+        - paragraph [ref=e20]: 量化研究 · 内部试学
+        - heading "收益领先，扣完成本以后呢？" [level=1] [ref=e21]
+        - paragraph [ref=e22]: 用同一份数据，找出结论会在什么条件下翻转。
+      - generic [ref=e23]:
+        - status [ref=e24]: 操作未完成，请核对提示
+        - button "记下下一步" [ref=e25] [cursor=pointer]
+        - button "下载已保存成果" [ref=e26] [cursor=pointer]
+    - alert [ref=e27]:
+      - paragraph [ref=e28]: 其他页面已更新这条记录。当前草稿保留，请下载或重新读取后核对。
+      - generic [ref=e29]:
+        - button "下载本页草稿" [ref=e30] [cursor=pointer]
+        - button "重新读取账号记录" [ref=e31] [cursor=pointer]
+    - navigation "学习步骤" [ref=e32]:
+      - button "起点" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "1"
+        - text: 起点
+      - button "理解" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "2"
+        - text: 理解
+      - button "练习" [ref=e37] [cursor=pointer]:
+        - generic [ref=e38]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e41] [cursor=pointer]:
+        - generic [ref=e42]: "5"
+        - text: 留下成果
+    - generic [ref=e43]:
+      - region "起点" [ref=e44]:
+        - heading "这次，带走一个能复查的判断" [level=2] [ref=e45]
+        - list [ref=e46]:
+          - listitem [ref=e47]: 把资金、成交额、费用的分母分清，复算净结果
+          - listitem [ref=e48]: 求出排序改变的成本边界并说明适用假设
+          - listitem [ref=e49]: 识别信息可得性缺口，限制研究结论
+        - paragraph [ref=e50]: 设计估计 20—35 分钟，尚未试学。可以分几次完成。
+        - group [ref=e51]:
+          - generic "起点要求，或者先补一点" [ref=e52] [cursor=pointer]
+        - generic [ref=e53]:
+          - heading "先留一个现在的想法" [level=3] [ref=e54]
+          - paragraph [ref=e55]: 在成本完全相同时，毛结果更高就一定值得采用吗？说明你还需要哪些数据。
+          - generic [ref=e56]:
+            - generic [ref=e57]: 现在的想法（不确定也可以）
+            - textbox "现在的想法（不确定也可以）" [active] [ref=e58]: 冲突时要保留的草稿
+          - generic [ref=e59]:
+            - button "记录这个起点" [ref=e60] [cursor=pointer]
+            - generic [ref=e61]: 可跳过；没有作答就保留未知。
+        - button "进入讲解" [ref=e63] [cursor=pointer]
+      - complementary [ref=e64]:
+        - generic [ref=e65]:
+          - heading "这次留下了什么" [level=2] [ref=e66]
+          - generic [ref=e67]:
+            - generic [ref=e68]:
+              - term [ref=e69]: 原答
+              - definition [ref=e70]: 0 份
+            - generic [ref=e71]:
+              - term [ref=e72]: 计算
+              - definition [ref=e73]: 0 次
+            - generic [ref=e74]:
+              - term [ref=e75]: 代码运行
+              - definition [ref=e76]: 0 次
+            - generic [ref=e77]:
+              - term [ref=e78]: 提示 / 示范
+              - definition [ref=e79]: 0 类
+            - generic [ref=e80]:
+              - term [ref=e81]: 自评
+              - definition [ref=e82]: 0 条
+          - paragraph [ref=e83]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e84]:
+          - generic "记下下次从哪里继续" [ref=e85] [cursor=pointer]
+        - group [ref=e86]:
+          - generic "材料与版本" [ref=e87] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e88] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e89]: （新标签页）
+        - button "归档这次记录" [disabled] [ref=e90]
+  - contentinfo [ref=e91]:
+    - generic [ref=e92]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e93]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e94]
+```

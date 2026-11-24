@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {buildContext,assertPreview,messages,validateResponse,type ContextSource} from './context';import {cases} from './fixtures';
+const sources:ContextSource[]=[{key:'goal:user-secret',title:'目标',text:'学习SQL',role:'goal',eligible:true,version:'1'},{key:'note:private-id',title:'材料',text:'估算行数与实际行数对比',role:'material',coverage:'text',eligible:true,version:'1'},{key:'memory:secret',title:'隐藏',text:'PRIVATE_CANARY',role:'memory',eligible:false,version:'1'}];
+const selected=sources.slice(0,2).map(x=>x.key),ctx=buildContext(sources,selected);
+const g=ctx.packet.items.find(x=>x.role==='goal')!.id,m=ctx.packet.items.find(x=>x.role==='material')!.id;
+const valid=()=>({suggestions:[{materialId:m,reason:'对照目标',action:'比较行数',outcome:'一张对照表',limits:'只有片段',evidenceIds:[g,m],quotes:[{materialId:m,text:'估算行数'}]}],gaps:[]});
+test('发送投影没有内部ID、未选或无效记忆',()=>{const s=JSON.stringify(messages(ctx));for(const secret of ['user-secret','private-id','PRIVATE_CANARY','memory:secret']) assert(!s.includes(secret));});
+test('选择不能使失效、未知或重复来源有效',()=>{for(const keys of [[...selected,'memory:secret'],[...selected,'unknown'],[...selected,selected[0]]])assert.throws(()=>buildContext(sources,keys));});
+test('正文或版本改变都使预览失效，排序不影响预览',()=>{assertPreview(ctx.packetHash,buildContext(sources,[...selected].reverse()));for(const field of ['text','version'] as const){const changed=structuredClone(sources);changed[1][field]+=' changed';assert.throws(()=>assertPreview(ctx.packetHash,buildContext(changed,selected)));}});
+test('要求真实目标和候选材料；未知字段拒绝',()=>{assert.throws(()=>buildContext(sources,[selected[0]]));assert.throws(()=>buildContext([{...sources[0],email:'secret'} as any,sources[1]],selected));});
+test('合法建议与有理由的空结果通过',()=>{validateResponse(valid(),ctx);validateResponse({suggestions:[],gaps:['无相关材料']},ctx);assert.throws(()=>validateResponse({suggestions:[],gaps:[]},ctx));});
+test('虚构引用、材料、引文拒绝',()=>{for(const change of [(v:any)=>v.suggestions[0].materialId='HIDDEN',(v:any)=>v.suggestions[0].evidenceIds.push('HIDDEN'),(v:any)=>v.suggestions[0].quotes[0].text='虚构段落',(v:any)=>v.suggestions[0].evidenceIds=[m]]){const a=valid();change(a);assert.throws(()=>validateResponse(a,ctx));}});
+test('拒绝模型新网址、HTML与重复建议',()=>{for(const text of ['https://bad.example','<script>x</script>','[xx](javascript:bad)']){const a=valid();a.suggestions[0].action=text;assert.throws(()=>validateResponse(a,ctx));}const a=valid();a.suggestions.push(a.suggestions[0]);assert.throws(()=>validateResponse(a,ctx));});
+test('固定评测十项，同池异目标，未选记忆不发送',()=>{assert.equal(cases.length,10);for(const c of cases)assert(!JSON.stringify(messages(c.context)).includes('PRIVATE_CANARY_NOT_SELECTED'));assert.notEqual(cases[0].context.packetHash,cases[1].context.packetHash);});

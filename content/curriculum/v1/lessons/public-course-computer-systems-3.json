@@ -1,0 +1,220 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-computer-systems-3",
+      "version": "1.0.0",
+      "title": "一次 HTTP 请求：从 URL 到缓存响应",
+      "subtitle": "沿一个 URL 推演客户端、代理与源服务器的职责，借连接、请求报文、状态码和缓存头判断响应到底由缓存命中还是服务端重新处理产生。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-computer-systems-3-goal-1",
+          "statement": "从URL解释客户端、连接、请求与响应的职责",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-computer-systems-3-goal-2",
+          "statement": "结合状态码与缓存头判断响应来源，区分缓存命中与服务端重新处理",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-computer-systems-3-start-1",
+          "statement": "建议能读写普通网址，并愿意用浏览器开发者工具查看请求；若已学过进程与线程，可把它当作并发连接的背景。",
+          "checkPrompt": "看到一个 `200 OK` 响应时，如何借助 URL、Cache-Control、Age、ETag 和可能的后续 304，判断它是缓存命中、缓存验证后复用，还是源服务器重新处理？请先写出你的判断步骤，不要先看答案。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-http-overview",
+          "version": "9c7be903dee86483ad976b077f98ddd36c421cc1e69590a9b22b094bf4b58200"
+        },
+        {
+          "id": "mdn-http-cache",
+          "version": "5c8a0e0da0185e1d554c6c3f50506c92c175ee1d6b7f14a5887c99272c4107fe"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-computer-systems-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成访问记录，回答：1）URL 各部分分别提供什么上下文，请求行和 Host 各写什么；2）第 2、3 次请求分别是否到达源服务器；3）解释每次状态码与缓存头的作用，并说明 TCP 连接是否可以复用。\n\n目标 URL：`https://news.example.test:443/a/today`。路径为 `/a/today`，响应没有 `Vary`。\n\n时刻 0：共享缓存未命中，转发给源服务器；源服务器返回：\n```http\nHTTP/1.1 200 OK\nCache-Control: public, max-age=300\nETag: \"n1\"\nContent-Length: 2048\n\n... 2048 bytes ...\n```\n\n时刻 100 秒：另一个客户端请求同一 URL，共享缓存返回 `200 OK`，并带 `Age: 100`。\n\n时刻 400 秒：第三个客户端请求同一 URL。共享缓存向源服务器发送：\n```http\nGET /a/today HTTP/1.1\nHost: news.example.test\nIf-None-Match: \"n1\"\n```\n源服务器返回 `304 Not Modified`。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算 `max-age` 与 `Age` 的差，再看第三次有没有 `If-None-Match`；不要用 200 直接推断回源。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "URL 中 `https` 是协议，`news.example.test` 是主机，`443` 是端口，`/a/today` 是路径。客户端发起请求，请求行写方法、路径和版本：`GET /a/today HTTP/1.1`；`Host: news.example.test` 指明目标主机。共享缓存位于客户端与源服务器之间，可代替源服务器返回已存响应；源服务器负责最终生成或验证资源。\n\n时刻 0 是缓存未命中，源服务器返回 200 并给出 300 秒新鲜期和 ETag，共享缓存存入 2048 字节响应体。时刻 100 秒时，Age 为 100，小于 300，仍在新鲜期；共享缓存直接返回 200 与 `Age: 100`，源服务器未收到这次请求。这是缓存命中，只不过状态码仍是 200。\n\n时刻 400 秒时，Age 已达到 400，超过 300 秒新鲜期，缓存不能直接复用，于是带 `If-None-Match: \"n1\"` 发条件请求。源服务器返回 304，说明资源未修改，缓存可继续使用原 2048 字节体；若资源已修改，则应返回 200 和新体。\n\n连接层面：HTTP 依赖可靠传输，典型是 TCP；HTTP/1.1 支持持久连接，HTTP/2 支持在一条连接上多路复用，所以代理到源服务器的连接可以复用。但缓存命中时可能根本不碰源服务器，连接是否新建或复用也不能由 200/304 反推。此记录是合成输入，不能据此判断真实站点一定采用相同缓存策略。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-computer-systems-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-computer-systems-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "看到一个 `200 OK` 响应时，如何借助 URL、Cache-Control、Age、ETag 和可能的后续 304，判断它是缓存命中、缓存验证后复用，还是源服务器重新处理？请先写出你的判断步骤，不要先看答案。",
+      "transfer": {
+        "id": "public-course-computer-systems-3-transfer",
+        "version": "1.0.0",
+        "prompt": "换一个情境：某邮箱页面是登录后的个性化内容。用户 A 的浏览器访问 `https://mail.example.test/inbox`，第一次收到以下合成响应；60 秒后 A 做一次普通页面导航（不是按后退键），浏览器发出条件请求并收到 304。另一个用户 B 经共享代理请求同一 URL。请回答：谁发起请求，请求行和 Host 怎么写；为什么 A 已有响应体还要验证；304 后 A 的浏览器用什么内容；共享代理能否把 A 的响应直接给 B，为什么。\n\n第一次响应：\n```http\nHTTP/1.1 200 OK\nCache-Control: private, no-cache\nETag: \"m4\"\nContent-Length: 5120\n\n... 5120 bytes of personalized inbox ...\n```\n\nA 的后续条件请求含 `If-None-Match: \"m4\"`，源服务器返回 `304 Not Modified`。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "请求由用户 A 的浏览器发起，而不是源服务器发起。请求行应写 `GET /inbox HTTP/1.1`，并用 `Host: mail.example.test` 指明主机；`https` 与端口提供连接上下文。\n\n`private` 表示这份个性化响应只应进入与 A 绑定的私有缓存，不能让共享代理把它当作公共内容保存或复用；因此 B 经共享代理请求同一 URL 时，代理不应把 A 的 5120 字节收件箱给 B，B 需要自己的请求与响应。\n\n`no-cache` 允许存储，但正常复用前必须验证。A 虽已有响应体，60 秒后的普通导航仍发 `If-None-Match: \"m4\"`。源服务器返回 304，说明资源版本未变，A 的浏览器可复用已存的 5120 字节体，而不重新接收完整内容。如果服务器返回 200，则应使用新响应体。\n\n边界：若用户使用前进/后退恢复页面快照，浏览器可能不按普通导航重新验证；本题已限定为普通页面导航。连接可复用与否也不由 304 决定。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "从 URL 说明职责与报文入口",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只能说出浏览器和服务器，混淆谁发起请求，也说不清路径与 Host 如何进入报文"
+            },
+            {
+              "level": 1,
+              "description": "能指出客户端发起、服务器应答，但对代理、连接、请求行与 Host 的分工仍不完整"
+            },
+            {
+              "level": 2,
+              "description": "能用给定 URL 说明连接上下文、请求行路径、Host、代理与源服务器职责，并指出服务器不等于单台机器"
+            }
+          ],
+          "remediation": "回到第 1、2 节，用同一 URL 分别标注协议、主机、端口、路径，再画客户端—代理—服务器箭头，并说明每个箭头由谁发起、连接与报文各在哪一层。",
+          "goalIds": [
+            "public-course-computer-systems-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "用状态码与缓存头判断响应来源",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "看到 200 就认定源服务器刚处理，忽略 Age、max-age、ETag 与 304"
+            },
+            {
+              "level": 1,
+              "description": "能识别缓存命中或 304，但对新鲜期计算、共享缓存与 private/no-cache 的边界说不清"
+            },
+            {
+              "level": 2,
+              "description": "能按 max-age 与 Age 判断新鲜度，说明缓存命中、条件请求、200 替换与 304 复用，并区分私有与共享缓存"
+            }
+          ],
+          "remediation": "用第 3、4 节步骤重做练习：先找 Cache-Control 和 Age，判断是否仍在新鲜期；再找 ETag/If-None-Match；最后用 200、304 决定替换还是复用，并标明是否允许共享。",
+          "goalIds": [
+            "public-course-computer-systems-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-computer-systems-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖 HTTP 概览与缓存指南中可见的内容，不展开 DNS 解析、TLS 握手、HTTP/2 帧格式和代理部署细节。",
+        "省略的正文块没有用于推理，因此不能据此判断具体浏览器、CDN 或服务器软件的实现差异。",
+        "例子均为合成，时间与字节数只用于推演缓存判断，不代表真实网络性能或线上配置。",
+        "前进/后退是否重新验证、实际连接是否复用，需要结合浏览器和抓包结果另行验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 一次 HTTP 请求：从 URL 到缓存响应\n\n沿一个 URL 推演客户端、代理与源服务器的职责，借连接、请求报文、状态码和缓存头判断响应到底由缓存命中还是服务端重新处理产生。\n\n## 学完能做什么\n\n- 从URL解释客户端、连接、请求与响应的职责\n- 结合状态码与缓存头判断响应来源，区分缓存命中与服务端重新处理\n\n## 先把一次访问拆成角色：谁发起、谁中转、谁应答\n\n从一个 URL 开始。以 `https://shop.example.test:443/catalog/item` 为例，`https` 是协议，`shop.example.test` 是主机，`443` 是端口，`/catalog/item` 是资源路径。HTTP 是客户端与服务器之间交换单条消息的协议；客户端通常是浏览器、调试工具或爬虫等用户代理，它代表用户发起请求；服务器等待并处理请求，返回响应。方向不要倒置：普通请求由客户端发起，服务器通常不会主动发起。\n\n中间可能有代理：它位于客户端与服务器之间，可做缓存、过滤、负载均衡、认证或日志；透明代理不改请求，非透明代理会改动请求后再转发。源服务器在逻辑上像一个对象，实际上可能是多台机器分担负载，也可能在同一台机器上运行多个服务器软件。\n\nURL 的协议、主机、端口提供连接上下文，所以 HTTP 请求行通常只写路径，如 `GET /catalog/item HTTP/1.1`，再用 `Host: shop.example.test` 指明目标主机；同一 IP 上可凭 Host 区分多个站点。这条由方法、路径、版本和头组成的文本是 HTTP 请求报文的一部分。别把“服务器”理解成必然一台物理机，也别把“客户端”理解成必然浏览器。\n\n依据：[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 2](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 3](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Components of HTTP-based systems / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Components of HTTP-based systems / 结构块 7](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Client: the user-agent / 结构块 10](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Client: the user-agent / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[The Web server / 结构块 15](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[The Web server / 结构块 16](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Proxies / 结构块 18](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Proxies / 结构块 19](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Proxies / 结构块 20](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Proxies / 结构块 21](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Proxies / 结构块 22](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Proxies / 结构块 23](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 58](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 59](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 61](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)\n\n## 建立连接再交换报文：请求与响应是一对消息\n\n本节用 HTTP/1.1 与 HTTP/2 的普通访问解释连接：它们通常在 TCP 连接上交换消息；HTTPS 还要在发送 HTTP 消息前完成 TLS 安全握手。顺序是建立连接、完成所需握手、发送请求、读取响应，再关闭或复用连接。HTTP 协议还存在其他传输实现，不能把本节的 TCP 示例当成所有版本的要求。HTTP/1.0 默认可为每个请求/响应对新建一条连接；HTTP/1.1 支持持久连接，HTTP/2 进一步在一条连接上多路复用消息。连接复用减少反复建连，但不改变“请求—响应”的语义。\n\n看一个合成请求：\n```http\nGET /catalog/item HTTP/1.1\nHost: shop.example.test\nAccept-Language: zh-CN\n```\n请求行给出方法、路径和版本；头给出附加信息；某些方法还可带请求体。服务器返回的 HTTP 响应报文通常包含版本、状态码、状态消息、头和可选响应体。HTTP/1.1 的文本形式便于人读，HTTP/2 会把消息装进二进制帧，但请求/响应语义仍可按 HTTP/1.1 的结构理解。\n\n注意：连接是传输层概念，状态码是 HTTP 层概念。看到 `200` 不能反推“本次一定新建了 TCP 连接”；看到连接复用也不能反推“没有访问服务器”。两件事要分开判断。\n\n依据：[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 3](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 4](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP and connections / 结构块 32](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP and connections / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP and connections / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP flow / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP flow / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP flow / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP flow / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP Messages / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP Messages / 结构块 55](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 58](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 59](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 61](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 63](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 66](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 67](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 70](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)\n\n## 读状态码：它说明处理结果，不说明是谁算出来的\n\n响应第一行类似 `HTTP/1.1 200 OK`。`200` 是状态码，`OK` 是状态消息；状态消息只是简短描述，不具权威性，程序判断应看状态码。`200` 表示请求成功并通常带响应体；`304 Not Modified` 表示条件请求发现资源未修改，服务器不再返回最新完整版本。不要把 `200` 自动等同于“源服务器刚刚重新生成了内容”：共享缓存或浏览器私有缓存都可能重放一条已存的 `200` 响应。\n\n缓存头决定这条响应能否被存、存多久、给谁用。`Cache-Control: max-age=600` 给出从生成时刻起的 600 秒新鲜期；共享缓存向后续客户端返回旧响应时可带 `Age: 120`，表示响应从生成或最近成功验证起的估计年龄约为 120 秒。若 `max-age` 大于 `Age`，响应仍在新鲜期；否则变旧，需要验证或重新获取。这里的秒数是合成推演，不是对所有资源的固定建议。\n\n`private` 表示响应只应进入与该客户端绑定的私有缓存，适合个性化内容；`public` 可让共享缓存保存响应，但个性化内容配 `public` 可能泄露；`no-store` 用于要求不存储；`no-cache` 不是“不存”，而是复用前必须先验证。`Vary: Accept-Language` 则让缓存把 URL 与语言请求头一起作为键，避免把英文页面错给日文请求。\n\n依据：[HTTP flow / 结构块 50](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 67](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[content/files/en-us/web/http/guides/caching/index.md at main · mdn/content · GitHub / 结构块 2](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Private caches / 结构块 9](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Private caches / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Private caches / 结构块 12](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Managed caches / 结构块 27](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Managed caches / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 37](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Vary / 结构块 59](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Vary / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Vary / 结构块 61](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Vary / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 86](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 87](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Force Revalidation / 结构块 91](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Provide up-to-date content every time / 结构块 117](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Provide up-to-date content every time / 结构块 118](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Cache Busting / 结构块 202](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Cache Busting / 结构块 203](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)\n\n## 判断响应来源：新鲜命中、条件请求与 304 的边界\n\n实际排查时按顺序问四个问题。第一，缓存中是否有同一缓存键的响应？URL 相同还不够，若响应带 `Vary`，还要匹配对应请求头。第二，它是否新鲜？可用 $$剩余新鲜期 = max-age - Age$$ 做粗判；共享缓存可用 `Age` 表示响应的估计年龄；严格计算还包括传输延迟与本地停留时间，本节时间线假定延迟可忽略。第三，若仍新鲜且策略允许复用，缓存直接返回已存响应，这就是缓存命中；源服务器可能完全没收到这次请求。第四，若已变旧，或响应带 `no-cache`，缓存发条件请求：把旧响应的 `ETag` 放进 `If-None-Match`，或用 `Last-Modified` 对应 `If-Modified-Since`。服务器若判定未修改，返回 `304`，缓存复用旧体；若已修改，返回 `200` 和新体，缓存替换。\n\n这套判断有边界。`no-cache` 会要求正常复用前验证，但浏览器的前进/后退可能直接恢复页面快照，不保证重新验证；`no-store` 也不一定能清除此前已经存下的旧响应。共享缓存的“请求合并”还可能让同时到达的相同请求只回源一次，即使响应写了 `max-age=0` 或 `no-cache`。因此只能根据实际报文和缓存位置判断，不能只看一个头就下结论。\n\n依据：[Fresh and stale based on age / 结构块 45](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Vary / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Vary / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[If-Modified-Since / 结构块 72](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[If-Modified-Since / 结构块 73](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 84](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 85](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 86](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 87](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Force Revalidation / 结构块 91](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Force Revalidation / 结构块 95](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Provide up-to-date content every time / 结构块 117](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Provide up-to-date content every time / 结构块 118](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Request collapse / 结构块 168](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Request collapse / 结构块 169](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)\n\n## 共享缓存下两次读取同一商品页\n\n合成情境：浏览器 A 和 B 都访问 `https://shop.example.test:443/catalog/item`，中间有共享缓存，源服务器为 `origin-1`。\n\n时刻 0，A 的浏览器向共享缓存发出 `GET /catalog/item HTTP/1.1`，`Host: shop.example.test`。缓存未命中，转发给源服务器；源服务器回 `200 OK`，头含 `Cache-Control: public, max-age=600`、`ETag: \"v7\"`、`Content-Length: 4096`，体为 4096 字节商品页。共享缓存存下它。\n\n时刻 120 秒，B 请求同一 URL。缓存中该响应已存 120 秒，仍在 600 秒新鲜期内，共享缓存直接回 `200 OK` 并加 `Age: 120`，不再访问源服务器；这是缓存命中，但状态码仍是 200，不能凭 200 判断源服务器刚处理。\n\n时刻 700 秒，响应已超过 600 秒新鲜期。缓存带 `If-None-Match: \"v7\"` 向源服务器发条件请求。源服务器比较后认为资源未变，回 `304 Not Modified`；缓存复用原 4096 字节体给客户端。若源服务器已改成新版本，则应回 `200 OK` 和新体，缓存替换旧体。\n\n这个推演同时说明：客户端发起请求，缓存可中转或应答，源服务器负责最终处理；连接可以复用，但“是否回源”由新鲜度和验证结果决定，不由页面看起来是否一样决定。\n\n依据：[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 2](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Components of HTTP-based systems / 结构块 7](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP and connections / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[HTTP flow / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[content/files/en-us/web/http/guides/caching/index.md at main · mdn/content · GitHub / 结构块 2](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 84](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 85](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 86](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 87](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)\n\n## 把 200 OK 当成“源服务器刚处理”\n\n合成反例：监控人员看到浏览器收到 `HTTP/1.1 200 OK`、`Cache-Control: public, max-age=86400`、`Age: 3600`，便判断“源服务器每秒都重新生成页面”，并据此认为源服务器压力很大。这个判断错在只看状态码，没看缓存元数据。响应在共享缓存中已放了 3600 秒，而新鲜期是 86400 秒，仍可直接复用；这次请求可能根本没到源服务器。200 描述的是这条被返回的响应成功，不是“这次一定由源服务器新生成”。若响应已经变旧并携带 `ETag`，客户端才可能发 `If-None-Match`，再由 `304` 或 `200` 决定复用还是替换。\n\n另一个边界：`no-store` 不能让已经存下的旧响应自动消失，所以不能用它来断言“下一次一定拿最新内容”。\n\n依据：[content/files/en-us/web/http/guides/caching/index.md at main · mdn/content · GitHub / 结构块 2](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Fresh and stale based on age / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 86](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[ETag/If-None-Match / 结构块 87](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)；[Provide up-to-date content every time / 结构块 117](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md)\n\n## 使用时注意\n\n- 只覆盖 HTTP 概览与缓存指南中可见的内容，不展开 DNS 解析、TLS 握手、HTTP/2 帧格式和代理部署细节。\n- 省略的正文块没有用于推理，因此不能据此判断具体浏览器、CDN 或服务器软件的实现差异。\n- 例子均为合成，时间与字节数只用于推演缓存判断，不代表真实网络性能或线上配置。\n- 前进/后退是否重新验证、实际连接是否复用，需要结合浏览器和抓包结果另行验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-http-overview",
+        "version": "9c7be903dee86483ad976b077f98ddd36c421cc1e69590a9b22b094bf4b58200",
+        "title": "content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-http-cache",
+        "version": "5c8a0e0da0185e1d554c6c3f50506c92c175ee1d6b7f14a5887c99272c4107fe",
+        "title": "content/files/en-us/web/http/guides/caching/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某共享缓存收到对 `https://files.example.test:443/report.pdf` 的请求。它保存着同一 URL 的响应：`200 OK`、`Cache-Control: public, max-age=600`、`ETag: \"r1\"`、`Age: 120`，且没有 `Vary`。此刻没有新的验证请求。哪个判断最完整？",
+    "options": [
+      "客户端发起请求；该响应仍在新鲜期，共享缓存可直接复用这条 200 响应，源服务器这次可能没有收到请求",
+      "服务器主动发起连接；200 表示源服务器刚刚重新生成文件，Age 只是服务器时钟",
+      "Age 已大于 0，说明响应一定过期，必须先发 If-None-Match 并取得 304 才能复用"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 A 正确：普通请求由客户端发起；Age 为 120、max-age 为 600，响应仍在新鲜期，共享缓存可直接复用，所以源服务器可能没有收到这次请求。选项 B 把发起方说反，也忽略了共享缓存可直接返回的 200 响应。选项 C 把“Age 大于 0”误当成“必然过期”；新鲜度要结合 max-age 判断，120 小于 600，当前没有强制重新验证。"
+  },
+  "concepts": [
+    "客户端与服务器",
+    "TCP 连接",
+    "HTTP 请求报文",
+    "状态码",
+    "Cache-Control",
+    "条件请求"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.982Z",
+    "sourceHashes": {
+      "mdn-http-overview": "9c7be903dee86483ad976b077f98ddd36c421cc1e69590a9b22b094bf4b58200",
+      "mdn-http-cache": "5c8a0e0da0185e1d554c6c3f50506c92c175ee1d6b7f14a5887c99272c4107fe"
+    },
+    "sourceUrls": {
+      "mdn-http-overview": "https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md",
+      "mdn-http-cache": "https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/caching/index.md"
+    },
+    "contractHash": "1db46f86040f59e18eee5ff8ce0d5323fc2272a3306c420960b57b938b2327aa"
+  }
+}

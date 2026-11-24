@@ -1,0 +1,92 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - link "✧ 学习中心" [ref=e5] [cursor=pointer]:
+        - /url: /profile
+        - text: ✧
+        - generic [ref=e6]: 学习中心
+      - navigation "星图导航" [ref=e7]:
+        - link "知识与笔记" [ref=e8] [cursor=pointer]:
+          - /url: /knowledge
+        - link "学习工作区" [ref=e9] [cursor=pointer]:
+          - /url: /learn
+        - button "知识列表" [ref=e10] [cursor=pointer]
+    - region "知识图谱" [ref=e11]:
+      - generic:
+        - heading "你的知识星海" [level=1]
+        - paragraph: 从联系出发，回到真正的理解。
+        - status:
+          - text: 我的跨领域全景
+          - generic: 1 个知识点 · 0 条关系
+      - search [ref=e12]:
+        - generic [ref=e13]: 搜索图谱知识
+        - generic [ref=e14]: ⌕
+        - textbox "搜索图谱知识" [ref=e15]:
+          - /placeholder: 寻找一个知识点
+          - text: 临时合成
+        - button "清空搜索" [ref=e16] [cursor=pointer]: ×
+      - navigation "探索领域" [ref=e17]:
+        - button "全部领域 49" [pressed] [ref=e18] [cursor=pointer]:
+          - text: 全部领域
+          - generic [ref=e19]: "49"
+        - button "人工智能 7" [ref=e20] [cursor=pointer]:
+          - text: 人工智能
+          - generic [ref=e22]: "7"
+        - button "数据分析 6" [ref=e23] [cursor=pointer]:
+          - text: 数据分析
+          - generic [ref=e25]: "6"
+        - button "量化研究 6" [ref=e26] [cursor=pointer]:
+          - text: 量化研究
+          - generic [ref=e28]: "6"
+        - button "客户与市场 6" [ref=e29] [cursor=pointer]:
+          - text: 客户与市场
+          - generic [ref=e31]: "6"
+        - button "产品与设计 6" [ref=e32] [cursor=pointer]:
+          - text: 产品与设计
+          - generic [ref=e34]: "6"
+        - button "商业与财务 6" [ref=e35] [cursor=pointer]:
+          - text: 商业与财务
+          - generic [ref=e37]: "6"
+        - button "表达与创作 6" [ref=e38] [cursor=pointer]:
+          - text: 表达与创作
+          - generic [ref=e40]: "6"
+        - button "学习与认知 6" [ref=e41] [cursor=pointer]:
+          - text: 学习与认知
+          - generic [ref=e43]: "6"
+      - generic "拖动旋转、滚动缩放的知识图谱" [ref=e44]:
+        - link "临时合成知识已修订，打开知识正文" [ref=e46] [cursor=pointer]:
+          - /url: /knowledge/acdc7e02-23f3-42d3-916f-cf9b785763d1?view=read&from=star-map
+          - generic [ref=e48]: 临时合成知识已修订
+      - generic "知识关系图例" [ref=e49]:
+        - generic [ref=e50]: ⟶ 先修
+        - generic [ref=e51]: ⟶ 应用
+        - generic [ref=e52]: ┄ 相关
+        - generic [ref=e53]: 外圈：已留笔记，不代表掌握
+      - group "节点操作" [ref=e54]:
+        - button "点击阅读" [pressed] [ref=e55] [cursor=pointer]
+        - button "查看关系" [ref=e56] [cursor=pointer]
+      - generic [ref=e57]:
+        - button "有笔记 17" [ref=e58] [cursor=pointer]
+        - button "暂停漂移" [ref=e59] [cursor=pointer]
+        - generic [ref=e60]:
+          - button "缩小图谱" [ref=e61] [cursor=pointer]: −
+          - generic [ref=e62]: 100%
+          - button "放大图谱" [ref=e63] [cursor=pointer]: ＋
+        - button "回到全景" [ref=e64] [cursor=pointer]: ↺
+      - paragraph:
+        - text: 点击星核或名称，进入知识正文
+        - generic: 拖动旋转 · 滚动靠近
+      - generic [ref=e65]:
+        - button "刷新知识" [ref=e66] [cursor=pointer]
+        - link "整理知识与关系" [ref=e67] [cursor=pointer]:
+          - /url: /knowledge
+      - alert [ref=e68]:
+        - paragraph [ref=e69]: 合成网络失败，请重试。
+        - button "重试读取" [ref=e70] [cursor=pointer]
+  - alert [ref=e71]
+```

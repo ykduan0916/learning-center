@@ -1,0 +1,1381 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "全部课程" [ref=e12] [cursor=pointer]:
+        - /url: /courses
+      - link "学习记录" [ref=e13] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e14] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e16] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e17] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e18] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e20]:
+      - heading "让知识继续生长" [level=1] [ref=e22]
+      - link "回到我的学习" [ref=e23] [cursor=pointer]:
+        - /url: /
+    - status [ref=e24]: 已加入检查队列，进度会在这里更新。
+    - generic [ref=e25]:
+      - generic "内容类型" [ref=e26]:
+        - button "可学习专题" [ref=e27] [cursor=pointer]
+        - button "待核对讲解" [ref=e28] [cursor=pointer]
+        - button "来源动态" [pressed] [ref=e29] [cursor=pointer]
+      - generic [ref=e30]:
+        - text: 领域
+        - combobox "领域" [ref=e31]:
+          - option "全部领域" [selected]
+          - option "软件与数据库"
+          - option "数据分析与建模"
+          - option "AI 与 Agent"
+          - option "本体与语义建模"
+          - option "量化与预测"
+          - option "金融与投资研究"
+          - option "经济与行业研究"
+          - option "销售与客户经营"
+          - option "营销与增长"
+          - option "产品与用户研究"
+          - option "管理与组织"
+          - option "工业与自动化"
+          - option "语言与职场沟通"
+          - option "哲学与人文"
+          - option "艺术与创作"
+          - option "法律与规则素养"
+          - option "科研与前沿"
+    - generic [ref=e32]:
+      - paragraph [ref=e33]:
+        - text: 服务运行时每天检查。内容没有变化就沿用原版；失败会保留上次结果。
+        - text: 手动检查也会重试上次未成功的整理任务，不读取你的私人资料。
+      - button "检查全部来源" [ref=e34] [cursor=pointer]
+    - generic [ref=e35]:
+      - article [ref=e36]:
+        - generic [ref=e37]:
+          - heading "读懂 SQL 执行计划" [level=2] [ref=e38]:
+            - link "读懂 SQL 执行计划" [ref=e39] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/using-explain.html
+          - paragraph [ref=e40]: 软件与数据库 / 数据分析与建模
+          - generic [ref=e41]:
+            - link "SQL：从问题到正确结果 ↗" [ref=e42] [cursor=pointer]:
+              - /url: /explore/sql-foundations
+            - link "数据库：模型、事务与执行计划 ↗" [ref=e43] [cursor=pointer]:
+              - /url: /explore/sql-engineering
+          - generic [ref=e44]: 上次检查 11/11 10:13；下次 11/11 10:13
+        - generic [ref=e45]:
+          - strong [ref=e46]: 正文已取得
+          - generic [ref=e47]: 等待整理
+        - button "重新检查" [ref=e48] [cursor=pointer]
+        - group [ref=e49]:
+          - generic "查看正文版本与影响" [active] [ref=e50] [cursor=pointer]
+          - generic [ref=e51]:
+            - paragraph [ref=e52]: 当前保存版本与此前保存版本对照。新增 7 块，移除 117 块。
+            - paragraph [ref=e53]: 正文版本 dcca7bbdad27 ← f5f8d141a870
+            - paragraph [ref=e54]: 以下最多展示各20个变化块的摘录；改写以移除与新增分别展示。它们是原文变化，尚未作为新教材发布。
+            - generic [ref=e55]:
+              - group [ref=e56]:
+                - generic "新增 · 先确认比较口径" [ref=e57] [cursor=pointer]
+              - group [ref=e58]:
+                - generic "新增 · 先确认比较口径" [ref=e59] [cursor=pointer]
+              - group [ref=e60]:
+                - generic "新增 · 合成例子 初版" [ref=e61] [cursor=pointer]
+              - group [ref=e62]:
+                - generic "新增 · 合成例子 初版" [ref=e63] [cursor=pointer]
+              - group [ref=e64]:
+                - generic "新增 · 合成例子 初版" [ref=e65] [cursor=pointer]
+              - group [ref=e66]:
+                - generic "新增 · 合成例子 初版" [ref=e67] [cursor=pointer]
+              - group [ref=e68]:
+                - generic "新增 · 合成例子 初版" [ref=e69] [cursor=pointer]
+            - generic [ref=e70]:
+              - group [ref=e71]:
+                - 'generic "移除 · 14.1. Using EXPLAIN #" [ref=e72] [cursor=pointer]'
+              - group [ref=e73]:
+                - 'generic "移除 · 14.1. Using EXPLAIN #" [ref=e74] [cursor=pointer]'
+              - group [ref=e75]:
+                - 'generic "移除 · 14.1. Using EXPLAIN #" [ref=e76] [cursor=pointer]'
+              - group [ref=e77]:
+                - 'generic "移除 · 14.1. Using EXPLAIN #" [ref=e78] [cursor=pointer]'
+              - group [ref=e79]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e80] [cursor=pointer]'
+              - group [ref=e81]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e82] [cursor=pointer]'
+              - group [ref=e83]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e84] [cursor=pointer]'
+              - group [ref=e85]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e86] [cursor=pointer]'
+              - group [ref=e87]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e88] [cursor=pointer]'
+              - group [ref=e89]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e90] [cursor=pointer]'
+              - group [ref=e91]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e92] [cursor=pointer]'
+              - group [ref=e93]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e94] [cursor=pointer]'
+              - group [ref=e95]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e96] [cursor=pointer]'
+              - group [ref=e97]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e98] [cursor=pointer]'
+              - group [ref=e99]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e100] [cursor=pointer]'
+              - group [ref=e101]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e102] [cursor=pointer]'
+              - group [ref=e103]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e104] [cursor=pointer]'
+              - group [ref=e105]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e106] [cursor=pointer]'
+              - group [ref=e107]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e108] [cursor=pointer]'
+              - group [ref=e109]:
+                - 'generic "移除 · 14.1.1. EXPLAIN Basics #" [ref=e110] [cursor=pointer]'
+            - heading "受影响的已发布专题" [level=3] [ref=e111]
+            - paragraph [ref=e112]:
+              - link "读懂 PostgreSQL EXPLAIN 的成本、行数与计划选择" [ref=e113] [cursor=pointer]:
+                - /url: /learn/topics/public-postgres-plan-18-5dc4b91aa877
+              - text: · 依据已有新版本，讲解待修订
+            - paragraph [ref=e114]:
+              - link "执行计划里的行数与重复工作" [ref=e115] [cursor=pointer]:
+                - /url: /learn/topics/plan-cardinality
+              - text: · 既有教材引用的来源有变化，需要复核
+            - paragraph [ref=e116]:
+              - link "连接后的筛选与计数：保留零匹配行并避免误计" [ref=e117] [cursor=pointer]:
+                - /url: /learn/topics/public-course-sql-foundations-2
+              - text: · 依据已有新版本，讲解待修订
+            - paragraph [ref=e118]:
+              - link "窗口计算与结果核验：分区、排序与窗口框架" [ref=e119] [cursor=pointer]:
+                - /url: /learn/topics/public-course-sql-foundations-3
+              - text: · 依据已有新版本，讲解待修订
+            - paragraph [ref=e120]:
+              - link "执行计划与索引取舍：读懂EXPLAIN中的访问路径" [ref=e121] [cursor=pointer]:
+                - /url: /learn/topics/public-course-sql-engineering-3
+              - text: · 依据已有新版本，讲解待修订
+      - article [ref=e122]:
+        - generic [ref=e123]:
+          - heading "本体中的类、实体与同一性" [level=2] [ref=e124]:
+            - link "本体中的类、实体与同一性" [ref=e125] [cursor=pointer]:
+              - /url: https://www.w3.org/TR/owl2-primer/
+          - paragraph [ref=e126]: 本体与语义建模
+          - generic [ref=e127]:
+            - link "知识建模：从业务对象到语义 ↗" [ref=e128] [cursor=pointer]:
+              - /url: /explore/knowledge-modeling
+            - link "本体：语义、约束与推理 ↗" [ref=e129] [cursor=pointer]:
+              - /url: /explore/ontology-engineering
+          - generic [ref=e130]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e131]:
+          - strong [ref=e132]: 正文已取得
+          - generic [ref=e133]: 待核对
+        - button "重新检查" [ref=e134] [cursor=pointer]
+        - group [ref=e135]:
+          - generic "查看正文版本与影响" [ref=e136] [cursor=pointer]
+      - article [ref=e137]:
+        - generic [ref=e138]:
+          - heading "用时间顺序检验预测是否可靠" [level=2] [ref=e139]:
+            - link "用时间顺序检验预测是否可靠" [ref=e140] [cursor=pointer]:
+              - /url: https://otexts.com/fpp3/toolbox.html
+          - paragraph [ref=e141]: 量化与预测
+          - generic [ref=e142]:
+            - link "分析建模：维度、预测与解释 ↗" [ref=e143] [cursor=pointer]:
+              - /url: /explore/analysis-modeling
+            - link "量化验证：从好看回测到稳健证据 ↗" [ref=e144] [cursor=pointer]:
+              - /url: /explore/quant-validation
+          - generic [ref=e145]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e146]:
+          - strong [ref=e147]: 正文已取得
+          - generic [ref=e148]: 待核对
+        - button "重新检查" [ref=e149] [cursor=pointer]
+        - group [ref=e150]:
+          - generic "查看正文版本与影响" [ref=e151] [cursor=pointer]
+      - article [ref=e152]:
+        - generic [ref=e153]:
+          - heading "把模糊需求变成可研究的问题" [level=2] [ref=e154]:
+            - link "把模糊需求变成可研究的问题" [ref=e155] [cursor=pointer]:
+              - /url: https://www.gov.uk/service-manual/user-research/using-in-depth-interviews
+          - paragraph [ref=e156]: 产品与用户研究
+          - link "产品研究：从现象到可验证问题 ↗" [ref=e158] [cursor=pointer]:
+            - /url: /explore/product-discovery
+          - generic [ref=e159]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e160]:
+          - strong [ref=e161]: 正文已取得
+          - generic [ref=e162]: 待核对
+        - button "重新检查" [ref=e163] [cursor=pointer]
+        - group [ref=e164]:
+          - generic "查看正文版本与影响" [ref=e165] [cursor=pointer]
+      - article [ref=e166]:
+        - generic [ref=e167]:
+          - heading "用查询回答一张表的问题" [level=2] [ref=e168]:
+            - link "用查询回答一张表的问题" [ref=e169] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/tutorial-select.html
+          - paragraph [ref=e170]: 数据分析与建模
+          - link "SQL：从问题到正确结果 ↗" [ref=e172] [cursor=pointer]:
+            - /url: /explore/sql-foundations
+          - generic [ref=e173]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e174]:
+          - strong [ref=e175]: 正文已取得
+          - generic [ref=e176]: 待核对
+        - button "重新检查" [ref=e177] [cursor=pointer]
+        - group [ref=e178]:
+          - generic "查看正文版本与影响" [ref=e179] [cursor=pointer]
+      - article [ref=e180]:
+        - generic [ref=e181]:
+          - heading "什么时候需要 Agent，什么时候需要工作流" [level=2] [ref=e182]:
+            - link "什么时候需要 Agent，什么时候需要工作流" [ref=e183] [cursor=pointer]:
+              - /url: https://www.anthropic.com/research/building-effective-agents
+          - paragraph [ref=e184]: AI 与 Agent
+          - generic [ref=e185]:
+            - link "AI 应用：从任务到可靠输出 ↗" [ref=e186] [cursor=pointer]:
+              - /url: /explore/ai-foundations
+            - link "Agent：工具、状态与评测 ↗" [ref=e187] [cursor=pointer]:
+              - /url: /explore/agent-engineering
+          - generic [ref=e188]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e189]:
+          - strong [ref=e190]: 正文已取得
+          - generic [ref=e191]: 待核对
+        - button "重新检查" [ref=e192] [cursor=pointer]
+        - group [ref=e193]:
+          - generic "查看正文版本与影响" [ref=e194] [cursor=pointer]
+      - article [ref=e195]:
+        - generic [ref=e196]:
+          - heading "串起 Agent 的模型、工具与行动循环" [level=2] [ref=e197]:
+            - link "串起 Agent 的模型、工具与行动循环" [ref=e198] [cursor=pointer]:
+              - /url: https://huggingface.co/learn/agents-course/unit1/introduction
+          - paragraph [ref=e199]: AI 与 Agent
+          - generic [ref=e200]: 上次检查 11/11 10:13；下次 11/11 10:13
+        - generic [ref=e201]:
+          - strong [ref=e202]: 未完成
+          - generic [ref=e203]: 来源返回 503
+        - button "重新检查" [ref=e204] [cursor=pointer]
+        - group [ref=e205]:
+          - generic "查看正文版本与影响" [ref=e206] [cursor=pointer]
+      - article [ref=e207]:
+        - generic [ref=e208]:
+          - heading "估值时先选对现金流口径" [level=2] [ref=e209]:
+            - link "估值时先选对现金流口径" [ref=e210] [cursor=pointer]:
+              - /url: https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/basics.html
+          - paragraph [ref=e211]: 金融与投资研究
+          - generic [ref=e212]:
+            - link "投资研究：读懂生意与报表 ↗" [ref=e213] [cursor=pointer]:
+              - /url: /explore/financial-reading
+            - link "估值研究：现金流、折现与敏感性 ↗" [ref=e214] [cursor=pointer]:
+              - /url: /explore/valuation-research
+          - generic [ref=e215]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e216]:
+          - strong [ref=e217]: 正文已取得
+          - generic [ref=e218]: 待核对
+        - button "重新检查" [ref=e219] [cursor=pointer]
+        - group [ref=e220]:
+          - generic "查看正文版本与影响" [ref=e221] [cursor=pointer]
+      - article [ref=e222]:
+        - generic [ref=e223]:
+          - heading "从客户兴趣追问到可核验需求" [level=2] [ref=e224]:
+            - link "从客户兴趣追问到可核验需求" [ref=e225] [cursor=pointer]:
+              - /url: https://academy.hubspot.com/courses/inbound-sales
+          - paragraph [ref=e226]: 销售与客户经营
+          - generic [ref=e227]: 上次检查 11/10 00:18；下次 11/11 10:13
+        - generic [ref=e228]:
+          - strong [ref=e229]: 正文不完整
+          - generic [ref=e230]: 页面没有提供足够正文
+        - button "重新检查" [ref=e231] [cursor=pointer]
+        - group [ref=e232]:
+          - generic "查看正文版本与影响" [ref=e233] [cursor=pointer]
+      - article [ref=e234]:
+        - generic [ref=e235]:
+          - heading "用营销组合模型理解渠道贡献" [level=2] [ref=e236]:
+            - link "用营销组合模型理解渠道贡献" [ref=e237] [cursor=pointer]:
+              - /url: https://developers.google.com/meridian/docs/basics/meridian-introduction
+          - paragraph [ref=e238]: 营销与增长
+          - generic [ref=e239]: 上次检查 11/10 00:42；下次 11/11 10:13
+        - generic [ref=e240]:
+          - strong [ref=e241]: 未完成
+          - generic [ref=e242]: 请求或处理未成功，可以重新检查
+        - button "重新检查" [ref=e243] [cursor=pointer]
+        - group [ref=e244]:
+          - generic "查看正文版本与影响" [ref=e245] [cursor=pointer]
+      - article [ref=e246]:
+        - generic [ref=e247]:
+          - heading "让业务报表建立在一致的数据粒度上" [level=2] [ref=e248]:
+            - link "让业务报表建立在一致的数据粒度上" [ref=e249] [cursor=pointer]:
+              - /url: https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema
+          - paragraph [ref=e250]: 数据分析与建模
+          - link "分析建模：维度、预测与解释 ↗" [ref=e252] [cursor=pointer]:
+            - /url: /explore/analysis-modeling
+          - generic [ref=e253]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e254]:
+          - strong [ref=e255]: 正文已取得
+          - generic [ref=e256]: 待核对
+        - button "重新检查" [ref=e257] [cursor=pointer]
+        - group [ref=e258]:
+          - generic "查看正文版本与影响" [ref=e259] [cursor=pointer]
+      - article [ref=e260]:
+        - generic [ref=e261]:
+          - heading "谈判时区分立场、利益与共同空间" [level=2] [ref=e262]:
+            - link "谈判时区分立场、利益与共同空间" [ref=e263] [cursor=pointer]:
+              - /url: https://learnenglish.britishcouncil.org/free-resources/business/business/magazine/negotiating
+          - paragraph [ref=e264]: 语言与职场沟通
+          - generic [ref=e265]:
+            - link "沟通：把判断讲清楚 ↗" [ref=e266] [cursor=pointer]:
+              - /url: /explore/structured-communication
+            - link "谈判：利益、选项与承诺 ↗" [ref=e267] [cursor=pointer]:
+              - /url: /explore/negotiation-design
+          - generic [ref=e268]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e269]:
+          - strong [ref=e270]: 正文已取得
+          - generic [ref=e271]: 待核对
+        - button "重新检查" [ref=e272] [cursor=pointer]
+        - group [ref=e273]:
+          - generic "查看正文版本与影响" [ref=e274] [cursor=pointer]
+      - article [ref=e275]:
+        - generic [ref=e276]:
+          - heading "交易手续费建模" [level=2] [ref=e277]:
+            - link "交易手续费建模" [ref=e278] [cursor=pointer]:
+              - /url: https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts
+          - paragraph [ref=e279]: 量化与预测
+          - generic [ref=e280]:
+            - link "量化研究：把想法变成可检验假设 ↗" [ref=e281] [cursor=pointer]:
+              - /url: /explore/quant-foundations
+            - link "量化验证：从好看回测到稳健证据 ↗" [ref=e282] [cursor=pointer]:
+              - /url: /explore/quant-validation
+          - generic [ref=e283]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e284]:
+          - strong [ref=e285]: 正文已取得
+          - generic [ref=e286]: 待核对
+        - button "重新检查" [ref=e287] [cursor=pointer]
+        - group [ref=e288]:
+          - generic "查看正文版本与影响" [ref=e289] [cursor=pointer]
+      - article [ref=e290]:
+        - generic [ref=e291]:
+          - heading "成交滑点建模" [level=2] [ref=e292]:
+            - link "成交滑点建模" [ref=e293] [cursor=pointer]:
+              - /url: https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts
+          - paragraph [ref=e294]: 量化与预测
+          - generic [ref=e295]:
+            - link "量化研究：把想法变成可检验假设 ↗" [ref=e296] [cursor=pointer]:
+              - /url: /explore/quant-foundations
+            - link "量化验证：从好看回测到稳健证据 ↗" [ref=e297] [cursor=pointer]:
+              - /url: /explore/quant-validation
+          - generic [ref=e298]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e299]:
+          - strong [ref=e300]: 正文已取得
+          - generic [ref=e301]: 待核对
+        - button "重新检查" [ref=e302] [cursor=pointer]
+        - group [ref=e303]:
+          - generic "查看正文版本与影响" [ref=e304] [cursor=pointer]
+      - article [ref=e305]:
+        - generic [ref=e306]:
+          - heading "客户需求发现" [level=2] [ref=e307]:
+            - link "客户需求发现" [ref=e308] [cursor=pointer]:
+              - /url: https://trailhead.salesforce.com/content/learn/modules/customer-centric-discovery-strategies/connect-with-your-customers-centric
+          - paragraph [ref=e309]: 销售与客户经营
+          - generic [ref=e310]:
+            - link "销售：从客户处境到需求证据 ↗" [ref=e311] [cursor=pointer]:
+              - /url: /explore/sales-foundations
+            - link "复杂销售：决策链与方案推进 ↗" [ref=e312] [cursor=pointer]:
+              - /url: /explore/complex-sales
+          - generic [ref=e313]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e314]:
+          - strong [ref=e315]: 正文已取得
+          - generic [ref=e316]: 待核对
+        - button "重新检查" [ref=e317] [cursor=pointer]
+        - group [ref=e318]:
+          - generic "查看正文版本与影响" [ref=e319] [cursor=pointer]
+      - article [ref=e320]:
+        - generic [ref=e321]:
+          - heading "需求范围界定" [level=2] [ref=e322]:
+            - link "需求范围界定" [ref=e323] [cursor=pointer]:
+              - /url: https://trailhead.salesforce.com/content/learn/modules/challenge-framing-and-scoping/frame-and-scope-the-challenge
+          - paragraph [ref=e324]: 销售与客户经营
+          - generic [ref=e325]:
+            - link "销售：从客户处境到需求证据 ↗" [ref=e326] [cursor=pointer]:
+              - /url: /explore/sales-foundations
+            - link "复杂销售：决策链与方案推进 ↗" [ref=e327] [cursor=pointer]:
+              - /url: /explore/complex-sales
+            - link "团队管理：目标、决策与协作 ↗" [ref=e328] [cursor=pointer]:
+              - /url: /explore/team-decisions
+            - link "项目管理：范围、依赖与交付 ↗" [ref=e329] [cursor=pointer]:
+              - /url: /explore/project-flow
+          - generic [ref=e330]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e331]:
+          - strong [ref=e332]: 正文已取得
+          - generic [ref=e333]: 待核对
+        - button "重新检查" [ref=e334] [cursor=pointer]
+        - group [ref=e335]:
+          - generic "查看正文版本与影响" [ref=e336] [cursor=pointer]
+      - article [ref=e337]:
+        - generic [ref=e338]:
+          - heading "SPIN需求判断方法" [level=2] [ref=e339]:
+            - link "SPIN需求判断方法" [ref=e340] [cursor=pointer]:
+              - /url: https://www.huthwaiteinternational.com/spin-methodology
+          - paragraph [ref=e341]: 销售与客户经营
+          - generic [ref=e342]:
+            - link "销售：从客户处境到需求证据 ↗" [ref=e343] [cursor=pointer]:
+              - /url: /explore/sales-foundations
+            - link "复杂销售：决策链与方案推进 ↗" [ref=e344] [cursor=pointer]:
+              - /url: /explore/complex-sales
+          - generic [ref=e345]: 上次检查 11/10 00:19；下次 11/11 10:13
+        - generic [ref=e346]:
+          - strong [ref=e347]: 正文已取得
+          - generic [ref=e348]: 待核对
+        - button "重新检查" [ref=e349] [cursor=pointer]
+        - group [ref=e350]:
+          - generic "查看正文版本与影响" [ref=e351] [cursor=pointer]
+      - article [ref=e352]:
+        - generic [ref=e353]:
+          - heading "RDF 1.1 Primer" [level=2] [ref=e354]:
+            - link "RDF 1.1 Primer" [ref=e355] [cursor=pointer]:
+              - /url: https://www.w3.org/TR/rdf11-primer/
+          - paragraph [ref=e356]: 本体与语义建模
+          - generic [ref=e357]:
+            - link "知识建模：从业务对象到语义 ↗" [ref=e358] [cursor=pointer]:
+              - /url: /explore/knowledge-modeling
+            - link "本体：语义、约束与推理 ↗" [ref=e359] [cursor=pointer]:
+              - /url: /explore/ontology-engineering
+          - generic [ref=e360]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e362]: 等待检查
+        - button "重新检查" [ref=e363] [cursor=pointer]
+        - group [ref=e364]:
+          - generic "查看正文版本与影响" [ref=e365] [cursor=pointer]
+      - article [ref=e366]:
+        - generic [ref=e367]:
+          - heading "Shapes Constraint Language" [level=2] [ref=e368]:
+            - link "Shapes Constraint Language" [ref=e369] [cursor=pointer]:
+              - /url: https://www.w3.org/TR/shacl/
+          - paragraph [ref=e370]: 本体与语义建模
+          - generic [ref=e371]:
+            - link "知识建模：从业务对象到语义 ↗" [ref=e372] [cursor=pointer]:
+              - /url: /explore/knowledge-modeling
+            - link "本体：语义、约束与推理 ↗" [ref=e373] [cursor=pointer]:
+              - /url: /explore/ontology-engineering
+          - generic [ref=e374]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e376]: 等待检查
+        - button "重新检查" [ref=e377] [cursor=pointer]
+        - group [ref=e378]:
+          - generic "查看正文版本与影响" [ref=e379] [cursor=pointer]
+      - article [ref=e380]:
+        - generic [ref=e381]:
+          - heading "PostgreSQL Joins" [level=2] [ref=e382]:
+            - link "PostgreSQL Joins" [ref=e383] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/tutorial-join.html
+          - paragraph [ref=e384]: 软件与数据库
+          - link "SQL：从问题到正确结果 ↗" [ref=e386] [cursor=pointer]:
+            - /url: /explore/sql-foundations
+          - generic [ref=e387]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e389]: 等待检查
+        - button "重新检查" [ref=e390] [cursor=pointer]
+        - group [ref=e391]:
+          - generic "查看正文版本与影响" [ref=e392] [cursor=pointer]
+      - article [ref=e393]:
+        - generic [ref=e394]:
+          - heading "PostgreSQL Window Functions" [level=2] [ref=e395]:
+            - link "PostgreSQL Window Functions" [ref=e396] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/tutorial-window.html
+          - paragraph [ref=e397]: 软件与数据库
+          - link "SQL：从问题到正确结果 ↗" [ref=e399] [cursor=pointer]:
+            - /url: /explore/sql-foundations
+          - generic [ref=e400]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e402]: 等待检查
+        - button "重新检查" [ref=e403] [cursor=pointer]
+        - group [ref=e404]:
+          - generic "查看正文版本与影响" [ref=e405] [cursor=pointer]
+      - article [ref=e406]:
+        - generic [ref=e407]:
+          - heading "PostgreSQL Constraints" [level=2] [ref=e408]:
+            - link "PostgreSQL Constraints" [ref=e409] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/ddl-constraints.html
+          - paragraph [ref=e410]: 软件与数据库
+          - generic [ref=e411]:
+            - link "SQL：从问题到正确结果 ↗" [ref=e412] [cursor=pointer]:
+              - /url: /explore/sql-foundations
+            - link "数据库：模型、事务与执行计划 ↗" [ref=e413] [cursor=pointer]:
+              - /url: /explore/sql-engineering
+          - generic [ref=e414]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e416]: 等待检查
+        - button "重新检查" [ref=e417] [cursor=pointer]
+        - group [ref=e418]:
+          - generic "查看正文版本与影响" [ref=e419] [cursor=pointer]
+      - article [ref=e420]:
+        - generic [ref=e421]:
+          - heading "PostgreSQL Transaction Isolation" [level=2] [ref=e422]:
+            - link "PostgreSQL Transaction Isolation" [ref=e423] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/transaction-iso.html
+          - paragraph [ref=e424]: 软件与数据库
+          - link "数据库：模型、事务与执行计划 ↗" [ref=e426] [cursor=pointer]:
+            - /url: /explore/sql-engineering
+          - generic [ref=e427]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e429]: 等待检查
+        - button "重新检查" [ref=e430] [cursor=pointer]
+        - group [ref=e431]:
+          - generic "查看正文版本与影响" [ref=e432] [cursor=pointer]
+      - article [ref=e433]:
+        - generic [ref=e434]:
+          - heading "Effective context engineering for AI agents" [level=2] [ref=e435]:
+            - link "Effective context engineering for AI agents" [ref=e436] [cursor=pointer]:
+              - /url: https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+          - paragraph [ref=e437]: AI 与 Agent
+          - generic [ref=e438]:
+            - link "AI 应用：从任务到可靠输出 ↗" [ref=e439] [cursor=pointer]:
+              - /url: /explore/ai-foundations
+            - link "Agent：工具、状态与评测 ↗" [ref=e440] [cursor=pointer]:
+              - /url: /explore/agent-engineering
+          - generic [ref=e441]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e443]: 等待检查
+        - button "重新检查" [ref=e444] [cursor=pointer]
+        - group [ref=e445]:
+          - generic "查看正文版本与影响" [ref=e446] [cursor=pointer]
+      - article [ref=e447]:
+        - generic [ref=e448]:
+          - heading "Time series cross-validation" [level=2] [ref=e449]:
+            - link "Time series cross-validation" [ref=e450] [cursor=pointer]:
+              - /url: https://otexts.com/fpp3/tscv.html
+          - paragraph [ref=e451]: 量化与预测
+          - generic [ref=e452]:
+            - link "量化研究：把想法变成可检验假设 ↗" [ref=e453] [cursor=pointer]:
+              - /url: /explore/quant-foundations
+            - link "量化验证：从好看回测到稳健证据 ↗" [ref=e454] [cursor=pointer]:
+              - /url: /explore/quant-validation
+          - generic [ref=e455]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e457]: 等待检查
+        - button "重新检查" [ref=e458] [cursor=pointer]
+        - group [ref=e459]:
+          - generic "查看正文版本与影响" [ref=e460] [cursor=pointer]
+      - article [ref=e461]:
+        - generic [ref=e462]:
+          - heading "Research Guide" [level=2] [ref=e463]:
+            - link "Research Guide" [ref=e464] [cursor=pointer]:
+              - /url: https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide
+          - paragraph [ref=e465]: 量化与预测
+          - generic [ref=e466]:
+            - link "量化研究：把想法变成可检验假设 ↗" [ref=e467] [cursor=pointer]:
+              - /url: /explore/quant-foundations
+            - link "量化验证：从好看回测到稳健证据 ↗" [ref=e468] [cursor=pointer]:
+              - /url: /explore/quant-validation
+          - generic [ref=e469]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e471]: 等待检查
+        - button "重新检查" [ref=e472] [cursor=pointer]
+        - group [ref=e473]:
+          - generic "查看正文版本与影响" [ref=e474] [cursor=pointer]
+      - article [ref=e475]:
+        - generic [ref=e476]:
+          - heading "Beginners Guide to Financial Statements" [level=2] [ref=e477]:
+            - link "Beginners Guide to Financial Statements" [ref=e478] [cursor=pointer]:
+              - /url: https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide
+          - paragraph [ref=e479]: 金融与投资研究
+          - generic [ref=e480]:
+            - link "投资研究：读懂生意与报表 ↗" [ref=e481] [cursor=pointer]:
+              - /url: /explore/financial-reading
+            - link "估值研究：现金流、折现与敏感性 ↗" [ref=e482] [cursor=pointer]:
+              - /url: /explore/valuation-research
+          - generic [ref=e483]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e485]: 等待检查
+        - button "重新检查" [ref=e486] [cursor=pointer]
+        - group [ref=e487]:
+          - generic "查看正文版本与影响" [ref=e488] [cursor=pointer]
+      - article [ref=e489]:
+        - generic [ref=e490]:
+          - heading "Valuation Approaches" [level=2] [ref=e491]:
+            - link "Valuation Approaches" [ref=e492] [cursor=pointer]:
+              - /url: https://pages.stern.nyu.edu/~adamodar/New_Home_Page/valquestions/valquestions.htm
+          - paragraph [ref=e493]: 金融与投资研究
+          - generic [ref=e494]:
+            - link "投资研究：读懂生意与报表 ↗" [ref=e495] [cursor=pointer]:
+              - /url: /explore/financial-reading
+            - link "估值研究：现金流、折现与敏感性 ↗" [ref=e496] [cursor=pointer]:
+              - /url: /explore/valuation-research
+          - generic [ref=e497]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e499]: 等待检查
+        - button "重新检查" [ref=e500] [cursor=pointer]
+        - group [ref=e501]:
+          - generic "查看正文版本与影响" [ref=e502] [cursor=pointer]
+      - article [ref=e503]:
+        - generic [ref=e504]:
+          - heading "Choice in a World of Scarcity" [level=2] [ref=e505]:
+            - link "Choice in a World of Scarcity" [ref=e506] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-economics-v2.0/s04-01-defining-economics.html
+          - paragraph [ref=e507]: 经济与行业研究
+          - generic [ref=e508]:
+            - link "经济学：用约束解释选择 ↗" [ref=e509] [cursor=pointer]:
+              - /url: /explore/economic-reasoning
+            - link "市场机制：激励、信息与外部性 ↗" [ref=e510] [cursor=pointer]:
+              - /url: /explore/market-mechanisms
+          - generic [ref=e511]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e513]: 等待检查
+        - button "重新检查" [ref=e514] [cursor=pointer]
+        - group [ref=e515]:
+          - generic "查看正文版本与影响" [ref=e516] [cursor=pointer]
+      - article [ref=e517]:
+        - generic [ref=e518]:
+          - heading "Demand Supply and Equilibrium" [level=2] [ref=e519]:
+            - link "Demand Supply and Equilibrium" [ref=e520] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-economics-v2.0/s06-03-demand-supply-and-equilibrium.html
+          - paragraph [ref=e521]: 经济与行业研究
+          - link "经济学：用约束解释选择 ↗" [ref=e523] [cursor=pointer]:
+            - /url: /explore/economic-reasoning
+          - generic [ref=e524]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e526]: 等待检查
+        - button "重新检查" [ref=e527] [cursor=pointer]
+        - group [ref=e528]:
+          - generic "查看正文版本与影响" [ref=e529] [cursor=pointer]
+      - article [ref=e530]:
+        - generic [ref=e531]:
+          - heading "Price Elasticity" [level=2] [ref=e532]:
+            - link "Price Elasticity" [ref=e533] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-economics-v2.0/s08-01-the-price-elasticity-of-demand.html
+          - paragraph [ref=e534]: 经济与行业研究
+          - link "经济学：用约束解释选择 ↗" [ref=e536] [cursor=pointer]:
+            - /url: /explore/economic-reasoning
+          - generic [ref=e537]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e539]: 等待检查
+        - button "重新检查" [ref=e540] [cursor=pointer]
+        - group [ref=e541]:
+          - generic "查看正文版本与影响" [ref=e542] [cursor=pointer]
+      - article [ref=e543]:
+        - generic [ref=e544]:
+          - heading "Imperfect Information" [level=2] [ref=e545]:
+            - link "Imperfect Information" [ref=e546] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-economics-v2.0/s09-03-market-failure.html
+          - paragraph [ref=e547]: 经济与行业研究
+          - generic [ref=e548]:
+            - link "经济学：用约束解释选择 ↗" [ref=e549] [cursor=pointer]:
+              - /url: /explore/economic-reasoning
+            - link "市场机制：激励、信息与外部性 ↗" [ref=e550] [cursor=pointer]:
+              - /url: /explore/market-mechanisms
+          - generic [ref=e551]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e553]: 等待检查
+        - button "重新检查" [ref=e554] [cursor=pointer]
+        - group [ref=e555]:
+          - generic "查看正文版本与影响" [ref=e556] [cursor=pointer]
+      - article [ref=e557]:
+        - generic [ref=e558]:
+          - heading "The Economics of Pollution" [level=2] [ref=e559]:
+            - link "The Economics of Pollution" [ref=e560] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_introduction-to-economic-analysis/s08-externalities.html
+          - paragraph [ref=e561]: 经济与行业研究
+          - link "市场机制：激励、信息与外部性 ↗" [ref=e563] [cursor=pointer]:
+            - /url: /explore/market-mechanisms
+          - generic [ref=e564]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e566]: 等待检查
+        - button "重新检查" [ref=e567] [cursor=pointer]
+        - group [ref=e568]:
+          - generic "查看正文版本与影响" [ref=e569] [cursor=pointer]
+      - article [ref=e570]:
+        - generic [ref=e571]:
+          - heading "Market Segmentation" [level=2] [ref=e572]:
+            - link "Market Segmentation" [ref=e573] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-marketing-v2.0/s08-02-how-markets-are-segmented.html
+          - paragraph [ref=e574]: 营销与增长
+          - generic [ref=e575]:
+            - link "营销：从人群到价值主张 ↗" [ref=e576] [cursor=pointer]:
+              - /url: /explore/marketing-foundations
+            - link "增长实验：增量、归因与预算 ↗" [ref=e577] [cursor=pointer]:
+              - /url: /explore/growth-experiments
+          - generic [ref=e578]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e580]: 等待检查
+        - button "重新检查" [ref=e581] [cursor=pointer]
+        - group [ref=e582]:
+          - generic "查看正文版本与影响" [ref=e583] [cursor=pointer]
+      - article [ref=e584]:
+        - generic [ref=e585]:
+          - heading "Product Positioning" [level=2] [ref=e586]:
+            - link "Product Positioning" [ref=e587] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-marketing-v2.0/s08-04-positioning-and-repositioning-.html
+          - paragraph [ref=e588]: 营销与增长
+          - link "营销：从人群到价值主张 ↗" [ref=e590] [cursor=pointer]:
+            - /url: /explore/marketing-foundations
+          - generic [ref=e591]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e593]: 等待检查
+        - button "重新检查" [ref=e594] [cursor=pointer]
+        - group [ref=e595]:
+          - generic "查看正文版本与影响" [ref=e596] [cursor=pointer]
+      - article [ref=e597]:
+        - generic [ref=e598]:
+          - heading "Marketing Metrics" [level=2] [ref=e599]:
+            - link "Marketing Metrics" [ref=e600] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-marketing-v2.0/s16-03-sales-metrics-measures.html
+          - paragraph [ref=e601]: 营销与增长
+          - generic [ref=e602]:
+            - link "营销：从人群到价值主张 ↗" [ref=e603] [cursor=pointer]:
+              - /url: /explore/marketing-foundations
+            - link "增长实验：增量、归因与预算 ↗" [ref=e604] [cursor=pointer]:
+              - /url: /explore/growth-experiments
+          - generic [ref=e605]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e607]: 等待检查
+        - button "重新检查" [ref=e608] [cursor=pointer]
+        - group [ref=e609]:
+          - generic "查看正文版本与影响" [ref=e610] [cursor=pointer]
+      - article [ref=e611]:
+        - generic [ref=e612]:
+          - heading "Plan user research" [level=2] [ref=e613]:
+            - link "Plan user research" [ref=e614] [cursor=pointer]:
+              - /url: https://www.gov.uk/service-manual/user-research/plan-user-research-for-your-service
+          - paragraph [ref=e615]: 产品与用户研究
+          - generic [ref=e616]:
+            - link "产品研究：从现象到可验证问题 ↗" [ref=e617] [cursor=pointer]:
+              - /url: /explore/product-discovery
+            - link "产品验证：原型、任务与可用性 ↗" [ref=e618] [cursor=pointer]:
+              - /url: /explore/product-experiments
+          - generic [ref=e619]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e621]: 等待检查
+        - button "重新检查" [ref=e622] [cursor=pointer]
+        - group [ref=e623]:
+          - generic "查看正文版本与影响" [ref=e624] [cursor=pointer]
+      - article [ref=e625]:
+        - generic [ref=e626]:
+          - heading "Using moderated usability testing" [level=2] [ref=e627]:
+            - link "Using moderated usability testing" [ref=e628] [cursor=pointer]:
+              - /url: https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing
+          - paragraph [ref=e629]: 产品与用户研究
+          - generic [ref=e630]:
+            - link "产品研究：从现象到可验证问题 ↗" [ref=e631] [cursor=pointer]:
+              - /url: /explore/product-discovery
+            - link "产品验证：原型、任务与可用性 ↗" [ref=e632] [cursor=pointer]:
+              - /url: /explore/product-experiments
+          - generic [ref=e633]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e635]: 等待检查
+        - button "重新检查" [ref=e636] [cursor=pointer]
+        - group [ref=e637]:
+          - generic "查看正文版本与影响" [ref=e638] [cursor=pointer]
+      - article [ref=e639]:
+        - generic [ref=e640]:
+          - heading "Making prototypes" [level=2] [ref=e641]:
+            - link "Making prototypes" [ref=e642] [cursor=pointer]:
+              - /url: https://www.gov.uk/service-manual/design/making-prototypes
+          - paragraph [ref=e643]: 产品与用户研究
+          - generic [ref=e644]:
+            - link "产品研究：从现象到可验证问题 ↗" [ref=e645] [cursor=pointer]:
+              - /url: /explore/product-discovery
+            - link "产品验证：原型、任务与可用性 ↗" [ref=e646] [cursor=pointer]:
+              - /url: /explore/product-experiments
+          - generic [ref=e647]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e649]: 等待检查
+        - button "重新检查" [ref=e650] [cursor=pointer]
+        - group [ref=e651]:
+          - generic "查看正文版本与影响" [ref=e652] [cursor=pointer]
+      - article [ref=e653]:
+        - generic [ref=e654]:
+          - heading "Decision making" [level=2] [ref=e655]:
+            - link "Decision making" [ref=e656] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-management-v1.1/s15-02-understanding-decision-making.html
+          - paragraph [ref=e657]: 管理与组织
+          - generic [ref=e658]:
+            - link "团队管理：目标、决策与协作 ↗" [ref=e659] [cursor=pointer]:
+              - /url: /explore/team-decisions
+            - link "项目管理：范围、依赖与交付 ↗" [ref=e660] [cursor=pointer]:
+              - /url: /explore/project-flow
+          - generic [ref=e661]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e663]: 等待检查
+        - button "重新检查" [ref=e664] [cursor=pointer]
+        - group [ref=e665]:
+          - generic "查看正文版本与影响" [ref=e666] [cursor=pointer]
+      - article [ref=e667]:
+        - generic [ref=e668]:
+          - heading "Motivation" [level=2] [ref=e669]:
+            - link "Motivation" [ref=e670] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_principles-of-management-v1.1/s18-02-need-based-theories-of-motivat.html
+          - paragraph [ref=e671]: 管理与组织
+          - link "团队管理：目标、决策与协作 ↗" [ref=e673] [cursor=pointer]:
+            - /url: /explore/team-decisions
+          - generic [ref=e674]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e676]: 等待检查
+        - button "重新检查" [ref=e677] [cursor=pointer]
+        - group [ref=e678]:
+          - generic "查看正文版本与影响" [ref=e679] [cursor=pointer]
+      - article [ref=e680]:
+        - generic [ref=e681]:
+          - heading "The Scrum Guide" [level=2] [ref=e682]:
+            - link "The Scrum Guide" [ref=e683] [cursor=pointer]:
+              - /url: https://scrumguides.org/scrum-guide.html
+          - paragraph [ref=e684]: 管理与组织
+          - generic [ref=e685]:
+            - link "团队管理：目标、决策与协作 ↗" [ref=e686] [cursor=pointer]:
+              - /url: /explore/team-decisions
+            - link "项目管理：范围、依赖与交付 ↗" [ref=e687] [cursor=pointer]:
+              - /url: /explore/project-flow
+          - generic [ref=e688]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e690]: 等待检查
+        - button "重新检查" [ref=e691] [cursor=pointer]
+        - group [ref=e692]:
+          - generic "查看正文版本与影响" [ref=e693] [cursor=pointer]
+      - article [ref=e694]:
+        - generic [ref=e695]:
+          - heading "Exploratory Data Analysis" [level=2] [ref=e696]:
+            - link "Exploratory Data Analysis" [ref=e697] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm
+          - paragraph [ref=e698]: 数据分析与建模
+          - generic [ref=e699]:
+            - link "分析建模：维度、预测与解释 ↗" [ref=e700] [cursor=pointer]:
+              - /url: /explore/analysis-modeling
+            - link "研究方法：从问题到证据 ↗" [ref=e701] [cursor=pointer]:
+              - /url: /explore/research-design
+            - link "科研实践：复现、偏差与证据整合 ↗" [ref=e702] [cursor=pointer]:
+              - /url: /explore/research-reproducibility
+          - generic [ref=e703]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e705]: 等待检查
+        - button "重新检查" [ref=e706] [cursor=pointer]
+        - group [ref=e707]:
+          - generic "查看正文版本与影响" [ref=e708] [cursor=pointer]
+      - article [ref=e709]:
+        - generic [ref=e710]:
+          - heading "Design of Experiments" [level=2] [ref=e711]:
+            - link "Design of Experiments" [ref=e712] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm
+          - paragraph [ref=e713]: 科研与前沿
+          - generic [ref=e714]:
+            - link "数据分析：从指标到判断 ↗" [ref=e715] [cursor=pointer]:
+              - /url: /explore/analysis-foundations
+            - link "分析建模：维度、预测与解释 ↗" [ref=e716] [cursor=pointer]:
+              - /url: /explore/analysis-modeling
+            - link "增长实验：增量、归因与预算 ↗" [ref=e717] [cursor=pointer]:
+              - /url: /explore/growth-experiments
+            - link "工业实验：因素、交互与改进 ↗" [ref=e718] [cursor=pointer]:
+              - /url: /explore/industrial-experiments
+            - link "研究方法：从问题到证据 ↗" [ref=e719] [cursor=pointer]:
+              - /url: /explore/research-design
+            - link "科研实践：复现、偏差与证据整合 ↗" [ref=e720] [cursor=pointer]:
+              - /url: /explore/research-reproducibility
+          - generic [ref=e721]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e723]: 等待检查
+        - button "重新检查" [ref=e724] [cursor=pointer]
+        - group [ref=e725]:
+          - generic "查看正文版本与影响" [ref=e726] [cursor=pointer]
+      - article [ref=e727]:
+        - generic [ref=e728]:
+          - heading "Measurement Process Characterization" [level=2] [ref=e729]:
+            - link "Measurement Process Characterization" [ref=e730] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm
+          - paragraph [ref=e731]: 工业与自动化
+          - link "工业质量：从测量到稳定过程 ↗" [ref=e733] [cursor=pointer]:
+            - /url: /explore/process-quality
+          - generic [ref=e734]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e736]: 等待检查
+        - button "重新检查" [ref=e737] [cursor=pointer]
+        - group [ref=e738]:
+          - generic "查看正文版本与影响" [ref=e739] [cursor=pointer]
+      - article [ref=e740]:
+        - generic [ref=e741]:
+          - heading "Control Charts" [level=2] [ref=e742]:
+            - link "Control Charts" [ref=e743] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm
+          - paragraph [ref=e744]: 工业与自动化
+          - generic [ref=e745]:
+            - link "工业质量：从测量到稳定过程 ↗" [ref=e746] [cursor=pointer]:
+              - /url: /explore/process-quality
+            - link "工业实验：因素、交互与改进 ↗" [ref=e747] [cursor=pointer]:
+              - /url: /explore/industrial-experiments
+          - generic [ref=e748]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e750]: 等待检查
+        - button "重新检查" [ref=e751] [cursor=pointer]
+        - group [ref=e752]:
+          - generic "查看正文版本与影响" [ref=e753] [cursor=pointer]
+      - article [ref=e754]:
+        - generic [ref=e755]:
+          - heading "Process Capability" [level=2] [ref=e756]:
+            - link "Process Capability" [ref=e757] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm
+          - paragraph [ref=e758]: 工业与自动化
+          - link "工业质量：从测量到稳定过程 ↗" [ref=e760] [cursor=pointer]:
+            - /url: /explore/process-quality
+          - generic [ref=e761]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e763]: 等待检查
+        - button "重新检查" [ref=e764] [cursor=pointer]
+        - group [ref=e765]:
+          - generic "查看正文版本与影响" [ref=e766] [cursor=pointer]
+      - article [ref=e767]:
+        - generic [ref=e768]:
+          - heading "The Process of Managerial Communication" [level=2] [ref=e769]:
+            - link "The Process of Managerial Communication" [ref=e770] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_business-communication-for-success/s05-02-what-is-communication.html
+          - paragraph [ref=e771]: 语言与职场沟通
+          - generic [ref=e772]:
+            - link "沟通：把判断讲清楚 ↗" [ref=e773] [cursor=pointer]:
+              - /url: /explore/structured-communication
+            - link "谈判：利益、选项与承诺 ↗" [ref=e774] [cursor=pointer]:
+              - /url: /explore/negotiation-design
+          - generic [ref=e775]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e777]: 等待检查
+        - button "重新检查" [ref=e778] [cursor=pointer]
+        - group [ref=e779]:
+          - generic "查看正文版本与影响" [ref=e780] [cursor=pointer]
+      - article [ref=e781]:
+        - generic [ref=e782]:
+          - heading "Types of Communications" [level=2] [ref=e783]:
+            - link "Types of Communications" [ref=e784] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_organizational-behavior-v1.1/s12-04-different-types-of-communicati.html
+          - paragraph [ref=e785]: 语言与职场沟通
+          - generic [ref=e786]:
+            - link "沟通：把判断讲清楚 ↗" [ref=e787] [cursor=pointer]:
+              - /url: /explore/structured-communication
+            - link "谈判：利益、选项与承诺 ↗" [ref=e788] [cursor=pointer]:
+              - /url: /explore/negotiation-design
+          - generic [ref=e789]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e791]: 等待检查
+        - button "重新检查" [ref=e792] [cursor=pointer]
+        - group [ref=e793]:
+          - generic "查看正文版本与影响" [ref=e794] [cursor=pointer]
+      - article [ref=e795]:
+        - generic [ref=e796]:
+          - heading "Basic Types of Inference" [level=2] [ref=e797]:
+            - link "Basic Types of Inference" [ref=e798] [cursor=pointer]:
+              - /url: https://iep.utm.edu/deductive-inductive-arguments/
+          - paragraph [ref=e799]: 哲学与人文
+          - generic [ref=e800]:
+            - link "批判性阅读：从主张到论证 ↗" [ref=e801] [cursor=pointer]:
+              - /url: /explore/critical-reading
+            - link "技术伦理：把价值冲突变成决策 ↗" [ref=e802] [cursor=pointer]:
+              - /url: /explore/technology-ethics
+          - generic [ref=e803]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e805]: 等待检查
+        - button "重新检查" [ref=e806] [cursor=pointer]
+        - group [ref=e807]:
+          - generic "查看正文版本与影响" [ref=e808] [cursor=pointer]
+      - article [ref=e809]:
+        - generic [ref=e810]:
+          - heading "Informal Fallacies" [level=2] [ref=e811]:
+            - link "Informal Fallacies" [ref=e812] [cursor=pointer]:
+              - /url: https://iep.utm.edu/argument/
+          - paragraph [ref=e813]: 哲学与人文
+          - generic [ref=e814]:
+            - link "批判性阅读：从主张到论证 ↗" [ref=e815] [cursor=pointer]:
+              - /url: /explore/critical-reading
+            - link "技术伦理：把价值冲突变成决策 ↗" [ref=e816] [cursor=pointer]:
+              - /url: /explore/technology-ethics
+          - generic [ref=e817]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e819]: 等待检查
+        - button "重新检查" [ref=e820] [cursor=pointer]
+        - group [ref=e821]:
+          - generic "查看正文版本与影响" [ref=e822] [cursor=pointer]
+      - article [ref=e823]:
+        - generic [ref=e824]:
+          - heading "Information Technology and Moral Values — Stanford Encyclopedia of Philosophy" [level=2] [ref=e825]:
+            - link "Information Technology and Moral Values — Stanford Encyclopedia of Philosophy" [ref=e826] [cursor=pointer]:
+              - /url: https://plato.stanford.edu/entries/it-moral-values/
+          - paragraph [ref=e827]: 哲学与人文
+          - link "技术伦理：把价值冲突变成决策 ↗" [ref=e829] [cursor=pointer]:
+            - /url: /explore/technology-ethics
+          - generic [ref=e830]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e832]: 等待检查
+        - button "重新检查" [ref=e833] [cursor=pointer]
+        - group [ref=e834]:
+          - generic "查看正文版本与影响" [ref=e835] [cursor=pointer]
+      - article [ref=e836]:
+        - generic [ref=e837]:
+          - heading "Ethics of Artificial Intelligence" [level=2] [ref=e838]:
+            - link "Ethics of Artificial Intelligence" [ref=e839] [cursor=pointer]:
+              - /url: https://www.unesco.org/en/artificial-intelligence/recommendation-ethics
+          - paragraph [ref=e840]: 哲学与人文
+          - generic [ref=e841]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e843]: 等待检查
+        - button "重新检查" [ref=e844] [cursor=pointer]
+        - group [ref=e845]:
+          - generic "查看正文版本与影响" [ref=e846] [cursor=pointer]
+      - article [ref=e847]:
+        - generic [ref=e848]:
+          - heading "Designing for Web Accessibility" [level=2] [ref=e849]:
+            - link "Designing for Web Accessibility" [ref=e850] [cursor=pointer]:
+              - /url: https://www.w3.org/WAI/tips/designing/
+          - paragraph [ref=e851]: 艺术与创作
+          - generic [ref=e852]:
+            - link "视觉表达：让信息被看懂 ↗" [ref=e853] [cursor=pointer]:
+              - /url: /explore/visual-explanation
+            - link "交互设计：状态、反馈与可访问性 ↗" [ref=e854] [cursor=pointer]:
+              - /url: /explore/accessible-design
+          - generic [ref=e855]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e857]: 等待检查
+        - button "重新检查" [ref=e858] [cursor=pointer]
+        - group [ref=e859]:
+          - generic "查看正文版本与影响" [ref=e860] [cursor=pointer]
+      - article [ref=e861]:
+        - generic [ref=e862]:
+          - heading "Data visualisation guidance" [level=2] [ref=e863]:
+            - link "Data visualisation guidance" [ref=e864] [cursor=pointer]:
+              - /url: https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-charts/
+          - paragraph [ref=e865]: 艺术与创作
+          - generic [ref=e866]:
+            - link "视觉表达：让信息被看懂 ↗" [ref=e867] [cursor=pointer]:
+              - /url: /explore/visual-explanation
+            - link "交互设计：状态、反馈与可访问性 ↗" [ref=e868] [cursor=pointer]:
+              - /url: /explore/accessible-design
+          - generic [ref=e869]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e871]: 等待检查
+        - button "重新检查" [ref=e872] [cursor=pointer]
+        - group [ref=e873]:
+          - generic "查看正文版本与影响" [ref=e874] [cursor=pointer]
+      - article [ref=e875]:
+        - generic [ref=e876]:
+          - heading "Understanding WCAG 2.2" [level=2] [ref=e877]:
+            - link "Understanding WCAG 2.2" [ref=e878] [cursor=pointer]:
+              - /url: https://www.w3.org/WAI/WCAG22/Understanding/
+          - paragraph [ref=e879]: 艺术与创作
+          - link "交互设计：状态、反馈与可访问性 ↗" [ref=e881] [cursor=pointer]:
+            - /url: /explore/accessible-design
+          - generic [ref=e882]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e884]: 等待检查
+        - button "重新检查" [ref=e885] [cursor=pointer]
+        - group [ref=e886]:
+          - generic "查看正文版本与影响" [ref=e887] [cursor=pointer]
+      - article [ref=e888]:
+        - generic [ref=e889]:
+          - heading "What Can I Protect with a Copyright" [level=2] [ref=e890]:
+            - link "What Can I Protect with a Copyright" [ref=e891] [cursor=pointer]:
+              - /url: https://www.wipo.int/en/web/copyright/protection
+          - paragraph [ref=e892]: 法律与规则素养
+          - generic [ref=e893]:
+            - link "权利与规则：识别作品和使用边界 ↗" [ref=e894] [cursor=pointer]:
+              - /url: /explore/rights-literacy
+            - link "AI 与知识产权：从输入到输出 ↗" [ref=e895] [cursor=pointer]:
+              - /url: /explore/ai-rights
+          - generic [ref=e896]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e898]: 等待检查
+        - button "重新检查" [ref=e899] [cursor=pointer]
+        - group [ref=e900]:
+          - generic "查看正文版本与影响" [ref=e901] [cursor=pointer]
+      - article [ref=e902]:
+        - generic [ref=e903]:
+          - heading "AI and Intellectual Property" [level=2] [ref=e904]:
+            - link "AI and Intellectual Property" [ref=e905] [cursor=pointer]:
+              - /url: https://www.wipo.int/web-publications/learning-machines-an-introduction-to-ai-and-ip-for-small-and-medium-sized-enterprises/en/developing-and-protecting-ai-systems.html
+          - paragraph [ref=e906]: 法律与规则素养
+          - generic [ref=e907]:
+            - link "权利与规则：识别作品和使用边界 ↗" [ref=e908] [cursor=pointer]:
+              - /url: /explore/rights-literacy
+            - link "AI 与知识产权：从输入到输出 ↗" [ref=e909] [cursor=pointer]:
+              - /url: /explore/ai-rights
+          - generic [ref=e910]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e912]: 等待检查
+        - button "重新检查" [ref=e913] [cursor=pointer]
+        - group [ref=e914]:
+          - generic "查看正文版本与影响" [ref=e915] [cursor=pointer]
+      - article [ref=e916]:
+        - generic [ref=e917]:
+          - heading "Good enough practices in scientific computing" [level=2] [ref=e918]:
+            - link "Good enough practices in scientific computing" [ref=e919] [cursor=pointer]:
+              - /url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/
+          - paragraph [ref=e920]: 科研与前沿
+          - generic [ref=e921]:
+            - link "研究方法：从问题到证据 ↗" [ref=e922] [cursor=pointer]:
+              - /url: /explore/research-design
+            - link "科研实践：复现、偏差与证据整合 ↗" [ref=e923] [cursor=pointer]:
+              - /url: /explore/research-reproducibility
+          - generic [ref=e924]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e926]: 等待检查
+        - button "重新检查" [ref=e927] [cursor=pointer]
+        - group [ref=e928]:
+          - generic "查看正文版本与影响" [ref=e929] [cursor=pointer]
+      - article [ref=e930]:
+        - generic [ref=e931]:
+          - heading "Confidence Limits for the Mean" [level=2] [ref=e932]:
+            - link "Confidence Limits for the Mean" [ref=e933] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm
+          - paragraph [ref=e934]: 数据分析与建模
+          - link "科研实践：复现、偏差与证据整合 ↗" [ref=e936] [cursor=pointer]:
+            - /url: /explore/research-reproducibility
+          - generic [ref=e937]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e939]: 等待检查
+        - button "重新检查" [ref=e940] [cursor=pointer]
+        - group [ref=e941]:
+          - generic "查看正文版本与影响" [ref=e942] [cursor=pointer]
+      - article [ref=e943]:
+        - generic [ref=e944]:
+          - heading "Full Factorial Designs" [level=2] [ref=e945]:
+            - link "Full Factorial Designs" [ref=e946] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section3/pri333.htm
+          - paragraph [ref=e947]: 工业与自动化
+          - generic [ref=e948]:
+            - link "工业实验：因素、交互与改进 ↗" [ref=e949] [cursor=pointer]:
+              - /url: /explore/industrial-experiments
+            - link "研究方法：从问题到证据 ↗" [ref=e950] [cursor=pointer]:
+              - /url: /explore/research-design
+            - link "科研实践：复现、偏差与证据整合 ↗" [ref=e951] [cursor=pointer]:
+              - /url: /explore/research-reproducibility
+          - generic [ref=e952]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e954]: 等待检查
+        - button "重新检查" [ref=e955] [cursor=pointer]
+        - group [ref=e956]:
+          - generic "查看正文版本与影响" [ref=e957] [cursor=pointer]
+      - article [ref=e958]:
+        - generic [ref=e959]:
+          - heading "Multiple Comparisons" [level=2] [ref=e960]:
+            - link "Multiple Comparisons" [ref=e961] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/prc/section4/prc47.htm
+          - paragraph [ref=e962]: 科研与前沿
+          - generic [ref=e963]:
+            - link "研究方法：从问题到证据 ↗" [ref=e964] [cursor=pointer]:
+              - /url: /explore/research-design
+            - link "科研实践：复现、偏差与证据整合 ↗" [ref=e965] [cursor=pointer]:
+              - /url: /explore/research-reproducibility
+          - generic [ref=e966]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e968]: 等待检查
+        - button "重新检查" [ref=e969] [cursor=pointer]
+        - group [ref=e970]:
+          - generic "查看正文版本与影响" [ref=e971] [cursor=pointer]
+      - article [ref=e972]:
+        - generic [ref=e973]:
+          - heading "Drawdown and performance objectives" [level=2] [ref=e974]:
+            - link "Drawdown and performance objectives" [ref=e975] [cursor=pointer]:
+              - /url: https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives
+          - paragraph [ref=e976]: 量化与预测
+          - link "量化研究：把想法变成可检验假设 ↗" [ref=e978] [cursor=pointer]:
+            - /url: /explore/quant-foundations
+          - generic [ref=e979]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e981]: 等待检查
+        - button "重新检查" [ref=e982] [cursor=pointer]
+        - group [ref=e983]:
+          - generic "查看正文版本与影响" [ref=e984] [cursor=pointer]
+      - article [ref=e985]:
+        - generic [ref=e986]:
+          - heading "The Importance of Benchmarking" [level=2] [ref=e987]:
+            - link "The Importance of Benchmarking" [ref=e988] [cursor=pointer]:
+              - /url: https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/
+          - paragraph [ref=e989]: 量化与预测
+          - link "量化研究：把想法变成可检验假设 ↗" [ref=e991] [cursor=pointer]:
+            - /url: /explore/quant-foundations
+          - generic [ref=e992]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e994]: 等待检查
+        - button "重新检查" [ref=e995] [cursor=pointer]
+        - group [ref=e996]:
+          - generic "查看正文版本与影响" [ref=e997] [cursor=pointer]
+      - article [ref=e998]:
+        - generic [ref=e999]:
+          - heading "Health Insurance — Adverse Selection" [level=2] [ref=e1000]:
+            - link "Health Insurance — Adverse Selection" [ref=e1001] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html
+          - paragraph [ref=e1002]: 经济与行业研究
+          - link "市场机制：激励、信息与外部性 ↗" [ref=e1004] [cursor=pointer]:
+            - /url: /explore/market-mechanisms
+          - generic [ref=e1005]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1007]: 等待检查
+        - button "重新检查" [ref=e1008] [cursor=pointer]
+        - group [ref=e1009]:
+          - generic "查看正文版本与影响" [ref=e1010] [cursor=pointer]
+      - article [ref=e1011]:
+        - generic [ref=e1012]:
+          - heading "Blocking of Full Factorial Designs" [level=2] [ref=e1013]:
+            - link "Blocking of Full Factorial Designs" [ref=e1014] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section3/pri3333.htm
+          - paragraph [ref=e1015]: 工业与自动化
+          - generic [ref=e1016]:
+            - link "数据分析：从指标到判断 ↗" [ref=e1017] [cursor=pointer]:
+              - /url: /explore/analysis-foundations
+            - link "工业实验：因素、交互与改进 ↗" [ref=e1018] [cursor=pointer]:
+              - /url: /explore/industrial-experiments
+          - generic [ref=e1019]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1021]: 等待检查
+        - button "重新检查" [ref=e1022] [cursor=pointer]
+        - group [ref=e1023]:
+          - generic "查看正文版本与影响" [ref=e1024] [cursor=pointer]
+      - article [ref=e1025]:
+        - generic [ref=e1026]:
+          - heading "Confirmatory Runs" [level=2] [ref=e1027]:
+            - link "Confirmatory Runs" [ref=e1028] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm
+          - paragraph [ref=e1029]: 工业与自动化
+          - link "工业实验：因素、交互与改进 ↗" [ref=e1031] [cursor=pointer]:
+            - /url: /explore/industrial-experiments
+          - generic [ref=e1032]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1034]: 等待检查
+        - button "重新检查" [ref=e1035] [cursor=pointer]
+        - group [ref=e1036]:
+          - generic "查看正文版本与影响" [ref=e1037] [cursor=pointer]
+      - article [ref=e1038]:
+        - generic [ref=e1039]:
+          - heading "Interaction Effects Matrix" [level=2] [ref=e1040]:
+            - link "Interaction Effects Matrix" [ref=e1041] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section5/pri594.htm
+          - paragraph [ref=e1042]: 工业与自动化
+          - link "工业实验：因素、交互与改进 ↗" [ref=e1044] [cursor=pointer]:
+            - /url: /explore/industrial-experiments
+          - generic [ref=e1045]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1047]: 等待检查
+        - button "重新检查" [ref=e1048] [cursor=pointer]
+        - group [ref=e1049]:
+          - generic "查看正文版本与影响" [ref=e1050] [cursor=pointer]
+      - article [ref=e1051]:
+        - generic [ref=e1052]:
+          - heading "Terminal Value" [level=2] [ref=e1053]:
+            - link "Terminal Value" [ref=e1054] [cursor=pointer]:
+              - /url: https://pages.stern.nyu.edu/adamodar/New_Home_Page/littlebook/terminalvalue.htm
+          - paragraph [ref=e1055]: 金融与投资研究
+          - link "估值研究：现金流、折现与敏感性 ↗" [ref=e1057] [cursor=pointer]:
+            - /url: /explore/valuation-research
+          - generic [ref=e1058]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1060]: 等待检查
+        - button "重新检查" [ref=e1061] [cursor=pointer]
+        - group [ref=e1062]:
+          - generic "查看正文版本与影响" [ref=e1063] [cursor=pointer]
+      - article [ref=e1064]:
+        - generic [ref=e1065]:
+          - 'heading "Statistics: population, sample and measurement" [level=2] [ref=e1066]':
+            - 'link "Statistics: population, sample and measurement" [ref=e1067] [cursor=pointer]':
+              - /url: https://saylordotorg.github.io/text_introductory-statistics/s05-01-basic-definitions-and-concepts.html
+          - paragraph [ref=e1068]: 数据分析与建模
+          - link "数据分析：从指标到判断 ↗" [ref=e1070] [cursor=pointer]:
+            - /url: /explore/analysis-foundations
+          - generic [ref=e1071]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1073]: 等待检查
+        - button "重新检查" [ref=e1074] [cursor=pointer]
+        - group [ref=e1075]:
+          - generic "查看正文版本与影响" [ref=e1076] [cursor=pointer]
+      - article [ref=e1077]:
+        - generic [ref=e1078]:
+          - heading "Measures of Central Location" [level=2] [ref=e1079]:
+            - link "Measures of Central Location" [ref=e1080] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_introductory-statistics/s06-02-measures-of-central-location.html
+          - paragraph [ref=e1081]: 数据分析与建模
+          - link "数据分析：从指标到判断 ↗" [ref=e1083] [cursor=pointer]:
+            - /url: /explore/analysis-foundations
+          - generic [ref=e1084]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1086]: 等待检查
+        - button "重新检查" [ref=e1087] [cursor=pointer]
+        - group [ref=e1088]:
+          - generic "查看正文版本与影响" [ref=e1089] [cursor=pointer]
+      - article [ref=e1090]:
+        - generic [ref=e1091]:
+          - heading "Measures of Variability" [level=2] [ref=e1092]:
+            - link "Measures of Variability" [ref=e1093] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html
+          - paragraph [ref=e1094]: 数据分析与建模
+          - link "数据分析：从指标到判断 ↗" [ref=e1096] [cursor=pointer]:
+            - /url: /explore/analysis-foundations
+          - generic [ref=e1097]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1099]: 等待检查
+        - button "重新检查" [ref=e1100] [cursor=pointer]
+        - group [ref=e1101]:
+          - generic "查看正文版本与影响" [ref=e1102] [cursor=pointer]
+      - article [ref=e1103]:
+        - generic [ref=e1104]:
+          - heading "Bonferroni Method" [level=2] [ref=e1105]:
+            - link "Bonferroni Method" [ref=e1106] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm
+          - paragraph [ref=e1107]: 科研与前沿
+          - link "科研实践：复现、偏差与证据整合 ↗" [ref=e1109] [cursor=pointer]:
+            - /url: /explore/research-reproducibility
+          - generic [ref=e1110]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1112]: 等待检查
+        - button "重新检查" [ref=e1113] [cursor=pointer]
+        - group [ref=e1114]:
+          - generic "查看正文版本与影响" [ref=e1115] [cursor=pointer]
+      - article [ref=e1116]:
+        - generic [ref=e1117]:
+          - heading "Principals and Agents" [level=2] [ref=e1118]:
+            - link "Principals and Agents" [ref=e1119] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_introduction-to-economic-analysis/s20-agency-theory.html
+          - paragraph [ref=e1120]: 经济与行业研究
+          - link "市场机制：激励、信息与外部性 ↗" [ref=e1122] [cursor=pointer]:
+            - /url: /explore/market-mechanisms
+          - generic [ref=e1123]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1125]: 等待检查
+        - button "重新检查" [ref=e1126] [cursor=pointer]
+        - group [ref=e1127]:
+          - generic "查看正文版本与影响" [ref=e1128] [cursor=pointer]
+      - article [ref=e1129]:
+        - generic [ref=e1130]:
+          - heading "Critical Path and Float" [level=2] [ref=e1131]:
+            - link "Critical Path and Float" [ref=e1132] [cursor=pointer]:
+              - /url: https://saylordotorg.github.io/text_project-management-from-simple-to-complex-v1.1/s10-03-critical-path-and-float.html
+          - paragraph [ref=e1133]: 管理与组织
+          - link "项目管理：范围、依赖与交付 ↗" [ref=e1135] [cursor=pointer]:
+            - /url: /explore/project-flow
+          - generic [ref=e1136]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1138]: 等待检查
+        - button "重新检查" [ref=e1139] [cursor=pointer]
+        - group [ref=e1140]:
+          - generic "查看正文版本与影响" [ref=e1141] [cursor=pointer]
+      - article [ref=e1142]:
+        - generic [ref=e1143]:
+          - heading "NIST：完全随机化设计" [level=2] [ref=e1144]:
+            - link "NIST：完全随机化设计" [ref=e1145] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section3/pri331.htm
+          - paragraph [ref=e1146]: 工业与自动化
+          - generic [ref=e1147]:
+            - link "数据分析：从指标到判断 ↗" [ref=e1148] [cursor=pointer]:
+              - /url: /explore/analysis-foundations
+            - link "增长实验：增量、归因与预算 ↗" [ref=e1149] [cursor=pointer]:
+              - /url: /explore/growth-experiments
+            - link "工业实验：因素、交互与改进 ↗" [ref=e1150] [cursor=pointer]:
+              - /url: /explore/industrial-experiments
+          - generic [ref=e1151]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1153]: 等待检查
+        - button "重新检查" [ref=e1154] [cursor=pointer]
+        - group [ref=e1155]:
+          - generic "查看正文版本与影响" [ref=e1156] [cursor=pointer]
+      - article [ref=e1157]:
+        - generic [ref=e1158]:
+          - heading "PostgreSQL 18：聚合函数与空值" [level=2] [ref=e1159]:
+            - link "PostgreSQL 18：聚合函数与空值" [ref=e1160] [cursor=pointer]:
+              - /url: https://www.postgresql.org/docs/18/functions-aggregate.html
+          - paragraph [ref=e1161]: 数据分析与建模
+          - link "SQL：从问题到正确结果 ↗" [ref=e1163] [cursor=pointer]:
+            - /url: /explore/sql-foundations
+          - generic [ref=e1164]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1166]: 等待检查
+        - button "重新检查" [ref=e1167] [cursor=pointer]
+        - group [ref=e1168]:
+          - generic "查看正文版本与影响" [ref=e1169] [cursor=pointer]
+      - article [ref=e1170]:
+        - generic [ref=e1171]:
+          - heading "NIST：随机区组设计" [level=2] [ref=e1172]:
+            - link "NIST：随机区组设计" [ref=e1173] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm
+          - paragraph [ref=e1174]: 工业与自动化
+          - link "数据分析：从指标到判断 ↗" [ref=e1176] [cursor=pointer]:
+            - /url: /explore/analysis-foundations
+          - generic [ref=e1177]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1179]: 等待检查
+        - button "重新检查" [ref=e1180] [cursor=pointer]
+        - group [ref=e1181]:
+          - generic "查看正文版本与影响" [ref=e1182] [cursor=pointer]
+      - article [ref=e1183]:
+        - generic [ref=e1184]:
+          - 'heading "Copyright: rights, permissions and online works" [level=2] [ref=e1185]':
+            - 'link "Copyright: rights, permissions and online works" [ref=e1186] [cursor=pointer]':
+              - /url: https://www.wipo.int/en/web/copyright/faq-copyright
+          - paragraph [ref=e1187]: 法律与规则素养
+          - link "权利与规则：识别作品和使用边界 ↗" [ref=e1189] [cursor=pointer]:
+            - /url: /explore/rights-literacy
+          - generic [ref=e1190]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1192]: 等待检查
+        - button "重新检查" [ref=e1193] [cursor=pointer]
+        - group [ref=e1194]:
+          - generic "查看正文版本与影响" [ref=e1195] [cursor=pointer]
+      - article [ref=e1196]:
+        - generic [ref=e1197]:
+          - heading "The Open Source Definition" [level=2] [ref=e1198]:
+            - link "The Open Source Definition" [ref=e1199] [cursor=pointer]:
+              - /url: https://opensource.org/osd
+          - paragraph [ref=e1200]: 法律与规则素养
+          - link "权利与规则：识别作品和使用边界 ↗" [ref=e1202] [cursor=pointer]:
+            - /url: /explore/rights-literacy
+          - generic [ref=e1203]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1205]: 等待检查
+        - button "重新检查" [ref=e1206] [cursor=pointer]
+        - group [ref=e1207]:
+          - generic "查看正文版本与影响" [ref=e1208] [cursor=pointer]
+      - article [ref=e1209]:
+        - generic [ref=e1210]:
+          - heading "Two-Sample t-Test for Equal Means" [level=2] [ref=e1211]:
+            - link "Two-Sample t-Test for Equal Means" [ref=e1212] [cursor=pointer]:
+              - /url: https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm
+          - paragraph [ref=e1213]: 科研与前沿 / 数据分析与建模
+          - link "科研实践：复现、偏差与证据整合 ↗" [ref=e1215] [cursor=pointer]:
+            - /url: /explore/research-reproducibility
+          - generic [ref=e1216]: 上次检查 尚未检查；下次 11/11 10:13
+        - strong [ref=e1218]: 等待检查
+        - button "重新检查" [ref=e1219] [cursor=pointer]
+        - group [ref=e1220]:
+          - generic "查看正文版本与影响" [ref=e1221] [cursor=pointer]
+  - alert [ref=e1222]
+```

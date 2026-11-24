@@ -1,0 +1,205 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-sql-engineering-3",
+      "version": "2.0.0",
+      "title": "执行计划与索引取舍：读懂EXPLAIN中的访问路径",
+      "subtitle": "用计划树、候选行数与Index Cond/Filter的区别，解释Bitmap Heap Scan、简单Index Scan与顺序扫描之间的取舍，并给出可复做的判断步骤。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-sql-engineering-3-goal-1",
+          "statement": "给定一段EXPLAIN输出，能按缩进识别扫描节点、过滤/取行节点和顶层总成本，并说明行来源与执行层次。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-sql-engineering-3-goal-2",
+          "statement": "给定含两个WHERE条件的查询计划，能区分Index Cond与Filter，解释输出行数下降但成本上升的原因，并判断bitmap heap scan与简单index scan的适用边界。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-sql-engineering-3-start-1",
+          "statement": "建议起点：能写包含WHERE、ORDER BY的SELECT，并知道索引是按列建立的数据结构。",
+          "checkPrompt": "给定一段包含 Bitmap Heap Scan、Bitmap Index Scan、Index Cond 和 Filter 的 EXPLAIN 输出，你会先确认哪些行是候选访问行、哪些条件在取行后才检查吗？为什么输出行数下降不一定意味着总成本下降？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-sql-engineering-3-start-2",
+          "statement": "建议起点：理解查询结果行与表扫描的基本区别；不要求先掌握PostgreSQL统计信息细节。",
+          "checkPrompt": "给定一段包含 Bitmap Heap Scan、Bitmap Index Scan、Index Cond 和 Filter 的 EXPLAIN 输出，你会先确认哪些行是候选访问行、哪些条件在取行后才检查吗？为什么输出行数下降不一定意味着总成本下降？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "postgres-plan-18",
+          "version": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-sql-engineering-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成 EXPLAIN 输出，完成三件事：指出最底层的扫描节点及其候选行数；判断 queue_id 条件和 severity 条件分别属于 Index Cond 还是 Filter；解释为什么顶层 rows 降到8，而总成本仍可能略高于只按 queue_id 访问的计划。\n\n表 support_tickets_syn(queue_id int, severity text, body text)，只在 queue_id 上有 B-tree 索引。查询：\n```\nEXPLAIN SELECT * FROM support_tickets_syn WHERE queue_id = 3 AND severity = 'high';\n```\n计划：\n```\nBitmap Heap Scan on support_tickets_syn  (cost=3.90..196.70 rows=8 width=96)\n  Recheck Cond: (queue_id = 3)\n  Filter: (severity = 'high'::text)\n  ->  Bitmap Index Scan on support_tickets_syn_queue_idx  (cost=0.00..3.88 rows=80 width=0)\n        Index Cond: (queue_id = 3)\n```\n对照信息：只按 queue_id = 3 访问时，计划估计 rows=80，成本为 3.90..195.20。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先看缩进最深的节点，再看父节点上的 Recheck Cond（复核索引条件）和 Filter；rows 数字要分清在哪一层。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "参考思路：缩进最深的是 Bitmap Index Scan，候选行数为80；queue_id = 3 写在子节点的 Index Cond，同时父节点 Bitmap Heap Scan 的 Recheck Cond 也写着 queue_id = 3，它是对索引条件的取行后复核，不是额外的 Filter。severity = 'high' 才是父节点的 Filter。顶层 rows=8 是经过 Filter 后的输出估计，不等于实际只取8行；父节点仍要按索引给出的约80个位置取行并检查 severity。成本从195.20升到196.70，增加的部分可理解为对约80行做额外过滤检查，而候选访问量没有下降。局限：这些是合成成本数字，真实计划受统计信息、数据分布和缓存影响；若 severity 有可用索引，或候选行比例变化，访问路径可能改变。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-sql-engineering-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-sql-engineering-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给定一段包含 Bitmap Heap Scan、Bitmap Index Scan、Index Cond 和 Filter 的 EXPLAIN 输出，你会先确认哪些行是候选访问行、哪些条件在取行后才检查吗？为什么输出行数下降不一定意味着总成本下降？",
+      "transfer": {
+        "id": "public-course-sql-engineering-3-transfer",
+        "version": "2.0.0",
+        "prompt": "换一个情境：表 sensor_readings_syn(sensor_id int, status text, ts timestamptz)，已有索引 sensor_readings_syn_sensor_idx(sensor_id)。查询 A 为 SELECT * FROM sensor_readings_syn WHERE sensor_id = 42; 查询 B 为 SELECT * FROM sensor_readings_syn WHERE sensor_id = 42 ORDER BY sensor_id; 查询 C 为 SELECT * FROM sensor_readings_syn WHERE sensor_id = 42 AND status = 'bad'; 其中 status 无索引。三者的 EXPLAIN 中，哪一个最可能出现简单 Index Scan？哪一个仍可能用 Bitmap Heap Scan 且把 status 放在 Filter？如果查询 B 改为 ORDER BY ts 而索引仍是 sensor_id，是否能保证消除排序？请说明理由和需要验证的条件。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "参考思路：A 和 B 最可能出现简单 Index Scan，因为 sensor_id = 42 估计单行，按索引顺序取行成本低；B 的 ORDER BY sensor_id 与索引顺序匹配，可不需要额外排序。C 中 sensor_id 条件可作 Index Cond，status 无索引只能作 Filter；若候选行数仍少，简单 Index Scan 也可能，若候选行数较多，bitmap 可能更合适。B 改为 ORDER BY ts 而索引仍是 sensor_id 时，索引只保证 sensor_id 顺序，不保证 ts 顺序，不能据此保证消除排序；需要看 EXPLAIN 是否出现 Sort 或 Incremental Sort，并结合统计与实际数据验证。局限：这是基于访问路径原理的合成推演，真实选择取决于成本估计。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "计划树与访问路径识别",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只能说出节点名称，不能指出最底层扫描节点或顶层总成本的含义"
+            },
+            {
+              "level": 1,
+              "description": "能找到最底层扫描节点和上层过滤/取行节点，但对顶层总成本与各节点成本关系解释不完整"
+            },
+            {
+              "level": 2,
+              "description": "能按缩进还原计划树，指出扫描节点、取行/过滤节点，并说明顶层总估计成本是planner比较访问路径的依据"
+            }
+          ],
+          "remediation": "重读计划树结构，按‘最底层扫描→上层操作→顶层汇总’画一次树，再对照成本数字。",
+          "goalIds": [
+            "public-course-sql-engineering-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Index Cond与Filter及成本取舍",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 rows 估计当作实际读取行数，认为输出行数下降必然降低成本"
+            },
+            {
+              "level": 1,
+              "description": "能区分 Index Cond 和 Filter，但解释成本变化时忽略候选行位置仍被访问"
+            },
+            {
+              "level": 2,
+              "description": "能指出哪些条件下层可减少、哪些只在取行后过滤，并用候选访问量与额外检查解释成本上升，说明bitmap/simple index scan的边界"
+            }
+          ],
+          "remediation": "用同一查询分别标出 Index Cond、Filter、候选行数和输出行数，再比较加条件前后的成本差异来源。",
+          "goalIds": [
+            "public-course-sql-engineering-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-sql-engineering-3-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只围绕EXPLAIN基础输出和扫描/过滤取舍，不展开统计信息收集、连接算法、并行计划和参数调优。",
+        "示例与练习都是合成数据，成本数字用于练习读法，不能当作真实系统基准。",
+        "实际计划受数据分布、统计信息、缓存和具体环境影响，做取舍前应结合 EXPLAIN (ANALYZE, BUFFERS) 与实际负载验证。",
+        "LIMIT、多索引AND/OR组合和增量排序只作为边界提及，未展开完整机制。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 执行计划与索引取舍：读懂EXPLAIN中的访问路径\n\n用计划树、候选行数与Index Cond/Filter的区别，解释Bitmap Heap Scan、简单Index Scan与顺序扫描之间的取舍，并给出可复做的判断步骤。\n\n## 学完能做什么\n\n- 给定一段EXPLAIN输出，能按缩进识别扫描节点、过滤/取行节点和顶层总成本，并说明行来源与执行层次。\n- 给定含两个WHERE条件的查询计划，能区分Index Cond与Filter，解释输出行数下降但成本上升的原因，并判断bitmap heap scan与简单index scan的适用边界。\n\n## 先读树，再读数字：EXPLAIN输出如何组织\n\n读EXPLAIN先看结构，再看数字。查询计划是一棵树，最底层通常是扫描节点，负责从表或非表行源返回原始行；表访问方法不同，会出现顺序扫描、索引扫描、位图索引扫描等不同扫描节点。若查询还要连接、聚合、排序或做其他操作，扫描节点上方会出现执行这些操作的节点。输出中每个节点占一行，显示基本节点类型和planner对该节点的成本估计；缩进行补充节点属性。最顶行是整棵计划的汇总，其估计总执行成本是planner试图最小化的对象。因此不能只挑一个最贵的行看，而要按缩进还原树：先找最底层扫描节点，确认原始行从哪里来；再向上看每层做了什么；最后把顶层总成本与访问路径对应起来。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 6](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 27](https://www.postgresql.org/docs/18/using-explain.html)\n\n## Bitmap两步走：为什么先找位置再取行\n\nBitmap Heap Scan 与 Bitmap Index Scan 常成对出现。子节点 Bitmap Index Scan 访问索引，找出满足索引条件的行位置，而不是立刻逐行读表；父节点 Bitmap Heap Scan 再按这些位置到表中取行。示例中 unique1 < 100 估计100行，计划采用两步：索引先产出约100个候选位置，位图机制把这些位置按物理顺序整理，以减少分散取页的成本。为什么要两层？因为按索引顺序逐行取表行可能造成随机访问；先把位置排序，再批量取行，通常更便宜。但位图访问不是永远赢：如果候选行占表页比例很高，顺序扫描可能更便宜；如果只命中一行，简单索引扫描可能避免位图整理成本。判断边界要看候选行数、需要访问的表页比例和总成本估计，而不是只看节点名字。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 27](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 28](https://www.postgresql.org/docs/18/using-explain.html)\n\n## Index Cond与Filter：为什么行数变少、成本却略升\n\nIndex Cond 与 Filter 的区别是理解成本反直觉的关键。Index Cond 是索引访问方法能直接判断的条件，因此能减少从索引返回的候选行位置；Filter 是在行已经被取到之后才检查的条件，它可能减少最终输出行数，却不一定减少下层访问量。示例中 unique1 < 100 作为索引条件，Bitmap Index Scan 估计返回100个位置；stringu1 = 'xxx' 不能由 tenk1_unique1 索引判断，只能作为 Bitmap Heap Scan 上的 Filter。于是顶层 rows 估计从100降到1，但成本从224.98略升到225.20，因为仍要访问同一批100行位置，并额外检查 stringu1。读计划时要分别问：哪个条件写在 Index Cond，哪个写在 Filter；rows 估计在哪一层下降；成本增加来自额外检查还是访问方式改变。把输出行数下降直接等同于访问成本下降，是常见误判。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 27](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 30](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 31](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 简单索引扫描与排序：少行、顺序与替代边界\n\n返回行很少时，简单 Index Scan 可能比位图路径更合适。示例中 unique1 = 42 估计1行，计划直接使用 Index Scan，按索引顺序取表行；这种路径逐行取表行更贵，但行太少，额外排序行位置不值得。它常出现在取单行，或 ORDER BY 与索引顺序匹配、因而无需额外排序的查询中。这里的取舍不是“索引扫描一定优于顺序扫描”，而是三类访问路径的成本比较：顺序扫描按页读表；位图路径先整理候选位置再批量取行；简单索引扫描按索引顺序逐行取行。若返回行增多，简单索引扫描的随机访问成本会上升，位图或顺序扫描可能更合适；若返回行极少且需要索引顺序，简单索引扫描可能胜出。LIMIT、多个索引的AND/OR组合、增量排序等会改变planner的权衡；本节只把它们标为边界，具体选择仍要看实际EXPLAIN输出和成本估计。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 33](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 34](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 37](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 40](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 43](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 合成例子：两个条件命中同一访问路径\n\n合成表 events_syn(tenant_id int, code text, payload text)，只在 tenant_id 上有 B-tree 索引。执行：\n```\nEXPLAIN SELECT * FROM events_syn WHERE tenant_id = 7 AND code = 'A';\n```\n得到计划：\n```\nBitmap Heap Scan on events_syn  (cost=4.10..210.00 rows=10 width=72)\n  Recheck Cond: (tenant_id = 7)\n  Filter: (code = 'A'::text)\n  ->  Bitmap Index Scan on events_syn_tenant_idx  (cost=0.00..4.08 rows=100 width=0)\n        Index Cond: (tenant_id = 7)\n```\n推演：底层 Bitmap Index Scan 用 tenant_id 索引找到约100个候选行位置；父节点按物理顺序取这些行，再用 Filter 检查 code = 'A'，估计最终输出10行。计划中的 Recheck Cond 是父节点取行后对 tenant_id = 7 这个索引条件的复核，通常对应子节点的 Index Cond；它不是额外的 Filter。若去掉 code 条件，计划仍访问约100个位置，估计输出100行；加 code 后输出行数降到10，但上层要额外检查100行，成本略增。因此不能因为 rows=10 就认为只读了10行。这个例子是合成的，用于练习读法，不代表真实表统计。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 27](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 28](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 30](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 31](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 反例：把输出行数当成实际读取行数\n\n错误判断：看到顶层 rows=10，就认为数据库只读取10行，因此加一个过滤条件一定会让成本大幅下降。这个判断忽略了 rows 是输出行数估计，不是下层访问行数；当过滤条件不能作为 Index Cond 时，下层仍要产出并取回约100个候选位置，Filter 只是在取行后检查。另一个错误是认为 Bitmap Heap Scan 永远优于 Index Scan；当查询只命中一行，或 ORDER BY 正好匹配索引顺序时，简单 Index Scan 可能更合适。边界：若过滤列有可用索引、候选行覆盖表页比例很高、或实际统计与估计偏差很大，结论可能改变，需要用具体 EXPLAIN 和实际数据验证。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 31](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.1. EXPLAIN Basics # / 结构块 34](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 使用时注意\n\n- 本节只围绕EXPLAIN基础输出和扫描/过滤取舍，不展开统计信息收集、连接算法、并行计划和参数调优。\n- 示例与练习都是合成数据，成本数字用于练习读法，不能当作真实系统基准。\n- 实际计划受数据分布、统计信息、缓存和具体环境影响，做取舍前应结合 EXPLAIN (ANALYZE, BUFFERS) 与实际负载验证。\n- LIMIT、多索引AND/OR组合和增量排序只作为边界提及，未展开完整机制。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "postgres-plan-18",
+        "version": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f",
+        "title": "PostgreSQL: Documentation: 18: 14.1. Using EXPLAIN",
+        "author": "www.postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/using-explain.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在分析带 WHERE 的查询计划前，下列哪项对索引条件与过滤条件的关系描述正确？",
+    "options": [
+      "一个 WHERE 条件能否作为索引条件，取决于已有索引的列和条件形式；不能由索引判断的条件可在取行后过滤。",
+      "只要 WHERE 中出现了某索引列，该 WHERE 的所有条件都会自动成为该索引的索引条件。",
+      "EXPLAIN 中的 rows 估计就是实际读取的表行数，因此 Filter 会等量减少下层访问成本。"
+    ],
+    "correctIndex": 0,
+    "explanation": "索引访问方法只能直接判断索引能够支持的条件；其余条件通常要等行被取出后再检查。因此不能把出现索引列等同于所有条件都走索引，也不能把输出行数估计当作实际访问行数。"
+  },
+  "concepts": [
+    "成本估计",
+    "Index Cond"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.477Z",
+    "sourceHashes": {
+      "postgres-plan-18": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f"
+    },
+    "sourceUrls": {
+      "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html"
+    },
+    "contractHash": "a30a6c53fc91581e8a46a14bf04e31bea2e645d919016f05fa3cffc682b5d292"
+  }
+}

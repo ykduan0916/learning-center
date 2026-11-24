@@ -1,0 +1,194 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+        - link "画像与账号" [ref=e19] [cursor=pointer]:
+          - /url: /profile
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - link "返回学习首页" [ref=e22] [cursor=pointer]:
+          - /url: /
+        - paragraph [ref=e23]: 量化研究 · 内部试学
+        - heading "收益领先，扣完成本以后呢？" [level=1] [ref=e24]
+        - paragraph [ref=e25]: 用同一份数据，找出结论会在什么条件下翻转。
+      - generic [ref=e26]:
+        - status [ref=e27]: 已保存到账号
+        - button "记下下一步" [ref=e28] [cursor=pointer]
+        - button "下载已保存成果" [ref=e29] [cursor=pointer]
+    - navigation "学习步骤" [ref=e30]:
+      - button "起点" [ref=e31] [cursor=pointer]:
+        - generic [ref=e32]: "1"
+        - text: 起点
+      - button "理解" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "2"
+        - text: 理解
+      - button "练习" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e37] [cursor=pointer]:
+        - generic [ref=e38]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]: "5"
+        - text: 留下成果
+    - generic [ref=e41]:
+      - region "练习" [ref=e42]:
+        - generic [ref=e43]:
+          - generic [ref=e44]:
+            - heading "成本以后，还剩下多少？" [level=2] [ref=e45]
+            - paragraph [ref=e46]: 同一资金基准下，比较当前窗口的累计比率。
+            - img "A毛结果1800，净结果840bps；B毛结果1200，净结果960bps" [ref=e47]:
+              - generic [ref=e48]:
+                - generic [ref=e49]: A 毛结果
+                - generic [ref=e51]: 1,800
+              - generic [ref=e52]:
+                - generic [ref=e53]: A 净结果
+                - generic [ref=e55]: "840"
+              - generic [ref=e56]:
+                - generic [ref=e57]: B 毛结果
+                - generic [ref=e59]: 1,200
+              - generic [ref=e60]:
+                - generic [ref=e61]: B 净结果
+                - generic [ref=e63]: "960"
+            - paragraph [ref=e64]: 单位：bps / 资金。当前图为调参预览，尚不代表已保存计算。
+            - region "计算预览表" [ref=e65]:
+              - table [ref=e66]:
+                - rowgroup [ref=e67]:
+                  - row "方案 成交额 / 资金 成本（bps） 净结果（bps）" [ref=e68]:
+                    - cell "方案" [ref=e69]
+                    - cell "成交额 / 资金" [ref=e70]
+                    - cell "成本（bps）" [ref=e71]
+                    - cell "净结果（bps）" [ref=e72]
+                - rowgroup [ref=e73]:
+                  - row "A 120 倍 960 840" [ref=e74]:
+                    - cell "A" [ref=e75]
+                    - cell "120 倍" [ref=e76]
+                    - cell "960" [ref=e77]
+                    - cell "840" [ref=e78]
+                  - row "B 30 倍 240 960" [ref=e79]:
+                    - cell "B" [ref=e80]
+                    - cell "30 倍" [ref=e81]
+                    - cell "240" [ref=e82]
+                    - cell "960" [ref=e83]
+          - generic [ref=e84]:
+            - generic [ref=e85]:
+              - text: 研究窗口
+              - combobox "研究窗口" [ref=e86]:
+                - option "训练窗口" [selected]
+                - option "另一个窗口"
+            - generic [ref=e87]:
+              - text: 改变参数前，你预计谁领先？
+              - combobox "改变参数前，你预计谁领先？" [ref=e88]:
+                - option "先保留未知" [selected]
+                - option "方案 A"
+                - option "方案 B"
+                - option "可能持平"
+            - generic [ref=e89]:
+              - generic [ref=e90]:
+                - text: 费用（bps / 成交额）
+                - strong [ref=e91]: "2"
+              - slider "费用（bps / 成交额） 2" [ref=e92]: "2"
+            - generic [ref=e93]:
+              - generic [ref=e94]:
+                - text: 平均不利滑点（bps / 成交额）
+                - strong [ref=e95]: "6"
+              - slider "平均不利滑点（bps / 成交额） 6" [ref=e96]: "6"
+            - paragraph [ref=e97]: 各0—12 bps，合计后按累计买卖成交额计算。固定教学模型。
+            - button "保存这次计算" [ref=e98] [cursor=pointer]
+        - generic [ref=e99]:
+          - generic [ref=e100]: 解释变化：什么条件会改变你的结论？
+          - textbox "解释变化：什么条件会改变你的结论？" [ref=e101]
+        - group [ref=e102]:
+          - generic "用代码再算一次（SQL / Python）" [ref=e103] [cursor=pointer]
+          - paragraph [ref=e104]: 用同一份教学数据亲手计算。这里只提供小型预置数据；运行成功与保存到账号分别显示。
+          - paragraph [ref=e105]: 示例使用训练窗口、合计成本6 bps。代码里的参数独立编辑，不会随上方滑块变化。
+          - generic [ref=e106]:
+            - generic [ref=e107]: 使用语言
+            - combobox "使用语言" [ref=e108]:
+              - option "SQL"
+              - option "Python" [selected]
+            - button "载入示例" [ref=e109] [cursor=pointer]
+          - generic [ref=e110]: Python代码
+          - textbox "Python代码" [active] [ref=e111]: "while True: pass"
+          - generic [ref=e112]:
+            - button "运行代码" [ref=e113] [cursor=pointer]
+            - button "停止运行" [disabled] [ref=e114]
+            - status [ref=e115]: 这次运行已保存到账号
+          - paragraph [ref=e116]: 代码稿随本条学习记录保存。计算最多5秒；表格100行、文本约60KB。长代码和宽表可横向滚动。Python仅标准库，SQL使用DuckDB方言；不支持联网安装，也无法保证浏览器硬内存上限。
+          - generic [ref=e117]:
+            - heading "已保存的代码运行" [level=3] [ref=e118]
+            - paragraph [ref=e119]: 浏览器运行记录；服务器未执行这些代码，不据此判定答案正确。
+            - group [ref=e120]:
+              - generic "SQL · 11/10 20:35 · 已超时" [ref=e121] [cursor=pointer]
+            - group [ref=e122]:
+              - generic "SQL · 11/10 20:34 · 运行失败" [ref=e123] [cursor=pointer]
+        - button "记录这次练习" [ref=e124] [cursor=pointer]
+        - group [ref=e125]:
+          - generic "需要一点帮助？ AI 辅导 +" [ref=e126] [cursor=pointer]:
+            - strong [ref=e128]: 需要一点帮助？
+            - generic [ref=e129]: AI 辅导 +
+        - generic [ref=e130]:
+          - button "上一步：理解" [ref=e131] [cursor=pointer]
+          - button "继续：换个情境" [ref=e132] [cursor=pointer]
+      - complementary [ref=e133]:
+        - generic [ref=e134]:
+          - heading "这次留下了什么" [level=2] [ref=e135]
+          - generic [ref=e136]:
+            - generic [ref=e137]:
+              - term [ref=e138]: 原答
+              - definition [ref=e139]: 0 份
+            - generic [ref=e140]:
+              - term [ref=e141]: 计算
+              - definition [ref=e142]: 0 次
+            - generic [ref=e143]:
+              - term [ref=e144]: 代码运行
+              - definition [ref=e145]: 2 次
+            - generic [ref=e146]:
+              - term [ref=e147]: 提示 / 示范
+              - definition [ref=e148]: 0 类
+            - generic [ref=e149]:
+              - term [ref=e150]: AI 辅导
+              - definition [ref=e151]: 0 条
+            - generic [ref=e152]:
+              - term [ref=e153]: 自评
+              - definition [ref=e154]: 0 条
+        - group [ref=e155]:
+          - generic "记下下次从哪里继续" [ref=e156] [cursor=pointer]
+        - group [ref=e157]:
+          - generic "材料与版本" [ref=e158] [cursor=pointer]
+        - group [ref=e159]:
+          - generic "参考资料 2 份" [ref=e160] [cursor=pointer]:
+            - text: 参考资料
+            - generic [ref=e161]: 2 份
+        - link "打开我的笔记 （新标签页）" [ref=e162] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e163]: （新标签页）
+        - button "归档这次记录" [ref=e164] [cursor=pointer]
+  - alert [ref=e165]
+```

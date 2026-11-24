@@ -1,0 +1,224 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-client-applications-1",
+      "version": "1.0.0",
+      "title": "客户端生命周期：进程消失后状态在哪里",
+      "subtitle": "用移动与桌面两种进程模型，判断哪些状态必须持久化，并设计界面重建或进程消失后的恢复路径。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-client-applications-1-goal-1",
+          "statement": "区分界面临时状态、业务数据和进程生命周期",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-client-applications-1-goal-2",
+          "statement": "为移动或桌面场景设计重建与恢复路径，不依赖进程一直存活",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-client-applications-1-start-1",
+          "statement": "能读懂 JavaScript 或 Kotlin 中简单的对象和函数调用",
+          "checkPrompt": "一位用户正在编辑一条记录，尚未点保存，随后界面重建或应用进程被系统结束。请判断这条记录中哪些内容应被视为业务数据、哪些只是界面临时状态，并说明重建后如何决定显示已保存版本还是未保存编辑。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-client-applications-1-start-2",
+          "statement": "知道内存中的变量与磁盘上的文件是两类存储位置",
+          "checkPrompt": "一位用户正在编辑一条记录，尚未点保存，随后界面重建或应用进程被系统结束。请判断这条记录中哪些内容应被视为业务数据、哪些只是界面临时状态，并说明重建后如何决定显示已保存版本还是未保存编辑。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "android-architecture",
+          "version": "1164b95806ca53d8f0c5b64c8cfadb38b9c9741b746e4e4fd352fd321da7caf8"
+        },
+        {
+          "id": "electron-process",
+          "version": "822e80cc9a3ba939b50582d74e793c9b6c184aa2ffb789a4cfcebe63b8d089e6"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-client-applications-1-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "一个折叠屏报销应用中有报销单 E-77。已保存版本为：金额 560，类别“差旅”，备注“交通”。用户把金额改为 620、类别改为“客户招待”，但还没有点击保存。随后用户折叠设备，界面发生配置变更；之后系统回收了应用进程。重新打开应用时，请完成状态分类，并设计恢复路径，明确此时应显示哪一版数据。\n\n报销单标识 E-77；已保存金额 560；已保存类别“差旅”；已保存备注“交通”；未保存编辑金额 620；未保存编辑类别“客户招待”；未保存编辑备注仍为“交通”；当前标签页“编辑”；列表滚动位置 180；用户未点击保存；存在 Repository 和当前屏幕状态容器；不引入离线写入队列。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先逐字段判断它是不是业务事实，再问哪个动作把“正在编辑”变成“已保存”。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "分类：E-77、金额、类别、备注属于业务数据；当前标签页、列表滚动位置属于界面临时状态；Activity 或状态容器的内存属于进程生命周期内的事物，不能当作跨进程存储。配置变更可能重建界面，进程被回收后内存状态消失，因此不能依赖状态容器里还留着 620 和“客户招待”。\n\n恢复路径：重新打开后，用 E-77 从 Repository 读取已确认快照，得到金额 560、类别“差旅”、备注“交通”。因为用户没有点击保存，界面应显示这一版已保存数据，并明确提示存在未提交编辑或直接丢弃未提交编辑；不能把 620 和“客户招待”显示成已保存事实。当前标签页“编辑”可以恢复；滚动位置 180 只作为非权威界面提示尝试恢复，无法匹配时回到安全位置。\n\n如果用户当时已经点击保存，则 Repository 应先把 620 和“客户招待”写入持久存储并返回成功；进程之后被回收，重新打开时读取新快照并显示新值。若保存尚未得到成功确认，界面不能提前宣称已保存。局限是：这里没有设计草稿持久化、离线队列和冲突合并；若产品要求保留未提交草稿，应把草稿作为单独状态持久化并标注，不可静默覆盖已确认数据。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-client-applications-1-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-client-applications-1-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "一位用户正在编辑一条记录，尚未点保存，随后界面重建或应用进程被系统结束。请判断这条记录中哪些内容应被视为业务数据、哪些只是界面临时状态，并说明重建后如何决定显示已保存版本还是未保存编辑。",
+      "transfer": {
+        "id": "public-course-client-applications-1-transfer",
+        "version": "1.0.0",
+        "prompt": "一个合成桌面应用有两个窗口。文档 D-9 的已保存标题是“季度复盘”，正文是“旧版”。窗口 A 中用户把标题改成“季度复盘-终稿”，但未点击保存，光标停在第 3 行；窗口 B 显示文档列表。应用通过预加载脚本只向页面暴露 docs.get 和 docs.save 两个接口，主进程负责接收保存并写入持久存储。用户关闭窗口 A，主进程仍然存在，随后重新打开窗口 A。请判断哪些状态会随窗口消失、应恢复哪一版标题，并说明窗口 B 的列表应从哪里得到更新依据。\n\n文档标识 D-9；已保存标题“季度复盘”；已保存正文“旧版”；窗口 A 未保存标题“季度复盘-终稿”；光标第 3 行；窗口 B 显示文档列表；预加载脚本只暴露 docs.get 与 docs.save；主进程负责持久存储；用户未点击保存就关闭窗口 A；关闭后主进程仍在；随后重新打开窗口 A。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "分类：D-9、标题、正文、更新时间属于业务数据；光标行号、窗口焦点、滚动位置属于界面临时状态；窗口 A 的渲染进程内存属于进程生命周期，不是存储。关闭窗口 A 会终止其渲染进程，因此未保存的“季度复盘-终稿”不能仅靠窗口 A 的全局变量保留；主进程仍在，也不会自动继承渲染进程中的任意变量。\n\n恢复路径：重新打开窗口 A 后，通过预加载脚本暴露的 docs.get 向主进程请求 D-9，得到上一次已确认的标题“季度复盘”和正文“旧版”。因为用户未保存，界面应显示旧标题，并提示存在未提交编辑；不能把“季度复盘-终稿”当成已保存事实。光标第 3 行只能在文档内容和布局仍匹配时作为界面提示恢复，不应作为数据来源。\n\n窗口 B 的列表应从主进程侧的持久数据或由其提供的文档快照更新，而不是从窗口 A 的渲染进程内存更新。若用户先点击保存，窗口 A 通过 docs.save 提交，主进程写入持久存储并返回成功；之后窗口 A 关闭，重新打开时 docs.get 读取到新标题。主进程可以协调两个窗口，但协调依据仍是持久数据和受控接口。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "状态分层判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把输入框内容、页面滚动和进程内存混为一类，认为界面还在数据就在"
+            },
+            {
+              "level": 1,
+              "description": "能区分部分字段，但仍把状态容器或窗口全局变量当成跨进程存储"
+            },
+            {
+              "level": 2,
+              "description": "能把业务数据、界面临时状态和进程生命周期分开，并说明各自存放边界"
+            }
+          ],
+          "remediation": "回到第 1、2 节，用三列表格重做状态分类，逐项追问“进程消失后是否必须保留、谁是唯一所有者”。",
+          "goalIds": [
+            "public-course-client-applications-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "恢复路径设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把保存押在关闭回调上，或恢复时直接搬回旧对象"
+            },
+            {
+              "level": 1,
+              "description": "有持久化和读取步骤，但没有定义保存成功条件或没有处理未保存编辑"
+            },
+            {
+              "level": 2,
+              "description": "能给出写入、确认、重建读取、界面提示校验的完整路径，并说明未保存时恢复哪一版"
+            }
+          ],
+          "remediation": "按第 3、4 节五步路径重画一次时序，补上保存确认、失败分支和“未保存时显示哪一版”的判断。",
+          "goalIds": [
+            "public-course-client-applications-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-client-applications-1-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论状态归属和最小恢复路径，不展开离线写入队列、冲突合并、权限与安全策略。",
+        "没有覆盖具体数据库、序列化格式和平台生命周期回调的完整清单；落地时需按所用框架文档验证。",
+        "示例均为合成场景，不代表真实产品或实验结果。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 客户端生命周期：进程消失后状态在哪里\n\n用移动与桌面两种进程模型，判断哪些状态必须持久化，并设计界面重建或进程消失后的恢复路径。\n\n## 学完能做什么\n\n- 区分界面临时状态、业务数据和进程生命周期\n- 为移动或桌面场景设计重建与恢复路径，不依赖进程一直存活\n\n## 先把三种东西分开：界面状态、业务数据、进程生命周期\n\n客户端里说“状态”时，先把它拆成三层，否则很容易把“界面还在”误当成“数据还在”。\n\n| 层次 | 典型内容 | 进程消失后是否必须保留 | 默认归属 |\n|---|---|---|---|\n| 界面临时状态 | 当前标签页、滚动位置、弹窗开关、焦点、短暂错误提示 | 通常不要求原样保留，只要求可重建 | 界面层或状态容器 |\n| 业务数据 | 笔记正文、订单金额、审批结论、更新时间 | 必须保留，除非用户明确放弃 | 数据层或持久化模型 |\n| 进程生命周期 | 进程是否存在、窗口是否还开着、组件是否被系统销毁 | 不是业务数据，不能当存储契约 | 操作系统或应用主进程 |\n\n**界面临时状态**只对当前这次显示有意义。例如用户滚动到列表中间、打开一个筛选面板，界面重建后可以根据数据重新决定是否显示，不应当把它当作事实来源。\n\n**业务数据**有业务含义，必须能被再次读取。Android 材料强调，应用组件可以单独启动，也可以按任意顺序启动，并且可能被系统或用户随时销毁；因此不应把应用数据或状态存进组件本身。Activity 主要负责托管界面，系统会因旋转、内存不足等原因频繁销毁和重建它，把它当数据仓库会导致重建后数据丢失。数据模型可以独立于界面元素，但如果只存在内存里，操作系统移除应用进程时仍会消失；所以持久性模型更适合承载必须保留的业务数据。\n\n**进程生命周期**不是数据生命周期。移动端资源有限，操作系统随时可能停止应用进程；桌面端也要区分主进程和窗口渲染进程：每个窗口对应一个渲染进程，窗口被销毁时对应渲染进程也会终止，而主进程负责应用级生命周期和窗口管理。判断状态放哪里时，先问三件事：进程消失后它是否必须还在？它是否只有一个所有者？界面重建时能否从事实来源重新算出来？\n\n依据：[资源限制条件 / 结构块 9](https://developer.android.google.cn/topic/architecture)；[变量启动条件 / 结构块 10](https://developer.android.google.cn/topic/architecture)；[分离关注点 / 结构块 16](https://developer.android.google.cn/topic/architecture)；[分离关注点 / 结构块 17](https://developer.android.google.cn/topic/architecture)；[通过数据模型驱动界面 / 结构块 19](https://developer.android.google.cn/topic/architecture)；[Window management​ / 结构块 9](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Window management​ / 结构块 13](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Application lifecycle​ / 结构块 14](https://www.electronjs.org/docs/latest/tutorial/process-model)\n\n## 责任边界：为什么界面组件和全局变量不能当状态仓库\n\n把状态放在 Activity 字段、窗口全局变量或随手创建的单例里，问题不在于“能不能暂时用”，而在于“谁负责跨重建保留”。Activity 是界面宿主，生命周期由系统控制，旋转屏幕就可能触发销毁和重建；如果把正文、金额、审批状态只放在 Activity 中，重建后这些字段会回到初始值。Android 的实践建议也明确提醒：不要把应用入口点直接指定为数据源，不要将数据存储在应用组件中；入口点应当只协调与它相关的数据子集。\n\n桌面端有相似的边界，但进程划分不同。渲染进程负责渲染窗口内容，通常按 Web 标准编写界面；它不能直接使用 require 或其他 Node.js API。预加载脚本虽然运行在渲染上下文一侧，却拥有更多权限；在默认的上下文隔离下，不能直接把预加载脚本里的变量挂到 window 上让页面读取，而应通过受控桥接只暴露必要接口。这意味着“窗口里的全局变量”既不是持久存储，也不应成为跨窗口共享数据的通道。\n\n可以把责任划成四句话：入口点负责接收事件和协调；状态容器负责当前界面的可重建状态；数据层拥有业务数据和业务规则；持久化模型负责跨进程保留。一个状态只能有一个所有者，其他部分通过读取快照或提交事件来使用它。这样做的直接收益是：界面重建时可以重新读取事实来源，而不是试图让旧对象“复活”；窗口关闭或进程被杀时，也不会因为某个界面字段消失而丢掉已确认的业务数据。\n\n依据：[分离关注点 / 结构块 15](https://developer.android.google.cn/topic/architecture)；[分离关注点 / 结构块 16](https://developer.android.google.cn/topic/architecture)；[分离关注点 / 结构块 17](https://developer.android.google.cn/topic/architecture)；[一般最佳实践 / 结构块 73](https://developer.android.google.cn/topic/architecture)；[一般最佳实践 / 结构块 74](https://developer.android.google.cn/topic/architecture)；[The renderer process​ / 结构块 25](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 32](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 35](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Window management​ / 结构块 13](https://www.electronjs.org/docs/latest/tutorial/process-model)\n\n## 重建与恢复路径：从持久化快照推导界面\n\n**重建与恢复路径**的目标不是把旧进程原样搬回来，而是让新界面用可验证的数据重新长出来。这里要用到**单一可信来源**：某类数据指定一个所有者，只有它能修改数据，对外暴露不可变快照，修改通过函数或事件进入。离线优先应用中，数据库常是应用数据的单一可信来源；在另一些场景中，当前屏幕的数据可由 ViewModel 一类状态容器持有，但状态容器不能替代跨进程持久化。配合单向数据流，数据从数据源流向界面，用户事件从界面回到数据所有者。\n\n可以按五步设计：\n\n1. 分类字段：逐项标记为业务数据、界面临时状态或纯环境信息。\n2. 指定所有者：业务数据归仓库或持久化模型；界面状态归状态容器；进程信息不作为数据源。\n3. 写路径：用户提交后，先校验，再由所有者写入持久存储；只有拿到成功结果，界面才显示“已保存”。\n4. 读路径：进程重建后，用标识读取业务数据快照，再根据快照计算界面。\n5. 恢复界面提示：标签页、滚动位置、选中项等只作为非权威提示；若对应数据已不存在或筛选条件变了，就回退到安全默认值。\n\n```\nasync function saveNote(input) {\n  const checked = validate(input)\n  const saved = await notesRepository.save(checked)\n  render(saved)\n}\n```\n\n桌面端要把保存请求送过进程边界。预加载脚本可在页面加载前运行，并通过上下文桥接暴露有限 API；渲染进程调用这个 API，主进程负责接收并处理保存，再把结果返回。这样窗口关闭导致渲染进程终止时，已确认的数据仍留在持久存储中；重新打开窗口时，再从主进程侧读取并渲染。关键是：渲染进程的内存不是数据库，窗口关闭也不是唯一保存时机。\n\n依据：[单一可信来源 / 结构块 24](https://developer.android.google.cn/topic/architecture)；[单一可信来源 / 结构块 26](https://developer.android.google.cn/topic/architecture)；[单一可信来源 / 结构块 29](https://developer.android.google.cn/topic/architecture)；[单向数据流 / 结构块 31](https://developer.android.google.cn/topic/architecture)；[Preload scripts​ / 结构块 28](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 30](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 31](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 36](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 37](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 38](https://www.electronjs.org/docs/latest/tutorial/process-model)\n\n## 边界、时机与验证：哪些该存、何时算保存成功\n\n第一层边界是“不是所有状态都值得持久化”。动画进度、临时校验错误、当前按下的按钮，通常只需在当前界面内存在；业务数据才需要跨重建保留。界面临时状态可以恢复，但不应覆盖业务事实。例如恢复“当前标签页”不能顺带把未提交的输入当成已提交数据。\n\n第二层边界是保存时机。不能把唯一保存动作押在界面销毁回调上：移动端进程可能因资源限制被停止，桌面端窗口销毁会终止对应渲染进程，等到最后一刻再写入并不可靠。更稳妥的做法是用户明确提交时立即写入，或在自动保存策略下先写入再显示成功；若写入失败，界面应保留未保存提示，而不是假装成功。\n\n第三层边界是配置变更与进程死亡不是一回事。旋转、折叠或窗口尺寸变化会强制界面重新组合，架构应验证界面状态在配置变更后仍能保持；但这不等于业务数据已经跨进程持久化。界面能重组，只说明显示层可以重建；业务数据仍要回到单一可信来源读取。\n\n第四层边界是平台差异。Android 中系统可能随时停止进程；Electron 中主进程可以继续存在，而某个窗口的渲染进程随窗口销毁而终止。因此不能把“窗口还开着”当成“应用一定活着”，也不能把“主进程还在”当成“渲染进程里的变量还在”。验证时至少做四类检查：保存后杀进程再打开、保存前杀进程再打开、旋转或折叠后检查界面提示、关闭窗口后重新打开并核对已保存版本。\n\n依据：[多种外形规格 / 结构块 8](https://developer.android.google.cn/topic/architecture)；[资源限制条件 / 结构块 9](https://developer.android.google.cn/topic/architecture)；[一般最佳实践 / 结构块 85](https://developer.android.google.cn/topic/architecture)；[一般最佳实践 / 结构块 86](https://developer.android.google.cn/topic/architecture)；[Window management​ / 结构块 13](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Application lifecycle​ / #application-lifecycle](https://www.electronjs.org/docs/latest/tutorial/process-model#application-lifecycle)；[Application lifecycle​ / 结构块 16](https://www.electronjs.org/docs/latest/tutorial/process-model)\n\n## 合成推演：一次保存后进程消失，笔记怎样恢复\n\n设定一个合成产品“拾光笔记”，同时在移动端和桌面端演示。笔记标识为 N-42，已保存正文是“预算 1000”；用户在编辑页把正文改成“预算 1200”，当前标签页是“编辑”，滚动位置是 320。\n\n第一步分类：N-42、正文、更新时间属于业务数据；当前标签页和滚动位置属于界面临时状态；Activity 字段、窗口全局变量和进程是否存在属于生命周期层面，不是事实来源。\n\n第二步移动端保存：用户点击保存后，仓库先校验，再把 N-42 的正文写成“预算 1200”并返回快照；界面收到成功结果后才显示已保存。随后系统因资源紧张停止应用进程，内存中的 Activity 和状态容器都消失。\n\n第三步移动端重建：新进程打开编辑页，先用 N-42 从持久化模型读取正文，得到“预算 1200”；再恢复“编辑”标签页；滚动位置 320 只在同一笔记、同一布局下尝试恢复，否则回到顶部。恢复依据是“持久快照加界面提示”，不是旧 Activity 对象。\n\n第四步桌面端分支：窗口渲染进程通过预加载脚本暴露的有限接口提交保存，主进程接收并写入持久存储，返回成功结果；窗口关闭时渲染进程终止，但已确认的正文仍在。重新打开窗口后，再从主进程侧读取 N-42，显示“预算 1200”。如果用户在保存前就关闭窗口，则只能恢复上一次已确认的“预算 1000”，不能把未提交编辑冒充为已保存数据。\n\n依据：[变量启动条件 / 结构块 10](https://developer.android.google.cn/topic/architecture)；[通过数据模型驱动界面 / 结构块 19](https://developer.android.google.cn/topic/architecture)；[单一可信来源 / 结构块 24](https://developer.android.google.cn/topic/architecture)；[单一可信来源 / 结构块 29](https://developer.android.google.cn/topic/architecture)；[单向数据流 / 结构块 31](https://developer.android.google.cn/topic/architecture)；[Window management​ / 结构块 13](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 28](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 37](https://www.electronjs.org/docs/latest/tutorial/process-model)\n\n## 反例：把窗口全局变量当数据库，且只在关闭时保存\n\n错误判断是：“正文在输入框里，输入框还在，所以数据还在；等旋转屏幕或关闭窗口前再保存一次即可。”在 Android 中，旋转等配置变更会触发界面重新组合，Activity 可能被销毁并重建，普通字段中的正文会丢失；系统也可能直接停止进程，不能假设一定有机会执行“最后一次保存”。在 Electron 中，每个窗口对应渲染进程，窗口被销毁时渲染进程也会终止；主进程不会自动继承渲染进程里的任意 JavaScript 变量。\n\n另一个常见错误是绕过上下文隔离，直接把预加载脚本里的变量挂到 window 上，期待页面读取。默认隔离下这种做法不会按预期暴露数据；应当用受控桥接只暴露必要接口。还要注意，这个反例不是说界面临时状态绝不能放在内存里，而是说业务数据不能只有内存副本。临时标签页、焦点位置可以重建；已确认的正文、金额和审批结论必须进入单一可信来源并能被重新读取。\n\n依据：[分离关注点 / 结构块 15](https://developer.android.google.cn/topic/architecture)；[分离关注点 / 结构块 16](https://developer.android.google.cn/topic/architecture)；[分离关注点 / 结构块 17](https://developer.android.google.cn/topic/architecture)；[Window management​ / 结构块 13](https://www.electronjs.org/docs/latest/tutorial/process-model)；[The renderer process​ / 结构块 25](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 32](https://www.electronjs.org/docs/latest/tutorial/process-model)；[Preload scripts​ / 结构块 35](https://www.electronjs.org/docs/latest/tutorial/process-model)\n\n## 使用时注意\n\n- 只讨论状态归属和最小恢复路径，不展开离线写入队列、冲突合并、权限与安全策略。\n- 没有覆盖具体数据库、序列化格式和平台生命周期回调的完整清单；落地时需按所用框架文档验证。\n- 示例均为合成场景，不代表真实产品或实验结果。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "android-architecture",
+        "version": "1164b95806ca53d8f0c5b64c8cfadb38b9c9741b746e4e4fd352fd321da7caf8",
+        "title": "应用架构指南 | App architecture | Android Developers",
+        "author": "developer.android.google.cn",
+        "url": "https://developer.android.google.cn/topic/architecture",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "electron-process",
+        "version": "822e80cc9a3ba939b50582d74e793c9b6c184aa2ffb789a4cfcebe63b8d089e6",
+        "title": "Process Model | Electron",
+        "author": "www.electronjs.org",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/process-model",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某桌面笔记应用把正在编辑的正文只放在窗口的 JavaScript 全局变量里，关闭窗口前没有写入持久存储。用户关闭窗口后再次打开应用，应用还能可靠显示刚才的编辑内容吗？下列哪项判断最合理？",
+    "options": [
+      "不能可靠显示；正文属于业务数据，应在窗口仍存在时写入持久存储，重建时从存储读取",
+      "能显示；因为主进程会保留所有窗口的全局变量",
+      "不能显示；因此应把正文改存到窗口标题栏，窗口重建后会自动恢复"
+    ],
+    "correctIndex": 0,
+    "explanation": "A 正确：窗口渲染进程的全局变量不是持久存储，关闭窗口会终止该渲染进程；正文属于业务数据，应在窗口存活时写入可信存储，重建时再读取。B 把主进程和渲染进程的内存混为一谈，主进程不会自动保留渲染进程里的任意变量。C 虽然判断“不能显示”是对的，但把业务数据放进窗口标题栏这类界面属性仍然不是持久数据源，也不能解决恢复问题。"
+  },
+  "concepts": [
+    "界面临时状态",
+    "业务数据",
+    "进程生命周期",
+    "单一可信来源",
+    "重建与恢复路径"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.031Z",
+    "sourceHashes": {
+      "android-architecture": "1164b95806ca53d8f0c5b64c8cfadb38b9c9741b746e4e4fd352fd321da7caf8",
+      "electron-process": "822e80cc9a3ba939b50582d74e793c9b6c184aa2ffb789a4cfcebe63b8d089e6"
+    },
+    "sourceUrls": {
+      "android-architecture": "https://developer.android.google.cn/topic/architecture",
+      "electron-process": "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    },
+    "contractHash": "72d757937eeaef67165010c0f8be0e7dfc767e5e5dab102f20912aae8bed1eaa"
+  }
+}

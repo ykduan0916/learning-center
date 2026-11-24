@@ -1,0 +1,219 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-programming-core-3",
+      "version": "1.0.0",
+      "title": "数组、映射与集合：怎样组织一批记录",
+      "subtitle": "解决一批记录如何选容器、如何去重、如何保持业务粒度做过滤、分组和汇总的问题。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-programming-core-3-goal-1",
+          "statement": "按查询、去重和分组需求选择数组、Map或Set",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-programming-core-3-goal-2",
+          "statement": "实现保持业务粒度的过滤、分组和汇总，并给出重复记录规则",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-programming-core-3-start-1",
+          "statement": "能把一组值存入变量，并用分支、循环、函数写出可读的处理步骤",
+          "checkPrompt": "给定一批可能含重复业务键的记录，你会怎样先确定业务粒度与重复规则，再选择数组、Map 或 Set 完成过滤、分组和汇总？请写出判断步骤。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-js-indexed",
+          "version": "df2f17aae6aa203d7556587738e918fc79bdfe6e224152b0acfba86ca76810f2"
+        },
+        {
+          "id": "mdn-js-keyed",
+          "version": "4691027627fe23c5a9ef7f94c1f023e2b43432165ec6501d316efdeb6bda7a32"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-programming-core-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "下面是一批课程报名记录。请说明选型，写出清理、过滤、按 track 汇总学时、按 learner 查询确认学时的步骤，并给出中间结果。重复规则：ticket 相同且 learner、track、hours、state 全部相同为完全重复，保留一条；ticket 相同但任一字段不同为冲突，冲突记录不参与汇总并列出；learner 相同不是重复。\n\n```js\nconst regs = [\n  { ticket: 'T-1', learner: 'L-1', track: 'web', hours: 6, state: 'confirmed' },\n  { ticket: 'T-2', learner: 'L-2', track: 'data', hours: 4, state: 'confirmed' },\n  { ticket: 'T-1', learner: 'L-1', track: 'web', hours: 6, state: 'confirmed' },\n  { ticket: 'T-3', learner: 'L-1', track: 'web', hours: 3, state: 'cancelled' },\n  { ticket: 'T-4', learner: 'L-3', track: 'data', hours: 5, state: 'confirmed' },\n  { ticket: 'T-5', learner: 'L-2', track: 'data', hours: 4, state: 'confirmed' },\n];\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先把 ticket 映射到记录数组，再逐组决定保留、去重还是冲突；过滤放在清理之后，按 track 和 learner 分别建 Map。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "选型：原始批次用数组保留顺序；按 ticket 检查重复用 Map；按 track 和 learner 查询、汇总是 Map；唯一 track 列表可用 Set。步骤：1 先按 ticket 分组，T-1 组的两条记录在 learner、track、hours、state 上完全相同，保留一条，其余 ticket 各一条，无冲突。2 过滤 state === 'confirmed'，T-3 被排除。3 过滤后确认记录为 T-1、T-2、T-4、T-5。4 按 track 汇总：web 为 6；data 为 4 + 5 + 4 = 13。5 按 learner 汇总：L-1 为 6；L-2 为 4 + 4 = 8；L-3 为 5。注意 T-2 与 T-5 的 learner 都是 L-2，但 ticket 不同，不是重复，这正是保持业务粒度的体现。局限：本题字段都是原始值，比较可直接用 ===；真实数据若含嵌套对象或标签数组，需要先约定深比较与字段顺序规则。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-programming-core-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-programming-core-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "给定一批可能含重复业务键的记录，你会怎样先确定业务粒度与重复规则，再选择数组、Map 或 Set 完成过滤、分组和汇总？请写出判断步骤。",
+      "transfer": {
+        "id": "public-course-programming-core-3-transfer",
+        "version": "1.0.0",
+        "prompt": "一批客服工单如下。请选择存储结构并完成：只统计 closed 工单，按 channel 汇总 minutes；按标签统计 closed 工单数量，计数单位是工单而不是标签出现次数；列出 closed 工单涉及的全部唯一标签。重复规则：caseId 相同且 channel、minutes、status、tags（按相同顺序逐项比较）全部相同为完全重复，保留一条；caseId 相同但任一字段不同为冲突，冲突记录不参与统计并列出。\n\n```js\nconst tickets = [\n  { caseId: 'C-01', channel: 'chat', minutes: 12, status: 'open', tags: ['退款', '物流'] },\n  { caseId: 'C-02', channel: 'phone', minutes: 20, status: 'closed', tags: ['退款'] },\n  { caseId: 'C-01', channel: 'chat', minutes: 12, status: 'open', tags: ['退款', '物流'] },\n  { caseId: 'C-03', channel: 'chat', minutes: 8, status: 'closed', tags: ['账号'] },\n  { caseId: 'C-04', channel: 'email', minutes: 15, status: 'closed', tags: ['物流'] },\n  { caseId: 'C-05', channel: 'phone', minutes: 20, status: 'open', tags: ['账号'] },\n];\n```",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "选型：原始工单批次用数组保留顺序；按 caseId 检查重复、按 channel 和标签计数用 Map；对单张工单的 tags 去重以及列全部唯一标签用 Set。步骤：1 按 caseId 分组，C-01 的两条记录所有字段和 tags 顺序都相同，保留一条；其余 caseId 各一条，无冲突。2 过滤 status === 'closed'，得到 C-02、C-03、C-04；C-01 和 C-05 是 open，排除。3 按 channel 汇总：chat 为 8；phone 为 20；email 为 15。4 标签计数时，对每张 closed 工单先用 Set(tags) 去重，再在 Map 中给每个标签加 1：C-02 给“退款”加 1，C-03 给“账号”加 1，C-04 给“物流”加 1。5 唯一标签集合为 退款、账号、物流。边界：一张 closed 工单若有多个标签，它会同时给多个标签各加 1，但 closed 工单总数仍是 3；冲突组不进入统计。局限：本题规定 tags 按相同顺序比较，真实业务要明确标签是否无序，以及数组和嵌套字段的深比较规则。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "选型与查询、去重、分组判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：直接对所有记录用 Set 或一律用对象，未说明键的类型和查询、去重目的，分组结果混入冲突或未过滤记录。"
+            },
+            {
+              "level": 1,
+              "description": "部分：能说出数组、Map、Set 的用途，但选型与具体步骤未对齐，例如用 Set 对对象记录按内容去重，或先汇总后过滤。"
+            },
+            {
+              "level": 2,
+              "description": "充分：能按查询、去重、分组需求分别选容器，说明键是什么、相等规则和边界，并让清理、过滤、分组顺序可复核。"
+            }
+          ],
+          "remediation": "回看第 1–3 节，重点比较数组、Set、Map 的键和用途，用一张小表列出每个需求对应的容器、键和相等判断，再重做练习。",
+          "goalIds": [
+            "public-course-programming-core-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "业务粒度、重复规则与可复核汇总",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不足：未写重复规则或把同一业务实体的多次记录直接合并，汇总前未清理，结果无法由输入复算。"
+            },
+            {
+              "level": 1,
+              "description": "部分：写了重复规则，但冲突处理不明确，或计数单位混淆，如按标签数当工单数，中间结果缺失。"
+            },
+            {
+              "level": 2,
+              "description": "充分：明确业务粒度、重复键、完全重复与冲突处理，过滤后在正确粒度上分组汇总，给出可复算的中间结果和局限。"
+            }
+          ],
+          "remediation": "回看第 1、4 节，先写“一行代表什么、键是什么、冲突怎么办”三句话，再列清理—过滤—分组—汇总表。",
+          "goalIds": [
+            "public-course-programming-core-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-programming-core-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖数组、Map、Set 在本节所需的选型与操作，不展开 TypedArray 以及 WeakMap、WeakSet 的垃圾回收机制。",
+        "示例均为合成数据，真实数据的重复键、冲突政策和字段比较规则需要业务方确认。",
+        "代码示例按现代 JavaScript 编写，运行环境兼容性需按项目验证；未给出性能基准或深层对象比较实现。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 数组、映射与集合：怎样组织一批记录\n\n解决一批记录如何选容器、如何去重、如何保持业务粒度做过滤、分组和汇总的问题。\n\n## 学完能做什么\n\n- 按查询、去重和分组需求选择数组、Map或Set\n- 实现保持业务粒度的过滤、分组和汇总，并给出重复记录规则\n\n## 先定业务粒度，再用数组保存有序批次\n\n处理一批记录时，先要回答“一行代表什么”。如果一行代表一张订单，那么一条记录就是订单，批次就是订单列表；不要先把多张订单合成一个地区总额，再回头查重复，因为那时业务粒度已经被打散。数组适合保存这种有序批次：它是按索引访问的有序值列表，索引从 0 开始，arr[0] 是第一个元素，arr.length 通常等于最高已用索引加 1，而不是“非空元素个数”。例如 const ids = []; ids[10] = 'A'; 此时 length 是 11，中间是空槽。非整数下标如 arr[3.4] = 'x' 会成为对象属性，不改变 length，也不会成为常规数组元素。\n\n选择数组的理由是保留输入顺序、按位置切片、过滤后仍要遍历；若只是判断某个值是否出现过，后面的 Set 更直接。\n\n```js\nconst batch = [\n  { id: 'A-01', region: '北', amount: 120 },\n  { id: 'A-02', region: '南', amount: 80 },\n];\nconsole.log(batch[0].id); // 'A-01'\nconsole.log(batch.length); // 2\n```\n\n注意 length 可被截短或拉长；截短会丢掉尾部元素，拉长会产生空槽。检查数据时应优先检查记录字段，而不是把 length 当作“有效记录数”。\n\n依据：[content/files/en-us/web/javascript/guide/indexed_collections/index.md at main · mdn/content · GitHub / 结构块 3](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[content/files/en-us/web/javascript/guide/indexed_collections/index.md at main · mdn/content · GitHub / 结构块 4](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Referring to array elements / 结构块 34](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Populating an array / 结构块 42](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Populating an array / 结构块 43](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Understanding length / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Understanding length / 结构块 48](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Understanding length / 结构块 50](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Understanding length / 结构块 53](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)\n\n## 查询与唯一性：Set 去重的是值，不是业务重复\n\nSet 的唯一值适合两类问题：得到不重复的原始值列表，或判断某值是否存在。它按插入顺序迭代，同一个值只保留一次。相等判断使用 SameValueZero：NaN 与 NaN 视为相同，-0 与 +0 视为相同，对象则按引用比较。\n\n这决定了 Set 不能自动解决“业务记录重复”。把两条字段完全相同但对象引用不同的订单放进 new Set(rows)，两条都会保留；只有同一对象引用才会被去掉。反过来，如果业务认为订单号相同就是重复，Set 也不认识“订单号”这个字段。因此必须先写重复记录规则：是完全重复（所有参与比较的字段都相同），还是业务键重复（如 ticket 相同），业务键相同但字段冲突时是保留首条、合并、报错还是标记待审。\n\n```js\nconst raw = ['web', 'data', 'web'];\nconst uniqueTracks = [...new Set(raw)]; // ['web', 'data']\n\nconst a = { id: 'T-1', hours: 6 };\nconst b = { id: 'T-1', hours: 6 };\nconsole.log(new Set([a, b]).size); // 2，不是 1\n```\n\n所以，去重前先确定“重复”的业务含义；Set 适合生成唯一标签、唯一地区或原始值去重，不适合独立承担带字段比较的记录去重。\n\n依据：[Set object / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Converting between Array and Set / 结构块 35](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Array and Set compared / 结构块 41](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 52](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 53](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)\n\n## Map 键值索引：运行时键、插入顺序与查找\n\nMap 键值索引用 set 写入键值，用 get 查询，用 has 判断键是否存在，用 delete 删除，用 size 取数量，并可按插入顺序迭代。它的键可以是任意类型，普通对象的键只能是字符串或符号，而且对象有原型上的默认键。键在运行时才确定、来自外部输入，或需要非字符串键时，优先考虑 Map；结构固定、键都是可预先写出的字符串时，普通对象更直接。\n\nMap 写入同一个键会覆盖旧值，所以它本身不执行“重复记录规则”。按业务键建索引时，常见做法是 Map 的键存业务键，值存记录数组；先收集同键记录，再比较字段：完全相同的只留一条，不同的记为冲突。不要把每次新建的对象字面量直接当复合键，因为两个内容相同的对象仍是两个不同键；需要把复合键规范成稳定字符串，或用嵌套 Map。\n\n```js\nconst byTicket = new Map();\nfor (const r of [{ ticket: 'T-1', hours: 6 }, { ticket: 'T-1', hours: 6 }]) {\n  const list = byTicket.get(r.ticket) ?? [];\n  list.push(r);\n  byTicket.set(r.ticket, list);\n}\nconsole.log(byTicket.get('T-1').length); // 2\n```\n\nMap 的键相等同样接近 SameValueZero：NaN 可作为同一个键，-0 与 +0 不区分。用 Map 做查询索引时，要在清理重复和冲突之后建立最终索引，否则查询结果可能包含待审记录。\n\n依据：[Map object / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Map object / 结构块 7](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Map object / 结构块 8](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 12](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 13](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 14](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 16](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 17](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Object and Map compared / 结构块 18](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 52](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 53](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)\n\n## 过滤与分组汇总：先清理，再过滤，最后按粒度累计\n\n过滤与分组汇总有先后顺序。推荐顺序是：确定业务粒度与重复记录规则；清理完全重复和冲突；按业务条件过滤；按业务键分组；在组内汇总。先过滤再汇总，可以避免把未支付、已取消、已退款或冲突记录计入结果；先定粒度，可以避免“按标签数”误算“工单数”。\n\n数组的 filter 返回满足条件的新数组；map 生成新数组；reduce 可把一组值合成一个结果。Map 适合保存运行时生成的分组键和累计值，Set 适合在一张记录内部去重标签或列出唯一键。Object.groupBy 返回的对象与 Map.groupBy 返回的 Map 都会引用原元素而不是深拷贝，修改元素内部结构会同时反映到两边；需要任意类型分组键时用 Map.groupBy。\n\n```js\nconst paid = [\n  { region: '北', amount: 120, status: 'paid' },\n  { region: '南', amount: 80, status: 'paid' },\n  { region: '南', amount: 80, status: 'paid' },\n  { region: '南', amount: 80, status: 'refunded' },\n].filter((r) => r.status === 'paid');\n\nconst totals = paid.reduce((map, r) => {\n  map.set(r.region, (map.get(r.region) ?? 0) + r.amount);\n  return map;\n}, new Map());\n\nconsole.log([...totals]); // [['北', 120], ['南', 160]]\n```\n\n汇总时要明确计数单位：一张工单有多个标签，按标签计数时每个标签各加 1，但“工单总数”仍只加 1。缺失字段、空组和冲突组要显式定义：空组通常不出现，冲突组应报告并排除，而不是静默当成 0。\n\n依据：[Array methods / 结构块 106](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 110](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 124](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 125](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Array methods / 结构块 128](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Grouping the elements of an array / 结构块 133](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Grouping the elements of an array / 结构块 140](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Grouping the elements of an array / 结构块 141](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)；[Map object / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Set object / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)\n\n## 订单批次的去重、过滤与地区汇总\n\n合成场景：一批订单记录如下，业务粒度是一张订单，重复键是 id。规则：id 相同且 customer、region、amount、status 全部相同，视为完全重复，保留一条；id 相同但任一字段不同，视为冲突，整组不参与汇总并报告。\n\n```js\nconst rows = [\n  { id: 'A-01', customer: '甲', region: '北', amount: 120, status: 'paid' },\n  { id: 'A-02', customer: '乙', region: '南', amount: 80, status: 'paid' },\n  { id: 'A-01', customer: '甲', region: '北', amount: 120, status: 'paid' },\n  { id: 'A-03', customer: '甲', region: '北', amount: 200, status: 'refunded' },\n  { id: 'A-04', customer: '丙', region: '南', amount: 80, status: 'paid' },\n];\n\nconst byId = new Map();\nfor (const r of rows) {\n  const list = byId.get(r.id) ?? [];\n  list.push(r);\n  byId.set(r.id, list);\n}\n\nconst fields = ['customer', 'region', 'amount', 'status'];\nconst clean = [];\nconst conflicts = [];\nfor (const [id, list] of byId) {\n  const first = list[0];\n  const same = list.every((r) => fields.every((k) => r[k] === first[k]));\n  if (same) clean.push(first);\n  else conflicts.push({ id, list });\n}\n\nconst paid = clean.filter((r) => r.status === 'paid');\nconst byRegion = new Map();\nfor (const r of paid) {\n  byRegion.set(r.region, (byRegion.get(r.region) ?? 0) + r.amount);\n}\nconst regions = [...new Set(clean.map((r) => r.region))];\n```\n\n中间结果：A-01 的重复记录被去掉；conflicts 为空；clean 含 A-01、A-02、A-03、A-04；paid 过滤掉 A-03，得到 A-01、A-02、A-04；byRegion 为 北 120、南 160；regions 为 北、南。查询某客户已支付金额可再按 customer 建 Map：甲 120、乙 80、丙 80。这里数组保留批次和过滤顺序，Map 承担重复检查、地区汇总和客户查询，Set 只用于唯一地区列表；若直接用 Set(rows) 去重，两个 A-01 对象引用不同，不会得到正确结果。\n\n依据：[Map object / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Map object / 结构块 8](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Set object / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Converting between Array and Set / 结构块 35](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 52](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)\n\n## 直接 Set 去重与先汇总后清理\n\n常见错误是“先把金额加总，再删除重复或未支付记录”，此时重复金额已经进入总额，后续无法可靠还原；或者“用 new Set(rows) 去掉重复记录”，但两条记录是不同对象引用，Set 会保留两条，即使 id 和字段完全一样。另一个错误是把同一 learner 的多次报名当成重复而合并：如果业务粒度是 ticket，学习者相同只是业务事实，不是重复键，合并会丢失报名次数和学时。还有在数组上用 for...in 遍历并假设只拿到元素，可枚举的自定义属性也会被列出，导致汇总多算。\n\n依据：[Set object / 结构块 29](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Converting between Array and Set / 结构块 35](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 51](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Key and value equality of Map and Set / 结构块 54](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md)；[Iterating over arrays / 结构块 65](https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md)\n\n## 使用时注意\n\n- 只覆盖数组、Map、Set 在本节所需的选型与操作，不展开 TypedArray 以及 WeakMap、WeakSet 的垃圾回收机制。\n- 示例均为合成数据，真实数据的重复键、冲突政策和字段比较规则需要业务方确认。\n- 代码示例按现代 JavaScript 编写，运行环境兼容性需按项目验证；未给出性能基准或深层对象比较实现。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-js-indexed",
+        "version": "df2f17aae6aa203d7556587738e918fc79bdfe6e224152b0acfba86ca76810f2",
+        "title": "content/files/en-us/web/javascript/guide/indexed_collections/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "mdn-js-keyed",
+        "version": "4691027627fe23c5a9ef7f94c1f023e2b43432165ec6501d316efdeb6bda7a32",
+        "title": "content/files/en-us/web/javascript/guide/keyed_collections/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一批销售线索记录中，同一个 leadId 可能出现多次；业务要求只统计状态为 qualified 的线索，按 region 汇总 score，并列出每个 region 的唯一产品。重复规则：同 leadId 且所有业务字段完全相同为完全重复，保留一条；同 leadId 但任一业务字段不同为冲突，冲突记录不参与汇总并需列出。以下哪种初始方案最符合本节要求？",
+    "options": [
+      "用数组保留原始顺序，按 leadId 建 Map 检查完全重复与冲突；清理后过滤 qualified，再用 Map 按 region 累加 score，产品列表用 Set 去重。",
+      "把整条记录直接放进 Set 去重，再过滤 qualified；按 region 用普通对象存总和，不检查同 leadId 冲突。",
+      "先按 region 汇总所有记录的 score，再用 Set 对 region 去重，最后过滤 qualified。"
+    ],
+    "correctIndex": 0,
+    "explanation": "A 先保留数组顺序，用 Map 按 leadId 检查完全重复和冲突，清理后再过滤，最后用 Map 汇总、Set 列唯一产品，符合两个目标。B 的问题是把对象记录放进 Set 只会按引用去重，字段相同的不同对象不会被去掉，而且忽略了同 leadId 冲突。C 的顺序错误：先汇总会把未 qualified、重复和冲突记录计入，之后过滤无法还原正确总额；Set 也不能替代按 region 的累计汇总。"
+  },
+  "concepts": [
+    "业务粒度",
+    "重复记录规则",
+    "Map 键值索引",
+    "Set 去重",
+    "过滤",
+    "分组汇总"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.972Z",
+    "sourceHashes": {
+      "mdn-js-indexed": "df2f17aae6aa203d7556587738e918fc79bdfe6e224152b0acfba86ca76810f2",
+      "mdn-js-keyed": "4691027627fe23c5a9ef7f94c1f023e2b43432165ec6501d316efdeb6bda7a32"
+    },
+    "sourceUrls": {
+      "mdn-js-indexed": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/indexed_collections/index.md",
+      "mdn-js-keyed": "https://github.com/mdn/content/blob/main/files/en-us/web/javascript/guide/keyed_collections/index.md"
+    },
+    "contractHash": "a2ebf862a266f56fd688795edc8f8005ac0bcdd349db00a63cafa678ef28b2d2"
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-frontend-applications-3",
+      "version": "1.0.0",
+      "title": "Effect 同步外部世界：依赖、清理与开发期重复执行",
+      "subtitle": "解决三个实际问题：哪些逻辑应放进 Effect，依赖数组如何决定重新同步，以及订阅或请求怎样清理并保护过期结果；同时解释开发环境为何重复执行。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-frontend-applications-3-goal-1",
+          "statement": "区分渲染推导、用户事件与外部同步，选择正确位置",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-frontend-applications-3-goal-2",
+          "statement": "为订阅或请求提供清理和过期结果保护，并解释开发环境重复执行",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-frontend-applications-3-start-1",
+          "statement": "能读懂 JavaScript/TypeScript 函数、Promise 与基本 JSX",
+          "checkPrompt": "一个组件在 roomId 变化时要保持订阅，同时显示由 soundOn 决定的声音文案，并提供切换房间按钮。你会把订阅、文案和按钮动作分别放在哪里，依据是什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-frontend-applications-3-start-2",
+          "statement": "建议先完成“TypeScript：类型承诺与运行时数据边界”和“组件与状态：谁拥有哪一份数据”",
+          "checkPrompt": "一个组件在 roomId 变化时要保持订阅，同时显示由 soundOn 决定的声音文案，并提供切换房间按钮。你会把订阅、文案和按钮动作分别放在哪里，依据是什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "react-effects",
+          "version": "24d22ecc39e00629012f8d8b5b987dff87fcd0696608d85a8e305649fe53c978"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-frontend-applications-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "下面是合成白板页。请完成：(1) 判断 roomId、soundOn、两个按钮点击分别应放在何处；(2) 改写 BoardBadge 的 Effect，使依赖完整，并为订阅和取数加上清理与过期结果保护；(3) 写出用户从 A 房切到 B 房时 setup/cleanup 的顺序，以及开发环境首次挂载可能看到的连接日志。\n\n```jsx\nimport { useEffect, useState } from 'react';\n\nfunction createBoardConnection(roomId) {\n  return {\n    connect() {\n      console.log('connect', roomId);\n    },\n    disconnect() {\n      console.log('disconnect', roomId);\n    },\n  };\n}\n\nasync function fetchMembers(roomId) {\n  return [`${roomId}-member`];\n}\n\nfunction BoardBadge({ roomId, soundOn }) {\n  const [members, setMembers] = useState([]);\n\n  useEffect(() => {\n    const conn = createBoardConnection(roomId);\n    conn.connect();\n    fetchMembers(roomId).then((list) => setMembers(list));\n    return () => conn.disconnect();\n  }, []);\n\n  return (\n    <p>\n      {members.length} 人在线；声音{soundOn ? '开' : '关'}\n    </p>\n  );\n}\n\nexport default function BoardPage() {\n  const [roomId, setRoomId] = useState('A');\n  const [soundOn, setSoundOn] = useState(false);\n\n  return (\n    <>\n      <button onClick={() => setRoomId(roomId === 'A' ? 'B' : 'A')}>\n        切换房间\n      </button>\n      <button onClick={() => setSoundOn(!soundOn)}>声音</button>\n      <BoardBadge roomId={roomId} soundOn={soundOn} />\n    </>\n  );\n}\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先问 Effect 内读了哪些外部参数，再问哪些值只影响输出。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "参考思路：roomId 决定连接和请求，必须进入依赖数组；soundOn 只参与渲染文本，不应驱动 Effect；两个按钮的点击是用户事件，留在 onClick。修正后的 Effect 如下：\n\n```jsx\nuseEffect(() => {\n  let ignore = false;\n  const conn = createBoardConnection(roomId);\n  conn.connect();\n  fetchMembers(roomId).then((list) => {\n    if (!ignore) setMembers(list);\n  });\n  return () => {\n    ignore = true;\n    conn.disconnect();\n  };\n}, [roomId]);\n```\n\n首次挂载（开发 Strict Mode）：connect A → disconnect A → connect A，并发出两次 A 请求；第一次请求的 ignore 已被 cleanup 置 true，故忽略。切到 B：cleanup A（ignore true、disconnect A）→ setup B（connect B、请求 B）。若 A 响应晚到，旧 ignore 为 true，不写回。生产环境首次挂载只 setup 一次。声音按钮只改父组件 state，BoardBadge 重新渲染，但 Effect 依赖 roomId 未变，不重跑。局限：合成 API 没有真实网络延迟；实际还需按产品要求处理加载和错误状态。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-frontend-applications-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-frontend-applications-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "一个组件在 roomId 变化时要保持订阅，同时显示由 soundOn 决定的声音文案，并提供切换房间按钮。你会把订阅、文案和按钮动作分别放在哪里，依据是什么？",
+      "transfer": {
+        "id": "public-course-frontend-applications-3-transfer",
+        "version": "1.0.0",
+        "prompt": "换成 Wiki 页面场景。下面是一个有错误的原组件（watchPage(pageId) 返回 {start, stop}，loadOutline(pageId) 返回 Promise，density 只控制外层 class，onEdit 是点击回调）：\n\n```jsx\nimport { useEffect, useState } from 'react';\n\nfunction WikiPage({ pageId, density, onEdit }) {\n  const [outline, setOutline] = useState([]);\n\n  useEffect(() => {\n    const watch = watchPage(pageId);\n    watch.start();\n    loadOutline(pageId).then(setOutline);\n    return () => watch.stop();\n  }, [density]);\n\n  return (\n    <div className={density}>\n      <button onClick={onEdit}>编辑</button>\n      {/* 用 outline 渲染目录 */}\n    </div>\n  );\n}\n```\n\n请指出原 Effect 的两个错误，给出修正代码，并针对修正后代码推演：开发环境首次挂载会看到什么；density 从 compact 变 comfortable 时 Effect 是否重跑；pageId 从 P1 变 P2 且 P1 请求晚到时，旧结果会不会覆盖 P2。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "参考思路：原 Effect 的错误一是依赖写成 `[density]`，把只影响样式的 density 当成同步条件，而真正驱动订阅和请求的 pageId 没有声明；错误二是请求没有过期保护，且 cleanup 里的 watch.stop 因依赖错误不会在 pageId 变化时执行，导致旧页面请求可能晚到覆盖新页面。修正为：\n\n```jsx\nuseEffect(() => {\n  let ignore = false;\n  const watch = watchPage(pageId);\n  watch.start();\n  loadOutline(pageId).then((items) => {\n    if (!ignore) setOutline(items);\n  });\n\n  return () => {\n    ignore = true;\n    watch.stop();\n  };\n}, [pageId]);\n```\n\n针对修正后代码，开发首次挂载：watch.start → watch.stop → watch.start，并发出两次 P1 请求；第一次结果被旧 ignore 忽略。density 从 compact 变 comfortable：只改变外层 class 并触发渲染，pageId 未变，Effect 不重跑。pageId 从 P1 变 P2：先 cleanup P1（ignore true、watch.stop），再 setup P2；P1 晚到结果被旧 ignore 拦住，不会覆盖 P2。onEdit 仍放 onClick，不放进 Effect。生产环境首次挂载只 setup 一次。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "位置判断（对应目标一）",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把订阅、样式、点击都塞进 Effect，或用空依赖掩盖参数变化"
+            },
+            {
+              "level": 1,
+              "description": "能分开部分职责，但仍把可推导的显示值或一次性点击当成外部同步"
+            },
+            {
+              "level": 2,
+              "description": "能说明每个值为何放渲染、事件或 Effect，并根据 Effect 内读取的值确定依赖"
+            }
+          ],
+          "remediation": "重读第一节和第二节，用“这段逻辑需要外部资源在组件生命周期内保持同步吗”逐项分类。",
+          "goalIds": [
+            "public-course-frontend-applications-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "清理与重复执行（对应目标二）",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "没有清理或过期保护，并试图通过关闭 Strict Mode、模块级标记压掉第二次执行"
+            },
+            {
+              "level": 1,
+              "description": "有 cleanup，但未覆盖依赖变化或请求晚到，对开发环境重复执行只能描述现象"
+            },
+            {
+              "level": 2,
+              "description": "能为订阅和请求配对清理、忽略过期结果，并正确解释 setup→cleanup→setup 与生产环境差异"
+            }
+          ],
+          "remediation": "用练习中的 A→B 时序复演 cleanup 和 ignore 的作用，再对照开发环境日志。",
+          "goalIds": [
+            "public-course-frontend-applications-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-frontend-applications-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖 useEffect 依赖、清理、开发环境重挂载和取数替代方案，不展开所有 React API、路由或缓存库实现细节。",
+        "开发环境日志取决于 Strict Mode 与框架默认配置；具体 lint 规则、第三方订阅或请求接口的清理能力需在项目中验证。",
+        "合成例子用于推演机制，不代表真实网络时序或产品性能结论。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# Effect 同步外部世界：依赖、清理与开发期重复执行\n\n解决三个实际问题：哪些逻辑应放进 Effect，依赖数组如何决定重新同步，以及订阅或请求怎样清理并保护过期结果；同时解释开发环境为何重复执行。\n\n## 学完能做什么\n\n- 区分渲染推导、用户事件与外部同步，选择正确位置\n- 为订阅或请求提供清理和过期结果保护，并解释开发环境重复执行\n\n## 先定位：渲染推导、用户事件还是外部同步\n\n先做位置判断。组件每次渲染都要根据当前 props 和 state 算出 JSX：主题、文案、是否禁用按钮这类值，直接写进渲染结果即可，这叫渲染推导，不要为了“更新它”再开一个 Effect。用户点击按钮、输入文字这类用户事件，放在事件处理函数里，由它改 state 或调用明确的命令。Effect 的位置留给外部同步：组件出现、消失，或 roomId、userId 这类参数变化时，需要与聊天服务器、订阅源或非 React 控件保持一致。可以用一个问句检查：如果这段逻辑没有运行，界面是否只是少了一个由现有数据算出的值？若是，优先放渲染或事件；若外部资源会因此保持错误连接，才考虑 Effect。Effect 在渲染后运行；空依赖、无依赖和带依赖的重新同步时机不同，下一节展开。这里的三种位置划分是本节的教学综合，不额外引入新来源；下文对依赖、清理和开发期行为的规则以所引材料为依据。\n\n依据：[How to write an Effect / 结构块 19](https://react.dev/learn/synchronizing-with-effects)；[How to write an Effect / 结构块 20](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 58](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 61](https://react.dev/learn/synchronizing-with-effects)；[Pitfall / 结构块 67](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 76](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 78](https://react.dev/learn/synchronizing-with-effects)\n\n## 依赖数组：用代码读取的值决定重新同步\n\n依赖数组决定 Effect 何时重新同步。无数组时每次渲染后都运行；`[]` 只在挂载时运行；`[a, b]` 在挂载时运行，并在 a 或 b 与上次渲染不 `Object.is` 相等时再运行。判断依赖不能凭“我想让它跑几次”，而要看 Effect 内部读了哪些响应式值：代码用了 `isPlaying` 却写 `[]`，lint 会报缺少依赖，因为 `isPlaying` 变化后 Effect 仍拿着旧判断。正确写法是把它加入 `[isPlaying]`，这样输入框文字变化不会重跑，播放/暂停切换会重跑。多个依赖只有在全部与上次相同才跳过。`useRef` 返回的对象身份稳定，通常可省略；`useState` 的 set 函数也稳定。若 ref 由父组件传入，父组件可能换一个 ref，就必须声明。不要用删除依赖来“优化”运行次数；应改 Effect 内部逻辑，使它不再需要那个值。\n\n依据：[Step 2: Specify the Effect dependencies / 结构块 56](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 58](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 59](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 60](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 61](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 63](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 64](https://react.dev/learn/synchronizing-with-effects)；[Pitfall / 结构块 67](https://react.dev/learn/synchronizing-with-effects)；[Why was the ref omitted from the dependency array? / 结构块 72](https://react.dev/learn/synchronizing-with-effects)；[Why was the ref omitted from the dependency array? / 结构块 74](https://react.dev/learn/synchronizing-with-effects)；[Why was the ref omitted from the dependency array? / 结构块 75](https://react.dev/learn/synchronizing-with-effects)\n\n## 清理函数：退出旧同步并保护过期结果\n\n清理函数是 setup 的配对退出动作。Effect 可以返回一个函数；React 会在下一次运行该 Effect 前调用上一次的清理，并在组件卸载时最后调用一次。连接要配对断开，订阅要配对取消订阅，动画要复位，请求则要防止过期结果写回。网络请求已发出通常不能真正“撤销”，所以常用一个每次 setup 新建的 `ignore` 变量：请求完成后先检查 `if (!ignore)` 再 `setState`；cleanup 把这次 setup 的 `ignore` 设为 true。这样 userId 从 Alice 变 Bob 时，即使 Alice 的响应晚到，也不会覆盖 Bob 的数据。这就是过期结果保护：不是消灭请求，而是阻止旧请求继续影响界面。清理不是“组件卸载才需要”；只要依赖变化会导致旧同步失效，就需要在重跑前退出旧同步。若重复执行没有留下外部副作用，且重复设置同一个值没有可观察差异，某些场景可以不写清理，但要先确认外部资源不会累积。\n\n依据：[How to write an Effect / 结构块 20](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 76](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 89](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 90](https://react.dev/learn/synchronizing-with-effects)；[Controlling non-React widgets / 结构块 110](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 120](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 121](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 122](https://react.dev/learn/synchronizing-with-effects)\n\n## 开发环境重复执行：把它当探测器\n\n开发环境重复执行是探测器，不是要藏起来的故障。开启 Strict Mode 时，React 会在初次挂载后立刻重挂载每个组件一次，state 和 DOM 保留；保存文件时也可能重挂载 Effect。因此聊天室例子会打印连接、断开、再连接：这正好检验“离开再回来”是否安全。生产环境只连接一次。正确的目标是让用户无法区分“运行一次”和“setup → cleanup → setup”，而不是用模块级布尔值、首次运行标记或关闭 Strict Mode 来压掉第二次执行。取数时开发环境可能看到两次请求，但第一次已被 cleanup 标记忽略，不应影响界面。材料只说明这类检查依赖 cleanup；若第三方接口本身不能安全清理，就需要把它当作额外约束单独验证，不能假设 Effect 只跑一次。\n\n依据：[Step 3: Add cleanup if needed / 结构块 84](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 85](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 86](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 87](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 96](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 97](https://react.dev/learn/synchronizing-with-effects)；[How to handle the Effect firing twice in development? / 结构块 98](https://react.dev/learn/synchronizing-with-effects)；[How to handle the Effect firing twice in development? / 结构块 99](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 123](https://react.dev/learn/synchronizing-with-effects)；[Development-only behaviors / 结构块 183](https://react.dev/learn/synchronizing-with-effects)\n\n## 选择边界：手写取数不是默认答案\n\n当同步对象是“取数据”时，先判断是否必须手写 Effect。手动 fetch 的缺点包括：Effect 不在服务器运行，首屏只有加载态；父子组件依次取数会形成网络瀑布；组件卸载再挂载通常没有缓存；还要自己处理竞态和样板代码。这些不是 React 独有，而是挂载时取数的通病。若使用带内置数据获取的框架，优先用框架机制；否则可以考虑客户端缓存/请求库来去重、缓存和预取。只有在这些方案都不适合时，才继续在 Effect 中直接取数，并按上一节加上取消或忽略过期结果的清理。这个边界也解释了为什么“能跑”不等于“位置正确”：选择同步位置时，要把资源生命周期、缓存和重复执行一起考虑。\n\n依据：[What are good alternatives to data fetching in Effects? / 结构块 128](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 129](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 130](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 131](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 132](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 133](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 134](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 135](https://react.dev/learn/synchronizing-with-effects)；[What are good alternatives to data fetching in Effects? / 结构块 136](https://react.dev/learn/synchronizing-with-effects)\n\n## 合成例：切换房间时连接与请求如何配对\n\n合成场景：组件显示某房间的消息。`roomId` 来自父组件，`createRoomConnection` 与 `fetchMessages` 是合成 API。Effect 同时做订阅和取数，依赖只写 `[roomId]`。\n\n```jsx\nfunction LiveRoom({ roomId }) {\n  const [messages, setMessages] = useState([]);\n\n  useEffect(() => {\n    let ignore = false;\n    const conn = createRoomConnection(roomId);\n    conn.connect();\n    fetchMessages(roomId).then((data) => {\n      if (!ignore) setMessages(data);\n    });\n    return () => {\n      ignore = true;\n      conn.disconnect();\n    };\n  }, [roomId]);\n\n  return (\n    <ul>\n      {messages.map((m) => (\n        <li key={m.id}>{m.text}</li>\n      ))}\n    </ul>\n  );\n}\n```\n\n初始 A：setup 连接 A 并请求 A。开发环境开启 Strict Mode 时，首次挂载后 React 会重挂载一次，于是看到 connect A → disconnect A → connect A；两次请求中第一次的 ignore 已被 cleanup 置 true，不会写回。用户从 A 切到 B：先 cleanup A（ignore true、断开 A），再 setup B。若 A 的响应在 B 之后才到，它属于旧 setup，检查 `!ignore` 失败，所以不会覆盖 B。生产环境首次挂载只看到一次 connect A。\n\n依据：[Step 3: Add cleanup if needed / 结构块 76](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 89](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 90](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 121](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 122](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 123](https://react.dev/learn/synchronizing-with-effects)；[Development-only behaviors / 结构块 183](https://react.dev/learn/synchronizing-with-effects)\n\n## 反例：空依赖加断开函数仍可能同步错房间\n\n把 roomId 从依赖数组拿掉、写成 `[]`，即使返回了断开函数也不够。下面组件初次挂载后不会再因 roomId 变化重新同步：切换到 B 时仍连着 A；A 的取数也没有过期保护，晚到会覆盖 B。lint 还会指出 Effect 使用了 roomId 却未声明。\n\n```jsx\nuseEffect(() => {\n  const conn = createConnection(roomId);\n  conn.connect();\n  fetchMessages(roomId).then(setMessages);\n  return () => conn.disconnect();\n}, []);\n```\n\n另一个常见错误是加一个模块级 didConnect 让开发环境第二次不连接，这会把探测到的真实清理问题藏起来；正确做法是让 setup → cleanup → setup 对用户无可见差异。边界：若 roomId 永远不变且组件生命周期内不需要重连，空依赖看似能跑；但仍要面对开发环境重挂载和请求晚到，不能把“当时没报错”当作正确性证明。\n\n依据：[Step 2: Specify the Effect dependencies / 结构块 59](https://react.dev/learn/synchronizing-with-effects)；[Step 2: Specify the Effect dependencies / 结构块 64](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 90](https://react.dev/learn/synchronizing-with-effects)；[Step 3: Add cleanup if needed / 结构块 97](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 121](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 122](https://react.dev/learn/synchronizing-with-effects)；[Fetching data / 结构块 123](https://react.dev/learn/synchronizing-with-effects)\n\n## 使用时注意\n\n- 只覆盖 useEffect 依赖、清理、开发环境重挂载和取数替代方案，不展开所有 React API、路由或缓存库实现细节。\n- 开发环境日志取决于 Strict Mode 与框架默认配置；具体 lint 规则、第三方订阅或请求接口的清理能力需在项目中验证。\n- 合成例子用于推演机制，不代表真实网络时序或产品性能结论。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "react-effects",
+        "version": "24d22ecc39e00629012f8d8b5b987dff87fcd0696608d85a8e305649fe53c978",
+        "title": "Synchronizing with Effects – React",
+        "author": "react.dev",
+        "url": "https://react.dev/learn/synchronizing-with-effects",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "组件 Feed({ topicId, compact }) 需要在 topicId 变化时订阅 watchTopic(topicId)，按 compact 改变样式，并有一个“刷新”按钮。以下哪种安排同时符合“选对位置”和“清理/重复执行”的要求？",
+    "options": [
+      "订阅放 Effect，依赖 [topicId]，cleanup 取消订阅；compact 直接用于渲染；刷新按钮放 onClick；若 Effect 内取数，用每次 setup 新建的 ignore 忽略过期结果",
+      "订阅和取数都放空依赖 [] 的 Effect；compact 变化时手动重挂组件；刷新也放 Effect，并用模块级布尔值跳过开发环境第二次执行",
+      "把 compact 和 topicId 都加入订阅 Effect 的依赖，以便样式变化时重新订阅；刷新按钮在渲染中直接调用"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 0 把外部同步绑定到 topicId，把可计算样式留在渲染，把点击留在事件，并用 ignore 处理过期结果。选项 1 的 [] 漏掉 topicId，模块级标记掩盖开发期探测；刷新不是外部同步。选项 2 让 compact 触发不必要的订阅重连，且在渲染中调用刷新会造成错误副作用。"
+  },
+  "concepts": [
+    "渲染推导",
+    "用户事件",
+    "外部同步",
+    "依赖数组",
+    "清理函数",
+    "过期结果保护",
+    "开发环境重复执行"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.997Z",
+    "sourceHashes": {
+      "react-effects": "24d22ecc39e00629012f8d8b5b987dff87fcd0696608d85a8e305649fe53c978"
+    },
+    "sourceUrls": {
+      "react-effects": "https://react.dev/learn/synchronizing-with-effects"
+    },
+    "contractHash": "e4005137d766750fb335cc55ce29f57047b662f482c27577811e4c42d59953c1"
+  }
+}

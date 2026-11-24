@@ -1,0 +1,201 @@
+{
+  "unit": {
+    "id": "data-grain",
+    "version": "1.0.0",
+    "title": "数据粒度与连接放大",
+    "subtitle": "SQL能跑通，为什么一个订单的金额被算了两遍？",
+    "domain": "数据与分析",
+    "status": "internal-draft",
+    "author": "学习中心原创教学编排",
+    "goals": [
+      {
+        "id": "data-grain-goal",
+        "statement": "在写汇总前声明每行代表什么，识别连接放大，并设计保留业务口径的查询。",
+        "evidence": "保存表粒度、唯一键、目标口径和一个反例。这比只收藏一段SQL更容易复用。"
+      }
+    ],
+    "prerequisites": [
+      {
+        "id": "data-grain-start",
+        "statement": "已经会SELECT、JOIN与SUM。不从语法重讲；不熟悉连接时先补起点材料，而非把不会SQL推断为不会分析。",
+        "checkPrompt": "SQL能跑通，为什么一个订单的金额被算了两遍？",
+        "ifUnknown": "先读本节的解释与例子；仍不理解时保留起点问题，不把跳过当作通过。"
+      }
+    ],
+    "estimatedMinutes": {
+      "min": 25,
+      "max": 45,
+      "basis": "按阅读、作答、变式和自评设计估计，未做真人时长验证；可分次完成。"
+    },
+    "materials": [
+      {
+        "id": "powerbi-star",
+        "version": "checked-2026-11-09"
+      }
+    ],
+    "activities": [
+      {
+        "id": "data-grain-practice",
+        "version": "1.0.0",
+        "type": "scenario-judgment",
+        "instructions": "写出orders与refunds的行粒度和唯一键；为每订单金额、退款合计和净额写SQL或伪代码。再加入一张同价订单检验方案。",
+        "hints": [
+          {
+            "id": "practice-hint",
+            "text": "先把refunds变成order_id唯一的一张汇总表，再做LEFT JOIN。"
+          },
+          {
+            "id": "practice-reference",
+            "text": "退款先GROUP BY order_id并SUM退款；订单LEFT JOIN该结果，缺失退款按本题定义视为0。订单金额仍来自每订单一行的表。增加同价订单不会被去掉。若存在撤销、跨币种或退款状态，需补业务口径，不应套用本题结论。\n\n```sql\nWITH refunds_by_order AS (\n  SELECT order_id, SUM(amount) AS refunded\n  FROM refunds\n  GROUP BY order_id\n)\nSELECT o.id, o.amount AS order_amount,\n       COALESCE(r.refunded, 0) AS refunded,\n       o.amount - COALESCE(r.refunded, 0) AS net_amount\nFROM orders AS o\nLEFT JOIN refunds_by_order AS r ON r.order_id = o.id\nORDER BY o.id;\n```",
+            "kind": "reference"
+          }
+        ],
+        "evaluation": {
+          "id": "data-grain-rubric",
+          "version": "1.0.0"
+        }
+      }
+    ]
+  },
+  "assessment": {
+    "id": "data-grain-rubric",
+    "version": "1.0.0",
+    "baselinePrompt": "SQL能跑通，为什么一个订单的金额被算了两遍？",
+    "transfer": {
+      "id": "data-grain-transfer",
+      "version": "1.0.0",
+      "prompt": "现在要按渠道统计，但一张订单可能有多个营销触点。能否直接连接触点后SUM净额？先说明归因分配规则的缺口，再决定模型。",
+      "fields": [
+        {
+          "id": "reasoning",
+          "label": "你的方案、依据和仍不确定的地方",
+          "type": "text"
+        }
+      ],
+      "reference": "订单与营销触点是一对多，直接连接会重复订单净额。先定义按首触点、末触点、等分还是其他规则分配；每个订单各渠道分配比例应满足约定，再在订单粒度核对总额。没有归因规则，只能报告触点分布，不能伪造渠道净收入。",
+      "assistancePolicy": "提示与参考思路先记录再展示；自评不等于专业审核或掌握。"
+    },
+    "criteria": [
+      {
+        "id": "criterion-1",
+        "label": "说明原始表与输出的粒度",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：说明原始表与输出的粒度，并指出适用边界。"
+          }
+        ],
+        "remediation": "先把refunds变成order_id唯一的一张汇总表，再做LEFT JOIN。",
+        "goalIds": [
+          "data-grain-goal"
+        ]
+      },
+      {
+        "id": "criterion-2",
+        "label": "保留无退款订单",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：保留无退款订单，并指出适用边界。"
+          }
+        ],
+        "remediation": "先把refunds变成order_id唯一的一张汇总表，再做LEFT JOIN。",
+        "goalIds": [
+          "data-grain-goal"
+        ]
+      },
+      {
+        "id": "criterion-3",
+        "label": "按订单身份处理，不能按金额去重",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：按订单身份处理，不能按金额去重，并指出适用边界。"
+          }
+        ],
+        "remediation": "先把refunds变成order_id唯一的一张汇总表，再做LEFT JOIN。",
+        "goalIds": [
+          "data-grain-goal"
+        ]
+      },
+      {
+        "id": "criterion-4",
+        "label": "用反例核对200、30、170及其业务含义",
+        "anchors": [
+          {
+            "level": 0,
+            "description": "还没有说明，或结论与依据不一致。"
+          },
+          {
+            "level": 1,
+            "description": "已经提到，但缺少可核查的解释或边界。"
+          },
+          {
+            "level": 2,
+            "description": "能结合自己的答案解释：用反例核对200、30、170及其业务含义，并指出适用边界。"
+          }
+        ],
+        "remediation": "先把refunds变成order_id唯一的一张汇总表，再做LEFT JOIN。",
+        "goalIds": [
+          "data-grain-goal"
+        ]
+      }
+    ],
+    "judgment": "开放判断按锚点自评，允许多种合理方案；尚未领域审核，不自动宣称掌握。"
+  },
+  "dataset": {
+    "id": "data-grain-case",
+    "version": "1.0.0",
+    "title": "数据粒度与连接放大教学案例",
+    "provenance": "本项目原创合成案例；非用户业务数据。",
+    "purpose": "在写汇总前声明每行代表什么，识别连接放大，并设计保留业务口径的查询。",
+    "grain": "本节明确描述的对象、观察或判断情境。",
+    "coverage": "合成数据：订单O1金额100，有两次退款10和20；O2金额100，无退款。",
+    "timeSemantics": "按题面给出的时间条件推理；未说明的条件保留未知。",
+    "limitations": [
+      "未覆盖税、币种、退款状态和会计确认。样本SQL在隔离教学数据验证，不操作用户业务库。"
+    ],
+    "fields": [],
+    "files": []
+  },
+  "lesson": "# 数据粒度与连接放大\n\nSQL能跑通，为什么一个订单的金额被算了两遍？\n\n## 把问题讲清楚\n\n粒度回答“每行代表哪一次观察”。Microsoft的星型架构指导区分描述实体的维度和记录事件/观察的事实，并强调事实保持一致粒度。\n\n假设订单表每订单一行，退款表每次退款一行。连接后，一张有两次退款的订单会出现两行。此时SUM(order.amount)计算的是连接结果里的金额，已经不再是每订单一次。\n\n先明确输出问题。若要按订单报告金额与累计退款，可先按订单汇总退款，再连接订单；如果要研究退款事件，保留事件粒度，但不要直接把重复的订单金额相加。SUM(DISTINCT amount)也不能修复身份问题：两个不同订单可以恰好同价。\n\n## 一个具体例子\n\n合成数据：订单O1金额100，有两次退款10和20；O2金额100，无退款。\n\n| 写法 | 订单金额合计 | 为什么 |\n| --- | --- | --- |\n| 订单直接左连退款后SUM金额 | 300 | O1出现两行，O2一行 |\n| 先按订单汇总退款，再连接 | 200 | 每订单只保留一行 |\n| SUM(DISTINCT订单金额) | 100 | 把两张同价订单误当成一个值 |\n\n正确订单金额200、退款30；定义为订单金额减退款时，净额170。此处不把净额自动称为会计收入。\n\n## 容易误判的地方\n\n见到重复就加DISTINCT，结果样例看似正确，换成两张同价订单就错。\n\n## 学完留下什么\n\n保存表粒度、唯一键、目标口径和一个反例。这比只收藏一段SQL更容易复用。\n\n## 适用边界\n\n未覆盖税、币种、退款状态和会计确认。样本SQL在隔离教学数据验证，不操作用户业务库。\n",
+  "materials": [
+    {
+      "id": "powerbi-star",
+      "version": "checked-2026-11-09",
+      "title": "Microsoft Learn · 星型架构",
+      "author": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
+      "locator": "维度表、事实数据表、星型架构相关性",
+      "teachingUse": "事实/维度与一致粒度；连接放大数据及查询推导为原创教学案例。",
+      "access": "正文已核对；页面另有登录提示",
+      "checkedAt": "2026-11-09"
+    }
+  ],
+  "files": {},
+  "rulesVersion": "fixed-learning-v1"
+}

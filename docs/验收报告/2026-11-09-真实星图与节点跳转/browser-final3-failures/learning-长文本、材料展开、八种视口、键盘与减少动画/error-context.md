@@ -1,0 +1,179 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "返回个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - link "我的学习记录" [ref=e21] [cursor=pointer]:
+          - /url: /learn
+        - paragraph [ref=e22]: 销售与客户经营 · 内部试学
+        - heading "客户要一套设备，还是要一个结果？" [level=1] [ref=e23]
+        - paragraph [ref=e24]: 把一次急着报价的沟通，变成有依据的下一步。
+      - generic [ref=e25]:
+        - status [ref=e26]: 已保存到账号
+        - button "记下下一步" [ref=e27] [cursor=pointer]
+        - button "下载已保存成果" [ref=e28] [cursor=pointer]
+    - navigation "学习步骤" [ref=e29]:
+      - button "起点" [ref=e30] [cursor=pointer]:
+        - generic [ref=e31]: "1"
+        - text: 起点
+      - button "理解" [ref=e32] [cursor=pointer]:
+        - generic [ref=e33]: "2"
+        - text: 理解
+      - button "练习" [ref=e34] [cursor=pointer]:
+        - generic [ref=e35]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e36] [cursor=pointer]:
+        - generic [ref=e37]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e38] [cursor=pointer]:
+        - generic [ref=e39]: "5"
+        - text: 留下成果
+    - generic [ref=e40]:
+      - region "练习" [ref=e41]:
+        - heading "哪些线索，应该先核实？" [level=2] [ref=e42]
+        - paragraph [ref=e43]: 选择最影响下一步的两条资料，并说明它们支持什么、还不能证明什么。
+        - generic [ref=e44]:
+          - article [ref=e45]:
+            - generic [ref=e46]:
+              - checkbox "E1 · 客户说法" [ref=e47]
+              - strong [ref=e48]: E1 · 客户说法
+            - paragraph [ref=e49]: 旺季晚发和错发投诉增多，希望两周内拿到自动分拣方案。尚未提供跨周投诉定义和基线。
+            - text: 业务负责人，一次访谈
+          - article [ref=e50]:
+            - generic [ref=e51]:
+              - checkbox "E2 · 有限抽样记录" [ref=e52]
+              - strong [ref=e53]: E2 · 有限抽样记录
+            - paragraph [ref=e54]: 某周抽样 200 单，80 单晚发；每个晚发单只记录一个首要阻点：50 单等订单放行、20 单缺货、10 单拣选。样本代表性和标签待核对。
+            - text: 仓库导出的人工抽样表
+          - article [ref=e55]:
+            - generic [ref=e56]:
+              - checkbox "E3 · 决策条件" [ref=e57]
+              - strong [ref=e58]: E3 · 决策条件
+            - paragraph [ref=e59]: 可以讨论小试验；采购预算未批，不接受把节省的所有工时都按现金节省计算。
+            - text: 财务负责人，会议纪要
+          - article [ref=e60]:
+            - generic [ref=e61]:
+              - checkbox "E4 · 反例线索" [ref=e62]
+              - strong [ref=e63]: E4 · 反例线索
+            - paragraph [ref=e64]: 月底拣选台忙，但不少订单在开始拣选前就晚了；缺少完整的各环节时间分布。
+            - text: 仓库负责人，现场讨论
+          - article [ref=e65]:
+            - generic [ref=e66]:
+              - checkbox "E5 · 未核实转述" [ref=e67]
+              - strong [ref=e68]: E5 · 未核实转述
+            - paragraph [ref=e69]: 听说竞争对手设备能减少一半投诉，没见过数据、口径或适用条件。
+            - text: 销售同事，转述
+          - article [ref=e70]:
+            - generic [ref=e71]:
+              - checkbox "E6 · 新增决策信息" [ref=e72]
+              - strong [ref=e73]: E6 · 新增决策信息
+            - paragraph [ref=e74]: 主要想在董事会前拿到报价；财务尚未确认立项。报价时间不能当作采购时间。
+            - text: 采购，第二封邮件
+        - paragraph [ref=e75]: 已选择 0 条资料
+        - generic [ref=e76]:
+          - generic [ref=e77]: 它们支持什么、不能证明什么？下一步先问谁？
+          - textbox "它们支持什么、不能证明什么？下一步先问谁？" [ref=e78]
+        - button "记录这次练习" [ref=e79] [cursor=pointer]
+        - group [ref=e80]:
+          - generic "需要一点帮助？ 围绕当前步骤解释、提示或检查思路 AI 辅导 +" [ref=e81] [cursor=pointer]:
+            - generic [ref=e82]:
+              - strong [ref=e83]: 需要一点帮助？
+              - generic [ref=e84]: 围绕当前步骤解释、提示或检查思路
+            - generic [ref=e85]: AI 辅导 +
+        - generic [ref=e86]:
+          - button "上一步：理解" [ref=e87] [cursor=pointer]
+          - button "继续：换个情境" [ref=e88] [cursor=pointer]
+      - complementary [ref=e89]:
+        - generic [ref=e90]:
+          - heading "这次留下了什么" [level=2] [ref=e91]
+          - generic [ref=e92]:
+            - generic [ref=e93]:
+              - term [ref=e94]: 原答
+              - definition [ref=e95]: 0 份
+            - generic [ref=e96]:
+              - term [ref=e97]: 计算
+              - definition [ref=e98]: 0 次
+            - generic [ref=e99]:
+              - term [ref=e100]: 代码运行
+              - definition [ref=e101]: 0 次
+            - generic [ref=e102]:
+              - term [ref=e103]: 提示 / 示范
+              - definition [ref=e104]: 0 类
+            - generic [ref=e105]:
+              - term [ref=e106]: AI 辅导
+              - definition [ref=e107]: 0 条
+            - generic [ref=e108]:
+              - term [ref=e109]: 自评
+              - definition [ref=e110]: 0 条
+          - paragraph [ref=e111]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e112]:
+          - generic "记下下次从哪里继续" [ref=e113] [cursor=pointer]
+        - group [ref=e114]:
+          - generic "材料与版本" [active] [ref=e115] [cursor=pointer]
+          - paragraph [ref=e116]: 单元 1.0.0 · 数据 1.0.0 · 评价 1.0.0
+          - paragraph [ref=e117]: 项目原创虚构记录；无真实客户信息或外部案例复制
+          - paragraph [ref=e118]: 每条为带稳定编号的访谈/记录片段，来源为虚构角色
+          - paragraph [ref=e119]: 训练 6 条、迁移 4 条；只含题目给出的信息
+          - paragraph [ref=e120]: 按 E1—E6 叙事顺序；E6 为后续信息，不伪造真实发生/采集时间
+          - list [ref=e121]:
+            - listitem [ref=e122]: 说法不等于事实已核验
+            - listitem [ref=e123]: 抽样不说明总体分布或因果
+            - listitem [ref=e124]: 多种有依据的行动可以合理
+            - listitem [ref=e125]: 没有对成交、收入或职业收益的预测
+          - generic [ref=e126]:
+            - link "Connect with Your Customers （新标签页）" [ref=e127] [cursor=pointer]:
+              - /url: https://trailhead.salesforce.com/content/learn/modules/customer-centric-discovery-strategies/connect-with-your-customers-centric
+              - text: Connect with Your Customers
+              - generic [ref=e128]: （新标签页）
+            - paragraph [ref=e129]: 与客户核对挑战及影响；本样本的证据分类和虚构客户不是原课程案例。
+            - generic [ref=e130]: 定位：Ask the Right Questions to Connect the Details; Connect It All at the Whiteboard；核验 2026-11-06
+          - generic [ref=e131]:
+            - link "Frame and Scope the Challenge （新标签页）" [ref=e132] [cursor=pointer]:
+              - /url: https://trailhead.salesforce.com/content/learn/modules/challenge-framing-and-scoping/frame-and-scope-the-challenge
+              - text: Frame and Scope the Challenge
+              - generic [ref=e133]: （新标签页）
+            - paragraph [ref=e134]: 明确问题、假设、目标及成功条件，作为本样本计划检查的补充。
+            - generic [ref=e135]: 定位：Challenge Scoping；核验 2026-11-06
+          - generic [ref=e136]:
+            - link "The SPIN Methodology （新标签页）" [ref=e137] [cursor=pointer]:
+              - /url: https://www.huthwaiteinternational.com/spin-methodology
+              - text: The SPIN Methodology
+              - generic [ref=e138]: （新标签页）
+            - paragraph [ref=e139]: 背景、问题、影响、解决价值四类提问及非僵硬顺序；不采用官网营销性效果保证。
+            - generic [ref=e140]: 定位：SPIN Selling questions；核验 2026-11-06
+          - paragraph [ref=e141]: 沿用本次开始时的内容快照。尚无领域审核与学习效果验证。
+        - link "打开我的笔记 （新标签页）" [ref=e142] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e143]: （新标签页）
+        - button "归档这次记录" [ref=e144] [cursor=pointer]
+  - contentinfo [ref=e145]:
+    - generic [ref=e146]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e147]
+```

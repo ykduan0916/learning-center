@@ -1,0 +1,166 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习导航" [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - link "全部课程" [ref=e12] [cursor=pointer]:
+        - /url: /courses
+      - link "学习记录" [ref=e13] [cursor=pointer]:
+        - /url: /learn
+      - link "我的路线" [ref=e14] [cursor=pointer]:
+        - /url: /routes
+      - link "笔记" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge
+      - link "知识星图" [ref=e16] [cursor=pointer]:
+        - /url: /star-map
+      - link "知识更新" [ref=e17] [cursor=pointer]:
+        - /url: /updates
+      - link "搜索" [ref=e18] [cursor=pointer]:
+        - /url: /search
+      - link "画像与账号" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e20]:
+      - heading "让知识继续生长" [level=1] [ref=e22]
+      - link "回到我的学习" [ref=e23] [cursor=pointer]:
+        - /url: /
+    - button "返回内容目录" [ref=e24] [cursor=pointer]
+    - generic [ref=e25]:
+      - paragraph [ref=e26]: 本体与语义建模 / 软件与数据库
+      - heading "OWL 2开放世界中的身份判断：从类断言到证据缺口" [level=2] [ref=e27]
+      - paragraph [ref=e28]: 解决把数据库唯一键直觉带入OWL 2的问题：看到某人属于某个类、若干字段缺失时，如何区分已断言事实、可推理结论与仅仅缺失的信息，并说明为何不能仅凭缺失或字段相同就判定个体同一或不同。
+      - text: 自动整理草稿，尚未发布
+    - generic [ref=e29]:
+      - article [ref=e30]:
+        - generic [ref=e31]:
+          - region "学完能做什么" [ref=e32]:
+            - heading "学完能做什么" [level=2] [ref=e33]
+            - list [ref=e35]:
+              - listitem [ref=e36]: 能区分术语性知识与断言性知识，并识别ClassAssertion表达的具体断言
+              - listitem [ref=e37]: 能依据开放世界假设指出“未断言不等于假”的推理边界
+              - listitem [ref=e38]: 能对给定身份判断案例写出待定结论、所需补证与不应采用的数据库直觉
+          - region "先分清断言与实体：本体到底说了什么" [ref=e39]:
+            - heading "先分清断言与实体：本体到底说了什么" [level=2] [ref=e40]
+            - paragraph [ref=e42]: 读OWL 2本体，先分清两类内容：术语性知识给出词汇及相互关系，断言性知识谈具体对象。实体是类、属性、个体等指称，表达式把实体组合成复杂描述。例如 ClassAssertion(:Person :Mary) 只是在说Mary是Person的一个实例，不是在说Mary拥有某个唯一编号，也不自动回答她与另一条记录是否同一。身份讨论必须从这些显式公理出发，再看形式语义能否推出更多结论。
+            - group [ref=e43]:
+              - generic "核对本节出处" [ref=e44] [cursor=pointer]
+          - region "开放世界：缺失不是否定" [ref=e45]:
+            - heading "开放世界：缺失不是否定" [level=2] [ref=e46]
+            - paragraph [ref=e48]: OWL 2是声明式语言，推理器可在形式语义下推出隐含信息。但它采用开放世界假设：某事实没有出现在本体中，不等于它为假，可能只是缺失。这与数据库不同；数据库缺少记录常按封闭世界视为假，而OWL 2不能这样读。同时OWL 2不是用schema强制某字段必须出现。因此，看到一条人员记录没写工号，只能记为“未断言”，不能据此判为“没有工号”，更不能据此判为“不是同一人”。
+            - group [ref=e49]:
+              - generic "核对本节出处" [ref=e50] [cursor=pointer]
+          - region "身份判断的操作步骤与边界" [ref=e51]:
+            - heading "身份判断的操作步骤与边界" [level=2] [ref=e52]
+            - paragraph [ref=e54]: 处理身份问题可按三步：第一，列出显式类断言和属性断言，确认究竟说了谁属于什么类；第二，把“词汇定义”与“具体对象事实”分开，避免把术语关系误当个体身份证据；第三，问形式语义是否蕴涵同一或差异；若没有，结论应标为待定，并补充显式身份建模或业务核验。边界是：可见材料只出现Keys标题，没有键公理正文，不能据此写具体键语法，也不能把数据库唯一键当成OWL 2已声明的身份规则。
+            - group [ref=e55]:
+              - generic "核对本节出处" [ref=e56] [cursor=pointer]
+          - region "两条人员记录的合成推演" [ref=e57]:
+            - heading "两条人员记录的合成推演" [level=2] [ref=e58]
+            - paragraph [ref=e60]: 合成场景：系统A有 ClassAssertion(:Person :Mary)；系统B也有 ClassAssertion(:Person :Mary)，并另有一条备注“工号E-100”。若按数据库直觉，B缺少完整字段或两条记录字段不一致，就可能被处理成两个人；或看到同名就合并。开放世界读法不同：两条类断言只支持“Mary是Person”，备注是否成为正式公理还要看本体；缺失字段不等于否定，未写差异也不等于证明同一。正确动作是把“同一/不同”标为待定，补充显式身份断言、键建模或人工证据，而不是用姓名或空字段直接裁决。
+            - group [ref=e61]:
+              - generic "核对本节出处" [ref=e62] [cursor=pointer]
+          - region "把“未填写”当“不相同”" [ref=e63]:
+            - heading "把“未填写”当“不相同”" [level=2] [ref=e64]
+            - paragraph [ref=e66]: 反例：库存本体只写Device(d1)和Device(d2)，二者都没有序列号，便断言d1与d2不同。开放世界下未写序列号只表示未知；若无显式差异断言或相应约束，不能得出不等。反过来，两个记录序列号相同也不能自动视为同一，除非建模明确说明该字段承担身份判定。该反例不适用于已采用封闭世界约束、在数据库层做唯一性校验的系统；那是另一种语义与工程层。
+            - group [ref=e67]:
+              - generic "核对本节出处" [ref=e68] [cursor=pointer]
+          - region "使用时注意" [ref=e69]:
+            - heading "使用时注意" [level=2] [ref=e70]
+            - list [ref=e72]:
+              - listitem [ref=e73]:
+                - strong [ref=e74]: 使用时注意
+                - paragraph [ref=e75]: 只依据输入中可见的摘要、入门章节和类断言示例；键、同一性、基数等正文被省略，不能据此写完整OWL 2身份建模规范。
+              - listitem [ref=e76]:
+                - strong [ref=e77]: 使用时注意
+                - paragraph [ref=e78]: 未调用或验证任何推理器、工具或真实数据；例子均为合成。
+              - listitem [ref=e79]:
+                - strong [ref=e80]: 使用时注意
+                - paragraph [ref=e81]: 不覆盖OWL 2 DL/Full与profiles的细节，也不声称完整覆盖OWL 2语言。
+        - generic [ref=e82]:
+          - heading "检验自己是否会用" [level=2] [ref=e83]
+          - generic [ref=e84]:
+            - paragraph [ref=e85]: 阅读合成本体片段，判断“Mary与Alice不同”是否被支持；列出显式类断言、缺失信息、所需补充证据，并指出一种常见数据库直觉错误。
+            - paragraph [ref=e86]: ClassAssertion(:Person :Mary)；ClassAssertion(:Person :Alice)；未给出其他公理、键或差异断言。
+          - group [ref=e87]:
+            - generic "查看练习参考思路" [active] [ref=e88] [cursor=pointer]
+            - paragraph [ref=e90]: 仅能读出Mary和Alice都被断言为Person；开放世界下未写差异不等于断言相同或不同，材料不足以支持“不同”。需要补充显式差异或同一性建模，或提供业务核验证据；若本体采用键机制，还需看到相应公理，但输入未给。常见数据库直觉错误是把“没写”当“假”。局限：不能据此评价具体推理器结果，也不能补写未提供的键语法。
+          - heading "换一个情境" [level=3] [ref=e91]
+          - paragraph [ref=e93]: 某产品本体有Product(P-17)和Product(P-17-copy)，备注称二者型号都为X；未给同一性、差异或键公理。能否合并为一个个体？请给出判断、缺失证据和一个不应做的操作。
+          - group [ref=e94]:
+            - generic "查看变式参考思路" [ref=e95] [cursor=pointer]
+          - heading "判断是否做到了" [level=3] [ref=e96]
+          - generic [ref=e97]:
+            - strong [ref=e98]: 断言与缺失的区分
+            - paragraph [ref=e99]: 能明确区分显式类断言、缺失信息与需要推理或补充证据的部分
+          - generic [ref=e100]:
+            - strong [ref=e101]: 身份结论的边界控制
+            - paragraph [ref=e102]: 能给出待定结论、所需补证类型，并说明不适用数据库封闭世界直觉的边界
+      - complementary [ref=e103]:
+        - generic [ref=e104]:
+          - heading "本节目录" [level=3] [ref=e105]
+          - navigation "本节目录" [ref=e106]:
+            - list [ref=e107]:
+              - listitem [ref=e108]:
+                - link "学完能做什么" [ref=e109] [cursor=pointer]:
+                  - /url: "#chapter-1"
+              - listitem [ref=e110]:
+                - link "先分清断言与实体：本体到底说了什么" [ref=e111] [cursor=pointer]:
+                  - /url: "#chapter-2"
+              - listitem [ref=e112]:
+                - link "开放世界：缺失不是否定" [ref=e113] [cursor=pointer]:
+                  - /url: "#chapter-3"
+              - listitem [ref=e114]:
+                - link "身份判断的操作步骤与边界" [ref=e115] [cursor=pointer]:
+                  - /url: "#chapter-4"
+              - listitem [ref=e116]:
+                - link "两条人员记录的合成推演" [ref=e117] [cursor=pointer]:
+                  - /url: "#chapter-5"
+              - listitem [ref=e118]:
+                - link "把“未填写”当“不相同”" [ref=e119] [cursor=pointer]:
+                  - /url: "#chapter-6"
+              - listitem [ref=e120]:
+                - link "使用时注意" [ref=e121] [cursor=pointer]:
+                  - /url: "#chapter-7"
+        - generic [ref=e122]:
+          - heading "核对依据" [level=3] [ref=e123]
+          - link "OWL 2 Web Ontology Language Primer (Second Edition)" [ref=e124] [cursor=pointer]:
+            - /url: https://www.w3.org/TR/owl2-primer/
+          - paragraph [ref=e125]: 获取于 11/10 00:18
+          - paragraph [ref=e126]: 本次整理只使用已选正文片段，未覆盖原材料的全部章节。
+          - paragraph [ref=e127]: 图片内容尚未解析
+          - paragraph [ref=e128]: 长代码按行分块，单块不代表完整可执行程序
+          - group [ref=e129]:
+            - generic "2 What is OWL 2?" [ref=e130] [cursor=pointer]
+          - group [ref=e131]:
+            - generic "2 What is OWL 2?" [ref=e132] [cursor=pointer]
+          - group [ref=e133]:
+            - generic "2 What is OWL 2?" [ref=e134] [cursor=pointer]
+          - group [ref=e135]:
+            - generic "2 What is OWL 2?" [ref=e136] [cursor=pointer]
+          - group [ref=e137]:
+            - 'generic "3 Modeling Knowledge: Basic Notions" [ref=e138] [cursor=pointer]'
+          - group [ref=e139]:
+            - 'generic "3 Modeling Knowledge: Basic Notions" [ref=e140] [cursor=pointer]'
+          - group [ref=e141]:
+            - 'generic "3 Modeling Knowledge: Basic Notions" [ref=e142] [cursor=pointer]'
+          - group [ref=e143]:
+            - generic "4.1 Classes and Instances" [ref=e144] [cursor=pointer]
+          - group [ref=e145]:
+            - generic "4.1 Classes and Instances" [ref=e146] [cursor=pointer]
+          - group [ref=e147]:
+            - generic "4.1 Classes and Instances" [ref=e148] [cursor=pointer]
+          - group [ref=e149]:
+            - generic "6.3 Keys" [ref=e150] [cursor=pointer]
+        - paragraph [ref=e151]: 这份草稿仍在核对中。发布后会提供学习与保存练习入口。
+  - alert [ref=e152]
+```

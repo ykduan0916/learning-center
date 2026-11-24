@@ -1,0 +1,207 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-software-testing-1",
+      "version": "1.0.0",
+      "title": "单元测试：测试行为、边界和错误路径",
+      "subtitle": "把输入约束拆成正常、边界和异常用例，并用测试上下文替身与虚拟时间避免真实等待，让失败指向具体业务规则。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-software-testing-1-goal-1",
+          "statement": "从输入规则构造正常、边界和异常测试，而非照抄实现",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-software-testing-1-goal-2",
+          "statement": "控制时间和依赖，使测试失败能定位业务规则变化",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-software-testing-1-start-1",
+          "statement": "编程：从数据到可验证的程序",
+          "checkPrompt": "面对一个带延迟和非法输入分支的函数，怎样拆出可重复的单元测试，并在不真实等待的情况下证明它只在规则允许的时间触发？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-software-testing-1-start-2",
+          "statement": "Web 前端：从页面到交互",
+          "checkPrompt": "面对一个带延迟和非法输入分支的函数，怎样拆出可重复的单元测试，并在不真实等待的情况下证明它只在规则允许的时间触发？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "node-test",
+          "version": "018833765534edf08b77982c5bfdb078006a2f74691d10230aeff35f07b92672"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-software-testing-1-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为下面的缓存过期调度函数设计三组测试：正常、边界、异常；并写出 `ttlMs=30000` 时逐步推进的断言序列与预期结果。\n\n函数规则：`scheduleCacheExpiry(clear, ttlMs)` 要求 `ttlMs` 是 1 到 30000 的整数，否则抛出 `RangeError`；合法时经过 `ttlMs` 毫秒调用一次 `clear('expired')`。正常取 `ttlMs=1000`；边界取 `1` 和 `30000`，边界外取 `0`、`1.5` 和 `30001`。测试使用测试上下文提供的 `context.mock.fn()`、`context.mock.timers.enable({ apis: ['setTimeout', 'Date'] })` 和 `tick()`。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先判断输入是否合法（含是否为整数），再决定是否推进时间；每个关键断言前都记录虚拟时间和调用次数。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "正常用例 `ttlMs=1000`：调度后 0 次；`tick(999)` 后仍 0 次；`tick(1)` 后 1 次，`Date.now()` 为 1000。边界用例 `ttlMs=1`：`tick(0)` 后 0 次；`tick(1)` 后 1 次，`Date.now()` 为 1。边界用例 `ttlMs=30000`：`tick(29999)` 后 0 次；`tick(1)` 后 1 次，`Date.now()` 为 30000。异常用例 `ttlMs=0`、`1.5` 和 `30001`：分别捕获 `RangeError`；由于函数在调度前就拒绝输入，随后 `tick(30000)` 仍应保持 0 次。每个测试优先使用测试上下文的替身与模拟，让运行器在结束后恢复；如果改用顶层模拟，则需要显式重置。局限是这些断言验证的是确定的调度规则，不证明真实系统中的其他异步竞态。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-software-testing-1-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-software-testing-1-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "面对一个带延迟和非法输入分支的函数，怎样拆出可重复的单元测试，并在不真实等待的情况下证明它只在规则允许的时间触发？",
+      "transfer": {
+        "id": "public-course-software-testing-1-transfer",
+        "version": "1.0.0",
+        "prompt": "换成周期心跳情境：为 `startHeartbeat(send, intervalMs)` 设计测试。规则是 `intervalMs` 必须为 1 到 5000 的整数，否则抛出 `RangeError`；合法时每 `intervalMs` 毫秒调用一次 `send('beat')`。请给出 `intervalMs=2000` 时从虚拟时间 0 开始的 `tick` 序列、调用次数与 `Date.now()`，并说明为什么不能用 `runAll` 替代逐步推进来验证“未到 2000 毫秒不触发”；再给出 `intervalMs=5001` 和 `2000.5` 的错误路径检查。\n\n使用测试上下文：`const send = context.mock.fn()`，`context.mock.timers.enable({ apis: ['setInterval', 'Date'] })`，然后调用 `startHeartbeat(send, 2000)`。从 `Date.now()=0` 开始，依次考虑 `tick(1999)`、`tick(1)`、`tick(2000)`、`tick(2000)`。错误路径另起测试：调用 `startHeartbeat(send, 5001)` 或 `startHeartbeat(send, 2000.5)` 并用 try/catch 捕获错误名；随后 `tick(5000)`，检查发送次数。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "测试 1：启用 `setInterval` 与 `Date` 后，初始 0 次；`tick(1999)` 后仍 0 次，`Date.now()` 为 1999；`tick(1)` 后 1 次，`Date.now()` 为 2000；`tick(2000)` 后 2 次，`Date.now()` 为 4000；再 `tick(2000)` 后 3 次，`Date.now()` 为 6000。测试 2：`intervalMs=5001` 和 `2000.5` 都应在调度前抛 `RangeError`；捕获后执行 `tick(5000)`，发送次数仍为 0。不能用 `runAll` 替代逐步 `tick` 来检查“未到 2000 毫秒不触发”，因为 `runAll` 会立即执行待处理定时器，跳过 1999/2000 这些中间观察点；对重复定时器尤其不宜用它证明未到期不触发。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "从规则构造正常、边界和异常用例",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只测一个正常输入，未覆盖边界和错误路径"
+            },
+            {
+              "level": 1,
+              "description": "覆盖正常和边界，但异常路径不明确或断言与实现耦合"
+            },
+            {
+              "level": 2,
+              "description": "能按输入区间选取正常、边界、边界外和异常用例，并断言可观察行为"
+            }
+          ],
+          "remediation": "先写出输入约束表，再为每个等价类和边界值各补一条失败可诊断的测试。",
+          "goalIds": [
+            "public-course-software-testing-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "控制时间与依赖并定位失败",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "使用真实等待或只做最终断言，失败无法区分规则"
+            },
+            {
+              "level": 1,
+              "description": "能使用替身和 tick，但缺少中间状态或未处理恢复与清理"
+            },
+            {
+              "level": 2,
+              "description": "能用上下文替身和虚拟时间分步断言，失败指向具体规则且不污染后续测试"
+            }
+          ],
+          "remediation": "把每个时间规则拆成推进前、截止前、截止点三个断言，并优先用 context.mock 自动恢复。",
+          "goalIds": [
+            "public-course-software-testing-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-software-testing-1-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只覆盖可见的 Node.js test runner 替身与定时器模拟能力；模块加载、网络、数据库等真实依赖未展开。",
+        "示例为合成代码，版本差异和未展示 API 需按实际运行环境核验。",
+        "虚拟时间适合确定性调度规则，不能替代对真实异步竞态和性能的验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 单元测试：测试行为、边界和错误路径\n\n把输入约束拆成正常、边界和异常用例，并用测试上下文替身与虚拟时间避免真实等待，让失败指向具体业务规则。\n\n## 学完能做什么\n\n- 从输入规则构造正常、边界和异常测试，而非照抄实现\n- 控制时间和依赖，使测试失败能定位业务规则变化\n\n## 先把规则拆成正常、边界与异常用例\n\n单元测试的输入来自函数的公开规则，而不是实现里的分支顺序。先把规则写成三组：正常用例选合法区间内有代表性的输入，验证可观察的返回值或外部副作用；边界用例取最小值、最大值及其相邻值，例如合法区间为 1 到 60000 时，检查 0、1、60000、60001；异常路径验证非法输入会抛出约定错误，并且没有执行外部调用。构造步骤是：写出输入约束；为每个等价类选一个代表；把边界和边界外各选一个；为每个用例写一条能失败的断言。这样可以发现“小于”写成“小于等于”这类偏移错误。断言应观察调用次数、结果或抛出行为，而不是复制实现中的条件判断；替身适合放在外部边界（如发送函数），不应替代被测函数本身。\n\n依据：[Mocking# / 结构块 183](https://nodejs.org/api/test.html)\n\n## 用测试上下文管住替身，避免互相污染\n\n测试替身的目标是记录“是否被调用、调用了几次”，而不是把业务逻辑再写一遍。`mock.fn()` 可生成一个可观察的替身，例如 `const send = context.mock.fn()` 后，用 `send.mock.callCount()` 读取次数；把发送通知、写外部存储等边界依赖换成替身，就能只验证被测函数是否按规则触发它们。优先使用测试上下文提供的 `context.mock`，因为测试结束后运行器会自动恢复被替换的功能；若使用顶层 `mock`，应在测试内执行 `mock.reset()`，避免状态泄漏到后续测试。步骤是：创建替身；把它传给被测函数；在关键时间点断言次数；让测试自然结束或显式重置。边界是：替身只能证明调用契约，不能证明真实网络或数据库行为；“调用了”不等于“调用参数一定正确”，后者需额外的可观察断言。\n\n依据：[Mocking# / 结构块 183](https://nodejs.org/api/test.html)；[Mocking# / 结构块 185](https://nodejs.org/api/test.html)；[Timers# / 结构块 193](https://nodejs.org/api/test.html)；[Timers# / 结构块 194](https://nodejs.org/api/test.html)；[Timers# / 结构块 195](https://nodejs.org/api/test.html)\n\n## 用 tick 推进虚拟时间并核对中间状态\n\n控制时间的关键是把“等待”变成可推演的虚拟时间。启用定时器模拟后，`setTimeout` 不会真的消耗墙钟时间；调用 `tick(毫秒)` 才把虚拟时间向前推进，并触发到期回调。若同时模拟 `Date`，初始 `Date.now()` 从 0 起算，`tick` 也会推进日期。常用判断顺序是：调度后先断言 0 次；`tick` 到截止前 1 毫秒仍为 0 次；再 `tick(1)` 到截止点变为 1 次。`setTime` 只设置模拟日期的参考时间，不会触发定时器；`runAll` 立即执行所有待处理定时器，并按到期时间顺序执行，适合检查最终顺序，不适合观察“未到期前不应触发”。测试上下文中的模拟会在测试结束后自动恢复；顶层模拟则要显式重置。注意边界：通过解构方式取得的 `setTimeout` 不受同一机制支持，应直接使用全局或模块对象调用。\n\n依据：[Timers# / 结构块 188](https://nodejs.org/api/test.html)；[Timers# / 结构块 192](https://nodejs.org/api/test.html)；[Timers# / 结构块 193](https://nodejs.org/api/test.html)；[Timers# / 结构块 194](https://nodejs.org/api/test.html)；[Timers# / 结构块 195](https://nodejs.org/api/test.html)；[timers.tick([milliseconds])# / 结构块 530](https://nodejs.org/api/test.html)；[timers.tick([milliseconds])# / 结构块 534](https://nodejs.org/api/test.html)；[timers.tick([milliseconds])# / 结构块 535](https://nodejs.org/api/test.html)；[Working with Node.js timers modules# / 结构块 540](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 548](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 549](https://nodejs.org/api/test.html)；[timers.setTime(milliseconds)# / 结构块 551](https://nodejs.org/api/test.html)；[Dates and Timers working together# / 结构块 556](https://nodejs.org/api/test.html)\n\n## 让失败指向一条业务规则\n\n失败信息要能指向一条业务规则，而不是只告诉你“断言失败”。做法是每个测试只覆盖一个规则切片：例如“正好到期触发”“非法延迟被拒绝”“两个同到期任务保持顺序”。在时间相关测试中，把中间状态也写成断言：推进前、截止前 1 毫秒、截止点各看一次，这样失败位置能区分是提前触发、漏触发还是边界计算错误。测试名和输入应写出具体值，便于定位。若要验证“不会提前”，不能用 `runAll` 一步跳过时间，因为它会立即触发所有待处理定时器并把日期推进到最远到期时间，掩盖中间过程。最后，错误路径要与正常路径分开，确认抛出约定错误且没有副作用，避免把异常吞掉。这样的测试把失败映射到规则变化，而不是机器快慢。\n\n依据：[timers.tick([milliseconds])# / 结构块 530](https://nodejs.org/api/test.html)；[timers.tick([milliseconds])# / 结构块 535](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 547](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 548](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 549](https://nodejs.org/api/test.html)\n\n## 边界与错误路径的合成推演：提醒调度器\n\n合成规则：`scheduleReminder(send, delayMs)` 要求 `delayMs` 是 1 到 60000 的整数；否则抛出 `RangeError`，合法时在延迟后调用一次 `send('reminder')`。先验证最小合法边界 1：启用 `setTimeout` 与 `Date` 模拟后，调度完立即断言 0 次；`tick(0)` 仍为 0 次；`tick(1)` 后为 1 次，且 `Date.now()` 为 1。再验证错误路径 0 和非整数 1.5：分别捕获错误名为 `RangeError`，继续 `tick(60000)`，发送次数仍为 0。这样，若实现提前触发、漏触发或把 1 误判为非法，失败会落在对应断言上。\n\n```javascript\nimport assert from 'node:assert';\nimport { test } from 'node:test';\n\nfunction scheduleReminder(send, delayMs) {\n  if (!Number.isInteger(delayMs) || delayMs < 1 || delayMs > 60000) {\n    throw new RangeError('delay must be 1..60000');\n  }\n  setTimeout(() => send('reminder'), delayMs);\n}\n\ntest('delay=1 恰好到期才触发', (context) => {\n  const send = context.mock.fn();\n  context.mock.timers.enable({ apis: ['setTimeout', 'Date'] });\n  scheduleReminder(send, 1);\n  assert.strictEqual(send.mock.callCount(), 0);\n  context.mock.timers.tick(0);\n  assert.strictEqual(send.mock.callCount(), 0);\n  context.mock.timers.tick(1);\n  assert.strictEqual(send.mock.callCount(), 1);\n  assert.strictEqual(Date.now(), 1);\n});\n\ntest('delay=0 拒绝且不触发', (context) => {\n  const send = context.mock.fn();\n  context.mock.timers.enable({ apis: ['setTimeout'] });\n  let caught = null;\n  try { scheduleReminder(send, 0); } catch (error) { caught = error.name; }\n  assert.strictEqual(caught, 'RangeError');\n  context.mock.timers.tick(60000);\n  assert.strictEqual(send.mock.callCount(), 0);\n});\n\ntest('delay=1.5 非整数拒绝且不触发', (context) => {\n  const send = context.mock.fn();\n  context.mock.timers.enable({ apis: ['setTimeout'] });\n  let caught = null;\n  try { scheduleReminder(send, 1.5); } catch (error) { caught = error.name; }\n  assert.strictEqual(caught, 'RangeError');\n  context.mock.timers.tick(60000);\n  assert.strictEqual(send.mock.callCount(), 0);\n});\n```\n\n中间结果说明了两个规则的独立性：边界测试锁定“1 毫秒时是否恰好触发”，错误路径锁定“0 或 1.5 是否被拒绝且没有后续副作用”。如果只测终点 1 次，提前触发仍可能漏过；如果只测抛错，漏触发又看不出来。\n\n依据：[Timers# / 结构块 195](https://nodejs.org/api/test.html)；[timers.tick([milliseconds])# / 结构块 534](https://nodejs.org/api/test.html)；[timers.tick([milliseconds])# / 结构块 535](https://nodejs.org/api/test.html)\n\n## 只测终点、不测中间状态的反例\n\n有人把 `tick(9999)` 后发送次数为 1 当作唯一断言，既没有先检查 `tick(9998)` 时仍为 0，也没有覆盖 `delay=0` 的异常分支。这个测试失败时无法区分“提前 1 毫秒触发”“到期才触发”还是“根本没有校验输入”；一个提前触发的实现仍可能在终点通过，因为测试没有观察截止前的状态。更稳妥的做法是把边界拆成未到期、恰好到期两个断言，并为非法输入另建测试。还要注意，不能用 `runAll` 一步跳过时间来证明“不会提前”，它会立即执行所有待处理定时器并把日期推进到最远到期时间，正好抹掉需要观察的中间过程。\n\n依据：[timers.tick([milliseconds])# / 结构块 530](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 548](https://nodejs.org/api/test.html)；[timers.runAll()# / 结构块 549](https://nodejs.org/api/test.html)\n\n## 使用时注意\n\n- 只覆盖可见的 Node.js test runner 替身与定时器模拟能力；模块加载、网络、数据库等真实依赖未展开。\n- 示例为合成代码，版本差异和未展示 API 需按实际运行环境核验。\n- 虚拟时间适合确定性调度规则，不能替代对真实异步竞态和性能的验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "node-test",
+        "version": "018833765534edf08b77982c5bfdb078006a2f74691d10230aeff35f07b92672",
+        "title": "Test runner | Node.js v26.13.0 Documentation",
+        "author": "nodejs.org",
+        "url": "https://nodejs.org/api/test.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "有一个函数 `schedulePing(send, delayMs)`：`delayMs` 必须是 1–100 的整数，否则抛出 `RangeError`；合法时经过 `delayMs` 毫秒调用一次 `send('ping')`。要在不真实等待的情况下验证“恰好到期才触发”，下面哪种测试设计最符合本节两个目标？",
+    "options": [
+      "用真实 `setTimeout` 等待 100 毫秒，然后断言 `send` 被调用一次。",
+      "在测试上下文启用 `setTimeout` 和 `Date`，调用 `schedulePing(send, 100)`，先 `tick(99)` 断言 0 次，再 `tick(1)` 断言 1 次；另测 `delayMs=0` 抛 `RangeError` 且 `tick(100)` 后仍 0 次。",
+      "只断言 `schedulePing` 内部保存了延迟值 100，不调用 `send`。"
+    ],
+    "correctIndex": 1,
+    "explanation": "选项 B 同时做到两点：用虚拟时间检查截止前的 0 次和截止点的 1 次，并单独覆盖非法输入的错误路径。选项 A 使用了真实等待，无法精确证明边界，也不覆盖异常输入；选项 C 读取内部状态而不是可观察行为，容易照抄实现，也不能验证是否真的发送。"
+  },
+  "concepts": [
+    "正常用例",
+    "边界用例",
+    "异常路径",
+    "测试替身",
+    "虚拟时间"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.016Z",
+    "sourceHashes": {
+      "node-test": "018833765534edf08b77982c5bfdb078006a2f74691d10230aeff35f07b92672"
+    },
+    "sourceUrls": {
+      "node-test": "https://nodejs.org/api/test.html"
+    },
+    "contractHash": "b7fbe6129ebc874dd9c00dcf08e8cd7b13ff6e6be82caa4076ab92dd2ec0a1c4"
+  }
+}

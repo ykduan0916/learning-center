@@ -1,0 +1,208 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-application-security-2",
+      "version": "1.0.0",
+      "title": "身份与权限：每次请求都检查什么",
+      "subtitle": "围绕权限矩阵、直接对象引用和权限变更，训练在服务端逐请求做授权判断并设计拒绝测试。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-application-security-2-goal-1",
+          "statement": "建立角色、动作与资源归属的权限矩阵",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-application-security-2-goal-2",
+          "statement": "为直接对象引用和权限变更设计服务端拒绝测试",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-application-security-2-start-1",
+          "statement": "建议先了解后端接口、会话和数据库主键的基本概念",
+          "checkPrompt": "某员工已登录并拥有 employee 角色，服务端收到读取同租户另一员工报销单的请求。仅凭“已登录”和“角色”这两个条件，能决定放行吗？如果不能，还需要哪些对象归属信息和拒绝测试？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-application-security-2-start-2",
+          "statement": "建议先完成“后端服务：从接口到业务一致性”和“威胁建模：先画清数据和信任边界”",
+          "checkPrompt": "某员工已登录并拥有 employee 角色，服务端收到读取同租户另一员工报销单的请求。仅凭“已登录”和“角色”这两个条件，能决定放行吗？如果不能，还需要哪些对象归属信息和拒绝测试？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "owasp-authorization",
+          "version": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-application-security-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "请完成两件事：1）按“主体—资源—动作—条件—决策—理由”建立权限矩阵，至少覆盖 technician 读他人名下工单、dispatcher 读发票、auditor 改状态、跨租户读工单；2）为直接对象引用和权限变更设计服务端拒绝测试，列出前置状态、请求、期望结果和关键断言。\n\n合成维修工单系统。租户：T_A、T_B。角色：technician、dispatcher、auditor。资源字段：work_order(id, tenantId, assigneeId, teamId, status)；attachment(id, workOrderId, content)；invoice(id, workOrderId, amount)；用户字段：id、tenantId、teamId、roles。动作：read、update_status、upload_attachment、read_invoice。业务草案：technician 可读/更新自己名下工单，可上传附件到自己名下工单；dispatcher 可读本团队工单并更新状态，不可读发票；auditor 可读本租户工单和发票，不可改状态、不可读附件内容；跨租户一律拒绝。权限变更：工单从技术员 A 转派给 B；技术员离职撤销角色。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先写拒绝行，再写允许行；每个测试只改变一个条件：会话、对象归属、租户或角色。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "参考矩阵（示意）：\n| 主体 | 资源 | 动作 | 条件 | 决策 | 理由 |\n| --- | --- | --- | --- | --- | --- |\n| technician | work_order | read | 同租户且 assignee=本人 | 允许 | 仅自己名下 |\n| technician | work_order | read | 同租户但 assignee≠本人 | 拒绝 | 防止横向越权 |\n| technician | work_order | update_status | 同租户且 assignee=本人 | 允许 | 处理自己名下工单 |\n| technician | work_order | update_status | 同租户但 assignee≠本人 | 拒绝 | 不能改他人工单 |\n| technician | attachment | upload_attachment | 关联 workOrder 同租户且 assignee=本人 | 允许 | 给自己名下工单上传附件 |\n| technician | attachment | upload_attachment | 关联 workOrder 不同租户或 assignee≠本人 | 拒绝 | 防止借附件上传越权 |\n| dispatcher | work_order | read | 同租户且同团队 | 允许 | 团队调度需要 |\n| dispatcher | work_order | read | 同租户但不同团队 | 拒绝 | 不能跨团队读 |\n| dispatcher | work_order | update_status | 同租户且同团队 | 允许 | 调度需要更新状态 |\n| dispatcher | work_order | update_status | 同租户但不同团队 | 拒绝 | 不能跨团队改 |\n| dispatcher | invoice | read_invoice | 任意 | 拒绝 | 无业务理由，默认拒绝 |\n| auditor | work_order | read | 同租户 | 允许 | 审计只读 |\n| auditor | work_order | update_status | 任意 | 拒绝 | 审计不应改业务状态 |\n| auditor | invoice | read_invoice | 同租户 | 允许 | 审计发票 |\n| auditor | attachment | read | 任意 | 拒绝 | 附件可能含敏感内容，未授权 |\n| 任意 | 任意 | 任意 | 租户不匹配 | 拒绝 | 跨租户默认拒绝 |\n| 任意 | 任意 | 未在上表明确允许的动作 | 任意 | 拒绝 | 默认拒绝 |\n\n服务端拒绝测试（每个用例只改变一个条件；状态码按团队约定可为 403 或 404，但必须由服务端执行）：\nP1 technician A 读自己名下工单→200；P2 technician A 读同租户同团队他人名下工单→403；P3 technician A 更新自己名下工单→200；P4 technician A 更新同租户他人名下工单→403；P5 technician A 给自己名下工单上传附件→200；P6 technician A 给同租户他人名下工单上传附件→403；P7 dispatcher 读本团队工单→200；P8 dispatcher 读同租户其他团队工单→403；P9 dispatcher 更新本团队工单状态→200；P10 dispatcher 更新同租户其他团队工单状态→403；P11 dispatcher 读发票→403；P12 auditor 读本租户工单→200；P13 auditor 改状态→403；P14 auditor 读本租户发票→200；P15 auditor 读附件内容→403；P16 T_A 用户读 T_B 工单→403；P17 未登录或会话缺失读工单→401/403；P18 工单转派前 A 读自己工单→200，转派给 B 后 A 读同一工单→403、B 读→200；P19 撤销 A 的 technician 角色后，A 读另一张仍归 A 的工单→403（该工单未转派，确保只变角色条件）。\n断言点包括：拒绝由服务端返回；响应为拒绝；业务数据未变（如状态、附件、发票内容未改）；拒绝不进入后续写入流程；权限变更后旧权限按设计失效。\n局限：矩阵为教学草案，实际允许项需业务负责人确认；未展开框架配置和真实渗透测试。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-application-security-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-application-security-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "某员工已登录并拥有 employee 角色，服务端收到读取同租户另一员工报销单的请求。仅凭“已登录”和“角色”这两个条件，能决定放行吗？如果不能，还需要哪些对象归属信息和拒绝测试？",
+      "transfer": {
+        "id": "public-course-application-security-2-transfer",
+        "version": "1.0.0",
+        "prompt": "请为课程资料平台完成权限矩阵并设计服务端拒绝测试，覆盖直接对象引用和权限变更。\n\n合成课程平台。用户：学生 S1、助教 T1、教师 I1、校外审计 A1。课程：C1、C2。资源字段：material(id, courseId, visibleToEnrolled)；submission(id, courseId, studentId, content)；grade(id, courseId, studentId, value)；report(courseId, aggregateOnly)。关系：S1 选修 C1；T1 被分配到 C1；I1 教授 C1；A1 无课程关系。规则：学生只能读已选课程且 visibleToEnrolled 的资料、自己的提交和自己的成绩；助教可读所分配课程的提交和成绩，可写反馈，但不能改最终成绩；教师可读/改本课程成绩，可读本课程提交；校外审计只能读聚合报告，不能读个人成绩或提交；跨课程、跨角色默认拒绝。权限变更：S1 退选 C1；T1 被移出 C1。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "参考矩阵（示意）：\n| 主体 | 资源 | 动作 | 条件 | 决策 |\n| --- | --- | --- | --- | --- |\n| S1 学生 | material | read_material | course=C1 且已选课且 visibleToEnrolled=true | 允许 |\n| S1 学生 | material | read_material | course=C1 且已选课且 visibleToEnrolled=false | 拒绝 |\n| S1 学生 | material | read_material | course=C2 或未选课 | 拒绝 |\n| S1 学生 | submission | read_submission | course=C1 且 studentId=S1 | 允许 |\n| S1 学生 | submission | read_submission | studentId≠S1 或 course≠C1 | 拒绝 |\n| S1 学生 | grade | read_grade | course=C1 且 studentId=S1 | 允许 |\n| S1 学生 | grade | read_grade | studentId≠S1 或 course≠C1 | 拒绝 |\n| T1 助教 | submission | read_submission | course=C1 且已被分配 | 允许 |\n| T1 助教 | submission | read_submission | course=C2 或未被分配 | 拒绝 |\n| T1 助教 | submission | write_feedback | course=C1 且已被分配 | 允许 |\n| T1 助教 | submission | write_feedback | course=C2 或未被分配 | 拒绝 |\n| T1 助教 | grade | read_grade | course=C1 且已被分配 | 允许 |\n| T1 助教 | grade | read_grade | course=C2 或未被分配 | 拒绝 |\n| T1 助教 | grade | update_final_grade | 任意 | 拒绝 |\n| I1 教师 | grade | update_final_grade | course=C1 | 允许 |\n| I1 教师 | grade | read_grade | course=C1 | 允许 |\n| I1 教师 | grade | read_grade | course=C2 | 拒绝 |\n| I1 教师 | submission | read_submission | course=C1 | 允许 |\n| I1 教师 | submission | read_submission | course=C2 | 拒绝 |\n| A1 审计 | report | read_report | aggregateOnly=true | 允许 |\n| A1 审计 | report | read_report | aggregateOnly=false | 拒绝 |\n| A1 审计 | grade 或 submission | read_grade/read_submission | 任意 | 拒绝 |\n| 任意 | 任意 | 任意 | 跨课程或角色不匹配 | 拒绝 |\n| 任意 | 任意 | 未在上表明确允许的动作 | 任意 | 拒绝 |\n\n服务端拒绝测试（每个用例只改变一个条件；状态码按团队约定可为 403 或 404，但必须由服务端执行）：\nQ1 S1 读 C1 且 visibleToEnrolled=true 的资料→200；Q2 S1 读 C1 且 visibleToEnrolled=false 的资料→403；Q3 S1 读 C2 资料→403；Q4 S1 读自己的提交→200；Q5 S1 读他人提交→403；Q6 S1 读自己的成绩→200；Q7 S1 读他人成绩→403；Q8 T1 读 C1 提交→200；Q9 T1 读 C2 提交→403；Q10 T1 读 C1 成绩→200；Q11 T1 写 C1 反馈→200；Q12 T1 改最终成绩→403；Q13 I1 读 C1 成绩→200；Q14 I1 改 C1 成绩→200；Q15 I1 读 C1 提交→200；Q16 I1 读 C2 成绩或提交→403；Q17 A1 读 aggregateOnly=true 报告→200；Q18 A1 读 aggregateOnly=false 报告→403；Q19 A1 读个人成绩或提交→403；Q20 S1 退选 C1 后读 C1 资料→403、读自己 C1 提交→403、读自己 C1 成绩→403；Q21 T1 被移出 C1 后读 C1 提交→403、写反馈→403、读 C1 成绩→403。\n断言点包括：拒绝由服务端返回；响应为拒绝；成绩或提交数据未变；变更后旧权限按设计失效；拒绝不进入后续写入流程。\n局限：退课宽限期、可见性细则和审计报告粒度需按实际业务确认；未展开令牌和框架配置。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "权限矩阵是否可执行",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只写角色名，未列动作、资源或条件，或把“已登录”当成允许"
+            },
+            {
+              "level": 1,
+              "description": "有角色—资源—动作，但遗漏归属、租户或默认拒绝，无法判断对象级请求"
+            },
+            {
+              "level": 2,
+              "description": "每个允许项都有主体、资源、动作、条件和理由，拒绝项明确，覆盖横向、纵向与跨租户"
+            }
+          ],
+          "remediation": "回到第2节，用“主体—资源—动作—条件—决策—理由”六列重写，并逐格检查默认拒绝。",
+          "goalIds": [
+            "public-course-application-security-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "拒绝测试是否覆盖对象级与权限变更",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只测正常登录或正向路径，或只检查前端是否显示入口"
+            },
+            {
+              "level": 1,
+              "description": "有跨用户或跨租户用例，但缺少撤销角色、转派、退课等变更后复测，或未断言服务端拒绝"
+            },
+            {
+              "level": 2,
+              "description": "正向、跨对象、跨租户、缺角色或撤销、转派或退课后都有请求与期望，并断言服务端拒绝且业务数据未变"
+            }
+          ],
+          "remediation": "用第4节测试表补齐每个拒绝条件，至少加入一个权限变更前后的对照用例。",
+          "goalIds": [
+            "public-course-application-security-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-application-security-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本稿只讨论授权决策、权限矩阵和测试设计，不展开具体框架的过滤器或中间件配置、令牌格式和渗透测试流程。",
+        "示例矩阵为教学合成，实际允许项需结合业务负责人确认，不能仅凭角色名推断。",
+        "期望状态码可因团队约定不同，但拒绝必须由服务端执行并保持一致。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 身份与权限：每次请求都检查什么\n\n围绕权限矩阵、直接对象引用和权限变更，训练在服务端逐请求做授权判断并设计拒绝测试。\n\n## 学完能做什么\n\n- 建立角色、动作与资源归属的权限矩阵\n- 为直接对象引用和权限变更设计服务端拒绝测试\n\n## 身份验证之后，授权还要决定什么\n\n授权不是再一次确认“你是谁”，而是针对一次具体请求回答“这个主体能否对这个资源做这个动作”。身份验证解决身份，授权解决权限；已登录不等于可访问所有资源，未登录也可能被允许访问公开资源。把一次请求拆成主体、动作、资源、环境四部分：主体来自服务端可信的会话或令牌，动作是读取、修改、审批等，资源要带租户和归属，环境可包括时间或网络条件。每次请求都必须得到一个明确决策，不能因为“没有规则匹配”就保持中立；安全默认是拒绝，只有能说明理由的允许才放行。这样，后续的权限矩阵和测试才有可执行的判断对象。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 把权限写成矩阵：角色、动作、资源归属和条件\n\n建立权限矩阵时，先把主体类型列出来，再把资源、动作和条件列出来。主体可以是角色，也可以是角色加属性或关系；资源要区分类型和具体对象；动作要写成可执行动词；条件写清租户、归属、团队、时间等。每一格只填“允许”或“拒绝”，并给允许项写理由。纵向控制处理层级差异，例如管理员能做的普通用户不能做；横向控制处理同级差异，例如两个员工都只能读自己的报销单。最小权限要求只授予完成工作所需的最小集合，且默认拒绝。设计时按“主体—资源—动作—条件—决策—理由”逐行推演，尤其要覆盖同类型对象之间的归属差异；如果使用属性或关系模型，也要把归属、租户、项目成员等条件显式写进矩阵，不能只写角色名。\n\n依据：[Enforce Least Privileges¶ / 结构块 6](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Enforce Least Privileges¶ / 结构块 9](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Prefer Attribute and Relationship Based Access Control over RBAC¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Prefer Attribute and Relationship Based Access Control over RBAC¶ / 结构块 35](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 每次请求和每个对象：直接对象引用为何危险\n\n很多越权发生在直接对象引用上：请求把内部对象标识放在查询参数、路径变量或隐藏字段里，例如账户交易地址带 acct_id。标识难猜或不可篡改，并不能替代授权。服务端要在每次请求中重新取会话主体，再按矩阵检查该具体对象的租户、归属或关系；不能因为用户能访问“某一类资源”就允许访问该类中的每一个对象。检查应尽量放在全局入口或统一中间件中，避免只给部分方法加检查而漏掉 AJAX、后台任务或其他入口。默认拒绝意味着缺少会话、租户不匹配、归属不匹配或动作未授权时都应拒绝，并安全终止，不继续执行数据库写入。对象级授权是服务端职责，前端隐藏链接只能改善体验，不能作为安全边界。\n\n依据：[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 44](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 45](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 48](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 为拒绝路径和权限变更写测试\n\n服务端拒绝测试要围绕权限矩阵中的允许格和拒绝格分别写。正向测试证明该放行的请求能成功；拒绝测试至少覆盖：未登录或会话缺失、同租户但访问他人对象、跨租户访问、角色缺少动作、角色被撤销、对象转派或用户退课后的再次访问。每个用例写清前置状态、请求、期望结果和断言点：不仅断言 HTTP 状态或错误码，还要断言响应为拒绝且业务数据未变。权限变更后要复测旧权限是否按设计失效（例如撤销角色、转派、退选后旧请求应被拒绝），并检查是否存在缓存或会话残留；部署后还应定期复核权限，防止权限蔓延。单元测试适合验证决策函数，集成测试适合验证过滤器、中间件和真实路由是否都调用同一检查；它们能发现常见漏洞，但不能替代专门的安全测试或渗透测试。\n\n依据：[Enforce Least Privileges¶ / 结构块 10](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 66](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 67](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Enforce Least Privileges¶ / 结构块 11](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 合成报销系统：同一角色也要按对象归属放行\n\n合成场景：租户 T1 的报销系统有三个角色：employee、manager、finance。权限矩阵规定：employee 仅可读自己提交的报销单；manager 可读并审批本团队成员的报销单，但不审批自己提交的报销单以免自批；finance 可读租户内所有报销单但不能审批。用户 Alice 是 T1 的 employee，提交了 EXP-1042；Bob 是她的同团队同事，提交了 EXP-2048。Alice 已登录。请求一：GET /expenses/EXP-1042。服务端取会话中的 tenant=T1、userId=Alice，查 EXP-1042 得 tenant=T1、owner=Alice；矩阵条件“employee + read + own”成立，放行。请求二：GET /expenses/EXP-2048。虽同租户且同为 employee，但 owner=Bob，条件不成立；默认拒绝，返回 403。请求三：POST /expenses/EXP-1042/approve。employee 在矩阵中无 approve 动作，拒绝。测试设计：正向用例 Alice 读 EXP-1042 应 200；对象级拒绝 Alice 读 EXP-2048 应 403；越权动作 Alice 审批 EXP-1042 应 403；权限变更后把 Alice 改为 manager 且团队匹配，再测其审批 Bob 的 EXP-2048 应 200；撤销 manager 后对 EXP-2048 的同一审批请求应 403；另测 Alice 作为 manager 审批自己的 EXP-1042 应 403（矩阵明确禁止自批）。关键中间结果是每次决策都依赖服务端读取的会话、资源和归属，而不是 URL 中的 ID 或前端隐藏按钮。\n\n依据：[Enforce Least Privileges¶ / 结构块 9](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 66](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 67](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 把隐藏按钮或难猜 ID 当作授权\n\n错误判断：页面不显示审批按钮，或 URL 使用 UUID，就认为员工不能审批、不能读别人的报销单。反例：Alice 已登录，前端不显示 EXP-2048 链接，但攻击者直接发 GET /expenses/EXP-2048；若服务端只检查“已登录”和“角色是 employee”，就会放行，因为缺少对象归属检查。UUID 只增加猜测难度，不改变授权逻辑；如果某个合法 ID 被泄露或被替换，服务端仍必须校验。另一个错误是只在页面加载时检查一次，后续 AJAX 请求不再检查。适用边界：公开资源可匿名访问，但仍需明确其允许的动作；若业务确实允许 employee 读同租户所有报销单，则应在矩阵中显式写明并给出理由，而不是靠默认放行。\n\n依据：[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 48](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 使用时注意\n\n- 本稿只讨论授权决策、权限矩阵和测试设计，不展开具体框架的过滤器或中间件配置、令牌格式和渗透测试流程。\n- 示例矩阵为教学合成，实际允许项需结合业务负责人确认，不能仅凭角色名推断。\n- 期望状态码可因团队约定不同，但拒绝必须由服务端执行并保持一致。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "owasp-authorization",
+        "version": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2",
+        "title": "Authorization - OWASP Cheat Sheet Series",
+        "author": "cheatsheetseries.owasp.org",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "合成场景：文档服务中，用户 Lin 是租户 T1 的普通成员，角色 member，拥有文档 D1 的 ownerId。权限矩阵规定：member 可读自己拥有的文档，不能读同租户他人文档；admin 可读租户内全部文档。Lin 请求 GET /docs/D2（同租户，owner 为他人）。下列哪一种做法同时体现“按矩阵决定”和“可验证的拒绝测试”？",
+    "options": [
+      "服务端在每次请求中检查 tenant、owner 与角色；允许 D1，拒绝 D2；测试覆盖 Lin 读 D1、Lin 读 D2、撤销 Lin 角色后读 D1，均断言服务端响应。",
+      "UI 隐藏 D2 链接，并假设 UUID 不可猜，因此服务端直接返回 D2；测试只验证页面不显示链接。",
+      "只要 Lin 已登录就允许读取同租户所有文档；测试只检查登录成功。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选 A：它按矩阵检查租户、归属与角色，D1 放行、D2 默认拒绝，并把正向、对象级拒绝和撤销角色后的拒绝都放在服务端断言，覆盖两个目标。B 依赖前端隐藏和 ID 难猜，服务端没有对象级检查；C 把已登录当成有权访问，混淆身份验证与授权。"
+  },
+  "concepts": [
+    "权限矩阵",
+    "直接对象引用",
+    "默认拒绝",
+    "对象级授权",
+    "服务端拒绝测试",
+    "权限变更"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.022Z",
+    "sourceHashes": {
+      "owasp-authorization": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2"
+    },
+    "sourceUrls": {
+      "owasp-authorization": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+    },
+    "contractHash": "fd4ccaba6c5ab9b2c5d916af1d7cb3726f2b351fec2673559cece289d822d8d3"
+  }
+}

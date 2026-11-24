@@ -1,0 +1,232 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-backend-services-2",
+      "version": "1.0.0",
+      "title": "业务层与数据访问：拆分用例规则与存储端口",
+      "subtitle": "解决控制器直接查库、直接判断业务规则造成的重复与难测问题：把请求转换、业务不变量和存储职责拆开，并用可替换端口做HTTP无关测试。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-backend-services-2-goal-1",
+          "statement": "将请求转换、业务不变量和存储职责拆到明确边界",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-backend-services-2-goal-2",
+          "statement": "为同一业务规则提供可替换的存储接口与不依赖HTTP的检验方法",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-backend-services-2-start-1",
+          "statement": "能读写一种后端语言",
+          "checkPrompt": "不看答案，说明你会如何把一个会议室预订接口拆成控制器、业务服务和存储三部分，并给出一种不启动HTTP服务即可验证时段冲突规则的测试方案。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-backend-services-2-start-2",
+          "statement": "了解HTTP请求/响应和SQL基本查询",
+          "checkPrompt": "不看答案，说明你会如何把一个会议室预订接口拆成控制器、业务服务和存储三部分，并给出一种不启动HTTP服务即可验证时段冲突规则的测试方案。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-backend-services-2-start-3",
+          "statement": "不要求先掌握依赖注入框架",
+          "checkPrompt": "不看答案，说明你会如何把一个会议室预订接口拆成控制器、业务服务和存储三部分，并给出一种不启动HTTP服务即可验证时段冲突规则的测试方案。",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "ms-architecture",
+          "version": "d4f82603f5a65435483b3a9238222dc946ba095e2a7ae0d217b36cd75178e02f"
+        },
+        {
+          "id": "django-requests",
+          "version": "f280de2d22472281248db289b7f7a1328bdb25d3be8f03bb5df742ace7ca5c55"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-backend-services-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为活动报名设计应用服务边界，并写出不启动HTTP的测试。\n\n合成活动报名场景。事件`E1`：`startsAt=2026-03-10 12:00`，`capacity=20`，`status=OPEN`。命令包含`eventId`、`userId`、`now`。规则：事件存在且为OPEN；`now <= startsAt - 2小时`才可报名，正好提前2小时允许；同一用户对同一事件不能重复报名；已确认报名数必须小于容量。现有存储是SQL，没有接口。请完成：1）把每条规则归到控制器、服务或存储；2）给出最小存储接口和内存假实现；3）写三个测试：正好提前2小时允许、重复报名拒绝、容量已满拒绝，并断言拒绝时没有调用add。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先让服务接收`now`或时钟，再写端口；不要从服务里读系统时间。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "参考思路：控制器只解析命令、调用服务、把`EVENT_NOT_FOUND`、`EVENT_CLOSED`、`TOO_LATE`、`DUPLICATE`、`FULL`映射为HTTP结果，不判断规则。服务按顺序：取事件；若`event is None`则返回`EVENT_NOT_FOUND`；再判状态；判`now > event.starts_at - timedelta(hours=2)`为`TOO_LATE`（等于2小时不拒绝）；查`has_registration`；查`count_registrations`是否`>= capacity`；最后`add`。\n\n端口可以写成：\n```python\nfrom typing import Protocol\n\nclass RegistrationStore(Protocol):\n    def get_event(self, event_id): ...\n    def has_registration(self, event_id, user_id): ...\n    def count_registrations(self, event_id): ...\n    def add(self, registration): ...\n```\n\n最小内存假实现可写成（用固定事实，不访问SQL）：\n```python\nfrom dataclasses import dataclass\nfrom datetime import datetime\n\n@dataclass\nclass Event:\n    event_id: str\n    starts_at: datetime\n    capacity: int\n    status: str\n\n@dataclass\nclass Registration:\n    event_id: str\n    user_id: str\n\nclass InMemoryRegistrationStore:\n    def __init__(self, event, existing=()):\n        self.event = event\n        self.items = list(existing)\n        self.add_calls = 0\n    def get_event(self, event_id):\n        return self.event if self.event.event_id == event_id else None\n    def has_registration(self, event_id, user_id):\n        return any(r.event_id == event_id and r.user_id == user_id for r in self.items)\n    def count_registrations(self, event_id):\n        return sum(1 for r in self.items if r.event_id == event_id)\n    def add(self, registration):\n        self.add_calls += 1\n        self.items.append(registration)\n```\n\n测试1：`now=10:00`，事件12:00，正好2小时；事件OPEN、无重复、已报名19人，应成功并调用一次add。测试2：事件OPEN、在截止前、容量未满，但已有同一用户报名，应返回`DUPLICATE`，add调用次数为0。测试3：事件OPEN、在截止前、该用户无重复，但已报名20人，应返回`FULL`，add为0。局限：`count`与`add`之间仍有并发竞态，真实系统需要事务、唯一约束或原子计数；本节只验证边界和规则表达。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-backend-services-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-backend-services-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "不看答案，说明你会如何把一个会议室预订接口拆成控制器、业务服务和存储三部分，并给出一种不启动HTTP服务即可验证时段冲突规则的测试方案。",
+      "transfer": {
+        "id": "public-course-backend-services-2-transfer",
+        "version": "1.0.0",
+        "prompt": "换到作业提交场景，同一用例要同时供HTTP控制器和夜间批处理调用。合成输入：命令`Submission(studentId, assignmentId, content, submittedAt)`；作业`A1`已发布，`dueAt=2026-03-20 23:59`，`maxAttempts=3`。规则：作业存在且已发布；`submittedAt <= dueAt`才允许，正好截止时刻允许；该学生已有提交次数必须小于3，已有2次时第3次允许；只要已有提交被评分，就拒绝再次提交。批处理没有HTTP响应。请说明：每条规则归属哪一层；给出存储端口方法；写两个测试——正好截止时刻允许、已有2次提交时第3次允许；再说明HTTP控制器如何映射结果而不复制规则。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "参考思路：控制器和批处理都构造同一命令并调用`SubmissionService.submit(cmd)`。服务拥有全部业务不变量：取作业；若不存在返回`ASSIGNMENT_NOT_FOUND`；若未发布返回`ASSIGNMENT_NOT_PUBLISHED`；若`cmd.submitted_at > assignment.due_at`则返回`DEADLINE_PASSED`；若`count_attempts(student_id, assignment_id) >= assignment.max_attempts`则返回`ATTEMPTS_EXCEEDED`（A1为3，已有2次时第3次允许）；若`has_graded_submission(student_id, assignment_id)`为真则返回`ALREADY_GRADED`；最后`add(submission)`并返回成功。控制器只做结果映射：`ASSIGNMENT_NOT_FOUND`映射404，`ASSIGNMENT_NOT_PUBLISHED`、`ATTEMPTS_EXCEEDED`、`ALREADY_GRADED`映射409，`DEADLINE_PASSED`映射422，成功映射201；批处理记录同一个结果码并继续，不复制规则。\n\n端口：`get_assignment(assignment_id)`、`count_attempts(student_id, assignment_id)`、`has_graded_submission(student_id, assignment_id)`、`add(submission)`。内存假实现按这些方法返回固定事实。测试1：`submittedAt=2026-03-20 23:59`，dueAt同为23:59，且作业已发布、已有0次提交、无已评分提交，应成功。测试2：已有2次提交且两次均未被评分，maxAttempts=3，在截止日前第三次提交应成功并调用add一次；若已有3次则返回`ATTEMPTS_EXCEEDED`且不add。测试局限：同一学生并发提交可能同时通过次数检查，仍需事务或唯一约束；批处理的调度、重试和幂等不在本节展开。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "边界拆分",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "控制器仍直接查库或判断业务规则；服务返回HTTP状态码；说不清改动应落在哪一层。"
+            },
+            {
+              "level": 1,
+              "description": "能分出控制器与服务，但仍有规则重复，或仓储替服务决定时长、容量等业务政策。"
+            },
+            {
+              "level": 2,
+              "description": "控制器只做解析、调用和结果映射；业务服务集中用例规则；存储端口只暴露业务所需事实；能说明并发等未覆盖边界。"
+            }
+          ],
+          "remediation": "用“控制器、服务、存储”三列表把每条规则归位，再检查服务是否导入了HTTP或数据库类型。",
+          "goalIds": [
+            "public-course-backend-services-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "可替换存储与HTTP无关检验",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "没有存储接口或测试只能启动HTTP和真实数据库；假实现与真实适配器语义脱节。"
+            },
+            {
+              "level": 1,
+              "description": "有接口和假实现，但端口泄露SQL/ORM细节，或测试只覆盖成功路径，缺少拒绝和边界条件。"
+            },
+            {
+              "level": 2,
+              "description": "端口窄且面向业务事实；用固定时钟、假存储和固定ID做服务测试，覆盖冲突、边界与拒绝不写入，并说明真实适配器仍需集成测试。"
+            }
+          ],
+          "remediation": "从用例反写接口方法；先在内存实现上跑服务测试，再为SQL适配器补集成测试。",
+          "goalIds": [
+            "public-course-backend-services-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-backend-services-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只处理单进程内的逻辑分层和存储端口，不展开事务与并发；先查后写仍可能竞态。",
+        "不展开授权；示例中的用户标识来自已认证上下文只是场景假设。",
+        "不展开缓存、异步任务和消息重试；批处理只作为共用入口的例子。",
+        "示例与测试均为合成场景，不代表任何真实系统、性能或组织实践。",
+        "假存储不能证明SQL正确性、数据库约束或性能，真实适配器仍需集成测试；简单CRUD也不必强行分层。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 业务层与数据访问：拆分用例规则与存储端口\n\n解决控制器直接查库、直接判断业务规则造成的重复与难测问题：把请求转换、业务不变量和存储职责拆开，并用可替换端口做HTTP无关测试。\n\n## 学完能做什么\n\n- 将请求转换、业务不变量和存储职责拆到明确边界\n- 为同一业务规则提供可替换的存储接口与不依赖HTTP的检验方法\n\n## 控制器边界：只做请求转换与结果映射\n\n控制器边界要解决的是“谁来翻译HTTP”而不是“谁来写业务”。控制器接收路由参数、查询串和JSON正文，校验字段是否存在、类型能否解析，把已认证的用户标识放进命令对象，然后只调用一个应用服务方法；拿到结果后，把成功、业务拒绝、未找到分别映射成201/200、409或422、404。它不执行SQL，不判断时段是否重叠，也不把“时长必须是30分钟倍数”写进if。\n\n可以用下面的归位表检查：\n\n| 事项 | 控制器 | 业务服务 | 存储适配器 |\n|---|---|---|---|\n| 解析JSON、取路径参数 | 做 | 不做 | 不做 |\n| 判断时长上限与重叠 | 不做 | 做 | 不决定政策 |\n| 保存预订记录 | 不直接做 | 通过接口调用 | 实现保存与查询 |\n\n业务失败不要用HTTP异常表达。服务可以返回`TIME_CONFLICT`这样的领域结果，控制器再决定它对应409；如果服务直接抛`Http404`，核心逻辑就绑定了Web框架，后台任务或命令行入口无法复用。UI层作为入口点应通过应用核心的接口交互，视图函数负责接收请求并返回响应，框架可以在最外层把未找到映射为标准404。注意：Django 文档中的 `Http404` 示例把查询放在视图里，那是为了演示框架如何把异常映射为404；不要把示例的查询位置当成“控制器应直接查库”的依据。\n\n依据：[UI Layer / 结构块 68](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Writing views¶ / 结构块 2](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[A simple view¶ / 结构块 8](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[A simple view¶ / 结构块 9](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[The Http404 exception¶ / 结构块 23](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[The Http404 exception¶ / 结构块 25](https://docs.djangoproject.com/en/5.2/topics/http/views/)\n\n## 业务不变量：把规则集中到用例服务\n\n业务不变量是每个用例成功结束后仍必须为真的条件，例如同一房间不存在重叠预订、成功写入的预订时长仍在30到180分钟内且为30的倍数。另有一类业务规则只在命令发生的时点检查，例如“开始时间不早于当前时间”；它依赖当前时钟，会随命令时点变化，通常称为命令校验或前置条件，不应被说成永久不变量。二者都是业务政策：既不是数据库方言，也不是HTTP状态码，都应集中在用例服务，控制器和后台任务才能复用同一判断。\n\n以会议室预约为合成场景，业务规则可以定为：时长为30到180分钟且是30的倍数（命令输入校验，成功后也作为记录约束）；开始时间不早于当前时间（命令时点校验）；同一房间的已有预订不得与新时段重叠（成功写入后必须保持的不变量）。服务按“便宜且无需存储的检查→需要存储事实的检查→写入”推进。下面省略了部分导入，但保留了规则顺序：\n\n```python\nfrom dataclasses import dataclass\nfrom datetime import datetime, timedelta\n\n@dataclass(frozen=True)\nclass BookRoom:\n    room_id: str\n    user_id: str\n    start: datetime\n    minutes: int\n\n@dataclass(frozen=True)\nclass Booking:\n    booking_id: str\n    room_id: str\n    user_id: str\n    start: datetime\n    end: datetime\n\nclass BookingService:\n    def __init__(self, repo, clock, new_id):\n        self.repo = repo\n        self.clock = clock\n        self.new_id = new_id\n\n    def book(self, cmd):\n        if cmd.minutes <= 0 or cmd.minutes > 180 or cmd.minutes % 30 != 0:\n            return {'ok': False, 'code': 'INVALID_DURATION'}\n        end = cmd.start + timedelta(minutes=cmd.minutes)\n        if cmd.start < self.clock.now():\n            return {'ok': False, 'code': 'START_IN_PAST'}\n        if self.repo.has_overlap(cmd.room_id, cmd.start, end):\n            return {'ok': False, 'code': 'TIME_CONFLICT'}\n        booking = Booking(self.new_id(), cmd.room_id, cmd.user_id, cmd.start, end)\n        self.repo.add(booking)\n        return {'ok': True, 'booking': booking}\n```\n\n注意两个边界：第一，存储职责是回答`has_overlap`并保存记录，不替服务决定最大时长；第二，`has_overlap`之后再`add`不是原子操作，两个并发请求可能都通过检查。事务、唯一约束和并发控制不在本节展开，但设计接口时要为后续补上这些保护留位置。\n\n依据：[Traditional \"N-Layer\" architecture applications / 结构块 26](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Traditional \"N-Layer\" architecture applications / 结构块 27](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 40](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 42](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Application Core / 结构块 55](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Infrastructure / 结构块 63](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)\n\n## 存储接口：用业务语言定义端口，由基础设施实现\n\n存储接口应当用业务语言表达需要什么事实，而不是暴露数据库能做什么。应用核心定义`BookingRepository`端口，声明`has_overlap(room_id, start, end)`和`add(booking)`；基础设施项目提供SQL适配器实现它。这样业务服务编译时只依赖接口，运行时才由组合根把具体实现注入进来；UI层也不应直接实例化基础设施类型。\n\n下面的端口代码可单独运行：`datetime`从标准库导入；`Booking`沿用上一节定义的模型类，实际文件从模型模块导入，这里用延迟注解避免重复定义模型。\n\n```python\nfrom __future__ import annotations\nfrom datetime import datetime\nfrom typing import Protocol\n\n# Booking 沿用上一节的模型类；实际文件从模型模块导入。\nclass BookingRepository(Protocol):\n    def has_overlap(self, room_id: str, start: datetime, end: datetime) -> bool: ...\n    def add(self, booking: Booking) -> None: ...\n```\n\n适配器里的SQL可以用`start_at < 新结束 AND end_at > 新开始`判断重叠，但这条SQL是实现细节。不要把`DbContext`、`IQueryable`、SQL字符串或HTTP请求对象放进端口；否则替换实现时仍要改业务层。数据库唯一约束或排他约束可以作为额外防线，但不能替代服务对业务政策的表达。替换实现时只换适配器，服务测试仍然面向同一个接口。\n\n依据：[Clean architecture / 结构块 40](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 42](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 45](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Application Core / 结构块 55](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Infrastructure / 结构块 64](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[UI Layer / 结构块 68](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[UI Layer types / 结构块 75](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[UI Layer types / 结构块 77](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)\n\n## HTTP无关测试：用固定时钟和假存储验证规则\n\nHTTP无关测试的关键是让业务服务接收可控制的依赖：存储端口、时钟和ID生成器。测试里用内存实现替换数据库，用固定时钟替换系统时间，就能直接断言规则结果，不必启动Web服务器。下面的测试复用前面的`BookingService`，输入是2026-03-04 09:00，房间R1已有一条10:00到10:30的预订：\n\n```python\nclass FakeClock:\n    def __init__(self, now):\n        self._now = now\n    def now(self):\n        return self._now\n\nclass InMemoryBookingRepository:\n    def __init__(self, existing=()):\n        self.items = list(existing)\n    def has_overlap(self, room_id, start, end):\n        return any(\n            b.room_id == room_id and b.start < end and b.end > start\n            for b in self.items\n        )\n    def add(self, booking):\n        self.items.append(booking)\n```\n\n用10:15开始、30分钟的请求应得到`TIME_CONFLICT`，并且`items`长度仍为1；用10:30开始、30分钟的请求应成功，因为首尾相接不算重叠。再补一条45分钟的请求，应在访问存储前返回`INVALID_DURATION`。这些是服务层单元测试；真实SQL适配器仍要写集成测试，因为假存储不能证明SQL、事务和约束正确。替换实现和HTTP无关测试要同时成立：端口稳定，测试才稳定。\n\n依据：[What are layers? / 结构块 20](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 45](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 48](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 50](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Clean architecture / 结构块 51](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[UI Layer types / 结构块 75](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)\n\n## 会议室预订：45分钟、重叠与首尾相接\n\n合成场景：当前时间为2026-03-04 09:00，房间R1已存在预订`b-1`，时段为10:00到10:30。服务收到三条命令，按同一套规则推演。\n\n1. 命令A：10:15开始，30分钟。结束时间为10:45；时长检查通过；10:15不早于09:00；重叠判断为`10:15 < 10:30`且`10:00 < 10:45`，两个条件都真，返回`TIME_CONFLICT`，不调用`add`，仓库仍只有1条记录。\n2. 命令B：10:30开始，30分钟。结束时间为11:00；`10:30 < 10:30`为假，说明新时段从旧时段结束点开始，不算重叠；服务创建`b-2`并保存，仓库变为2条记录，返回成功。\n3. 命令C：10:00开始，45分钟。`45 % 30 = 15`，不是30的倍数，直接返回`INVALID_DURATION`；此时不查询重叠，也不写库。\n\n控制器只做映射：A对应409，B对应201，C对应422。这个推演同时检查了两个目标：规则在服务里，存储只提供重叠事实和保存能力；测试不需要HTTP和真实数据库。\n\n依据：[Clean architecture / 结构块 40](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Application Core / 结构块 55](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Infrastructure / 结构块 63](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[What are layers? / 结构块 20](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)\n\n## 把冲突判断写进控制器，再用端到端测试代替单元测试\n\n错误做法之一：在控制器里直接执行`SELECT`判断重叠，再`INSERT`保存；另一个后台入口复制同一段SQL。某天把最大时长从180分钟改为120分钟，只改了HTTP入口，后台入口仍接受180分钟，规则出现分叉。错误之二是把所有判断塞进仓储的`save`方法：仓储同时决定时长、状态和HTTP错误码，换成内存实现时还得重写业务政策，单元测试仍然绕不开适配器。\n\n为什么错：控制器边界被破坏，业务不变量没有单一归属，存储接口暴露了实现细节；测试只能启动HTTP和数据库，慢且难以定位边界条件。什么时候不适用这套拆法：如果接口只是读写配置、没有跨字段规则，薄控制器加直接数据访问可能更简单；如果只有极少数固定规则，也不必为每个表造服务层。另一个边界是假存储不能证明真实SQL正确，真实适配器仍需集成测试。\n\n依据：[Traditional \"N-Layer\" architecture applications / 结构块 26](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Infrastructure / 结构块 63](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[What are layers? / 结构块 20](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)\n\n## 使用时注意\n\n- 本节只处理单进程内的逻辑分层和存储端口，不展开事务与并发；先查后写仍可能竞态。\n- 不展开授权；示例中的用户标识来自已认证上下文只是场景假设。\n- 不展开缓存、异步任务和消息重试；批处理只作为共用入口的例子。\n- 示例与测试均为合成场景，不代表任何真实系统、性能或组织实践。\n- 假存储不能证明SQL正确性、数据库约束或性能，真实适配器仍需集成测试；简单CRUD也不必强行分层。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "ms-architecture",
+        "version": "d4f82603f5a65435483b3a9238222dc946ba095e2a7ae0d217b36cd75178e02f",
+        "title": "Common web application architectures - .NET | Microsoft Learn",
+        "author": "learn.microsoft.com",
+        "url": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "django-requests",
+        "version": "f280de2d22472281248db289b7f7a1328bdb25d3be8f03bb5df742ace7ca5c55",
+        "title": "Writing views | Django documentation | Django",
+        "author": "docs.djangoproject.com",
+        "url": "https://docs.djangoproject.com/en/5.2/topics/http/views/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某订单接口目前在控制器里查询库存、判断库存是否足够并写库；后台补货入口也要复用这条规则。哪种改法最符合本节的两个目标？",
+    "options": [
+      "把库存判断移入应用服务；定义库存存储接口暴露可用量和扣减操作，由基础设施实现；服务测试用内存实现替换",
+      "保留控制器判断，把数据库换成内存数据库，再用HTTP测试覆盖两个入口",
+      "把库存判断和扣减都放进仓储的保存方法，控制器只调用保存"
+    ],
+    "correctIndex": 0,
+    "explanation": "A把业务不变量放在服务、存储职责放在端口，测试不依赖HTTP，满足两个目标。B仍把规则留在控制器，两个入口会复制，测试还依赖HTTP和数据库。C把政策塞进适配器，替换实现仍要重写规则，无法独立验证业务。"
+  },
+  "concepts": [
+    "控制器边界",
+    "业务不变量",
+    "存储接口",
+    "替换实现",
+    "HTTP无关测试"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.002Z",
+    "sourceHashes": {
+      "ms-architecture": "d4f82603f5a65435483b3a9238222dc946ba095e2a7ae0d217b36cd75178e02f",
+      "django-requests": "f280de2d22472281248db289b7f7a1328bdb25d3be8f03bb5df742ace7ca5c55"
+    },
+    "sourceUrls": {
+      "ms-architecture": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+      "django-requests": "https://docs.djangoproject.com/en/5.2/topics/http/views/"
+    },
+    "contractHash": "a6497744f3277c5a450946b2500b8c3dfbd8b2ac43d41078ef65abce881ae60a"
+  }
+}

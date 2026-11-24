@@ -1,0 +1,226 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-ontology-engineering-1",
+      "version": "2.0.0",
+      "title": "类层级与关系语义：从子类、domain/range 到 some 与 only",
+      "subtitle": "用合成知识库把类包含、domain/range 的类型传递，以及 OWL 中 some/only 限制的存在性与全称边界连起来，避免把“所有”误读成“至少一个”。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-ontology-engineering-1-goal-1",
+          "statement": "能根据 rdf:type、rdfs:subClassOf 与 domain/range 三元组，推出个体类型并说明关系方向。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-ontology-engineering-1-goal-2",
+          "statement": "能区分 OWL 的 some 与 only 限制，判断全称限制的空关系边界，并用交叠表达“至少一个且全部满足”。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-ontology-engineering-1-start-1",
+          "statement": "能读懂主谓宾三元组，并区分个体与类。",
+          "checkPrompt": "给定 `:i1 :inspects :d1`，且 `:inspects rdfs:domain :Inspector`、`rdfs:range :Device`，再给定 `:CriticalDevice rdfs:subClassOf :Device`：你能推出 i1 和 d1 的哪些类型？如果另有一个个体 i2 没有任何 inspects 边，它在 `inspects only Device` 下会被如何判断？若要表达“至少检查一个 CriticalDevice，且检查对象全是 Device”，还需要补什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-ontology-engineering-1-start-2",
+          "statement": "知道属性表示两个资源之间的有向关系。",
+          "checkPrompt": "给定 `:i1 :inspects :d1`，且 `:inspects rdfs:domain :Inspector`、`rdfs:range :Device`，再给定 `:CriticalDevice rdfs:subClassOf :Device`：你能推出 i1 和 d1 的哪些类型？如果另有一个个体 i2 没有任何 inspects 边，它在 `inspects only Device` 下会被如何判断？若要表达“至少检查一个 CriticalDevice，且检查对象全是 Device”，还需要补什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "owl2-identity",
+          "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740"
+        },
+        {
+          "id": "rdf-primer",
+          "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-ontology-engineering-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成知识库，完成三项：(1) 推出 x、y、z 能确定的类型；(2) 判断 x 是否属于 SomeD、z 是否属于 OnlyD，并说明理由；(3) 把“至少有一条 p 边指向 D，且所有 p 边都指向 D”写成一个类定义，并说明 z 是否满足。\n\n```\n:A rdfs:subClassOf :B .\n:B rdfs:subClassOf :C .\n:E rdfs:subClassOf :D .\n:p rdfs:domain :B ;\n   rdfs:range :D .\n:SomeD owl:equivalentClass [\n  owl:onProperty :p ;\n  owl:someValuesFrom :D\n] .\n:OnlyD owl:equivalentClass [\n  owl:onProperty :p ;\n  owl:allValuesFrom :D\n] .\n:x :p :y .\n:y rdf:type :E .\n:z rdf:type :A .\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先分别处理类型传递、关系方向，再看 some 需要至少一条边、only 在零条边时的表现。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "类型：x p y结合domain B，推出x是B、C；y是E，由E subClassOf D推出D；z是A，由子类链推出B、C。\n\nx有p边指向D，故属于SomeD。**全局range D约束所有p后继**，因此x、y、z都满足p only D；z属于OnlyD的依据是range，而不是没有记录边。z是否属于SomeD仍未知：可构造z无后继的模型，也可构造z有一个D后继的模型，二者都符合题设。\n\n组合定义：`SomeAndOnlyD ≡ (p some D) and (p only D)`。x属于此类；z因存在性未知，不能判入或判出。若额外声明z最大p基数为0，则可判其不属于交集。\n\n移除range后，仅列出一条指向D的边不能保证所有未知后继都是D；结论要随完整公理变化。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-ontology-engineering-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-ontology-engineering-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给定 `:i1 :inspects :d1`，且 `:inspects rdfs:domain :Inspector`、`rdfs:range :Device`，再给定 `:CriticalDevice rdfs:subClassOf :Device`：你能推出 i1 和 d1 的哪些类型？如果另有一个个体 i2 没有任何 inspects 边，它在 `inspects only Device` 下会被如何判断？若要表达“至少检查一个 CriticalDevice，且检查对象全是 Device”，还需要补什么？",
+      "transfer": {
+        "id": "public-course-ontology-engineering-1-transfer",
+        "version": "2.0.0",
+        "prompt": "换到软件变更审批情境。阅读下面的合成知识库，完成：(1) 推出 r1、r2、a1、a3 能确定的类型；(2) 判断 a1 是否属于 EmergencyApprover，a2 是否属于 StrictApprover，并说明理由；(3) 若业务要求“至少批准一个紧急变更，且所有批准的变更都是变更请求”，写出类定义，并说明仅凭这些三元组能否把 a1 判入该类。\n\n```\n:Approver rdfs:subClassOf :Employee .\n:ChangeRequest rdfs:subClassOf :WorkItem .\n:EmergencyChange rdfs:subClassOf :ChangeRequest .\n:approves rdfs:domain :Approver ;\n          rdfs:range :ChangeRequest .\n:EmergencyApprover owl:equivalentClass [\n  owl:onProperty :approves ;\n  owl:someValuesFrom :EmergencyChange\n] .\n:StrictApprover owl:equivalentClass [\n  owl:onProperty :approves ;\n  owl:allValuesFrom :ChangeRequest\n] .\n:a1 rdf:type :Approver .\n:a1 :approves :r1 .\n:r1 rdf:type :EmergencyChange .\n:a2 rdf:type :Approver .\n:a3 :approves :r2 .\n:r2 rdf:type :ChangeRequest .\n```",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "类型：r1 是 EmergencyChange，EmergencyChange 是 ChangeRequest 的子类，所以 r1 是 ChangeRequest，又是 WorkItem；approves 的 range 给出同样方向。a1 是 Approver，Approver 是 Employee 的子类，所以 a1 是 Employee；a1 approves r1，domain 也推出 a1 是 Approver。a3 approves r2，domain 推出 a3 是 Approver，再推出 Employee；r2 是 ChangeRequest，range 与子类给出 WorkItem。\n归属：a1有approves边指向EmergencyChange，因此属于EmergencyApprover。全局range ChangeRequest保证所有approves后继都是ChangeRequest，所以a1、a2、a3都属于StrictApprover；这不保证a2存在任何审批。a2是否属于EmergencyApprover未知，未列出关系不能当作否定。\n组合：`EmergencyAndStrict ≡ (approves some EmergencyChange) and (approves only ChangeRequest)`。a1同时具有存在证据和range提供的全称保证，故能判入交集。a3只知批准ChangeRequest，不能把它反向推为EmergencyChange，所以a3是否满足紧急变更存在条件仍未知。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "类层级与关系方向的推理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 subClassOf 当作 rdf:type，或把 domain/range 方向读反，无法从三元组推出类型。"
+            },
+            {
+              "level": 1,
+              "description": "能推出部分类型，但遗漏传递层级，或把 domain/range 当成写入即拒绝的校验。"
+            },
+            {
+              "level": 2,
+              "description": "能逐步列出类型结论，说明依据的公理，并区分类包含、实例断言和关系方向。"
+            }
+          ],
+          "remediation": "回到三元组位置和 RDFS 子类、domain/range 的推理规则，用两三个小图重做类型传递。",
+          "goalIds": [
+            "public-course-ontology-engineering-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "some 与 only 的边界及组合",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 only 当成至少一个，或看到没有关系就认为不满足全称限制。"
+            },
+            {
+              "level": 1,
+              "description": "能区分 some 和 only，但不会处理零关系或组合表达。"
+            },
+            {
+              "level": 2,
+              "description": "能区分确知零后继与未记录，结合全局range/显式限制判断only，结合存在证据判断some；以三种状态表达结论并正确构造交集。"
+            }
+          ],
+          "remediation": "分别测试未记录边、明确最大基数0、声明全局range三个情境；为未知结论构造满足与不满足的两个模型。",
+          "goalIds": [
+            "public-course-ontology-engineering-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-ontology-engineering-1-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本课只覆盖类包含、RDFS domain/range 和 OWL 的 some/only 基础；不展开完整 OWL 语法、同一性、基数限制细节和推理算法。",
+        "例子均为合成数据，用于推演，不代表真实系统或实验结果。",
+        "结论依赖已写出的公理与事实；开放世界下不能把“未列出”当作“不存在”，若系统采用封闭假设或校验规则，需要按相应语义重算。",
+        "domain/range 在语义上给类型结论，不自动等同于数据校验拒绝；需要验证时应使用相应约束机制并另行测试。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 类层级与关系语义：从子类、domain/range 到 some 与 only\n\n用合成知识库把类包含、domain/range 的类型传递，以及 OWL 中 some/only 限制的存在性与全称边界连起来，避免把“所有”误读成“至少一个”。\n\n## 学完能做什么\n\n- 能根据 rdf:type、rdfs:subClassOf 与 domain/range 三元组，推出个体类型并说明关系方向。\n- 能区分 OWL 的 some 与 only 限制，判断全称限制的空关系边界，并用交叠表达“至少一个且全部满足”。\n\n## 三元组、类与子类：先把断言放对位置\n\nRDF 陈述的基本形状是“主语—谓语—宾语”，谓语表示从主语指向宾语的有向关系。`:e1 rdf:type :Engineer` 说的是某个个体 e1 属于类 Engineer；`:SeniorEngineer rdfs:subClassOf :Engineer` 说的是两个类之间的包含关系：前者的每个实例都属于后者。二者位置不同，不能把子类公理读成“存在一个 SeniorEngineer 个体”。类包含可以沿链传递：若 e1 是 SeniorEngineer，且 SeniorEngineer 是 Engineer 的子类，则 e1 是 Engineer；若 Engineer 又是 Person 的子类，则 e1 也是 Person。建模时先判定当前语句是在断言个体类型、声明类层级，还是在描述两个资源之间的关系，再决定使用 rdf:type、rdfs:subClassOf 还是普通属性。\n\n依据：[3.1 Triples / 结构块 47](https://www.w3.org/TR/rdf11-primer/)；[3.1 Triples / 结构块 48](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / 结构块 80](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / #table-rdf-schema](https://www.w3.org/TR/rdf11-primer/#table-rdf-schema)\n\n## domain 与 range：关系方向带来的类型结论\n\n声明属性的 domain 与 range 后，一个关系三元组会反过来给出类型结论。设 `:inspects rdfs:domain :Inspector`、`:inspects rdfs:range :Device`，并已知 `:i1 :inspects :d1`，则可推出 `:i1 rdf:type :Inspector` 和 `:d1 rdf:type :Device`。方向不能反：domain 作用于关系的主语一侧，range 作用于宾语一侧。若 `:CriticalDevice rdfs:subClassOf :Device`，而 d1 是 CriticalDevice，则 d1 仍是 Device，这是子类传递与 range 结论的会合。这里要把 domain/range 当作语义推理规则，而不是数据库式“写入即拒绝”的校验：它们给满足三元组的主语或宾语加上类型；如果另有不相交公理，才可能进一步导致不一致。若同一属性还声明了其他 domain/range，也要一并考虑，不能只挑一个结论。\n\n依据：[4. RDF Vocabularies / 结构块 80](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / #table-rdf-schema](https://www.w3.org/TR/rdf11-primer/#table-rdf-schema)\n\n## some：把“至少有一个”写成可推理的类\n\n属性限制把“关系模式”本身写成了类构造器。存在限制 `ObjectSomeValuesFrom(:hasChild :Person)` 描述的是：存在至少一条 hasChild 边，指向一个 Person 个体。公理 `Parent ≡ hasChild some Person` 把 Parent 定义为满足该模式的个体集合。若已知 Bob 是 Parent，就能推出 Bob 至少有一个孩子且这个孩子是 Person；即使我们不知道孩子的名字，模型中也必须存在这样一个个体。这正是它适合表达不完整知识的原因。自然语言里的 “some”“one” 常提示存在限制。判断时不要只数已知边，而要问：是否至少存在一个符合目标类的关系对象；同时检查属性方向，`hasChild some Person` 与 `hasParent some Parent` 不是同一个模式。\n\n依据：[5.2 Property Restrictions / 结构块 210](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 211](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 212](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 217](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 225](https://www.w3.org/TR/owl2-primer/)\n\n## only 与组合：全称限制不保证存在\n\n全称限制 `ObjectAllValuesFrom(:hasChild :HappyPerson)` 描述：所有hasChild后继都属于HappyPerson。它本身不要求存在孩子。在某个解释中，若一个人确实没有任何孩子，这个全称条件成立；但在OWL开放世界下，“数据没写孩子”不等于“已知没有孩子”。因此不能只数已记录的边来判only。\n\n可用两个模型检查：只写Bob是Person时，模型一让Bob没有孩子，only成立；模型二让Bob有一个未记录且不是HappyPerson的孩子，only不成立。两个模型都符合已有事实，所以已有事实不蕴涵Bob满足only，也不蕴涵其否定。要确知零孩子，可另加最大基数0等明确公理；不要把查询没有返回当作该公理。\n\n“至少一个孩子，且全部孩子快乐”可写为 `(hasChild some HappyPerson) and (hasChild only HappyPerson)`。some提供存在性，only约束全部后继。另一个容易漏掉的依据是**全局range**：若已声明hasChild的range为HappyPerson，则每个可能的hasChild后继都必须是HappyPerson，因此所有个体满足该only限制；仍不会凭空保证每人有孩子。\n\n操作顺序：先找存在性证据，再找全称依据（显式限制、全局range、封闭列表等），最后区分“已推出”“已推出否定”“仍未知”。\n\n依据：[5.2 Property Restrictions / 结构块 218](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 225](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 226](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 227](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 230](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 234](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 240](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 246](https://www.w3.org/TR/owl2-primer/)\n\n## 合成例子：培训讲师的 some 与 only\n\n设一个只含以下公理与事实的合成知识库：\n```\n:Trainer rdfs:subClassOf :Person .\n:Course rdfs:subClassOf :Activity .\n:SafetyCourse rdfs:subClassOf :Course .\n:teaches rdfs:domain :Trainer ;\n         rdfs:range :Course .\n:SomeSafetyTrainer owl:equivalentClass [\n  owl:onProperty :teaches ;\n  owl:someValuesFrom :SafetyCourse\n] .\n:OnlySafetyTrainer owl:equivalentClass [\n  owl:onProperty :teaches ;\n  owl:allValuesFrom :SafetyCourse\n] .\n:t1 rdf:type :Trainer .\n:t1 :teaches :c1 .\n:c1 rdf:type :SafetyCourse .\n:t2 rdf:type :Trainer .\n```\n推演：第一，c1 是 SafetyCourse，而 SafetyCourse 是 Course 的子类，所以 c1 是 Course。第二，t1 teaches c1，teaches 的 domain 是 Trainer、range 是 Course，因此 t1 是 Trainer、c1 是 Course，与已知一致。第三，t1 有一条 teaches 边指向 SafetyCourse，满足 teaches some SafetyCourse，所以 t1 属于 SomeSafetyTrainer。第四，t2没有显式teaches边，但这是未知而非已知零边。range仅保证Course，不保证更窄的SafetyCourse。因此既不能推出t2属于SomeSafetyTrainer，也不能推出t2属于OnlySafetyTrainer，更不能推出它们的否定。可以构造t2教一门非SafetyCourse但属于Course的课，也可以构造t2完全不授课；两者都符合题设。若另加“t2最多教0门课”，才可推出它满足only但不满足some。第五，对 t1 是否能仅凭这些三元组归入 OnlySafetyTrainer，不要靠“没看到别的课程”下结论；在开放世界语义下，已知一条安全课并不排斥还存在未记录的其他 teaches 对象，若要封闭列表需另加条件或改用校验。\n\n依据：[5.2 Property Restrictions / 结构块 217](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 226](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 227](https://www.w3.org/TR/owl2-primer/)；[4. RDF Vocabularies / 结构块 80](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / #table-rdf-schema](https://www.w3.org/TR/rdf11-primer/#table-rdf-schema)\n\n## 反例：把 only 当成 some，或把子类当成实例\n\n合成反例：只写 `t2 a Trainer`，有人说“没有teaches记录，所以t2属于OnlySafetyTrainer而不属于SomeSafetyTrainer”。两半都缺依据：未记录不等于确知不存在。另一人反过来说“only要求至少一条边”，也不正确；在已知零后继的情形，only成立，some不成立。\n\n另一个陷阱：属性p的全局range是D，有人仍说“开放世界可能存在未知p后继，所以不能推出p only D”。未知后继也受range约束，必须属于D，因此该only限制在所有符合公理的解释中成立。\n\n判断必须结合全部公理，不能用一句“开放世界”统一否定所有结论，也不能把缺失记录统一当成否定。子类公理同样不创造具体实例：`Trainer subClassOf Person`只说明集合包含关系，不保证存在Trainer。\n\n依据：[5.2 Property Restrictions / 结构块 226](https://www.w3.org/TR/owl2-primer/)；[5.2 Property Restrictions / 结构块 227](https://www.w3.org/TR/owl2-primer/)；[4. RDF Vocabularies / 结构块 80](https://www.w3.org/TR/rdf11-primer/)；[4. RDF Vocabularies / #table-rdf-schema](https://www.w3.org/TR/rdf11-primer/#table-rdf-schema)\n\n## 使用时注意\n\n- 本课只覆盖类包含、RDFS domain/range 和 OWL 的 some/only 基础；不展开完整 OWL 语法、同一性、基数限制细节和推理算法。\n- 例子均为合成数据，用于推演，不代表真实系统或实验结果。\n- 结论依赖已写出的公理与事实；开放世界下不能把“未列出”当作“不存在”，若系统采用封闭假设或校验规则，需要按相应语义重算。\n- domain/range 在语义上给类型结论，不自动等同于数据校验拒绝；需要验证时应使用相应约束机制并另行测试。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "owl2-identity",
+        "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+        "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "rdf-primer",
+        "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921",
+        "title": "RDF 1.1 Primer",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/rdf11-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在三元组 `:bob :hasParent :john` 中，最准确的读法是？",
+    "options": [
+      "bob 通过 hasParent 指向 john，关系有方向。",
+      "john 通过 hasParent 指向 bob，因为 hasParent 可以默认反向读。",
+      "bob 和 john 都是 hasParent 类的实例。"
+    ],
+    "correctIndex": 0,
+    "explanation": "主语是 :bob，谓语是 :hasParent，宾语是 :john；三元组方向从主语指向宾语。要反向表达需使用逆属性，不能默认反向读；:hasParent 是属性而不是类，不能说两个个体是它的实例。"
+  },
+  "concepts": [
+    "三元组",
+    "domain",
+    "range",
+    "some",
+    "only",
+    "开放世界"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.516Z",
+    "sourceHashes": {
+      "owl2-identity": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+      "rdf-primer": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921"
+    },
+    "sourceUrls": {
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/"
+    },
+    "contractHash": "7b0ee6a699c9f2529634106ae09c0064768e25cedf1cc6c4e4e050f4776373cb"
+  }
+}

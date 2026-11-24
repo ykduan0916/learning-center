@@ -1,0 +1,241 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-ontology-engineering-3",
+      "version": "2.0.0",
+      "title": "推理结果与能力问题验证",
+      "subtitle": "把业务能力问题转成可判定的正蕴涵、负蕴涵与一致性检查，并依据推理或验证结果区分建模缺陷、数据缺陷和问题设计缺陷。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-ontology-engineering-3-goal-1",
+          "statement": "给定一个小本体和一组个体数据，能把能力问题拆成至少一个正蕴涵、一个负蕴涵和一个一致性检查，并写出各自的期望结果与失败含义。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-ontology-engineering-3-goal-2",
+          "statement": "能根据推理或验证输出，区分缺少公理、公理过强、数据冲突和约束层失败，并说明应在哪一层修正。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-ontology-engineering-3-start-1",
+          "statement": "建议已学“知识建模：从业务对象到语义”，并能读懂基本的类、属性与个体断言。",
+          "checkPrompt": "给定一个含类等价与个体断言的小本体，以及一句能力问题，你会把它拆成哪些可检验断言？为什么不能把“数据里没有某个类型”直接当作否定结论？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-ontology-engineering-3-start-2",
+          "statement": "建议已学“类层级与关系语义”“同一性、开放世界与约束”；若尚未接触开放世界，先补“未知不等于否定”的判断。",
+          "checkPrompt": "给定一个含类等价与个体断言的小本体，以及一句能力问题，你会把它拆成哪些可检验断言？为什么不能把“数据里没有某个类型”直接当作否定结论？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "owl2-identity",
+          "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740"
+        },
+        {
+          "id": "rdf-primer",
+          "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921"
+        },
+        {
+          "id": "shacl",
+          "version": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-ontology-engineering-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成本体与两个夹具，完成能力问题验证表。P1–P3 只在一致的夹具 F1 上检查，P4 只在独立夹具 F2 上检查；不要合并两个夹具。写出每项输入、期望类型、应得结果、若不符时最可能的归因，并说明哪一项不能被当成“负向通过”。\n\n本体：\n```\nApprover ≡ Employee ⊓ HoldsApprovalRole\nApprovalActor ≡ Approver ⊔ Auditor\n```\n夹具 F1（P1–P3 使用，不含冲突断言）：`alice` 是 `Approver`；`bob` 是 `Auditor`；`carol` 是 `Employee`。\n夹具 F2（仅 P4 使用）：`dave` 是 `Approver`，同时 `dave` 不属于 `ApprovalActor`。\n待验能力问题：审批人是否必然属于审批参与者？审计员是否也属于审批参与者？仅登记为员工的人是否应被推出为审批参与者？dave 的数据是否一致？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先分别判断哪些结论由等价和并集直接推出，再处理否定检查与一致性；F1 与 F2 不能合并。对负向检查，要能给出一个满足 F1 但使结论不成立的模型，不能只凭推理器没有输出某类型就当成业务否定已证明。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "期望表：P1 正蕴涵（输入 F1），`alice` 是 `ApprovalActor`，应成立，因为 `Approver` 是并集的一支；P2 正蕴涵（输入 F1），`bob` 是 `ApprovalActor`，应成立，因为 `Auditor` 是并集的另一支；P3 负蕴涵（输入 F1，检查 `carol` 是 `ApprovalActor` 是否被蕴涵），不应被蕴涵。反模型：令 `carol` 属于 `Employee`，但不属于 `HoldsApprovalRole` 且不属于 `Auditor`；则 `carol` 不属于 `Approver`，也不属于 `ApprovalActor`，该模型满足 F1。注意这只证明“carol 是 ApprovalActor”不被蕴涵，不证明本体蕴涵“carol 不是 ApprovalActor”；若业务要求“没有角色就不得成为”，必须另加关闭条件或约束层测试，不能只凭“没输出”算业务否定通过。P4 一致性检查（输入 F2），`dave` 是 `Approver` 与 `dave` 不属于 `ApprovalActor` 冲突，因为 `Approver` 已推出 `ApprovalActor`，应报告不一致。归因：P1 或 P2 失败，检查等价和并集公理；P3 意外推出 `ApprovalActor`，检查数据是否把 `carol` 放进 `Auditor`，或公理是否过强；P4 未报冲突，检查否定断言的编码，并确认没有把 F2 与 F1 合并。边界：OWL 本体不负责强制“员工必须有审批角色”这类字段出现，必填要求应放到验证层。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-ontology-engineering-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-ontology-engineering-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给定一个含类等价与个体断言的小本体，以及一句能力问题，你会把它拆成哪些可检验断言？为什么不能把“数据里没有某个类型”直接当作否定结论？",
+      "transfer": {
+        "id": "public-course-ontology-engineering-3-transfer",
+        "version": "2.0.0",
+        "prompt": "换到设备检修场景，并加入验证层与语义条件。给定合成本体：\n```\nCertifiedTech ≡ Staff ⊓ PassedSafetyExam\nRepairCrew ≡ CertifiedTech ⊔ ExternalContractor\n```\n使用两个夹具：\nF1（OWL 蕴涵与 SHACL 输入，不含冲突断言）：`tara` 是 `CertifiedTech`；`uma` 是 `ExternalContractor`；`vic` 是 `Staff`；`tara` 没有 `badgeId`。\nF2（仅供一致性检查）：`wes` 是 `CertifiedTech`，同时 `wes` 不属于 `RepairCrew`。\n另有一个 SHACL 形状要求每个 `RepairCrew` 个体必须有 `badgeId`。请分别回答：\n(a) 在 F1 上，OWL 层面哪些正、负蕴涵应出现？在 F2 上，一致性检查应得到什么？\n(b) 若验证时没有把 OWL 推理结果加入数据图，SHACL 层面对 `tara` 的报告说明什么？\n(c) 若有人用 SHACL 通过来证明 `wes` 在 OWL 层一致，错在哪里？并说明在 OWL 2 DL 直接语义下，注释不应被当作逻辑蕴涵来源。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "(a) F1 上：`tara` 应被推出为 `RepairCrew`，因为 `CertifiedTech` 是并集的一支；`uma` 应被推出为 `RepairCrew`，因为 `ExternalContractor` 是另一支；`vic` 只是 `Staff`，缺少 `PassedSafetyExam`，不应被蕴涵为 `RepairCrew`，且不能仅凭缺少信息证明他不是。反模型：令 `vic` 属于 `Staff`，但不属于 `PassedSafetyExam` 且不属于 `ExternalContractor`，则 `vic` 不属于 `CertifiedTech`，也不属于 `RepairCrew`，该模型满足 F1。F2 上：`wes` 是 `CertifiedTech`，会推出 `RepairCrew`，与“不属于 `RepairCrew`”冲突，应报告不一致；F2 必须与 F1 分开，合并后整组不一致，会蕴涵一切。\n(b) SHACL 默认在给定数据图上验证形状，不会自动把 OWL 蕴涵加入图中；若没有预先把推理结果加入，验证器可能根本看不到 `tara` 是 `RepairCrew`，因此不能据此判断缺 `badgeId`，也不能说形状通过证明了 `tara` 有 `badgeId`。若已通过配置把推理结果送入验证图，则缺少 `badgeId` 会形成形状约束违反，但这只说明约束层失败，不证明 OWL 本体不一致。\n(c) SHACL 通过只说明数据满足该形状约束，不能消除 `wes` 在 OWL 层的冲突；两者检查的问题不同。直接语义下注释没有形式逻辑含义，不能把注释里的说明当作推出某结论的公理。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "能力问题拆解与期望类型",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只写自然语言问题，未区分正蕴涵、负蕴涵和一致性，或把查询无结果当作否定结论；还会把冲突数据与蕴涵测试混在同一夹具。"
+            },
+            {
+              "level": 1,
+              "description": "能列出检查项，但期望类型有混杂，未说明开放世界下的失败含义，或未把冲突断言拆到独立一致性夹具。"
+            },
+            {
+              "level": 2,
+              "description": "能为每项写出输入、期望类型、应得结果和失败含义，明确负蕴涵与不一致的区别，并把冲突断言放在独立一致性夹具中。"
+            }
+          ],
+          "remediation": "回看前两节，重做“三类断言”表，为每个结论标注是蕴涵、负蕴涵还是一致性检查，并给一致性检查单独夹具。",
+          "goalIds": [
+            "public-course-ontology-engineering-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "结果归因与边界判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "一见结果不符就改数据或宣布能力问题通过，不能区分公理过强、数据不足和约束失败，也忽略不一致会蕴涵一切。"
+            },
+            {
+              "level": 1,
+              "description": "能指出可能原因，但未给出最小复现，未说明 OWL 推理与 SHACL 验证的层级差异，或未隔离不一致夹具。"
+            },
+            {
+              "level": 2,
+              "description": "能按信号定位最小断言集，区分缺少公理、公理过强、数据冲突与约束层失败，说明修正方向，并先用独立夹具隔离冲突。"
+            }
+          ],
+          "remediation": "用最后一节的归因清单重做错例，分别写出“缺少公理、公理过强、数据冲突、约束层错误”的证据，并先隔离不一致夹具再判断其他检查。",
+          "goalIds": [
+            "public-course-ontology-engineering-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-ontology-engineering-3-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只讨论如何组织和解释能力问题检查，不展开具体推理算法、复杂度、OWL 2 profile 选择或工具安装。",
+        "示例均为合成材料，不对应真实组织数据，也不能当作工具性能基准。",
+        "OWL 2 DL 直接语义与基于 RDF 的语义在注释和部分额外推理上有差异；本节只说明它们会影响结果解释，未给出完整对应关系。",
+        "SHACL 验证与 OWL 推理属于不同层；是否把推理结果送入 SHACL 取决于实际验证配置，需要按所用工具确认。",
+        "“未知不等于否定”的边界依赖开放世界设定；若换成封闭世界或数据库约束，必须重新检查结论。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 推理结果与能力问题验证\n\n把业务能力问题转成可判定的正蕴涵、负蕴涵与一致性检查，并依据推理或验证结果区分建模缺陷、数据缺陷和问题设计缺陷。\n\n## 学完能做什么\n\n- 给定一个小本体和一组个体数据，能把能力问题拆成至少一个正蕴涵、一个负蕴涵和一个一致性检查，并写出各自的期望结果与失败含义。\n- 能根据推理或验证输出，区分缺少公理、公理过强、数据冲突和约束层失败，并说明应在哪一层修正。\n\n## 把能力问题变成三类可检验断言\n\n能力问题通常是一句业务问法，例如“母亲是否自动成为父母”。要验证它，不能只检查数据里有没有显式写着 `Parent`，而要把问题改写成对“本体加数据”的逻辑检查。至少拆成三类：正蕴涵、负蕴涵和一致性。正蕴涵问的是“在每一个满足本体和数据的模型中，结论都成立吗”；负蕴涵问的是“结论是否并非由本体蕴涵”；一致性问的是“本体加数据有没有模型”。OWL 是声明式语言，知识可以被推理程序用于检查一致性，或把隐含知识显式化，因此这三类检查有明确含义，而不依赖某个工具先不先打印一行结果。操作时先写清输入本体、输入数据、待检结论和期望类型，再运行推理器。关键边界是：负蕴涵不等于“数据里没有相反断言”，一致性也不等于某个字段缺失。\n\n依据：[1 Introduction / 结构块 29](https://www.w3.org/TR/owl2-primer/)；[2 What is OWL 2? / 结构块 46](https://www.w3.org/TR/owl2-primer/)\n\n## 区分蕴涵、一致性与约束验证报告\n\n三类输出容易混。OWL 推理器的“蕴涵”是逻辑后承：若本体已声明 `Mother` 等价于 `Woman` 与 `Parent` 的交集，并断言 `anna` 是 `Mother`，则可推出 `anna` 是 `Parent`；这类推理来自类表达式的含义。RDF 层面的蕴涵也类似，例如有 `bob` 认识 `alice`，且“认识”的定义域是 `Person`，可推出 `bob` 是 `Person`。一致性输出则判断整组知识能否同时成立：若某个体既被推出属于 `Parent`，又被声明不属于 `Parent`，就出现冲突；数据类型不符合约束也会造成不一致。SHACL 的验证报告回答的是“数据是否满足给定形状”，例如最小计数、数据类型或路径上的约束。它通过并不自动证明 OWL 蕴涵成立，OWL 一致也不自动证明业务约束被满足。做能力问题验证时，要把检查类型写进期望里，否则同一个“失败”可能指缺少蕴涵、出现不一致或形状不合规三种不同问题。\n\n依据：[5.1 Complex Classes / 结构块 184](https://www.w3.org/TR/owl2-primer/)；[6. Semantics of RDF Graphs / 结构块 166](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 168](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 171](https://www.w3.org/TR/rdf11-primer/)；[6. Semantics of RDF Graphs / 结构块 172](https://www.w3.org/TR/rdf11-primer/)；[2.1 Shapes / 结构块 90](https://www.w3.org/TR/shacl/)；[2.1.4 Declaring the Severity of a Shape / 结构块 157](https://www.w3.org/TR/shacl/)\n\n## 搭建最小夹具并解释差异\n\n可复做的流程是：第一，从能力问题抽出最小词汇，只保留验证所需的类、属性、个体；第二，为每个测试写输入本体、输入数据和期望类型；第三，一次只加一个会改变结论的断言；第四，记录推理器返回的蕴涵、不一致或验证结果；第五，若与期望不符，删去非必要断言，定位是哪条公理或哪条数据造成差异。对正蕴涵，要确认结论在所有模型中成立；对负蕴涵，要确认存在一个满足本体和数据、但结论不成立的模型，不能把“没查到”当成证明；对一致性，要保留导致冲突的最小断言集。若一个输入图已经不一致，它就没有模型；在经典逻辑下不一致会蕴涵一切，正蕴涵和负蕴涵检查都会失去区分力。因此，冲突断言应放在独立的一致性夹具中，正、负蕴涵测试使用不含冲突的最小一致子集。高级实践还要记录语义选择：OWL 2 DL 的直接语义与基于 RDF 的语义在注释和部分额外推理上不同，工具按哪一种语义运行，可能影响你怎样解释结果。\n\n依据：[9 OWL 2 DL and OWL 2 Full / 结构块 447](https://www.w3.org/TR/owl2-primer/)；[9 OWL 2 DL and OWL 2 Full / 结构块 448](https://www.w3.org/TR/owl2-primer/)\n\n## 结果不符时如何归因与迭代\n\n当检查结果与期望不符，先别急着改能力问题。按信号归因：\n- 期望正蕴涵但未推出：可能是本体缺少必要公理，数据缺少触发断言，或结论需要额外条件；先补最小公理或数据，再看是否仍失败。\n- 出现意外蕴涵：常见原因是公理过强，例如把交集关系误写成等价，或定义域、值域把不该归类的个体纳入；应检查等价、子类、定义域和值域。\n- 出现不一致：不是“工具坏了”，而是本体与数据不能同时成立；要找到冲突两端，判断该删数据、改公理还是拆分场景，并把冲突断言隔离到独立的一致性夹具。\n- SHACL 报告不合规：先判断这是业务约束失败还是 OWL 逻辑冲突；OWL 本身不是用来强制某字段在语法上必须出现的模式语言，必填类要求通常应放到验证层或应用层。\n若多次修正仍无法让能力问题可判定，可能是问题本身混入了隐含假设，需要改写成更小的可检验问题。\n\n依据：[1 Introduction / 结构块 29](https://www.w3.org/TR/owl2-primer/)；[2 What is OWL 2? / 结构块 47](https://www.w3.org/TR/owl2-primer/)；[5.1 Complex Classes / 结构块 183](https://www.w3.org/TR/owl2-primer/)\n\n## 合成例：用四个测试验证父母能力问题\n\n设本体含：\n```\nMother ≡ Woman ⊓ Parent\nParent ≡ Mother ⊔ Father\n```\n这里 `≡` 表示等价，`⊓` 表示交集，`⊔` 表示并集。为避免一个冲突断言让整组知识不一致、从而蕴涵一切，把测试拆成两个互不混合的夹具。\nF1（正、负蕴涵测试夹具，不含冲突断言）：`anna` 是 `Mother`；`ben` 是 `Father`；`ben` 不属于 `Woman`。\nF2（一致性测试夹具）：`dana` 是 `Mother`，且 `dana` 不属于 `Parent`。\nT1 正蕴涵（输入 F1）：`anna` 是否被推出为 `Parent`？由 `Mother` 等价于 `Woman` 与 `Parent` 的交集，`Mother` 的个体必属于 `Parent`，所以 `anna` 是 `Parent` 成立。\nT2 正蕴涵（输入 F1）：`ben` 是否被推出为 `Parent`？由 `Parent` 等价于 `Mother` 与 `Father` 的并集，`Father` 的个体属于并集，所以 `ben` 是 `Parent` 成立。\nT3 负蕴涵（输入 F1）：本体是否蕴涵 `Parent` 是 `Mother` 的子类？不蕴涵。反模型：令 `ben` 属于 `Father` 且不属于 `Woman`；于是 `ben` 属于 `Parent`（并集的一支），但若 `ben` 属于 `Mother`，则由 `Mother ≡ Woman ⊓ Parent` 得 `ben` 属于 `Woman`，与 `ben` 不属于 `Woman` 矛盾，所以 `ben` 不属于 `Mother`。这个模型满足本体和 F1，却使 `Parent ⊑ Mother` 不成立，因此该子类结论不被蕴涵。\nT4 一致性（输入 F2）：`dana` 是 `Mother` 与 `dana` 不属于 `Parent` 能否同时成立？不能，因为 `Mother` 已推出 `Parent`，两者冲突，应报告不一致。\n结论：T1、T2、T3 在一致夹具 F1 上检验正向与边界，T4 在独立夹具 F2 上检验一致性；若 T4 没有报不一致，优先检查否定断言是否被正确编码，而不是直接宣布能力问题通过。若把 F2 的冲突断言与 F1 合并，整组知识会不一致，就不能再用 T3 的“不被蕴涵”作有效结论。\n\n依据：[5.1 Complex Classes / 结构块 183](https://www.w3.org/TR/owl2-primer/)；[5.1 Complex Classes / 结构块 184](https://www.w3.org/TR/owl2-primer/)；[5.1 Complex Classes / 结构块 185](https://www.w3.org/TR/owl2-primer/)\n\n## 把“查不到”当成负向验证通过\n\n团队想验证“普通员工不会被算作审批参与者”。数据只写了 `carol` 是 `Employee`，没有写 `carol` 具有审批角色，推理器也没有输出 `carol` 是 `ApprovalActor`。有人据此判定负向测试通过，并把结果写进验收报告。问题在于：没有输出某个类型，只说明当前本体和数据没有蕴涵它，不说明它的否定成立；在开放世界语义下，未知角色仍可能与现有知识相容。若业务真正要求“没有审批角色就不得成为审批参与者”，需要显式建模关闭条件，或把必填、禁止规则放到合适的约束层，并用专门测试验证。反过来，也不能因为 SHACL 报告显示某字段缺失，就宣称 OWL 本体不一致。\n\n依据：[2 What is OWL 2? / 结构块 46](https://www.w3.org/TR/owl2-primer/)；[2 What is OWL 2? / 结构块 47](https://www.w3.org/TR/owl2-primer/)；[6. Semantics of RDF Graphs / 结构块 163](https://www.w3.org/TR/rdf11-primer/)\n\n## 使用时注意\n\n- 本节只讨论如何组织和解释能力问题检查，不展开具体推理算法、复杂度、OWL 2 profile 选择或工具安装。\n- 示例均为合成材料，不对应真实组织数据，也不能当作工具性能基准。\n- OWL 2 DL 直接语义与基于 RDF 的语义在注释和部分额外推理上有差异；本节只说明它们会影响结果解释，未给出完整对应关系。\n- SHACL 验证与 OWL 推理属于不同层；是否把推理结果送入 SHACL 取决于实际验证配置，需要按所用工具确认。\n- “未知不等于否定”的边界依赖开放世界设定；若换成封闭世界或数据库约束，必须重新检查结论。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "owl2-identity",
+        "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+        "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "rdf-primer",
+        "version": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921",
+        "title": "RDF 1.1 Primer",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/rdf11-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "shacl",
+        "version": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc",
+        "title": "Shapes Constraint Language (SHACL)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/shacl/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "团队要验证“审批人是审批参与者”。现有本体含 `Approver ≡ Employee ⊓ HoldsApprovalRole` 与 `ApprovalActor ≡ Approver ⊔ Auditor`，数据只断言 `alice` 是 `Approver`。下面哪种做法最符合本节目标？",
+    "options": [
+      "只在数据中搜索 `alice` 是否被显式写成 `ApprovalActor`；找不到就判定能力问题失败。",
+      "断言 `alice` 是 `Approver` 后，检查推理器是否蕴涵 `alice` 是 `ApprovalActor`，并把“未显式写出”与“不蕴涵”分开记录。",
+      "给 `alice` 加一个 SHACL 必填字段；验证通过即可证明 OWL 本体蕴涵 `alice` 是 `ApprovalActor`。"
+    ],
+    "correctIndex": 1,
+    "explanation": "选项 B 用等价和并集语义检查蕴涵，并保留显式数据与推理结果的差异，符合两个目标。选项 A 把显式数据当蕴涵，忽略推理；选项 C 把形状验证当 OWL 蕴涵，二者检查的问题不同。若推理器没有输出，还应检查公理与工具配置，而不是直接判失败。"
+  },
+  "concepts": [
+    "蕴涵",
+    "一致性",
+    "能力问题"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.520Z",
+    "sourceHashes": {
+      "owl2-identity": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+      "rdf-primer": "45ae77a008b61791aeabe64709b474fd2565dc91203d3c2a66ea738832a9b921",
+      "shacl": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc"
+    },
+    "sourceUrls": {
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
+      "shacl": "https://www.w3.org/TR/shacl/"
+    },
+    "contractHash": "478ac4960afb7afd019788c944213fe3427ff74caddf1431e5af849e1f255fc2"
+  }
+}

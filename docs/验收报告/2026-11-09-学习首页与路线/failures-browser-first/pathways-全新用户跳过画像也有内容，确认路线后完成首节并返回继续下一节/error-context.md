@@ -1,0 +1,113 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - generic [ref=e10]:
+      - link "学习首页" [ref=e11] [cursor=pointer]:
+        - /url: /
+      - navigation "学习工具" [ref=e12]:
+        - link "找回资料" [ref=e13] [cursor=pointer]:
+          - /url: /search
+        - link "我的学习" [ref=e14] [cursor=pointer]:
+          - /url: /learn
+        - link "路线" [ref=e15] [cursor=pointer]:
+          - /url: /routes
+        - link "笔记" [ref=e16] [cursor=pointer]:
+          - /url: /knowledge
+        - link "星图" [ref=e17] [cursor=pointer]:
+          - /url: /star-map
+        - link "记忆" [ref=e18] [cursor=pointer]:
+          - /url: /memory
+        - link "画像与账号" [ref=e19] [cursor=pointer]:
+          - /url: /profile
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - link "返回这条学习路线" [ref=e22] [cursor=pointer]:
+          - /url: /paths/039ee87f-f7eb-477f-8b1e-4034fd6eab59?version=1
+        - paragraph [ref=e23]: 本体与AI · 内部试学
+        - heading "Agent的决策边界" [level=1] [ref=e24]
+        - paragraph [ref=e25]: 哪些步骤值得交给模型决定，哪些必须由流程规定？
+      - generic [ref=e26]:
+        - status [ref=e27]: 已保存到账号
+        - button "记下下一步" [ref=e28] [cursor=pointer]
+        - button "下载已保存成果" [ref=e29] [cursor=pointer]
+    - navigation "学习步骤" [ref=e30]:
+      - button "起点" [ref=e31] [cursor=pointer]:
+        - generic [ref=e32]: "1"
+        - text: 起点
+      - button "理解" [ref=e33] [cursor=pointer]:
+        - generic [ref=e34]: "2"
+        - text: 理解
+      - button "练习" [ref=e35] [cursor=pointer]:
+        - generic [ref=e36]: "3"
+        - text: 练习
+      - button "换个情境" [ref=e37] [cursor=pointer]:
+        - generic [ref=e38]: "4"
+        - text: 换个情境
+      - button "留下成果" [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]: "5"
+        - text: 留下成果
+    - generic [ref=e41]:
+      - region "起点" [ref=e42]:
+        - heading "这次，带走一个能复查的判断" [level=2] [ref=e43]
+        - list [ref=e44]:
+          - listitem [ref=e45]: 为一个实际研究任务划清固定流程、模型选择空间、证据要求和停止条件。
+        - paragraph [ref=e46]: 设计估计 25—45 分钟，尚未试学。可以分几次完成。
+        - group [ref=e47]:
+          - generic "起点要求，或者先补一点" [ref=e48] [cursor=pointer]
+        - generic [ref=e49]:
+          - heading "先留一个现在的想法" [level=3] [ref=e50]
+          - paragraph [ref=e51]: 哪些步骤值得交给模型决定，哪些必须由流程规定？
+          - generic [ref=e52]:
+            - generic [ref=e53]: 现在的想法（不确定也可以）
+            - textbox "现在的想法（不确定也可以）" [ref=e54]
+          - generic [ref=e55]:
+            - button "记录这个起点" [ref=e56] [cursor=pointer]
+            - generic [ref=e57]: 可跳过；没有作答就保留未知。
+        - button "进入讲解" [ref=e59] [cursor=pointer]
+      - complementary [ref=e60]:
+        - generic [ref=e61]:
+          - heading "这次留下了什么" [level=2] [ref=e62]
+          - generic [ref=e63]:
+            - generic [ref=e64]:
+              - term [ref=e65]: 原答
+              - definition [ref=e66]: 0 份
+            - generic [ref=e67]:
+              - term [ref=e68]: 计算
+              - definition [ref=e69]: 0 次
+            - generic [ref=e70]:
+              - term [ref=e71]: 代码运行
+              - definition [ref=e72]: 0 次
+            - generic [ref=e73]:
+              - term [ref=e74]: 提示 / 示范
+              - definition [ref=e75]: 0 类
+            - generic [ref=e76]:
+              - term [ref=e77]: AI 辅导
+              - definition [ref=e78]: 0 条
+            - generic [ref=e79]:
+              - term [ref=e80]: 自评
+              - definition [ref=e81]: 0 条
+          - paragraph [ref=e82]: 数量是记录，不代表学习进度或掌握程度。
+        - group [ref=e83]:
+          - generic "记下下次从哪里继续" [ref=e84] [cursor=pointer]
+        - group [ref=e85]:
+          - generic "材料与版本" [ref=e86] [cursor=pointer]
+        - link "打开我的笔记 （新标签页）" [ref=e87] [cursor=pointer]:
+          - /url: /knowledge
+          - text: 打开我的笔记
+          - generic [ref=e88]: （新标签页）
+        - button "归档这次记录" [ref=e89] [cursor=pointer]
+  - contentinfo [ref=e90]:
+    - generic [ref=e91]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e92]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e93]
+```

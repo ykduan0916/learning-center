@@ -1,0 +1,227 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-delivery-engineering-2",
+      "version": "1.0.0",
+      "title": "依赖与构建：让相同输入产生可核对产物",
+      "subtitle": "把锁文件、运行环境和构建输入拆成可核对的三类条件，设计干净安装、最小构建上下文与可追溯制品记录。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-delivery-engineering-2-goal-1",
+          "statement": "说明锁文件、运行环境和构建输入各自对复现的影响",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-delivery-engineering-2-goal-2",
+          "statement": "设计最小构建上下文与缓存顺序，并验证制品可追溯",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-delivery-engineering-2-start-1",
+          "statement": "完成过 Git 提交、分支与合并的基本练习",
+          "checkPrompt": "同一 Git 提交在两次构建中得到不同镜像摘要时，你会先核对锁文件、运行环境和构建输入中的哪些证据，为什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-delivery-engineering-2-start-2",
+          "statement": "能读懂简单的 package.json 与 Dockerfile 文本",
+          "checkPrompt": "同一 Git 提交在两次构建中得到不同镜像摘要时，你会先核对锁文件、运行环境和构建输入中的哪些证据，为什么？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "npm-ci",
+          "version": "839902fbca575843e8ff0b75561b3258ba244e8ebbe09eee3a88c56d9fe4d35e"
+        },
+        {
+          "id": "docker-build",
+          "version": "550355facc844c367242f471c151b764e2583bf3581b7031473621268de41ad1"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-delivery-engineering-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成项目与两次构建记录，完成三件事：(1) 判断两次依赖安装是否应视为同输入，说明理由；(2) 指出构建上下文和缓存顺序中至少两个可改进点；(3) 列出让镜像可追溯至少需要补记的字段。\n\n项目 `checkout-demo`：\n- `package.json` 声明 `pkg-a: ^1.0.0`、`pkg-b: ^2.0.0`，`pkg-dev` 在 devDependencies 中。\n- `package-lock.json` 解析为 `pkg-a@1.4.2`、`pkg-b@2.1.0`，与 `package.json` 匹配。\n- `.npmrc` 写有 `legacy-peer-deps=true`，生成锁时也用了该配置。\n- Dockerfile：\n```\nFROM example/base:1\nCOPY . .\nRUN npm ci\nRUN npm run build\n```\n- `.dockerignore` 只写了 `.git` 和 `node_modules`。\n- 构建 A 记录基础镜像摘要 `D1`；构建 B 在同一提交和锁文件上记录基础摘要 `D2`。本轮构建尚未成功，CI 仅保留预定标签 `checkout:latest`，没有可核对的最终制品。\n- Dockerfile 中已经用 `ENV NODE_ENV=production` 设置 RUN 环境（不是仅在 CI 主机上设置），构建脚本需要 `pkg-dev` 才能通过。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先分开看“装什么依赖”和“用什么基础镜像/上下文”，再检查记录能否把差异定位到其中一层。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "依赖层：锁与 package.json 匹配，且 `.npmrc` 与生成锁一致，所以 `npm ci` 的依赖解析应按锁执行；但 `NODE_ENV=production` 会让 `omit` 默认省略 dev，`pkg-dev` 仍在锁里却可能不装到磁盘，构建脚本需要它时会失败。应把构建阶段的安装改为显式包含 dev，例如使用 `--include=dev`，生产运行阶段再省略；或把构建拆到多阶段。\n\n构建层：`COPY . .` 会带入无关文件，`.dockerignore` 只排除了 `.git` 和 `node_modules`，应补排除文档、测试产物等不参与构建的内容；同时先复制包清单、锁文件与 `.npmrc`，执行 `npm ci`，再复制源码，才能让源码变化不打断依赖缓存。\n\n追溯层：只保存 `checkout:latest` 不够；至少记录提交、锁文件哈希、npm 配置、Dockerfile 与 `.dockerignore` 哈希、基础镜像摘要 `D1/D2`、输出镜像摘要 `I1/I2`、测试结果。本题在缺少开发依赖时会先构建失败，不能给它补写一个成功镜像摘要；修正并实际构建成功后再登记输出摘要。已有 D1/D2 表明基础镜像也不同，不能因为锁相同就认定完整输入相同。\n\n局限：这是合成推演；实际是否会因 dev 省略而失败，要看构建脚本和安装命令，需要在目标 CI 中复现。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-delivery-engineering-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-delivery-engineering-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "同一 Git 提交在两次构建中得到不同镜像摘要时，你会先核对锁文件、运行环境和构建输入中的哪些证据，为什么？",
+      "transfer": {
+        "id": "public-course-delivery-engineering-2-transfer",
+        "version": "1.0.0",
+        "prompt": "换到 monorepo 情境：仓库根有锁文件，`packages/api` 是要发布的服务，`packages/web` 是另一个 workspace。下面的 Dockerfile 在 api 构建中使用：\n```\nFROM example/runtime:2\nCOPY . .\nRUN npm ci\nRUN npm run build -w api\n```\n`.dockerignore` 只排除 `.git`。CI 在根执行安装，Dockerfile 中已经用 `ENV NODE_ENV=production` 设置 RUN 环境，而 api 的构建依赖 `pkg-dev`（devDependencies）。构建记录只保存 `api:latest` 标签。请完成：(1) 说明锁文件、运行环境和构建输入中哪些条件没有被固定；(2) 给出一个更小的构建上下文与缓存顺序；(3) 设计至少五个追溯字段，并解释为什么只存标签不够。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "未固定项：锁文件在根且与根 `package.json` 匹配时，`npm ci` 可按锁安装整个项目；但 `NODE_ENV=production` 默认省略 dev，`pkg-dev` 虽在锁中却可能不落盘，构建会缺工具。基础镜像 `runtime:2` 是可变 tag，不是摘要；`COPY . .` 与只排除 `.git` 的 `.dockerignore` 让 web 源码、文档和产物都进入上下文，缓存容易被无关文件打断。只存 `api:latest` 无法反查提交、锁、配置和基础镜像。\n\n更小上下文与顺序：`.dockerignore` 排除 `.git`、`node_modules`、文档、测试产物和不参与 api 构建的源码；先复制根 `package.json`、根锁文件、`.npmrc` 和必要的 workspace 清单，执行带显式 dev 包含的安装（例如构建阶段 `--include=dev`），再复制 api 源码，最后构建。生产运行阶段可另设阶段并省略 dev。\n\n追溯字段至少包括：提交、根锁文件哈希、npm 配置与 include/omit、Dockerfile 与 `.dockerignore` 哈希、基础镜像摘要、输出镜像摘要、测试结果。标签只是可移动的名字，不能证明两次构建用了同一基础镜像或同一上下文。\n\n局限：workspace 的实际安装范围与脚本行为需在目标项目核对；这里给的是基于已知规则的设计，不宣称任何真实仓库已验证。\n\n构建上下文仍须包含 api 依赖的本地 workspace 和安装脚本所需文件；若安装生命周期脚本读取源码，不能只复制 package 清单就直接执行，必须先核对依赖及脚本再确定缓存分层。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "锁文件、运行环境与构建输入的区分",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只把 npm ci 成功当作可复现，未区分三类输入。"
+            },
+            {
+              "level": 1,
+              "description": "能说出锁文件作用，但漏掉 npm 配置、omit/include、脚本策略或基础镜像 tag。"
+            },
+            {
+              "level": 2,
+              "description": "能用证据说明三者各自固定什么、不固定什么，并指出失效边界。"
+            }
+          ],
+          "remediation": "回到第 1、2 节，用同一提交的双构建记录分别标注锁、配置与基础镜像摘要。",
+          "goalIds": [
+            "public-course-delivery-engineering-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "最小构建上下文、缓存顺序与制品可追溯",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接 COPY 全部文件或无法解释缓存顺序；追溯时只记录标签。"
+            },
+            {
+              "level": 1,
+              "description": "能设计 COPY 顺序，但追溯记录缺基础镜像摘要、锁哈希或配置。"
+            },
+            {
+              "level": 2,
+              "description": "能给出最小上下文与缓存顺序，并用提交、锁、配置、基础摘要、输出摘要和测试结果形成核对链。"
+            }
+          ],
+          "remediation": "按第 3、4 节改写 Dockerfile，并补齐构建记录字段。",
+          "goalIds": [
+            "public-course-delivery-engineering-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-delivery-engineering-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论 npm ci 和 Docker 构建材料中可见的依赖安装、缓存和摘要问题；Node/npm 版本差异、私有 registry 认证、完整 CI 平台配置没有展开。",
+        "npm ci 成功只说明锁文件与 package.json 在当前配置下可执行，不证明镜像可复现或安全；基础镜像漏洞、脚本安全需要另行检查。",
+        "例子是合成的，摘要用 D1、D2 等标记，不代表真实镜像或真实构建结果；实际字段和命令要在目标项目核对。",
+        "workspace 的安装范围和脚本行为只按材料中的通用规则设计，具体项目可能还需核对未展开的配置。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 依赖与构建：让相同输入产生可核对产物\n\n把锁文件、运行环境和构建输入拆成可核对的三类条件，设计干净安装、最小构建上下文与可追溯制品记录。\n\n## 学完能做什么\n\n- 说明锁文件、运行环境和构建输入各自对复现的影响\n- 设计最小构建上下文与缓存顺序，并验证制品可追溯\n\n## 锁文件只固定一部分输入\n\n锁文件解决的是“依赖解析结果是否固定”的一部分，不是全部。`npm ci` 要求项目已有 `package-lock.json` 或 `npm-shrinkwrap.json`；如果锁里的依赖与 `package.json` 不一致，它会报错退出，而不是改锁。它一次安装整个项目，不能顺手添加单个依赖；开始前会删掉已有的 `node_modules`；并且不会写 `package.json` 或锁文件。这些规则把依赖安装变成可判定的动作：锁匹配就按锁装，锁不匹配就失败。\n\n但“锁匹配”只说明依赖图与声明对齐，不说明运行环境相同，也不说明构建输入相同。可以把一次可复现构建看成若干输入：\n\n$$I = (C, L, E, B, D)$$\n\n其中 `C` 是提交，`L` 是锁文件，`E` 是会影响安装的 npm 配置与脚本策略，`B` 是构建上下文与 Dockerfile，`D` 是基础镜像解析出的摘要。锁文件主要固定 `L`；运行环境改变 `E`；构建输入改变 `B` 与 `D`。只要其中一项不同，就不能因为 `npm ci` 成功就宣布产物等价。\n\n边界也要说清：`npm ci` 适合自动化环境里的干净安装，不适合作为“添加依赖”的命令；它也不负责替你选择基础镜像或验证镜像安全。\n\n依据：[Description / 结构块 3](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 5](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 6](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 7](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 8](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 9](https://docs.npmjs.com/cli/v11/commands/npm-ci)\n\n## 运行环境怎样改变安装结果\n\n运行环境不是只有操作系统。对于依赖安装，至少有两类可见因素会改变结果：一是会改变依赖树形状的 npm 配置与标志；二是安装脚本是否运行。前者例如生成锁文件时用了 `--legacy-peer-deps` 或 `--install-links` 这类会影响依赖树形状的选项，之后执行 `npm ci` 也应提供同样选项，否则可能出错；项目级 `.npmrc` 是让团队共用这类配置的一种办法。后者会让“包已装到磁盘”与“包的脚本是否执行”分离：`--ignore-scripts` 会阻止 package.json 里的脚本运行，但 `npm start`、`npm test`、`npm run` 这类明确要运行某脚本的命令仍会运行目标脚本，只是不跑前置/后置脚本。\n\n`omit` 与 `include` 也会改变磁盘上的安装树。`NODE_ENV=production` 时 `omit` 默认省略 `dev`；被省略的依赖仍会解析并写进锁文件，只是不实际安装到磁盘。若同一类型同时出现在 `--include` 和 `--omit`，以包含为准。省略 `dev` 还会让生命周期脚本看到 `NODE_ENV=production`。因此，构建阶段需要开发依赖时，不能只看锁文件，必须核对安装命令与 CI 环境变量。\n\n脚本策略同样属于运行环境。对于项目级安装，命令行 `--allow-scripts` 是错误用法，团队策略应放在 `package.json` 的 `allowScripts` 或 `.npmrc`；`strict-allow-scripts` 可把未被策略覆盖的安装脚本从提示变成失败。这里的原则是：先记录配置，再解释安装差异；不要用“锁一样”掩盖环境不同。\n\n依据：[Description / 结构块 10](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 29](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 31](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 32](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 33](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 34](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[include / 结构块 39](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[ignore-scripts / 结构块 51](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[ignore-scripts / 结构块 52](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[allow-scripts / 结构块 72](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[strict-allow-scripts / 结构块 77](https://docs.npmjs.com/cli/v11/commands/npm-ci)\n\n## 最小构建上下文与缓存顺序\n\n构建上下文是 Docker 在构建时能看到的文件集合。把整个仓库不加区分地 `COPY . .` 会把 `.git`、本地 `node_modules`、文档和测试产物都送进构建上下文，既拖慢传输，也让缓存更容易被无关文件打断。`.dockerignore` 可以用类似 `.gitignore` 的模式排除与构建无关的文件。但“最小”不是“越少越好”：锁文件、包清单、构建脚本和源码必须进入上下文，否则安装或编译会缺输入。\n\n缓存顺序的目标是：依赖清单不变时复用安装层，源码变化时只重跑后面的构建。一个可推演的顺序是：先复制 `package.json`、锁文件和必要的 `.npmrc`，执行 `npm ci`；再复制源码并运行构建。可复做的骨架如下：\n\n```\nCOPY package.json package-lock.json .npmrc ./\nRUN npm ci\nCOPY src ./src\nRUN npm run build\n```\n\nDocker 按指令顺序检查缓存，前面的指令命中缓存时，后面的源码复制不会反过来让安装层失效。这样，改一个源文件不会无谓地重装全部依赖。\n\n同类原则也出现在系统包安装：把 `apt-get update` 和 `apt-get install` 分在不同 `RUN` 中，可能复用旧的 update 层，从而装到过期包；写成同一条 `RUN` 并清理缓存，才能让更新与安装一起失效、一起重跑。多阶段构建则把编译工具留在构建阶段，最终阶段只保留运行所需文件，既缩小镜像，也减少不必要的攻击面。\n\n边界：缓存命中不等于产物正确。基础镜像 tag 可能指向新镜像；缓存也可能让你复用旧结果。需要新鲜基础镜像时用 `--pull`，需要从零重跑所有层时用 `--no-cache`，二者目的不同，可以组合使用。\n\n依据：[Use multi-stage builds / 结构块 3](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Choose the right base image / 结构块 16](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Exclude with .dockerignore / 结构块 33](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Exclude with .dockerignore / 结构块 35](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Leverage build cache / 结构块 52](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[apt-get / 结构块 102](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[apt-get / 结构块 108](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --pull to get fresh base images / 结构块 24](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 28](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 29](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 30](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 把制品变成可核对记录\n\n可追溯不是给镜像起一个 `latest` 标签，而是能从产物反查到一组具体输入。至少应记录：Git 提交、锁文件内容标识（如哈希）、会改变依赖树的 npm 配置与脚本策略、Dockerfile 与 `.dockerignore` 的内容标识、基础镜像的解析摘要、最终镜像摘要，以及关键测试结果。这样当两个镜像摘要不同，你能判断是源码变了、锁变了、配置变了，还是基础镜像 tag 移动了。\n\n| 记录项 | 作用 |\n|---|---|\n| 提交 | 绑定源码版本 |\n| 锁文件哈希 | 绑定依赖解析结果 |\n| npm 配置 | 绑定 omit/include 与关键 flag |\n| 基础镜像摘要 | 绑定基础层 |\n| 输出镜像摘要 | 绑定最终制品 |\n\n基础镜像 tag 是可变的。发布方可以把 `3.21` 从旧补丁指向新补丁，同一份 Dockerfile 重新构建就可能得到不同基础层。把镜像固定到摘要可以保证每次拿到同一镜像，但代价是需要手动更新，而且会错过自动安全修复；因此常见做法是记录并审查摘要变化，或用自动化更新拉取请求来管理变化。`--pull` 会强制检查并下载更新的基础镜像，即使本地有缓存；`--no-cache` 则禁用构建缓存、从零重跑所有层，但它不会自动拉取新基础镜像。\n\n验证时可以做一个最小核对链：同一提交与同一锁文件，在相同 npm 配置下执行 `npm ci`；构建记录中基础镜像摘要一致；输出镜像摘要可重复或差异有解释；测试结果绑定到该镜像摘要。若其中一环缺失，结论应缩小为“依赖安装可复现”，而不是“制品可复现”。\n\n依据：[Rebuild your images often / 结构块 18](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --pull to get fresh base images / 结构块 24](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 28](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 29](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 30](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 60](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 63](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 65](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 合成推演：锁相同、基础镜像 tag 移动\n\n合成项目 `orders-demo` 使用提交 `c1`，锁文件 `L1` 中解析出 `pkg-a@1.4.2`，`package.json` 写的是 `pkg-a: ^1.0.0`，两者匹配。`.npmrc` 记录 `legacy-peer-deps=true`，与生成锁时一致。CI 中两次都执行：\n\n```\nFROM example/runtime:2\nCOPY package.json package-lock.json .npmrc ./\nRUN npm ci\nCOPY src ./src\nRUN npm run build\n```\n\n第一次构建记录：基础镜像解析为摘要 `D1`，最终镜像摘要 `I1`。一个月后同一提交、同一锁文件、同一 `.npmrc` 再构建，Dockerfile 文字仍是 `example/runtime:2`，但发布方已把该 tag 指向新镜像，构建记录显示基础摘要 `D2`，最终镜像摘要 `I2`。中间结果：两次 `npm ci` 都应从锁文件安装 `pkg-a@1.4.2`，且都不改写锁文件；差异来自基础镜像输入，而不是依赖锁。若只记录 `I1` 与 `I2` 的 tag，就无法解释差异；记录 `c1`、`L1`、npm 配置、`D1/D2`、`I1/I2` 后才能把差异定位到基础镜像。这就是“锁文件固定一部分输入，构建输入固定另一部分”的具体含义。\n\n这里的 example/runtime 和摘要符号是合成输入，用于推演依赖与制品关系，不是可拉取的真实镜像。\n\n依据：[Description / 结构块 6](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 9](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 10](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Rebuild your images often / 结构块 18](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 反例：npm ci 成功就宣布镜像可复现\n\n错误判断：同一提交上 `npm ci` 两次都成功，于是认为两次构建的镜像等价。问题在于 `npm ci` 主要验证锁文件与 `package.json` 的一致性，并按锁安装、删除旧 `node_modules`、不写锁；它不验证基础镜像 tag 是否已移动，也不验证 CI 的 `NODE_ENV`、`omit/include` 或脚本策略是否相同。若第一次基础镜像解析为 `D1`，第二次解析为 `D2`，两次都可能安装同一批依赖，却产出不同镜像。\n\n不适用情形也要说明：如果团队只关心“依赖安装是否按锁执行”，`npm ci` 成功是有效证据；但不能把它扩展成“构建可复现”或“镜像安全”。反例的结论不是否定 `npm ci`，而是把它放回依赖安装这一层，并用基础镜像摘要、构建上下文和配置记录补上另外两层证据。\n\n依据：[Description / 结构块 6](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 8](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 9](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 29](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Rebuild your images often / 结构块 18](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 使用时注意\n\n- 只讨论 npm ci 和 Docker 构建材料中可见的依赖安装、缓存和摘要问题；Node/npm 版本差异、私有 registry 认证、完整 CI 平台配置没有展开。\n- npm ci 成功只说明锁文件与 package.json 在当前配置下可执行，不证明镜像可复现或安全；基础镜像漏洞、脚本安全需要另行检查。\n- 例子是合成的，摘要用 D1、D2 等标记，不代表真实镜像或真实构建结果；实际字段和命令要在目标项目核对。\n- workspace 的安装范围和脚本行为只按材料中的通用规则设计，具体项目可能还需核对未展开的配置。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "npm-ci",
+        "version": "839902fbca575843e8ff0b75561b3258ba244e8ebbe09eee3a88c56d9fe4d35e",
+        "title": "npm-ci | npm Docs",
+        "author": "docs.npmjs.com",
+        "url": "https://docs.npmjs.com/cli/v11/commands/npm-ci",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "docker-build",
+        "version": "550355facc844c367242f471c151b764e2583bf3581b7031473621268de41ad1",
+        "title": "docs/content/manuals/build/building/best-practices.md at main · docker/docs · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "合成场景：项目已有匹配的锁文件，CI 两次 `npm ci` 都成功；两次 Dockerfile 都写 `FROM example/base:1`，但构建记录显示基础镜像摘要分别为 `D1` 和 `D2`，最终镜像摘要不同。若只想判断是否已经具备本节的两个目标，下面哪种做法最合理？",
+    "options": [
+      "npm ci 成功说明依赖层已固定，因此不需要再查 D1/D2。",
+      "先比较两次构建的锁文件、npm 配置、构建上下文和基础镜像摘要，再判断差异属于哪一层。",
+      "删除锁文件并重新 npm install，使两次构建都使用最新依赖。"
+    ],
+    "correctIndex": 1,
+    "explanation": "选项 0 把依赖安装证据扩大成完整复现证据，漏掉基础镜像；选项 2 改变了输入，反而破坏可追溯；选项 1 把锁、环境、构建输入分开核对，能判断差异来源。"
+  },
+  "concepts": [
+    "锁文件",
+    "npm ci",
+    "运行环境",
+    "构建上下文",
+    "缓存顺序",
+    "基础镜像摘要",
+    "可追溯"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.027Z",
+    "sourceHashes": {
+      "npm-ci": "839902fbca575843e8ff0b75561b3258ba244e8ebbe09eee3a88c56d9fe4d35e",
+      "docker-build": "550355facc844c367242f471c151b764e2583bf3581b7031473621268de41ad1"
+    },
+    "sourceUrls": {
+      "npm-ci": "https://docs.npmjs.com/cli/v11/commands/npm-ci",
+      "docker-build": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md"
+    },
+    "contractHash": "54a2a3fe35695cba63a998b7d579611d1a0affcb5fc9cea3250a58478b60155f"
+  }
+}

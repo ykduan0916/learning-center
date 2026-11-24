@@ -1,0 +1,205 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-web-foundations-3",
+      "version": "1.0.0",
+      "title": "DOM 事件：追踪点击目标并用状态驱动界面反馈",
+      "subtitle": "学会判断点击实际发生在哪个元素、祖先监听器为何仍能响应，以及如何用一次注册的监听器和明确状态更新筛选与表单反馈，避免重复绑定和默认提交造成的故障。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-web-foundations-3-goal-1",
+          "statement": "追踪点击事件的目标、冒泡与默认行为",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-web-foundations-3-goal-2",
+          "statement": "以明确的状态更新驱动列表筛选或表单反馈，避免重复绑定事件",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-web-foundations-3-start-1",
+          "statement": "已完成 HTML 与表单、CSS 与响应式布局的基础练习；能用 querySelector 选取元素并编写普通函数；不要求预先掌握事件监听。",
+          "checkPrompt": "如果一个筛选按钮内部还含有 span，而页面每次筛选后都会再次执行 render，那么在 render 中给按钮绑定 click、并直接用 e.target.dataset 读取筛选值时，哪一个判断环节最可能先出错？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "mdn-dom-events",
+          "version": "1551f423b5c338f085be6d8d3fe4bac62855c06797a4829b2ade63ed0e13b29f"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-web-foundations-3-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "下面是一个客服工单面板的合成输入。请指出至少三个问题，并改写关键脚本，要求：点击“待处理”按钮内部的 `<span>` 仍能按 open 筛选；空回复与有内容回复都给出确定反馈；初始化、筛选、提交多次之后，一个筛选按钮的一次点击只执行一次筛选处理。还要说明你是否阻止默认提交及理由。\n\nHTML：\n```html\n<div id='toolbar'>\n  <button data-view='all'>全部</button>\n  <button data-view='open'><span>待处理</span></button>\n</div>\n<ul id='tickets'>\n  <li data-state='open'>T1</li>\n  <li data-state='closed'>T2</li>\n</ul>\n<form id='replyForm'>\n  <input id='reply' />\n  <button type='submit'>回复</button>\n</form>\n<p id='status'></p>\n```\n现有脚本：\n```js\nconst state = { view: 'all', status: '' };\nconst toolbar = document.querySelector('#toolbar');\nconst form = document.querySelector('#replyForm');\nconst reply = document.querySelector('#reply');\nconst status = document.querySelector('#status');\n\nfunction render() {\n  for (const item of document.querySelectorAll('#tickets li')) {\n    item.hidden = state.view !== 'all' && item.dataset.state !== state.view;\n  }\n  status.textContent = state.status;\n  toolbar.querySelectorAll('button').forEach((btn) => {\n    btn.addEventListener('click', (e) => {\n      state.view = e.target.dataset.view;\n      render();\n    });\n  });\n  form.addEventListener('submit', (e) => {\n    if (reply.value.trim() === '') {\n      state.status = '请输入回复';\n    } else {\n      state.status = '回复已记录';\n      reply.value = '';\n    }\n    render();\n  });\n}\nrender();\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先看事件源：点中的可能不是按钮本身；再看监听器是不是被放进了会反复执行的 render。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "主要问题有三类。第一，`addEventListener()` 写在 `render()` 内，且使用匿名函数，每次筛选或提交都会再挂监听器，造成重复绑定和一次点击多次处理。第二，点击内部 span 时 `e.target` 是 span，`e.target.dataset.view` 为空，不能稳定得到按钮值；应先找到最近的 `button[data-view]`。第三，提交处理器没有调用 `preventDefault()`，空输入时浏览器仍可能执行默认提交，错误提示会丢失。\n\n可改为：\n```js\nconst state = { view: 'all', status: '' };\nconst toolbar = document.querySelector('#toolbar');\nconst form = document.querySelector('#replyForm');\nconst reply = document.querySelector('#reply');\nconst status = document.querySelector('#status');\n\nfunction render() {\n  for (const item of document.querySelectorAll('#tickets li')) {\n    item.hidden = state.view !== 'all' && item.dataset.state !== state.view;\n  }\n  status.textContent = state.status;\n}\n\ntoolbar.addEventListener('click', (e) => {\n  const btn = e.target.closest('button[data-view]');\n  if (!btn) return;\n  state.view = btn.dataset.view;\n  render();\n});\n\nform.addEventListener('submit', (e) => {\n  e.preventDefault();\n  const text = reply.value.trim();\n  if (text === '') {\n    state.status = '请输入回复';\n  } else {\n    state.status = '回复已记录：' + text;\n    reply.value = '';\n  }\n  render();\n});\n\nrender();\n```\n\n这里两个监听器都只在初始化时注册一次。点击 span 时，事件冒泡到 `#toolbar`，处理器用 `closest` 定位按钮，状态只更新一次并重绘。空提交时取消默认行为并显示错误；有内容时记录成功反馈并清空输入。本地演示中有效提交也取消默认行为，因为并没有真实后端；若接入服务器，需要重新决定什么时候允许默认提交并验证结果。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-web-foundations-3-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-web-foundations-3-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "如果一个筛选按钮内部还含有 span，而页面每次筛选后都会再次执行 render，那么在 render 中给按钮绑定 click、并直接用 e.target.dataset 读取筛选值时，哪一个判断环节最可能先出错？",
+      "transfer": {
+        "id": "public-course-web-foundations-3-transfer",
+        "version": "1.0.0",
+        "prompt": "把情境换成课程任务板。已知下面的结构和初始状态；旧方案会在每次 `render()` 中给 `#viewBar` 的每个按钮用匿名函数注册 click，并给 `#addForm` 用匿名函数注册 submit。初始化时连续调用 `render()` 两次。请回答并给出修正后的关键脚本：点击 `<strong>待办</strong>` 时，若监听器正确挂在 `#viewBar`，`e.target` 是谁、监听器为何会运行？旧方案初始化两次后，点一次“全部”会执行几次筛选处理？空标题提交且没有 `preventDefault()` 时会发生什么？修正方案要保证 render 可被任意多次调用，连续添加 3 个任务、切换 2 次筛选后，click 与 submit 监听器仍各只注册一次；空标题显示错误，有标题时加入 state、显示“已添加”并清空输入。\n\nHTML：\n```html\n<nav id='viewBar'>\n  <button data-view='all'>全部</button>\n  <button data-view='todo'><strong>待办</strong></button>\n</nav>\n<form id='addForm'>\n  <input id='taskTitle' />\n  <button type='submit'>添加</button>\n</form>\n<ul id='taskList'></ul>\n<p id='notice'></p>\n```\n初始状态：\n```js\nconst state = {\n  view: 'all',\n  tasks: [\n    { id: 1, title: '读文档', done: false },\n    { id: 2, title: '写练习', done: true }\n  ],\n  notice: ''\n};\n```",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "判断一：点击 `<strong>待办</strong>` 时，`e.target` 是这个 strong 元素；click 事件从 strong 向上冒泡到 `#viewBar`，所以挂在祖先上的监听器仍会运行。处理器需要从 `e.target` 用 `closest('button[data-view]')` 找到按钮，不能直接读 strong 的 dataset。\n\n判断二：旧方案初始化调用 render 两次，静态筛选按钮上会有两个不同的匿名 click 处理器；点一次“全部”会执行两次筛选处理。之后每次 render 还会继续增加。判断三：空标题提交时若不调用 `preventDefault()`，浏览器继续执行表单默认提交，页面可能跳转或刷新，刚设置的错误提示会丢失。\n\n修正示例：\n```js\nconst state = {\n  view: 'all',\n  tasks: [\n    { id: 1, title: '读文档', done: false },\n    { id: 2, title: '写练习', done: true }\n  ],\n  notice: ''\n};\nconst viewBar = document.querySelector('#viewBar');\nconst addForm = document.querySelector('#addForm');\nconst taskTitle = document.querySelector('#taskTitle');\nconst taskList = document.querySelector('#taskList');\nconst notice = document.querySelector('#notice');\n\nfunction render() {\n  taskList.textContent = '';\n  for (const task of state.tasks) {\n    const visible = state.view === 'all' || (state.view === 'todo' && !task.done);\n    if (!visible) continue;\n    const li = document.createElement('li');\n    li.textContent = task.title;\n    taskList.append(li);\n  }\n  notice.textContent = state.notice;\n}\n\nviewBar.addEventListener('click', (e) => {\n  const btn = e.target.closest('button[data-view]');\n  if (!btn) return;\n  state.view = btn.dataset.view;\n  render();\n});\n\naddForm.addEventListener('submit', (e) => {\n  e.preventDefault();\n  const title = taskTitle.value.trim();\n  if (title === '') {\n    state.notice = '请输入任务标题';\n  } else {\n    state.tasks.push({ id: state.tasks.length + 1, title, done: false });\n    state.notice = '已添加：' + title;\n    taskTitle.value = '';\n  }\n  render();\n});\n\nrender();\n```\n\n这段脚本把监听器注册在 render 之外，因此无论添加任务和切换筛选触发多少次重绘，click 与 submit 监听器都只在初始化时各注册一次。局限是本例把表单提交完全接管为本地状态更新；真实服务器提交、失败重试和输入规则还需要另行设计与验证。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "点击目标、冒泡与默认行为的追踪",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 e.target 总当成按钮，点击内部 span 时筛选失效；也不区分默认提交与事件传播，空表单提交后才发现提示消失。"
+            },
+            {
+              "level": 1,
+              "description": "能说出 e.target 是实际点击元素，也知道表单可能需要 preventDefault()，但遇到内部元素或有效/无效提交的不同路径时处理不完整。"
+            },
+            {
+              "level": 2,
+              "description": "能说明 e.target 是目标元素、祖先监听器通过事件冒泡收到 click，并用 closest 定位控件；能明确 preventDefault() 只取消默认行为，并按其作用边界使用。"
+            }
+          ],
+          "remediation": "回看事件对象与表单提交小节；分别点击按钮文字和内部 span，记录 e.target；再对比空输入提交时调用与不调用 preventDefault() 的页面变化。",
+          "goalIds": [
+            "public-course-web-foundations-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "状态更新与避免重复绑定",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "在 render 中反复 addEventListener，或用新的匿名函数移除旧监听器；筛选和反馈直接散落在多处 DOM 修改里，一次点击可能重复执行。"
+            },
+            {
+              "level": 1,
+              "description": "知道先更新状态再渲染，但监听器仍可能放在 render 内，或没有检查多次重绘后是否只注册一次。"
+            },
+            {
+              "level": 2,
+              "description": "能在初始化时只注册一次监听器，事件处理器先更新 state 再调用 render；render 不绑定事件，能解释重复绑定的后果，并知道移除时需保留同一个函数引用。"
+            }
+          ],
+          "remediation": "把 render 中出现的所有 addEventListener 移到初始化区；用一个计数变量验证一次点击只执行一次；再连续添加任务、切换筛选，检查监听器数量不随重绘增长。",
+          "goalIds": [
+            "public-course-web-foundations-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-web-foundations-3-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节只把 click 从嵌套元素到达祖先监听器这一层作为冒泡示例，不展开捕获阶段、传播阶段细节、stopPropagation 或事件委托的完整规则；这些需要在后续内容中继续学习和验证。",
+        "preventDefault() 的示例集中在表单提交和本地演示；其他默认行为、真实服务器提交、网络成功与失败反馈没有展开，不能据此判断所有表单都应一律阻止提交。",
+        "状态驱动示例是本地合成练习，只处理内存中的筛选和提示；未连接真实后端，也未覆盖输入规则、安全过滤、持久化和并发更新等工程问题。",
+        "代码中的 closest、replaceChildren 或 append 等写法需要在目标浏览器中实际验证；本节不宣称已经过完整兼容性测试。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# DOM 事件：追踪点击目标并用状态驱动界面反馈\n\n学会判断点击实际发生在哪个元素、祖先监听器为何仍能响应，以及如何用一次注册的监听器和明确状态更新筛选与表单反馈，避免重复绑定和默认提交造成的故障。\n\n## 学完能做什么\n\n- 追踪点击事件的目标、冒泡与默认行为\n- 以明确的状态更新驱动列表筛选或表单反馈，避免重复绑定事件\n\n## 事件、监听器与注册时机\n\n事件是浏览器在系统中发生值得注意的事情时发出的信号：按钮被点击、输入框收到按键、表单被提交、视频播放结束，都可能触发事件。代码不必不断询问“有没有发生”，而是先注册**事件监听器**，告诉浏览器“当某元素的某类事件发生时，调用这个函数”。\n\n最常用的注册方法是 `addEventListener()`。第一个参数是事件类型字符串，例如 `'click'`；第二个参数是事件发生时调用的处理函数。处理函数可以是匿名箭头函数，也可以是具名函数。具名函数便于之后用 `removeEventListener()` 移除，且移除时要传入同一个函数引用，而不是另写一个看起来一样的函数。\n\n```js\nconst btn = document.querySelector('#save');\nfunction handleSave() {\n  console.log('保存一次');\n}\nbtn.addEventListener('click', handleSave);\n// 需要时：btn.removeEventListener('click', handleSave);\n```\n\n同一个元素可以针对同一事件注册多个不同处理函数，它们都会在该事件发生时运行；这让“保存草稿”和“更新提示”可以分开维护。事件类型也有适用边界：`click` 几乎可用于多数元素，而 `play` 只对具有播放能力的元素有意义。小程序不必急着移除所有监听器；当界面会切换动作、长期运行或需要释放资源时，移除才有明显价值。\n\n依据：[content/files/en-us/learn_web_development/core/scripting/events/index.md at main · mdn/content · GitHub / 结构块 3](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[What is an event? / 结构块 16](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Using addEventListener() / 结构块 26](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Using addEventListener() / 结构块 30](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Using addEventListener() / 结构块 31](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Using addEventListener() / 结构块 33](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Listening for other events / 结构块 43](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Removing listeners / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Removing listeners / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Adding multiple listeners for a single event / 结构块 49](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)\n\n## 从事件对象到冒泡：一次点击落在哪里\n\n判断一次点击“落在哪里”，关键看**事件对象**里的 `e.target`。`e.target` 所指的是事件实际发生的那一个**目标元素**，而不是你碰巧把监听器挂在哪个祖先上。例如按钮内部包着一个 `<span>视频</span>`：用户点中的是 span，`e.target` 就是 span；但点击事件会从被点的元素向上传播到祖先，这个过程叫**事件冒泡**。因此挂在工具栏或表单上的监听器仍可能收到这次点击，并读取同一个事件对象。\n\n实际处理时，不应假设 `e.target` 永远是带 `data-filter` 的按钮。更稳妥的步骤是：先确认事件来自可用控件，再从 `e.target` 向上找最近的按钮，例如 `const btn = e.target.closest('button[data-filter]')`；找不到就返回，找到后再读取 `btn.dataset.filter`。这样点击按钮文字、图标或内部 span 都能归到同一个按钮。\n\n**默认行为**是另一条线。表单的 `submit` 事件默认会提交并可能导致页面跳转或刷新；若当前只是本地演示或输入不合格，应在处理器中调用 `e.preventDefault()` 取消默认提交，再更新界面提示。注意：取消默认行为不等于取消冒泡，也不等于自动完成校验；你仍要自己检查输入并更新状态。本节只需掌握 click 从内部元素到达祖先监听器这一层，捕获阶段、传播阶段细节和阻止冒泡留到后续内容。\n\n依据：[Event objects / 结构块 78](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event objects / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Summary / 结构块 109](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)\n\n## 用状态驱动筛选与反馈\n\n当界面同时有筛选按钮、列表和表单反馈时，把“发生了什么”直接散落成一串 DOM 修改，很容易越改越乱。更可控的做法是维护一个明确的 `state`：例如 `{ filter: 'all', notice: '' }`，事件处理器只负责读取输入、更新 state，然后调用一次 `render()`；`render()` 再根据 state 决定哪些列表项显示、提示文字是什么。这种**状态驱动**方式能让同一份状态重复生成一致的界面，也便于检查。\n\n流程可以固定为四步：第一，在初始化时选出稳定的容器和控件；第二，只注册一次事件监听器；第三，在处理器中校验输入并修改 state；第四，调用 `render()` 更新 DOM。筛选时，点击处理器把 `state.filter` 改成按钮的值；表单提交时，处理器把 `state.notice` 改成错误或成功信息。渲染函数不应再次调用 `addEventListener()`，否则每次重绘都可能多挂一层处理器，形成**重复绑定**。\n\n```js\nconst state = { filter: 'all', notice: '' };\nfunction render() {\n  // 根据 state.filter 控制列表项 hidden，根据 state.notice 更新提示\n}\ntoolbar.addEventListener('click', (e) => {\n  const btn = e.target.closest('button[data-filter]');\n  if (!btn) return;\n  state.filter = btn.dataset.filter;\n  render();\n});\n```\n\n这种写法适合筛选、表单反馈、多次重绘等场景；一次性、不会再重绘的小交互直接改一个样式也可以。边界是：状态结构要足够小且含义清楚，不要把 DOM 当唯一状态来源；如果控件本身会被整体替换，监听器应挂在不会被替换的稳定祖先上，或在新控件创建后明确管理绑定。\n\n依据：[Using addEventListener() / 结构块 26](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Removing listeners / 结构块 47](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Adding multiple listeners for a single event / 结构块 49](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event handler properties / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)\n\n## 默认提交与重复绑定的故障链\n\n两个常见故障经常一起出现：表单提交后页面刷新，提示一闪而过；以及一次点击触发多次筛选。前者通常是因为 `submit` 处理器只改了文字，却没有对不合格输入调用 `preventDefault()`，浏览器继续执行默认提交。后者常见于把 `addEventListener()` 写在 `render()` 里：静态筛选按钮没有换，但每次渲染都再挂一个匿名处理函数，多次渲染后，一次点击会运行多次相同逻辑。\n\n事件属性 `onclick` 看起来更短，但同一属性再次赋值会覆盖前一个处理函数，不适合需要多个独立处理器的场景；内联 `onclick=\"...\"` 还会把结构和行为混在一起，按钮一多就难维护，也可能被安全策略禁止。用 `addEventListener()` 在初始化阶段集中注册，通常更容易扩展。需要移除时，用 `removeEventListener()` 并传入当初注册的同一个具名函数；传入新写的箭头函数不会移除旧处理器。\n\n修复顺序是：先把所有 `addEventListener()` 移出 `render()`；再让处理器只更新 state 并调用 `render()`；最后检查表单路径——输入不合格时调用 `preventDefault()` 并显示错误，本地演示中即使输入合格也可取消默认提交以自行处理。若真实服务端要接管提交，则只在需要拦截时取消，具体行为需在目标浏览器和服务器配置下验证。\n\n依据：[Removing listeners / 结构块 46](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Adding multiple listeners for a single event / 结构块 49](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event handler properties / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Inline event handlers — don't use these / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Inline event handlers — don't use these / 结构块 70](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Inline event handlers — don't use these / 结构块 72](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)\n\n## 读书会资料页：分类筛选与备注提交\n\n有这样一个合成页面：`#filters` 中有两个按钮，第一个是 `<button data-filter='all'>全部</button>`，第二个是 `<button data-filter='video'><span>视频</span></button>`；`#list` 中（可想象为 `<ul id='list'>`）有“HTML 文档”“CSS 文档”“视频回放”三个列表项，分别带 `data-kind='doc'` 或 `data-kind='video'`；`#noteForm` 中有一个备注输入框 `<input id='note'>` 和一个提交按钮；表单下方有用于反馈的 `<p id='message'></p>`。初始状态为 `{ filter: 'all', notice: '' }`，三个列表项都显示。\n\n```js\nconst state = { filter: 'all', notice: '' };\nconst filters = document.querySelector('#filters');\nconst list = document.querySelector('#list');\nconst form = document.querySelector('#noteForm');\nconst note = document.querySelector('#note');\nconst message = document.querySelector('#message');\n\nfunction render() {\n  for (const item of list.querySelectorAll('li')) {\n    item.hidden = state.filter !== 'all' && item.dataset.kind !== state.filter;\n  }\n  message.textContent = state.notice;\n}\n\nfilters.addEventListener('click', (e) => {\n  const btn = e.target.closest('button[data-filter]');\n  if (!btn) return;\n  state.filter = btn.dataset.filter;\n  render();\n});\n\nform.addEventListener('submit', (e) => {\n  e.preventDefault();\n  const text = note.value.trim();\n  if (text === '') {\n    state.notice = '请先填写备注';\n  } else {\n    state.notice = '已记录：' + text;\n    note.value = '';\n  }\n  render();\n});\n\nrender();\n```\n\n用户点击“视频”按钮内部的 span 时，`e.target` 是 span；点击事件向上冒泡，`#filters` 上的监听器收到事件，再用 `closest` 找到带 `data-filter` 的按钮。随后 `state.filter` 从 `'all'` 变为 `'video'`，`render()` 隐藏两个文档项，只留下视频项。若备注为空并提交，`submit` 事件触发，`preventDefault()` 阻止默认跳转或刷新，`state.notice` 变为错误信息并重新渲染。若输入“带耳机”，状态改为“已记录：带耳机”，输入框清空。注意这里本地演示对所有提交都取消默认行为；真实服务端提交时是否拦截，要按交互目标决定。\n\n依据：[Using addEventListener() / 结构块 26](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Adding multiple listeners for a single event / 结构块 49](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event objects / 结构块 78](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event objects / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Summary / 结构块 109](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)\n\n## 在 render 中重复绑定并直接读取 e.target.dataset\n\n错误方案是在每次 `render()` 内执行 `document.querySelectorAll('#toolbar button').forEach(btn => btn.addEventListener('click', e => { state.filter = e.target.dataset.filter; render(); }))`，表单提交处理器也只写 `state.notice = '请输入内容'` 而不调用 `preventDefault()`。表面上看，按钮有监听、表单也有反馈；实际上点击按钮内部的 `<span>` 时，`e.target` 是 span，`e.target.dataset.filter` 为空，筛选值会被错误覆盖。每次 render 又给同一批静态按钮增加新的匿名监听器，一次点击会重复修改状态并重复渲染。空表单提交时，浏览器仍执行默认提交，页面可能刷新，刚设置的错误提示随即消失。\n\n这个反例不适合“初始化一次、之后反复 render”的界面。若只是页面中一个再也不会重绘的按钮，重复绑定风险不明显，但仍应避免依赖 `e.target` 恰好是按钮；如果确实要在每次创建新按钮后绑定，必须保证旧按钮已被替换或监听器被正确移除，否则不要用这种写法。\n\n依据：[Adding multiple listeners for a single event / 结构块 49](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event handler properties / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Inline event handlers — don't use these / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Inline event handlers — don't use these / 结构块 70](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Event objects / 结构块 81](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 98](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Preventing default behavior / 结构块 99](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)；[Summary / 结构块 109](https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md)\n\n## 使用时注意\n\n- 本节只把 click 从嵌套元素到达祖先监听器这一层作为冒泡示例，不展开捕获阶段、传播阶段细节、stopPropagation 或事件委托的完整规则；这些需要在后续内容中继续学习和验证。\n- preventDefault() 的示例集中在表单提交和本地演示；其他默认行为、真实服务器提交、网络成功与失败反馈没有展开，不能据此判断所有表单都应一律阻止提交。\n- 状态驱动示例是本地合成练习，只处理内存中的筛选和提示；未连接真实后端，也未覆盖输入规则、安全过滤、持久化和并发更新等工程问题。\n- 代码中的 closest、replaceChildren 或 append 等写法需要在目标浏览器中实际验证；本节不宣称已经过完整兼容性测试。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "mdn-dom-events",
+        "version": "1551f423b5c338f085be6d8d3fe4bac62855c06797a4829b2ade63ed0e13b29f",
+        "title": "content/files/en-us/learn_web_development/core/scripting/events/index.md at main · mdn/content · GitHub",
+        "author": "github.com",
+        "url": "https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "筛选工具栏 #toolbar 含 `<button data-filter='video'><span>视频</span></button>`；独立表单 #f 含输入框和提交按钮。点击 span 应更新筛选并重绘一次；空输入提交应提示错误且不刷新。如何注册监听并处理这两种事件？",
+    "options": [
+      "click 处理器用 `e.target.closest('button[data-filter]')` 定位筛选按钮，无匹配时返回；更新一次 state 后调用 render。submit 处理器先校验，空值时调用 `e.preventDefault()` 并设置错误状态；两个监听器只在初始化时注册。",
+      "在每次 render 中给所有筛选按钮重新 addEventListener('click', ...)；click 处理器直接读 e.target.dataset.filter；submit 处理器不调用 preventDefault()，只改提示文字。",
+      "筛选按钮使用内联 onclick 调筛选；在 #toolbar 的 click 处理器里对所有点击调用 preventDefault()；空输入时仍让表单默认提交。"
+    ],
+    "correctIndex": 0,
+    "explanation": "A 同时处理了 e.target 可能是内部 span、事件冒泡到 #toolbar 后需用 closest 找到筛选按钮、空表单需要取消默认提交，以及状态更新和一次注册。B 会在重复渲染中累积匿名监听器；点击 span 时 e.target 不是按钮，直接读 dataset.filter 得不到按钮值；空表单仍会默认提交。C 的内联写法难维护；对工具栏中的无关点击调用 preventDefault() 不能代替表单校验，空输入仍会默认提交。"
+  },
+  "concepts": [
+    "事件监听器",
+    "addEventListener()",
+    "事件对象",
+    "目标元素",
+    "事件冒泡",
+    "preventDefault()",
+    "状态驱动",
+    "重复绑定"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.990Z",
+    "sourceHashes": {
+      "mdn-dom-events": "1551f423b5c338f085be6d8d3fe4bac62855c06797a4829b2ade63ed0e13b29f"
+    },
+    "sourceUrls": {
+      "mdn-dom-events": "https://github.com/mdn/content/blob/main/files/en-us/learn_web_development/core/scripting/events/index.md"
+    },
+    "contractHash": "9c52ae83c062f06f672aec54ee8516e22387024a14835f7e4db1e9640458931c"
+  }
+}

@@ -1,0 +1,50 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "学习工具" [ref=e10]:
+      - link "个人起点" [ref=e11] [cursor=pointer]:
+        - /url: /profile
+      - link "我的学习" [ref=e12] [cursor=pointer]:
+        - /url: /learn
+      - link "知识与笔记" [ref=e13] [cursor=pointer]:
+        - /url: /knowledge
+      - link "找回资料" [ref=e14] [cursor=pointer]:
+        - /url: /search
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - heading "下一步，学点什么" [level=1] [ref=e17]
+        - paragraph [ref=e18]: 让已有的问题和材料，变成一次能开始的学习。
+      - link "调整学习目标" [ref=e19] [cursor=pointer]:
+        - /url: /profile
+    - group "推荐视图" [ref=e20]:
+      - button "选择材料" [ref=e21] [cursor=pointer]
+      - button "我的推荐" [ref=e22] [cursor=pointer]
+      - button "归档" [active] [pressed] [ref=e23] [cursor=pointer]
+      - button "重新载入" [ref=e24] [cursor=pointer]
+    - alert [ref=e25]:
+      - text: 这批推荐已在另一处改变，请重新载入后操作。
+      - link "需要时重新登录" [ref=e26] [cursor=pointer]:
+        - /url: /login
+    - status [ref=e27]: 建议已保存到账号。
+    - generic [ref=e29]:
+      - heading "这一页还没有推荐" [level=2] [ref=e30]
+      - paragraph [ref=e31]: 选几份材料，核对背景后生成第一批建议。归档的记录可以恢复。
+    - generic [ref=e32]:
+      - generic [ref=e33]: 历史第 1 页
+      - button "上一页记录" [disabled] [ref=e34]
+      - button "下一页记录" [disabled] [ref=e35]
+  - contentinfo [ref=e36]:
+    - generic [ref=e37]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e38]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e39]
+```

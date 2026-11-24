@@ -1,0 +1,141 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "跳到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "学习中心" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - img [ref=e5]
+      - text: 学习中心
+    - generic [ref=e8]: 个人学习中心
+  - main [ref=e9]:
+    - navigation "当前位置" [ref=e10]:
+      - link "返回知识星图" [ref=e11] [cursor=pointer]:
+        - /url: /star-map?focus=00000000-0000-4000-8000-000000000065
+      - link "我的知识" [ref=e12] [cursor=pointer]:
+        - /url: /knowledge
+      - link "留下学习记忆" [ref=e13] [cursor=pointer]:
+        - /url: /memory?source=00000000-0000-4000-8000-000000000065
+      - generic [ref=e14]: /
+      - link "人工智能" [ref=e15] [cursor=pointer]:
+        - /url: /knowledge?domain=00000000-0000-4000-8000-000000000001
+      - link "我的起点" [ref=e16] [cursor=pointer]:
+        - /url: /profile
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - paragraph [ref=e19]: 自己的理解，可以继续生长
+        - heading "实体与本体" [level=1] [ref=e20]
+        - paragraph [ref=e21]: 合成验收：实体与本体与人工智能中的联系。
+      - generic [ref=e22]:
+        - status [ref=e23]: 已保存
+        - button "立即保存" [disabled] [ref=e24]
+        - group [ref=e25]:
+          - generic "更多" [ref=e26] [cursor=pointer]
+    - navigation "知识视图" [ref=e27]:
+      - button "阅读" [ref=e28] [cursor=pointer]
+      - button "编辑笔记" [ref=e29] [cursor=pointer]
+      - button "来源与关系" [pressed] [ref=e30] [cursor=pointer]
+    - generic [ref=e32]:
+      - generic [ref=e33]:
+        - generic [ref=e34]:
+          - heading "资料来源" [level=2] [ref=e35]
+          - generic [ref=e36]: 1 份
+        - paragraph [ref=e37]: 留下出处，以及它帮助你理解了什么。这里保存你填写的说明，不会自动读取链接正文。
+        - list [ref=e38]:
+          - listitem [ref=e39]:
+            - link "实体与本体参考材料 （在新标签页打开）" [ref=e40] [cursor=pointer]:
+              - /url: https://example.test/reference
+              - text: 实体与本体参考材料 ↗
+              - generic [ref=e41]: （在新标签页打开）
+            - generic [ref=e42]: https://example.test/reference
+            - paragraph [ref=e43]: 定位：合成段落
+            - paragraph [ref=e44]: 检查来源入口与记录保留
+            - generic [ref=e45]:
+              - button "修改来源" [ref=e46] [cursor=pointer]
+              - button "移除来源" [ref=e47] [cursor=pointer]
+        - group [ref=e48]:
+          - generic "添加一份来源" [ref=e49] [cursor=pointer]
+      - generic [ref=e50]:
+        - generic [ref=e51]:
+          - heading "知识之间的关系" [level=2] [ref=e52]
+          - generic [ref=e53]: 2 条
+        - paragraph [ref=e54]: 关系由你定义。先修表示学习顺序，相关表示相互联系，应用表示概念被用在哪里；这些关系还未经过教学验证。
+        - list [ref=e55]:
+          - listitem [ref=e56]:
+            - generic [ref=e57]:
+              - link "实体与本体" [ref=e58] [cursor=pointer]:
+                - /url: /knowledge/00000000-0000-4000-8000-000000000065
+              - generic [ref=e59]: 先修 →
+              - link "Agent 的上下文" [ref=e60] [cursor=pointer]:
+                - /url: /knowledge/00000000-0000-4000-8000-000000000066
+            - paragraph [ref=e61]: 合成依据：实体与本体与Agent 的上下文的先修联系。
+            - button "移除关系" [ref=e62] [cursor=pointer]
+          - listitem [ref=e63]:
+            - generic [ref=e64]:
+              - link "实体与本体" [ref=e65] [cursor=pointer]:
+                - /url: /knowledge/00000000-0000-4000-8000-000000000065
+              - generic [ref=e66]: 相关 ↔
+              - link "检索与证据" [ref=e67] [cursor=pointer]:
+                - /url: /knowledge/00000000-0000-4000-8000-000000000067
+            - paragraph [ref=e68]: 合成依据：实体与本体与检索与证据的相关联系。
+            - button "移除关系" [ref=e69] [cursor=pointer]
+        - group [ref=e70]:
+          - generic "建立一条关系" [ref=e71] [cursor=pointer]
+          - option "选择一条知识" [selected]
+          - option "Agent 的上下文"
+          - option "检索与证据"
+          - option "多步任务评估"
+          - option "工具边界"
+          - option "语义建模"
+          - option "SQL 的分析粒度"
+          - option "窗口函数"
+          - option "指标与口径"
+          - option "因果与相关"
+          - option "实验设计"
+          - option "数据质量"
+          - option "收益与交易成本"
+          - option "样本外检验"
+          - option "风险预算"
+          - option "回测偏差"
+          - option "因子暴露"
+          - option "组合再平衡"
+          - option "需求证据"
+          - option "探索式访谈"
+          - option "价值主张"
+          - option "购买决策链"
+          - option "销售预测"
+          - option "客户细分"
+          - option "问题定义"
+          - option "体验研究"
+          - option "信息架构"
+          - option "产品实验"
+          - option "交互反馈"
+          - option "可访问性"
+          - option "现金流"
+          - option "单位经济模型"
+          - option "经营杠杆"
+          - option "资本成本"
+          - option "情景分析"
+          - option "财务报表关联"
+          - option "视觉层级"
+          - option "叙事结构"
+          - option "证据与论点"
+          - option "信息可视化"
+          - option "编辑与取舍"
+          - option "受众理解"
+          - option "检索练习"
+          - option "知识迁移"
+          - option "认知负荷"
+          - option "反馈与修正"
+          - option "间隔复习"
+          - option "元认知判断"
+          - option "相关：两条知识相互联系" [selected]
+          - option "先修：先学起点，再学终点"
+          - option "应用：概念用在另一条知识中"
+  - contentinfo [ref=e72]:
+    - generic [ref=e73]: 了解你，是为了帮助你开始，而不是给你贴标签。
+    - generic [ref=e74]: 留出未知，也为新的方向留出空间。
+  - alert [ref=e75]
+```

@@ -1,0 +1,221 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-computer-systems-2",
+      "version": "1.0.0",
+      "title": "进程、线程与事件循环：并发为什么会卡住",
+      "subtitle": "围绕一个单进程 Node 服务场景，区分进程隔离、线程共享和事件循环调度，学会估算同步回调造成的排队，并按 CPU 计算与 I/O 等待选择异步接口、输入限长、分区、卸载或进程隔离。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-computer-systems-2-goal-1",
+          "statement": "区分进程隔离、线程共享与事件循环调度",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-computer-systems-2-goal-2",
+          "statement": "根据CPU计算和I/O等待安排工作，解释阻塞主循环的影响",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-computer-systems-2-start-1",
+          "statement": "能读懂简单 JavaScript 函数、循环、回调；知道客户端发送请求、服务端返回响应的日常含义。不要求先掌握进程、线程、事件循环或工作池。",
+          "checkPrompt": "在单进程 Node 服务里，如果请求 A 的回调正执行一段很长的同步计算，请求 B 的短回调为什么不能立刻执行？工作池空闲是否足以改变这个等待？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "node-event-loop",
+          "version": "4fb252e3c1ec9d945b790d0cfe1ba64597cedadb9622ccb89357ed3d525e5d6a"
+        },
+        {
+          "id": "electron-process",
+          "version": "822e80cc9a3ba939b50582d74e793c9b6c184aa2ffb789a4cfcebe63b8d089e6"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-computer-systems-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "分析该场景并回答：(1) A 的同步文件读取和自定义 JavaScript 哈希循环分别属于 I/O 等待还是 CPU 计算，在哪个线程执行？(2) B 最早何时开始、等待多久，空闲的 libuv 工作池为何没帮上忙？(3) 给出两种改进安排及各自限制，并说明哪种工作能交给 libuv 工作池、哪种需要 `worker_threads` 或独立进程。\n\n单进程 Node 服务，1 个事件循环线程，libuv 工作池 4 个线程均空闲。请求 A 在 t=0 到达：处理函数先用同步文件 API 读取远端文件（合成假设阻塞 0.4 秒），随后执行 3 亿次自定义 JavaScript 哈希循环（不是 crypto 同步 API；合成假设每次 5 纳秒，约 1.5 秒），最后返回。请求 B 在 t=0.2 到达：回调只写一个 1 毫秒响应。事件循环同一时刻只执行一个回调。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算 A 在事件循环上总共占用多久；再检查同步文件 API、自定义 JavaScript 循环和工作池分别承接什么。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "A 的同步文件读取属于 I/O 等待，但它使用同步 API，调用线程原地等待，因此在事件循环线程上占用约 0.4 秒。自定义 JavaScript 哈希循环是 CPU 计算，也在事件循环线程上占用约 1.5 秒。A 合计约 1.9 秒，从 t=0 到 1.9 秒事件循环都不能执行 B。B 在 0.2 秒到达，最早约 1.9 秒开始，等待约 1.7 秒；B 自身 1 毫秒，约 1.901 秒完成。工作池虽然空闲，但同步 API 和自定义 JavaScript 循环都没有提交给 libuv 工作池；libuv 工作池只承接原生异步 API/C++ 任务，不能自动接管事件循环上的回调。改进一：把文件读取改为异步接口，让该原生 I/O 进入 libuv 工作池；把自定义 JavaScript 哈希循环交给 `worker_threads` 工作线程或独立进程；事件循环可在等待期间处理 B，但仍要检查工作池/工作线程是否被其他任务占满、结果顺序和错误处理。改进二：限制哈希输入规模并把大计算切成分区，在段间让事件循环处理其他请求；还要验证分区总开销、状态管理和最坏输入。若需要更强隔离，可用独立进程承接重活，但会增加通信和资源成本。参考思路假设没有其他任务和调度开销，真实时间需测量。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-computer-systems-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-computer-systems-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "在单进程 Node 服务里，如果请求 A 的回调正执行一段很长的同步计算，请求 B 的短回调为什么不能立刻执行？工作池空闲是否足以改变这个等待？",
+      "transfer": {
+        "id": "public-course-computer-systems-2-transfer",
+        "version": "1.0.0",
+        "prompt": "一个合成的桌面应用：主进程负责创建窗口、更新菜单和控制退出；一个渲染进程显示报表页面。用户点击“导出”后，渲染进程通过 IPC 请求主进程压缩 300 MB 日志；主进程的处理函数使用同步压缩 API，合成假设耗时 3 秒。与此同时，另一个操作请求主进程更新菜单，报表页面的按钮动画仍在渲染进程中运行。请回答：(1) 主进程和渲染进程是进程隔离还是同进程线程共享？主进程事件循环被占时，菜单更新、导出结果和按钮动画分别会受到什么影响？(2) 给出一种把 CPU 密集压缩移出主进程的安排，并说明它与单进程 Node 服务中“把原生压缩任务交给 libuv 工作池、把任意 JS 重计算交给 `worker_threads` 或独立进程”的异同与限制。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "主进程和渲染进程是不同进程：每个 BrowserWindow 的渲染内容在独立渲染进程，主进程管理窗口和生命周期。主进程的同步压缩在其事件循环线程上执行 3 秒，因此主进程不能及时处理菜单更新、窗口事件和其他 IPC；导出结果至少约 3 秒后才可能返回。渲染进程是独立进程，按钮动画的渲染循环通常不会因为主进程同步计算而被直接冻结；但涉及导出的交互会等待 IPC 结果，主进程若还负责窗口生命周期，窗口级操作可能变慢。不能把渲染进程当成主进程的免费工作线程，而且默认渲染进程没有直接 Node.js API。改进：若要把 CPU 密集压缩移出主进程，可交给独立的工作进程或 Electron `utility process`；若只需不阻塞主进程事件循环，也可改用异步 zlib 流，让原生压缩任务进入 libuv 工作池，但任务仍在主进程的池中排队。它与单进程 Node 服务中“丢进工作池”的相同点是原生压缩可走工作池、任意 JS 重计算则需 `worker_threads` 或独立进程；不同点是桌面应用可用独立进程获得更强隔离，代价是进程创建、内存和 IPC 通信，工作池/utility process 都需要管理容量、生命周期和消息边界。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "目标1：区分进程、线程与事件循环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把进程、线程、事件循环混为一谈，认为每个请求一个线程，或认为事件循环是另一个进程。"
+            },
+            {
+              "level": 1,
+              "description": "能说出进程隔离和线程共享，但解释不清一个请求回调在哪个线程、阻塞谁。"
+            },
+            {
+              "level": 2,
+              "description": "能画出进程边界和线程执行位置，说明同进程事件循环阻塞影响哪些请求，以及跨进程隔离了什么。"
+            }
+          ],
+          "remediation": "回到第1节，用一个两请求场景标出进程、线程、队列，并回答“谁在等谁”。",
+          "goalIds": [
+            "public-course-computer-systems-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "目标2：根据CPU计算和I/O等待安排并解释阻塞",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "看到异步 API 或 await 就认为不阻塞；把所有慢任务都丢工作池，但不检查同步调用、任务类型和容量。"
+            },
+            {
+              "level": 1,
+              "description": "能识别 CPU 密集和 I/O 等待，给出限长、异步或卸载建议，但可能把任意 JS 重计算说成可直接丢给 libuv 工作池，或漏掉工作池/工作线程有限、同步等待仍占线程。"
+            },
+            {
+              "level": 2,
+              "description": "能估算最坏输入下事件循环占用，区分非阻塞 I/O 与同步 I/O，并正确区分 libuv 工作池承接的原生任务与需要 `worker_threads`/独立进程的任意 JS 重计算，选择分区、卸载、限长或进程隔离并说明代价。"
+            }
+          ],
+          "remediation": "用第3节决策表和练习复算等待时间，先判断任务是同步 I/O、原生异步 API 还是任意 JS 重计算，再检查最坏输入和各池容量。",
+          "goalIds": [
+            "public-course-computer-systems-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-computer-systems-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "本节聚焦 Node.js 事件循环与工作池的入门判断，不展开 libuv 事件循环各阶段、操作系统 epoll/kqueue/IOCP 细节或线程池默认大小。",
+        "合成例子中的迭代耗时、等待时间是为推演设定的假设，不是性能基准；真实结果受硬件、运行时版本和负载影响。",
+        "正则拒绝服务、大 JSON、桌面应用 utility process 只作边界提示，具体 API 与安全配置需按所用版本验证。",
+        "不提供生产容量规划或安全认证结论；输入上界、调度策略和线程池容量都要在目标环境中实测。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 进程、线程与事件循环：并发为什么会卡住\n\n围绕一个单进程 Node 服务场景，区分进程隔离、线程共享和事件循环调度，学会估算同步回调造成的排队，并按 CPU 计算与 I/O 等待选择异步接口、输入限长、分区、卸载或进程隔离。\n\n## 学完能做什么\n\n- 区分进程隔离、线程共享与事件循环调度\n- 根据CPU计算和I/O等待安排工作，解释阻塞主循环的影响\n\n## 先把三个对象分清楚：进程、线程、事件循环\n\n先分清三个对象，后面的等待时间才有意义。\n\n**进程**是操作系统用来隔离资源和故障的单位。一个进程通常有自己的地址空间，另一个进程不能直接读写它的变量；要交换数据得通过明确的通信机制。桌面应用把不同窗口放进不同渲染进程，就是为了让一个页面崩溃或卡死不拖垮整个应用。**线程**是进程里的执行流，同一进程的多个线程共享该进程的资源，创建和切换开销通常比进程小。Node.js 服务常用很少的线程服务很多客户端：一个事件循环线程，加上由 $$k$$ 个 libuv 工作线程组成的工作池；应用也可以另建 `worker_threads` 工作线程或子进程来执行任意 JavaScript。**事件循环**不是第三个进程，也不是“每个请求一个线程”；它是一套在单线程上调度 JavaScript 回调和就绪 I/O 的机制。工作池则有真实的任务队列，工作线程从队列取任务，完成后再通知事件循环。\n\n这里要特别区分两个“工作线程”：libuv 工作池承接的是 Node.js 原生 API/C++ 任务，例如没有非阻塞版本的 I/O、异步 zlib/crypto，以及 C++ 插件提交的任务；它不是“把任意 JS 回调丢进去”的通用线程池。任意 JS 长计算若要离开事件循环，应使用 `worker_threads` 或独立进程。异步文件、DNS、部分加密/压缩 API 才可能进入 libuv 工作池。\n\n最小判断可以问三句：这段代码在哪个进程里？它由哪个线程执行？它会不会让这个线程长时间不能处理别的回调或任务？如果一个请求的慢回调占住同进程的事件循环，同进程的后续请求会排队；如果请求被分到另一个进程，进程隔离能挡住一部分影响，但跨进程通信和共享资源仍可能成为瓶颈。\n\n依据：[Summary / 结构块 3](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 6](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Conclusion / 结构块 139](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[The multi-process model​ / 结构块 5](https://www.electronjs.org/docs/latest/tutorial/process-model)；[The multi-process model​ / 结构块 6](https://www.electronjs.org/docs/latest/tutorial/process-model)；[The main process​ / 结构块 7](https://www.electronjs.org/docs/latest/tutorial/process-model)；[The renderer process​ / 结构块 19](https://www.electronjs.org/docs/latest/tutorial/process-model)；[What code runs on the Worker Pool? / 结构块 15](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 16](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 23](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 113](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## 事件循环怎样把一次请求排到队里\n\n一个 Node.js 应用启动时先做初始化：加载模块、为事件注册回调。随后进入事件循环，收到客户端请求时执行相应回调。这个回调同步执行；它可以在执行中登记异步请求，等异步完成后，对应的回调仍然回到事件循环上执行。非阻塞的网络 I/O 也由事件循环配合操作系统完成。\n\n抽象地说，事件循环和工作池都有待处理工作；实际上事件循环并不维护一个简单的先进先出队列，而是让操作系统监视一组文件描述符，某个网络套接字或文件就绪时，把它翻译成事件并调用关联回调。工作池则使用真实队列，一个工作线程一次取一个任务。这个差别很重要：事件循环线程执行一个 JavaScript 回调时不会中途被另一个回调抢占；它要等当前回调返回，才有机会处理下一个。\n\n因此“阻塞”不是指程序完全停止，而是指某个线程在一个回调或任务上待得太久，期间不能为其他客户端工作。所有进入的请求和出去的响应都要经过事件循环；如果它在一个回调里停留过久，当前和新到的客户端都拿不到处理机会。公平调度要靠应用自己保证，不能指望运行时自动把长回调切开。即使写了 `await` 或 `Promise.then`，长同步计算发生在让出之前，仍然会挡住事件循环；让出之后的续体也只是稍后回到同一个循环。\n\n```javascript\nfunction handleA() {\n  let sum = 0;\n  for (let i = 0; i < 200000000; i++) sum += i;\n  return sum;\n}\n```\n\n用一个简化模型估算等待：若事件循环当前回调还需 $$r$$ 秒，前面还有 $$q$$ 个平均耗时 $$c$$ 秒的回调，新回调最早约在\n\n$$T_{wait} = r + q c$$\n\n秒后开始。这个式子不计调度和 I/O 开销，但足以说明：单个长回调会把等待直接推高。\n\n依据：[What code runs on the Event Loop? / 结构块 11](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Event Loop? / 结构块 13](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[How does Node.js decide what code to run next? / 结构块 25](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[How does Node.js decide what code to run next? / 结构块 26](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[How does Node.js decide what code to run next? / 结构块 27](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What does this mean for application design? / 结构块 29](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Event Loop / 结构块 31](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Event Loop / 结构块 32](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Event Loop / 结构块 33](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## CPU 计算和 I/O 等待：什么时候该让出线程\n\n安排工作的核心不是“异步一定快”，而是看线程在等什么、有没有在算。\n\n**CPU 密集**任务大部分时间在计算，线程一直占着处理器，不能同时处理别的回调；长循环、复杂正则匹配、同步压缩、同步加密、大对象的 `JSON.parse`/`JSON.stringify` 都可能属于这一类。**I/O 等待**则是等磁盘、网络或 DNS。若使用非阻塞异步 I/O，等待由操作系统和运行时协调，事件循环线程可以先去处理别的回调；若使用同步 API，调用线程就会原地等，期间同样不能处理别的请求。\n\n这里要把“卸载”分清楚：libuv 工作池适合承接原生 API/C++ 任务，例如操作系统没有非阻塞版本的文件 I/O、异步 zlib/crypto 等，以及 C++ 插件提交的任务；它不是直接执行任意 JS 回调的线程池。任意 JS 长计算若要从事件循环卸载，应交给 `worker_threads` 工作线程或独立进程。工作池和工作线程都只有有限容量，任务时间长、差异大时会排队。\n\n粗略判断可以看最坏输入下的步数。若一个回调对输入长度 $$n$$ 做平方级工作，步数约\n\n$$S(n) = n^2$$\n\n当 $$n=1000$$ 时约 100 万步；当 $$n=10000$$ 时约 1 亿步，放大了 100 倍。合成假设每步 5 纳秒，后者仅计算部分就约 0.5 秒；这不是实际基准，只说明输入上界会决定最坏等待。对复杂任务应限制输入长度，拒绝过长输入，并评估最长可接受输入的最坏代价。\n\n| 情形 | 直接放事件循环 | 更合适的安排 | 边界 |\n|---|---|---|---|\n| 固定、很短的计算 | 通常可以 | 保持简单 | 不要用单次平均值代替最坏情况 |\n| 非阻塞网络 I/O | 可以 | 注册回调或使用异步接口 | 回调内部仍不能做长计算 |\n| 同步文件、同步压缩/加密 | 不合适 | 改用异步原生 API（对应任务可进入 libuv 工作池），或把任意 JS 计算移到 `worker_threads`/独立进程 | 工作池/工作线程容量有限，多个慢任务会互相排队 |\n| 大输入正则、大 JSON | 高风险 | 限制大小、流式处理、分区或卸载 | 复杂正则和超大对象可能被恶意放大 |\n\n复杂计算有两条基本路：分区，把大计算切成小段，在段与段之间让事件循环处理其他回调；卸载，把任意 JS 计算交给 `worker_threads` 或独立进程，把可走原生异步 API 的 I/O/压缩/加密任务交给 libuv 工作池。分区减少单次占用但增加切换和状态管理；卸载能保护主循环，但工作池/工作线程会饱和，进程隔离还会增加内存和通信开销。选择时要看任务最坏耗时、输入是否可控、结果能否晚一点返回。\n\n依据：[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 8](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 9](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 15](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 16](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 23](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 19](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 21](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 22](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[How careful should you be? / 结构块 41](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Blocking the Event Loop: Node.js core modules / 结构块 66](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Blocking the Event Loop: JSON DOS / 结构块 83](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Complex calculations without blocking the Event Loop / 结构块 90](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 113](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 114](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 115](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Avoiding Task partitioning / 结构块 129](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## 把判断落成步骤：一次请求的并发检查\n\n把上面的概念落成一份可复做的检查单。\n\n1. **画进程边界。** 先确认请求是在一个 Node 服务进程里，还是被分到多个进程/实例。单进程内，一个事件循环线程被占住，影响的是这个进程里经过事件循环的请求；另一个进程默认有隔离，但不是免费——内存、启动、通信和共享下游资源都要算。\n2. **标线程位置。** 请求回调中的普通 JavaScript 在事件循环线程执行；同步文件、同步压缩等也在当前线程等待或计算；异步文件、DNS、部分加密/压缩等原生 API 可能进入 libuv 工作池；`worker_threads` 或独立进程用于任意 JS 重活；工作池任务完成后，结果回调再回到事件循环。\n3. **估最坏占用。** 用输入上限估算回调的步数和 I/O 最坏等待。对每个端点问：如果客户端提交允许范围内的最大输入，或者提交专门触发慢路径的输入，事件循环会被占多久？工作池会不会被一批慢任务塞满？\n4. **选安排。** 短任务留在事件循环；非阻塞 I/O 用异步接口；同步文件 I/O 改异步原生 API；任意 JS 重活交给 `worker_threads` 或独立进程，或分区；输入设上限并拒绝异常大输入；需要更强故障隔离时再考虑独立进程。不要一见“慢”就加线程，线程和进程都有开销。\n5. **验证。** 用并发请求、最大输入和恶意输入观察排队时间与吞吐，而不是只看单请求平均延迟。若健康检查也会被长任务拖住，说明保护没有落到真正共享的线程或进程边界上。\n\n这套检查的边界是：它帮助做工程判断，不替代完整性能剖析；工作池大小、具体 API 是否使用线程池、正则引擎行为都可能随版本和环境变化，必须用实际运行环境验证。\n\n依据：[Don't block the Event Loop / 结构块 33](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[How careful should you be? / 结构块 41](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 115](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Avoiding Task partitioning / 结构块 129](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Conclusion / 结构块 139](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Conclusion / 结构块 140](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 15](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 16](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 23](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 113](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## 合成推演：一个 1 秒同步循环怎样推迟健康检查\n\n设定一个单进程 Node 服务：1 个事件循环线程，libuv 工作池有 4 个空闲线程。请求 A 在 $$t=0$$ 到达，处理函数先执行 2 亿次同步加法。合成假设每次迭代约 5 纳秒，则计算约 1.0 秒；A 的回调是任意 JavaScript，在事件循环线程上运行到完成，不能直接提交给 libuv 工作池。请求 B 是健康检查，在 $$t=0.01$$ 秒到达，处理函数只需 2 毫秒，但 B 的回调必须等 A 让出事件循环。\n\n推演：A 从 0 到 1.0 秒占用事件循环；B 在 0.01 秒进入待处理状态，最早 1.0 秒开始，约 1.002 秒完成，从到达算等待约 0.99 秒、响应约 0.992 秒。libuv 工作池 4 个线程一直空闲，但 A 的同步 JS 循环没有提交给工作池，所以空闲帮不上忙。若把这段任意 JS 计算交给 `worker_threads` 工作线程或独立进程，事件循环在提交后就能处理 B：B 约在 0.012 秒完成；A 的计算在另一执行流继续，约 1.0 秒后完成并回到事件循环发响应。这里假定目标线程/进程有空位且没有其他排队任务。注意：异步 fs、zlib、crypto 等原生 API 才可能使用 libuv 工作池；它和 `worker_threads` 不是同一个“任意 JS 工作池”。这个例子是合成的，数字用于展示排队关系，不是性能测量。\n\n依据：[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 6](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 7](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Event Loop / 结构块 31](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Event Loop / 结构块 32](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Complex calculations without blocking the Event Loop / 结构块 90](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 113](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 16](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 23](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## 反例：把异步接口当成自动并发\n\n错误判断：只要路由里写了 `await`，或者只要工作池还有空闲线程，长计算就不会阻塞主循环。反例：处理函数先执行一个 5 秒的同步循环，循环结束后才调用异步文件读取。异步读取确实会进入 libuv 工作池，但前面的 5 秒已经由事件循环线程同步执行完，其他请求仍要等这 5 秒。另一个错误是认为不同路由会自动用不同线程；在同一个 Node 进程里，路由只是回调，默认仍由同一个事件循环线程调度。还要注意：libuv 工作池不是任意 JS 回调的线程池，且容量有限；若 4 个原生任务线程都被长任务占满，第 5 个原生任务要排队。这个反例不适用于已经显式放进 `worker_threads` 工作线程或独立进程的计算，也不适用于真正非阻塞、很短的回调；边界在于代码实际在哪个线程运行、在让出前做了多少同步工作，以及任务类型是否真是可用工作池承接的原生任务。\n\n依据：[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 6](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 15](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 16](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[What code runs on the Worker Pool? / 结构块 23](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[How does Node.js decide what code to run next? / 结构块 27](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Event Loop / 结构块 32](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Don't block the Worker Pool / 结构块 113](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## 使用时注意\n\n- 本节聚焦 Node.js 事件循环与工作池的入门判断，不展开 libuv 事件循环各阶段、操作系统 epoll/kqueue/IOCP 细节或线程池默认大小。\n- 合成例子中的迭代耗时、等待时间是为推演设定的假设，不是性能基准；真实结果受硬件、运行时版本和负载影响。\n- 正则拒绝服务、大 JSON、桌面应用 utility process 只作边界提示，具体 API 与安全配置需按所用版本验证。\n- 不提供生产容量规划或安全认证结论；输入上界、调度策略和线程池容量都要在目标环境中实测。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "node-event-loop",
+        "version": "4fb252e3c1ec9d945b790d0cfe1ba64597cedadb9622ccb89357ed3d525e5d6a",
+        "title": "Don't Block the Event Loop (or the Worker Pool) | Node.js Learn",
+        "author": "nodejs.org",
+        "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "electron-process",
+        "version": "822e80cc9a3ba939b50582d74e793c9b6c184aa2ffb789a4cfcebe63b8d089e6",
+        "title": "Process Model | Electron",
+        "author": "www.electronjs.org",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/process-model",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "单进程 Node 服务有 1 个事件循环线程和 4 个空闲的 libuv 工作线程。请求 A 在 t=0 到达并在回调中执行 3 秒同步 CPU 计算；请求 B 在 t=0.1 到达，回调只需 1 毫秒。下列判断哪项最准确？",
+    "options": [
+      "B 会被空闲工作线程立即并行处理，因为工作池有 4 个线程。",
+      "B 要等 A 的同步回调让出事件循环；工作池空闲不影响这个等待，期间吞吐会下降。",
+      "A 只占住自己的回调，B 在另一个线程上执行，所以 B 不受这个事件循环影响。"
+    ],
+    "correctIndex": 1,
+    "explanation": "A 的同步 CPU 计算是普通 JavaScript 回调，发生在事件循环线程上；事件循环一次执行一个回调，B 的回调不能抢占它，最早在 A 结束后才开始。工作池空闲不能自动把事件循环上的同步 JS 移走，因为 libuv 工作池承接的是原生 API/C++ 任务，不是任意 JS 回调。第一个选项错在把工作池当成任意同步代码的自动并行器；第三个选项错在误以为同进程的另一线程能让 B 绕开共享事件循环，B 的回调仍要由这个事件循环调度。按给定数字，B 约在 3 秒开始，等待约 2.9 秒。"
+  },
+  "concepts": [
+    "进程",
+    "线程",
+    "事件循环",
+    "工作池",
+    "CPU 密集",
+    "I/O 等待",
+    "阻塞"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:05.980Z",
+    "sourceHashes": {
+      "node-event-loop": "4fb252e3c1ec9d945b790d0cfe1ba64597cedadb9622ccb89357ed3d525e5d6a",
+      "electron-process": "822e80cc9a3ba939b50582d74e793c9b6c184aa2ffb789a4cfcebe63b8d089e6"
+    },
+    "sourceUrls": {
+      "node-event-loop": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+      "electron-process": "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    },
+    "contractHash": "17228e308e4bfa66405733dc1cacc8f10ba4522f061eb0e8987320f6f4790139"
+  }
+}

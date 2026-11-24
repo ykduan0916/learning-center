@@ -1,0 +1,230 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-software-testing-2",
+      "version": "1.0.0",
+      "title": "接口与集成：真实依赖该测到哪一层",
+      "subtitle": "解决把接口测试、数据库集成测试与替身测试混为一谈，以及共享固定数据导致运行顺序依赖的问题；学会按证据层级选择测试边界，并用独立数据和可恢复清理让测试可重复。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-software-testing-2-goal-1",
+          "statement": "区分接口契约、数据库集成与替身测试能证明的事情",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-software-testing-2-goal-2",
+          "statement": "设计独立测试数据与失败清理，避免依赖运行次序",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-software-testing-2-start-1",
+          "statement": "完成单元测试基础，知道断言、通过和失败的含义",
+          "checkPrompt": "一个接口测试只检查 POST 返回 201，再用 GET 检查记录存在；另一个单元测试用内存仓库检查业务规则。团队准备把两者都称为数据库集成证据，并让所有用例共用一个固定仓库名。你如何判断证据层级和数据、清理设计是否足够？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-software-testing-2-start-2",
+          "statement": "了解 HTTP 请求/响应以及浏览器中提交表单的基本过程",
+          "checkPrompt": "一个接口测试只检查 POST 返回 201，再用 GET 检查记录存在；另一个单元测试用内存仓库检查业务规则。团队准备把两者都称为数据库集成证据，并让所有用例共用一个固定仓库名。你如何判断证据层级和数据、清理设计是否足够？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-software-testing-2-start-3",
+          "statement": "能阅读 JavaScript 或 TypeScript 的异步代码",
+          "checkPrompt": "一个接口测试只检查 POST 返回 201，再用 GET 检查记录存在；另一个单元测试用内存仓库检查业务规则。团队准备把两者都称为数据库集成证据，并让所有用例共用一个固定仓库名。你如何判断证据层级和数据、清理设计是否足够？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "playwright-api",
+          "version": "57f657e26d2dc68b7d4d0f6e0a4117a36c6df9e1bd5f244dfdcec0722c89c06c"
+        },
+        {
+          "id": "node-test",
+          "version": "018833765534edf08b77982c5bfdb078006a2f74691d10230aeff35f07b92672"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-software-testing-2-practice",
+          "version": "1.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面材料并回答两问。材料：服务基址是 `https://api.example.test`；A 测试先用 POST `/events/e-9/tickets`，请求体 `{ seat: 'A-1', holder: 'run-31' }`，得到 201 和 `{ id: 't-501', state: 'held' }`，随后 GET `/tickets/t-501` 断言 `state` 为 `held`；B 测试把 `MemoryTicketRepository` 注入票务服务，断言同一座位在 `held` 后不能再次 `hold`；C 测试用脚本直接向关系数据库的 `tickets` 表插入一行，再用同一 GET 接口读取。现有套件在 `beforeAll` 中创建固定事件 `e-9`，所有用例共用固定座位 `A-1`，并在 `afterAll` 中删除 `e-9`。问题一：A、B、C 分别主要证明哪一层，不能证明什么？问题二：为 A 设计独立测试数据与失败清理，要求同套件重复运行、两个用例并行时不互相干扰，并说明 setup 中途失败时如何处理。\n\n服务基址、三个测试的输入与断言、固定事件 `e-9`、固定座位 `A-1`、内存仓库 `MemoryTicketRepository`、关系数据库 `tickets` 表、现有 `beforeAll` 与 `afterAll` 行为。要求同时处理重复运行、两个用例并行、setup 中途失败。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先看每条断言直接观察的是响应、内存对象还是数据库行；再看清理依据的是固定名还是本次运行记录的 id。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "A 主要是接口契约与服务端后置条件；若它的 POST、GET 链路确实包含真实数据库适配器，才可作为数据库集成的证据，仅凭 201/200 不能证明事务隔离或数据库约束。B 是替身测试，能证明服务内状态规则，不能证明真实网络、认证、序列化和数据库行为。C 用脚本直接向 tickets 表插入一行，再由同一 GET 接口读回，主要证明 GET 能读取真实数据库表及该行的读取链路；它不证明 API 写入链路、事务边界，也不证明唯一/非空等约束被完整验证——要验证约束，必须另插冲突或非法行并断言被拒绝。A 的改造：运行级前缀 `run-...`，事件或座位使用唯一组合，每个用例 POST 自己的票并保存返回的 ticket id；不要共用固定 `A-1`；`afterAll` 按记录到的 ticket id 逐个 DELETE，再删运行级事件；把 404 视为已清理，使清理幂等。setup 中途失败时，若票 id 尚未记录，按运行前缀扫描并回收，或至少输出未清理资源名并停止宣称可重复；不要依赖“最后一个用例的末尾”清理。局限：并行还需要服务端支持唯一约束和命名空间隔离；若没有直接观察数据库，不能把 C 的结论外推到 A。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-software-testing-2-rubric",
+            "version": "1.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-software-testing-2-rubric",
+      "version": "1.0.0",
+      "baselinePrompt": "一个接口测试只检查 POST 返回 201，再用 GET 检查记录存在；另一个单元测试用内存仓库检查业务规则。团队准备把两者都称为数据库集成证据，并让所有用例共用一个固定仓库名。你如何判断证据层级和数据、清理设计是否足够？",
+      "transfer": {
+        "id": "public-course-software-testing-2-transfer",
+        "version": "1.0.0",
+        "prompt": "换到设备注册场景：POST `/devices`，请求体 `{ serial: 'SN-0001', owner: 'run-8' }`，返回 202 和 `{ jobId: 'job-77' }`；GET `/devices/SN-0001` 初始返回 `{ status: 'pending' }`，后台 worker 处理后再返回 `{ status: 'ready' }`。现有 D 测试用固定序列号 `SN-0001` 创建设备并轮询到 `ready`，`afterAll` 删除固定设备；E 测试用伪造队列 `FakeQueue` 断言重复序列号会被拒绝；数据库对 `serial` 有唯一索引，worker 会把状态写回。现在两个套件可能并行运行。请判断 D、E 分别能证明什么，并为 D 重新设计独立数据与失败清理，要求覆盖 worker 延迟、重复运行和 setup 中途失败。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "D 若轮询的是真实设备接口、真实 worker 和真实数据库，能证明注册、异步处理和最终读取的集成路径；但固定 `SN-0001` 在 `serial` 唯一索引下会让并行创建发生冲突（通常一方失败），若用例未自建而直接读取，则可能读到其他运行留下的 pending/ready 状态。两种情况都使结果依赖共享数据或运行顺序，不能证明隔离。E 用 `FakeQueue` 属于替身测试，能证明重复序列号的业务拒绝规则，不能证明数据库唯一索引、真实 worker 或网络行为。D 的改造：用运行级唯一序列号 `SN-<run>-A`，每个用例创建自己的设备并记录序列号和 jobId；轮询时设置明确超时，超时后失败而不是无限等待；`afterAll` 按记录的精确序列号 DELETE，删除返回 404 视为完成，并按运行前缀做兜底回收；若 setup 在记录序列号前失败，用运行前缀定位残留，或输出清单并停止宣称可重复。局限：异步 worker 的最终一致需要真实时间窗口，若生产环境有延迟上限，应把它写进断言条件；没有观察数据库唯一约束时，E 和 D 都不能单独证明该约束。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "证据层级判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 200 响应或替身通过直接当成真实数据库集成证据"
+            },
+            {
+              "level": 1,
+              "description": "能区分接口契约和替身测试，但对数据库集成需要真实依赖与观察路径说明不完整"
+            },
+            {
+              "level": 2,
+              "description": "能分别说明接口契约、数据库集成与替身测试各自能证明和不能证明的事，并指出成立条件"
+            }
+          ],
+          "remediation": "回到三种证据的对照表，用“断言直接观察了什么依赖”重做分类，并为每类各补一个反例。",
+          "goalIds": [
+            "public-course-software-testing-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "独立数据与失败清理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "继续共用固定资源，清理只依赖正常退出或最后一个用例"
+            },
+            {
+              "level": 1,
+              "description": "会给每次运行加唯一前缀，但未处理 setup 失败、并行冲突或清理幂等"
+            },
+            {
+              "level": 2,
+              "description": "能设计运行级唯一数据、按精确 id 清理，并说明 setup 失败时如何回收或降级"
+            }
+          ],
+          "remediation": "把清理画成失败路径流程图，检查 id 尚未记录时的回收方式，并用一次人为中断推演清理是否可重复。",
+          "goalIds": [
+            "public-course-software-testing-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-software-testing-2-scenario",
+      "version": "1.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "示例均为合成场景，用于练习证据判断和测试设计，不覆盖真实数据库事务隔离、异步消息一致性、性能压测和安全渗透测试。",
+        "实际项目需按自身接口状态码、权限、清理权限和资源命名规则核对；若接口链路没有真实数据库参与，就不能把接口通过说成数据库集成证明。",
+        "文中未展开队列重试、分布式锁和跨服务事务等知识，遇到这些依赖时应缩小结论并另做验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 接口与集成：真实依赖该测到哪一层\n\n解决把接口测试、数据库集成测试与替身测试混为一谈，以及共享固定数据导致运行顺序依赖的问题；学会按证据层级选择测试边界，并用独立数据和可恢复清理让测试可重复。\n\n## 学完能做什么\n\n- 区分接口契约、数据库集成与替身测试能证明的事情\n- 设计独立测试数据与失败清理，避免依赖运行次序\n\n## 从一次请求到接口契约断言\n\n接口契约测试的起点，是不经过页面而直接向服务端发 HTTP 请求。Playwright 把这件事放在 `APIRequestContext` 上：它像一个可复用的请求客户端，能发送 GET、POST、DELETE 等方法；测试里的 `request` fixture 会读取配置中的 `baseURL` 与 `extraHTTPHeaders`，因此路径可以写相对形式，认证头也不必在每个用例里重复。最小操作顺序是：先配置端点与公共头；再用 `request.post` 发送输入；先用 `ok()` 判断响应是否成功，再读取 `json()` 做结构断言；最后用独立的 GET 读取同一资源。这个顺序有因果意义：状态码失败时继续解析业务字段，容易把网络或路由错误误报成字段错误。契约断言应同时覆盖“动作被接受”和“读取结果符合输入”，例如创建后检查返回体含 `id`，再 GET 该 `id` 检查标题。它证明的是运行中的服务按约定接收请求、返回可解析响应并暴露读取路径；它不证明浏览器渲染、数据库事务隔离或所有权限边界。\n\n依据：[Introduction​ / 结构块 2](https://playwright.dev/docs/api-testing)；[Introduction​ / 结构块 7](https://playwright.dev/docs/api-testing)；[Writing API Test​ / 结构块 8](https://playwright.dev/docs/api-testing)；[Configuration​ / 结构块 13](https://playwright.dev/docs/api-testing)；[Writing tests​ / 结构块 18](https://playwright.dev/docs/api-testing)；[Writing tests​ / 结构块 20](https://playwright.dev/docs/api-testing)\n\n## 三种证据：接口契约、数据库集成与替身测试\n\n先把“被测边界”写清楚，再看断言观察到了什么。可以用三层证据来定位：\n\n这张表是本节的教学归纳，不是来源原文的分类；它帮助定位断言边界，具体结论仍取决于实际请求链路和断言。表里的“约束、事务边界”只有在断言直接覆盖时才算证明。\n\n| 证据层 | 真实依赖 | 能证明 | 不能单独证明 |\n|---|---|---|---|\n| 接口契约 | 运行中的 API，可能仍使用替身仓储 | 路由、序列化、状态码、响应形状和读取路径 | 真实持久化、数据库约束、事务隔离 |\n| 数据库集成 | 真实数据库参与写入和读取 | 写入与读取链路、约束、事务边界（被断言覆盖时） | 浏览器可用性、页面文案 |\n| 替身测试 | 内存仓库或伪造依赖 | 业务规则在隔离条件下的分支和状态转换 | 真实网络、认证、序列化与数据库行为 |\n\n判断步骤是：第一步，指出被测代码实际连接到哪个依赖；第二步，问断言是否直接观察到了这个依赖的结果；第三步，再给测试命名。一个 POST 返回 201、随后 GET 读到记录，首先说明接口契约和服务端后置条件成立；只有请求链路确实经过真实数据库适配器，并且 GET 的读取也经过该链路时，它才可作为数据库集成的证据。替身测试不是“低一级”的坏测试，它适合快速锁定规则，但不能替代真实依赖的集成验证。边界在于：同一个接口测试可能同时覆盖契约与部分集成，也可能因为缓存或内存仓储而只覆盖契约，不能仅凭测试名称下结论。\n\n依据：[Introduction​ / 结构块 4](https://playwright.dev/docs/api-testing)；[Introduction​ / 结构块 5](https://playwright.dev/docs/api-testing)；[Introduction​ / 结构块 6](https://playwright.dev/docs/api-testing)；[Writing API Test​ / 结构块 11](https://playwright.dev/docs/api-testing)；[Establishing preconditions​ / 结构块 27](https://playwright.dev/docs/api-testing)\n\n## 共享与隔离：上下文选择会改变证据\n\n`APIRequestContext` 有两种常见来源：与浏览器上下文关联的 `context.request` 或 `page.request`，以及通过 `apiRequest.newContext()` 创建的独立实例。前者会把浏览器上下文的 Cookie 填入请求，并在响应带 `Set-Cookie` 时更新浏览器 Cookie；后者有自己隔离的 Cookie 存储。这个差异会改变测试证明的东西：若登录状态由 Cookie 承载，用共享上下文发请求，可以检查已登录浏览器与 API 请求是否看到同一会话；用独立上下文，则更适合检查 API 自身在独立会话中的行为。需要把 API 登录后的状态带到浏览器时，可先让 `APIRequestContext` 登录，再用 `storageState` 导出状态并创建新的 `BrowserContext`。选择步骤：第一，问断言是否需要与页面共享登录态；第二，需要共享就用 context request，不需要就新建隔离上下文；第三，收尾时调用 `dispose`，避免遗留响应与连接。边界是：Cookie 共享不等于数据库共享，也不等于服务端权限判断正确；若全局配置注入了认证头，换上下文也可能仍带同一身份，验证未认证路径时要显式移除相应头。\n\n依据：[Using request context​ / 结构块 23](https://playwright.dev/docs/api-testing)；[Reusing authentication state​ / 结构块 30](https://playwright.dev/docs/api-testing)；[Reusing authentication state​ / 结构块 31](https://playwright.dev/docs/api-testing)；[Reusing authentication state​ / 结构块 32](https://playwright.dev/docs/api-testing)；[Context request vs global request​ / 结构块 36](https://playwright.dev/docs/api-testing)；[Context request vs global request​ / 结构块 38](https://playwright.dev/docs/api-testing)\n\n## 独立测试数据、失败清理与顺序依赖\n\n共享固定仓库名或固定记录标题，会让测试结果依赖运行顺序：前一个用例留下数据，后一个用例可能因为“碰巧存在”而通过；单独运行、换顺序或并行时又失败。独立测试数据的做法不是简单换一个常量，而是为每次运行生成唯一前缀，例如 `suite-7f3a-booking-A`，每个用例创建自己的资源并保存返回的资源 id。可复做步骤是：第一，在运行级生成唯一前缀；第二，setup 只创建共享且必须存在的资源，并记录创建结果；第三，每个用例用自己的 id 操作；第四，清理按记录下来的精确 id 删除，不只删除整个大仓库；第五，清理逻辑要可重复执行，资源不存在时也要能结束。失败清理的关键是：不要假设断言一定通过，也不要把清理放在最后一个正常用例里；应放在 `afterAll` 或 `finally` 这类收尾路径。若 setup 在记录 id 前失败，清理就无法知道该 id，因此要么让资源名带运行前缀以便按前缀回收，要么让清理具备幂等性。边界是：清理不是测试正确性的替代品；如果测试必须依赖“上一条用例刚创建的数据”，应先改成用例自建前置条件，而不是用更复杂的清理掩盖顺序依赖。\n\n依据：[Writing API Test​ / 结构块 11](https://playwright.dev/docs/api-testing)；[Setup and teardown​ / 结构块 21](https://playwright.dev/docs/api-testing)；[Setup and teardown​ / 结构块 22](https://playwright.dev/docs/api-testing)；[Establishing preconditions​ / 结构块 27](https://playwright.dev/docs/api-testing)\n\n## 一次创建、读取、删除的可重复推演\n\n设测试环境是 `https://api.example.test`，已有配置 `baseURL` 和请求头 `X-Test-Run: run-7f3a`。用例使用唯一标题 `booking-A-run-7f3a`。第一步 POST `/rooms/room-7/bookings`，请求体 `{ guest: '林澜', slot: '2026-03-14T10:00', note: 'booking-A-run-7f3a' }`，响应状态 201，响应体 `{ id: 'bk-1042', status: 'confirmed' }`；此时只能断言动作被接受和 id 存在。第二步 GET `/bookings/bk-1042`，响应状态 200，响应体含相同 note 与 status。若请求链路确实经过真实数据库适配器，这一步才可作为数据库集成证据；若服务把数据放在内存仓储中，它仍是接口契约或服务端后置条件证据。第三步 DELETE `/bookings/bk-1042`，响应状态 204；再 GET 同一 id 得到 404，说明本次运行创建的资源已不可读。清理时只删除 `bk-1042`，不删除房间 `room-7`，避免影响其他测试。反事实检查：若换运行前缀后 GET 仍能读到旧记录，说明清理或数据隔离有问题，应先排查而不是放宽断言。\n\n依据：[Introduction​ / 结构块 5](https://playwright.dev/docs/api-testing)；[Introduction​ / 结构块 6](https://playwright.dev/docs/api-testing)；[Writing tests​ / 结构块 20](https://playwright.dev/docs/api-testing)；[Setup and teardown​ / 结构块 22](https://playwright.dev/docs/api-testing)\n\n## 把共享仓库当隔离，把 200 当数据库证明\n\n错误判断：团队让所有用例共用固定仓库 `qa-lab`，A 用例创建记录，B 用例直接读取并断言存在；同时因为接口返回 200，就把这套测试称为数据库集成测试。问题有两层。第一，B 没有自建前置条件，单独运行或在 A 之前运行就会失败，结果依赖顺序；A 通过也不能证明 B 所依赖的状态可重复。第二，200 只说明请求成功，若服务使用内存替身或缓存，仍不能证明真实数据库约束、事务与持久化。若 `afterAll` 总是删除整个 `qa-lab`，还可能误删并行任务的数据，或在 setup 失败时留下无法定位的残留。这个反例不适用于“明确要验证共享会话”的少量场景；即使如此，也应显式记录共享边界和清理责任，而不是把所有测试都绑在同一个固定资源上。\n\n依据：[Introduction​ / 结构块 6](https://playwright.dev/docs/api-testing)；[Setup and teardown​ / 结构块 21](https://playwright.dev/docs/api-testing)；[Setup and teardown​ / 结构块 22](https://playwright.dev/docs/api-testing)\n\n## 使用时注意\n\n- 示例均为合成场景，用于练习证据判断和测试设计，不覆盖真实数据库事务隔离、异步消息一致性、性能压测和安全渗透测试。\n- 实际项目需按自身接口状态码、权限、清理权限和资源命名规则核对；若接口链路没有真实数据库参与，就不能把接口通过说成数据库集成证明。\n- 文中未展开队列重试、分布式锁和跨服务事务等知识，遇到这些依赖时应缩小结论并另做验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "playwright-api",
+        "version": "57f657e26d2dc68b7d4d0f6e0a4117a36c6df9e1bd5f244dfdcec0722c89c06c",
+        "title": "API testing | Playwright",
+        "author": "playwright.dev",
+        "url": "https://playwright.dev/docs/api-testing",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      },
+      {
+        "id": "node-test",
+        "version": "018833765534edf08b77982c5bfdb078006a2f74691d10230aeff35f07b92672",
+        "title": "Test runner | Node.js v26.13.0 Documentation",
+        "author": "nodejs.org",
+        "url": "https://nodejs.org/api/test.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-11"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某团队有一条接口测试：POST /tickets 返回 201 和 id，随后 GET 同一 id 返回 title；另有一条单元测试用内存仓储验证票状态从 held 变为 sold；套件在 afterAll 删除固定事件 `e-9`，所有用例共用座位 `A-1`。下列判断哪项最完整？",
+    "options": [
+      "前者主要证明接口契约与读取后置条件；内存仓储测试证明替身规则而非真实数据库；共用固定事件和座位会让结果依赖顺序，应改为运行级唯一数据并按记录清理。",
+      "前者已经证明数据库事务和并发安全；内存仓储测试也证明真实序列化；只要 afterAll 删除固定事件，顺序依赖就不存在。",
+      "两条测试都证明浏览器渲染正确；固定座位是最稳定的隔离方式；清理只需在最后一个用例末尾执行。"
+    ],
+    "correctIndex": 0,
+    "explanation": "正确项同时区分了接口契约、替身测试和真实数据库证据，也指出固定资源共享会造成顺序依赖。第二项把 201/200 和内存仓储当成数据库与并发证明，并误以为删除固定事件就能消除顺序依赖。第三项把接口测试与浏览器渲染混为一谈，而且把清理放在最后一个正常用例末尾，遇到失败时无法保证执行。"
+  },
+  "concepts": [
+    "接口契约",
+    "数据库集成",
+    "替身测试",
+    "独立测试数据",
+    "失败清理"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
+    "reviewedAt": "2026-11-11T04:33:06.018Z",
+    "sourceHashes": {
+      "playwright-api": "57f657e26d2dc68b7d4d0f6e0a4117a36c6df9e1bd5f244dfdcec0722c89c06c",
+      "node-test": "018833765534edf08b77982c5bfdb078006a2f74691d10230aeff35f07b92672"
+    },
+    "sourceUrls": {
+      "playwright-api": "https://playwright.dev/docs/api-testing",
+      "node-test": "https://nodejs.org/api/test.html"
+    },
+    "contractHash": "e4e434a565383630a834dc451687e216b8c44d924d0fb4efc7b554a80621925d"
+  }
+}

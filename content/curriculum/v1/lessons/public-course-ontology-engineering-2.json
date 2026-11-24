@@ -1,0 +1,223 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-ontology-engineering-2",
+      "version": "2.0.0",
+      "title": "同一性、开放世界与计数约束",
+      "subtitle": "围绕 OWL 中“名字是否等于个体”“缺失信息是否等于否定”“基数限制统计谁”三个容易混淆的问题，建立可逐步推演的同一性与计数判断方法，并区分 OWL 逻辑冲突和 SHACL 数据图验证失败。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-ontology-engineering-2-goal-1",
+          "statement": "能判断具体片段中哪些个体不同性由类不相交强制、哪些必须显式声明，并检查 sameAs/differentFrom 与类断言的冲突。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-ontology-engineering-2-goal-2",
+          "statement": "能说明限定基数与未限定基数分别统计什么，解释多个名字未声明不同时为何不能直接得到精确计数，并区分 OWL 不一致与 SHACL 验证报告不通过。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-ontology-engineering-2-start-1",
+          "statement": "能读懂类断言、对象属性断言以及 domain/range 的基本含义",
+          "checkPrompt": "在只有三条 hasChild 记录、一个 max 3 hasChild Parent 限制且没有 differentFrom 声明的本体里，哪些计数结论可以推出，哪些不能？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-ontology-engineering-2-start-2",
+          "statement": "知道类不相交和实例成员关系在建模中的作用",
+          "checkPrompt": "在只有三条 hasChild 记录、一个 max 3 hasChild Parent 限制且没有 differentFrom 声明的本体里，哪些计数结论可以推出，哪些不能？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "owl2-identity",
+          "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740"
+        },
+        {
+          "id": "shacl",
+          "version": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-ontology-engineering-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "阅读下面的合成片段，回答四个问题：(a) 能否推出 Sam 与 Taro 不同？能否由 leads 断言推出 Rita 与 Alpha 的同一性？(b) 三条 leads 断言是否已经与 max 2 冲突？若没有，最小补充哪条公理会使冲突成立？(c) 若同时收到右侧 SHACL 报告，能否据此断定 OWL 本体不一致？应当如何表述？(d) 若把 Rita 的限制改为 ObjectMaxCardinality(2 :leads)（省略 Project 限定），三条 leads 断言是否就会与 max 2 冲突？它的统计范围与 (b) 中的限定基数有何不同？\n\nOWL 片段（synthetic，无 DifferentIndividuals、无 SameIndividual 声明）：\n```\nDisjointClasses(Manager Employee)\nObjectPropertyDomain(leads Manager)\nObjectPropertyRange(leads Project)\nClassAssertion(ObjectMaxCardinality(2 leads Project) :Rita)\nClassAssertion(Manager :Sam)\nClassAssertion(Manager :Taro)\nObjectPropertyAssertion(leads :Rita :Alpha)\nObjectPropertyAssertion(leads :Rita :Beta)\nObjectPropertyAssertion(leads :Rita :Gamma)\nClassAssertion(Project :Alpha)\nClassAssertion(Project :Beta)\nClassAssertion(Project :Gamma)\n```\nSHACL 报告片段（synthetic）：\n```\n[ a sh:ValidationReport ;\n  sh:conforms false ;\n  sh:result [ a sh:ValidationResult ;\n    sh:focusNode :Rita ;\n    sh:resultSeverity sh:Violation ;\n    sh:sourceConstraintComponent ex:ExampleConstraintComponent ]\n] .\n```",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先分别检查名字是否被强制不同，再看基数统计的是不同个体；同时确认 onClass 省略与否改变统计范围。验证报告描述数据图与形状图的关系。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "(a) 不能推出 Sam 与 Taro 不同；二者都 Manager，且没有不相交类或 DifferentIndividuals。由 domain/range 可推出 Rita 是 Manager、Alpha 是 Project，但不能仅由 leads(Rita, Alpha) 推出 Rita 与 Alpha 是同一或不同个体。(b) 三条 leads 断言不自动与 max 2 冲突：若 Alpha、Beta、Gamma 可能合并为至多两个不同 Project，则仍可满足至多 2 个不同 Project。最小补充是 DifferentIndividuals(:Alpha :Beta :Gamma)；加入后至少三个不同 Project 后继，与 max 2 矛盾，本体不一致。若补充 SameIndividual(:Beta :Gamma) 且 Alpha 与 Beta 不同，则只剩两个不同 Project，仍可一致。(c) SHACL 报告 sh:conforms false 只说明该数据图在某形状下未通过验证；它不自动等于 OWL 本体不一致。应表述为“该数据图未通过该形状验证”，并检查报告中的焦点节点和约束组件；若要谈 OWL 不一致，必须回到 OWL 公理与模型，检查是否存在矛盾。局限：报告片段是合成的，未给出具体形状定义，因此不能判断验证器为何报错。(d) 不会仅因三条 leads 断言就冲突。省略 onClass 的 max 2 leads 统计 Rita 的全部 leads 后继，不筛选 Project；但 Alpha、Beta、Gamma 仍可能合并为至多两个不同个体，所以仍可满足至多 2 个不同后继。与 (b) 的 max 2 leads Project 相比，限定版只数属于 Project 的后继，未限定版数全部 leads 后继；本题三条后继都已声明 Project，故在没有不同性时两者都不冲突，加入三者不同后两者都会与 max 2 冲突。若存在不属于 Project 的 leads 后继，未限定版会把它计入，限定版不会。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-ontology-engineering-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-ontology-engineering-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "在只有三条 hasChild 记录、一个 max 3 hasChild Parent 限制且没有 differentFrom 声明的本体里，哪些计数结论可以推出，哪些不能？",
+      "transfer": {
+        "id": "public-course-ontology-engineering-2-transfer",
+        "version": "2.0.0",
+        "prompt": "换到课程分组情境，回答：(a) 上述哪一部分立即导致不一致？说明推理链。(b) T1 部分是否已经不一致？若否，最小补充什么会使它不一致？(c) 若把 GuestList 改成普通类，只分别断言 Ana、Ben、Cara 是其成员，而不再使用 EquivalentTo {Ana, Ben, Cara}，Dee 的不同性还会导致不一致吗？\n\n合成输入如下；没有列出 DifferentIndividuals(Ana, Ben, Cara)，也没有 SameIndividual 声明；Dee 与三人分别不同：\n```\nClass: GuestList\n  EquivalentTo: { Ana, Ben, Cara }\nIndividual: Dee\n  Types: GuestList\nDifferentIndividuals(:Dee :Ana)\nDifferentIndividuals(:Dee :Ben)\nDifferentIndividuals(:Dee :Cara)\nIndividual: T1\n  Types: mentors max 2 Student\nObjectPropertyAssertion(mentors :T1 :Ana)\nObjectPropertyAssertion(mentors :T1 :Ben)\nObjectPropertyAssertion(mentors :T1 :Cara)\nClassAssertion(Student :Ana)\nClassAssertion(Student :Ben)\nClassAssertion(Student :Cara)\n```",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "(a) Dee 部分立即不一致。GuestList 等价于枚举 {Ana, Ben, Cara}，因此 Dee 作为 GuestList 实例必须等于 Ana、Ben、Cara 之一；但三条 DifferentIndividuals 分别声明 Dee 与 Ana、Dee 与 Ben、Dee 与 Cara 都不同，形成矛盾。注意若写成一条 DifferentIndividuals(:Dee :Ana :Ben :Cara)，还会同时强制 Ana、Ben、Cara 两两不同，使 T1 也冲突；本变式特意拆成三对，避免把两个问题混在一起。(b) T1 部分尚未不一致。mentors 的三个对象 Ana、Ben、Cara 都声明为 Student，但未声明三者两两不同；它们可能只对应至多两个不同个体，max 2 仍可满足。最小补充是 DifferentIndividuals(:Ana :Ben :Cara)；加入后 T1 至少有 3 个不同 Student 后继，与 max 2 冲突。(c) 不会（就 Dee 的枚举冲突而言）。若 GuestList 只是普通类，Ana、Ben、Cara 的成员断言并不封闭类；Dee 可以是 GuestList 的另一个成员，同时与三者不同，因此不再因枚举产生矛盾。T1 部分仍如 (b) 一样，只有补充三者不同才会冲突。这个变式说明枚举类提供的是局部闭合条件，而普通类断言不提供这种闭合。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "同一性判断与传播",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把不同名字直接当作不同个体，或忽略 sameAs/differentFrom 与不相交类的冲突"
+            },
+            {
+              "level": 1,
+              "description": "能说出没有唯一名称假设，但在具体片段中漏掉由不相交类推出的不同性，或未检查 sameAs 的传播"
+            },
+            {
+              "level": 2,
+              "description": "能逐步判断哪些不同性由类不相交强制、哪些需显式声明，并检查 sameAs/differentFrom 与类断言的冲突"
+            }
+          ],
+          "remediation": "重读第 1、2 节，用同名、异名和不相交类做正反例；练习时先列出所有同一性声明，再开始推理。",
+          "goalIds": [
+            "public-course-ontology-engineering-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "基数约束与验证边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 max 当成精确数量，或忽略限定/未限定范围，或把 SHACL 报告等同于 OWL 不一致"
+            },
+            {
+              "level": 1,
+              "description": "能区分 max/min/exactly 以及限定与未限定基数的统计范围，但在多个名字未声明不同时误判计数，或说不清验证报告的作用"
+            },
+            {
+              "level": 2,
+              "description": "能说明计数按不同个体、限定与未限定范围、开放世界缺失信息，并能区分 OWL 冲突与 SHACL 数据图验证失败"
+            }
+          ],
+          "remediation": "重读第 3、4 节，做限定与未限定、带不同性声明和不带不同性声明的对照表；用合成报告练习只描述验证结论，不越界推断本体一致性。",
+          "goalIds": [
+            "public-course-ontology-engineering-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-ontology-engineering-2-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只围绕同一性、开放世界和计数约束展开，不覆盖 OWL 2 的全部构造、profile 选择与推理算法复杂度。",
+        "SHACL 部分只用到验证报告和计数组件的一般区分，未展开具体约束组件语义；需要时查规范。",
+        "例子均为合成场景，不对应真实组织或数据；实际推理器行为、报错格式和完整性假设需在目标系统中验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 同一性、开放世界与计数约束\n\n围绕 OWL 中“名字是否等于个体”“缺失信息是否等于否定”“基数限制统计谁”三个容易混淆的问题，建立可逐步推演的同一性与计数判断方法，并区分 OWL 逻辑冲突和 SHACL 数据图验证失败。\n\n## 学完能做什么\n\n- 能判断具体片段中哪些个体不同性由类不相交强制、哪些必须显式声明，并检查 sameAs/differentFrom 与类断言的冲突。\n- 能说明限定基数与未限定基数分别统计什么，解释多个名字未声明不同时为何不能直接得到精确计数，并区分 OWL 不一致与 SHACL 验证报告不通过。\n\n## 名字不等于身份证：开放世界下的个体同一性\n\n在 OWL 中，:John、:Bill 这样的个体名只是指向某个对象的名称，而不是“不同对象”的声明。规范明确不要求唯一名称假设：两个不同名字完全可能指向同一个体；所以仅凭 John 与 Bill 名字不同，不能推出 John ≠ Bill。反过来，类不相交可以提供不等性：若 Man 与 Woman 不相交，John 是 Man、Mary 是 Woman，则同一对象不可能同时属于两个不相交类，因此可推出 John ≠ Mary。这里的关键是“已知类型冲突”而不是名字。若需要排除 John 与 Bill 相同，必须显式加入 DifferentIndividuals(:John :Bill) 或等价的 owl:differentFrom 断言。开放世界还意味着：没有写出的信息不等于否定信息；缺失“不同”声明只表示尚未排除相同，缺失“有某个子女”也不表示没有。判断步骤是：先看是否有不相交类或显式不同性；再看是否有 sameAs 把名字合并；最后才考虑基数。\n\n依据：[4.7 Equality and Inequality of Individuals / 结构块 140](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 141](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 146](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 152](https://www.w3.org/TR/owl2-primer/)\n\n## sameAs 与 differentFrom：等价传播和冲突检查\n\nSameIndividual(:James :Jim) 表示两个名字指称同一个体，不是简单别名。其后果是：任何关于 James 的断言也适用于 Jim；例如已知 James 有一个孩子 Casey，则可推出 Jim 有孩子 Casey。相反，DifferentIndividuals(:John :Bill) 排除二者相同。推理时要同时检查这两类声明与类不相交性是否冲突：若 John 属于 Man、Bill 属于 Woman，而 Man 与 Woman 不相交，则即使不写 DifferentIndividuals，John 与 Bill 也已被强制为不同；如果再写 SameIndividual(:John :Bill)，本体就会不一致。若 John 与 Bill 都属于 Man，又没有不同性声明，则二者相同或不同都可能是模型。一个常见错误是把“有两个不同名字”当成“有两个不同个体”。正确做法是把同一性声明当作约束来传播：sameAs 会合并描述，differentFrom 会阻断合并；与不相交类、枚举类或计数约束相遇时，可能产生新的推理或冲突。\n\n依据：[4.7 Equality and Inequality of Individuals / 结构块 140](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 141](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 146](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 152](https://www.w3.org/TR/owl2-primer/)\n\n## 限定基数：max、min、exactly 到底限制谁\n\n基数限制把“数量”写成类表达式。带 onClass 的限定基数只统计满足该限定类的后继个体，例如 ObjectMaxCardinality(4 :hasChild :Parent) 表示 John 的 hasChild 后继中，属于 Parent 的不同个体至多 4 个；它不限制 John 有多少个不是 Parent 的孩子。规范特别提醒：John 仍可有任意多个非 Parent 的子女。ObjectMinCardinality(2 :hasChild :Parent) 要求至少 2 个 Parent 子女；ObjectExactCardinality(3 :hasChild :Parent) 要求恰好 3 个 Parent 子女。若省略 onClass，如 ObjectExactCardinality(5 :hasChild)，则统计所有 hasChild 后继，不按类筛选。开放世界下，max 是上界，不会因为数据中没有列出子女就自动满足或违反；min/exactly 则会要求存在相应数量的个体。用公式可把限定 max 理解为 $$|\\{x \\mid (a,x)\\in p \\land x\\in C\\}| \\le n$$。判断时先问“计数的范围是全部后继还是某个类”，再问“已知名字是否可确保为不同个体”，最后才看数量是否冲突。\n\n依据：[5.3 Property Cardinality Restrictions / 结构块 246](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 247](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 252](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 253](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 254](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 259](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 260](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 265](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 266](https://www.w3.org/TR/owl2-primer/)\n\n## 三条记录不一定等于三个人：同一性如何改变计数结论\n\n计数约束统计的是个体，不是断言行数。设 Alex 被声明为 max 3 hasChild Parent，且数据给出 Alex 有 Casey、Drew、Lee 三个 hasChild 后继，三人都属于 Parent。若没有 DifferentIndividuals(:Casey :Drew :Lee)，这三个名字可能指向少于三个不同个体；于是仍可能再存在一个未被命名的 Parent 子女，使不同 Parent 子女总数不超过 3 但已知记录并不等于三个人。加入 DifferentIndividuals(:Casey :Drew :Lee) 后，三个已知后继被强制为三个不同个体，再与 max 3 合并，才能推出 Alex 的 Parent 子女恰好为这三个，且不能再有第四个不同的 Parent 子女；若再加入第四个不同 Parent 子女，就与 max 3 冲突。可见“名字数”“记录数”“个体数”三者不能混同。SHACL 验证则是另一层：它拿数据图和形状图产生验证报告，报告可给出 sh:conforms 以及焦点节点、严重度、约束组件等结果；报告不通过说明某个数据图在某形状下不满足，不能仅凭报告断定 OWL 本体在逻辑上不一致。\n\n依据：[4.7 Equality and Inequality of Individuals / 结构块 140](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 246](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 252](https://www.w3.org/TR/owl2-primer/)；[3. Validation and Graphs / 结构块 202](https://www.w3.org/TR/shacl/)；[3.6 Validation Report / 结构块 247](https://www.w3.org/TR/shacl/)；[3.6 Validation Report / 结构块 249](https://www.w3.org/TR/shacl/)；[3.6.2 Validation Result (sh:ValidationResult) / 结构块 255](https://www.w3.org/TR/shacl/)；[4.2 Cardinality Constraint Components / 结构块 297](https://www.w3.org/TR/shacl/)\n\n## 合成推演：max 3、三个名字与显式不同性\n\n合成输入（synthetic）：\n```\nClassAssertion(ObjectMaxCardinality(3 :hasChild :Parent) :Alex)\nClassAssertion(:Parent :Casey)\nClassAssertion(:Parent :Drew)\nClassAssertion(:Parent :Lee)\nObjectPropertyAssertion(:hasChild :Alex :Casey)\nObjectPropertyAssertion(:hasChild :Alex :Drew)\nObjectPropertyAssertion(:hasChild :Alex :Lee)\n```\n中间推演：第一，三条 hasChild 断言只说明 Alex 与三个名字有边，未说明三个名字不同；第二，由 max 3，Alex 的 Parent 子女的不同个体数最多为 3；第三，若三个名字可合并为两个，则还可有一个未命名 Parent 子女，仍不违反 max 3；第四，因此不能推出“恰好三个 Parent 子女”。加入 DifferentIndividuals(:Casey :Drew :Lee) 后，三个名字对应至少三个不同 Parent 子女，与 max 3 合并推出恰好三个，且任何第四个不同 Parent 子女都会导致不一致。再设 :Alex 与 :Sam 分别属于不相交的 Man 与 Woman，则立即推出 Alex ≠ Sam；而 :Alex 与 :Kim 同属 Man 时，仍不能推出二者不同。若额外加入 SameIndividual(:Alex :Sam)，则与“Alex 属于 Man、Sam 属于 Woman 且两类不相交”所强制的 Alex ≠ Sam 冲突，本体不一致。若加入 SameIndividual(:Alex :Kim)，则 Kim 继承 Alex 的所有断言（包括 max 3 hasChild Parent 这条类断言），推理时必须把二者当作同一个体，不能把 Kim 当作额外的独立个体来增加计数。\n\n依据：[4.7 Equality and Inequality of Individuals / 结构块 140](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 246](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 252](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 146](https://www.w3.org/TR/owl2-primer/)；[4.7 Equality and Inequality of Individuals / 结构块 152](https://www.w3.org/TR/owl2-primer/)\n\n## 反例：把未声明不同的名字当作不同个体\n\n错误判断：看到 Alex 有 Casey、Drew、Lee 三个 hasChild 断言，且三人都属于 Parent，就认为 Alex 已有三个不同 Parent 子女，因此 max 3 已“填满”，或进一步认为 Alex 恰好有三个 Parent 子女。这个判断默认了唯一名称假设；在 OWL 中，不同名字可以指称同一个体，除非有不相同声明或由不相交类等强制。若没有 DifferentIndividuals(:Casey :Drew :Lee)，三条记录可能只对应一个或两个不同个体，仍可能有一个未命名的 Parent 子女。另一个错误是把“数据中没有记录某个子女”当成“没有这个子女”，从而把开放世界当成封闭数据库。反例适用于需要从 OWL 本体推出精确计数的场景；若只是在某个封闭数据表上做完整性检查，应明确采用相应验证机制并说明其封闭假设。\n\n依据：[4.7 Equality and Inequality of Individuals / 结构块 140](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 246](https://www.w3.org/TR/owl2-primer/)；[5.3 Property Cardinality Restrictions / 结构块 252](https://www.w3.org/TR/owl2-primer/)\n\n## 使用时注意\n\n- 只围绕同一性、开放世界和计数约束展开，不覆盖 OWL 2 的全部构造、profile 选择与推理算法复杂度。\n- SHACL 部分只用到验证报告和计数组件的一般区分，未展开具体约束组件语义；需要时查规范。\n- 例子均为合成场景，不对应真实组织或数据；实际推理器行为、报错格式和完整性假设需在目标系统中验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "owl2-identity",
+        "version": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+        "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "shacl",
+        "version": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc",
+        "title": "Shapes Constraint Language (SHACL)",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/shacl/",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "已知 :John 和 :Bill 都属于 :Man，且没有 DifferentIndividuals(:John :Bill) 或 SameIndividual(:John :Bill)，最直接能推出什么？",
+    "options": [
+      "不能推出 John 与 Bill 不同；二者可能相同，也可能不同",
+      "John 与 Bill 必然不同，因为名字不同",
+      "John 与 Bill 必然相同，因为都属于 Man"
+    ],
+    "correctIndex": 0,
+    "explanation": "OWL 不采用唯一名称假设：不同名字不自动表示不同个体；仅凭都属于 Man 也不能强制相同。要推出不同，需要 DifferentIndividuals 或由不相交类等形成强制不等；要强制相同，需要 SameIndividual 等声明。"
+  },
+  "concepts": [
+    "个体同一性",
+    "唯一名称假设",
+    "sameAs",
+    "限定基数"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.518Z",
+    "sourceHashes": {
+      "owl2-identity": "ab8c01357bd4af4378c34e5c8b5e7de25e42e888f4529046e2cf5f86e392b740",
+      "shacl": "c86d928a5057af8582b86414d9e4aa8f66246ec582df4f5b11c29a56e72191fc"
+    },
+    "sourceUrls": {
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "shacl": "https://www.w3.org/TR/shacl/"
+    },
+    "contractHash": "5fe620c6b4fa7e601de081d3fdf90236c2874e8a79547904e16528b38894094b"
+  }
+}

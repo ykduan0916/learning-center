@@ -1,0 +1,223 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-foundations-2",
+      "version": "2.0.0",
+      "title": "信息时点与样本构造：把回测样本变成 as-of 决策序列",
+      "subtitle": "将量化假设写成带决策时点、信息可用日、as-of 宇宙和时间切分规则的样本，识别前视与幸存者偏差。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心自动整理，维护者编辑核对",
+      "goals": [
+        {
+          "id": "public-course-quant-foundations-2-goal-1",
+          "statement": "能为一个量化假设写出决策时点、信息可用日和持有期的样本准入规则，并识别至少两类前视/幸存者偏差。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-quant-foundations-2-goal-2",
+          "statement": "能构造 as-of 宇宙与按时间顺序的训练/测试样本，并说明复权价、退市样本和缺失数据的处理边界。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-foundations-2-start-1",
+          "statement": "建议先读过‘收益、回撤与比较基准’，能用收益率和基准比较结果。",
+          "checkPrompt": "给出一个回测说明，你能指出它在信息时点和样本构造上最需要追问的两个问题吗？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        },
+        {
+          "id": "public-course-quant-foundations-2-start-2",
+          "statement": "能用表格记录日期、标的和数值；不要求先掌握本节的前视/幸存者偏差术语。",
+          "checkPrompt": "给出一个回测说明，你能指出它在信息时点和样本构造上最需要追问的两个问题吗？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 20,
+        "max": 45,
+        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+      },
+      "materials": [
+        {
+          "id": "forecast-accuracy",
+          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+        },
+        {
+          "id": "qc-overfit",
+          "version": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-foundations-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某团队检验“营收增速高于行业中位数的公司在公告后20个交易日有正漂移”。请写出事件准入规则、应进入训练集和测试集的事件、行业基准宇宙应取哪个时点，并说明缺少历史行业分类时如何缩小结论。\n\n研究期2020-01至2023-12；训练2020—2021，测试2022—2023；决策时点为公告日收盘，若公告在收盘后则顺延至下一交易日收盘；持有20个交易日；样本要求公司在决策时点属于该行业。合成记录：\nA：公告2021-04-28 15:30（收盘后），营收增速15%，决策日2021-04-29行业成分含A，当前2023行业成分不含A（A于2022年退市），决策日行业中位数10%。\nB：公告2022-08-30 10:00（盘中），营收增速10%，决策日2022-08-30行业成分不含B，当前2023行业成分含B（B于2023年调入该行业），决策日行业中位数9%。\nC：公告2023-03-15 14:00，营收增速20%，决策日2023-03-15行业成分含C，当前行业成分含C，决策日行业中位数12%。\nD：公告2023-04-03 09:00，营收增速12%，决策日2023-04-03行业成分含D，当前行业成分含D，决策日行业中位数13%。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先给每条记录写“公告时间—决策日—行业快照”三列，再判断增速是否高于同日中位数。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "准入规则：事件日取公告日收盘；收盘后公告顺延到下一交易日收盘；行业基准用决策日 as-of 行业成分和同日中位数；训练/测试按决策日切分。A：收盘后公告，决策4/29，15%>10%，行业含A，进入训练。B：10%>9%，但决策日行业不含B；当前成分含B不能替代，排除。C：20%>12%，行业含C，进入测试。D：公告2023-04-03 09:00，决策日2023-04-03，12%≤13%，排除。缺少历史行业分类时，不要用当前分类；可改用当时可得的替代分类或滞后分类，并把结论限定在分类可得子样本，不能声称覆盖全行业。局限：20日漂移还受持有期重叠、基准构造和交易成本影响，本节不展开。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-foundations-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-foundations-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "给出一个回测说明，你能指出它在信息时点和样本构造上最需要追问的两个问题吗？",
+      "transfer": {
+        "id": "public-course-quant-foundations-2-transfer",
+        "version": "2.0.0",
+        "prompt": "某制造企业用经销商月度销量预测下月回款。请依据下列合成条件，写出经销商—月份样本的准入规则、经销商宇宙处理、训练/测试切分，并说明只能拿到当前经销商名单时结论如何缩小。输入条件：研究期2019—2023；决策日为每月10日；月度销量在次月第5个工作日汇总；训练2019—2021，测试2022—2023。记录：甲：2020-05销量于2020-06-05汇总，决策日2020-06-10。乙：2021-08销量于2021-09-08汇总，决策日2021-09-10。丙：2022-11销量于2022-12-12汇总，决策日2022-12-10。丁：2021-03销量，2021-12退出；决策日2021-04-10时丁仍在网；当前经销商名单不含丁。戊：2023-01新签约，2023-02才有首笔销量；决策日2022-12-10。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "样本单位是经销商—月份。可用日取汇总日，只有汇总日≤决策日的月份才进入特征。甲：6/5≤6/10，进入训练；乙：9/8≤9/10，进入训练；丙：12/12>12/10，不能进入2022-12决策；丁：2021-04-10时在网，进入训练，不能因当前名单删除；戊：2022-12尚无销量，不进入。训练/测试按决策日切分，不能随机打乱。若只有当前经销商名单，只能研究当前仍在网且历史存在能够核实的经销商子样本，当前名单不能证明它们在整个研究期均存在；退出样本缺失，结论应限定为该可核实子样本，不能推断退出风险或整体回款。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "信息时点规则",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只写期末日或公告日，未区分可用日。"
+            },
+            {
+              "level": 1,
+              "description": "有决策日与可用日，但未处理公告时点、复权价或缺失含义。"
+            },
+            {
+              "level": 2,
+              "description": "能用可用日≤决策日写出准入规则，区分价格、财报、复权和缺失，并指出前视风险。"
+            }
+          ],
+          "remediation": "回到第一节，给每条记录补三列：期末日、公告时间、可用日，再做一次决策日筛选。",
+          "goalIds": [
+            "public-course-quant-foundations-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "样本与切分",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接用当前成分或随机切分训练/测试。"
+            },
+            {
+              "level": 1,
+              "description": "使用 as-of 宇宙但遗漏退市样本，或测试集没有严格晚于训练集。"
+            },
+            {
+              "level": 2,
+              "description": "使用 as-of 宇宙、保留退市样本、按时间切分，并能说明数据缺失时的结论边界。"
+            }
+          ],
+          "remediation": "用第二节和第三节的审计表逐项检查宇宙快照、退市处理、训练/测试边界。",
+          "goalIds": [
+            "public-course-quant-foundations-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-quant-foundations-2-scenario",
+      "version": "2.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
+      "purpose": "检验解释、判断与迁移",
+      "grain": "一个练习情境",
+      "coverage": "仅覆盖本节给定条件",
+      "timeSemantics": "教学情境，无实时时点数据",
+      "limitations": [
+        "只讨论信息时点和样本构造，不展开手续费、滑点、模型选择、显著性检验和组合优化；这些留到后续内容。",
+        "能否取得 point-in-time 成分、退市回报、历史行业分类，取决于实际数据源；合成例子不能替代数据核验。",
+        "复权价是否适用取决于研究问题是总回报还是名义价格水平，不能一概说复权价好或坏。",
+        "若缺少关键时点数据，应缩小结论或停止宣称可交易，而不是仅靠免责声明。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 信息时点与样本构造：把回测样本变成 as-of 决策序列\n\n将量化假设写成带决策时点、信息可用日、as-of 宇宙和时间切分规则的样本，识别前视与幸存者偏差。\n\n## 学完能做什么\n\n- 能为一个量化假设写出决策时点、信息可用日和持有期的样本准入规则，并识别至少两类前视/幸存者偏差。\n- 能构造 as-of 宇宙与按时间顺序的训练/测试样本，并说明复权价、退市样本和缺失数据的处理边界。\n\n## 先固定决策时点，再谈数据\n\n一个假设要可检验，先要回答“谁在什么时刻、看到了什么、做了什么”。把决策时点记为 $$t$$，持有期记为 $$h$$，样本单位写成“标的—决策日”。例如每年6月最后一个交易日调仓，则每条样本都带一个明确的 $$t$$。没有 $$t$$，后面的收益率、基准和筛选条件都会失去对齐对象。\n信息不是期末自动可见。记第 $$i$$ 条记录的期末日为 $$e_i$$，从期末到实际可用的滞后为 $$L_i$$，可用日 $$a_i=e_i+L_i$$。只有 $$a_i≤t$$ 的记录才能进入决策时的特征。财报、分红公告、指数成分、行业分类都应有各自的可用日；不能用“数据表里已经有这一行”代替“当时已经能看到这一行”。\n这一步的产物不是一句“注意前视偏差”，而是一张可检查的表：记录 id、期末日、公告时间、可用日、决策日、是否纳入。这样，当别人质疑样本时，你能指出具体是哪一条记录在哪个时点被错误提前使用。\n\n依据：[Look-ahead Bias / 结构块 772](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 773](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 775](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 样本构造：宇宙要按决策时点，退市要留下\n\n样本构造有两个层次：先定“当时可选的标的集合”，再定“每条标的—日期观测是否满足条件”。前者是宇宙，后者是观测。若用今天的指数成分回测过去，就等于提前知道哪些公司后来存活、哪些被纳入；这正是幸存者偏差。当前成分往往只剩存活者，回测容易高估。\n这里的 as-of 宇宙（也称 point-in-time 数据）指只使用决策时点已经存在、当时可见的标的名单与记录，而不是用今天回看后修订的名单。\n正确做法是用决策日的 as-of 成分或可交易名单，并保留后来退市、被调出、被并购的标的，直到它们在决策时点不再可选。退市不是普通缺失值；若持有期内退市，还要按研究设计处理退市回报或提前结束持有。用动态宇宙和 point-in-time 数据可以减少这类问题；若只有当前名单，就不能把结果说成对历史全样本可交易。\n可以把审计写成三列：决策日宇宙快照、标的在该日是否可选、持有期内是否发生退市或调出。三列缺一列，样本就可能把未来信息带进来。\n\n依据：[Look-ahead Bias / 结构块 775](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 776](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 777](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 778](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 779](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 训练/测试切分要跟时间走\n\n样本构造不仅是“选哪些股票”，也包括“哪些观测用来拟合、哪些用来检验”。训练数据用于估计规则或模型，测试数据是留出集，必须在时间上晚于训练数据。把时间序列随机打乱做训练/测试，会让模型在训练时看到未来相邻观测，测试分数失去意义。\n时间序列交叉验证可以更细：第 $$k$$ 个测试集只包含一个观测，训练集只包含它之前的观测；最早的若干观测因为训练集太小，不作为测试集。这样每个测试点的信息集都只来自过去。若研究是多期调仓，也可以按决策日滚动：用截至 $$t$$ 的数据训练，用 $$t$$ 之后的一个持有期检验。\n切分表至少要写清：训练截止日、测试起始日、持有期、是否重叠、是否有 warm-up。训练和测试的宇宙规则也应一致；不能训练时用 as-of 宇宙，测试时偷偷换成当前成分。\n\n还要检查标签何时可得：若某训练样本的20日收益窗口跨过训练截止日，训练截止时并不知道它的最终结果，不能提前用于拟合。应延后其进入训练的时点或排除跨界标签；是否有重叠也需要在切分记录中写清楚。\n\n依据：[Training and test sets / 结构块 206](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 279](https://otexts.com/fpp3/tscv.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/tscv.html)\n\n## 复权价、缺失与结论边界\n\n复权价不是天然“更干净”的数据。若研究问题是“当时名义价格低不低”，用当前复权价排序可能把后来的拆股信息提前带入；拆股会改变历史价格水平，从而改变低价组的构成。反过来，若研究总回报，使用复权收益计算收益是合理的，但不能把复权后的价格水平直接用于当时的绝对价格阈值。关键不是统一用哪种价格，而是价格口径与研究问题一致。\n缺失值也要按信息时点处理。缺失可能表示“当时没有披露”，也可能表示“数据源没收录”，二者不能混为一谈。前者应留在样本外或使用当时可见的替代值；后者需要记录覆盖率，并检查缺失是否与后来表现相关。若无法取得 point-in-time 成分、退市回报或历史分类，稳妥做法是缩小结论到数据可支撑的子样本，而不是用免责声明掩盖。\n最后做一个反向检查：把样本按“信息可用日”重新筛一遍，若组合成员或收益发生明显变化，就说明原设计对时点很敏感，应在报告中展示两种口径的差异。\n\n依据：[Look-ahead Bias / 结构块 774](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 775](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 779](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 合成示例：低价加营收正增长样本的两次构造\n\n设一个合成研究：在2021-05-31收盘，从某合成指数中选3只“原始收盘价最低、2021Q1营收增速为正且该季报在决策日前已披露”的股票，持有12个月，比较低价格组与四只股票等权基准。全部数据为合成，不对应真实公司。\n输入：决策日2021-05-31；当前2023年末指数成分只有乙、丙、丁，甲已于2022-06-30退市；但在2021-05-31的 as-of 成分中，甲乙丙丁四只都在。2021Q1财报：甲期末3/31、公告5/20，增速+5%；乙期末3/31、公告4/25，增速+8%；丙期末3/31、公告6/10，增速+20%；丁期末3/31、公告4/30，增速+3%。规则要求必须使用2021Q1营收增速，且该季报必须在决策日前已披露；不能改用丙更早的季度值替代。2021-05-31原始收盘价：甲8、乙12、丙20、丁30。乙在2022-01做2:1拆股，当前复权价把2021-05-31的乙记为6。\n朴素样本：用当前成分乙丙丁，并用当前复权价，得到乙6、丙20、丁30；再使用后来披露的丙增速+20%，选乙丙丁。修正样本：用2021-05-31 as-of 成分甲乙丙丁；丙的财报6/10才可用，决策日5/31不可见，排除；甲、乙、丁可用且增速为正；按原始收盘价选甲8、乙12、丁30。两组样本因此不同。复权价在本例中没有改变入选名单，但它说明价格口径需要单独检查；若规则是“价格低于10”，乙的复权价6会入选而原始价12不会，差异就出现。\n设合成12个月收益：甲-10%、乙+10%、丙+5%、丁+20%。修正低价格组等权收益=(-10+10+20)/3=6.67%；朴素组=(10+5+20)/3=11.67%；四只等权基准=(-10+10+5+20)/4=6.25%。朴素组比修正组高5.00个百分点，主要来自把退市的甲排除、把未披露的丙纳入。\n\n依据：[Look-ahead Bias / 结构块 773](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 774](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 775](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 777](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 778](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 反例：看到高收益就认定假设成立\n\n错误判断：“回测期很长，直接用2023年指数成分和当前复权价回测2019—2021，再把财报期末日当作可用日，就能检验低价股假设；如果低价格组收益高，就说明假设成立。”问题在于：当前成分只留下存活者，退市和调出样本被系统性删除；期末日不是披露日，未公开的财报被提前使用；当前复权价含后来的拆股信息，若规则是名义价格阈值，会改变当时可选股票。三者都会让回测收益偏高且不可复制。边界：若研究总回报，复权收益可用于计算收益，但不能用于当时的绝对价格排序；若只有当前成分，结论只能限定在存活子样本，不能声称对历史全市场可交易。\n\n依据：[Look-ahead Bias / 结构块 772](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 773](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 774](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Look-ahead Bias / 结构块 775](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 777](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Survivorship Bias / 结构块 778](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 使用时注意\n\n- 只讨论信息时点和样本构造，不展开手续费、滑点、模型选择、显著性检验和组合优化；这些留到后续内容。\n- 能否取得 point-in-time 成分、退市回报、历史行业分类，取决于实际数据源；合成例子不能替代数据核验。\n- 复权价是否适用取决于研究问题是总回报还是名义价格水平，不能一概说复权价好或坏。\n- 若缺少关键时点数据，应缩小结论或停止宣称可交易，而不是仅靠免责声明。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "materials": [
+      {
+        "id": "forecast-accuracy",
+        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/tscv.html",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      },
+      {
+        "id": "qc-overfit",
+        "version": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e",
+        "title": "Research Guide - QuantConnect.com",
+        "author": "www.quantconnect.com",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+        "locator": "各节末尾可查看对应出处",
+        "teachingUse": "用于核对本节的概念与方法",
+        "access": "公开网页",
+        "checkedAt": "2026-11-10"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某研究在2021-06-30按“最近一期已披露营收”选股，却使用2023年指数成分和当前复权价回测2019—2021。若要把这个想法改成可检验样本，第一步应做什么？",
+    "options": [
+      "把决策日改成财报期末日，让所有股票都有数据。",
+      "先建立决策日当时可见的股票名单（as-of 宇宙）和财报可用日表，再筛样本。",
+      "先用当前指数成分回测，若收益高再补退市数据。"
+    ],
+    "correctIndex": 1,
+    "explanation": "正确项先固定决策日、当时可见的宇宙和信息可用日，能同时处理前视与幸存者偏差。选项0把期末日当可用日，会把尚未披露的信息提前使用；选项2用当前成分并事后决定是否补数据，样本已经被未来知识污染，且以结果好坏决定处理方式。"
+  },
+  "concepts": [
+    "as-of 宇宙",
+    "前视",
+    "幸存者偏差"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
+    "reviewedAt": "2026-11-10T11:49:48.525Z",
+    "sourceHashes": {
+      "forecast-accuracy": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
+      "qc-overfit": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e"
+    },
+    "sourceUrls": {
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html",
+      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide"
+    },
+    "contractHash": "e752baffe91268c3c8ef6d2ba129aa6328352f1510f0cb0e7c2596a4568c7afd"
+  }
+}
