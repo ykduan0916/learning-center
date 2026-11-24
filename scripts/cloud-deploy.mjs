@@ -237,7 +237,7 @@ async function ensureVercelDeploy(cloudUrl) {
       }
     }
     console.log("正在构建并发布至 Vercel 生产环境…");
-    run("vercel", ["deploy", "--prod", "--yes"]);
+    run("vercel", ["deploy", "--prod", "--yes", "--archive=tgz"]);
   } else {
     console.log("正在通过 Vercel 免登录 Claim 模式直接构建并发布云端站点…");
     run("vercel", ["build", "--yes"]);

@@ -2,6 +2,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { ensureDockerRuntime } from "./docker-runtime.mjs";
+import { ensureLocalDatabase } from "./local-database.mjs";
 
 const { Pool } = pg;
 
@@ -157,6 +159,8 @@ async function main() {
   if (!localUrl) {
     throw new Error("缺少本机 DATABASE_URL。");
   }
+  ensureDockerRuntime();
+  await ensureLocalDatabase();
 
   const localPool = new Pool({ connectionString: localUrl, max: 2 });
   const cloudPool = new Pool({
