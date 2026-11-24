@@ -23,6 +23,8 @@ import {
   listAllOutcomeSlicesForUser,
   parseCustomOutcomeSlicesFromMemories,
   synthesizeCustomOutcomeSlice,
+  buildOpenLearnerProfileBoard,
+  synthesizeInFlowMemoryCandidates,
 } from "../src/lib/learning-layer";
 import { curriculum } from "../src/lib/curriculum/catalog";
 import { getEngineLessonArchetypeGuide } from "../src/lib/learning/course-archetype-engine";
@@ -132,7 +134,7 @@ test("D58 五档掌握估计：严格区分提示完成与独立完成、14天�
   assert.equal(m3.band, "transferable");
   assert.equal(m3.decayed, false);
 
-  // 5. 超过 14 天未复习 -> 自动衰减 1 档（transferable -> independent）并给出复习理由
+  // 5. 超过阶梯半衰期（首次独立完成 14 天；迁移完成 60 天）未复习 -> 自动衰减 1 档并给出复习理由
   const m4 = projectKnowledgePointMastery(kp, {
     sessions: [
       {
@@ -143,16 +145,17 @@ test("D58 五档掌握估计：严格区分提示完成与独立完成、14天�
         helpCount: 0,
         externalHelp: false,
         highestRubricLevel: 2,
-        updatedAt: "2026-10-25T15:00:00.000Z",
+        updatedAt: "2026-09-10T15:00:00.000Z",
       },
     ],
     memories: [],
     notes: [],
     now,
   });
+  assert.equal(m4.halfLifeDays, 60);
   assert.equal(m4.decayed, true);
   assert.equal(m4.band, "independent");
-  assert.match(m4.decayReason ?? "", /超过 14 天/);
+  assert.match(m4.decayReason ?? "", /超过当前阶梯半衰期 60 天/);
 
   // 6. 用户手动纠正（“我其实不会” -> exposed）优先再生效，停用/删除该记忆后立即恢复原证据推算
   const m5 = projectKnowledgePointMastery(kp, {
@@ -682,4 +685,199 @@ test("D65 / M3-06 私人笔记与公共课程/跨课知识点显式关联、URL 
   assert.equal(sig.noted, true);
   assert.equal(sig.status, "noted");
   assert.match(sig.cognitiveReason, /已关联 1 篇个人知识笔记/);
+});
+
+test("D66 / M3-07 开放学习者画像（OLM）、阶梯半衰期（14->30->60天）、卡点消解与过程内待确认记忆候选", () => {
+  const kp = findKnowledgePointByIdOrAlias("kp:agent-task-boundary")!;
+  const now = new Date("2026-11-25T00:00:00.000Z");
+
+  // 1. 首次独立完成练习 -> 半衰期 14 天（第 20 天触发衰减）
+  const tier14 = projectKnowledgePointMastery(kp, {
+    sessions: [
+      {
+        id: "s-first",
+        unitId: "agent-boundary",
+        stage: "practice",
+        submittedStages: ["practice"],
+        helpCount: 0,
+        externalHelp: false,
+        updatedAt: "2026-11-05T00:00:00.000Z", // 20 days ago
+      },
+    ],
+    memories: [],
+    notes: [],
+    now,
+  });
+  assert.equal(tier14.halfLifeDays, 14);
+  assert.equal(tier14.decayed, true);
+  assert.equal(tier14.band, "assisted");
+
+  // 2. 二次巩固（或附带实证笔记）-> 半衰期延长至 30 天（第 20 天不衰减！）
+  const tier30 = projectKnowledgePointMastery(kp, {
+    sessions: [
+      {
+        id: "s-first",
+        unitId: "agent-boundary",
+        stage: "practice",
+        submittedStages: ["practice"],
+        helpCount: 0,
+        externalHelp: false,
+        updatedAt: "2026-11-05T00:00:00.000Z", // 20 days ago
+      },
+    ],
+    memories: [],
+    notes: [
+      {
+        id: "note-1",
+        title: "Agent 任务边界实证笔记",
+        originLessonId: "agent-boundary",
+        hasBody: true,
+        updatedAt: "2026-11-05T01:00:00.000Z",
+      },
+    ],
+    now,
+  });
+  assert.equal(tier30.halfLifeDays, 30);
+  assert.equal(tier30.decayed, false);
+  assert.equal(tier30.band, "independent");
+
+  // 3. 迁移情境完成 + 挂有活跃卡点 -> 半衰期 60 天，且自动检测可一键消解的卡点
+  const tier60WithBlocker = projectKnowledgePointMastery(kp, {
+    sessions: [
+      {
+        id: "s-transfer",
+        unitId: "agent-boundary",
+        stage: "outcome",
+        submittedStages: ["practice", "transfer"],
+        helpCount: 0,
+        externalHelp: false,
+        highestRubricLevel: 3,
+        updatedAt: "2026-10-15T00:00:00.000Z", // 41 days ago (< 60 days)
+      },
+    ],
+    memories: [
+      {
+        id: "mem-blocker-agent",
+        category: "blocker",
+        topic: kp.title,
+        body: "之前分不清确定性工作流与开放循环 Agent 的退回边界",
+        effective: true,
+        updatedAt: "2026-10-10T00:00:00.000Z",
+      },
+    ],
+    notes: [],
+    now,
+  });
+  assert.equal(tier60WithBlocker.halfLifeDays, 60);
+  assert.equal(tier60WithBlocker.decayed, false);
+  assert.equal(tier60WithBlocker.band, "transferable");
+  assert.equal(tier60WithBlocker.hasActiveBlocker, true);
+  assert.deepEqual(tier60WithBlocker.resolvableBlockerIds, [
+    "mem-blocker-agent",
+  ]);
+
+  // 4. 过程内 CoALA 记忆候选提取（blocker / explanation / next_step）
+  const masteryList = projectAllKnowledgePointMastery({
+    sessions: [
+      {
+        id: "s-transfer",
+        unitId: "agent-boundary",
+        stage: "outcome",
+        submittedStages: ["practice", "transfer"],
+        helpCount: 0,
+        externalHelp: false,
+        highestRubricLevel: 3,
+        updatedAt: "2026-11-24T00:00:00.000Z",
+      },
+    ],
+    memories: [
+      {
+        id: "mem-blocker-agent",
+        category: "blocker",
+        topic: kp.title,
+        body: "之前分不清确定性工作流与开放循环 Agent 的退回边界",
+        effective: true,
+        updatedAt: "2026-11-20T00:00:00.000Z",
+      },
+      {
+        id: "mem-pending-1",
+        category: "question",
+        topic: "量化滑点估算",
+        body: "待确认的滑点分母口径疑问",
+        effective: false,
+        updatedAt: "2026-11-22T00:00:00.000Z",
+      },
+    ],
+    notes: [],
+    now,
+  });
+
+  const candidates = synthesizeInFlowMemoryCandidates({
+    unitId: "agent-boundary",
+    masteryList,
+    memories: [
+      {
+        id: "mem-blocker-agent",
+        category: "blocker",
+        topic: kp.title,
+        body: "之前分不清确定性工作流与开放循环 Agent 的退回边界",
+        effective: true,
+        updatedAt: "2026-11-20T00:00:00.000Z",
+      },
+    ],
+  });
+  assert.equal(candidates.length, 3);
+  assert.equal(
+    candidates.find((c) => c.category === "blocker")?.alreadyConfirmed,
+    true,
+  );
+  assert.equal(
+    candidates.find((c) => c.category === "explanation")?.alreadyConfirmed,
+    false,
+  );
+
+  // 5. 开放学习者画像看板（Open Learner Model：自报 vs 实证对照 + 卡点消解提示）
+  const board = buildOpenLearnerProfileBoard({
+    profile: {
+      background: "后端研发",
+      weeklyMinutes: 120,
+      goal: {
+        topic: "AI Agent 架构与上下文工程",
+        outcome: "写出可核查边界的 Agent 工作流",
+        familiarity: "seen",
+      },
+    },
+    masteryList,
+    memories: [
+      {
+        id: "mem-blocker-agent",
+        category: "blocker",
+        topic: kp.title,
+        body: "之前分不清确定性工作流与开放循环 Agent 的退回边界",
+        effective: true,
+        confirmation: "confirmed",
+        lifecycle: "active",
+        updatedAt: "2026-11-20T00:00:00.000Z",
+      },
+      {
+        id: "mem-pending-1",
+        category: "question",
+        topic: "量化滑点估算",
+        body: "待确认的滑点分母口径疑问",
+        effective: false,
+        confirmation: "pending",
+        lifecycle: "active",
+        updatedAt: "2026-11-22T00:00:00.000Z",
+      },
+    ],
+  });
+  assert.equal(
+    board.selfReportVsEmpirical.alignmentBadge,
+    "实证已超越自评起点",
+  );
+  assert.equal(board.selfReportVsEmpirical.maxHalfLifeDays, 60);
+  assert.equal(board.activeBlockers.length, 1);
+  assert.equal(board.activeBlockers[0]!.isResolvable, true);
+  assert.equal(board.pendingMemories.length, 1);
+  assert.match(board.pacingSuggestion.headline, /每周 120 分钟/);
 });

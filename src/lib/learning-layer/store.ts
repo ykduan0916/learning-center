@@ -40,6 +40,12 @@ import {
   parseCustomOutcomeSlicesFromMemories,
   synthesizeCustomOutcomeSlice,
 } from "./course-engine";
+import {
+  buildOpenLearnerProfileBoard,
+  synthesizeInFlowMemoryCandidates,
+  type InFlowMemoryCandidate,
+  type OpenLearnerProfileBoard,
+} from "./memory-closed-loop";
 
 export const learningLayerMutationSchema = z.discriminatedUnion("type", [
   z
@@ -78,6 +84,34 @@ export const learningLayerMutationSchema = z.discriminatedUnion("type", [
       sliceId: z.string().min(1).max(160),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("capture_memory_candidate"),
+      category: z.enum([
+        "blocker",
+        "explanation",
+        "question",
+        "next_step",
+        "preference",
+      ]),
+      topic: z.string().min(1).max(120),
+      body: z.string().min(1).max(4000),
+      confirmation: z.enum(["confirmed", "pending"]).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("resolve_blocker"),
+      memoryId: z.string().uuid(),
+      resolutionNote: z.string().max(400).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("confirm_pending_memory"),
+      memoryId: z.string().uuid(),
+    })
+    .strict(),
 ]);
 
 export type LearningLayerMutation = z.infer<typeof learningLayerMutationSchema>;
@@ -94,6 +128,8 @@ export type LearningLayerView = {
   inProcessRecommendations: InProcessRecommendationItem[];
   sanitizedSummary: SanitizedProfileSummary;
   autoRecommendEnabled: boolean;
+  inFlowMemoryCandidates: InFlowMemoryCandidate[];
+  openLearnerBoard: OpenLearnerProfileBoard;
 };
 
 async function readSessionFacts(userId: string): Promise<{
@@ -183,6 +219,8 @@ export async function readLearningLayerView(
     topic: m.topic,
     body: m.body,
     effective: m.effective,
+    confirmation: m.confirmation,
+    lifecycle: m.lifecycle,
     updatedAt: m.updatedAt,
   }));
 
@@ -260,6 +298,22 @@ export async function readLearningLayerView(
   const activeSlice = currentSliceContext?.slice ?? AI_AGENT_OUTCOME_SLICE;
   const sliceProgress = evaluateOutcomeSliceProgress(masteryList, activeSlice);
 
+  const inFlowMemoryCandidates = synthesizeInFlowMemoryCandidates({
+    unitId: options?.unitId ?? "agent-boundary",
+    masteryList,
+    memories,
+  });
+
+  const openLearnerBoard = buildOpenLearnerProfileBoard({
+    profile: {
+      background: profileRecord.profile.background,
+      weeklyMinutes: profileRecord.profile.weeklyMinutes,
+      goal: profileRecord.profile.goal,
+    },
+    masteryList,
+    memories,
+  });
+
   return {
     slice: activeSlice,
     sliceProgress,
@@ -272,6 +326,8 @@ export async function readLearningLayerView(
     inProcessRecommendations,
     sanitizedSummary,
     autoRecommendEnabled,
+    inFlowMemoryCandidates,
+    openLearnerBoard,
   };
 }
 
@@ -435,6 +491,85 @@ export async function mutateLearningLayer(
         },
       });
     }
+  } else if (cmd.type === "capture_memory_candidate") {
+    const topic = cmd.topic.trim();
+    const body = cmd.body.trim();
+    const confirmation = cmd.confirmation ?? "confirmed";
+    const existing = memoryCatalog.records.find(
+      (m) =>
+        m.category === cmd.category &&
+        m.topic.trim().toLowerCase() === topic.toLowerCase(),
+    );
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing ? existing.revision : 0,
+        data: {
+          id: existing ? existing.id : randomUUID(),
+          category: cmd.category,
+          topic,
+          body,
+          nature: confirmation === "confirmed" ? "self_report" : "hypothesis",
+          confirmation,
+          lifecycle: "active",
+          source: existing ? { type: "keep" } : { type: "user_statement" },
+          goal: { type: "none" },
+        },
+      },
+    });
+  } else if (cmd.type === "resolve_blocker") {
+    const existing = memoryCatalog.records.find((m) => m.id === cmd.memoryId);
+    if (!existing) {
+      throw new ProfileError(404, "MEMORY_NOT_FOUND", "未找到该条卡点记忆。");
+    }
+    const suffix = cmd.resolutionNote?.trim()
+      ? `\n【已消解】${cmd.resolutionNote.trim()}`
+      : "\n【已消解】已通过独立练习或复盘确认掌握，归档消解该卡点。";
+    const nextBody = existing.body.includes("【已消解】")
+      ? existing.body
+      : `${existing.body}${suffix}`.slice(0, 4000);
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing.revision,
+        data: {
+          id: existing.id,
+          category: existing.category,
+          topic: existing.topic,
+          body: nextBody,
+          nature: existing.nature,
+          confirmation: existing.confirmation,
+          lifecycle: "inactive",
+          source: { type: "keep" },
+          goal: { type: "keep" },
+        },
+      },
+    });
+  } else if (cmd.type === "confirm_pending_memory") {
+    const existing = memoryCatalog.records.find((m) => m.id === cmd.memoryId);
+    if (!existing) {
+      throw new ProfileError(404, "MEMORY_NOT_FOUND", "未找到该条待确认记忆。");
+    }
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing.revision,
+        data: {
+          id: existing.id,
+          category: existing.category,
+          topic: existing.topic,
+          body: existing.body,
+          nature: "self_report",
+          confirmation: "confirmed",
+          lifecycle: "active",
+          source: { type: "keep" },
+          goal: { type: "keep" },
+        },
+      },
+    });
   }
 
   return readLearningLayerView(userId, options);

@@ -790,6 +790,25 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(
     page.locator(".study-linked-private-notes").first(),
   ).toContainText("SQL JOIN 放大与 WHERE 过滤顺序排错笔记");
+
+  // D66 / M3-07：在课程阅读页验证阶梯半衰期条与过程内待确认记忆候选捕获
+  const hlrBar = page.getByTestId("learning-layer-hlr-bar").first();
+  await expect(hlrBar).toBeVisible();
+  await expect(hlrBar).toContainText("阶梯记忆半衰期（HLR）");
+
+  const candBox = page.getByTestId("learning-layer-memory-candidates").first();
+  await expect(candBox).toBeVisible();
+  const blockerCand = candBox.getByTestId("memory-candidate-blocker");
+  await expect(blockerCand).toBeVisible();
+  await blockerCand
+    .getByRole("button", { name: "一键确认记入记忆", exact: true })
+    .click();
+  await expect(page.getByTestId("learning-layer-notice").first()).toContainText(
+    "已确认记入学习记忆",
+  );
+  await expect(
+    page.getByTestId("learning-layer-blocker-resolve-box").first(),
+  ).toBeVisible();
   await shot(page, "26-lesson-linked-private-note-desktop", false);
 
   // 跳转到公共星图对应单元焦点，切换至“知识联系”模式，验证右侧详情抽屉展示“我关联的私人笔记（1）”
@@ -806,4 +825,37 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
     "SQL JOIN 放大与 WHERE 过滤顺序排错笔记",
   );
   await shot(page, "27-star-map-linked-private-note-desktop", false);
+
+  // D66 / M3-07：跳转到 /profile 验证双层开放学习者画像看板（Open Learner Model）与一键消解卡点
+  await page.goto("/profile");
+  await settle(page);
+  const olmBoard = page.getByTestId("open-learner-profile-board");
+  await expect(olmBoard).toBeVisible();
+  await olmBoard.scrollIntoViewIfNeeded();
+  await expect(olmBoard.getByTestId("olm-alignment-card")).toBeVisible();
+  await expect(olmBoard.getByTestId("olm-alignment-card")).not.toContainText(
+    "read",
+  );
+  await expect(olmBoard.getByTestId("olm-pacing-card")).toBeVisible();
+  await expect(olmBoard.getByTestId("olm-active-blockers")).toContainText(
+    "活跃卡点与疑问（1）",
+  );
+  await shot(page, "28-profile-open-learner-board-desktop", false);
+
+  await olmBoard
+    .getByTestId("olm-active-blockers")
+    .getByRole("button", { name: "卡点已解决 · 一键消解", exact: true })
+    .first()
+    .click();
+  await expect(olmBoard.getByTestId("olm-board-notice")).toContainText(
+    "已消解卡点",
+  );
+  await expect(olmBoard.getByTestId("olm-active-blockers")).toContainText(
+    "活跃卡点与疑问（0）",
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await olmBoard.scrollIntoViewIfNeeded();
+  await settle(page);
+  await shot(page, "29-profile-open-learner-board-mobile", false);
 });

@@ -59,6 +59,14 @@ export type NoteFactInput = {
   updatedAt?: string;
 };
 
+export type ActiveBlockerSignal = {
+  id: string;
+  topic: string;
+  body: string;
+  category: string;
+  updatedAt: string;
+};
+
 export type MasteryProjection = {
   kpId: string;
   title: string;
@@ -76,10 +84,15 @@ export type MasteryProjection = {
     | "objective_or_transfer"
     | "user_override";
   lastEvidenceAt: string | null;
+  halfLifeDays: number;
+  nextReviewAt: string | null;
+  daysUntilReview: number | null;
   decayed: boolean;
   decayReason: string | null;
   hasActiveBlocker: boolean;
   blockerSummary: string | null;
+  activeBlockers: ActiveBlockerSignal[];
+  resolvableBlockerIds: string[];
   isUserCorrected: boolean;
   userOverrideMemoryId: string | null;
   disclaimer: string;
@@ -87,6 +100,11 @@ export type MasteryProjection = {
 
 export const MASTERY_OVERRIDE_TOPIC_PREFIX = "掌握估计纠正：";
 export const DECAY_DAYS = 14;
+export const TIERED_HALF_LIFE_DAYS = {
+  initial: 14,
+  consolidated: 30,
+  transferable: 60,
+} as const;
 
 export function parseMasteryOverrideTopic(
   topic: string,
@@ -246,21 +264,51 @@ export function projectKnowledgePointMastery(
     }
   }
 
-  // 时间衰减检查：距离上次证据超过 14 天且处于 independent / transferable 时下调 1 档
+  // D66 / M3-07 阶梯半衰期（Tiered HLR：14天 -> 30天 -> 60天）：
+  // - 首次独立完成练习：14 天
+  // - 二次练习巩固（>= 2 个独立练习会话，或独立完成 + 沉淀 >= 1 篇实证私人笔记）：30 天
+  // - 迁移情境完成（transferable）：60 天
+  const independentSessionCount = relatedSessions.filter((s) => {
+    const hasPractice =
+      s.submittedStages.includes("practice") ||
+      s.submittedStages.includes("transfer") ||
+      Boolean(s.hasSuccessfulCodeRun);
+    const usedHelp = Boolean(s.externalHelp) || (s.helpCount ?? 0) > 0;
+    return hasPractice && !usedHelp;
+  }).length;
+
+  let halfLifeDays: number = TIERED_HALF_LIFE_DAYS.initial;
+  if (computedBand === "transferable") {
+    halfLifeDays = TIERED_HALF_LIFE_DAYS.transferable;
+  } else if (
+    computedBand === "independent" &&
+    (independentSessionCount >= 2 || relatedNotes.length >= 1)
+  ) {
+    halfLifeDays = TIERED_HALF_LIFE_DAYS.consolidated;
+  }
+
+  // 时间衰减检查：距离上次证据超过当前有效半衰期（halfLifeDays）且处于 independent / transferable 时下调 1 档
   let decayed = false;
   let decayReason: string | null = null;
   let bandAfterDecay: MasteryBand = computedBand;
+  let nextReviewAt: string | null = null;
+  let daysUntilReview: number | null = null;
 
   if (
     lastEvidenceAt &&
     (computedBand === "independent" || computedBand === "transferable")
   ) {
-    const elapsedMs = now.getTime() - new Date(lastEvidenceAt).getTime();
+    const lastMs = new Date(lastEvidenceAt).getTime();
+    const elapsedMs = now.getTime() - lastMs;
     const elapsedDays = elapsedMs / (1000 * 60 * 60 * 24);
-    if (elapsedDays >= DECAY_DAYS) {
+    nextReviewAt = new Date(
+      lastMs + halfLifeDays * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    daysUntilReview = Math.ceil(halfLifeDays - elapsedDays);
+    if (elapsedDays >= halfLifeDays) {
       decayed = true;
       bandAfterDecay = stepDownBand(computedBand);
-      decayReason = `距离上次练习已满 ${Math.floor(elapsedDays)} 天（超过 ${DECAY_DAYS} 天复习周期），掌握估计由「${MASTERY_BAND_LABELS[computedBand]}」下调为「${MASTERY_BAND_LABELS[bandAfterDecay]}」，完成 3 分钟复习后可恢复。`;
+      decayReason = `距离上次练习已满 ${Math.floor(elapsedDays)} 天（超过当前阶梯半衰期 ${halfLifeDays} 天复习周期），掌握估计由「${MASTERY_BAND_LABELS[computedBand]}」下调为「${MASTERY_BAND_LABELS[bandAfterDecay]}」，完成 3 分钟复习后可恢复并延长半衰期。`;
       basisSummary = `${basisSummary}（${decayReason}）`;
     }
   }
@@ -283,6 +331,21 @@ export function projectKnowledgePointMastery(
     }
   }
 
+  const activeBlockers: ActiveBlockerSignal[] = blockers.map((b) => ({
+    id: b.id,
+    topic: b.topic,
+    body: (b.content ?? b.body ?? "").trim(),
+    category: b.category,
+    updatedAt: b.updatedAt,
+  }));
+
+  const isIndependentOrHigher =
+    finalBand === "independent" || finalBand === "transferable";
+  const resolvableBlockerIds =
+    isIndependentOrHigher && activeBlockers.length > 0
+      ? activeBlockers.map((b) => b.id)
+      : [];
+
   return {
     kpId: kp.id,
     title: kp.title,
@@ -294,17 +357,22 @@ export function projectKnowledgePointMastery(
     basisSummary,
     evidenceType,
     lastEvidenceAt,
+    halfLifeDays,
+    nextReviewAt,
+    daysUntilReview,
     decayed,
     decayReason,
-    hasActiveBlocker: blockers.length > 0,
+    hasActiveBlocker: activeBlockers.length > 0,
     blockerSummary:
-      blockers.length > 0
-        ? `你在学习记忆中登记了 ${blockers.length} 条相关卡点/问题（${blockers[0]!.topic}）`
+      activeBlockers.length > 0
+        ? `你在学习记忆中登记了 ${activeBlockers.length} 条相关卡点/问题（${activeBlockers[0]!.topic}）${resolvableBlockerIds.length > 0 ? " · 已达独立完成，可一键消解" : ""}`
         : null,
+    activeBlockers,
+    resolvableBlockerIds,
     isUserCorrected,
     userOverrideMemoryId,
     disclaimer:
-      "掌握估计仅用于学习路径与复习调度参考，附依据且随复习变化，不等于专业能力认证或专家评价。",
+      "掌握估计仅用于学习路径与复习调度参考，附依据且随阶梯半衰期（14/30/60天）动态变化，不等于专业能力认证或专家评价。",
   };
 }
 
@@ -323,6 +391,7 @@ export type MasteryDistributionSummary = {
   independentOrHigherCount: number;
   decayedCount: number;
   activeBlockerCount: number;
+  resolvableBlockerCount: number;
   userCorrectedCount: number;
 };
 
@@ -343,6 +412,7 @@ export function summarizeMasteryDistribution(
   let independentOrHigherCount = 0;
   let decayedCount = 0;
   let activeBlockerCount = 0;
+  let resolvableBlockerCount = 0;
   let userCorrectedCount = 0;
 
   for (const m of masteryList) {
@@ -352,6 +422,9 @@ export function summarizeMasteryDistribution(
     }
     if (m.decayed) decayedCount++;
     if (m.hasActiveBlocker) activeBlockerCount++;
+    if (m.resolvableBlockerIds && m.resolvableBlockerIds.length > 0) {
+      resolvableBlockerCount += m.resolvableBlockerIds.length;
+    }
     if (m.isUserCorrected) userCorrectedCount++;
   }
 
@@ -361,6 +434,7 @@ export function summarizeMasteryDistribution(
     independentOrHigherCount,
     decayedCount,
     activeBlockerCount,
+    resolvableBlockerCount,
     userCorrectedCount,
   };
 }

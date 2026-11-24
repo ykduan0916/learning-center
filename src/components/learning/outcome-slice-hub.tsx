@@ -328,8 +328,18 @@ export function OutcomeSliceHub({
           {dist.activeBlockerCount > 0 && (
             <span className="ll-badge is-warn">
               已登记卡点：{dist.activeBlockerCount} 项
+              {dist.resolvableBlockerCount > 0
+                ? `（${dist.resolvableBlockerCount} 项已达独立完成可消解）`
+                : ""}
             </span>
           )}
+          <a
+            href="/profile"
+            className="ll-btn-ghost"
+            style={{ fontSize: "12.5px", textDecoration: "none" }}
+          >
+            开放学习者画像与记忆看板 →
+          </a>
         </div>
       </div>
 

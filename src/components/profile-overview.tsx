@@ -4,6 +4,7 @@ import {
   experienceLabel,
   learningModeLabel,
 } from "./onboarding/profile-options";
+import { ProfileOpenLearnerBoard } from "./profile-open-learner-board";
 
 export function ProfileOverview({
   profile,
@@ -86,6 +87,7 @@ export function ProfileOverview({
           <span aria-hidden="true">↗</span>
         </button>
       </nav>
+      <ProfileOpenLearnerBoard profile={profile} />
     </>
   );
 }

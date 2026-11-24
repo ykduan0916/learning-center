@@ -169,6 +169,50 @@ export function TutorPanel(props: TutorPanelProps) {
                   >
                     带入当前步骤作答，供我核对
                   </button>
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => {
+                      void fetch(
+                        `/api/learning-layer?unitId=${encodeURIComponent(detail.unitId)}`,
+                      )
+                        .then(async (res) => {
+                          if (!res.ok) return;
+                          const view = await res.json();
+                          const board = view?.openLearnerBoard;
+                          const parts: string[] = [];
+                          if (board?.effectiveExplanations?.length) {
+                            parts.push(
+                              `【我已确认的有效讲法偏好】${board.effectiveExplanations
+                                .slice(0, 2)
+                                .map((e: { topic: string; body: string }) => `${e.topic}：${e.body}`)
+                                .join("；")}`,
+                            );
+                          }
+                          if (board?.activeBlockers?.length) {
+                            parts.push(
+                              `【我当前登记的卡点】${board.activeBlockers
+                                .slice(0, 2)
+                                .map((b: { topic: string; body: string }) => `${b.topic}：${b.body}`)
+                                .join("；")}`,
+                            );
+                          }
+                          const memoryContext =
+                            parts.length > 0
+                              ? parts.join("\n")
+                              : `【我的学习偏好】请结合「${detail.content.unit.title}」的具体场景算例与反例边界进行解释。`;
+                          const merged = input.attempt.trim()
+                            ? `${input.attempt.trim()}\n\n${memoryContext}`
+                            : memoryContext;
+                          if (merged.length <= 8000) {
+                            change({ ...input, attempt: merged });
+                          }
+                        })
+                        .catch(() => {});
+                    }}
+                  >
+                    带入我已确认的讲法偏好与历史卡点（供核对）
+                  </button>
                 </div>
               )}
               {input.intent === "review" && !input.attach && (

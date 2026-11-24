@@ -12,6 +12,8 @@ import {
   generateInProcessRecommendations,
   getOutcomeSliceForUnit,
   projectAllKnowledgePointMastery,
+  synthesizeInFlowMemoryCandidates,
+  type InFlowMemoryCandidate,
   type LearningLayerView,
   type MasteryBand,
 } from "@/lib/learning-layer";
@@ -55,16 +57,24 @@ export function LearningLayerPanel({
       currentUnitId: unitId,
       masteryList,
     });
+    const inFlowMemoryCandidates = synthesizeInFlowMemoryCandidates({
+      unitId,
+      masteryList,
+      memories: [],
+    });
     return {
       masteryList,
       sanitizedSummary,
       inProcessRecommendations,
+      inFlowMemoryCandidates,
       autoRecommendEnabled: true,
     };
   }, [unitId, mode]);
 
   const [serverView, setServerView] = useState<LearningLayerView | null>(null);
   const [busyKpId, setBusyKpId] = useState<string | null>(null);
+  const [busyCandidateId, setBusyCandidateId] = useState<string | null>(null);
+  const [busyBlockerId, setBusyBlockerId] = useState<string | null>(null);
   const [togglingAuto, setTogglingAuto] = useState(false);
   const [notice, setNotice] = useState("");
   const [diagSelections, setDiagSelections] = useState<Record<string, string>>(
@@ -116,6 +126,9 @@ export function LearningLayerPanel({
     serverView?.sanitizedSummary ?? initialFallback.sanitizedSummary;
   const autoRecommendEnabled =
     serverView?.autoRecommendEnabled ?? initialFallback.autoRecommendEnabled;
+  const inFlowCandidates =
+    serverView?.inFlowMemoryCandidates ??
+    initialFallback.inFlowMemoryCandidates;
 
   async function handleOverride(
     kpId: string,
@@ -182,6 +195,73 @@ export function LearningLayerPanel({
       setNotice("当前网络不可用，设置未更新。");
     } finally {
       setTogglingAuto(false);
+    }
+  }
+
+  async function handleCaptureCandidate(
+    candidate: InFlowMemoryCandidate,
+    confirmation: "confirmed" | "pending",
+  ) {
+    setBusyCandidateId(candidate.candidateId);
+    setNotice("");
+    try {
+      const res = await fetch(
+        `/api/learning-layer?unitId=${encodeURIComponent(unitId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "capture_memory_candidate",
+            category: candidate.category,
+            topic: candidate.topic,
+            body: candidate.body,
+            confirmation,
+          }),
+        },
+      );
+      if (res.ok) {
+        const next = (await res.json()) as LearningLayerView;
+        setServerView(next);
+        setNotice(
+          confirmation === "confirmed"
+            ? `已确认记入学习记忆：「${candidate.topic}（${candidate.categoryLabel}）」，星图与画像看板已同步更新。`
+            : `已暂存为待确认记忆候选：「${candidate.topic}」，可稍后在画像看板或学习记忆页复核确认。`,
+        );
+      }
+    } catch {
+      setNotice("当前网络不可用，记忆候选未保存。");
+    } finally {
+      setBusyCandidateId(null);
+    }
+  }
+
+  async function handleResolveBlocker(memoryId: string, topic: string) {
+    setBusyBlockerId(memoryId);
+    setNotice("");
+    try {
+      const res = await fetch(
+        `/api/learning-layer?unitId=${encodeURIComponent(unitId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "resolve_blocker",
+            memoryId,
+            resolutionNote: `在单元 ${unitId} 完成复盘与检验后一键消解卡点`,
+          }),
+        },
+      );
+      if (res.ok) {
+        const next = (await res.json()) as LearningLayerView;
+        setServerView(next);
+        setNotice(
+          `已消解卡点记忆「${topic}」并归档保留历史记录，星图「我的状态」已解除该阻塞态。`,
+        );
+      }
+    } catch {
+      setNotice("当前网络不可用，卡点消解未完成。");
+    } finally {
+      setBusyBlockerId(null);
     }
   }
 
@@ -337,7 +417,213 @@ export function LearningLayerPanel({
               );
             })}
           </ol>
+          <div
+            className="ll-hlr-bar"
+            data-testid="learning-layer-hlr-bar"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              marginTop: "10px",
+              padding: "8px 12px",
+              borderRadius: "10px",
+              background: "var(--surface-soft, rgba(15, 118, 110, 0.06))",
+              fontSize: "13px",
+            }}
+          >
+            <span>
+              <strong>阶梯记忆半衰期（HLR）：</strong>
+              当前周期 <code>{primaryMastery.halfLifeDays} 天</code>
+              （首次独立完成 14 天 → 二次巩固/笔记 30 天 → 迁移完成 60 天）
+            </span>
+            {primaryMastery.daysUntilReview !== null && (
+              <span>
+                {primaryMastery.decayed
+                  ? "⚠️ 已过半衰期，建议花 3 分钟复习恢复高阶掌握度"
+                  : `下次建议复习：${primaryMastery.daysUntilReview} 天后`}
+              </span>
+            )}
+          </div>
+          {primaryMastery.activeBlockers &&
+            primaryMastery.activeBlockers.length > 0 && (
+              <div
+                className="ll-blocker-resolve-box"
+                data-testid="learning-layer-blocker-resolve-box"
+                style={{
+                  marginTop: "10px",
+                  padding: "10px 12px",
+                  borderRadius: "10px",
+                  border: "1px solid rgba(217, 119, 6, 0.35)",
+                  background: "rgba(245, 158, 11, 0.08)",
+                }}
+              >
+                <p style={{ margin: "0 0 8px", fontSize: "13px" }}>
+                  <strong>
+                    {primaryMastery.resolvableBlockerIds.length > 0
+                      ? "🎉 检测到你已独立掌握本知识点，可一键消解关联卡点："
+                      : "📌 当前关联的活跃卡点记忆："}
+                  </strong>
+                </p>
+                {primaryMastery.activeBlockers.map((b) => (
+                  <div
+                    key={b.id}
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      padding: "6px 0",
+                    }}
+                  >
+                    <span style={{ fontSize: "13px" }}>
+                      <strong>{b.topic}</strong>：{b.body}
+                    </span>
+                    <button
+                      type="button"
+                      className="ll-btn-secondary"
+                      disabled={busyBlockerId === b.id}
+                      onClick={() => void handleResolveBlocker(b.id, b.topic)}
+                    >
+                      {busyBlockerId === b.id
+                        ? "正在消解…"
+                        : "卡点已解决 · 一键消解"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           <small className="ll-disclaimer">{primaryMastery.disclaimer}</small>
+        </div>
+      )}
+
+      {/* 2.5 过程内记忆捕获 · CoALA 待确认候选卡（D66 / M3-07） */}
+      {inFlowCandidates.length > 0 && (
+        <div
+          className="ll-memory-candidates-box"
+          data-testid="learning-layer-memory-candidates"
+          style={{
+            marginTop: "16px",
+            padding: "16px",
+            borderRadius: "14px",
+            border: "1px solid var(--line, rgba(15, 23, 42, 0.1))",
+            background: "var(--surface, #fff)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "baseline",
+              justifyContent: "space-between",
+              gap: "8px",
+              marginBottom: "10px",
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: "16px" }}>
+                过程内记忆捕获（CoALA 待确认候选卡 · 绝不静默冒充事实）
+              </h3>
+              <p className="ll-subtitle" style={{ margin: "4px 0 0" }}>
+                系统根据本节核心检验边界与讲法提取了候选记忆（默认状态为{" "}
+                <code>hypothesis 待确认</code>
+                ），点击确认后即刻联动个人画像、星图「我的状态」与 AI 辅导。
+              </p>
+            </div>
+            <a href="/memory" className="ll-btn-ghost" style={{ fontSize: "13px" }}>
+              管理全部学习记忆 →
+            </a>
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+              gap: "12px",
+            }}
+          >
+            {inFlowCandidates.map((cand) => (
+              <article
+                key={cand.candidateId}
+                className="ll-rec-item"
+                data-testid={`memory-candidate-${cand.category}`}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                }}
+              >
+                <div>
+                  <div className="ll-rec-meta">
+                    <span className="ll-rec-moment">{cand.categoryLabel}</span>
+                    <span className="ll-rec-type">
+                      {cand.alreadyConfirmed
+                        ? "已确认生效"
+                        : cand.alreadySavedMemoryId
+                          ? "待确认假设"
+                          : "候选 (hypothesis)"}
+                    </span>
+                  </div>
+                  <h4 style={{ margin: "6px 0 4px", fontSize: "14px" }}>
+                    {cand.topic}
+                  </h4>
+                  <p className="ll-rec-why" style={{ fontSize: "13px" }}>
+                    {cand.body}
+                  </p>
+                  <small
+                    style={{
+                      display: "block",
+                      color: "var(--muted, #64748b)",
+                      fontSize: "12px",
+                      marginTop: "4px",
+                    }}
+                  >
+                    提取依据：{cand.rationale}
+                  </small>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                    marginTop: "6px",
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="ll-btn-secondary"
+                    disabled={
+                      busyCandidateId === cand.candidateId ||
+                      cand.alreadyConfirmed
+                    }
+                    onClick={() =>
+                      void handleCaptureCandidate(cand, "confirmed")
+                    }
+                  >
+                    {cand.alreadyConfirmed
+                      ? "✓ 已确认记入记忆"
+                      : busyCandidateId === cand.candidateId
+                        ? "正在保存…"
+                        : "一键确认记入记忆"}
+                  </button>
+                  {!cand.alreadySavedMemoryId && !cand.alreadyConfirmed && (
+                    <button
+                      type="button"
+                      className="ll-btn-ghost"
+                      disabled={busyCandidateId === cand.candidateId}
+                      onClick={() =>
+                        void handleCaptureCandidate(cand, "pending")
+                      }
+                    >
+                      暂存为待确认假设
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       )}
 

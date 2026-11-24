@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import type { TutorContext } from "@/lib/tutor/context";
 import type { TutorRecord } from "@/lib/tutor/types";
 import { intentLabels } from "@/lib/tutor/types";
@@ -12,6 +13,38 @@ export function TutorAnswerView({
   record: TutorRecord;
   context: TutorContext;
 }) {
+  const [savedToMemory, setSavedToMemory] = useState(false);
+  const [savingMemory, setSavingMemory] = useState(false);
+
+  async function saveExplanationToMemory() {
+    if (savingMemory || savedToMemory) return;
+    setSavingMemory(true);
+    try {
+      const res = await fetch(
+        `/api/learning-layer?unitId=${encodeURIComponent(context.unit.id)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "capture_memory_candidate",
+            category: "explanation",
+            topic: context.unit.title.slice(0, 110),
+            body: `【AI 辅导有效解释】问题：${record.input.question}\n解释摘要：${record.answer.summary}`.slice(
+              0,
+              3800,
+            ),
+            confirmation: "confirmed",
+          }),
+        },
+      );
+      if (res.ok) setSavedToMemory(true);
+    } catch {
+      /* ignore transient error */
+    } finally {
+      setSavingMemory(false);
+    }
+  }
+
   return (
     <article className="tutor-answer" aria-label="已保存辅导回答" tabIndex={-1}>
       <div className="tutor-answer-heading">
@@ -79,6 +112,19 @@ export function TutorAnswerView({
       <div className="tutor-next">
         <strong>接下来，自己想一步</strong>
         <KnowledgeMarkdown source={record.answer.nextQuestion} />
+        <div style={{ marginTop: "8px" }}>
+          <button
+            type="button"
+            disabled={savingMemory || savedToMemory}
+            onClick={() => void saveExplanationToMemory()}
+          >
+            {savedToMemory
+              ? "✓ 已记入学习记忆（有效讲法）"
+              : savingMemory
+                ? "正在记入记忆…"
+                : "将本次辅导解释记入学习记忆（有效讲法）"}
+          </button>
+        </div>
       </div>
       <details>
         <summary>本次使用的材料与版本</summary>
