@@ -112,8 +112,8 @@ export function StarMapWorkspace({
   const storageKey = `learning-star-view:${userId}${personal ? "" : ":public"}`;
   const lensStorageKey = `learning-star-lens:${userId}${personal ? "" : ":public"}`;
   const visible = useMemo(
-    () => visibleGraphNodes(graph, view, zoomLevel),
-    [graph, view, zoomLevel],
+    () => visibleGraphNodes(graph, view, zoomLevel, lens),
+    [graph, view, zoomLevel, lens],
   );
   const visibleIds = useMemo(
     () => new Set(visible.map((n) => n.id)),
@@ -550,14 +550,28 @@ export function StarMapWorkspace({
               <button
                 type="button"
                 aria-pressed={lens === "structure"}
-                onClick={() => setLens("structure")}
+                onClick={() => {
+                  setLens("structure");
+                  if (!view.focus && !view.domain) scene.current?.home();
+                }}
               >
                 知识骨干
               </button>
               <button
                 type="button"
                 aria-pressed={lens === "cognitive"}
-                onClick={() => setLens("cognitive")}
+                onClick={() => {
+                  setLens("cognitive");
+                  if (!view.focus) {
+                    const target =
+                      graph.nodes.find((n) => (n.memory?.blockerCount ?? 0) > 0) ||
+                      graph.nodes.find((n) => Boolean(n.learning)) ||
+                      graph.nodes.find(
+                        (n) => (n.linkedNotes?.length ?? 0) > 0 || n.noteLength > 0,
+                      );
+                    if (target) scene.current?.focusDomain(target.domainId);
+                  }
+                }}
               >
                 我的状态
               </button>
@@ -566,13 +580,17 @@ export function StarMapWorkspace({
           <div className="sgm-caption" role="status">
             {view.domain
               ? labelFor(view.domain)
-              : personal
-                ? "我的知识"
-                : "跨领域全景"}
+              : lens === "cognitive"
+                ? "我的学习状态"
+                : personal
+                  ? "我的知识"
+                  : "跨领域全景"}
             <span>
-              {!personal && graph.nodes.some((n) => n.kind === "course")
-                ? `${graph.domains.length} 领域 · ${graph.nodes.filter((n) => n.kind === "course").length} 课程 · ${graph.nodes.filter((n) => n.kind === "concept").length} 概念`
-                : `${visible.length} 个知识点 · ${visibleEdges.length} 条关系`}
+              {lens === "cognitive"
+                ? `${graph.nodes.filter((n) => Boolean(n.learning)).length} 项正在学 · ${graph.nodes.filter((n) => n.noteLength > 0 || (n.linkedNotes?.length ?? 0) > 0 || (n.memory?.activeCount ?? 0) > 0).length} 处笔记/记忆 · ${graph.nodes.filter((n) => (n.memory?.blockerCount ?? 0) + (n.memory?.questionCount ?? 0) > 0).length} 处卡点`
+                : !personal && graph.nodes.some((n) => n.kind === "course")
+                  ? `${graph.domains.length} 领域 · ${graph.nodes.filter((n) => n.kind === "course").length} 课程 · ${graph.nodes.filter((n) => n.kind === "concept").length} 概念`
+                  : `${visible.length} 个知识点 · ${visibleEdges.length} 条关系`}
             </span>
           </div>
         </div>

@@ -68,6 +68,7 @@ export class GraphLabelLayer {
   private lastSlot = new Map<string, number>();
   private prevShown = new Set<string>();
   private syncedLabelCount = 0;
+  private prevLens: CloudLens = "structure";
   private cachedUiKey = "";
   private cachedUiAt = 0;
   private cachedBounds: { left: number; top: number; width: number; height: number } | null = null;
@@ -129,7 +130,7 @@ export class GraphLabelLayer {
       narrow = bounds.width < 620,
       cloud = computeGraphCloud(data);
 
-    const rawAvailable = visibleGraphNodes(data, current, zoom);
+    const rawAvailable = visibleGraphNodes(data, current, zoom, lens);
     const active = current.focus;
     const deduplicateConcepts =
       !current.query.trim() && !current.course && zoom >= 2.15;
@@ -161,12 +162,24 @@ export class GraphLabelLayer {
       const sig = cloud.get(n.id);
       const tier = activeNodeTier(sig, lens);
       const val = activeNodeScore(sig, lens);
+      const status = sig?.status ?? "idle";
+      const cognitiveBoost =
+        lens === "cognitive"
+          ? status === "blocker"
+            ? 260
+            : status === "active"
+              ? 220
+              : status === "noted"
+                ? 180
+                : 0
+          : 0;
       return (
         (n.id === active ? 500 : 0) +
+        cognitiveBoost +
         (neighbors.has(n.id) ? 90 : 0) +
         (5 - tier) * 18 +
         val * 3 +
-        (n.noteLength || n.learning ? 6 : 0) -
+        (n.noteLength || n.learning || n.linkedNotes?.length ? 12 : 0) -
         depth * 10
       );
     };
@@ -202,17 +215,28 @@ export class GraphLabelLayer {
 
       const title =
         narrow && n.kind === "course" ? n.title.split(/[：:]/)[0]! : n.title;
+      const statusTag =
+        lens === "cognitive"
+          ? status === "blocker"
+            ? "卡点"
+            : status === "active"
+              ? "正在学"
+              : status === "noted"
+                ? "已记笔记"
+                : ""
+          : "";
       const text = el.querySelector("span");
       if (text && text.textContent !== title) text.textContent = title;
       if (el.title !== n.title) el.title = n.title;
 
-      const cacheKey = `${font}|${narrow ? "n" : "w"}|${title}`;
+      const tagExtraW = statusTag ? 52 : 0;
+      const cacheKey = `${font}|${narrow ? "n" : "w"}|${statusTag}|${title}`;
       let w = this.measured.get(cacheKey);
       if (w === undefined) {
         measure.font = font;
         w = Math.min(
-          spec.maxW,
-          Math.ceil(measure.measureText(title).width) + spec.padX,
+          spec.maxW + tagExtraW,
+          Math.ceil(measure.measureText(title).width) + spec.padX + tagExtraW,
         );
         this.measured.set(cacheKey, w);
       }
@@ -263,6 +287,8 @@ export class GraphLabelLayer {
         if (el.hidden) el.hidden = false;
         el.dataset.cloudTier = String(tier);
         el.dataset.cloudStatus = status;
+        el.dataset.cloudLens = lens;
+        el.dataset.statusTag = statusTag;
         el.style.width = `${spot.w}px`;
         el.style.height = `${spot.h}px`;
         el.style.fontSize = `${spec.fontSize}px`;
@@ -271,17 +297,21 @@ export class GraphLabelLayer {
         el.classList.toggle("is-left", spot.side === "left");
         el.classList.toggle(
           "is-dimmed",
-          Boolean(active && n.id !== active && !neighbors.has(n.id)),
+          Boolean(
+            (active && n.id !== active && !neighbors.has(n.id)) ||
+              (lens === "cognitive" && status === "idle" && n.id !== active),
+          ),
         );
       }
     }
 
-    if (this.syncedLabelCount !== labels.size) {
+    if (this.syncedLabelCount !== labels.size || this.prevLens !== lens) {
       for (const [id, el] of labels) {
         const hidden = !shown.has(id);
         if (el.hidden !== hidden) el.hidden = hidden;
       }
       this.syncedLabelCount = labels.size;
+      this.prevLens = lens;
     } else {
       for (const id of this.prevShown) {
         if (!shown.has(id)) {

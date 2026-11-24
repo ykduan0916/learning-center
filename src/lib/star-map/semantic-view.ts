@@ -1,4 +1,4 @@
-import { visibleKnowledge, type KnowledgeGraph } from "./model";
+import { visibleKnowledge, type CloudLens, type GraphNode, type KnowledgeGraph } from "./model";
 import type { GraphView } from "./view-state";
 export function graphDetail(view: GraphView, zoom: number) {
   return view.detail === "auto"
@@ -9,10 +9,19 @@ export function graphDetail(view: GraphView, zoom: number) {
         : "concept"
     : view.detail;
 }
+export function hasPersonalFootprint(n: GraphNode): boolean {
+  return Boolean(
+    n.learning ||
+      (n.memory && n.memory.activeCount > 0) ||
+      (n.linkedNotes && n.linkedNotes.length > 0) ||
+      n.noteLength > 0,
+  );
+}
 export function visibleGraphNodes(
   graph: KnowledgeGraph,
   view: GraphView,
   zoom: number,
+  lens: CloudLens = "structure",
 ) {
   const base = visibleKnowledge(graph, view.domain, view.query, view.notesOnly);
   if (!graph.nodes.some((n) => n.kind === "course")) return base;
@@ -26,6 +35,7 @@ export function visibleGraphNodes(
   return scoped.filter(
     (n) =>
       n.id === view.focus ||
+      (lens === "cognitive" && hasPersonalFootprint(n) && n.kind !== "concept") ||
       level === "concept" ||
       n.kind === "course" ||
       (level === "lesson" && n.kind !== "concept"),
