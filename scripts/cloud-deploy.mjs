@@ -215,7 +215,7 @@ async function ensureVercelDeploy(cloudUrl) {
     run("vercel", ["deploy", "--prod", "--yes", "--archive", "tgz"]);
   } else {
     console.log("正在通过 Vercel 免登录 Claim 模式直接构建并发布云端站点…");
-    const args = ["deploy", "--temporary", "--yes", "--archive", "tgz"];
+    const args = ["deploy", "--temporary", "--yes"];
     for (const [key, val] of Object.entries(envVars)) {
       if (!val) continue;
       args.push("--env", `${key}=${val}`);

@@ -22,6 +22,7 @@ const config: NextConfig = {
       "./.runtime/content-worker*",
       "./.runtime/neon*",
       "./.runtime/cloud*",
+      "./.runtime/search-cloud*",
       "./backups/**/*",
       "./.env*",
       "./work/**/*",
