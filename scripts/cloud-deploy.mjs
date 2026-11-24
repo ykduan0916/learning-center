@@ -69,7 +69,78 @@ async function ensureGitHubRepoAndPush() {
 
 async function ensureNeonDatabaseAndSync() {
   console.log("\n=== [2/3] 配置 Neon Serverless PostgreSQL 并同步本机 47 张表 ===");
+  const forceLogin = process.argv.includes("--login") || Boolean(process.stdout.isTTY);
   let cloudUrl = process.env.CLOUD_DATABASE_URL?.trim() || "";
+
+  const me = run("neonctl", ["me", "--output", "json"], {
+    capture: true,
+    allowFail: true,
+  });
+  let isPermanentLogin = false;
+  if (me.status === 0 && me.stdout) {
+    try {
+      const meJson = JSON.parse(me.stdout);
+      isPermanentLogin = meJson.auth_method !== "claimable" && Boolean(meJson.id || meJson.email);
+    } catch {}
+  }
+
+  if (!isPermanentLogin && forceLogin) {
+    console.log("请在弹出的浏览器中完成 Neon 授权登录（直接点击 Continue with GitHub）…");
+    run("neonctl", ["login"]);
+    isPermanentLogin = true;
+  }
+
+  if (isPermanentLogin) {
+    const listRes = run("neonctl", ["projects", "list", "--output", "json"], {
+      capture: true,
+      allowFail: true,
+    });
+    let projectId = "";
+    if (listRes.status === 0 && listRes.stdout) {
+      try {
+        const parsed = JSON.parse(listRes.stdout);
+        const projects = Array.isArray(parsed)
+          ? parsed
+          : parsed.projects || [];
+        const found =
+          projects.find((p) => p.name === "learning-center") || projects[0];
+        if (found) projectId = found.id;
+      } catch {}
+    }
+    if (!projectId) {
+      console.log("正在您的 Neon 账号下创建 PostgreSQL 17 免费云端数据库项目 (learning-center)…");
+      const createRes = run(
+        "neonctl",
+        [
+          "projects",
+          "create",
+          "--name",
+          "learning-center",
+          "--pg-version",
+          "17",
+          "--output",
+          "json",
+        ],
+        { capture: true },
+      );
+      const created = JSON.parse(createRes.stdout);
+      projectId = created.project?.id || created.id;
+    }
+    const csRes = run(
+      "neonctl",
+      [
+        "connection-string",
+        "--project-id",
+        projectId,
+        "--pooled",
+      ],
+      { capture: true },
+    );
+    cloudUrl = csRes.stdout.trim();
+    writeFileSync(path.join(process.cwd(), ".runtime", "cloud-db-url.txt"), cloudUrl, {
+      mode: 0o600,
+    });
+  }
 
   if (!cloudUrl) {
     try {
@@ -83,77 +154,24 @@ async function ensureNeonDatabaseAndSync() {
   }
 
   if (!cloudUrl) {
-    const me = run("neonctl", ["me", "--output", "json"], {
-      capture: true,
-      allowFail: true,
-    });
-    if (me.status === 0) {
-      const listRes = run("neonctl", ["projects", "list", "--output", "json"], {
-        capture: true,
-        allowFail: true,
-      });
-      let projectId = "";
-      if (listRes.status === 0 && listRes.stdout) {
-        try {
-          const parsed = JSON.parse(listRes.stdout);
-          const projects = Array.isArray(parsed)
-            ? parsed
-            : parsed.projects || [];
-          const found =
-            projects.find((p) => p.name === "learning-center") || projects[0];
-          if (found) projectId = found.id;
-        } catch {}
-      }
-      if (!projectId) {
-        console.log("正在创建 Neon PostgreSQL 17 免费云端数据库项目 (learning-center)…");
-        const createRes = run(
-          "neonctl",
-          [
-            "projects",
-            "create",
-            "--name",
-            "learning-center",
-            "--pg-version",
-            "17",
-            "--output",
-            "json",
-          ],
-          { capture: true },
-        );
-        const created = JSON.parse(createRes.stdout);
-        projectId = created.project?.id || created.id;
-      }
-      const csRes = run(
-        "neonctl",
-        [
-          "connection-string",
-          "--project-id",
-          projectId,
-          "--pooled",
-        ],
-        { capture: true },
-      );
-      cloudUrl = csRes.stdout.trim();
-    } else {
-      console.log("正在通过 Neon Claim 模式免登录创建 PostgreSQL 17 云端数据库 (learning-center)…");
-      run("neonctl", [
-        "claim",
-        "create",
-        "--project-name",
-        "learning-center",
-        "--file",
-        ".runtime/neon-claim.env",
-        "--output",
-        "json",
-      ]);
-      const envRaw = await readFile(
-        path.join(process.cwd(), ".runtime", "neon-claim.env"),
-        "utf8",
-      );
-      const match = envRaw.match(/^DATABASE_URL=(.+)$/m);
-      if (match) {
-        cloudUrl = match[1].trim().replace(/^["']|["']$/g, "");
-      }
+    console.log("正在通过 Neon Claim 模式免登录创建 PostgreSQL 17 云端数据库 (learning-center)…");
+    run("neonctl", [
+      "claim",
+      "create",
+      "--project-name",
+      "learning-center",
+      "--file",
+      ".runtime/neon-claim.env",
+      "--output",
+      "json",
+    ]);
+    const envRaw = await readFile(
+      path.join(process.cwd(), ".runtime", "neon-claim.env"),
+      "utf8",
+    );
+    const match = envRaw.match(/^DATABASE_URL=(.+)$/m);
+    if (match) {
+      cloudUrl = match[1].trim().replace(/^["']|["']$/g, "");
     }
   }
 
@@ -170,6 +188,7 @@ async function ensureNeonDatabaseAndSync() {
 
 async function ensureVercelDeploy(cloudUrl) {
   console.log("\n=== [3/3] 配置 Vercel 环境变量并发布云端正式站 ===");
+  const forceLogin = process.argv.includes("--login") || Boolean(process.stdout.isTTY);
   const envVars = {
     DATABASE_URL: cloudUrl,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET || "",
@@ -196,7 +215,12 @@ async function ensureVercelDeploy(cloudUrl) {
     }
   } catch {}
 
-  const who = run("vercel", ["whoami"], { capture: true, allowFail: true });
+  let who = run("vercel", ["whoami"], { capture: true, allowFail: true });
+  if (who.status !== 0 && forceLogin) {
+    console.log("请在弹出的浏览器中完成 Vercel 授权登录（直接点击 Continue with GitHub）…");
+    run("vercel", ["login"]);
+    who = run("vercel", ["whoami"], { capture: true, allowFail: true });
+  }
   if (who.status === 0) {
     run("vercel", ["link", "--yes", "--project", "learning-center"]);
     for (const [key, val] of Object.entries(envVars)) {
@@ -213,7 +237,7 @@ async function ensureVercelDeploy(cloudUrl) {
       }
     }
     console.log("正在构建并发布至 Vercel 生产环境…");
-    run("vercel", ["deploy", "--prod", "--yes", "--archive", "tgz"]);
+    run("vercel", ["deploy", "--prod", "--yes"]);
   } else {
     console.log("正在通过 Vercel 免登录 Claim 模式直接构建并发布云端站点…");
     run("vercel", ["build", "--yes"]);
