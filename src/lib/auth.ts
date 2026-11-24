@@ -3,11 +3,16 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { pool } from "./db";
 import { consumeRegistrationTicket } from "./registration/store";
 import { RegistrationError } from "./registration/error";
-function resolveBaseUrl() {
+export function resolveBaseUrl(request?: Request) {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL)
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  if (request) {
+    try {
+      return new URL(request.url).origin;
+    } catch {}
+  }
   return "http://127.0.0.1:3210";
 }
 
@@ -17,6 +22,10 @@ function resolveTrustedOrigins() {
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL)
     origins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   if (process.env.VERCEL_URL) origins.add(`https://${process.env.VERCEL_URL}`);
+  if (process.env.VERCEL === "1") {
+    origins.add("https://*.vercel.app");
+    origins.add("https://*.tmp.now");
+  }
   return origins.size > 0 ? Array.from(origins) : undefined;
 }
 

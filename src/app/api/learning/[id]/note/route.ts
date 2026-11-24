@@ -3,6 +3,7 @@ import { learningUser } from "@/lib/learning/request";
 import { readLearningSession } from "@/lib/learning/store";
 import { learningNote } from "@/lib/learning/note-store";
 import { readDomains } from "@/lib/knowledge/store";
+import { resolveBaseUrl } from "@/lib/auth";
 import { checkOrigin, readJson, errorResponse } from "@/lib/http";
 import { ProfileError } from "@/lib/errors";
 type Context = { params: Promise<{ id: string }> };
@@ -34,7 +35,7 @@ export async function POST(request: Request, context: Context) {
         user.id,
         id,
         await readJson(request),
-        process.env.BETTER_AUTH_URL!,
+        resolveBaseUrl(request),
       ),
       { headers: { "Cache-Control": "private, no-store" } },
     );

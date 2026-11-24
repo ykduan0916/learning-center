@@ -11,8 +11,31 @@ export async function currentUser(request: Request) {
   return session.user;
 }
 export function checkOrigin(request: Request) {
-  if (request.headers.get("origin") !== process.env.BETTER_AUTH_URL)
+  const origin = request.headers.get("origin");
+  if (!origin) {
     throw new ProfileError(403, "INVALID_ORIGIN", "请求来源不受信任。");
+  }
+  const allowed = new Set<string>();
+  if (process.env.BETTER_AUTH_URL) allowed.add(process.env.BETTER_AUTH_URL);
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowed.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+  if (process.env.VERCEL_URL) {
+    allowed.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL === "1") {
+    const fwdHost =
+      request.headers.get("x-forwarded-host") || request.headers.get("host");
+    if (fwdHost) {
+      allowed.add(`https://${fwdHost}`);
+    }
+    try {
+      allowed.add(new URL(request.url).origin);
+    } catch {}
+  }
+  if (!allowed.has(origin)) {
+    throw new ProfileError(403, "INVALID_ORIGIN", "请求来源不受信任。");
+  }
 }
 export async function readJson(request: Request, maxBytes = 32768) {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
