@@ -9,7 +9,7 @@ import {
 } from "@/lib/recommendation/store";
 import { ProfileError } from "@/lib/errors";
 export const runtime = "nodejs";
-export const maxDuration = 100;
+export const maxDuration = 60;
 const response = (r: unknown) =>
   Response.json(r, { headers: { "Cache-Control": "private, no-store" } });
 export async function GET(request: Request) {

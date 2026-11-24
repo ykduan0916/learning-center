@@ -12,7 +12,7 @@ import {
   cancelTutor,
   tutorCommandSchema,
 } from "@/lib/tutor/store";
-export const maxDuration = 100;
+export const maxDuration = 60;
 const headers = { "Cache-Control": "private, no-store" };
 function uuid(value: unknown) {
   const r = z.string().uuid().safeParse(value);

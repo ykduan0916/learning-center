@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -215,11 +216,24 @@ async function ensureVercelDeploy(cloudUrl) {
     run("vercel", ["deploy", "--prod", "--yes", "--archive", "tgz"]);
   } else {
     console.log("正在通过 Vercel 免登录 Claim 模式直接构建并发布云端站点…");
-    const args = ["deploy", "--temporary", "--yes"];
+    run("vercel", ["build", "--yes"]);
+    const walkVc = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkVc(full);
+        else if (entry.name === ".vc-config.json") {
+          const cfg = JSON.parse(readFileSync(full, "utf8"));
+          if (cfg.filePathMap && cfg.filePathMap[".env"]) delete cfg.filePathMap[".env"];
+          if (typeof cfg.maxDuration === "number" && cfg.maxDuration > 60) cfg.maxDuration = 60;
+          writeFileSync(full, JSON.stringify(cfg, null, 2));
+        }
+      }
+    };
+    walkVc(".vercel/output/functions");
+    const args = ["deploy", "--prebuilt", "--temporary", "--yes"];
     for (const [key, val] of Object.entries(envVars)) {
       if (!val) continue;
       args.push("--env", `${key}=${val}`);
-      args.push("--build-env", `${key}=${val}`);
     }
     run("vercel", args);
   }
