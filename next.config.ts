@@ -2,13 +2,31 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   distDir: process.env.LEARNING_E2E === "1" ? ".next-test" : ".next",
+  outputFileTracingIncludes: {
+    "/*": [
+      "./content/**/*",
+      "./.runtime-assets/manifest.json",
+    ],
+    "/samples/[[...path]]": [
+      "./.runtime/samples/**/*",
+    ],
+    "/api/experiment-runtime/[[...asset]]": [
+      "./.runtime-assets/**/*",
+    ],
+  },
   outputFileTracingExcludes: {
     "/*": [
-      "./.runtime/**/*",
+      "./.runtime/mail*",
+      "./.runtime/local*",
+      "./.runtime/setup-token*",
+      "./.runtime/content-worker*",
+      "./.runtime/neon*",
+      "./.runtime/cloud*",
       "./backups/**/*",
       "./.env*",
       "./work/**/*",
-      "./.runtime-assets/**/*",
+      "./.runtime-assets/duck/**/*",
+      "./.runtime-assets/py/**/*",
       "./.runtime-assets-test/**/*",
     ],
   },

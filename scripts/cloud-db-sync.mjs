@@ -169,9 +169,28 @@ async function main() {
     if (isPush) {
       await runCloudMigrations(cloudPool);
       const ordered = await topologicalSortTables(localPool);
+      const jsonColsRes = await localPool.query(`
+        SELECT table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND data_type IN ('json', 'jsonb')
+      `);
+      const jsonCols = new Set(
+        jsonColsRes.rows.map((r) => `${r.table_name}.${r.column_name}`),
+      );
+      const fkRes = await cloudPool.query(`
+        SELECT tc.table_name, tc.constraint_name
+        FROM information_schema.table_constraints tc
+        WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY'
+      `);
       const client = await cloudPool.connect();
       try {
         await client.query("BEGIN");
+        for (const fk of fkRes.rows) {
+          await client.query(
+            `ALTER TABLE "${fk.table_name}" ALTER CONSTRAINT "${fk.constraint_name}" DEFERRABLE INITIALLY DEFERRED`,
+          );
+        }
+        await client.query("SET CONSTRAINTS ALL DEFERRED");
         for (const table of [...ordered].reverse()) {
           if (table === "schema_migrations") continue;
           await client.query(`TRUNCATE TABLE "${table}" CASCADE`);
@@ -182,11 +201,25 @@ async function main() {
           if (!rows.length) continue;
           const cols = Object.keys(rows[0]);
           const quotedCols = cols.map((c) => `"${c}"`).join(", ");
-          for (const row of rows) {
-            const placeholders = cols.map((_, idx) => `$${idx + 1}`).join(", ");
-            const values = cols.map((c) => row[c]);
+          const batchSize = 25;
+          for (let i = 0; i < rows.length; i += batchSize) {
+            const batch = rows.slice(i, i + batchSize);
+            const values = [];
+            const rowPlaceholders = batch.map((row, rIdx) => {
+              const ph = cols.map((c, cIdx) => {
+                const rawVal = row[c];
+                const isJson = jsonCols.has(`${table}.${c}`);
+                values.push(
+                  isJson && rawVal !== null && rawVal !== undefined
+                    ? JSON.stringify(rawVal)
+                    : rawVal,
+                );
+                return `$${rIdx * cols.length + cIdx + 1}`;
+              });
+              return `(${ph.join(", ")})`;
+            });
             await client.query(
-              `INSERT INTO "${table}" (${quotedCols}) VALUES (${placeholders})`,
+              `INSERT INTO "${table}" (${quotedCols}) VALUES ${rowPlaceholders.join(", ")}`,
               values,
             );
           }
