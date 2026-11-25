@@ -106,8 +106,7 @@ export function KnowledgeDetail({
             )}
             {cloudSignal.cognitiveInvariantTitle && (
               <p className="sgm-cloud-subreason">
-                底层认知不变量（L6 Core 共鸣维）：{cloudSignal.cognitiveInvariantId} ·{" "}
-                {cloudSignal.cognitiveInvariantTitle}
+                核心思维方法：{cloudSignal.cognitiveInvariantTitle}
               </p>
             )}
             {cloudSignal.causalSupportHint && (

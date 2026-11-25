@@ -126,6 +126,8 @@ export function buildHyCognitiveMemorySystemView(params: {
       const m = masteryByKp.get(f.kpId);
       return computeTieredRetrievalStrength({
         targetId: f.nodeId,
+        title: f.kpTitle,
+        domainLabel: f.domain,
         layer: f.layer,
         baseHalfLifeDays: m?.halfLifeDays ?? 14,
         accessCount: f.accessCount,
@@ -134,11 +136,13 @@ export function buildHyCognitiveMemorySystemView(params: {
       });
     });
 
-  // 将 L6 Schema 也加入动力学对照列表（展示 L6 豁免时间衰减 exemptFromDecay = true）
+  // 将 L6 Schema 也加入动力学对照列表（展示长期规律不随时间遗忘）
   for (const l6 of system2Evolution.l6CoreSchemas.slice(0, 2)) {
     dynamicsScores.unshift(
       computeTieredRetrievalStrength({
         targetId: l6.nodeId,
+        title: `跨领域规律：${l6.invariantTitle}`,
+        domainLabel: l6.domains.join(" · "),
         layer: "l6_schema",
         baseHalfLifeDays: 60,
         accessCount: l6.supportingEvidence.reduce(

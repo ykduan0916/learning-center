@@ -153,8 +153,21 @@ export function MemoryWorkspace({
   }
   const mutation = useMemoryWrite(user.id, onSaved, initial.deletedIds);
   const locked = mutation.busy || !!mutation.pending || mutation.expired;
-  const current = catalog.records.find((r) => r.id === selected);
-  const filtered = catalog.records.filter(
+  const INTERNAL_SYSTEM_TOPIC_PREFIXES = [
+    "动态成果切片：",
+    "掌握估计纠正：",
+    "记忆提取强化：",
+    "认知画像遗忘：",
+    "过程推荐设置",
+  ];
+  const visibleRecords = catalog.records.filter(
+    (r) =>
+      !INTERNAL_SYSTEM_TOPIC_PREFIXES.some((prefix) =>
+        r.topic.startsWith(prefix),
+      ),
+  );
+  const current = visibleRecords.find((r) => r.id === selected);
+  const filtered = visibleRecords.filter(
     (r) =>
       (!query ||
         `${r.topic} ${r.body}`
@@ -523,7 +536,7 @@ export function MemoryWorkspace({
             ))}
             {!filtered.length && (
               <p className="memory-list-empty">
-                {catalog.records.length
+                {visibleRecords.length
                   ? "没有符合筛选的记录。可以换个主题或查看全部。"
                   : "还没有记录。先记下一个想继续弄懂的问题。"}
               </p>
@@ -697,7 +710,7 @@ export function MemoryWorkspace({
                   onClick={create}
                   disabled={locked}
                 >
-                  {catalog.records.length ? "写下一条记忆" : "写下第一条记忆"}
+                  {visibleRecords.length ? "写下一条记忆" : "写下第一条记忆"}
                 </button>
               </div>
             )}

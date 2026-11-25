@@ -923,7 +923,7 @@ test("D66 v2 五大原创记忆与认知画像机制：跨17领域多模态 Diff
   assert.equal(valDiff.archetype, "formula_rubric");
   assert.match(valDiff.steps[1]!.slotDeltas[0]!.slotName, /分子.*分母/);
 
-  // 短期会话符号画布（Symbolic Mermaid Canvas + [node_id] 下钻）
+  // 短期会话符号画布（Symbolic Mermaid Canvas + 步骤回放下钻）
   const canvas = compileSessionSymbolicCanvas({
     unitId: "public-course-sql-foundations-2",
     diffChain: sqlDiff,
@@ -934,9 +934,15 @@ test("D66 v2 五大原创记忆与认知画像机制：跨17领域多模态 Diff
     canvas.nodes.some(
       (n) =>
         n.nodeId === "N4_ASSISTED_V2" &&
-        n.statusBadge.includes("ASSISTED_PROGRESS"),
+        n.statusBadge.includes("借助提示完成"),
     ),
   );
+  // 校验画布节点标题与标签面向消费者无技术黑话编号
+  for (const node of canvas.nodes) {
+    assert.ok(!node.label.includes("N1_READ"));
+    assert.ok(!node.drillDownTitle.includes("L1_RAW"));
+    assert.ok(!node.drillDownTitle.includes("kp:"));
+  }
 
   // 2. 创新点 2：教学脚手架感知的五态消解器（ASSISTED_PROGRESS 防虚假掌握 vs SUPERSEDE 独立攻克 + Experience 提炼）
   const now = new Date("2026-11-25T10:00:00.000Z");

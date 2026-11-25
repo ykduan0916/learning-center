@@ -302,7 +302,7 @@ export function LearningLayerPanel({
       <div className="ll-header">
         <div>
           <p className="ll-eyebrow">
-            学习层闭环（D58 · 公开好课定位带学 + 站内补课库 + 五档掌握估计）
+            本节学习指南与掌握进度
           </p>
           <h2 className="ll-title">
             {primaryKp
@@ -311,7 +311,7 @@ export function LearningLayerPanel({
           </h2>
           {primaryKp && (
             <p className="ll-subtitle">
-              唯一标识 <code>{primaryKp.id}</code> · {primaryKp.audit.rationale}
+              {primaryKp.audit.rationale}
             </p>
           )}
         </div>
@@ -459,9 +459,9 @@ export function LearningLayerPanel({
             }}
           >
             <span>
-              <strong>阶梯记忆半衰期（HLR）：</strong>
-              当前周期 <code>{primaryMastery.halfLifeDays} 天</code>
-              （首次独立完成 14 天 → 二次巩固/笔记 30 天 → 迁移完成 60 天）
+              <strong>阶梯记忆半衰期：</strong>
+              当前巩固周期 <code>{primaryMastery.halfLifeDays} 天</code>
+              （首次独立完成 14 天 → 二次巩固或写笔记 30 天 → 迁移应用完成 60 天）
             </span>
             {primaryMastery.daysUntilReview !== null && (
               <span>
@@ -549,12 +549,10 @@ export function LearningLayerPanel({
           >
             <div>
               <h3 style={{ margin: 0, fontSize: "16px" }}>
-                过程内记忆捕获（CoALA 待确认候选卡 · 绝不静默冒充事实）
+                学习过程记录建议（待你确认后生效）
               </h3>
               <p className="ll-subtitle" style={{ margin: "4px 0 0" }}>
-                系统根据本节核心检验边界与讲法提取了候选记忆（默认状态为{" "}
-                <code>hypothesis 待确认</code>
-                ），点击确认后即刻联动个人画像、星图「我的状态」与 AI 辅导。
+                系统根据本节常见易错点与讲法为你整理了记录建议，点击确认后才会记入个人学习画像与AI辅导背景。
               </p>
             </div>
             <a href="/memory" className="ll-btn-ghost" style={{ fontSize: "13px" }}>
@@ -587,8 +585,8 @@ export function LearningLayerPanel({
                       {cand.alreadyConfirmed
                         ? "已确认生效"
                         : cand.alreadySavedMemoryId
-                          ? "待确认假设"
-                          : "候选 (hypothesis)"}
+                          ? "待你确认"
+                          : "建议记录"}
                     </span>
                   </div>
                   <h4 style={{ margin: "6px 0 4px", fontSize: "14px" }}>
@@ -605,7 +603,7 @@ export function LearningLayerPanel({
                       marginTop: "4px",
                     }}
                   >
-                    提取依据：{cand.rationale}
+                    整理原因：{cand.rationale}
                   </small>
                 </div>
                 <div
@@ -642,7 +640,7 @@ export function LearningLayerPanel({
                         void handleCaptureCandidate(cand, "pending")
                       }
                     >
-                      暂存为待确认假设
+                      先暂存待确认
                     </button>
                   )}
                 </div>
@@ -652,7 +650,7 @@ export function LearningLayerPanel({
         </div>
       )}
 
-      {/* 2.8 双轨认知工作台：跨 17 领域多模态 Cognitive Diff-Chain + 短期 Mermaid 符号画布 + reverse_lookup_l6 双向证据反查（D66 v2） */}
+      {/* 2.8 本节破局过程与跨课方法迁移 */}
       <div
         className="ll-hy-dual-canvas"
         data-testid="learning-layer-hy-dual-canvas"
@@ -676,16 +674,16 @@ export function LearningLayerPanel({
         >
           <div>
             <h3 style={{ margin: 0, fontSize: "16px" }}>
-              双轨认知破局工作台（多模态 Cognitive Diff-Chain + 短期会话符号画布 + 逆向 L6 心智模型反查）
+              本节破局过程与跨课方法迁移
             </h3>
             <p className="ll-subtitle" style={{ margin: "4px 0 0" }}>
-              评估模态：<code>{hySys.multiModalDiffChain.archetypeLabel}</code> ·{" "}
+              练习类型：<strong>{hySys.multiModalDiffChain.archetypeLabel}</strong> ·{" "}
               {hySys.multiModalDiffChain.breakthroughSummary}
             </p>
           </div>
         </div>
 
-        {/* A. 短期会话符号画布（Symbolic Mermaid Canvas + [node_id] L1 原文下钻） */}
+        {/* A. 学习步骤回放 */}
         <div
           data-testid="hy-symbolic-canvas"
           style={{
@@ -707,10 +705,10 @@ export function LearningLayerPanel({
             }}
           >
             <strong style={{ fontSize: "13.5px" }}>
-              短期会话符号画布（Session Symbolic Canvas · 点击节点 [node_id] 下钻查看 L1 原始快照）
+              学习步骤回放（点击任意步骤查看当时的具体记录）
             </strong>
             <span style={{ fontSize: "12px", color: "var(--muted, #64748b)" }}>
-              教学脚手架防虚假掌握门控：V2 提示下通过仅记为 ASSISTED_PROGRESS
+              提示：借助提示做对仅计为阶段进展，无提示独立完成才算真正掌握
             </span>
           </div>
           <div
@@ -788,7 +786,7 @@ export function LearningLayerPanel({
           )}
         </div>
 
-        {/* B. 跨 17 领域多模态 Cognitive Diff-Chain 破局对比卡 */}
+        {/* B. 从初次尝试到独立掌握的关键改动对比 */}
         <details
           data-testid="hy-multimodal-diff-chain"
           open
@@ -801,7 +799,7 @@ export function LearningLayerPanel({
           }}
         >
           <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: "13.5px" }}>
-            多模态认知产物演进链（Multi-Modal Cognitive Artifact Diff-Chain · V1 初试 → V2 借力修正 → V3 独立攻克）
+            从初次尝试到独立掌握的关键改动对比
           </summary>
           <div
             style={{
@@ -844,7 +842,7 @@ export function LearningLayerPanel({
                       marginBottom: "6px",
                     }}
                   >
-                    <strong>[Δ 槽位：{delta.slotName}]</strong>
+                    <strong>关键改动：{delta.slotName}</strong>
                     <div style={{ marginTop: "2px" }}>
                       • 修正前：{delta.beforeValue}
                     </div>
@@ -859,7 +857,7 @@ export function LearningLayerPanel({
           </div>
         </details>
 
-        {/* C. reverse_lookup_l6 逆向证据反查激活的 L6 心智模型 & 图谱因果先验寻根路径 */}
+        {/* C. 跨领域相通规律与关联知识线索 */}
         <div
           data-testid="hy-reverse-l6-and-causal"
           style={{
@@ -888,9 +886,9 @@ export function LearningLayerPanel({
                 }}
               >
                 <strong style={{ color: "var(--accent, #0f766e)" }}>
-                  [逆向证据反查 reverse_lookup_l6 · RRF={hit.rrfScore.toFixed(4)}]
+                  跨领域相通规律
                 </strong>
-                <span>支撑度 {hit.supportCount}</span>
+                <span>来自 {hit.supportCount} 条学习记录的印证</span>
               </div>
               <strong>{hit.schema.invariantTitle}</strong>
               <p style={{ margin: "4px 0 0", color: "var(--ink-soft, #334155)" }}>
@@ -917,12 +915,12 @@ export function LearningLayerPanel({
                   marginBottom: "4px",
                 }}
               >
-                <strong>[图谱先验支撑传播 · {path.relationLabel}]</strong>
+                <strong>关联知识线索 · {path.relationLabel}</strong>
                 <a
                   href={path.remedyHref}
                   style={{ color: "var(--accent, #0f766e)", fontWeight: 600 }}
                 >
-                  跳转源节点 →
+                  查看关联单元 →
                 </a>
               </div>
               <p style={{ margin: 0, color: "var(--ink-soft, #334155)" }}>

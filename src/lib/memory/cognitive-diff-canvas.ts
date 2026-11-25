@@ -15,10 +15,10 @@ export type CognitiveArchetype =
   | "formula_rubric";
 
 export const COGNITIVE_ARCHETYPE_LABELS: Record<CognitiveArchetype, string> = {
-  code_execution: "代码子句 · 参数与运行指标差分（Code & Execution Delta）",
-  toulmin_argument: "图尔敏论证结构槽位差分（Claim-Warrant-Boundary Diff）",
-  simulation_evidence: "开放情境证据与角色处境差分（Simulation Evidence Diff）",
-  formula_rubric: "口径配比与量规等级跃迁差分（Formula & Rubric Alignment Diff）",
+  code_execution: "代码逻辑与运行结果对比",
+  toulmin_argument: "论证结构与隐含前提对比",
+  simulation_evidence: "客户处境与证据链对比",
+  formula_rubric: "计算口径与评价标准对比",
 };
 
 export type CognitiveSlotDelta = {
@@ -203,108 +203,108 @@ function buildArchetypeSlotTemplates(
 } {
   if (archetype === "code_execution") {
     return {
-      v1Raw: `-- V1 初次尝试（未隔离先验粒度/时点边界）\nSELECT customer_id, SUM(amount) FROM orders\nLEFT JOIN refunds ON orders.id = refunds.order_id\nWHERE refunds.status = 'approved' AND order_time <=T;`,
-      v2Raw: `-- V2 借力提示修正（将右表过滤移入 ON 配对工序，保留左表全集）\nSELECT o.customer_id, SUM(o.amount) FROM orders o\nLEFT JOIN refunds r ON o.id = r.order_id AND r.status = 'approved'\nGROUP BY o.customer_id;`,
-      v3Raw: `-- V3 独立攻克（先按主表粒度预聚合再关联，并核验分母口径与无前视截断）\nWITHagg AS (SELECT order_id, SUM(refund_amt) AS r_amt FROM refunds WHERE decision_time <= T_obs GROUP BY order_id)\nSELECT o.customer_id, SUM(o.amount - COALESCE(a.r_amt, 0)) / NULLIF(SUM(o.turnover_denom), 0) AS net_edge\nFROM orders o LEFT JOIN agg a ON o.id = a.order_id GROUP BY o.customer_id;`,
+      v1Raw: `-- 第一步：初次尝试（未按主表粒度预聚合，且把右表条件写在了 WHERE 中）\nSELECT customer_id, SUM(amount) FROM orders\nLEFT JOIN refunds ON orders.id = refunds.order_id\nWHERE refunds.status = 'approved' AND order_time <= T;`,
+      v2Raw: `-- 第二步：借助提示修正（将右表过滤移入 ON 关联条件，保留左表全部客户）\nSELECT o.customer_id, SUM(o.amount) FROM orders o\nLEFT JOIN refunds r ON o.id = r.order_id AND r.status = 'approved'\nGROUP BY o.customer_id;`,
+      v3Raw: `-- 第三步：无提示独立完成（先按主表粒度预聚合再关联，并对齐分母口径）\nWITH agg AS (SELECT order_id, SUM(refund_amt) AS r_amt FROM refunds WHERE decision_time <= T_obs GROUP BY order_id)\nSELECT o.customer_id, SUM(o.amount - COALESCE(a.r_amt, 0)) / NULLIF(SUM(o.turnover_denom), 0) AS net_edge\nFROM orders o LEFT JOIN agg a ON o.id = a.order_id GROUP BY o.customer_id;`,
       v2Deltas: [
         {
-          slotName: "配对与筛选工序边界（JOIN ON vs WHERE）",
-          beforeValue: "WHERE refunds.status = 'approved'（误杀左表无退款记录行）",
-          afterValue: "LEFT JOIN ... ON ... AND r.status = 'approved'（保留左表基准全集）",
-          deltaSummary: "修复右表条件放在 WHERE 导致 LEFT JOIN 退化为 INNER JOIN 的行数坍缩错误",
+          slotName: "关联条件与结果筛选位置",
+          beforeValue: "将右表条件写在 WHERE 子句（误删左表无退款记录的客户行）",
+          afterValue: "将右表条件移入 LEFT JOIN ... ON 子句（保留左表全部客户行）",
+          deltaSummary: "修复右表条件放在 WHERE 导致左连接退化为内连接、丢失零匹配行的问题",
           impactType: "fixed_boundary",
         },
       ],
       v3Deltas: [
         {
-          slotName: "1:N 粒度预聚合与时点/分母对称性",
-          beforeValue: "直接关联明细表求和（存在 1:N 重复放大与全天分母错配）",
-          afterValue: "CTE 先按 order_id 预聚合 + decision_time <= T_obs 时点截断 + 成交额分母对齐",
-          deltaSummary: `脱离提示独立补齐「${kp.title}」的粒度不变量与可复算检验（${kp.verificationLabel}）`,
+          slotName: "先按主表粒度预聚合与分母口径对齐",
+          beforeValue: "直接关联一对多明细表求和（导致主表金额被重复累加放大）",
+          afterValue: "先按订单粒度预聚合，再关联主表并对齐分母口径",
+          deltaSummary: `脱离提示独立完成「${kp.title}」的数据粒度与可复算检验（${kp.verificationLabel}）`,
           impactType: "aligned_denominator",
         },
       ],
-      breakthrough: `从 V1「混淆连接配对与结果过滤」→ V2「提示下修正 ON 子句」→ V3「独立实现先验粒度预聚合与时点分母对齐」，完整攻克 ${kp.title}。`,
+      breakthrough: `从第一步「混淆关联配对与结果筛选」→ 第二步「借助提示调整连接条件位置」→ 第三步「独立实现先按主表预聚合再对齐分母」，逐步掌握「${kp.title}」。`,
     };
   }
 
   if (archetype === "toulmin_argument") {
     return {
-      v1Raw: `V1 初次拆解：认为原文公告中的“本季度留存率提升说明新功能全面成功”属于客观事实，未识别隐含前提。`,
-      v2Raw: `V2 借力提示拆解：区分了“留存率数字（事实）”与“归因于新功能（解释）”，但尚未排除同期促销混淆变量。`,
-      v3Raw: `V3 独立攻克拆解：【主张 Claim】新功能改善核心留存；【事实依据 Data】同期活跃样本统计；【隐含前提 Warrant】假设无大促与幸存者偏差干扰；【反例边界 Qualifier】在非促销对照组中独立复核。`,
+      v1Raw: `初次拆解：认为原文公告中的“本季度留存率提升说明新功能全面成功”属于客观事实，未识别隐含前提。`,
+      v2Raw: `借助提示拆解：区分了“留存率数字（客观事实）”与“归因于新功能（作者解释）”，但尚未排除同期促销干扰因素。`,
+      v3Raw: `独立完成拆解：【作者主张】新功能改善核心留存；【事实依据】同期活跃样本统计；【隐含前提】假设无大促与幸存者偏差干扰；【反例边界】在非促销对照组中独立复核。`,
       v2Deltas: [
         {
-          slotName: "事实（Data）vs 解释（Claim）边界槽位",
+          slotName: "客观事实与作者解释的区分",
           beforeValue: "将因果归因结论直接当作客观事实陈述",
-          afterValue: "显式剥离“可核查统计读数”与“作者因果推论”",
-          deltaSummary: "厘清图尔敏论证模型中事实证据与解释主张的边界",
+          afterValue: "清晰分离“可核查统计数据”与“作者因果推论”",
+          deltaSummary: "厘清论证结构中事实证据与解释主张的边界",
           impactType: "fixed_boundary",
         },
       ],
       v3Deltas: [
         {
-          slotName: "隐含假设（Warrant）与反例限定词（Qualifier）",
-          beforeValue: "未列出使推论成立的必要隐含前提与混淆路径",
-          afterValue: "显式补齐混淆变量排除条件（DAG 后门路径阻断）与可证伪反例边界",
-          deltaSummary: `无提示独立完成「${kp.title}」的完整论证骨架拆解（${kp.verificationLabel}）`,
+          slotName: "隐含前提假设与反例边界",
+          beforeValue: "未列出使推论成立的必要隐含前提与干扰因素",
+          afterValue: "显式补齐干扰变量排除条件与可检验的反例边界",
+          deltaSummary: `无提示独立完成「${kp.title}」的完整论证结构拆解（${kp.verificationLabel}）`,
           impactType: "removed_scaffolding",
         },
       ],
-      breakthrough: `从 V1「把解释当事实」→ V2「提示下分离主张与证据」→ V3「独立补齐隐含前提 Warrant 与混淆反例边界」，攻克 ${kp.title}。`,
+      breakthrough: `从第一步「把主观解释当客观事实」→ 第二步「借助提示分离主张与证据」→ 第三步「独立补齐隐含前提与反例边界」，逐步掌握「${kp.title}」。`,
     };
   }
 
   if (archetype === "simulation_evidence") {
     return {
-      v1Raw: `V1 初次推进方案：仅根据业务一线（小林对接的运营主管）口头好评就直接提交采购报价，未核查预算审批链。`,
-      v2Raw: `V2 借力提示修正：引用了访谈证据 [evidence.it_security] 补充了技术合规顾虑，但仍缺财务 ROI 止损边界。`,
-      v3Raw: `V3 独立攻克方案：完整对齐四格角色处境地图（一线使用方 + IT 安全官 + 财务控制人 + 业务拍板人），绑定证据 [evidence.fin_budget] 与 2 周最小概念验证（PoC）验收标准。`,
+      v1Raw: `初次推进方案：仅根据业务一线（小林对接的运营主管）口头好评就直接提交采购报价，未核查预算审批链。`,
+      v2Raw: `借助提示修正：结合IT安全部门访谈记录补充了技术合规顾虑，但仍缺财务投入产出止损边界。`,
+      v3Raw: `独立完成方案：完整梳理四类关键角色诉求（一线使用方 + IT 安全负责人 + 财务审批人 + 业务决策人），明确预算依据与 2 周小范围试点验收标准。`,
       v2Deltas: [
         {
-          slotName: "利益相关方阻塞点与访谈证据引用（Evidence Slot）",
-          beforeValue: "单一联系人主观意向（0 条交叉否决权证据）",
-          afterValue: "新增引用 [evidence.it_security] 识别技术上线阻塞点",
+          slotName: "各方阻塞点与访谈证据核对",
+          beforeValue: "仅凭单一联系人主观意向（缺少其他审批方证据）",
+          afterValue: "补充技术安全部门访谈依据，识别上线合规阻塞点",
           deltaSummary: "从单点诉求扩展到多角色决策链交叉核验",
           impactType: "added_evidence",
         },
       ],
       v3Deltas: [
         {
-          slotName: "多方检验契约与量化推进边界（3Ls 处境闭环）",
+          slotName: "多方推进方案与试点验收标准",
           beforeValue: "缺乏财务审批口径与失败止损条件",
-          afterValue: "绑定 [evidence.fin_budget] 确立小范围 PoC 验收量规与共同行动承诺",
+          afterValue: "明确财务预算口径，确立小范围试点验收标准与双方行动计划",
           deltaSummary: `无提示独立完成「${kp.title}」的多角色证据对齐（${kp.verificationLabel}）`,
           impactType: "removed_scaffolding",
         },
       ],
-      breakthrough: `从 V1「把单方好评当预算已批」→ V2「提示下补齐 IT 阻塞证据」→ V3「独立完成多角色处境地图与可验证推进契约」，攻克 ${kp.title}。`,
+      breakthrough: `从第一步「把单方好评当预算已批」→ 第二步「借助提示补齐各方顾虑证据」→ 第三步「独立完成多角色诉求梳理与可验证推进方案」，逐步掌握「${kp.title}」。`,
     };
   }
 
   return {
-    v1Raw: `V1 初次测算：在估值模型中分子使用扣除利息后的股权现金流（FCFE），分母却直接套用加权平均资本成本（WACC），导致估值偏差 38%。`,
-    v2Raw: `V2 借力提示修正：将分子统一调整为企业自由现金流（FCFF = EBIT(1-t) + D&A - CapEx - ΔNWC）以匹配 WACC 分母。`,
-    v3Raw: `V3 独立攻克测算：严格对齐分子（FCFF）与分母（WACC）索赔权口径，并在迁移情境中独立完成永续增长率 g 与投入资本回报率 ROIC 的敏感度交叉核验。`,
+    v1Raw: `初次测算：在估值模型中分子使用扣除利息后的股东自由现金流（FCFE），分母却直接套用全体出资人的加权平均资本成本（WACC），导致估值偏差 38%。`,
+    v2Raw: `借助提示修正：将分子统一调整为企业自由现金流（FCFF）以匹配分母的加权平均资本成本（WACC）。`,
+    v3Raw: `独立完成测算：严格对齐分子（企业自由现金流）与分母（加权平均资本成本）归属口径，并在新案例中独立完成永续增长率与投入资本回报率的交叉检验。`,
     v2Deltas: [
       {
-        slotName: "分子现金流与分母折现率口径配比（Numerator-Denominator Match）",
-        beforeValue: "分子 FCFE（仅股东口径）÷ 分母 WACC（全体出资人口径）",
-        afterValue: "分子 FCFF（全体出资人口径）÷ 分母 WACC（全体出资人口径）",
-        deltaSummary: "消除现金流归属方与折现率资本成本口径不对称导致的系统性高估/低估",
+        slotName: "分子现金流与分母折现率口径对齐",
+        beforeValue: "分子仅归属股东的现金流 ÷ 分母归属全体出资人的资本成本",
+        afterValue: "分子归属全体出资人的企业自由现金流 ÷ 分母归属全体出资人的资本成本",
+        deltaSummary: "消除现金流归属方与折现率口径不一致导致的系统性偏差",
         impactType: "aligned_denominator",
       },
     ],
     v3Deltas: [
       {
-        slotName: "终值假设与三表勾稽压力测试（Rubric Level 1 -> Level 3）",
-        beforeValue: "固定终值倍数，未检验隐含再投资率",
-        afterValue: "独立补齐 g = ROIC × Reinvestment Rate 稳态约束与边界反例复算",
-        deltaSummary: `脱离提示独立达成「${kp.title}」最高量规等级（${kp.verificationLabel}）`,
+        slotName: "长期增长假设与报表勾稽检验",
+        beforeValue: "固定终值倍数，未检验隐含的再投资比例",
+        afterValue: "独立补齐“长期增长率 = 资本回报率 × 再投资率”约束与边界反例复算",
+        deltaSummary: `脱离提示独立达成「${kp.title}」最高评价标准（${kp.verificationLabel}）`,
         impactType: "removed_scaffolding",
       },
     ],
-    breakthrough: `从 V1「分子分母口径错配」→ V2「提示下对齐 FCFF/WACC」→ V3「独立完成稳态再投资率与迁移边界复算」，攻克 ${kp.title}。`,
+    breakthrough: `从第一步「分子分母口径错配」→ 第二步「借助提示对齐现金流与折现率」→ 第三步「独立完成长期增长假设与新案例复算」，逐步掌握「${kp.title}」。`,
   };
 }
 
@@ -349,32 +349,32 @@ export function compileMultiModalCognitiveDiffChain(params: {
   const steps: CognitiveDiffStep[] = [
     {
       versionIndex: 1,
-      versionLabel: "V1 初次尝试（暴露边界卡点）",
+      versionLabel: "第一步：初次尝试（发现易错点）",
       timestamp: baseTime,
       scaffoldingStatus: "unassisted_fail",
-      scaffoldingBadge: "ACTIVE_BLOCKER · 初试暴露易错边界",
+      scaffoldingBadge: "初次尝试 · 暴露边界卡点",
       rawExcerpt: tpl.v1Raw,
       slotDeltas: [],
     },
     {
       versionIndex: 2,
-      versionLabel: "V2 借力提示修正（脚手架辅助通过）",
+      versionLabel: "第二步：借助提示修正（阶段进展）",
       timestamp: baseTime,
       scaffoldingStatus: "assisted_progress",
-      scaffoldingBadge: "ASSISTED_PROGRESS · 借力突破（未抹除原卡点）",
+      scaffoldingBadge: "借助提示跑通 · 待无提示独立完成",
       rawExcerpt: tpl.v2Raw,
       slotDeltas: tpl.v2Deltas,
     },
     {
       versionIndex: 3,
       versionLabel: hasIndependent
-        ? "V3 无提示独立攻克（已实证达成）"
-        : "V3 目标独立攻克形态（脱离提示复现标准）",
+        ? "第三步：无提示独立攻克（已掌握）"
+        : "第三步：目标掌握标准（脱离提示独立完成）",
       timestamp: baseTime,
       scaffoldingStatus: "independent_mastery",
       scaffoldingBadge: hasIndependent
-        ? "SUPERSEDED -> ACTIVE · 已独立攻克并提炼 Experience"
-        : "TARGET_MASTERY · 待无提示独立复现后正式 SUPERSEDE",
+        ? "已独立掌握 · 已沉淀为可复用解题方法"
+        : "目标状态 · 需脱离提示独立完成一次",
       rawExcerpt: tpl.v3Raw,
       slotDeltas: tpl.v3Deltas,
     },
@@ -422,35 +422,35 @@ export function compileSessionSymbolicCanvas(params: {
       nodeId: "N1_READ",
       rawRecordId: `${sessionId}:read`,
       kind: "read",
-      label: `[N1_READ] 阅读带学定位与核心边界`,
+      label: "1. 阅读核心概念",
       timestamp: ts,
-      statusBadge: "L1_RAW · 章节带学",
-      drillDownTitle: `阅读定位快照：${diff.kpTitle}`,
-      drillDownRawPayload: `【跨课唯一知识点】${diff.kpTitle}（${diff.kpId}）\n【所属领域】${diff.domain}\n【评估模态】${diff.archetypeLabel}`,
+      statusBadge: "章节导读",
+      drillDownTitle: `概念阅读要点：${diff.kpTitle}`,
+      drillDownRawPayload: `【当前知识点】${diff.kpTitle}\n【所属领域】${diff.domain}\n【检验方式】${diff.archetypeLabel}`,
     },
     {
       nodeId: "N2_ATTEMPT_V1",
       rawRecordId: `${sessionId}:v1`,
       kind: "attempt_v1",
-      label: `[N2_ATTEMPT_V1] V1 初次尝试（暴露卡点）`,
+      label: "2. 初次尝试（发现卡点）",
       timestamp: ts,
-      statusBadge: "ACTIVE_BLOCKER · 初试留痕",
-      drillDownTitle: `L1 原始作答/实验快照（V1 初次尝试）`,
+      statusBadge: "初次尝试记录",
+      drillDownTitle: "初次尝试记录（发现易错边界）",
       drillDownRawPayload: diff.steps[0]?.rawExcerpt ?? "",
     },
     {
       nodeId: "N3_SCAFFOLD_HELP",
       rawRecordId: `${sessionId}:help`,
       kind: "help",
-      label: `[N3_SCAFFOLD_HELP] 调用提示 / 对比反例脚手架`,
+      label: "3. 查看提示与反例",
       timestamp: ts,
-      statusBadge: "SCAFFOLD_USED · 脚手架介入",
-      drillDownTitle: `L1 教学提示与反例脚手架快照`,
+      statusBadge: "提示与反例辅助",
+      drillDownTitle: "查看过的提示与正反例对比要点",
       drillDownRawPayload:
         diff.steps[1]?.slotDeltas
           .map(
             (d) =>
-              `【排查槽位】${d.slotName}\n• 修正前：${d.beforeValue}\n• 修正后：${d.afterValue}\n• 要点：${d.deltaSummary}`,
+              `【排查要点】${d.slotName}\n• 修正前：${d.beforeValue}\n• 修正后：${d.afterValue}\n• 关键区别：${d.deltaSummary}`,
           )
           .join("\n\n") ?? "",
     },
@@ -458,21 +458,21 @@ export function compileSessionSymbolicCanvas(params: {
       nodeId: "N4_ASSISTED_V2",
       rawRecordId: `${sessionId}:v2`,
       kind: "attempt_assisted",
-      label: `[N4_ASSISTED_V2] V2 借力修正通过（ASSISTED_PROGRESS）`,
+      label: "4. 借助提示修正",
       timestamp: ts,
-      statusBadge: "ASSISTED_PROGRESS · 防虚假掌握门控",
-      drillDownTitle: `L1 借力突破快照（V2 提示下修正，未抹除原卡点）`,
+      statusBadge: "借助提示完成（尚未计为独立掌握）",
+      drillDownTitle: "借助提示修正记录（还需无提示独立完成一次以确认掌握）",
       drillDownRawPayload: diff.steps[1]?.rawExcerpt ?? "",
     },
     {
       nodeId: "N5_MASTERY_V3",
       rawRecordId: `${sessionId}:v3`,
       kind: "mastery_independent",
-      label: `[N5_MASTERY_V3] V3 无提示独立攻克（SUPERSEDE & 提炼经验卡）`,
+      label: "5. 无提示独立完成",
       timestamp: ts,
-      statusBadge: "SUPERSEDE -> ACTIVE · 实证掌握",
-      drillDownTitle: `L1 独立攻克与迁移核验快照（V3 定稿）`,
-      drillDownRawPayload: `${diff.steps[2]?.rawExcerpt ?? ""}\n\n【认知演进总结】${diff.breakthroughSummary}`,
+      statusBadge: "已独立掌握",
+      drillDownTitle: "无提示独立完成与迁移检验记录",
+      drillDownRawPayload: `${diff.steps[2]?.rawExcerpt ?? ""}\n\n【破局总结】${diff.breakthroughSummary}`,
     },
   ];
 

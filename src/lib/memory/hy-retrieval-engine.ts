@@ -33,6 +33,8 @@ import {
  */
 export type MemoryDynamicsScore = {
   targetId: string;
+  title?: string;
+  domainLabel?: string;
   layer: HyMemoryLayer;
   baseHalfLifeDays: number;
   effectiveHalfLifeDays: number;
@@ -47,6 +49,8 @@ export type MemoryDynamicsScore = {
 
 export function computeTieredRetrievalStrength(params: {
   targetId: string;
+  title?: string;
+  domainLabel?: string;
   layer: HyMemoryLayer;
   baseHalfLifeDays?: number;
   accessCount: number;
@@ -67,6 +71,8 @@ export function computeTieredRetrievalStrength(params: {
   if (exemptFromDecay) {
     return {
       targetId: params.targetId,
+      title: params.title,
+      domainLabel: params.domainLabel,
       layer: params.layer,
       baseHalfLifeDays: baseTau,
       effectiveHalfLifeDays: baseTau,
@@ -107,6 +113,8 @@ export function computeTieredRetrievalStrength(params: {
 
   return {
     targetId: params.targetId,
+    title: params.title,
+    domainLabel: params.domainLabel,
     layer: params.layer,
     baseHalfLifeDays: baseTau,
     effectiveHalfLifeDays,
@@ -409,10 +417,10 @@ export function propagateGraphCausalSupport(params: {
 
     const relationLabel =
       relationType === "causes"
-        ? "先修因果支撑 (causes · 0.90)"
+        ? "先修基础"
         : relationType === "same_series"
-          ? `跨领域同构不变量 (${primaryInvariant.id} · 0.85)`
-          : "同域桥梁扩展 (elaborates · 0.90)";
+          ? "跨领域相通方法"
+          : "同领域拓展";
 
     relatedPaths.push({
       fromKpId: cand.id,
@@ -424,10 +432,10 @@ export function propagateGraphCausalSupport(params: {
       toKpTitle: targetKp.title,
       propagatedSupportScore: support,
       diagnosisSummary: hasBlocker
-        ? `【上游根因预警】先修/同构节点「${cand.title}」存在未消解卡点，通过 ${relationLabel} 传播支撑分 ${support}，建议优先回看其破局 Diff-Chain`
+        ? `【先修提醒】关联知识点「${cand.title}」还有未解决的卡点，建议先花几分钟回看那节的关键改动对比`
         : isMastered
-          ? `【跨课正向迁移】你已在「${cand.title}」达到独立掌握，可通过 ${relationLabel}（支撑分 ${support}）直接复用到本节`
-          : `【图谱关联脉络】与「${cand.title}」共享 ${ primaryInvariant.title }（支撑分 ${support}）`,
+          ? `【方法迁移】你已经独立掌握了「${cand.title}」，其中的解题方法可以直接复用到本节`
+          : `【关联线索】本节与「${cand.title}」在核心思路上相通（都涉及「${primaryInvariant.title}」）`,
       remedyHref: unitHref,
     });
   }

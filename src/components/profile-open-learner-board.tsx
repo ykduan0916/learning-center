@@ -117,11 +117,11 @@ export function ProfileOpenLearnerBoard({
         setServerView(next);
         const rep = next.hyCognitiveSystem.system2Evolution;
         setNotice(
-          `已完成 System 2 认知画像慢思考演化（evolve）：扫描 ${rep.scannedL2Count} 条 L2 事实，在 8 大认知不变量上发生 ${rep.collisionPairCount} 次 Union-Find 跨领域碰撞，合成 ${rep.l6CoreSchemas.length} 项 L6 Core 跨领域心智模型与 8 维平衡画像目录。`,
+          `已更新跨领域学习画像：汇总 ${rep.scannedL2Count} 条学习记录，发现 ${rep.l6CoreSchemas.length} 项跨领域相通规律与 ${rep.l6BasicSchemas.length} 项单领域学习特点。`,
         );
       }
     } catch {
-      setNotice("当前网络不可用，System 2 演化未完成。");
+      setNotice("当前网络不可用，学习画像更新未完成。");
     } finally {
       setEvolving(false);
     }
@@ -137,18 +137,18 @@ export function ProfileOpenLearnerBoard({
         body: JSON.stringify({
           type: "negate_cognitive_node",
           targetId,
-          reason: `用户在画像证据树显式否定并要求遗忘「${label}」`,
+          reason: `用户在个人画像页忽略「${label}」这项依据`,
         }),
       });
       if (res.ok) {
         const next = (await res.json()) as LearningLayerView;
         setServerView(next);
         setNotice(
-          `已将「${label}」标记为 NEGATED（显式遗忘），isExplicitForgetMarker 已级联斩断其 DERIVED_FROM 证据支路并重算 L6 心智模型。`,
+          `已忽略「${label}」这项依据，并同步更新了你的跨领域学习规律总结。`,
         );
       }
     } catch {
-      setNotice("当前网络不可用，级联遗忘未完成。");
+      setNotice("当前网络不可用，更新未完成。");
     } finally {
       setBusyId(null);
     }
@@ -170,7 +170,7 @@ export function ProfileOpenLearnerBoard({
       if (res.ok) {
         const next = (await res.json()) as LearningLayerView;
         setServerView(next);
-        setNotice(`已消解卡点「${topic}」，触发 SUPERSEDE 版本演进并解除星图阻塞。`);
+        setNotice(`已消解卡点「${topic}」，历史记录已归档，星图中的卡点提醒已同步解除。`);
       }
     } catch {
       setNotice("当前网络不可用，卡点消解未完成。");
@@ -194,7 +194,7 @@ export function ProfileOpenLearnerBoard({
       if (res.ok) {
         const next = (await res.json()) as LearningLayerView;
         setServerView(next);
-        setNotice(`已确认学习记忆「${topic}」从 SHADOW 升格为 ACTIVE 正式生效。`);
+        setNotice(`已确认学习记忆「${topic}」正式生效。`);
       }
     } catch {
       setNotice("当前网络不可用，确认未完成。");
@@ -249,10 +249,10 @@ export function ProfileOpenLearnerBoard({
               color: "var(--accent, #0f766e)",
             }}
           >
-            开放学习者模型（Open Learner Model · D66 双轨认知记忆与 System 2 并查集跨领域演化）
+            个人学习画像与成长看板
           </p>
           <h2 style={{ margin: 0, fontSize: "20px", lineHeight: 1.35 }}>
-            自报起点 vs 实证掌握度、L6 跨领域心智模型与三层证据溯源树
+            自我评估 vs 实际掌握度、跨领域学习规律与依据
           </h2>
         </div>
         <div
@@ -271,8 +271,8 @@ export function ProfileOpenLearnerBoard({
             onClick={() => void handleRunSystem2Evolve()}
           >
             {evolving
-              ? "正在运行并查集碰撞演化…"
-              : "⚡ 运行认知画像演化 (System 2 evolve)"}
+              ? "正在重新归纳学习规律…"
+              : "更新跨领域学习画像"}
           </button>
           <a
             href="/memory"
@@ -283,7 +283,7 @@ export function ProfileOpenLearnerBoard({
               textDecoration: "none",
             }}
           >
-            打开双轨记忆工作台 →
+            打开学习记忆与方法库 →
           </a>
         </div>
       </div>
@@ -439,7 +439,7 @@ export function ProfileOpenLearnerBoard({
         >
           <div>
             <strong style={{ fontSize: "15px" }}>
-              System 2 跨领域认知心智模型（8 大认知不变量 × 并查集 Union-Find 碰撞归纳）
+              跨领域学习规律与思维习惯
             </strong>
             <p
               style={{
@@ -448,11 +448,10 @@ export function ProfileOpenLearnerBoard({
                 color: "var(--muted, #64748b)",
               }}
             >
-              已扫描 <strong>{s2.scannedL2Count}</strong> 条 L2 事实（跨{" "}
-              <strong>{s2.activeDomainCount}</strong> 个领域） · 检测到{" "}
-              <strong>{s2.collisionPairCount}</strong> 处跨领域行为同构碰撞 · 合成{" "}
-              <strong>{s2.l6CoreSchemas.length}</strong> 项 L6 Core 跨领域模型与{" "}
-              <strong>{s2.l6BasicSchemas.length}</strong> 项 L6 Basic 领域模型（L6 模型豁免时间衰减）
+              基于你在 <strong>{s2.activeDomainCount}</strong> 个领域的{" "}
+              <strong>{s2.scannedL2Count}</strong> 条学习记录，为你归纳了{" "}
+              <strong>{s2.l6CoreSchemas.length}</strong> 项跨领域相通规律与{" "}
+              <strong>{s2.l6BasicSchemas.length}</strong> 项单领域学习特点
             </p>
           </div>
         </div>
@@ -507,7 +506,7 @@ export function ProfileOpenLearnerBoard({
                   {schema.schemaKindLabel}
                 </span>
                 <span style={{ color: "var(--muted, #64748b)" }}>
-                  {schema.invariantId} · 支撑证据 {schema.supportingEvidence.length} 条
+                  基于 {schema.supportingEvidence.length} 条学习记录
                 </span>
               </div>
               <strong
@@ -530,7 +529,7 @@ export function ProfileOpenLearnerBoard({
                 {schema.centralProposition}
               </p>
 
-              {/* 可交互的三层 DERIVED_FROM 证据溯源树 */}
+              {/* 可交互的规律依据与来源记录 */}
               <details
                 data-testid="olm-derived-from-tree"
                 style={{
@@ -546,7 +545,7 @@ export function ProfileOpenLearnerBoard({
                     color: "var(--accent, #0f766e)",
                   }}
                 >
-                  展开 DERIVED_FROM 三层证据溯源树（L6 → L2 版本事实 → L1 原始记录）
+                  查看这项规律的具体依据（来自哪些练习与记录）
                 </summary>
                 <div
                   style={{
@@ -563,7 +562,7 @@ export function ProfileOpenLearnerBoard({
                       background: "var(--surface-soft, rgba(248, 250, 252, 0.9))",
                     }}
                   >
-                    <strong>[第一层 L6 行为心理学抽象]</strong>：
+                    <strong>【思维特点归纳】</strong>
                     {schema.behavioralAbstraction}
                   </div>
                   {schema.supportingEvidence.map((ev) => (
@@ -586,10 +585,10 @@ export function ProfileOpenLearnerBoard({
                         }}
                       >
                         <strong>
-                          [第二层 L2 事实 · {ev.domain}] {ev.kpTitle}
+                          【学习记录 · {ev.domain}】{ev.kpTitle}
                         </strong>
                         <span style={{ color: "var(--muted, #64748b)" }}>
-                          {ev.statusLabel} · 提取强化 {ev.accessCount} 次
+                          {ev.statusLabel} · 已复习/调用 {ev.accessCount} 次
                         </span>
                       </div>
                       <p style={{ margin: "0 0 6px", color: "var(--ink-soft, #334155)" }}>
@@ -611,7 +610,7 @@ export function ProfileOpenLearnerBoard({
                             fontWeight: 600,
                           }}
                         >
-                          [第三层 L1_RAW] 下钻查看原始学习单元/快照 →
+                          查看对应的课程单元 →
                         </a>
                         <button
                           type="button"
@@ -623,8 +622,8 @@ export function ProfileOpenLearnerBoard({
                           }
                         >
                           {busyId === ev.kpId
-                            ? "遗忘重算中…"
-                            : "否定并遗忘此证据 (NEGATED)"}
+                            ? "正在更新…"
+                            : "这条总结不准 · 忽略此依据"}
                         </button>
                       </div>
                     </div>
@@ -635,7 +634,7 @@ export function ProfileOpenLearnerBoard({
           ))}
         </div>
 
-        {/* L0 盲问式 8 维平衡学习者目录 */}
+        {/* 八维学习画像全景 */}
         <details
           data-testid="olm-balanced-catalog"
           style={{
@@ -647,7 +646,7 @@ export function ProfileOpenLearnerBoard({
           }}
         >
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-            查看 L0 盲问式 8 维平衡学习者画像目录（BalancedPersonaCatalog v{s2.balancedCatalog.version} · 共 {s2.balancedCatalog.totalEntries} 条精选事实 · 含显式遗忘过滤）
+            查看你的八维学习画像全景（共 {s2.balancedCatalog.totalEntries} 条核心记录）
           </summary>
           <div
             style={{
@@ -679,7 +678,7 @@ export function ProfileOpenLearnerBoard({
                       color: "var(--ink-soft, #334155)",
                     }}
                   >
-                    • [{item.sourceLayer}] {item.summary}
+                    • {item.summary}
                   </p>
                 ))}
               </div>
@@ -900,8 +899,8 @@ export function ProfileOpenLearnerBoard({
                 color: "var(--muted, #64748b)",
               }}
             >
-              暂无待确认假设或过半衰期需复习的知识点。随着练习巩固与检索提取强化（Retrieval Effect），你的有效半衰期会按{" "}
-              <code>14 天 → 30 天 → 60+ 天</code> 动态拉长。
+              暂无待确认的记录或需要复习的知识点。随着练习巩固与复习调用，你的记忆巩固周期会按{" "}
+              <code>14 天 → 30 天 → 60+ 天</code> 逐步延长。
             </p>
           ) : (
             <div
@@ -927,7 +926,7 @@ export function ProfileOpenLearnerBoard({
                   }}
                 >
                   <div style={{ minWidth: 0, flex: "1 1 160px" }}>
-                    <strong>[SHADOW 待确认] {pm.topic}</strong>
+                    <strong>[待你确认] {pm.topic}</strong>
                     <p style={{ margin: "2px 0 0" }}>{pm.body}</p>
                   </div>
                   <button

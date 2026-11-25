@@ -345,9 +345,9 @@ export function computeGraphCloud(
     );
     const causalSupportHint =
       blockerCount > 0
-        ? `图谱先验寻根 (causes=0.90)：当前节点存在 ${blockerCount} 处卡点，建议结合「${invProj.primaryInvariant.title}」回看多模态 Diff-Chain`
+        ? `先修与排错提示：当前节点有 ${blockerCount} 处待解决卡点，建议结合「${invProj.primaryInvariant.title}」回看关键改动对比`
         : prerequisiteOut > 0
-          ? `图谱先验支撑 (support=${((0.9 * (activeLearning ? 1 : 0.7)) / Math.sqrt(Math.max(1, prerequisiteOut))).toFixed(2)})：作为 ${prerequisiteOut} 项下游节点的因果先修基座`
+          ? `先修支撑关系：作为后续 ${prerequisiteOut} 项课程内容的先修基础`
           : undefined;
 
     result.set(node.id, {

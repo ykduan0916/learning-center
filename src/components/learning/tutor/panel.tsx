@@ -186,7 +186,7 @@ export function TutorPanel(props: TutorPanelProps) {
                             const topL6 = hy.activatedL6ForCurrentUnit[0];
                             if (topL6?.schema) {
                               parts.push(
-                                `【逆向证据反查激活的 L6 跨领域心智模型 (${topL6.schema.invariantId})】${topL6.schema.centralProposition}`,
+                                `【跨领域相通学习规律】${topL6.schema.centralProposition}`,
                               );
                             }
                           }

@@ -40,11 +40,11 @@ export function HyCognitiveExplorer() {
         const next = (await res.json()) as LearningLayerView;
         setView(next);
         setNotice(
-          `已触发「${label}」主动提取强化（bumpAccess）：accessCount + 1、闲置期 idle_days 归零，有效半衰期 τ_eff 已动态延展。`,
+          `已记录「${label}」的一次主动复习，记忆巩固周期已同步延长。`,
         );
       }
     } catch {
-      setNotice("当前网络不可用，提取强化未完成。");
+      setNotice("当前网络不可用，复习记录未完成。");
     } finally {
       setBusyId(null);
     }
@@ -57,7 +57,7 @@ export function HyCognitiveExplorer() {
     <section
       className="hy-cognitive-explorer"
       data-testid="hy-cognitive-explorer"
-      aria-label="双轨认知记忆与版本演化探索台"
+      aria-label="学习成长轨迹与解题方法库"
       style={{
         marginTop: "24px",
         padding: "18px",
@@ -88,17 +88,17 @@ export function HyCognitiveExplorer() {
               color: "var(--accent, #0f766e)",
             }}
           >
-            双轨认知记忆架构（D66 · 教学脚手架感知五态消解 + WorkingFact ↔ Experience 互链 + 联合动力学）
+            学习成长轨迹与解题方法库
           </p>
           <h2 style={{ margin: 0, fontSize: "18px" }}>
-            认知演化时间轴、可复用解题经验卡库与提取强化面板
+            卡点攻克时间轴、可复用解题方法与复习巩固状态
           </h2>
         </div>
 
         <div
           className="ui-segmented"
           role="group"
-          aria-label="切换双轨记忆视图"
+          aria-label="切换学习成长视图"
           style={{ display: "inline-flex", flexWrap: "wrap", gap: "6px" }}
         >
           <button
@@ -108,7 +108,7 @@ export function HyCognitiveExplorer() {
             aria-pressed={tab === "evolution"}
             onClick={() => setTab("evolution")}
           >
-            1. EVOLVE / SUPERSEDE 演化链（{hy.evolutionChains.length}）
+            1. 卡点攻克时间轴（{hy.evolutionChains.length}）
           </button>
           <button
             type="button"
@@ -117,7 +117,7 @@ export function HyCognitiveExplorer() {
             aria-pressed={tab === "experience"}
             onClick={() => setTab("experience")}
           >
-            2. 可复用解题经验卡 Experience（{hy.experiences.length}）
+            2. 可复用解题方法卡（{hy.experiences.length}）
           </button>
           <button
             type="button"
@@ -126,7 +126,7 @@ export function HyCognitiveExplorer() {
             aria-pressed={tab === "dynamics"}
             onClick={() => setTab("dynamics")}
           >
-            3. Tiered-HLR × 提取强化动力学（{hy.dynamicsScores.length}）
+            3. 记忆巩固与复习状态（{hy.dynamicsScores.length}）
           </button>
         </div>
       </div>
@@ -153,7 +153,7 @@ export function HyCognitiveExplorer() {
         >
           {hy.evolutionChains.length === 0 ? (
             <p style={{ margin: 0, fontSize: "13px", color: "var(--muted, #64748b)" }}>
-              尚未生成版本演化链。在上方记录一条卡点或在课程学习页捕获候选记忆后，这里将完整展示从 SHADOW → ACTIVE → ASSISTED_PROGRESS（借力提示）→ SUPERSEDED（无提示独立攻克）的演化轨迹。
+              还没有卡点攻克记录。当你在学习中记下问题并逐步通过提示练习、最终独立完成后，这里会记录你从遇到卡点到彻底掌握的完整过程。
             </p>
           ) : (
             hy.evolutionChains.slice(0, 8).map((chain) => (
@@ -177,8 +177,7 @@ export function HyCognitiveExplorer() {
                   }}
                 >
                   <strong>
-                    [{chain.domain}] {chain.kpTitle}（硬锚点 Subject:{" "}
-                    <code>{chain.subject}</code>）
+                    [{chain.domain}] {chain.kpTitle}
                   </strong>
                   <span
                     style={{
@@ -187,7 +186,7 @@ export function HyCognitiveExplorer() {
                       color: "var(--accent, #0f766e)",
                     }}
                   >
-                    当前链末端状态：{chain.currentStatusLabel}
+                    最新进展：{chain.currentStatusLabel}
                   </span>
                 </div>
                 <ol
@@ -211,8 +210,7 @@ export function HyCognitiveExplorer() {
                               color: "var(--accent, #0f766e)",
                             }}
                           >
-                            （supersedes 取代旧节点：
-                            <code>{node.supersedes.join(", ")}</code>）
+                            （已接替此前的卡点记录）
                           </span>
                         )}
                         {node.supersededBy && (
@@ -222,7 +220,7 @@ export function HyCognitiveExplorer() {
                               color: "var(--muted, #64748b)",
                             }}
                           >
-                            （已被后继节点 <code>{node.supersededBy}</code> 取代）
+                            （后续已通过独立练习攻克）
                           </span>
                         )}
                       </div>
@@ -233,7 +231,7 @@ export function HyCognitiveExplorer() {
                             color: "var(--muted, #64748b)",
                           }}
                         >
-                          元认知推断注解（不混入检索向量）：{node.speculate}
+                          补充说明：{node.speculate}
                         </small>
                       )}
                     </li>
@@ -256,7 +254,7 @@ export function HyCognitiveExplorer() {
         >
           {hy.experiences.length === 0 ? (
             <p style={{ margin: 0, fontSize: "13px", color: "var(--muted, #64748b)" }}>
-              尚未提炼出可复用解题经验卡（Experience）。当你脱离提示独立攻克某个知识点或消解历史卡点后，系统会自动提炼带多检索键（search_keys）与适用边界（boundary_envs）的经验卡。
+              尚未生成可复用解题方法卡。当你不看提示独立攻克某个知识点或解决历史卡点后，系统会自动为你整理对应的标准解法与适用边界。
             </p>
           ) : (
             hy.experiences.map((exp) => (
@@ -283,15 +281,15 @@ export function HyCognitiveExplorer() {
                     [{exp.domain}] {exp.kpTitle}
                   </strong>
                   <span style={{ color: "var(--accent, #0f766e)", fontWeight: 600 }}>
-                    提取强化 {exp.accessCount} 次
+                    已复习/调用 {exp.accessCount} 次
                   </span>
                 </div>
                 <p style={{ margin: "0 0 6px" }}>
-                  <strong>任务锚点（task）：</strong>
+                  <strong>典型问题场景：</strong>
                   {exp.task}
                 </p>
                 <p style={{ margin: "0 0 6px" }}>
-                  <strong>可复用解法（solution）：</strong>
+                  <strong>核心解题方法：</strong>
                   {exp.solution}
                 </p>
                 <p
@@ -302,13 +300,11 @@ export function HyCognitiveExplorer() {
                     background: "rgba(245, 158, 11, 0.08)",
                   }}
                 >
-                  <strong>适用前提与反例边界（boundary_envs）：</strong>
+                  <strong>适用前提与易错反例：</strong>
                   {exp.boundaryEnvs}
                 </p>
                 <div style={{ fontSize: "11.5px", color: "var(--muted, #64748b)" }}>
-                  多路检索键（search_keys）：{exp.searchKeys.join(" · ")}
-                  <br />
-                  源事实互链（source_fact_ids）：<code>{exp.sourceFactIds.join(", ")}</code>
+                  相关主题词：{exp.searchKeys.join(" · ")}
                 </div>
               </article>
             ))
@@ -344,7 +340,10 @@ export function HyCognitiveExplorer() {
                   marginBottom: "6px",
                 }}
               >
-                <code>{dyn.targetId}</code>
+                <strong>
+                  {dyn.domainLabel ? `[${dyn.domainLabel}] ` : ""}
+                  {dyn.title ?? "学习记录"}
+                </strong>
                 <span
                   style={{
                     fontWeight: 600,
@@ -354,15 +353,24 @@ export function HyCognitiveExplorer() {
                   }}
                 >
                   {dyn.exemptFromDecay
-                    ? "L6/L0 分层豁免衰减 (Strength = 1.0)"
-                    : `保持率 ${dyn.retentionPercent}% · 强度 ${dyn.strength}`}
+                    ? "长期思维习惯（不随时间遗忘）"
+                    : `记忆保持度 ${dyn.retentionPercent}%`}
                 </span>
               </div>
               <p style={{ margin: "0 0 8px", color: "var(--ink-soft, #334155)" }}>
-                基准半衰期 τ_base = <strong>{dyn.baseHalfLifeDays} 天</strong> →
-                提取强化后有效半衰期 τ_eff ={" "}
-                <strong>{dyn.effectiveHalfLifeDays} 天</strong>（已提取{" "}
-                <strong>{dyn.accessCount}</strong> 次 · 闲置 {dyn.idleDays} 天）
+                {dyn.exemptFromDecay ? (
+                  <>
+                    已沉淀为你的长期跨领域学习习惯（累计印证与调用{" "}
+                    <strong>{dyn.accessCount}</strong> 次，长期有效、不随时间遗忘）
+                  </>
+                ) : (
+                  <>
+                    初始巩固周期 <strong>{dyn.baseHalfLifeDays} 天</strong> →
+                    经 <strong>{dyn.accessCount}</strong> 次复习/调用后，当前巩固周期已延长至{" "}
+                    <strong>{dyn.effectiveHalfLifeDays} 天</strong>（距上次调用{" "}
+                    {dyn.idleDays} 天）
+                  </>
+                )}
               </p>
               {!dyn.exemptFromDecay && (
                 <button
@@ -370,12 +378,15 @@ export function HyCognitiveExplorer() {
                   className="small-button"
                   disabled={busyId === dyn.targetId}
                   onClick={() =>
-                    void handleBumpAccess(dyn.targetId, dyn.targetId)
+                    void handleBumpAccess(
+                      dyn.targetId,
+                      dyn.title ?? "该知识点",
+                    )
                   }
                 >
                   {busyId === dyn.targetId
-                    ? "强化中…"
-                    : "模拟主动提取复盘 (bumpAccess +1)"}
+                    ? "记录中…"
+                    : "标记已复习一次（延长巩固周期）"}
                 </button>
               )}
             </article>

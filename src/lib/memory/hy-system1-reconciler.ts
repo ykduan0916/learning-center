@@ -46,11 +46,11 @@ export type HyMemoryStatus =
   | "shadow";
 
 export const HY_STATUS_LABELS: Record<HyMemoryStatus, string> = {
-  active: "ACTIVE · 当前有效",
-  assisted_progress: "ASSISTED_PROGRESS · 借力突破（待无提示复现）",
-  superseded: "SUPERSEDED · 已被新版本攻克取代",
-  negated: "NEGATED · 已显式否定/遗忘",
-  shadow: "SHADOW · 待确认假设候选",
+  active: "当前有效",
+  assisted_progress: "借助提示完成（待独立巩固）",
+  superseded: "已攻克（历史记录）",
+  negated: "已忽略",
+  shadow: "待你确认",
 };
 
 export type HyUpdateType =
@@ -240,9 +240,8 @@ export function synthesizeReusableExperience(params: {
   const searchKeys = Array.from(
     new Set([
       kp.title,
-      kp.id,
       kp.domain,
-      ...kp.aliases.slice(0, 4),
+      ...kp.aliases.filter((a) => !a.startsWith("kp:")).slice(0, 4),
       kp.verificationLabel,
     ]),
   ).filter((k) => k.trim().length >= 2);
@@ -425,8 +424,8 @@ export function reconcileSystem1MemoryTrack(params: {
         kpTitle: kp.title,
         domain: kp.domain,
         category: "blocker",
-        content: `【借力突破中间态】已在提示或示范辅助下跑通「${kp.title}」练习，但因使用了教学脚手架（helpCount > 0），原卡点尚未正式 SUPERSEDE，待无提示独立复现后消解。`,
-        speculate: "脚手架辅助通过不等于独立掌握（防虚假掌握门控生效）",
+        content: `【阶段进展】已在提示或示范辅助下完成「${kp.title}」练习，还需在无提示下独立完成一次以确认彻底解决该卡点。`,
+        speculate: "借助提示通过不等于独立掌握，原卡点继续保留提醒",
         status: "assisted_progress",
         statusLabel: HY_STATUS_LABELS.assisted_progress,
         updateType: "supplement",
@@ -456,7 +455,7 @@ export function reconcileSystem1MemoryTrack(params: {
         kpTitle: kp.title,
         domain: kp.domain,
         category: "explanation",
-        content: `【实证攻克 · SUPERSEDE】已脱离教学脚手架独立攻克「${kp.title}」历史卡点，通过「${kp.verificationLabel}」核验并沉淀可复用解题经验卡。`,
+        content: `【已独立攻克】已在无提示下独立解决「${kp.title}」历史卡点，通过「${kp.verificationLabel}」检验并沉淀为可复用解题方法。`,
         speculate: null,
         status: "active",
         statusLabel: HY_STATUS_LABELS.active,
@@ -504,6 +503,7 @@ export function reconcileSystem1MemoryTrack(params: {
       const isAssisted = m.band === "assisted";
       const isIndependent =
         m.band === "independent" || m.band === "transferable";
+      const cleanBasis = m.basisSummary.replace(/[。.]$/, "");
 
       if (isAssisted) {
         chain.nodes.push({
@@ -514,8 +514,8 @@ export function reconcileSystem1MemoryTrack(params: {
           kpTitle: kp.title,
           domain: kp.domain,
           category: "blocker",
-          content: `在「${kp.title}」练习中借助提示完成了初步尝试（${m.basisSummary}），尚未脱离提示独立复现。`,
-          speculate: "脚手架辅助完成，保持 ASSISTED_PROGRESS 中间态",
+          content: `在「${kp.title}」练习中借助提示完成了初步尝试（${cleanBasis}），尚未脱离提示独立复现。`,
+          speculate: "借助提示完成，还需无提示独立完成一次以确认掌握",
           status: "assisted_progress",
           statusLabel: HY_STATUS_LABELS.assisted_progress,
           updateType: "supplement",
@@ -548,7 +548,7 @@ export function reconcileSystem1MemoryTrack(params: {
             kpTitle: kp.title,
             domain: kp.domain,
             category: "blocker",
-            content: `初学「${kp.title}」时的边界核验点：需厘清 ${kp.verificationLabel} 的前提与反例。`,
+            content: `初学「${kp.title}」时的易错要点：需厘清 ${kp.verificationLabel} 的前提与反例。`,
             speculate: null,
             status: "superseded",
             statusLabel: HY_STATUS_LABELS.superseded,
@@ -578,7 +578,7 @@ export function reconcileSystem1MemoryTrack(params: {
             kpTitle: kp.title,
             domain: kp.domain,
             category: "explanation",
-            content: `已在无提示下独立完成「${kp.title}」实证检验（${m.basisSummary}，当前阶梯半衰期 ${m.halfLifeDays} 天）。`,
+            content: `已在无提示下独立完成「${kp.title}」练习（${cleanBasis}，当前巩固周期 ${m.halfLifeDays} 天）。`,
             speculate: null,
             status: "active",
             statusLabel: HY_STATUS_LABELS.active,
@@ -610,7 +610,7 @@ export function reconcileSystem1MemoryTrack(params: {
           kpTitle: kp.title,
           domain: kp.domain,
           category: "question",
-          content: `已阅读接触「${kp.title}」（${m.basisSummary}），待提交无提示练习升级为独立掌握。`,
+          content: `已阅读接触「${kp.title}」（${cleanBasis}），待提交无提示练习升级为独立掌握。`,
           speculate: null,
           status: "active",
           statusLabel: HY_STATUS_LABELS.active,

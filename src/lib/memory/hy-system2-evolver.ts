@@ -38,14 +38,14 @@ export type CognitiveInvariantSpec = {
 export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   {
     id: "INV-1",
-    title: "口径与分母对称性（Grain & Denominator Symmetry）",
+    title: "数据粒度与分子分母口径对齐",
     behavioralAbstraction:
       "在多源数据聚合、比率指标计算或财务折现建模中，对『分子与分母归属口径、左右表主从粒度一致性』具有高敏感度，擅长通过先验预聚合或口径配比矩阵消除系统性放大偏差。",
     crossDomainSynthesisTemplate:
-      "跨领域『口径与分母对称性』心智模型：你在 {domains} 的多次实操中表现出同构的认知规律——凡遇跨源合并或比率测算，优先核验主表粒度不变量与分子分母索赔权配比。",
+      "跨领域『口径与分母对称性』规律：你在 {domains} 的多次实操中表现出相通的思维习惯——凡遇跨源合并或比率测算，优先核验主表粒度不变量与分子分母归属配比。",
     expectedInferences: [
       "进入新领域的指标或估值建模时，优先展示分子/分母口径配比对照表",
-      "在 SQL/Python 或财务计算卡壳时，先引导检查是否存在 1:N 粒度重复放大",
+      "在 SQL/Python 或财务计算卡壳时，先引导检查是否存在一对多粒度重复放大",
     ],
     keywords: [
       "粒度",
@@ -64,13 +64,13 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-2",
-    title: "时点因果与前视防泄漏（Temporal Causality & Point-in-Time）",
+    title: "信息时点与防未来信息穿越",
     behavioralAbstraction:
-      "在涉及时间序列演进、预测回测或因果归因的任务中，严格区分『决策当时可得信息集（Point-in-Time）』与『事后修正全集』，警惕未来信息穿越与混淆路径干扰。",
+      "在涉及时间序列演进、预测回测或因果归因的任务中，严格区分『决策当时可得信息集』与『事后修正全集』，警惕未来信息穿越与混淆路径干扰。",
     crossDomainSynthesisTemplate:
-      "跨领域『时点因果与前视防泄漏』心智模型：你在 {domains} 的学习轨迹在底层高度共鸣——始终以决策截断时点 T_obs 约束特征与证据可用性，拒绝用事后结果倒推当时决策。",
+      "跨领域『时点因果与防未来信息穿越』规律：你在 {domains} 的学习轨迹高度相通——始终以决策当时已公开的信息边界约束判断，拒绝用事后结果倒推当时决策。",
     expectedInferences: [
-      "在量化回测、研究设计 DAG 与事件溯源学习中，优先使用双时间轴（业务发生时 vs 系统观测时）图示",
+      "在量化回测、研究设计与事件溯源学习中，优先使用双时间轴（业务发生时 vs 公开可得时）图示",
       "复盘预测误差时，优先排查是否存在滚动窗口外的信息泄漏",
     ],
     keywords: [
@@ -89,14 +89,14 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-3",
-    title: "事实、推论与价值判断边界（Claim-Evidence-Warrant Boundary）",
+    title: "事实、推论与隐含假设拆解",
     behavioralAbstraction:
       "在审阅复杂文本、商业线索或业务报告时，习惯将『可独立核查的客观事实』、『带隐含前提的因果解释』与『主观价值主张』逐层剥离，拒绝把单方意向当作已证实事实。",
     crossDomainSynthesisTemplate:
-      "跨领域『事实与推论边界拆解』心智模型：你在 {domains} 中展现出一致的图尔敏（Toulmin）证据拆解思维——必须显式写出连接事实与结论的隐含前提（Warrant）及可证伪反例。",
+      "跨领域『事实与推论边界拆解』规律：你在 {domains} 中展现出一致的证据拆解习惯——先分离客观事实与主观推论，再显式写出连接两者的隐含前提与反例边界。",
     expectedInferences: [
       "在阅读公告、投研备忘录或客户访谈纪要时，提供三色分层（事实/推论/待核实假设）拆解支架",
-      "AI 辅导检查思路时，重点追问未被证据直接覆盖的隐含假设槽位",
+      "AI 辅导检查思路时，重点追问未被证据直接覆盖的隐含假设",
     ],
     keywords: [
       "事实",
@@ -114,11 +114,11 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-4",
-    title: "多角色约束交集与决策链（Multi-Stakeholder Constraint Mapping）",
+    title: "多角色诉求与决策约束梳理",
     behavioralAbstraction:
       "在推进复杂组织协同、商业谈判或系统架构设计时，不局限于单一接触点的表面诉求，而是主动测绘多方角色（使用方、审批方、合规/风控否决方）的约束交集与止损底线。",
     crossDomainSynthesisTemplate:
-      "跨领域『多角色约束交集与决策链』心智模型：你在 {domains} 的实战中形成了系统性全局视角——将单点推进问题转化为多角色处境地图（3Ls）与最小可验证契约（PoC）。",
+      "跨领域『多角色诉求与决策约束』规律：你在 {domains} 的实战中形成了全局视角——善于将单点推进问题转化为多角色处境地图与最小可验证推进方案。",
     expectedInferences: [
       "在商业销售、谈判、团队管理与架构取舍场景中，优先用四格角色约束矩阵辅助拆解",
       "设计推进方案时，自动提示补齐拥有否决权角色的合规/预算边界条件",
@@ -139,13 +139,13 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-5",
-    title: "极端反例与护栏边界压力测试（Boundary Counterexample & Guardrails）",
+    title: "极端反例与安全边界检查",
     behavioralAbstraction:
-      "在构建自动化工作流、Agent 工具调用或制度规则时，倾向于先构造『越权、空值、长尾异常或失败回滚』的极端边界反例，用确定性硬护栏（Guardrails）约束不确定输出。",
+      "在构建自动化工作流、Agent 工具调用或制度规则时，倾向于先构造『越权、空值、长尾异常或失败回滚』的极端边界反例，用确定性硬护栏约束不确定输出。",
     crossDomainSynthesisTemplate:
-      "跨领域『极端反例与护栏边界』心智模型：你在 {domains} 中呈现出强烈的防御式工程与风险边界意识——先定不可逾越的确定性护栏，再放开模型或策略的自主空间。",
+      "跨领域『极端反例与安全边界』规律：你在 {domains} 中呈现出强烈的边界风险意识——先定不可逾越的确定性安全边界，再放开模型或策略的自主空间。",
     expectedInferences: [
-      "讲解新概念时，优先先给一个导致系统崩溃或违规的真实排错反例故事，再推导正面规则",
+      "讲解新概念时，优先先给一个导致系统出错或违规的真实排错反例故事，再推导正面规则",
       "练习评估中重点检验异常分支与回滚兜底逻辑",
     ],
     keywords: [
@@ -164,13 +164,13 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-6",
-    title: "状态机演进与幂等契约（State Machine & Idempotent Evolution）",
+    title: "状态流转与结果可复现",
     behavioralAbstraction:
-      "在理解复杂业务流转或分布式系统时，偏好将连续过程抽象为『显式状态节点 + 受门控保护的状态转移边 + 版本化不可变快照』，确保重复执行与中断恢复的幂等性。",
+      "在理解复杂业务流转或分布式系统时，偏好将连续过程拆解为『清晰的状态节点 + 状态转移条件 + 可回溯版本快照』，确保重复执行与中断恢复时结果一致。",
     crossDomainSynthesisTemplate:
-      "跨领域『状态演进与幂等契约』心智模型：你在 {domains} 中擅长用状态机与版本演进链（EVOLVE）把握复杂流程，杜绝静默覆盖与中间态丢失。",
+      "跨领域『状态流转与结果可复现』规律：你在 {domains} 中擅长用清晰的状态步骤和历史版本对比把握复杂流程，避免遗漏中间环节。",
     expectedInferences: [
-      "优先配合 Mermaid 状态流转图与版本演化时间轴进行视觉化辅助理解",
+      "优先配合步骤流程图与版本演进时间轴进行视觉化辅助理解",
     ],
     keywords: [
       "状态",
@@ -187,13 +187,13 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-7",
-    title: "排错叙事与正反算例对比偏好（Narrative & Contrastive Diff Modality）",
+    title: "排错故事与正反案例对比",
     behavioralAbstraction:
-      "在认知吸收偏好上，『排错故事 / 会谈复盘 + 正反算例 Diff 对比』对你的心智激活效率显著高于纯抽象定义罗列；通过观察错误方案与修正方案的差分能快速建立长久记忆。",
+      "在认知吸收偏好上，『排错故事 / 会谈复盘 + 正反算例对比』对你的理解效率显著高于纯抽象定义罗列；通过观察错误方案与修正方案的对比能快速建立长久记忆。",
     crossDomainSynthesisTemplate:
-      "跨领域『排错叙事与正反算例对比』教学偏好模型：跨 {domains} 的实证记录表明，你对带具体数字/场景冲突的正反算例 Diff 吸收最快，有效记忆半衰期显著延长。",
+      "跨领域『排错故事与正反案例对比』学习偏好：跨 {domains} 的学习记录表明，你对带具体数字或场景冲突的正反案例对比吸收最快，记忆保持周期显著延长。",
     expectedInferences: [
-      "上下文 AI 辅导与过程内推荐默认优先选用『排错故事 / 逐句拆解 + 正反算例对比』解释风格",
+      "上下文 AI 辅导与过程内推荐默认优先选用『排错故事 / 逐句拆解 + 正反案例对比』解释风格",
     ],
     keywords: [
       "讲法",
@@ -210,13 +210,13 @@ export const COGNITIVE_INVARIANTS: readonly CognitiveInvariantSpec[] = [
   },
   {
     id: "INV-8",
-    title: "渐进脚手架剥离与自主迁移（Scaffolding Independence Trajectory）",
+    title: "从借助提示到独立完成",
     behavioralAbstraction:
-      "在技能习得路径上，遵循『先借力提示跑通正反算例（ASSISTED）→ 再脱离脚手架独立复现（INDEPENDENT）→ 最终跨领域迁移（TRANSFERABLE）』的稳健实证闭环。",
+      "在技能习得路径上，遵循『先借助提示跑通正反案例 → 再脱离提示独立完成 → 最终跨领域迁移应用』的稳健学习节奏。",
     crossDomainSynthesisTemplate:
-      "跨领域『渐进脚手架剥离』元认知模型：你在 {domains} 中保持诚实的实证标准，严格区分借力跑通与无提示独立掌握，通过多轮巩固将半衰期阶梯推进至 30–60 天。",
+      "跨领域『从借助提示到独立完成』学习节奏：你在 {domains} 中保持扎实的标准，严格区分借助提示跑通与无提示独立掌握，通过多轮巩固将记忆周期延长至 30–60 天。",
     expectedInferences: [
-      "当处于 ASSISTED_PROGRESS 阶段时，自动推荐同构无提示变式练习以完成最后一步 SUPERSEDE 跃迁",
+      "当处于借助提示完成阶段时，自动推荐同类无提示变式练习以完成独立巩固",
     ],
     keywords: [
       "独立",
@@ -293,10 +293,10 @@ export type L6EvidenceEdge = {
 export type L6SchemaStatus = "forming" | "stable" | "evolving" | "deprecated";
 
 export const L6_SCHEMA_STATUS_LABELS: Record<L6SchemaStatus, string> = {
-  forming: "FORMING · 初步形成（单点实证）",
-  stable: "STABLE · 多实证稳定支撑",
-  evolving: "EVOLVING · 跨领域演进强化",
-  deprecated: "DEPRECATED · 证据已否定/降级",
+  forming: "初步发现",
+  stable: "多次印证",
+  evolving: "跨领域印证",
+  deprecated: "已停用",
 };
 
 export type L6SchemaNode = {
@@ -325,35 +325,35 @@ export const CATALOG_MAX_TOTAL = 32;
 export const BALANCED_CATALOG_DOMAINS = [
   {
     key: "current_constraints_goals",
-    label: "1. 目标与现实投入约束（L0 Goal & Pacing）",
+    label: "1. 当前学习目标与时间安排",
   },
   {
     key: "cross_domain_core_schemas",
-    label: "2. 跨领域底层认知共鸣（L6 Core Schemas）",
+    label: "2. 跨领域底层认知共鸣",
   },
   {
     key: "domain_boundary_habits",
-    label: "3. 领域高频边界与卡点演进（L6 Basic & L2 Blockers）",
+    label: "3. 各领域高频卡点与注意事项",
   },
   {
     key: "effective_explanation_modalities",
-    label: "4. 最奏效讲法与叙事偏好（Procedural Modality）",
+    label: "4. 对你最有效的讲解方式",
   },
   {
     key: "reusable_solving_experiences",
-    label: "5. 已沉淀可复用解题经验库（Working Experiences）",
+    label: "5. 已沉淀的可复用解题方法",
   },
   {
     key: "empirical_calibration_status",
-    label: "6. 自报熟悉度 vs 实证掌握度校准（OLM Alignment）",
+    label: "6. 自我评估与实际练习对比",
   },
   {
     key: "prospective_intentions",
-    label: "7. 前瞻学习意图与半衰期复习触发器（L7 Intentions）",
+    label: "7. 下一步计划与复习提醒",
   },
   {
     key: "explicit_forget_boundaries",
-    label: "8. 已显式排除与级联遗忘边界（Explicit Forget Guard）",
+    label: "8. 已排除的不适用建议",
   },
 ] as const;
 
@@ -629,12 +629,12 @@ export function runSystem2CognitiveEvolution(params: {
       nodeId: `l6:basic:${groupKey}`,
       layer: "l6_schema",
       schemaKind: "l6_basic",
-      schemaKindLabel: "L6 Basic · 领域心智模型",
+      schemaKindLabel: "单领域学习特点",
       invariantId: g.invariant.id,
       invariantTitle: g.invariant.title,
-      centralProposition: `【${g.domain} · ${g.invariant.title}】基于 ${supportingEvidence.length} 条 L2 学习事实归纳：你在处理「${distinctKpTitles
+      centralProposition: `【${g.domain} · ${g.invariant.title}】根据你在「${distinctKpTitles
         .slice(0, 2)
-        .join("、")}」时，核心认知锚点在于 ${g.invariant.title}。`,
+        .join("、")}」中的 ${supportingEvidence.length} 条学习记录：你在处理这类问题时，最关键的突破口在于把握「${g.invariant.title}」。`,
       behavioralAbstraction: g.invariant.behavioralAbstraction,
       domains: [g.domain],
       invariantVector: normalizedVec,
@@ -705,7 +705,7 @@ export function runSystem2CognitiveEvolution(params: {
       nodeId: `l6:core:${invSpec.id}:${distinctDomains.join("+")}`,
       layer: "l6_schema",
       schemaKind: "l6_core",
-      schemaKindLabel: `L6 Core · 跨 ${distinctDomains.length} 领域深层认知共鸣`,
+      schemaKindLabel: `跨 ${distinctDomains.length} 个领域的相通规律`,
       invariantId: invSpec.id,
       invariantTitle: invSpec.title,
       centralProposition: invSpec.crossDomainSynthesisTemplate.replace(
