@@ -12,6 +12,7 @@ import {
   type MemoryOperation,
 } from "@/lib/memory/schema";
 import { MemoryEditor, type Draft } from "./editor";
+import { HyCognitiveExplorer } from "./hy-cognitive-explorer";
 import { useMemoryWrite } from "./use-memory-write";
 import { AuthForm } from "../auth-form";
 import { downloadJson } from "../knowledge/use-mutation";
@@ -702,6 +703,7 @@ export function MemoryWorkspace({
             )}
           </section>
         </div>
+        <HyCognitiveExplorer />
       </main>
       {fileDialog && (
         <KnowledgeDialog

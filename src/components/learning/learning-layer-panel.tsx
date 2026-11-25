@@ -7,6 +7,7 @@ import {
   MASTERY_BAND_LABELS,
   OUTCOME_SLICES,
   QUANT_INVEST_OUTCOME_SLICE,
+  buildHyCognitiveMemorySystemView,
   buildSanitizedProfileSummary,
   findKnowledgePointsForUnit,
   generateInProcessRecommendations,
@@ -62,16 +63,34 @@ export function LearningLayerPanel({
       masteryList,
       memories: [],
     });
+    const hyCognitiveSystem = buildHyCognitiveMemorySystemView({
+      unitId,
+      sessions: [
+        {
+          id: "local-preview",
+          unitId,
+          stage: mode === "workspace" ? "practice" : "understand",
+          submittedStages: [],
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+      memories: [],
+      notes: [],
+      masteryList,
+      profileGoalTopic: AI_AGENT_OUTCOME_SLICE.title,
+    });
     return {
       masteryList,
       sanitizedSummary,
       inProcessRecommendations,
       inFlowMemoryCandidates,
+      hyCognitiveSystem,
       autoRecommendEnabled: true,
     };
   }, [unitId, mode]);
 
   const [serverView, setServerView] = useState<LearningLayerView | null>(null);
+  const [selectedCanvasNodeId, setSelectedCanvasNodeId] = useState<string>("N2_ATTEMPT_V1");
   const [busyKpId, setBusyKpId] = useState<string | null>(null);
   const [busyCandidateId, setBusyCandidateId] = useState<string | null>(null);
   const [busyBlockerId, setBusyBlockerId] = useState<string | null>(null);
@@ -129,6 +148,12 @@ export function LearningLayerPanel({
   const inFlowCandidates =
     serverView?.inFlowMemoryCandidates ??
     initialFallback.inFlowMemoryCandidates;
+  const hySys =
+    serverView?.hyCognitiveSystem ?? initialFallback.hyCognitiveSystem;
+  const activeCanvasNode =
+    hySys.sessionSymbolicCanvas.nodes.find(
+      (n) => n.nodeId === selectedCanvasNodeId,
+    ) ?? hySys.sessionSymbolicCanvas.nodes[0];
 
   async function handleOverride(
     kpId: string,
@@ -626,6 +651,287 @@ export function LearningLayerPanel({
           </div>
         </div>
       )}
+
+      {/* 2.8 双轨认知工作台：跨 17 领域多模态 Cognitive Diff-Chain + 短期 Mermaid 符号画布 + reverse_lookup_l6 双向证据反查（D66 v2） */}
+      <div
+        className="ll-hy-dual-canvas"
+        data-testid="learning-layer-hy-dual-canvas"
+        style={{
+          marginTop: "16px",
+          padding: "16px",
+          borderRadius: "14px",
+          border: "1px solid rgba(15, 118, 110, 0.25)",
+          background: "rgba(15, 118, 110, 0.03)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            gap: "8px",
+            marginBottom: "12px",
+          }}
+        >
+          <div>
+            <h3 style={{ margin: 0, fontSize: "16px" }}>
+              双轨认知破局工作台（多模态 Cognitive Diff-Chain + 短期会话符号画布 + 逆向 L6 心智模型反查）
+            </h3>
+            <p className="ll-subtitle" style={{ margin: "4px 0 0" }}>
+              评估模态：<code>{hySys.multiModalDiffChain.archetypeLabel}</code> ·{" "}
+              {hySys.multiModalDiffChain.breakthroughSummary}
+            </p>
+          </div>
+        </div>
+
+        {/* A. 短期会话符号画布（Symbolic Mermaid Canvas + [node_id] L1 原文下钻） */}
+        <div
+          data-testid="hy-symbolic-canvas"
+          style={{
+            padding: "12px",
+            borderRadius: "12px",
+            border: "1px solid var(--line, rgba(15, 23, 42, 0.1))",
+            background: "var(--surface, #fff)",
+            marginBottom: "12px",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "8px",
+              marginBottom: "8px",
+            }}
+          >
+            <strong style={{ fontSize: "13.5px" }}>
+              短期会话符号画布（Session Symbolic Canvas · 点击节点 [node_id] 下钻查看 L1 原始快照）
+            </strong>
+            <span style={{ fontSize: "12px", color: "var(--muted, #64748b)" }}>
+              教学脚手架防虚假掌握门控：V2 提示下通过仅记为 ASSISTED_PROGRESS
+            </span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px",
+              marginBottom: "10px",
+            }}
+          >
+            {hySys.sessionSymbolicCanvas.nodes.map((node) => {
+              const isSelected = activeCanvasNode?.nodeId === node.nodeId;
+              return (
+                <button
+                  key={node.nodeId}
+                  type="button"
+                  data-testid={`hy-canvas-node-${node.nodeId}`}
+                  className={isSelected ? "ll-btn-secondary" : "ll-btn-ghost"}
+                  style={{
+                    fontSize: "12px",
+                    border: isSelected
+                      ? "1.5px solid var(--accent, #0f766e)"
+                      : "1px solid var(--line, rgba(15, 23, 42, 0.12))",
+                  }}
+                  onClick={() => setSelectedCanvasNodeId(node.nodeId)}
+                >
+                  {node.label}
+                </button>
+              );
+            })}
+          </div>
+          {activeCanvasNode && (
+            <div
+              data-testid="hy-canvas-drilldown"
+              style={{
+                padding: "10px 12px",
+                borderRadius: "10px",
+                background: "var(--surface-soft, rgba(248, 250, 252, 0.9))",
+                fontSize: "12.5px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  gap: "6px",
+                  marginBottom: "4px",
+                }}
+              >
+                <strong>{activeCanvasNode.drillDownTitle}</strong>
+                <span
+                  style={{
+                    fontSize: "11.5px",
+                    fontWeight: 600,
+                    color: "var(--accent, #0f766e)",
+                  }}
+                >
+                  {activeCanvasNode.statusBadge}
+                </span>
+              </div>
+              <pre
+                style={{
+                  margin: 0,
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word",
+                  fontFamily: "var(--font-mono, monospace)",
+                  fontSize: "12px",
+                  lineHeight: 1.5,
+                }}
+              >
+                {activeCanvasNode.drillDownRawPayload}
+              </pre>
+            </div>
+          )}
+        </div>
+
+        {/* B. 跨 17 领域多模态 Cognitive Diff-Chain 破局对比卡 */}
+        <details
+          data-testid="hy-multimodal-diff-chain"
+          open
+          style={{
+            padding: "12px",
+            borderRadius: "12px",
+            border: "1px solid var(--line, rgba(15, 23, 42, 0.1))",
+            background: "var(--surface, #fff)",
+            marginBottom: "12px",
+          }}
+        >
+          <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: "13.5px" }}>
+            多模态认知产物演进链（Multi-Modal Cognitive Artifact Diff-Chain · V1 初试 → V2 借力修正 → V3 独立攻克）
+          </summary>
+          <div
+            style={{
+              marginTop: "10px",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: "10px",
+            }}
+          >
+            {hySys.multiModalDiffChain.steps.map((step) => (
+              <div
+                key={step.versionIndex}
+                style={{
+                  padding: "10px",
+                  borderRadius: "10px",
+                  border: "1px solid var(--line, rgba(15, 23, 42, 0.08))",
+                  fontSize: "12px",
+                }}
+              >
+                <div style={{ marginBottom: "6px" }}>
+                  <strong>{step.versionLabel}</strong>
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      color: "var(--accent, #0f766e)",
+                      marginTop: "2px",
+                    }}
+                  >
+                    {step.scaffoldingBadge}
+                  </span>
+                </div>
+                {step.slotDeltas.map((delta, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: "6px 8px",
+                      borderRadius: "8px",
+                      background: "rgba(15, 118, 110, 0.06)",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    <strong>[Δ 槽位：{delta.slotName}]</strong>
+                    <div style={{ marginTop: "2px" }}>
+                      • 修正前：{delta.beforeValue}
+                    </div>
+                    <div>• 修正后：{delta.afterValue}</div>
+                    <div style={{ fontWeight: 600, marginTop: "2px" }}>
+                      → {delta.deltaSummary}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
+
+        {/* C. reverse_lookup_l6 逆向证据反查激活的 L6 心智模型 & 图谱因果先验寻根路径 */}
+        <div
+          data-testid="hy-reverse-l6-and-causal"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+            gap: "10px",
+          }}
+        >
+          {hySys.activatedL6ForCurrentUnit.slice(0, 2).map((hit) => (
+            <div
+              key={hit.schema.nodeId}
+              style={{
+                padding: "10px 12px",
+                borderRadius: "10px",
+                border: "1px solid var(--line, rgba(15, 23, 42, 0.1))",
+                background: "var(--surface, #fff)",
+                fontSize: "12px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: "6px",
+                  marginBottom: "4px",
+                }}
+              >
+                <strong style={{ color: "var(--accent, #0f766e)" }}>
+                  [逆向证据反查 reverse_lookup_l6 · RRF={hit.rrfScore.toFixed(4)}]
+                </strong>
+                <span>支撑度 {hit.supportCount}</span>
+              </div>
+              <strong>{hit.schema.invariantTitle}</strong>
+              <p style={{ margin: "4px 0 0", color: "var(--ink-soft, #334155)" }}>
+                {hit.schema.centralProposition}
+              </p>
+            </div>
+          ))}
+          {hySys.graphCausalPaths.slice(0, 2).map((path) => (
+            <div
+              key={`${path.fromKpId}->${path.toKpId}`}
+              style={{
+                padding: "10px 12px",
+                borderRadius: "10px",
+                border: "1px solid var(--line, rgba(15, 23, 42, 0.1))",
+                background: "var(--surface, #fff)",
+                fontSize: "12px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: "6px",
+                  marginBottom: "4px",
+                }}
+              >
+                <strong>[图谱先验支撑传播 · {path.relationLabel}]</strong>
+                <a
+                  href={path.remedyHref}
+                  style={{ color: "var(--accent, #0f766e)", fontWeight: 600 }}
+                >
+                  跳转源节点 →
+                </a>
+              </div>
+              <p style={{ margin: 0, color: "var(--ink-soft, #334155)" }}>
+                {path.diagnosisSummary}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* 3. 嵌入学习过程的推荐与方案 B 派生画像摘要白名单（§7.3 & §7.4.2） */}
       <div

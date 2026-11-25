@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { LearnerProfile } from "@/lib/profile-schema";
 import {
   MASTERY_BAND_LABELS,
+  buildHyCognitiveMemorySystemView,
   buildOpenLearnerProfileBoard,
   projectAllKnowledgePointMastery,
   summarizeMasteryDistribution,
@@ -38,11 +39,23 @@ export function ProfileOpenLearnerBoard({
       masteryList,
       memories: [],
     });
-    return { masteryList, openLearnerBoard };
+    const hyCognitiveSystem = buildHyCognitiveMemorySystemView({
+      unitId: "agent-boundary",
+      sessions: [],
+      memories: [],
+      notes: [],
+      masteryList,
+      profileGoalTopic: profile.goal.topic,
+      profileWeeklyMinutes: profile.weeklyMinutes,
+      selfFamiliarityLabel:
+        openLearnerBoard.selfReportVsEmpirical.selfFamiliarityLabel,
+    });
+    return { masteryList, openLearnerBoard, hyCognitiveSystem };
   }, [profile]);
 
   const [serverView, setServerView] = useState<LearningLayerView | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [evolving, setEvolving] = useState(false);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -66,7 +79,6 @@ export function ProfileOpenLearnerBoard({
   );
   const board = useMemo(() => {
     if (!serverView?.openLearnerBoard) return fallback.openLearnerBoard;
-    // 用当前表单实时编辑中的 profile 覆盖目标与每周时长，使修改画像目标/时间后立即反映在看板
     return {
       ...serverView.openLearnerBoard,
       ...buildOpenLearnerProfileBoard({
@@ -86,6 +98,62 @@ export function ProfileOpenLearnerBoard({
     };
   }, [serverView, fallback.openLearnerBoard, profile]);
 
+  const hySys = serverView?.hyCognitiveSystem ?? fallback.hyCognitiveSystem;
+  const s2 = hySys.system2Evolution;
+
+  async function handleRunSystem2Evolve() {
+    setEvolving(true);
+    setNotice("");
+    try {
+      const res = await fetch("/api/learning-layer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "evolve_cognitive_profile",
+        }),
+      });
+      if (res.ok) {
+        const next = (await res.json()) as LearningLayerView;
+        setServerView(next);
+        const rep = next.hyCognitiveSystem.system2Evolution;
+        setNotice(
+          `已完成 System 2 认知画像慢思考演化（evolve）：扫描 ${rep.scannedL2Count} 条 L2 事实，在 8 大认知不变量上发生 ${rep.collisionPairCount} 次 Union-Find 跨领域碰撞，合成 ${rep.l6CoreSchemas.length} 项 L6 Core 跨领域心智模型与 8 维平衡画像目录。`,
+        );
+      }
+    } catch {
+      setNotice("当前网络不可用，System 2 演化未完成。");
+    } finally {
+      setEvolving(false);
+    }
+  }
+
+  async function handleNegateNode(targetId: string, label: string) {
+    setBusyId(targetId);
+    setNotice("");
+    try {
+      const res = await fetch("/api/learning-layer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "negate_cognitive_node",
+          targetId,
+          reason: `用户在画像证据树显式否定并要求遗忘「${label}」`,
+        }),
+      });
+      if (res.ok) {
+        const next = (await res.json()) as LearningLayerView;
+        setServerView(next);
+        setNotice(
+          `已将「${label}」标记为 NEGATED（显式遗忘），isExplicitForgetMarker 已级联斩断其 DERIVED_FROM 证据支路并重算 L6 心智模型。`,
+        );
+      }
+    } catch {
+      setNotice("当前网络不可用，级联遗忘未完成。");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleResolveBlocker(memoryId: string, topic: string) {
     setBusyId(memoryId);
     setNotice("");
@@ -102,7 +170,7 @@ export function ProfileOpenLearnerBoard({
       if (res.ok) {
         const next = (await res.json()) as LearningLayerView;
         setServerView(next);
-        setNotice(`已消解卡点「${topic}」，星图「我的状态」与推荐阻塞已同步解除。`);
+        setNotice(`已消解卡点「${topic}」，触发 SUPERSEDE 版本演进并解除星图阻塞。`);
       }
     } catch {
       setNotice("当前网络不可用，卡点消解未完成。");
@@ -126,7 +194,7 @@ export function ProfileOpenLearnerBoard({
       if (res.ok) {
         const next = (await res.json()) as LearningLayerView;
         setServerView(next);
-        setNotice(`已确认学习记忆「${topic}」正式生效。`);
+        setNotice(`已确认学习记忆「${topic}」从 SHADOW 升格为 ACTIVE 正式生效。`);
       }
     } catch {
       setNotice("当前网络不可用，确认未完成。");
@@ -181,10 +249,10 @@ export function ProfileOpenLearnerBoard({
               color: "var(--accent, #0f766e)",
             }}
           >
-            开放学习者模型（Open Learner Model · D66 双层画像与 CoALA 记忆闭环）
+            开放学习者模型（Open Learner Model · D66 双轨认知记忆与 System 2 并查集跨领域演化）
           </p>
           <h2 style={{ margin: 0, fontSize: "20px", lineHeight: 1.35 }}>
-            自报起点 vs 实证掌握度与阶梯半衰期看板
+            自报起点 vs 实证掌握度、L6 跨领域心智模型与三层证据溯源树
           </h2>
         </div>
         <div
@@ -195,6 +263,17 @@ export function ProfileOpenLearnerBoard({
             alignItems: "center",
           }}
         >
+          <button
+            type="button"
+            className="small-button"
+            data-testid="olm-evolve-btn"
+            disabled={evolving}
+            onClick={() => void handleRunSystem2Evolve()}
+          >
+            {evolving
+              ? "正在运行并查集碰撞演化…"
+              : "⚡ 运行认知画像演化 (System 2 evolve)"}
+          </button>
           <a
             href="/memory"
             style={{
@@ -204,7 +283,7 @@ export function ProfileOpenLearnerBoard({
               textDecoration: "none",
             }}
           >
-            打开学习记忆台账 →
+            打开双轨记忆工作台 →
           </a>
         </div>
       </div>
@@ -334,6 +413,279 @@ export function ProfileOpenLearnerBoard({
             {board.pacingSuggestion.detail}
           </p>
         </article>
+      </div>
+
+      {/* 1.5 System 2 认知演化中心：L6 Core 跨领域心智模型 + DERIVED_FROM 三层证据溯源树 + L0 8维平衡画像目录 */}
+      <div
+        data-testid="olm-system2-evolve-console"
+        style={{
+          padding: "16px",
+          borderRadius: "14px",
+          border: "1px solid rgba(15, 118, 110, 0.22)",
+          background: "rgba(15, 118, 110, 0.04)",
+          marginBottom: "16px",
+          minWidth: 0,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "8px",
+            marginBottom: "10px",
+          }}
+        >
+          <div>
+            <strong style={{ fontSize: "15px" }}>
+              System 2 跨领域认知心智模型（8 大认知不变量 × 并查集 Union-Find 碰撞归纳）
+            </strong>
+            <p
+              style={{
+                margin: "2px 0 0",
+                fontSize: "12px",
+                color: "var(--muted, #64748b)",
+              }}
+            >
+              已扫描 <strong>{s2.scannedL2Count}</strong> 条 L2 事实（跨{" "}
+              <strong>{s2.activeDomainCount}</strong> 个领域） · 检测到{" "}
+              <strong>{s2.collisionPairCount}</strong> 处跨领域行为同构碰撞 · 合成{" "}
+              <strong>{s2.l6CoreSchemas.length}</strong> 项 L6 Core 跨领域模型与{" "}
+              <strong>{s2.l6BasicSchemas.length}</strong> 项 L6 Basic 领域模型（L6 模型豁免时间衰减）
+            </p>
+          </div>
+        </div>
+
+        <div
+          data-testid="olm-l6-schema-list"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+            gap: "12px",
+            marginBottom: "12px",
+          }}
+        >
+          {s2.allL6Schemas.slice(0, 4).map((schema) => (
+            <article
+              key={schema.nodeId}
+              data-testid={`l6-schema-card-${schema.schemaKind}`}
+              style={{
+                padding: "12px 14px",
+                borderRadius: "12px",
+                border: "1px solid var(--line, rgba(15, 23, 42, 0.1))",
+                background: "var(--surface, #fff)",
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "6px",
+                  marginBottom: "6px",
+                  fontSize: "11.5px",
+                }}
+              >
+                <span
+                  style={{
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    fontWeight: 600,
+                    background:
+                      schema.schemaKind === "l6_core"
+                        ? "rgba(15, 118, 110, 0.14)"
+                        : "rgba(59, 130, 246, 0.12)",
+                    color:
+                      schema.schemaKind === "l6_core"
+                        ? "var(--accent, #0f766e)"
+                        : "#1d4ed8",
+                  }}
+                >
+                  {schema.schemaKindLabel}
+                </span>
+                <span style={{ color: "var(--muted, #64748b)" }}>
+                  {schema.invariantId} · 支撑证据 {schema.supportingEvidence.length} 条
+                </span>
+              </div>
+              <strong
+                style={{
+                  display: "block",
+                  fontSize: "13.5px",
+                  marginBottom: "4px",
+                }}
+              >
+                {schema.invariantTitle}
+              </strong>
+              <p
+                style={{
+                  margin: "0 0 8px",
+                  fontSize: "12.5px",
+                  color: "var(--ink-soft, #334155)",
+                  lineHeight: 1.55,
+                }}
+              >
+                {schema.centralProposition}
+              </p>
+
+              {/* 可交互的三层 DERIVED_FROM 证据溯源树 */}
+              <details
+                data-testid="olm-derived-from-tree"
+                style={{
+                  fontSize: "12px",
+                  borderTop: "1px dashed var(--line, rgba(15, 23, 42, 0.12))",
+                  paddingTop: "8px",
+                }}
+              >
+                <summary
+                  style={{
+                    cursor: "pointer",
+                    fontWeight: 600,
+                    color: "var(--accent, #0f766e)",
+                  }}
+                >
+                  展开 DERIVED_FROM 三层证据溯源树（L6 → L2 版本事实 → L1 原始记录）
+                </summary>
+                <div
+                  style={{
+                    marginTop: "8px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "8px",
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: "8px",
+                      borderRadius: "8px",
+                      background: "var(--surface-soft, rgba(248, 250, 252, 0.9))",
+                    }}
+                  >
+                    <strong>[第一层 L6 行为心理学抽象]</strong>：
+                    {schema.behavioralAbstraction}
+                  </div>
+                  {schema.supportingEvidence.map((ev) => (
+                    <div
+                      key={ev.factId}
+                      style={{
+                        padding: "8px",
+                        borderRadius: "8px",
+                        border: "1px solid var(--line, rgba(15, 23, 42, 0.08))",
+                        background: "var(--surface, #fff)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          gap: "6px",
+                          marginBottom: "4px",
+                        }}
+                      >
+                        <strong>
+                          [第二层 L2 事实 · {ev.domain}] {ev.kpTitle}
+                        </strong>
+                        <span style={{ color: "var(--muted, #64748b)" }}>
+                          {ev.statusLabel} · 提取强化 {ev.accessCount} 次
+                        </span>
+                      </div>
+                      <p style={{ margin: "0 0 6px", color: "var(--ink-soft, #334155)" }}>
+                        {ev.summary}
+                      </p>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
+                        <a
+                          href={ev.rawSourceHref}
+                          style={{
+                            color: "var(--accent, #0f766e)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          [第三层 L1_RAW] 下钻查看原始学习单元/快照 →
+                        </a>
+                        <button
+                          type="button"
+                          className="small-button"
+                          data-testid={`olm-negate-btn-${ev.kpId}`}
+                          disabled={busyId === ev.kpId}
+                          onClick={() =>
+                            void handleNegateNode(ev.kpId, ev.kpTitle)
+                          }
+                        >
+                          {busyId === ev.kpId
+                            ? "遗忘重算中…"
+                            : "否定并遗忘此证据 (NEGATED)"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            </article>
+          ))}
+        </div>
+
+        {/* L0 盲问式 8 维平衡学习者目录 */}
+        <details
+          data-testid="olm-balanced-catalog"
+          style={{
+            fontSize: "12.5px",
+            padding: "10px 12px",
+            borderRadius: "10px",
+            background: "var(--surface, #fff)",
+            border: "1px solid var(--line, rgba(15, 23, 42, 0.08))",
+          }}
+        >
+          <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+            查看 L0 盲问式 8 维平衡学习者画像目录（BalancedPersonaCatalog v{s2.balancedCatalog.version} · 共 {s2.balancedCatalog.totalEntries} 条精选事实 · 含显式遗忘过滤）
+          </summary>
+          <div
+            style={{
+              marginTop: "10px",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: "10px",
+            }}
+          >
+            {s2.balancedCatalog.domains.map((dom) => (
+              <div
+                key={dom.domainKey}
+                style={{
+                  padding: "8px 10px",
+                  borderRadius: "8px",
+                  border: "1px solid var(--line, rgba(15, 23, 42, 0.08))",
+                  minWidth: 0,
+                }}
+              >
+                <strong style={{ display: "block", marginBottom: "4px" }}>
+                  {dom.domainLabel}
+                </strong>
+                {dom.items.map((item, idx) => (
+                  <p
+                    key={idx}
+                    style={{
+                      margin: "4px 0 0",
+                      fontSize: "12px",
+                      color: "var(--ink-soft, #334155)",
+                    }}
+                  >
+                    • [{item.sourceLayer}] {item.summary}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
       </div>
 
       {/* 2. 五档掌握度统计胶囊与重点领域实证进度 */}
@@ -548,8 +900,8 @@ export function ProfileOpenLearnerBoard({
                 color: "var(--muted, #64748b)",
               }}
             >
-              暂无待确认假设或过半衰期需复习的知识点。随着练习巩固，你的知识点半衰期会按{" "}
-              <code>14 天 → 30 天 → 60 天</code> 阶梯拉长。
+              暂无待确认假设或过半衰期需复习的知识点。随着练习巩固与检索提取强化（Retrieval Effect），你的有效半衰期会按{" "}
+              <code>14 天 → 30 天 → 60+ 天</code> 动态拉长。
             </p>
           ) : (
             <div
@@ -575,7 +927,7 @@ export function ProfileOpenLearnerBoard({
                   }}
                 >
                   <div style={{ minWidth: 0, flex: "1 1 160px" }}>
-                    <strong>[待确认] {pm.topic}</strong>
+                    <strong>[SHADOW 待确认] {pm.topic}</strong>
                     <p style={{ margin: "2px 0 0" }}>{pm.body}</p>
                   </div>
                   <button

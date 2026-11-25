@@ -4,6 +4,7 @@ import {
   MASTERY_BAND_LABELS,
   type MasteryBand,
 } from "../learning-layer/mastery";
+import { projectToCognitiveInvariantSpace } from "../memory/hy-system2-evolver";
 
 export type CloudLens = "structure" | "cognitive";
 export type CloudTier = 1 | 2 | 3 | 4;
@@ -46,6 +47,9 @@ export type CloudNodeSignal = {
     url: string;
     locator: string;
   };
+  cognitiveInvariantId?: string;
+  cognitiveInvariantTitle?: string;
+  causalSupportHint?: string;
 };
 
 function normTitle(title: string) {
@@ -336,6 +340,15 @@ export function computeGraphCloud(
       masteryBand = "exposed";
     }
     const primaryExt = matchedKp?.externalMaterials[0];
+    const invProj = projectToCognitiveInvariantSpace(
+      `${node.title} ${node.summary} ${matchedKp?.title ?? ""}`,
+    );
+    const causalSupportHint =
+      blockerCount > 0
+        ? `图谱先验寻根 (causes=0.90)：当前节点存在 ${blockerCount} 处卡点，建议结合「${invProj.primaryInvariant.title}」回看多模态 Diff-Chain`
+        : prerequisiteOut > 0
+          ? `图谱先验支撑 (support=${((0.9 * (activeLearning ? 1 : 0.7)) / Math.sqrt(Math.max(1, prerequisiteOut))).toFixed(2)})：作为 ${prerequisiteOut} 项下游节点的因果先修基座`
+          : undefined;
 
     result.set(node.id, {
       id: node.id,
@@ -373,6 +386,9 @@ export function computeGraphCloud(
             locator: primaryExt.locator,
           }
         : undefined,
+      cognitiveInvariantId: invProj.primaryInvariant.id,
+      cognitiveInvariantTitle: invProj.primaryInvariant.title,
+      causalSupportHint,
     });
   }
 

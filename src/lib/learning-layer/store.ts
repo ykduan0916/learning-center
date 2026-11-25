@@ -46,6 +46,13 @@ import {
   type InFlowMemoryCandidate,
   type OpenLearnerProfileBoard,
 } from "./memory-closed-loop";
+import {
+  HY_ACCESS_BUMP_TOPIC_PREFIX,
+  HY_NEGATED_TOPIC_PREFIX,
+  buildHyCognitiveMemorySystemView,
+  parseAccessBumpRegistry,
+  type HyCognitiveMemorySystemView,
+} from "../memory/hy-architecture";
 
 export const learningLayerMutationSchema = z.discriminatedUnion("type", [
   z
@@ -112,6 +119,24 @@ export const learningLayerMutationSchema = z.discriminatedUnion("type", [
       memoryId: z.string().uuid(),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("evolve_cognitive_profile"),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("bump_memory_access"),
+      targetId: z.string().min(1).max(160),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("negate_cognitive_node"),
+      targetId: z.string().min(1).max(160),
+      reason: z.string().max(400).optional(),
+    })
+    .strict(),
 ]);
 
 export type LearningLayerMutation = z.infer<typeof learningLayerMutationSchema>;
@@ -130,6 +155,7 @@ export type LearningLayerView = {
   autoRecommendEnabled: boolean;
   inFlowMemoryCandidates: InFlowMemoryCandidate[];
   openLearnerBoard: OpenLearnerProfileBoard;
+  hyCognitiveSystem: HyCognitiveMemorySystemView;
 };
 
 async function readSessionFacts(userId: string): Promise<{
@@ -314,6 +340,18 @@ export async function readLearningLayerView(
     memories,
   });
 
+  const hyCognitiveSystem = buildHyCognitiveMemorySystemView({
+    unitId: options?.unitId ?? "agent-boundary",
+    sessions: sessionData.sessions,
+    memories,
+    notes,
+    masteryList,
+    profileGoalTopic: profileRecord.profile.goal.topic,
+    profileWeeklyMinutes: profileRecord.profile.weeklyMinutes,
+    selfFamiliarityLabel:
+      openLearnerBoard.selfReportVsEmpirical.selfFamiliarityLabel,
+  });
+
   return {
     slice: activeSlice,
     sliceProgress,
@@ -328,6 +366,7 @@ export async function readLearningLayerView(
     autoRecommendEnabled,
     inFlowMemoryCandidates,
     openLearnerBoard,
+    hyCognitiveSystem,
   };
 }
 
@@ -567,6 +606,104 @@ export async function mutateLearningLayer(
           lifecycle: "active",
           source: { type: "keep" },
           goal: { type: "keep" },
+        },
+      },
+    });
+  } else if (cmd.type === "evolve_cognitive_profile") {
+    // System 2 显式慢思考演化触发：记录最新一次显式演化时间戳并重新编译 L6 心智模型与 8 维平衡目录
+    const topic = `${HY_ACCESS_BUMP_TOPIC_PREFIX}system2_evolve`;
+    const existing = memoryCatalog.records.find((m) => m.topic === topic);
+    const registry = parseAccessBumpRegistry(
+      memoryCatalog.records.map((r) => ({
+        id: r.id,
+        category: r.category,
+        topic: r.topic,
+        body: r.body,
+        updatedAt: r.updatedAt,
+      })),
+    );
+    const prevCount = registry.get("system2_evolve")?.accessCount ?? 0;
+    const nowIso = new Date().toISOString();
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing ? existing.revision : 0,
+        data: {
+          id: existing ? existing.id : randomUUID(),
+          category: "preference",
+          topic,
+          body: JSON.stringify({
+            accessCount: prevCount + 1,
+            lastAccessedAt: nowIso,
+            note: "用户显式触发 System 2 evolve() 跨领域认知画像演化",
+          }),
+          nature: "self_report",
+          confirmation: "confirmed",
+          lifecycle: "active",
+          source: existing ? { type: "keep" } : { type: "user_statement" },
+          goal: { type: "none" },
+        },
+      },
+    });
+  } else if (cmd.type === "bump_memory_access") {
+    const cleanTarget = cmd.targetId.trim().slice(0, 80);
+    const topic = `${HY_ACCESS_BUMP_TOPIC_PREFIX}${cleanTarget}`.slice(0, 120);
+    const existing = memoryCatalog.records.find((m) => m.topic === topic);
+    const registry = parseAccessBumpRegistry(
+      memoryCatalog.records.map((r) => ({
+        id: r.id,
+        category: r.category,
+        topic: r.topic,
+        body: r.body,
+        updatedAt: r.updatedAt,
+      })),
+    );
+    const prevCount = registry.get(cleanTarget)?.accessCount ?? 1;
+    const nowIso = new Date().toISOString();
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing ? existing.revision : 0,
+        data: {
+          id: existing ? existing.id : randomUUID(),
+          category: "preference",
+          topic,
+          body: JSON.stringify({
+            accessCount: prevCount + 1,
+            lastAccessedAt: nowIso,
+          }),
+          nature: "self_report",
+          confirmation: "confirmed",
+          lifecycle: "active",
+          source: existing ? { type: "keep" } : { type: "user_statement" },
+          goal: { type: "none" },
+        },
+      },
+    });
+  } else if (cmd.type === "negate_cognitive_node") {
+    const cleanTarget = cmd.targetId.trim().slice(0, 80);
+    const topic = `${HY_NEGATED_TOPIC_PREFIX}${cleanTarget}`.slice(0, 120);
+    const existing = memoryCatalog.records.find((m) => m.topic === topic);
+    const body = `用户请忘记并否定认知节点「${cleanTarget}」【已否定/遗忘】${
+      cmd.reason?.trim() ? `（原因：${cmd.reason.trim()}）` : ""
+    }`;
+    await mutateMemory(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "save",
+        revision: existing ? existing.revision : 0,
+        data: {
+          id: existing ? existing.id : randomUUID(),
+          category: "preference",
+          topic,
+          body,
+          nature: "self_report",
+          confirmation: "confirmed",
+          lifecycle: "active",
+          source: existing ? { type: "keep" } : { type: "user_statement" },
+          goal: { type: "none" },
         },
       },
     });

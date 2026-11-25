@@ -791,10 +791,24 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
     page.locator(".study-linked-private-notes").first(),
   ).toContainText("SQL JOIN 放大与 WHERE 过滤顺序排错笔记");
 
-  // D66 / M3-07：在课程阅读页验证阶梯半衰期条与过程内待确认记忆候选捕获
+  // D66 / M3-07：在课程阅读页验证阶梯半衰期条、过程内待确认记忆候选捕获、短期会话符号画布 [node_id] 下钻与多模态 Cognitive Diff-Chain
   const hlrBar = page.getByTestId("learning-layer-hlr-bar").first();
   await expect(hlrBar).toBeVisible();
   await expect(hlrBar).toContainText("阶梯记忆半衰期（HLR）");
+
+  const dualCanvas = page.getByTestId("learning-layer-hy-dual-canvas").first();
+  await expect(dualCanvas).toBeVisible();
+  await expect(dualCanvas.getByTestId("hy-symbolic-canvas")).toBeVisible();
+  await dualCanvas.getByTestId("hy-canvas-node-N4_ASSISTED_V2").click();
+  await expect(dualCanvas.getByTestId("hy-canvas-drilldown")).toContainText(
+    "ASSISTED_PROGRESS",
+  );
+  await expect(
+    dualCanvas.getByTestId("hy-multimodal-diff-chain"),
+  ).toBeVisible();
+  await expect(
+    dualCanvas.getByTestId("hy-reverse-l6-and-causal"),
+  ).toContainText("reverse_lookup_l6");
 
   const candBox = page.getByTestId("learning-layer-memory-candidates").first();
   await expect(candBox).toBeVisible();
@@ -811,7 +825,7 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   ).toBeVisible();
   await shot(page, "26-lesson-linked-private-note-desktop", false);
 
-  // 跳转到公共星图对应单元焦点，切换至“知识联系”模式，验证右侧详情抽屉展示“我关联的私人笔记（1）”
+  // 跳转到公共星图对应单元焦点，切换至“知识联系”模式，验证右侧详情抽屉展示“我关联的私人笔记（1）”与底层认知不变量
   const boundUnitId = lessonHref!.replace("/learn/topics/", "");
   await page.goto(
     `/star-map?layer=public&focus=${encodeURIComponent(`lesson:${boundUnitId}`)}`,
@@ -824,9 +838,12 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(page.locator(".sgm-linked-note-card")).toContainText(
     "SQL JOIN 放大与 WHERE 过滤顺序排错笔记",
   );
+  await expect(page.locator(".sgm-cloud-evidence")).toContainText(
+    "底层认知不变量",
+  );
   await shot(page, "27-star-map-linked-private-note-desktop", false);
 
-  // D66 / M3-07：跳转到 /profile 验证双层开放学习者画像看板（Open Learner Model）与一键消解卡点
+  // D66 / M3-07：跳转到 /profile 验证双层开放学习者画像看板、System 2 evolve() 并查集跨领域碰撞、DERIVED_FROM 三层证据树与一键消解卡点
   await page.goto("/profile");
   await settle(page);
   const olmBoard = page.getByTestId("open-learner-profile-board");
@@ -837,6 +854,25 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
     "read",
   );
   await expect(olmBoard.getByTestId("olm-pacing-card")).toBeVisible();
+  await expect(
+    olmBoard.getByTestId("olm-system2-evolve-console"),
+  ).toBeVisible();
+
+  // 点击运行认知画像演化 (System 2 evolve)
+  await olmBoard.getByTestId("olm-evolve-btn").click();
+  await expect(olmBoard.getByTestId("olm-board-notice")).toContainText(
+    "已完成 System 2 认知画像慢思考演化",
+  );
+
+  // 展开 DERIVED_FROM 三层证据树与 8 维平衡画像目录
+  const firstTree = olmBoard.getByTestId("olm-derived-from-tree").first();
+  await firstTree.locator("summary").click();
+  await expect(firstTree).toContainText("第一层 L6 行为心理学抽象");
+  await expect(firstTree).toContainText("第二层 L2 事实");
+  const balancedCat = olmBoard.getByTestId("olm-balanced-catalog");
+  await balancedCat.locator("summary").click();
+  await expect(balancedCat).toContainText("跨领域底层认知共鸣");
+
   await expect(olmBoard.getByTestId("olm-active-blockers")).toContainText(
     "活跃卡点与疑问（1）",
   );
@@ -858,4 +894,24 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await olmBoard.scrollIntoViewIfNeeded();
   await settle(page);
   await shot(page, "29-profile-open-learner-board-mobile", false);
+
+  // 跳转到 /memory 验证双轨认知记忆探索台（EVOLVE/SUPERSEDE 演化链、Experience 解题经验卡、提取强化动力学）
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/memory");
+  await settle(page);
+  const hyExplorer = page.getByTestId("hy-cognitive-explorer");
+  await expect(hyExplorer).toBeVisible();
+  await hyExplorer.scrollIntoViewIfNeeded();
+  await expect(hyExplorer.getByTestId("hy-panel-evolution")).toContainText(
+    "SUPERSEDED",
+  );
+  await hyExplorer.getByTestId("hy-tab-experience").click();
+  await expect(hyExplorer.getByTestId("hy-panel-experience")).toContainText(
+    "boundary_envs",
+  );
+  await hyExplorer.getByTestId("hy-tab-dynamics").click();
+  await expect(hyExplorer.getByTestId("hy-panel-dynamics")).toContainText(
+    "有效半衰期",
+  );
+  await shot(page, "30-memory-hy-cognitive-explorer-desktop", false);
 });

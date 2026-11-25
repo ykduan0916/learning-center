@@ -58,6 +58,8 @@ function isSystemInternalMemoryTopic(topic: string): boolean {
   return (
     t.startsWith(MASTERY_OVERRIDE_TOPIC_PREFIX) ||
     t.startsWith(CUSTOM_SLICE_TOPIC_PREFIX) ||
+    t.startsWith("记忆提取强化：") ||
+    t.startsWith("认知画像遗忘：") ||
     t === AUTO_RECOMMEND_SETTING_TOPIC
   );
 }

@@ -881,3 +881,285 @@ test("D66 / M3-07 开放学习者画像（OLM）、阶梯半衰期（14->30->60�
   assert.equal(board.pendingMemories.length, 1);
   assert.match(board.pacingSuggestion.headline, /每周 120 分钟/);
 });
+
+test("D66 v2 五大原创记忆与认知画像机制：跨17领域多模态 Diff-Chain、脚手架感知五态消解器、System 2 并查集跨领域碰撞、Tiered-HLR×提取强化与逆向证据反查", async () => {
+  const {
+    compileMultiModalCognitiveDiffChain,
+    compileSessionSymbolicCanvas,
+    buildWorkingFactChain,
+    reconcileSystem1MemoryTrack,
+    runSystem2CognitiveEvolution,
+    computeTieredRetrievalStrength,
+    computeAdditiveHybridScore,
+    retrieveActivatedL6SchemasBidirectional,
+    propagateGraphCausalSupport,
+    isExplicitForgetMarker,
+    UnionFind,
+  } = await import("../src/lib/memory/hy-architecture");
+
+  // 1. 创新点 1：跨 17 领域的四课型多模态认知产物差分链（Code vs 图尔敏论证 vs 商业会谈证据 vs 投研公式量规）
+  const sqlDiff = compileMultiModalCognitiveDiffChain({
+    unitId: "public-course-sql-foundations-2",
+  });
+  assert.equal(sqlDiff.archetype, "code_execution");
+  assert.equal(sqlDiff.steps.length, 3);
+  assert.ok(sqlDiff.steps[1]!.slotDeltas.length >= 1);
+
+  const argDiff = compileMultiModalCognitiveDiffChain({
+    unitId: "public-course-critical-reading-1",
+  });
+  assert.equal(argDiff.archetype, "toulmin_argument");
+  assert.match(argDiff.steps[1]!.slotDeltas[0]!.slotName, /事实.*解释/);
+
+  const salesDiff = compileMultiModalCognitiveDiffChain({
+    unitId: "public-course-sales-foundations-1",
+  });
+  assert.equal(salesDiff.archetype, "simulation_evidence");
+  assert.match(salesDiff.steps[1]!.slotDeltas[0]!.slotName, /证据/);
+
+  const valDiff = compileMultiModalCognitiveDiffChain({
+    unitId: "public-course-valuation-research-1",
+  });
+  assert.equal(valDiff.archetype, "formula_rubric");
+  assert.match(valDiff.steps[1]!.slotDeltas[0]!.slotName, /分子.*分母/);
+
+  // 短期会话符号画布（Symbolic Mermaid Canvas + [node_id] 下钻）
+  const canvas = compileSessionSymbolicCanvas({
+    unitId: "public-course-sql-foundations-2",
+    diffChain: sqlDiff,
+  });
+  assert.match(canvas.mermaidSource, /flowchart LR/);
+  assert.equal(canvas.nodes.length, 5);
+  assert.ok(
+    canvas.nodes.some(
+      (n) =>
+        n.nodeId === "N4_ASSISTED_V2" &&
+        n.statusBadge.includes("ASSISTED_PROGRESS"),
+    ),
+  );
+
+  // 2. 创新点 2：教学脚手架感知的五态消解器（ASSISTED_PROGRESS 防虚假掌握 vs SUPERSEDE 独立攻克 + Experience 提炼）
+  const now = new Date("2026-11-25T10:00:00.000Z");
+  const sessions = [
+    {
+      // SQL 知识点：借力提示完成（helpCount: 2）-> 必须处于 assisted，严禁直接 SUPERSEDE 原卡点
+      id: "sess-sql-assisted",
+      unitId: "public-course-sql-foundations-2",
+      stage: "practice" as const,
+      submittedStages: ["practice" as const],
+      helpCount: 2,
+      externalHelp: false,
+      updatedAt: "2026-11-24T10:00:00.000Z",
+    },
+    {
+      // 量化成本知识点：无提示独立完成练习与迁移（helpCount: 0）-> 必须正式触发 SUPERSEDE 并提炼带 boundaryEnvs 的 Experience
+      id: "sess-quant-ind",
+      unitId: "quant-cost",
+      stage: "outcome" as const,
+      submittedStages: ["practice" as const, "transfer" as const],
+      helpCount: 0,
+      externalHelp: false,
+      hasSuccessfulCodeRun: true,
+      highestRubricLevel: 3,
+      updatedAt: "2026-11-24T12:00:00.000Z",
+    },
+    {
+      // 投研估值知识点：无提示独立完成
+      id: "sess-val-ind",
+      unitId: "public-course-valuation-research-1",
+      stage: "practice" as const,
+      submittedStages: ["practice" as const],
+      helpCount: 0,
+      externalHelp: false,
+      updatedAt: "2026-11-24T14:00:00.000Z",
+    },
+  ];
+  const rawMemories = [
+    {
+      id: "mem-sql-block",
+      category: "blocker",
+      topic: "数据粒度（Grain）与关联放大不变量",
+      body: "LEFT JOIN 右表过滤条件写在 WHERE 导致左表空行被误删",
+      effective: true,
+      confirmation: "confirmed",
+      lifecycle: "active",
+      updatedAt: "2026-11-23T10:00:00.000Z",
+    },
+    {
+      id: "mem-quant-block",
+      category: "blocker",
+      topic: "交易成本、换手放大与滑点敏感性",
+      body: "容易把成交额分母写成全天市场总成交额",
+      effective: true,
+      confirmation: "confirmed",
+      lifecycle: "active",
+      updatedAt: "2026-11-22T10:00:00.000Z",
+    },
+  ];
+  const masteryList = projectAllKnowledgePointMastery({
+    sessions,
+    memories: rawMemories,
+    notes: [],
+    now,
+  });
+  const workingFacts = buildWorkingFactChain({ sessions });
+  assert.equal(workingFacts.length, 3);
+
+  const s1 = reconcileSystem1MemoryTrack({
+    memories: rawMemories,
+    sessions,
+    notes: [],
+    masteryList,
+    workingFacts,
+  });
+
+  // 验证 SQL 链：因为用了提示（helpCount: 2），末端状态必须是 assisted_progress，原卡点未变成 superseded
+  const sqlChain = s1.evolutionChains.find((c) =>
+    c.nodes.some((n) => n.nodeId === "l2:mem-sql-block"),
+  );
+  assert.ok(sqlChain);
+  assert.equal(sqlChain.currentStatus, "assisted_progress");
+  assert.ok(
+    sqlChain.nodes.some((n) => n.status === "assisted_progress" && n.scaffoldingUsed),
+  );
+
+  // 验证量化链：因为无提示独立完成，原卡点被正式 SUPERSEDE，且自动提炼出带 boundaryEnvs 的 Experience
+  const quantChain = s1.evolutionChains.find((c) =>
+    c.nodes.some((n) => n.nodeId === "l2:mem-quant-block"),
+  );
+  assert.ok(quantChain);
+  const oldQuantFact = quantChain.nodes.find(
+    (n) => n.nodeId === "l2:mem-quant-block",
+  );
+  assert.equal(oldQuantFact?.status, "superseded");
+  assert.equal(oldQuantFact?.isLatest, false);
+  assert.ok(oldQuantFact?.supersededBy);
+  assert.ok(quantChain.derivedExperience);
+  assert.match(quantChain.derivedExperience.boundaryEnvs, /适用前提/);
+  assert.ok(quantChain.derivedExperience.searchKeys.length >= 3);
+
+  // 3. 创新点 3：Tiered-HLR × 提取强化联合动力学模型与分层豁免衰减
+  const l2Strength1 = computeTieredRetrievalStrength({
+    targetId: "l2:test",
+    layer: "l2_fact",
+    baseHalfLifeDays: 14,
+    accessCount: 1,
+    lastAccessedAt: "2026-11-18T10:00:00.000Z", // 7 days idle
+    now,
+  });
+  const l2StrengthBumped = computeTieredRetrievalStrength({
+    targetId: "l2:test",
+    layer: "l2_fact",
+    baseHalfLifeDays: 14,
+    accessCount: 5,
+    lastAccessedAt: "2026-11-18T10:00:00.000Z", // same 7 days idle, but extracted 5 times
+    now,
+  });
+  assert.ok(
+    l2StrengthBumped.effectiveHalfLifeDays > l2Strength1.effectiveHalfLifeDays,
+    "提取强化次数越多，有效半衰期 τ_eff 必须越长",
+  );
+  assert.ok(l2StrengthBumped.strength > l2Strength1.strength);
+
+  // L6 心智模型与 L0 画像必须严格豁免时间衰减（strength === 1.0）
+  const l6Exempt = computeTieredRetrievalStrength({
+    targetId: "l6:core:INV-1",
+    layer: "l6_schema",
+    baseHalfLifeDays: 14,
+    accessCount: 2,
+    lastAccessedAt: "2026-01-01T00:00:00.000Z", // 300+ days ago
+    now,
+  });
+  assert.equal(l6Exempt.exemptFromDecay, true);
+  assert.equal(l6Exempt.strength, 1.0);
+  assert.equal(l6Exempt.retentionPercent, 100);
+
+  // 非惩罚性加性混合打分（BM25=0 时不扣减语义分）
+  const scoreNoBm25 = computeAdditiveHybridScore({
+    semanticScore: 0.82,
+    rawBm25Score: 0,
+    tagCosineScore: 0,
+  });
+  assert.equal(scoreNoBm25.finalHybridScore, 0.82);
+  const scoreWithBm25 = computeAdditiveHybridScore({
+    semanticScore: 0.82,
+    rawBm25Score: 10.0,
+    tagCosineScore: 0.9,
+  });
+  assert.ok(scoreWithBm25.finalHybridScore > 0.82);
+
+  // 4. 创新点 4：System 2 Union-Find 并查集跨领域碰撞、L6 Core 心智模型合成与 reverse_lookup_l6 双向反查
+  const uf = new UnionFind();
+  uf.union("domainA", "domainB");
+  uf.union("domainB", "domainC");
+  assert.equal(uf.find("domainA"), uf.find("domainC"));
+
+  const s2 = runSystem2CognitiveEvolution({
+    versionedFacts: s1.versionedFacts,
+    evolutionChains: s1.evolutionChains,
+    experiences: s1.experiences,
+    masteryList,
+    profileGoalTopic: "量化与投研全栈",
+    profileWeeklyMinutes: 150,
+    selfFamiliarityLabel: "看过但不熟",
+    rawMemories,
+    now,
+  });
+  assert.ok(s2.l6BasicSchemas.length >= 2);
+  assert.ok(
+    s2.l6CoreSchemas.length >= 1,
+    "跨 SQL、量化与投研的口径/分母事实必须通过并查集碰撞合成至少 1 项 L6 Core 跨领域心智模型",
+  );
+  assert.equal(s2.balancedCatalog.domains.length, 8);
+
+  // 验证 reverse_lookup_l6 正反双向证据反查 + RRF 融合
+  const activatedL6 = retrieveActivatedL6SchemasBidirectional({
+    unitId: "public-course-valuation-research-1",
+    hitL2Facts: s1.versionedFacts,
+    allL6Schemas: s2.allL6Schemas,
+  });
+  assert.ok(activatedL6.length >= 1);
+  assert.ok(activatedL6[0]!.rrfScore > 0);
+  assert.ok(activatedL6[0]!.supportCount >= 1);
+
+  // 验证图谱先验支撑传播
+  const causal = propagateGraphCausalSupport({
+    targetUnitId: "public-course-valuation-research-1",
+    masteryList,
+    experiences: s1.experiences,
+  });
+  assert.ok(causal.relatedPaths.length >= 1);
+  assert.ok(causal.relatedPaths[0]!.propagatedSupportScore > 0);
+
+  // 5. 创新点 5：显式遗忘检测器（isExplicitForgetMarker）与级联遗忘重算
+  assert.equal(
+    isExplicitForgetMarker("用户请忘记并否定认知节点「kp:data-grain-invariant」【已否定/遗忘】"),
+    true,
+  );
+  const s2AfterForget = runSystem2CognitiveEvolution({
+    versionedFacts: s1.versionedFacts.map((f) =>
+      f.kpId === quantChain.kpId ? { ...f, status: "negated" as const } : f,
+    ),
+    evolutionChains: s1.evolutionChains,
+    experiences: s1.experiences,
+    masteryList,
+    rawMemories: [
+      ...rawMemories,
+      {
+        id: "mem-forget-1",
+        topic: `认知画像遗忘：${quantChain.kpId}`,
+        body: `用户请忘记并否定认知节点「${quantChain.kpId}」【已否定/遗忘】`,
+      },
+    ],
+    now,
+  });
+  assert.ok(
+    s2AfterForget.forgottenTargets.includes(quantChain.kpId.toLowerCase()),
+  );
+  for (const schema of s2AfterForget.allL6Schemas) {
+    assert.ok(
+      !schema.supportingEvidence.some((e) => e.kpId === quantChain.kpId),
+      "被显式否定（NEGATED）的节点必须从所有 L6 心智模型的 DERIVED_FROM 证据树中级联斩断",
+    );
+  }
+});

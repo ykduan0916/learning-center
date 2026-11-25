@@ -180,7 +180,24 @@ export function TutorPanel(props: TutorPanelProps) {
                           if (!res.ok) return;
                           const view = await res.json();
                           const board = view?.openLearnerBoard;
+                          const hy = view?.hyCognitiveSystem;
                           const parts: string[] = [];
+                          if (hy?.activatedL6ForCurrentUnit?.length) {
+                            const topL6 = hy.activatedL6ForCurrentUnit[0];
+                            if (topL6?.schema) {
+                              parts.push(
+                                `【逆向证据反查激活的 L6 跨领域心智模型 (${topL6.schema.invariantId})】${topL6.schema.centralProposition}`,
+                              );
+                            }
+                          }
+                          if (hy?.matchedCrossCourseExperiences?.length) {
+                            const topExp = hy.matchedCrossCourseExperiences[0];
+                            if (topExp) {
+                              parts.push(
+                                `【我可复用的跨课解题经验 (${topExp.kpTitle})】解法：${topExp.solution}；${topExp.boundaryEnvs}`,
+                              );
+                            }
+                          }
                           if (board?.effectiveExplanations?.length) {
                             parts.push(
                               `【我已确认的有效讲法偏好】${board.effectiveExplanations
@@ -207,6 +224,15 @@ export function TutorPanel(props: TutorPanelProps) {
                           if (merged.length <= 8000) {
                             change({ ...input, attempt: merged });
                           }
+                          // 主动引用记忆到 AI 辅导即触发 Retrieval Effect 提取强化 (bumpAccess)
+                          void fetch("/api/learning-layer", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              type: "bump_memory_access",
+                              targetId: detail.unitId,
+                            }),
+                          }).catch(() => {});
                         })
                         .catch(() => {});
                     }}

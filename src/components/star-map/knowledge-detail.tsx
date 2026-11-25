@@ -104,6 +104,17 @@ export function KnowledgeDetail({
                 跨课唯一知识点：{cloudSignal.reusableKpTitle}
               </p>
             )}
+            {cloudSignal.cognitiveInvariantTitle && (
+              <p className="sgm-cloud-subreason">
+                底层认知不变量（L6 Core 共鸣维）：{cloudSignal.cognitiveInvariantId} ·{" "}
+                {cloudSignal.cognitiveInvariantTitle}
+              </p>
+            )}
+            {cloudSignal.causalSupportHint && (
+              <p className="sgm-cloud-subreason">
+                {cloudSignal.causalSupportHint}
+              </p>
+            )}
             {cloudSignal.primaryExternalMaterial && (
               <p className="sgm-cloud-subreason">
                 公开好课带学定位：
