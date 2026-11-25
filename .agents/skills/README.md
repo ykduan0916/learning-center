@@ -13,10 +13,12 @@
 3. **开发—测试—真实验收闭环**：
    凡写入项目文档的约定，后续开发必须严格按文档规定执行；每完成一个开发步骤必须同步运行类型检查、单元测试、真实浏览器操作与 E2E 测试，验证全部通过后才算完成任务。
 
-## 已安装 Skill 列表（24 个：含 1 个项目专有核心引擎 Skill + 23 个外部协作 Skill）
+## 已安装 Skill 列表（30 个：含 1 个项目专有核心引擎 Skill + 29 个外部协作 Skill）
 
 - **项目专有课程与成果切片生产引擎（D62 / M2-16）**：`learning-layer-course-engine`（封装全站 142 单元跨课知识点自动归并挂载、按需动态生成成果切片落库、以及 5 类去模板化课型编译规范与 CLI 工具）
-- **UI 与视觉系统基线**：`lenso-ui`、`lenso-ui-design`
+- **UI 与视觉系统基线**：`lenso-ui`、`lenso-ui-design`、`frontend-design`（Anthropic 官方前沿前端视觉与版式动效编排）
+- **消费级产品文案与去黑话精修**：`copywriting`、`copy-editing`（核心卖点提炼、用户痛点到收益翻译、七遍去工程黑话审校）
+- **Three.js / GLSL 着色器与程序化三维星空可视化**：`threejs-shaders`、`threejs-postprocessing`、`procedural-stars-threejs`（GPU 自定义 GLSL 流体星云着色器、局部星辉泛光分层、黑体光谱星色与三维超空间星空穿梭）
 - **前端过渡、性能与无障碍（Phase B & 星图词云）**：`react-view-transitions`、`react-best-practices`、`composition-patterns`、`web-design-guidelines`、`accessibility`
 - **认证、安全与测试排障**：`better-auth-best-practices`、`better-auth-security`、`stride-analysis-patterns`、`systematic-debugging`、`e2e-testing-patterns`
 - **领域架构与读模型投影（产品切片 1）**：`architecture-patterns`、`projection-patterns`、`api-design-principles`、`error-handling-patterns`

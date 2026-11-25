@@ -3,52 +3,57 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { readProfile } from "@/lib/profiles";
 import { readLearningCatalog } from "@/lib/learning/store";
-import { readRoutes, readRoute } from "@/lib/routes/store";
-import { ProfileError } from "@/lib/errors";
-import "@/components/curriculum/curriculum.css";
-import { readPathway, readPathways } from "@/lib/pathways/catalog";
+import { curriculum } from "@/lib/curriculum/catalog";
+import { readCoursePackage } from "@/lib/curriculum/content";
 import { LearningHome } from "@/components/pathways/home";
 import "@/components/pathways/pathways.css";
 import "@/components/pathways/home.css";
+
 export const dynamic = "force-dynamic";
-export const metadata = { title: "学习首页 · 学习中心" };
+export const metadata = { title: "首页 · 学习中心" };
+
 export default async function Home() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
   const record = await readProfile(session.user.id);
   if (!record.profile.onboardingCompleted) redirect("/profile");
-  const [paths, learning, routes] = await Promise.all([
-    readPathways(),
+
+  const [learning, packs] = await Promise.all([
     readLearningCatalog(session.user.id),
-    readRoutes(session.user.id),
+    Promise.all(
+      curriculum.courses.flatMap((course) =>
+        course.lessons.map((lesson) => readCoursePackage(lesson.id)),
+      ),
+    ),
   ]);
-  const recent = learning.entries.find((e) => !e.archived),
-    chosen = recent
-      ? recent.path
-        ? routes.routes.find((r) => r.id === recent.path!.routeId)
-        : undefined
-      : routes.routes.find((r) => r.guidance && r.latestVersion);
-  const activeRoute = chosen?.latestVersion
-    ? await readRoute(
-        session.user.id,
-        chosen.id,
-        recent?.path?.version || chosen.latestVersion,
-      ).catch((e) => {
-        if (e instanceof ProfileError && e.status === 404) return null;
-        throw e;
-      })
-    : null;
-  if(chosen?.guidance&&!paths.some(p=>p.id===chosen.guidance!.templateId)){
-    const legacy=await readPathway(chosen.guidance.templateId);if(legacy)paths.push(legacy);
-  }
+
+  const domainCount = new Set(curriculum.courses.map((c) => c.domainId)).size;
+  const courseCount = curriculum.courses.length;
+  const lessonCount = curriculum.courses.reduce(
+    (sum, course) => sum + course.lessons.length,
+    0,
+  );
+  const conceptCount = packs.reduce(
+    (sum, pkg) => sum + (pkg?.concepts.length ?? 0),
+    0,
+  );
+
+  const inProgressCount = learning.entries.filter(
+    (entry) =>
+      !entry.archived &&
+      !(
+        entry.submittedStages?.includes("practice") &&
+        entry.submittedStages.includes("transfer")
+      ),
+  ).length;
+
   return (
     <LearningHome
-      initial={record}
-      userId={session.user.id}
-      paths={paths}
-      learning={learning}
-      routes={routes}
-      activeRoute={activeRoute}
+      domainCount={domainCount}
+      courseCount={courseCount}
+      lessonCount={lessonCount}
+      conceptCount={conceptCount}
+      inProgressCount={inProgressCount}
     />
   );
 }

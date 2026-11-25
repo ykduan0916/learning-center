@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { UserAvatarMenu } from "@/components/account/user-avatar-menu";
 
 const primary = [
   { href: "/", label: "首页", match: (p: string) => p === "/" },
@@ -91,17 +92,7 @@ export function SiteHeader() {
           <span>搜索</span>
         </a>
         <ThemeToggle />
-        <a
-          href="/profile"
-          className="site-account"
-          aria-label="画像与账号"
-          aria-current={path.startsWith("/profile") ? "page" : undefined}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8.5" r="3.6" />
-            <path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4" />
-          </svg>
-        </a>
+        <UserAvatarMenu activePath={path} />
       </div>
     </header>
   );

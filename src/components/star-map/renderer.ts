@@ -44,7 +44,7 @@ const unitZ = new T.Vector3(0, 0, 1);
 const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 export class KnowledgeScene {
   private scene = new T.Scene();
-  private camera = new T.PerspectiveCamera(42, 1, 0.1, 3000);
+  private camera = new T.PerspectiveCamera(42, 1, 0.1, 5000);
   private renderer: T.WebGLRenderer;
   private controls: OrbitControls;
   private abort = new AbortController();
@@ -76,12 +76,29 @@ export class KnowledgeScene {
   private scratchScale = new T.Vector3();
   private scratchQuat = new T.Quaternion();
   private scratchVec = new T.Vector3();
+  private camForward = new T.Vector3();
+  private camRight = new T.Vector3();
+  private camUp = new T.Vector3();
   private core: T.InstancedMesh | null = null;
   private halos: T.Points | null = null;
   private rings: T.Points | null = null;
   private edges: T.LineSegments[] = [];
   private fog: T.Points | null = null;
   private dust: T.Points | null = null;
+  private skyDome: T.Mesh | null = null;
+  private skyMat: T.ShaderMaterial | null = null;
+  private distantStars: T.Points | null = null;
+  private distantStarMat: T.ShaderMaterial | null = null;
+  private warpLines: T.LineSegments | null = null;
+  private warpGeo: T.BufferGeometry | null = null;
+  private warpSeeds: {
+    rx: number;
+    ry: number;
+    z: number;
+    speedScale: number;
+    brightness: number;
+  }[] = [];
+  private warpBurst = 0;
   private visibleIds: string[] = [];
   private textures: T.Texture[] = [];
   private raycaster = new T.Raycaster();
@@ -107,12 +124,14 @@ export class KnowledgeScene {
     this.initialPose = pose;
     this.renderer = new T.WebGLRenderer({
       canvas,
-      alpha: true,
+      alpha: false,
       antialias: true,
-      powerPreference: "low-power",
+      powerPreference: "high-performance",
     });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.renderer.setClearColor("#050912", 0);
+    this.renderer.setClearColor("#02050c", 1);
+    this.renderer.toneMapping = T.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     const surface = canvas.parentElement!,
       signal = this.abort.signal;
@@ -374,34 +393,328 @@ export class KnowledgeScene {
       fog: number[] = [],
       fc: number[] = [];
     const total = Math.min(
-      12000,
-      Math.max(1500, this.graph.nodes.length * 100),
+      3600,
+      Math.max(900, this.graph.nodes.length * 16),
     );
     for (let i = 0; i < total && this.layout.nodes.length; i++) {
       const n =
           this.layout.nodes[Math.floor(random() * this.layout.nodes.length)],
         color = colorByDomain.get(n.domain)!;
-      dust.push(n.x + normal() * 13, n.y + normal() * 11, n.z + normal() * 12);
+      dust.push(n.x + normal() * 14, n.y + normal() * 12, n.z + normal() * 13);
       dc.push(color.r, color.g, color.b);
     }
     for (const [id, p] of this.layout.centers) {
       const color = colorByDomain.get(id)!;
-      for (let i = 0; i < 5; i++) {
-        fog.push(p.x + normal() * 10, p.y + normal() * 9, p.z + normal() * 13);
+      for (let i = 0; i < 4; i++) {
+        fog.push(p.x + normal() * 11, p.y + normal() * 10, p.z + normal() * 13);
         fc.push(color.r, color.g, color.b);
       }
     }
-    this.dust = this.points(dust, dc, 1.6, this.textures[0], 0.8);
-    this.fog = this.points(fog, fc, 100, this.texture("fog"), 0.34);
+    this.dust = this.points(dust, dc, 1.15, this.textures[0], 0.42);
+    this.fog = this.points(fog, fc, 92, this.texture("fog"), 0.22);
     this.scene.add(this.dust, this.fog);
+    this.initCosmicBackdrop(random);
     this.ready = true;
     this.updateObjects();
-    if (this.initialPose) this.restorePose(this.initialPose);
-    else this.home(true);
+    if (this.initialPose) {
+      this.restorePose(this.initialPose);
+    } else if (!this.state.reduced && !this.state.paused) {
+      // 超空间跳跃切入（Hyperspace Jump）：从远方深空沿透视轴平滑飞入知识星云，680ms 内精准停稳
+      const dir = new T.Vector3(0.17, 0.16, 1).normalize();
+      const target = new T.Vector3();
+      const farPos = dir.clone().multiplyScalar(this.baseDistance * 2.1);
+      const restPos = dir.clone().multiplyScalar(this.baseDistance);
+      this.camera.position.copy(farPos);
+      this.controls.target.copy(target);
+      this.controls.update();
+      this.motion = {
+        start: performance.now(),
+        duration: 680,
+        lift: 0,
+        from: farPos,
+        to: restPos,
+        fromTarget: target.clone(),
+        toTarget: target,
+      };
+      this.warpBurst = 1.0;
+    } else {
+      this.home(true);
+    }
     this.initialPose = null;
     this.canvas.dataset.renderer = "webgl";
     this.callbacks.ready();
     this.invalidate();
+  }
+  /**
+   * 融合 procedural-stars-threejs 与 threejs-shaders：
+   * 构建三层统一三维宇宙背景（GLSL 实时流体银河与暗尘星云天球 + 黑体光谱多频闪烁深空星海 + GPU 三维超空间穿梭星流），
+   * 与前景静止的知识星团和星云光雾共享同一台三维透视摄像机。
+   */
+  private initCosmicBackdrop(random: () => number) {
+    // 1. GLSL 域扭曲流体银河与深空暗尘星云天球（亮度严格克制在深邃天文夜空区间，绝不糊成发灰纯色）
+    const skyGeo = new T.SphereGeometry(2200, 48, 32);
+    this.skyMat = new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldDir;
+        void main() {
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec3 vWorldDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float noise3(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        float fbm(vec3 p) {
+          float s = 0.0;
+          float a = 0.52;
+          for (int i = 0; i < 5; i++) {
+            s += a * noise3(p);
+            p = p * 2.04 + vec3(1.7, -1.2, 0.9);
+            a *= 0.5;
+          }
+          return s;
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldDir);
+          float t = uTime * 0.05;
+          float tilt = 0.42;
+          float galLat = dir.y * cos(tilt) - dir.z * sin(tilt);
+          float band = exp(-galLat * galLat * 5.8);
+
+          vec3 p = dir * 2.4;
+          vec3 q = vec3(
+            fbm(p + vec3(t, -t * 0.6, 0.0)),
+            fbm(p + vec3(-t * 0.5, t * 0.8, 3.1)),
+            fbm(p + vec3(1.4, 2.2, t * 0.4))
+          );
+          float flow = fbm(p * 1.45 + q * 1.55 + vec3(t * 0.4, 0.0, -t * 0.3));
+          float dust = smoothstep(0.42, 0.68, fbm(dir * 5.2 + vec3(0.0, t * 0.35, 2.1)));
+          float nebulaMask = smoothstep(0.28, 0.78, flow) * (0.28 + 0.95 * band) * (1.0 - dust * 0.72);
+
+          vec3 voidCol = vec3(0.005, 0.011, 0.024);
+          vec3 deepIndigo = vec3(0.022, 0.052, 0.132);
+          vec3 abyssTeal = vec3(0.014, 0.092, 0.132);
+          vec3 subtleViolet = vec3(0.064, 0.03, 0.12);
+
+          vec3 nebCol = mix(deepIndigo, abyssTeal, smoothstep(0.32, 0.68, q.x));
+          nebCol = mix(nebCol, subtleViolet, smoothstep(0.55, 0.85, q.y) * 0.52);
+
+          gl_FragColor = vec4(voidCol + nebCol * nebulaMask * 0.9, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    this.skyDome = new T.Mesh(skyGeo, this.skyMat);
+    this.skyDome.renderOrder = -3;
+    this.scene.add(this.skyDome);
+
+    // 2. 黑体光谱多频闪烁深空恒星海（2,400 颗锐利冷白/微暖针点星光，零彩色大圆点干扰）
+    const distantCount = 2400;
+    const starPos = new Float32Array(distantCount * 3);
+    const starData = new Float32Array(distantCount * 4);
+    const palette: readonly [number, number, number][] = [
+      [0.68, 0.82, 1.0],
+      [0.92, 0.96, 1.0],
+      [1.0, 0.95, 0.86],
+      [1.0, 0.87, 0.72],
+    ];
+    for (let i = 0; i < distantCount; i++) {
+      const u = random();
+      const v = random();
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      const r = 1050 + random() * 820;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      starPos[i * 3 + 2] = r * Math.cos(phi);
+      const spec = palette[Math.floor(random() * palette.length)]!;
+      starData[i * 4] = spec[0];
+      starData[i * 4 + 1] = spec[1];
+      starData[i * 4 + 2] = spec[2];
+      starData[i * 4 + 3] = 0.65 + Math.pow(random(), 0.55) * 3.3;
+    }
+    const distantGeo = new T.BufferGeometry();
+    distantGeo.setAttribute("position", new T.BufferAttribute(starPos, 3));
+    distantGeo.setAttribute("aStarData", new T.BufferAttribute(starData, 4));
+    this.distantStarMat = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(devicePixelRatio, 2) },
+      },
+      vertexShader: /* glsl */ `
+        attribute vec4 aStarData;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vBrightness;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        void main() {
+          vec3 starColor = aStarData.rgb;
+          float mag = aStarData.w;
+          float brightness = pow(2.512, -mag) * 0.92;
+          float phase = hash(position.xy * 0.01) * 6.28318;
+          float twinkle = 1.0
+            + sin(uTime * 2.1 + phase) * 0.16
+            + sin(uTime * 4.9 + phase * 1.9) * 0.08;
+          float twinkleAmt = mix(1.0, twinkle, clamp(1.0 - brightness * 0.5, 0.25, 1.0));
+
+          vColor = starColor;
+          vBrightness = brightness * twinkleAmt;
+
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPos;
+          gl_PointSize = clamp(3.6 * pow(brightness, 0.45) * twinkleAmt * uPixelRatio, 1.0, 4.8);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vBrightness;
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c);
+          if (d > 0.5) discard;
+          float core = smoothstep(0.5, 0.06, d);
+          float glow = exp(-d * d * 18.0) * 0.55;
+          float spike = 0.0;
+          if (vBrightness > 0.42) {
+            float angle = atan(c.y, c.x);
+            spike = pow(abs(cos(angle * 2.0)), 28.0) * max(0.0, 1.0 - d * 2.4) * 0.26;
+          }
+          float alpha = (core + glow + spike) * clamp(vBrightness * 1.12, 0.08, 0.82);
+          gl_FragColor = vec4(vColor * 0.72, alpha);
+        }
+      `,
+    });
+    this.distantStars = new T.Points(distantGeo, this.distantStarMat);
+    this.distantStars.renderOrder = -2;
+    this.scene.add(this.distantStars);
+
+    // 3. GPU 3D 超空间跳跃与持续星空渐进穿梭光束（620 条冷白微青细丝，绕开中心阅读区）
+    const warpCount = 620;
+    this.warpSeeds = Array.from({ length: warpCount }, () => {
+      const angle = random() * Math.PI * 2;
+      const radial = 105 + Math.pow(random(), 0.75) * 620;
+      return {
+        rx: Math.cos(angle) * radial,
+        ry: Math.sin(angle) * radial * 0.72,
+        z: random() * 1400 + 20,
+        speedScale: 0.75 + random() * 0.65,
+        brightness: 0.35 + random() * 0.65,
+      };
+    });
+    const warpPositions = new Float32Array(warpCount * 2 * 3);
+    const warpColors = new Float32Array(warpCount * 2 * 3);
+    this.warpGeo = new T.BufferGeometry();
+    this.warpGeo.setAttribute("position", new T.BufferAttribute(warpPositions, 3));
+    this.warpGeo.setAttribute("color", new T.BufferAttribute(warpColors, 3));
+    const warpMat = new T.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.72,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.warpLines = new T.LineSegments(this.warpGeo, warpMat);
+    this.warpLines.frustumCulled = false;
+    this.warpLines.renderOrder = -1;
+    this.scene.add(this.warpLines);
+  }
+  private updateWarpStream(dtSec: number) {
+    if (!this.warpGeo || !this.warpLines) return;
+    if (this.state.reduced) {
+      this.warpLines.visible = false;
+      return;
+    }
+    this.warpLines.visible = true;
+    this.camera.getWorldDirection(this.camForward);
+    this.camRight.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
+    this.camUp.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
+
+    if (!this.state.paused) {
+      this.warpBurst *= Math.pow(0.06, dtSec);
+      if (this.warpBurst < 0.002) this.warpBurst = 0;
+    }
+
+    const baseSpeed = this.state.paused ? 0 : 88 + this.warpBurst * 540;
+    const trailLen = this.state.paused ? 14 : 20 + this.warpBurst * 155;
+    const posArr = this.warpGeo.attributes.position.array as Float32Array;
+    const colArr = this.warpGeo.attributes.color.array as Float32Array;
+    const fx = this.camForward.x,
+      fy = this.camForward.y,
+      fz = this.camForward.z;
+    const rx = this.camRight.x,
+      ry = this.camRight.y,
+      rz = this.camRight.z;
+    const ux = this.camUp.x,
+      uy = this.camUp.y,
+      uz = this.camUp.z;
+    const cx = this.camera.position.x,
+      cy = this.camera.position.y,
+      cz = this.camera.position.z;
+
+    for (let i = 0; i < this.warpSeeds.length; i++) {
+      const s = this.warpSeeds[i]!;
+      if (baseSpeed > 0) {
+        s.z -= baseSpeed * s.speedScale * dtSec;
+        if (s.z < 14) {
+          s.z = 1260 + ((i * 37) % 220);
+        }
+      }
+      const headDepth = s.z;
+      const tailDepth = s.z + trailLen * s.speedScale;
+      const idx = i * 6;
+      posArr[idx] = cx + fx * tailDepth + rx * s.rx + ux * s.ry;
+      posArr[idx + 1] = cy + fy * tailDepth + ry * s.rx + uy * s.ry;
+      posArr[idx + 2] = cz + fz * tailDepth + rz * s.rx + uz * s.ry;
+      posArr[idx + 3] = cx + fx * headDepth + rx * s.rx + ux * s.ry;
+      posArr[idx + 4] = cy + fy * headDepth + ry * s.rx + uy * s.ry;
+      posArr[idx + 5] = cz + fz * headDepth + rz * s.rx + uz * s.ry;
+
+      const closeness = Math.max(0, Math.min(1, 1 - headDepth / 1400));
+      const headI = closeness * s.brightness * (0.46 + this.warpBurst * 0.54);
+      colArr[idx] = 0;
+      colArr[idx + 1] = 0;
+      colArr[idx + 2] = 0;
+      colArr[idx + 3] = 0.45 * headI;
+      colArr[idx + 4] = 0.62 * headI;
+      colArr[idx + 5] = 0.78 * headI;
+    }
+    this.warpGeo.attributes.position.needsUpdate = true;
+    this.warpGeo.attributes.color.needsUpdate = true;
   }
   private precomputeEdgeCurves() {
     this.precomputedEdgesByKind.clear();
@@ -773,6 +1086,9 @@ export class KnowledgeScene {
       target.clone().addScaledVector(direction, distance),
       target,
     );
+    if (!this.state.reduced && !this.state.paused) {
+      this.warpBurst = Math.max(this.warpBurst, 0.5);
+    }
   }
   focusDomain(id: string) {
     const p = this.layout.centers.get(id);
@@ -783,6 +1099,9 @@ export class KnowledgeScene {
     const point = new T.Vector3(p.x, p.y, p.z),
       dir = this.camera.position.clone().sub(this.controls.target).normalize();
     this.move(point.clone().addScaledVector(dir, 220), point);
+    if (!this.state.reduced && !this.state.paused) {
+      this.warpBurst = Math.max(this.warpBurst, 0.65);
+    }
   }
   private setDistance(distance: number) {
     const dir = this.camera.position
@@ -806,7 +1125,12 @@ export class KnowledgeScene {
     if (this.state.reduced) {
       this.setDistance(target);
       this.zoomTarget = null;
-    } else this.zoomTarget = target;
+    } else {
+      this.zoomTarget = target;
+      if (factor > 1 && !this.state.paused) {
+        this.warpBurst = Math.max(this.warpBurst, 0.3);
+      }
+    }
     this.invalidate();
   }
   pose(): GraphPose {
@@ -940,11 +1264,16 @@ export class KnowledgeScene {
     const damping = this.controls.update();
     if (!this.state.paused && !this.state.reduced) {
       this.clock += dt;
+      const elapsedSec = this.clock * 0.001;
+      if (this.skyMat) this.skyMat.uniforms.uTime.value = elapsedSec;
+      if (this.distantStarMat)
+        this.distantStarMat.uniforms.uTime.value = elapsedSec;
       if (this.fog)
         this.fog.rotation.y = Math.sin(this.clock * 0.000025) * 0.014;
       if (this.dust)
         this.dust.rotation.y = Math.sin(this.clock * 0.00002) * 0.006;
     }
+    this.updateWarpStream(dt * 0.001);
     if (this.ready && this.projectionDirty) this.limitProjectedSizes();
     this.renderer.render(this.scene, this.camera);
     this.draws++;

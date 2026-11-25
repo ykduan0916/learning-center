@@ -98,7 +98,10 @@ test("统一页头在全部主要页面只出现一次并标出当前位置", as
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await login(page);
-  await page.getByRole("link", { name: "画像与账号" }).click();
+  const avatarTrigger = page.getByTestId("user-avatar-trigger");
+  await expect(avatarTrigger).toBeVisible();
+  await avatarTrigger.click();
+  await page.getByRole("link", { name: "画像与账号设置" }).click();
   await page.getByRole("button", { name: "跳过", exact: true }).click().catch(
     () => {},
   );
@@ -241,9 +244,9 @@ test("站内切换不整页刷新，页头常驻并触发视图过渡", async ({
   expect(state.doc).toBe("same");
   expect(state.header).toBe("1");
   expect(state.vt).toBeGreaterThanOrEqual(4);
-  // 首页摘录不再露出 Markdown 列表符号，也不再重复导航入口。
+  // 首页简介不露出 Markdown 列表符号，也不再重复导航入口。
   await expect(page.locator(".home-doors")).toHaveCount(0);
-  const excerpt = await page.locator(".home-content-excerpt p").textContent();
+  const excerpt = await page.locator(".hero-sub").textContent();
   expect(excerpt?.trim()).not.toMatch(/^[-*]\s|\]\(/);
   expect(errors).toEqual([]);
 });

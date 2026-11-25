@@ -26,7 +26,10 @@ const curriculumOnly = process.argv.includes("--curriculum-only");
 const shellOnly = process.argv.includes("--shell-only");
 const redesignOnly = process.argv.includes("--redesign-only");
 const uiPhaseAOnly = process.argv.includes("--ui-phase-a-only");
-const suites = uiPhaseAOnly
+const homeAvatarAdminOnly = process.argv.includes("--home-avatar-admin-only");
+const suites = homeAvatarAdminOnly
+  ? ["home-starmap-avatar-admin.spec.ts"]
+  : uiPhaseAOnly
   ? ["ui-rebuild-phase-a.spec.ts"]
   : redesignOnly
     ? ["redesign-phase1.spec.ts"]

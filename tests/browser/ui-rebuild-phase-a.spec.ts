@@ -137,8 +137,8 @@ test("浅色默认＋深色切换持久化＋跨页一致无反转＋字体分�
 
   // 1. 默认浅色主题，无模糊椭圆插画残影，UI 标题为无衬线
   const lightHome = await page.evaluate(() => {
-    const h1 = document.querySelector(".home-intro h1") as HTMLElement;
-    const focusH2 = document.querySelector("#focus-lesson") as HTMLElement;
+    const h1 = document.querySelector(".hero-editorial h1") as HTMLElement;
+    const focusH2 = document.querySelector(".selling-item h2") as HTMLElement;
     return {
       theme: document.documentElement.dataset.theme,
       bodyBg: getComputedStyle(document.body).backgroundColor,
@@ -548,53 +548,30 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, "17-narrative-reading-mobile", false);
 
-  // D61 / M2-15 首页（/）与课程页（/courses）成果闭环工作台与切片三（商业沟通与复杂销售需求核验）验证
+  // D67 / M5-02 消费者视角首页（/）零内部黑话、实时星图视窗与推荐区预留，以及课程页（/courses）成果闭环工作台验证
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const homeHub = page.getByTestId("outcome-slice-hub");
-  await expect(homeHub).toBeVisible();
-  await expect(page.getByTestId("outcome-hub-mastery-summary")).toBeVisible();
-  await page
-    .getByTestId("hub-slice-tab-outcome:commercial-communication-sales")
-    .click();
-  await expect(page.getByTestId("hub-active-slice-title")).toHaveText(
-    "商业沟通与复杂销售需求核验实战：从冲突访谈线索到可验证推进方案",
-  );
-  await expect(homeHub).toContainText(
-    "第 3 步：会谈复盘与角色地图——拆解发起人、使用方、守门人与审批人的否决条件",
-  );
-  await page.getByTestId("hub-diagnostic-summary").click();
-  await homeHub
-    .getByRole("button", {
-      name: /仅属零成本口头态度（非需求证据）/,
-    })
-    .click();
-  await expect(
-    page.getByTestId("hub-diag-feedback-diag:comm-demand-evidence"),
-  ).toContainText("诊断通过：该先修边界已清楚");
-  await homeHub.evaluate((el) =>
-    window.scrollTo({
-      top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76),
-    }),
-  );
-  await shot(page, "18-home-outcome-hub-desktop", false);
+  await expect(page.locator(".hero-editorial h1")).toContainText("把看过的课");
+  await expect(page.locator(".selling-item")).toHaveCount(3);
+  await expect(page.getByTestId("home-recommendation-slot")).toBeVisible();
+  const consumerHomeText = await page.locator("main#main").innerText();
+  for (const jargon of ["开放画像", "双轨记忆", "借力突破", "心智模型", "五档掌握"]) {
+    expect(consumerHomeText).not.toContain(jargon);
+  }
+  await shot(page, "18-home-consumer-desktop", false);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const homeMobileOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   expect(homeMobileOverflow).toBe(false);
-  await homeHub.evaluate((el) =>
-    window.scrollTo({
-      top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70),
-    }),
-  );
-  await shot(page, "20-home-outcome-hub-mobile", false);
+  await shot(page, "20-home-consumer-mobile", false);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/courses");
   const coursesHub = page.getByTestId("outcome-slice-hub");
   await expect(coursesHub).toBeVisible();
+  await expect(page.getByTestId("outcome-hub-mastery-summary")).toBeVisible();
   await page
     .locator(".course-domain-list")
     .getByRole("button", { name: "销售与客户经营" })
@@ -602,6 +579,18 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(page.getByTestId("hub-active-slice-title")).toHaveText(
     "商业沟通与复杂销售需求核验实战：从冲突访谈线索到可验证推进方案",
   );
+  await expect(coursesHub).toContainText(
+    "第 3 步：会谈复盘与角色地图——拆解发起人、使用方、守门人与审批人的否决条件",
+  );
+  await page.getByTestId("hub-diagnostic-summary").click();
+  await coursesHub
+    .getByRole("button", {
+      name: /仅属零成本口头态度（非需求证据）/,
+    })
+    .click();
+  await expect(
+    page.getByTestId("hub-diag-feedback-diag:comm-demand-evidence"),
+  ).toContainText("诊断通过：该先修边界已清楚");
   await coursesHub.evaluate((el) =>
     window.scrollTo({
       top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76),
