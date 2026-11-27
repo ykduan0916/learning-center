@@ -14,6 +14,13 @@ import { compileLesson } from "@/lib/content-pipeline/compile";
 import { digest, teachingDraftSchema } from "@/lib/content-pipeline/schema";
 import { requireContentMaintainer } from "@/lib/content-pipeline/maintenance";
 import { sourceVersions } from "@/lib/content-pipeline/versions";
+import {
+  reviewDeltaPatch,
+  syncIncrementalSources,
+} from "@/lib/content-pipeline/incremental";
+import { pool } from "@/lib/db";
+
+export const maxDuration = 60;
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 export async function GET(request: Request) {
   try {
@@ -77,6 +84,24 @@ const command = z.discriminatedUnion("action", [
     .strict(),
   z
     .object({
+      action: z.literal("sync-incremental"),
+      tier: z.enum(["core", "all"]).optional(),
+      domainId: z.string().min(1).max(60).optional(),
+      sourceId: z.string().min(1).max(60).optional(),
+      maxSources: z.number().int().min(1).max(12).optional(),
+      enableLlm: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("review-delta"),
+      id: z.string().regex(/^[a-f0-9]{64}$/),
+      decision: z.enum(["published", "dismissed"]),
+      note: z.string().min(4).max(1000),
+    })
+    .strict(),
+  z
+    .object({
       action: z.literal("create-revision"),
       id: z.string().regex(/^[a-f0-9]{64}$/),
       digest: z.string().regex(/^[a-f0-9]{64}$/),
@@ -124,7 +149,44 @@ export async function POST(request: Request) {
       return Response.json(await requestRefresh(parsed.data.sourceId), {
         headers,
       });
-    await requireContentMaintainer(request);
+    if (parsed.data.action === "sync-incremental") {
+      if (process.env.LEARNING_E2E === "1") {
+        return Response.json(
+          {
+            busy: false,
+            checkedSources: 0,
+            unchangedSources: 0,
+            failedSources: 0,
+            newItems: 0,
+            createdPatches: 0,
+            details: [],
+            e2eSkipped: true,
+          },
+          { headers },
+        );
+      }
+      const result = await syncIncrementalSources(pool, {
+        tier: parsed.data.tier ?? "core",
+        domainId: parsed.data.domainId,
+        sourceId: parsed.data.sourceId,
+        maxSources: parsed.data.maxSources ?? 6,
+        maxItemsPerSource: 4,
+        forceDue: true,
+        enableLlm: parsed.data.enableLlm ?? true,
+      });
+      return Response.json(result, { headers });
+    }
+    await requireContentMaintainer(request, user.email);
+    if (parsed.data.action === "review-delta")
+      return Response.json(
+        await reviewDeltaPatch(
+          parsed.data.id,
+          parsed.data.decision,
+          parsed.data.note,
+          user.id,
+        ),
+        { headers },
+      );
     if (parsed.data.action === "create-revision")
       return Response.json(
         await createEditorialRevision(

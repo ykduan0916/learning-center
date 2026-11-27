@@ -1,7 +1,15 @@
 import { readFile } from "node:fs/promises";
 import { timingSafeEqual } from "node:crypto";
 import { ProfileError } from "../errors";
-export async function requireContentMaintainer(request: Request) {
+import { isAdminUser } from "../account/admin";
+
+export async function requireContentMaintainer(
+  request: Request,
+  userEmail?: string | null,
+) {
+  if (userEmail && isAdminUser({ email: userEmail })) {
+    return;
+  }
   const supplied = request.headers.get("x-content-review-token") || "";
   const tokenFile = `.runtime/${process.env.LEARNING_E2E === "1" ? "e2e-token" : "setup-token"}`;
   let expected = "";

@@ -1,6 +1,7 @@
 import { parse, type DefaultTreeAdapterTypes as T } from "parse5";
-import type { RegisteredSource } from "./registry";
+import { effectiveSourceKind, type RegisteredSource } from "./registry";
 import { digest, documentSchema, type ContentBlock } from "./schema";
+import { feedToSourceDocument } from "./feed-parser";
 export const parserVersion = "structured-public-html-v2";
 type Node = T.Node;
 const children = (n: Node): Node[] => ("childNodes" in n ? n.childNodes : []);
@@ -71,6 +72,9 @@ export function parseSource(
   source: RegisteredSource,
   at = new Date().toISOString(),
 ) {
+  if (effectiveSourceKind(source) !== "html") {
+    return feedToSourceDocument(body, source, parserVersion, at);
+  }
   const doc = parse(body),
     root = source.roots
       .map((s) => find(doc, (n) => matches(n, s)))

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { assertTestDatabase } from "../database-cleanup";
 import { sampleBody, syntheticDraft } from "../fixtures/content-pipeline";
 import { contentCycle } from "../../src/lib/content-pipeline/worker";
+import { syncIncrementalSources } from "../../src/lib/content-pipeline/incremental";
 import { registeredSources } from "../../src/lib/content-pipeline/registry";
 import { registerSources } from "../../src/lib/content-pipeline/store";
 const email = "content-pipeline@example.test",
@@ -493,4 +494,84 @@ test("应用重开后读取同一发布、来源、修订历史和原答", async
     ).rows[0].n,
   ).toBe(1);
   await shot(page, "发布后-应用重开读回");
+});
+
+test("D73 领域三级分层、多协议增量动态审核发布与课程页自动挂载", async ({
+  page,
+  context,
+}) => {
+  initial();
+  await syncIncrementalSources(db, {
+    sourceId: "arxiv-cs-ai",
+    forceDue: true,
+    enableLlm: false,
+    fetch: async () => ({
+      status: "body",
+      etag: '"d73-e2e-v1"',
+      modified: "",
+      body: `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>arXiv cs.AI</title>
+  <entry>
+    <id>http://arxiv.org/abs/2611.99881v1</id>
+    <published>2026-11-27T12:00:00Z</published>
+    <title>Deterministic Tool Guardrails for Multi-Step AI Agents</title>
+    <summary>A rigorous study proving deterministic schema guards reduce multi-agent tool execution failures across production workflows.</summary>
+    <author><name>Prof. Ada Lin</name></author>
+    <link href="https://arxiv.org/abs/2611.99881v1" rel="alternate"/>
+  </entry>
+</feed>`,
+    }),
+  });
+
+  await login(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // 1. /courses 3-tier grouping
+  await page.goto("/courses");
+  await expect(page.getByTestId("course-tier-core")).toBeVisible();
+  await expect(page.getByTestId("course-tier-professional")).toBeVisible();
+  await expect(page.getByTestId("course-tier-deferred")).toBeVisible();
+  await expect(page.getByTestId("course-tier-core")).toContainText("AI 与 Agent");
+  await expect(page.getByTestId("course-tier-deferred")).toContainText(
+    "销售与客户经营",
+  );
+  await shot(page, "D73-课程目录三级分层");
+
+  // 2. /updates incremental Delta review & publish with maintainer token
+  const token = (await readFile(".runtime/e2e-token", "utf8")).trim();
+  await page.goto(`/updates#review=${token}`);
+  await page.getByRole("button", { name: "前沿增量动态", exact: true }).click();
+  const card = page
+    .getByTestId("delta-patch-card")
+    .filter({ hasText: "Deterministic Tool Guardrails for Multi-Step AI Agents" });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("S1");
+  await shot(page, "D73-前沿增量动态待核对");
+
+  await card.getByRole("button", { name: "核验并挂载到课程" }).click();
+  await expect(card).toContainText("已核验挂载 ✓");
+  await shot(page, "D73-前沿增量动态已挂载");
+
+  // 3. Verify mounted Delta card appears on target lesson page
+  const res = await context.request.get("/api/content-updates", {
+    headers: { "X-Learning-User": user },
+  });
+  const data = await res.json();
+  const pubDelta = data.deltas.find(
+    (d: any) =>
+      d.title === "Deterministic Tool Guardrails for Multi-Step AI Agents",
+  );
+  expect(pubDelta.status).toBe("published");
+  const targetLessonId = pubDelta.target_lesson_ids[0];
+  expect(targetLessonId).toBeTruthy();
+
+  await page.goto(`/learn/topics/${targetLessonId}`);
+  const mountedPanel = page.getByTestId("lesson-deltas-panel");
+  await expect(mountedPanel).toBeVisible();
+  await expect(mountedPanel).toContainText(
+    "Deterministic Tool Guardrails for Multi-Step AI Agents",
+  );
+  await expect(mountedPanel).toContainText("S1");
+  await shot(page, "D73-课程阅读页挂载增量演进");
 });

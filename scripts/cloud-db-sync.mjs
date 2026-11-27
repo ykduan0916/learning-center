@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
@@ -38,6 +39,14 @@ async function runCloudMigrations(cloudPool) {
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  const colCheck = await cloudPool.query(`
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'schema_migrations'
+      AND column_name = 'checksum'
+  `);
+  const hasChecksum = colCheck.rowCount > 0;
   const dir = path.join(process.cwd(), "migrations");
   const files = (await readdir(dir))
     .filter((f) => f.endsWith(".sql"))
@@ -49,14 +58,22 @@ async function runCloudMigrations(cloudPool) {
     );
     if (exists.rowCount) continue;
     const sql = await readFile(path.join(dir, file), "utf8");
+    const checksum = createHash("sha256").update(sql).digest("hex");
     const client = await cloudPool.connect();
     try {
       await client.query("BEGIN");
       await client.query(sql);
-      await client.query(
-        "INSERT INTO schema_migrations (name) VALUES ($1)",
-        [file],
-      );
+      if (hasChecksum) {
+        await client.query(
+          "INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)",
+          [file, checksum],
+        );
+      } else {
+        await client.query(
+          "INSERT INTO schema_migrations (name) VALUES ($1)",
+          [file],
+        );
+      }
       await client.query("COMMIT");
       console.log(`云端迁移完成：${file}`);
     } catch (err) {
@@ -145,17 +162,40 @@ async function verifyCounts(localPool, cloudPool) {
 }
 
 async function main() {
+  const isMigrateOnly = process.argv.includes("--migrate-only");
   const isPush = process.argv.includes("--push");
   const isVerify = process.argv.includes("--verify") || isPush;
-  if (!isPush && !isVerify) {
+  if (!isPush && !isVerify && !isMigrateOnly) {
     console.log(
-      "用法：\n  npm run cloud:db:push   # 在云端执行迁移并同步本机全部 47 张表数据\n  npm run cloud:db:verify # 只读比对本机与云端全部表行数",
+      "用法：\n  npm run cloud:db:push                       # 在云端执行迁移并同步本机全部表数据\n  node --env-file=.env scripts/cloud-db-sync.mjs --migrate-only # 仅在云端执行增量迁移，不覆盖任何已有云端数据\n  npm run cloud:db:verify                     # 只读比对本机与云端全部表行数",
     );
     return;
   }
   const localUrl = process.env.DATABASE_URL;
   const cloudUrl = process.env.CLOUD_DATABASE_URL;
   assertCloudUrl(cloudUrl);
+  if (isMigrateOnly) {
+    const cloudPool = new Pool({
+      connectionString: cloudUrl,
+      max: 2,
+      connectionTimeoutMillis: 15000,
+    });
+    try {
+      await runCloudMigrations(cloudPool);
+      const tbl = await cloudPool.query(
+        "SELECT count(*)::int AS c FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'",
+      );
+      const mig = await cloudPool.query(
+        "SELECT count(*)::int AS c FROM schema_migrations",
+      );
+      console.log(
+        `云端增量迁移完成：当前共 ${tbl.rows[0].c} 张表、${mig.rows[0].c} 次迁移（已有业务数据 0 覆盖）。`,
+      );
+    } finally {
+      await cloudPool.end();
+    }
+    return;
+  }
   if (!localUrl) {
     throw new Error("缺少本机 DATABASE_URL。");
   }

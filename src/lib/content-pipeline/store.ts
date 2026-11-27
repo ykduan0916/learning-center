@@ -1,7 +1,16 @@
 import type { Pool, PoolClient } from "pg";
 import { pool } from "../db";
 import { ProfileError } from "../errors";
-import { registeredSources, definitionHash } from "./registry";
+import {
+  registeredSources,
+  definitionHash,
+  effectiveAuthorityTier,
+  effectivePublisher,
+  effectiveSourceCadence,
+  effectiveSourceKind,
+} from "./registry";
+import { isCoreDomain } from "./domains";
+import { listDeltaPatches } from "./incremental";
 import {
   documentSchema,
   teachingDraftSchema,
@@ -16,16 +25,20 @@ import {coursesForSource} from "../curriculum/catalog";
 import {contextSourceState,readSourceStates,verifyContextSources} from "./provenance";
 type DB = Pick<PoolClient, "query">;
 export async function registerSources(db: DB = pool) {
-  for (const s of registeredSources)
-    await db.query(
-      `INSERT INTO content_source_state(source_id,definition_hash) VALUES($1,$2)
-    ON CONFLICT(source_id) DO UPDATE SET definition_hash=EXCLUDED.definition_hash,
-    next_check_at=CASE WHEN content_source_state.definition_hash<>EXCLUDED.definition_hash THEN now() ELSE content_source_state.next_check_at END,
-    etag=CASE WHEN content_source_state.definition_hash<>EXCLUDED.definition_hash THEN '' ELSE content_source_state.etag END,
-    last_modified=CASE WHEN content_source_state.definition_hash<>EXCLUDED.definition_hash THEN '' ELSE content_source_state.last_modified END
-    WHERE content_source_state.definition_hash<>EXCLUDED.definition_hash`,
-      [s.id, definitionHash(s)],
-    );
+  if (!registeredSources.length) return;
+  const ids = registeredSources.map((s) => s.id);
+  const hashes = registeredSources.map((s) => definitionHash(s));
+  await db.query(
+    `INSERT INTO content_source_state(source_id, definition_hash)
+     SELECT * FROM unnest($1::text[], $2::text[]) AS t(source_id, definition_hash)
+     ON CONFLICT(source_id) DO UPDATE SET
+       definition_hash = EXCLUDED.definition_hash,
+       next_check_at = CASE WHEN content_source_state.definition_hash <> EXCLUDED.definition_hash THEN now() ELSE content_source_state.next_check_at END,
+       etag = CASE WHEN content_source_state.definition_hash <> EXCLUDED.definition_hash THEN '' ELSE content_source_state.etag END,
+       last_modified = CASE WHEN content_source_state.definition_hash <> EXCLUDED.definition_hash THEN '' ELSE content_source_state.last_modified END
+     WHERE content_source_state.definition_hash <> EXCLUDED.definition_hash`,
+    [ids, hashes],
+  );
 }
 export async function updateCatalog(db: DB = pool) {
   const states = (
@@ -48,7 +61,10 @@ export async function updateCatalog(db: DB = pool) {
       `SELECT p.id,p.lesson_id,p.version,p.content->'unit'->>'title' AS title,p.content->'unit'->>'subtitle' AS summary,p.domain_ids,p.topic_labels AS topics,p.published_at,j.context,p.snapshot_id<>st.snapshot_id AS source_changed FROM content_publications p JOIN content_teaching_drafts d ON d.id=p.id JOIN content_generation_jobs j ON j.id=d.job_id JOIN content_source_snapshots s ON s.id=p.snapshot_id JOIN content_source_state st ON st.source_id=s.source_id WHERE p.active ORDER BY p.published_at DESC LIMIT 200`,
     )
   ).rows;
-  const sourceStates=await readSourceStates(db);
+  const [sourceStates, deltas] = await Promise.all([
+    readSourceStates(db),
+    listDeltaPatches(db),
+  ]);
   const withState=(row:any)=>{const {context,...rest}=row;return {...rest,...(context?{source_changed:contextSourceState(context,sourceStates).changed,course:context.assignment??null}:{} )};};
   return {
     worker: await contentWorkerHealth(),
@@ -57,9 +73,15 @@ export async function updateCatalog(db: DB = pool) {
       title: s.title,
       url: s.url,
       domainIds: s.domainIds,
+      kind: effectiveSourceKind(s),
+      authorityTier: effectiveAuthorityTier(s),
+      cadence: effectiveSourceCadence(s),
+      publisher: effectivePublisher(s),
+      isCore: s.domainIds.some(isCoreDomain),
       courses:coursesForSource(s.id).map(c=>({id:c.id,title:c.title})),
       ...states.find((r) => r.source_id === s.id),
     })),
+    deltas,
     jobs:jobs.map(withState),
     drafts:drafts.map(withState),
     published:published.map(withState),

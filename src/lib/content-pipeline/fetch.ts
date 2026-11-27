@@ -1,8 +1,16 @@
 import { lookup } from "node:dns/promises";
-import type { RegisteredSource } from "./registry";
+import { effectiveSourceKind, type RegisteredSource } from "./registry";
+
 export type FetchResult =
   | { status: "unchanged" }
-  | { status: "body"; body: string; etag: string; modified: string };
+  | {
+      status: "body";
+      body: string;
+      etag: string;
+      modified: string;
+      contentType?: string;
+    };
+
 export class SourceFetchError extends Error {
   constructor(
     public code: string,
@@ -11,6 +19,7 @@ export class SourceFetchError extends Error {
     super(code);
   }
 }
+
 function publicIP(ip: string) {
   return !(
     /^(0|10|127|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])|198\.(18|19)|22[4-9]|23\d)(\.|$)/.test(
@@ -21,6 +30,23 @@ function publicIP(ip: string) {
     /^(fc|fd|fe80|::ffff:)/i.test(ip)
   );
 }
+
+function acceptHeaderFor(source: RegisteredSource) {
+  const kind = effectiveSourceKind(source);
+  if (kind === "html") return "text/html, application/xhtml+xml";
+  return "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1";
+}
+
+function isAllowedContentType(source: RegisteredSource, contentType: string) {
+  const kind = effectiveSourceKind(source);
+  if (kind === "html") {
+    return /^(text\/html|application\/xhtml\+xml)\b/i.test(contentType);
+  }
+  return /^(application\/(atom\+xml|rss\+xml|xml|rdf\+xml)|text\/xml)\b/i.test(
+    contentType,
+  );
+}
+
 export async function fetchSource(
   source: RegisteredSource,
   previous?: { etag: string; modified: string },
@@ -39,8 +65,8 @@ export async function fetchSource(
     if (!addresses.length || addresses.some((a) => !publicIP(a.address)))
       throw new SourceFetchError("NON_PUBLIC_ADDRESS");
     const headers: Record<string, string> = {
-      Accept: "text/html, application/xhtml+xml",
-      "User-Agent": "LearningCenterSourceUpdates/1.0",
+      Accept: acceptHeaderFor(source),
+      "User-Agent": "LearningCenterSourceUpdates/2.0",
     };
     if (previous?.etag) headers["If-None-Match"] = previous.etag;
     else if (previous?.modified)
@@ -75,15 +101,12 @@ export async function fetchSource(
           : undefined,
       );
     }
-    if (
-      !/^(text\/html|application\/xhtml\+xml)\b/i.test(
-        response.headers.get("content-type") || "",
-      )
-    ) {
+    const contentType = response.headers.get("content-type") || "";
+    if (!isAllowedContentType(source, contentType)) {
       await response.body?.cancel();
       throw new SourceFetchError("FORMAT_NOT_CONNECTED");
     }
-    const charset = (response.headers.get("content-type") || "")
+    const charset = contentType
       .match(/charset=["']?([^;"' ]+)/i)?.[1]
       .toLowerCase();
     if (charset && !["utf-8", "utf8", "us-ascii"].includes(charset)) {
@@ -113,6 +136,7 @@ export async function fetchSource(
       body: Buffer.concat(chunks).toString("utf8"),
       etag: (response.headers.get("etag") || "").slice(0, 500),
       modified: (response.headers.get("last-modified") || "").slice(0, 200),
+      contentType: contentType.split(";")[0].trim(),
     };
   }
   throw new SourceFetchError("REDIRECT_LIMIT");

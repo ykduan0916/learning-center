@@ -1,5 +1,11 @@
 import type { Pool } from "pg";
-import { registeredSources, type RegisteredSource } from "./registry";
+import {
+  cadenceIntervalSql,
+  effectiveSourceCadence,
+  effectiveSourceKind,
+  registeredSources,
+  type RegisteredSource,
+} from "./registry";
 import { parseSource, parserVersion } from "./parse";
 import { fetchSource, SourceFetchError, type FetchResult } from "./fetch";
 import {
@@ -67,6 +73,9 @@ export async function contentCycle(dbPool: Pool, deps: Dependencies = {}) {
       const source = registeredSources.find((s) => s.id === st.source_id);
       if (!source || (deps.sourceIds && !deps.sourceIds.includes(source.id)))
         continue;
+      // Continuous feeds (arXiv / GitHub Releases / RSS / Atom) are processed incrementally by syncIncrementalSources.
+      if (!deps.sourceIds && effectiveSourceKind(source) !== "html") continue;
+      const nextInterval = cadenceIntervalSql(effectiveSourceCadence(source));
       await db.query(
         `UPDATE content_source_state SET status='checking',updated_at=now() WHERE source_id=$1`,
         [source.id],
@@ -80,8 +89,8 @@ export async function contentCycle(dbPool: Pool, deps: Dependencies = {}) {
         if (result.status === "unchanged") {
           if (!st.snapshot_id) throw Error("MISSING_PRIOR_BODY");
           await db.query(
-            `UPDATE content_source_state SET status='unchanged',checked_at=now(),next_check_at=now()+interval '1 day',error_code=NULL,attempts=0,updated_at=now() WHERE source_id=$1`,
-            [source.id],
+            `UPDATE content_source_state SET status='unchanged',checked_at=now(),next_check_at=now()+$2::interval,error_code=NULL,attempts=0,updated_at=now() WHERE source_id=$1`,
+            [source.id, nextInterval],
           );
           if(deps.curriculum===false||!coursesForSource(source.id).length) await db.query(
             "INSERT INTO content_generation_jobs(id,snapshot_id,processor_version) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING",
@@ -108,7 +117,7 @@ export async function contentCycle(dbPool: Pool, deps: Dependencies = {}) {
                 : "limited";
             // Limited fetches do not replace a previously usable source snapshot.
             await db.query(
-              `UPDATE content_source_state SET previous_snapshot_id=CASE WHEN $2::boolean AND snapshot_id IS DISTINCT FROM $3 THEN snapshot_id ELSE previous_snapshot_id END,snapshot_id=CASE WHEN $2::boolean THEN $3 ELSE snapshot_id END,status=$4,checked_at=now(),next_check_at=now()+interval '1 day',etag=CASE WHEN $2 THEN $5 ELSE '' END,last_modified=CASE WHEN $2 THEN $6 ELSE '' END,error_code=$7,attempts=0,updated_at=now() WHERE source_id=$1`,
+              `UPDATE content_source_state SET previous_snapshot_id=CASE WHEN $2::boolean AND snapshot_id IS DISTINCT FROM $3 THEN snapshot_id ELSE previous_snapshot_id END,snapshot_id=CASE WHEN $2::boolean THEN $3 ELSE snapshot_id END,status=$4,checked_at=now(),next_check_at=now()+$8::interval,etag=CASE WHEN $2 THEN $5 ELSE '' END,last_modified=CASE WHEN $2 THEN $6 ELSE '' END,error_code=$7,attempts=0,updated_at=now() WHERE source_id=$1`,
               [
                 source.id,
                 doc.availability === "body",
@@ -117,6 +126,7 @@ export async function contentCycle(dbPool: Pool, deps: Dependencies = {}) {
                 result.etag,
                 result.modified,
                 doc.availability === "body" ? null : "BODY_INCOMPLETE",
+                nextInterval,
               ],
             );
             if (doc.availability === "body") {

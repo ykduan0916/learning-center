@@ -7,7 +7,11 @@ import {
   type MouseEvent,
 } from "react";
 import type { Pathway } from "@/lib/pathways/catalog";
-import { contentDomains } from "@/lib/content-pipeline/domains";
+import {
+  contentDomains,
+  DOMAIN_TIER_META,
+  type DomainTier,
+} from "@/lib/content-pipeline/domains";
 import { domainColor } from "@/lib/star-map/model";
 import {
   courseTrack,
@@ -217,52 +221,87 @@ export function CourseLibrary({
         </nav>
       )}
       {overview ? (
-        <div className="course-domain-overview">
-          {contentDomains.map((d) => {
-            const group = paths.filter((p) => p.course?.domainId === d.id);
-            const totalUnits = group.reduce(
-              (n, p) => n + p.lessons.length,
-              0,
-            );
+        <div className="course-domain-tiered" data-testid="courses-domain-tiers">
+          {(["core", "professional", "deferred"] as DomainTier[]).map((tier) => {
+            const tierDomains = contentDomains.filter((d) => d.tier === tier);
+            const meta = DOMAIN_TIER_META[tier];
             return (
-              <article
-                key={d.id}
-                className={group.length > 4 ? "is-featured-domain" : ""}
-                style={{ "--course-color": domainColor(d.id) } as CSSProperties}
+              <section
+                key={tier}
+                className={`course-tier-section is-tier-${tier}`}
+                data-testid={`course-tier-${tier}`}
+                aria-label={meta.label}
               >
-                <a
-                  className="course-domain-entry"
-                  href={`/courses?domain=${d.id}`}
-                  onClick={(e) => onDomainLinkClick(e, d.id)}
-                >
-                  <div className="course-domain-head">
-                    <span
-                      className="course-domain-dot"
-                      style={{ background: domainColor(d.id) }}
-                      aria-hidden="true"
-                    />
-                    <h3>{d.title}</h3>
+                <div className="course-tier-head">
+                  <div>
+                    <div className="course-tier-title-row">
+                      <h3>{meta.label}</h3>
+                      <span className={`course-tier-badge is-${tier}`}>
+                        {meta.shortLabel} · {tierDomains.length} 领域
+                      </span>
+                    </div>
+                    <p>{meta.description}</p>
                   </div>
-                  <span className="course-domain-meta">
-                    {group.length} 门课程 · {totalUnits} 个单元
-                  </span>
-                </a>
-                <ul>
-                  {group.slice(0, 3).map((p) => (
-                    <li key={p.id}>
-                      <a href={`/explore/${p.id}`}>{p.title}</a>
-                    </li>
-                  ))}
-                </ul>
-                <a
-                  href={`/courses?domain=${d.id}`}
-                  className="course-domain-browse"
-                  onClick={(e) => onDomainLinkClick(e, d.id)}
-                >
-                  <span>查看方向与课程</span>
-                  <span aria-hidden="true">→</span>
-                </a>
-              </article>
+                  {tier === "core" && (
+                    <a href="/updates" className="course-tier-link">
+                      查看权威增量动态 →
+                    </a>
+                  )}
+                </div>
+                <div className="course-domain-overview">
+                  {tierDomains.map((d) => {
+                    const group = paths.filter((p) => p.course?.domainId === d.id);
+                    const totalUnits = group.reduce(
+                      (n, p) => n + p.lessons.length,
+                      0,
+                    );
+                    return (
+                      <article
+                        key={d.id}
+                        className={tier === "core" ? "is-featured-domain" : ""}
+                        style={
+                          {
+                            "--course-color": domainColor(d.id),
+                          } as CSSProperties
+                        }
+                      >
+                        <a
+                          className="course-domain-entry"
+                          href={`/courses?domain=${d.id}`}
+                          onClick={(e) => onDomainLinkClick(e, d.id)}
+                        >
+                          <div className="course-domain-head">
+                            <span
+                              className="course-domain-dot"
+                              style={{ background: domainColor(d.id) }}
+                              aria-hidden="true"
+                            />
+                            <h3>{d.title}</h3>
+                          </div>
+                          <span className="course-domain-meta">
+                            {group.length} 门课程 · {totalUnits} 个单元
+                          </span>
+                        </a>
+                        <ul>
+                          {group.slice(0, 3).map((p) => (
+                            <li key={p.id}>
+                              <a href={`/explore/${p.id}`}>{p.title}</a>
+                            </li>
+                          ))}
+                        </ul>
+                        <a
+                          href={`/courses?domain=${d.id}`}
+                          className="course-domain-browse"
+                          onClick={(e) => onDomainLinkClick(e, d.id)}
+                        >
+                          <span>查看方向与课程</span>
+                          <span aria-hidden="true">→</span>
+                        </a>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>

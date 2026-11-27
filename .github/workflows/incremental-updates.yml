@@ -1,0 +1,37 @@
+name: Incremental Authoritative Knowledge Sync (D73)
+
+on:
+  schedule:
+    # Daily at 02:00 UTC (10:00 Asia/Shanghai)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Domain tier scope (core or all)"
+        default: "core"
+      max_sources:
+        description: "Max sources per run"
+        default: "12"
+
+jobs:
+  incremental-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - run: npm ci
+      - name: Run incremental sync into review drafts (never auto-publishes)
+        env:
+          CLOUD_DATABASE_URL: ${{ secrets.CLOUD_DATABASE_URL }}
+          LEARNING_TUTOR_API_KEY: ${{ secrets.LEARNING_TUTOR_API_KEY }}
+          LEARNING_TUTOR_BASE_URL: ${{ secrets.LEARNING_TUTOR_BASE_URL }}
+          LEARNING_TUTOR_MODEL: ${{ secrets.LEARNING_TUTOR_MODEL }}
+        run: |
+          if [ -z "$CLOUD_DATABASE_URL" ]; then
+            echo "CLOUD_DATABASE_URL secret not configured; skipping remote incremental sync."
+            exit 0
+          fi
+          npx tsx scripts/sync-incremental-updates.ts --cloud --tier=${{ github.event.inputs.tier || 'core' }} --max-sources=${{ github.event.inputs.max_sources || '12' }}

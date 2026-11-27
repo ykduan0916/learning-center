@@ -6,6 +6,7 @@ import { readRoutes } from "@/lib/routes/store";
 import { auth } from "@/lib/auth";
 import { loadLearningContent, publicContent } from "@/lib/learning/content";
 import { LessonReferences } from "@/components/learning/lesson-references";
+import { LessonDeltas } from "@/components/learning/lesson-deltas";
 import {
   LessonArticle,
   LessonContents,
@@ -21,6 +22,7 @@ import { buildPublicToPrivateNoteMap } from "@/lib/knowledge/public-links";
 import { readLearningCatalog } from "@/lib/learning/store";
 import { ProfileError } from "@/lib/errors";
 import { publicationState } from "@/lib/content-pipeline/published";
+import { publishedDeltasForLesson } from "@/lib/content-pipeline/incremental";
 import { existingTeachingUpdates } from "@/lib/content-pipeline/teaching-dependencies";
 import "@/components/knowledge/knowledge.css";
 import "@/components/learning/learning.css";
@@ -55,11 +57,13 @@ export default async function TopicPage({
   const publication = id.startsWith("public-")
     ? await publicationState(id)
     : null;
-  const [coursePackage, collectedId, personalCatalog] = await Promise.all([
-    location ? readCoursePackage(id) : null,
-    location ? collectedFrom(session.user.id, id) : null,
-    readCatalog(session.user.id).catch(() => null),
-  ]);
+  const [coursePackage, collectedId, personalCatalog, publishedDeltas] =
+    await Promise.all([
+      location ? readCoursePackage(id) : null,
+      location ? collectedFrom(session.user.id, id) : null,
+      readCatalog(session.user.id).catch(() => null),
+      publishedDeltasForLesson(c.unit.id, location?.course.id),
+    ]);
   const linkedNotes = personalCatalog
     ? (buildPublicToPrivateNoteMap(personalCatalog.nodes).byUnitId.get(id) ??
       [])
@@ -210,6 +214,7 @@ export default async function TopicPage({
             shownSummary={c.unit.subtitle}
           />
           <LessonReferences materials={c.materials} />
+          <LessonDeltas deltas={publishedDeltas} />
           {location && (
             <nav className="lesson-course-next" aria-label="课程前后单元">
               {location.index > 0 ? (

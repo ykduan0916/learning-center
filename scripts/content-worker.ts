@@ -1,5 +1,6 @@
 import { pool } from "../src/lib/db";
 import { contentCycle } from "../src/lib/content-pipeline/worker";
+import { syncIncrementalSources } from "../src/lib/content-pipeline/incremental";
 import { writeFile, rename } from "node:fs/promises";
 if (
   process.env.LEARNING_E2E === "1" ||
@@ -34,6 +35,19 @@ async function tick() {
   status = "working";
   await heartbeat();
   try {
+    const inc = await syncIncrementalSources(pool, {
+      tier: "core",
+      maxSources: 6,
+      maxItemsPerSource: 4,
+      forceDue: false,
+      enableLlm: true,
+    });
+    if (inc.checkedSources || inc.createdPatches)
+      console.log("增量权威来源更新", JSON.stringify({
+        checkedSources: inc.checkedSources,
+        newItems: inc.newItems,
+        createdPatches: inc.createdPatches,
+      }));
     const result = await contentCycle(pool);
     status = "waiting";
     if (result.checked || result.generated)

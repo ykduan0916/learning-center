@@ -89,6 +89,8 @@ try {
       "content_generation_jobs",
       "content_teaching_drafts",
       "content_publications",
+      "content_feed_items",
+      "content_delta_patches",
     ]) {
       const existsA = (
         await pool.query("SELECT to_regclass($1) AS name", [table])
