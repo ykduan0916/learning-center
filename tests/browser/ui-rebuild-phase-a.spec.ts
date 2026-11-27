@@ -137,8 +137,8 @@ test("浅色默认＋深色切换持久化＋跨页一致无反转＋字体分�
 
   // 1. 默认浅色主题，无模糊椭圆插画残影，UI 标题为无衬线
   const lightHome = await page.evaluate(() => {
-    const h1 = document.querySelector(".hero-editorial h1") as HTMLElement;
-    const focusH2 = document.querySelector(".selling-item h2") as HTMLElement;
+    const h1 = document.querySelector(".wb-header h1") as HTMLElement;
+    const focusH2 = document.querySelector(".wb-focus-title") as HTMLElement;
     return {
       theme: document.documentElement.dataset.theme,
       bodyBg: getComputedStyle(document.body).backgroundColor,
@@ -548,12 +548,11 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, "17-narrative-reading-mobile", false);
 
-  // D67 / M5-02 消费者视角首页（/）零内部黑话、实时星图视窗与推荐区预留，以及课程页（/courses）成果闭环工作台验证
+  // D71 / M5-04 个人学习工作台首页（/）零内部黑话、零营销海报与零领域偏见验证
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.locator(".hero-editorial h1")).toContainText("把看过的课");
-  await expect(page.locator(".selling-item")).toHaveCount(3);
-  await expect(page.getByTestId("home-recommendation-slot")).toBeVisible();
+  await expect(page.getByTestId("home-workbench")).toBeVisible();
+  await expect(page.getByTestId("tutor-bot-fab")).toBeVisible();
   const consumerHomeText = await page.locator("main#main").innerText();
   for (const jargon of ["开放画像", "双轨记忆", "借力突破", "心智模型", "五档掌握"]) {
     expect(consumerHomeText).not.toContain(jargon);

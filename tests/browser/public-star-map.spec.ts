@@ -301,14 +301,25 @@ test("关系可查看类型、理由和建议依据，列表键盘跳转覆盖�
   expect(detailText).not.toContain("（outcome）");
   expect(detailText).not.toContain("词云权重依据");
   expect(detailText).not.toContain("T2 主干节点");
-  // D68 回归防线：公共星图打开详情抽屉时 WebGL2 画布永远铺满视口宽度（零黑墙）
+  // D68 / D71 回归防线：公共星图打开详情抽屉时 WebGL2 画布永远铺满星图舞台并贴紧右边界（零黑墙）
   const publicCanvasCheck = await page.evaluate(() => {
     const canvas = document
       .querySelector(".sgm-universe canvas")!
       .getBoundingClientRect();
-    return { width: canvas.width, innerWidth: window.innerWidth };
+    const stage = document
+      .querySelector(".sgm-exploration")!
+      .getBoundingClientRect();
+    return {
+      width: canvas.width,
+      right: canvas.right,
+      stageWidth: stage.width,
+      innerWidth: window.innerWidth,
+    };
   });
   expect(publicCanvasCheck.width).toBeGreaterThanOrEqual(
+    publicCanvasCheck.stageWidth - 2,
+  );
+  expect(publicCanvasCheck.right).toBeGreaterThanOrEqual(
     publicCanvasCheck.innerWidth - 2,
   );
   await screenshot(page, "按当时可得信息详情抽屉");

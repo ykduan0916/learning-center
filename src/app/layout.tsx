@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PathScope, SiteNavigation } from "@/components/site-navigation";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { ThemeScript } from "@/components/ui/theme-toggle";
+import { GlobalTutorBot } from "@/components/learning/tutor/global-tutor-bot";
 import "./globals.css";
 import "./design-system.css";
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default function RootLayout({
         <SiteHeader />
         <PresenceHeartbeat />
         <PathScope>{children}</PathScope>
+        <GlobalTutorBot />
       </body>
     </html>
   );

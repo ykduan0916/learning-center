@@ -246,7 +246,7 @@ test("站内切换不整页刷新，页头常驻并触发视图过渡", async ({
   expect(state.vt).toBeGreaterThanOrEqual(4);
   // 首页简介不露出 Markdown 列表符号，也不再重复导航入口。
   await expect(page.locator(".home-doors")).toHaveCount(0);
-  const excerpt = await page.locator(".hero-sub").textContent();
+  const excerpt = await page.locator(".wb-sub").textContent();
   expect(excerpt?.trim()).not.toMatch(/^[-*]\s|\]\(/);
   expect(errors).toEqual([]);
 });

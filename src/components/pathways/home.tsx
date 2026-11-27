@@ -1,131 +1,216 @@
 "use client";
-import { HomePortalCanvas } from "./home-portal-canvas";
 
-export type LearningHomeProps = {
-  domainCount: number;
-  courseCount: number;
-  lessonCount: number;
-  conceptCount: number;
-  inProgressCount: number;
+export type HomeContinueItem = {
+  sessionId: string;
+  unitId: string;
+  title: string;
+  domain: string;
+  stageLabel: string;
+  updatedLabel: string;
+  progressPct: number;
+  href: string;
 };
 
+export type HomeRouteItem = {
+  id: string;
+  title: string;
+  subtitle: string;
+  statusLabel: string;
+  href: string;
+};
+
+export type HomeClueItem = {
+  id: string;
+  title: string;
+  subtitle: string;
+  tag: string;
+  urgent: boolean;
+  href: string;
+};
+
+export type LearningHomeProps = {
+  userName: string;
+  continueItem: HomeContinueItem | null;
+  inProgressCount: number;
+  routes: HomeRouteItem[];
+  clues: HomeClueItem[];
+  activeBlockerCount: number;
+};
+
+function greetingByHour(): string {
+  const hour = new Date().getHours();
+  if (hour < 6) return "夜深了";
+  if (hour < 12) return "早上好";
+  if (hour < 18) return "下午好";
+  return "晚上好";
+}
+
 /**
- * 消费者视角产品首页（D67 / M5-02）。
- * 严格遵循 copywriting、copy-editing、frontend-design 与 lenso-ui-design 联合规范：
- * - 全页采用统一浅色/深色清透画布（选项 A），彻底消除上下视觉割裂；
- * - 零内部工程术语，用普通学习者一眼懂的语言讲清三大核心卖点；
- * - 右侧嵌入实时 3D 星空渐进穿梭视窗直达全景三维知识星图；
- * - 底部留出干净克制的个性化推荐预留位，待推荐闭环方案确定后接入。
+ * 个人学习工作台主页（D71 / M5-04）：
+ * - 回归「学习中心」基调：既不做官网宣传海报，也不做对话大模型壳子；
+ * - 有真实学习记录时，仅展示属于用户自己的「继续上次学习」「我的路线」「待复习与记忆线索」；
+ * - 全新空白账号仅呈现 3 个完全中性的起步入口，不替用户预设任何具体领域。
  */
 export function LearningHome({
-  domainCount,
-  courseCount,
-  lessonCount,
-  conceptCount,
+  userName,
+  continueItem,
   inProgressCount,
+  routes,
+  clues,
+  activeBlockerCount,
 }: LearningHomeProps) {
+  const hasAnyActivity =
+    continueItem !== null || routes.length > 0 || clues.length > 0;
+  const greeting = greetingByHour();
+  const displayTitle = userName ? `${greeting}，${userName}` : greeting;
+
+  const summaryLine = hasAnyActivity
+    ? [
+        inProgressCount > 0 ? `${inProgressCount} 项进行中的练习` : null,
+        routes.length > 0 ? `${routes.length} 条个人路线` : null,
+        activeBlockerCount > 0 ? `${activeBlockerCount} 条待回看卡点` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || "你的个人学习工作台已就绪，随时接着上次进度继续。"
+    : "这里只展示属于你自己的学习进度与积累，不替你预设任何方向。";
+
   return (
     <div className="study-main learning-home">
-      <main className="home-wrap home-reveal" id="main" tabIndex={-1}>
-        <section className="hero-editorial" aria-labelledby="home-hero-title">
-          <div>
-            <h1 id="home-hero-title">
-              把看过的课，
-              <br />
-              真正变成手上的本事
-            </h1>
-            <p className="hero-sub">
-              覆盖软件、数据、量化、投研与商业沟通的 {courseCount} 门系统课。每一节都配真实案例与动手练习，让你从“听懂了”走到“自己做得出来”。
-            </p>
+      <main
+        className="wb-wrap home-reveal"
+        id="main"
+        tabIndex={-1}
+        data-testid="home-workbench"
+      >
+        <header className="wb-header">
+          <h1 data-testid="home-greeting">{displayTitle}</h1>
+          <p className="wb-sub">{summaryLine}</p>
+        </header>
 
-            <div className="hero-cta-row">
-              <a href="/star-map" className="home-btn-primary">
-                打开三维知识星图
-              </a>
-              <a href="/courses" className="home-btn-secondary">
-                浏览 {domainCount} 个领域课程
-              </a>
-            </div>
-
-            <dl className="hero-proof-strip" aria-label="全站学习规模">
-              <div className="hero-proof-item">
-                <dt>{domainCount} 个领域</dt>
-                <dd>从编程、数据到投研与商业沟通</dd>
-              </div>
-              <div className="hero-proof-item">
-                <dt>{courseCount} 门系统课</dt>
-                <dd>{lessonCount} 篇案例精讲与网页动手实验</dd>
-              </div>
-              <div className="hero-proof-item">
-                <dt>{conceptCount.toLocaleString("en-US")} 个知识点</dt>
-                <dd>先修依赖清晰，笔记与课程双向关联</dd>
-              </div>
-            </dl>
-          </div>
-
-          <a
-            href="/star-map"
-            className="hero-portal-card"
-            aria-label="进入全屏三维知识星图"
+        {continueItem ? (
+          <section
+            className="wb-focus-card"
+            aria-label="继续上次学习"
+            data-testid="home-continue-card"
           >
-            <div className="hero-portal-viewport">
-              <HomePortalCanvas />
-            </div>
-            <div className="hero-portal-foot">
-              <strong>三维知识星图实时预览</strong>
-              <span>点击进入全屏探索</span>
-            </div>
-          </a>
-        </section>
-
-        <section className="selling-points" aria-label="核心特色">
-          <div className="selling-points-grid">
-            <article className="selling-item">
-              <span className="selling-kicker">练得出来</span>
-              <h2>学完就能动手验，告别“看懂了，一用就忘”</h2>
-              <p>
-                学数据库和量化，直接在网页里跑代码看结果；学商业沟通和公司估值，逐段拆解真实会谈与财报案例。做完立刻知道自己哪一步还没吃透。
-              </p>
-            </article>
-
-            <article className="selling-item">
-              <span className="selling-kicker">记得住卡点</span>
-              <h2>记住你在哪卡壳，下次回来直接接着练</h2>
-              <p>
-                哪道题看过提示才做对、哪块内容隔了两周容易生疏，系统会替你记好。不用自己整理错题本，也不用每次从头翻找，所有记录随时能改、能删。
-              </p>
-            </article>
-
-            <article className="selling-item">
-              <span className="selling-kicker">连得成体系</span>
-              <h2>把零散课程和笔记，连成一张全景知识星图</h2>
-              <p>
-                跨领域的知识不再散落在几十个收藏夹里。打开星图一眼看清“学这门课之前要先补什么”，自己写的笔记也能直接挂在对应课程旁边随时回查。
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <section
-          className="rec-reserved"
-          aria-label="个性化推荐预留区"
-          data-testid="home-recommendation-slot"
-        >
-          <div>
-            <h3>个性化推荐区（预留）</h3>
-            <p>
-              后续将结合你的学习目标、做题卡点和复习节奏，直接在这里推荐下一步最值得学的内容。
-            </p>
-          </div>
-          <div className="rec-reserved-actions">
-            {inProgressCount > 0 && (
-              <a href="/learn" className="rec-reserved-link">
-                继续未完成的 {inProgressCount} 项练习
+            <div className="wb-focus-row">
+              <div className="wb-focus-copy">
+                <div className="wb-eyebrow">
+                  继续上次学习{continueItem.domain ? ` · ${continueItem.domain}` : ""}
+                </div>
+                <h2 className="wb-focus-title">{continueItem.title}</h2>
+                <p className="wb-focus-meta">
+                  {continueItem.stageLabel}
+                  {continueItem.updatedLabel
+                    ? ` · ${continueItem.updatedLabel} 保存过记录`
+                    : ""}
+                </p>
+                <div
+                  className="wb-progress-track"
+                  role="progressbar"
+                  aria-valuenow={continueItem.progressPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="当前练习进度"
+                >
+                  <div
+                    className="wb-progress-fill"
+                    style={{ width: `${continueItem.progressPct}%` }}
+                  />
+                </div>
+              </div>
+              <a href={continueItem.href} className="wb-btn-primary">
+                继续学习 →
               </a>
+            </div>
+          </section>
+        ) : (
+          <section
+            className="wb-focus-card"
+            aria-label="选择你的学习起点"
+            data-testid="home-starter-card"
+          >
+            <div className="wb-eyebrow">开始第一步</div>
+            <h2 className="wb-focus-title">
+              挑选一个你感兴趣的方向，按自己的节奏开始
+            </h2>
+            <p className="wb-focus-meta">
+              你可以按领域自由挑选系统课程，先在三维知识星图看全局脉络，或者直接搭一条自己的学习路线。
+            </p>
+            <div className="wb-starter-grid">
+              <a href="/courses" className="wb-starter-tile">
+                <strong>浏览全部课程</strong>
+                <span>按领域自由挑选，每节都可边学边练</span>
+              </a>
+              <a href="/star-map" className="wb-starter-tile">
+                <strong>探索知识星图</strong>
+                <span>先看跨领域知识脉络与先修关系</span>
+              </a>
+              <a href="/routes" className="wb-starter-tile">
+                <strong>定制学习路线</strong>
+                <span>把目标、课程和自己的笔记编成路线</span>
+              </a>
+            </div>
+          </section>
+        )}
+
+        <div className="wb-columns">
+          <section className="wb-panel" aria-label="我的路线">
+            <div className="wb-panel-head">
+              <h2>我的路线</h2>
+              <a href="/routes" className="wb-panel-link">
+                {routes.length > 0 ? "全部路线 →" : "新建路线 →"}
+              </a>
+            </div>
+            {routes.length > 0 ? (
+              <div className="wb-item-list">
+                {routes.map((route) => (
+                  <a key={route.id} href={route.href} className="wb-list-row">
+                    <div className="wb-row-copy">
+                      <strong>{route.title}</strong>
+                      <span>{route.subtitle}</span>
+                    </div>
+                    <span className="wb-row-tag">{route.statusLabel}</span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <div className="wb-empty-quiet">
+                还没有保存的学习路线。选定一门课或创建自定义路线后，会出现在这里方便每天接续。
+              </div>
             )}
-            <span className="rec-reserved-tag">待确定推荐方案后接入</span>
-          </div>
-        </section>
+          </section>
+
+          <section className="wb-panel" aria-label="待复习与记忆线索">
+            <div className="wb-panel-head">
+              <h2>待复习与记忆线索</h2>
+              <a href="/memory" className="wb-panel-link">
+                管理记忆 →
+              </a>
+            </div>
+            {clues.length > 0 ? (
+              <div className="wb-item-list">
+                {clues.map((clue) => (
+                  <a key={clue.id} href={clue.href} className="wb-list-row">
+                    <div className="wb-row-copy">
+                      <strong>{clue.title}</strong>
+                      <span>{clue.subtitle}</span>
+                    </div>
+                    <span
+                      className={`wb-row-tag${clue.urgent ? " is-due" : ""}`}
+                    >
+                      {clue.tag}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <div className="wb-empty-quiet">
+                完成练习、整理笔记或记录卡点后，这里会按遗忘节奏提醒你回看，所有记录随时可修改或删除。
+              </div>
+            )}
+          </section>
+        </div>
       </main>
     </div>
   );

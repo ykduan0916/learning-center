@@ -4,6 +4,8 @@ import { pool } from "../db";
 import { ProfileError } from "../errors";
 import { loadLearningContent, publicContent } from "../learning/content";
 import { readMemories } from "../memory/store";
+import { curriculum } from "../curriculum/catalog";
+import { contentDomains } from "../content-pipeline/domains";
 
 export const botIntentSchema = z.enum([
   "explain",
@@ -22,19 +24,21 @@ export const botIntentLabels: Record<BotIntent, string> = {
 
 export const botRequestSchema = z
   .object({
-    mode: z.enum(["reader", "workspace"]),
-    unitId: z.string().trim().min(1).max(120),
+    mode: z.enum(["reader", "workspace", "global"]),
+    unitId: z.string().trim().min(1).max(120).optional(),
+    pathname: z.string().trim().max(200).optional(),
     sessionId: z.string().uuid().optional(),
     stage: z
       .enum(["start", "understand", "practice", "transfer", "outcome"])
       .optional(),
-    intent: botIntentSchema,
+    intent: botIntentSchema.default("explain"),
     question: z.string().trim().min(1).max(2000),
     quote: z.string().trim().max(2000).optional(),
     attachDraft: z.boolean().default(false),
     draftText: z.string().max(6000).optional(),
     codeText: z.string().max(6000).optional(),
     attachMemory: z.boolean().default(true),
+    stream: z.boolean().optional(),
     history: z
       .array(
         z
@@ -47,7 +51,16 @@ export const botRequestSchema = z
       .max(8)
       .default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((val, ctx) => {
+    if (val.mode !== "global" && !val.unitId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "课程与练习模式必须指定 unitId。",
+        path: ["unitId"],
+      });
+    }
+  });
 
 export type BotRequest = z.infer<typeof botRequestSchema>;
 
@@ -57,6 +70,12 @@ const modelReplySchema = z.object({
   memoryHint: z.string().trim().max(400).optional(),
 });
 
+export type BotActionLink = {
+  label: string;
+  href: string;
+  sub?: string;
+};
+
 export type BotResponse = {
   reply: string;
   cites: string[];
@@ -64,6 +83,7 @@ export type BotResponse = {
   model: string;
   helpRecorded: boolean;
   contextSummary: string[];
+  actions?: BotActionLink[];
 };
 
 export type BotProviderConfig = {
@@ -99,7 +119,8 @@ export function extractLessonSections(markdown: string) {
     .split(/(?=^## )/m)
     .map((chunk, idx) => {
       const lines = chunk.trim().split("\n");
-      const rawHeading = lines[0]?.replace(/^#+\s*/, "").trim() || `第 ${idx + 1} 节`;
+      const rawHeading =
+        lines[0]?.replace(/^#+\s*/, "").trim() || `第 ${idx + 1} 节`;
       return {
         index: idx + 1,
         title: rawHeading,
@@ -110,22 +131,161 @@ export function extractLessonSections(markdown: string) {
     .slice(0, 8);
 }
 
-function buildSystemPrompt(mode: "reader" | "workspace", intent: BotIntent) {
+export function matchGlobalActions(
+  question: string,
+  pathname = "/",
+): { actions: BotActionLink[]; matchedCatalogSummary: string } {
+  const q = question.toLowerCase();
+  const actions: BotActionLink[] = [];
+  const seen = new Set<string>();
+  const add = (item: BotActionLink) => {
+    if (!item.href.startsWith("/") || seen.has(item.href)) return;
+    seen.add(item.href);
+    actions.push(item);
+  };
+
+  // Dynamic keyword matching against real curriculum catalog (zero hardcoded domain bias)
+  const tokens = q
+    .split(/[\s,，。？！?!、/·：:；;（）()「」""'']+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+
+  const domainTitleMap = new Map(contentDomains.map((d) => [d.id, d.title]));
+
+  const scored = curriculum.courses
+    .map((course) => {
+      const domainTitle = domainTitleMap.get(course.domainId) ?? course.domainId;
+      const hay = [
+        course.title,
+        domainTitle,
+        course.topic,
+        course.outcome,
+        ...(course.keywords ?? []),
+        ...course.lessons.map((l) => l.title),
+      ]
+        .join(" ")
+        .toLowerCase();
+      let score = 0;
+      for (const tok of tokens) {
+        if (hay.includes(tok)) score += tok.length >= 3 ? 3 : 2;
+      }
+      if (q.includes(domainTitle.toLowerCase())) score += 5;
+      if (q.includes(course.title.toLowerCase())) score += 6;
+      return { course, domainTitle, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2);
+
+  for (const { course, domainTitle } of scored) {
+    const firstLesson = course.lessons[0];
+    if (firstLesson) {
+      add({
+        label: `进入课程：《${firstLesson.title}》`,
+        href: `/learn/topics/${firstLesson.id}`,
+        sub: `${domainTitle} · ${course.title}`,
+      });
+    }
+  }
+
+  // Page intent shortcuts
+  if (/星图|全景|先修|脉络|关系/.test(q) && pathname !== "/star-map") {
+    add({
+      label: "打开三维知识星图",
+      href: "/star-map",
+      sub: "查看跨领域知识结构与先修关系",
+    });
+  }
+  if (/记忆|卡点|复习|遗忘/.test(q) && pathname !== "/memory") {
+    add({
+      label: "打开学习记忆管理",
+      href: "/memory",
+      sub: "查看与管理卡点、有效讲法和复习线索",
+    });
+  }
+  if (/路线|计划|规划|目标/.test(q) && pathname !== "/routes") {
+    add({
+      label: "打开自定义学习路线",
+      href: "/routes",
+      sub: "编排目标、课程与笔记路线",
+    });
+  }
+  if (/笔记|我的知识|收藏/.test(q) && !pathname.startsWith("/knowledge")) {
+    add({
+      label: "前往「我的知识」",
+      href: "/knowledge",
+      sub: "管理个人笔记与跨课关联",
+    });
+  }
+  if (/练习|记录|继续|上次/.test(q) && pathname !== "/learn") {
+    add({
+      label: "打开学习记录与练习",
+      href: "/learn",
+      sub: "查看进行中练习与历史作答",
+    });
+  }
+  if (/更新|来源/.test(q) && pathname !== "/updates") {
+    add({
+      label: "查看知识来源更新",
+      href: "/updates",
+      sub: "公开来源检查与教材修订",
+    });
+  }
+
+  if (actions.length === 0) {
+    add({
+      label: "浏览全部课程目录",
+      href: "/courses",
+      sub: "按领域筛选系统课程与互动实验",
+    });
+    if (pathname !== "/star-map") {
+      add({
+        label: "打开三维知识星图",
+        href: "/star-map",
+        sub: "探索跨领域知识脉络",
+      });
+    }
+  }
+
+  const matchedCatalogSummary =
+    scored.length > 0
+      ? scored
+          .map(
+            ({ course, domainTitle }) =>
+              `- 课程《${course.title}》（领域：${domainTitle}），首节《${course.lessons[0]?.title ?? ""}》`,
+          )
+          .join("\n")
+      : `当前全站共覆盖 ${new Set(curriculum.courses.map((c) => c.domainId)).size} 个领域、${curriculum.courses.length} 门课程，可引导至 /courses、/star-map、/routes、/learn、/memory、/knowledge、/updates 或 /search。`;
+
+  return { actions: actions.slice(0, 3), matchedCatalogSummary };
+}
+
+function buildSystemPrompt(
+  mode: "reader" | "workspace" | "global",
+  intent: BotIntent,
+  streamingPlainText = false,
+) {
   const modeRule =
-    mode === "workspace" && (intent === "hint" || intent === "review")
-      ? "当前处于【练习工作区 · 防剧透苏格拉底模式】：绝不直接代写完整标准答案或完整可执行代码；请先肯定学习者思路中合理的部分，指出 1–2 处关键反例或遗漏点，并用 1 个具体引导问题促使其自己动手修正。"
-      : mode === "workspace"
-        ? "当前处于【练习工作区】：可清晰解释概念与举例，但涉及当前作业题的最终答案时仍以启发为主，不替学习者直接完成作答。"
-        : "当前处于【课程阅读伴学模式】：请用通俗、具体、接地气的中文讲透概念，多用反例对照或实际业务场景，不要堆砌空泛套话。";
+    mode === "global"
+      ? "当前处于【全站随行学习助手模式】：帮助学习者快速理解概念、按其真实需求定位站内课程或页面入口。绝不强行推销特定领域，也绝不声称读取过其私密笔记正文。"
+      : mode === "workspace" && (intent === "hint" || intent === "review")
+        ? "当前处于【练习工作区 · 防剧透苏格拉底模式】：绝不直接代写完整标准答案或完整可执行代码；请先肯定学习者思路中合理的部分，指出 1–2 处关键反例或遗漏点，并用 1 个具体引导问题促使其自己动手修正。"
+        : mode === "workspace"
+          ? "当前处于【练习工作区】：可清晰解释概念与举例，但涉及当前作业题的最终答案时仍以启发为主，不替学习者直接完成作答。"
+          : "当前处于【课程阅读伴学模式】：请用通俗、具体、接地气的中文讲透概念，多用反例对照或实际业务场景，不要堆砌空泛套话。";
+
+  const formatRule = streamingPlainText
+    ? "4. 直接输出自然清晰的中文正文（不要输出 JSON、不要包裹 ``` 代码块外壳），系统会自动附加站内出处与跳转卡片。"
+    : '4. 必须严格输出合法 JSON 对象，字段如下：{"reply":"你的中文回复正文","cites":["出处：章节名或任务名"],"memoryHint":"可选：一句话总结最值得记住的要点或易错卡点"}。';
 
   return [
-    "你是「学习中心」的侧边学习助教「小星」。",
+    "你是「学习中心」的随行学习助教「小星」。",
     modeRule,
     "严格遵守以下事实约束：",
-    "1. 只依据下方提供的本节讲解、任务说明和学习者主动附上的草稿作答，不得编造未提供的出处或虚构课程章节。",
+    "1. 只依据下方提供的真实上下文作答，不得编造不存在的课程章节、URL 或未提供的出处。",
     "2. 严禁宣称学习者已经「完全掌握」或给出能力认证分数。",
-    "3. 回答要简洁清晰，善用分段或编号（通常 120–320 字）。",
-    '4. 必须严格输出合法 JSON 对象，字段如下：{"reply":"你的中文回复正文","cites":["出处：章节名或任务名"],"memoryHint":"可选：一句话总结最值得记住的要点或易错卡点"}。',
+    "3. 回答简洁清晰，善用分段或编号（通常 100–280 字）。",
+    formatRule,
   ].join("\n");
 }
 
@@ -211,30 +371,29 @@ async function callOpenAiCompat(
     throw new ProfileError(
       502,
       "TUTOR_INVALID_JSON",
-      "模型返回格式异常，请稍后重试。",
+      "模型返回格式无法解析，你的问题已保留。",
     );
   }
-  const content = payload.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) {
+  const rawText = payload.choices?.[0]?.message?.content?.trim();
+  if (!rawText) {
     throw new ProfileError(
       502,
-      "TUTOR_EMPTY_CONTENT",
-      "模型返回了空白内容，请换个问法重试。",
+      "TUTOR_EMPTY_ANSWER",
+      "模型返回为空，请稍后重试。",
     );
   }
   try {
-    const structured = parseJsonReply(content);
+    const parsed = parseJsonReply(rawText);
     return {
-      ...structured,
-      model: String(payload.model || config.model),
+      ...parsed,
+      model: payload.model || config.model,
     };
   } catch {
-    // Graceful fallback if provider returned plain Chinese prose without JSON wrapper
     return {
-      reply: content.trim().slice(0, 4000),
-      cites: [],
-      memoryHint: "",
-      model: String(payload.model || config.model),
+      reply: rawText.slice(0, 4000),
+      cites: [] as string[],
+      memoryHint: undefined,
+      model: payload.model || config.model,
     };
   }
 }
@@ -277,13 +436,27 @@ async function recordWorkspaceHelpIfNeeded(
 function buildIsolatedReply(
   req: BotRequest,
   unitTitle: string,
-  sections: { title: string; body: string }[],
+  sections: { index: number; title: string }[],
   helpRecorded: boolean,
   contextSummary: string[],
+  actions?: BotActionLink[],
 ): BotResponse {
+  if (req.mode === "global") {
+    const targetNames = (actions ?? []).map((a) => a.label).join("、");
+    return {
+      reply: `收到你的问题「${req.question.slice(0, 60)}」。我已结合全站目录帮你整理了最直接的入口（${targetNames || "课程目录与知识星图"}），点下方卡片可直接前往；也可以继续告诉我你想学什么。`,
+      cites: ["全站课程目录与学习导航"],
+      memoryHint: "",
+      model: "isolated-test-tutor",
+      helpRecorded: false,
+      contextSummary,
+      actions,
+    };
+  }
+
   const firstSec = sections[0]?.title || unitTitle;
   const quotePrefix = req.quote
-    ? `围绕你引用的「${req.quote.slice(0, 60)}」：\n\n`
+    ? `针对你划选的「${req.quote.slice(0, 48)}${req.quote.length > 48 ? "…" : ""}」，`
     : "";
   const reply =
     req.mode === "workspace" && (req.intent === "hint" || req.intent === "review")
@@ -300,15 +473,20 @@ function buildIsolatedReply(
   };
 }
 
-export async function runTutorBot(
+type PreparedTutorTurn = {
+  req: BotRequest;
+  unitTitle: string;
+  sections: { index: number; title: string; body: string }[];
+  helpRecorded: boolean;
+  contextSummary: string[];
+  actions?: BotActionLink[];
+  userContextBlock: string;
+};
+
+async function prepareTutorTurn(
   userId: string,
   raw: unknown,
-  opts?: {
-    fetchImpl?: typeof fetch;
-    configOverride?: BotProviderConfig | null;
-    forceLive?: boolean;
-  },
-): Promise<BotResponse> {
+): Promise<PreparedTutorTurn> {
   const parsed = botRequestSchema.safeParse(raw);
   if (!parsed.success) {
     throw new ProfileError(
@@ -318,17 +496,41 @@ export async function runTutorBot(
     );
   }
   const req = parsed.data;
-  const snapshot = await loadLearningContent(req.unitId);
+
+  if (req.mode === "global") {
+    const pathname = req.pathname || "/";
+    const { actions, matchedCatalogSummary } = matchGlobalActions(
+      req.question,
+      pathname,
+    );
+    const contextSummary = [
+      `当前页面（${pathname}）`,
+      "全站公开课程目录（不读私密笔记）",
+    ];
+    const userContextBlock = [
+      `【当前所在页面】${pathname}`,
+      `【站内匹配到的真实课程与入口参考】\n${matchedCatalogSummary}`,
+      `【学习者提问】\n${req.question}`,
+    ].join("\n\n");
+    return {
+      req,
+      unitTitle: "全站导览",
+      sections: [],
+      helpRecorded: false,
+      contextSummary,
+      actions,
+      userContextBlock,
+    };
+  }
+
+  const snapshot = await loadLearningContent(req.unitId!);
   const pub = publicContent(snapshot);
   const sections = extractLessonSections(snapshot.lesson);
 
-  const contextSummary: string[] = [
-    `本节讲解（${sections.length} 节）`,
-  ];
+  const contextSummary: string[] = [`本节讲解（${sections.length} 节）`];
   if (req.mode === "workspace") contextSummary.push("当前练习任务说明");
   if (req.quote) contextSummary.push("你划选的正文引文");
 
-  // Optional memory context (only active memories matching topic/domain, never private notes body)
   let memorySnippet = "";
   if (req.attachMemory) {
     try {
@@ -348,26 +550,30 @@ export async function runTutorBot(
       if (matched.length > 0) {
         contextSummary.push(`相关学习记忆（${matched.length} 条）`);
         memorySnippet = matched
-          .map((m) => `- [${m.category === "blocker" ? "历史卡点" : "有效讲法"}] ${m.body.slice(0, 220)}`)
+          .map(
+            (m) =>
+              `- [${m.category === "blocker" ? "历史卡点" : "有效讲法"}] ${m.body.slice(0, 220)}`,
+          )
           .join("\n");
       }
     } catch {
-      // Non-fatal: continue without memory enrichment
+      // Non-fatal
     }
   }
 
   let draftBlock = "";
   if (req.attachDraft) {
     const parts: string[] = [];
-    if (req.draftText?.trim()) parts.push(`【学习者当前草稿】\n${req.draftText.trim()}`);
-    if (req.codeText?.trim()) parts.push(`【学习者当前代码】\n${req.codeText.trim()}`);
+    if (req.draftText?.trim())
+      parts.push(`【学习者当前草稿】\n${req.draftText.trim()}`);
+    if (req.codeText?.trim())
+      parts.push(`【学习者当前代码】\n${req.codeText.trim()}`);
     if (parts.length > 0) {
       contextSummary.push("当前练习草稿/代码（主动附上）");
       draftBlock = parts.join("\n\n");
     }
   }
 
-  // Record honest workspace help fact when asking for hint/review
   const helpRecorded =
     req.mode === "workspace" && req.sessionId
       ? await recordWorkspaceHelpIfNeeded(
@@ -377,28 +583,6 @@ export async function runTutorBot(
           req.question,
         )
       : false;
-
-  if (!opts?.forceLive && isIsolatedTutorEnv()) {
-    return buildIsolatedReply(
-      req,
-      pub.unit.title,
-      sections,
-      helpRecorded,
-      contextSummary,
-    );
-  }
-
-  const config =
-    opts?.configOverride !== undefined
-      ? opts.configOverride
-      : resolveBotConfig();
-  if (!config) {
-    throw new ProfileError(
-      503,
-      "TUTOR_NOT_CONFIGURED",
-      "当前环境尚未配置辅导模型凭证（LEARNING_TUTOR_API_KEY），你的问题已保留。",
-    );
-  }
 
   const lessonText = sections
     .map((s) => `### [${s.index}] ${s.title}\n${s.body}`)
@@ -422,16 +606,63 @@ export async function runTutorBot(
     .filter(Boolean)
     .join("\n\n");
 
+  return {
+    req,
+    unitTitle: pub.unit.title,
+    sections,
+    helpRecorded,
+    contextSummary,
+    userContextBlock,
+  };
+}
+
+export async function runTutorBot(
+  userId: string,
+  raw: unknown,
+  opts?: {
+    fetchImpl?: typeof fetch;
+    configOverride?: BotProviderConfig | null;
+    forceLive?: boolean;
+  },
+): Promise<BotResponse> {
+  const prepared = await prepareTutorTurn(userId, raw);
+
+  if (!opts?.forceLive && isIsolatedTutorEnv()) {
+    return buildIsolatedReply(
+      prepared.req,
+      prepared.unitTitle,
+      prepared.sections,
+      prepared.helpRecorded,
+      prepared.contextSummary,
+      prepared.actions,
+    );
+  }
+
+  const config =
+    opts?.configOverride !== undefined
+      ? opts.configOverride
+      : resolveBotConfig();
+  if (!config) {
+    throw new ProfileError(
+      503,
+      "TUTOR_NOT_CONFIGURED",
+      "当前环境尚未配置辅导模型凭证（LEARNING_TUTOR_API_KEY），你的问题已保留。",
+    );
+  }
+
   const chatMessages: {
     role: "system" | "user" | "assistant";
     content: string;
   }[] = [
-    { role: "system", content: buildSystemPrompt(req.mode, req.intent) },
-    ...req.history.slice(-6).map((h) => ({
+    {
+      role: "system",
+      content: buildSystemPrompt(prepared.req.mode, prepared.req.intent, false),
+    },
+    ...prepared.req.history.slice(-6).map((h) => ({
       role: h.role,
       content: h.text,
     })),
-    { role: "user", content: userContextBlock },
+    { role: "user", content: prepared.userContextBlock },
   ];
 
   const modelOut = await callOpenAiCompat(
@@ -445,12 +676,199 @@ export async function runTutorBot(
     cites:
       modelOut.cites.length > 0
         ? modelOut.cites
-        : [`出处：${sections[0]?.title || pub.unit.title}`],
+        : prepared.req.mode === "global"
+          ? ["全站课程目录"]
+          : [`出处：${prepared.sections[0]?.title || prepared.unitTitle}`],
     memoryHint:
       modelOut.memoryHint ||
-      `${pub.unit.title}：${modelOut.reply.split(/[。\n]/)[0]?.slice(0, 120) || req.question.slice(0, 80)}`,
+      `${prepared.unitTitle}：${modelOut.reply.split(/[。\n]/)[0]?.slice(0, 120) || prepared.req.question.slice(0, 80)}`,
     model: modelOut.model,
-    helpRecorded,
-    contextSummary,
+    helpRecorded: prepared.helpRecorded,
+    contextSummary: prepared.contextSummary,
+    ...(prepared.actions ? { actions: prepared.actions } : {}),
   };
+}
+
+function sseChunk(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(
+    `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
+  );
+}
+
+export async function createTutorBotStream(
+  userId: string,
+  raw: unknown,
+  opts?: {
+    fetchImpl?: typeof fetch;
+    configOverride?: BotProviderConfig | null;
+    forceLive?: boolean;
+  },
+): Promise<ReadableStream<Uint8Array>> {
+  const prepared = await prepareTutorTurn(userId, raw);
+
+  if (!opts?.forceLive && isIsolatedTutorEnv()) {
+    const fallback = buildIsolatedReply(
+      prepared.req,
+      prepared.unitTitle,
+      prepared.sections,
+      prepared.helpRecorded,
+      prepared.contextSummary,
+      prepared.actions,
+    );
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        const pieceSize = 18;
+        for (let i = 0; i < fallback.reply.length; i += pieceSize) {
+          controller.enqueue(
+            sseChunk("delta", {
+              text: fallback.reply.slice(i, i + pieceSize),
+            }),
+          );
+        }
+        controller.enqueue(sseChunk("done", fallback));
+        controller.close();
+      },
+    });
+  }
+
+  const config =
+    opts?.configOverride !== undefined
+      ? opts.configOverride
+      : resolveBotConfig();
+  if (!config) {
+    throw new ProfileError(
+      503,
+      "TUTOR_NOT_CONFIGURED",
+      "当前环境尚未配置辅导模型凭证（LEARNING_TUTOR_API_KEY），你的问题已保留。",
+    );
+  }
+
+  const endpoint = config.baseUrl.endsWith("/chat/completions")
+    ? config.baseUrl
+    : `${config.baseUrl}/chat/completions`;
+  const chatMessages: {
+    role: "system" | "user" | "assistant";
+    content: string;
+  }[] = [
+    {
+      role: "system",
+      content: buildSystemPrompt(prepared.req.mode, prepared.req.intent, true),
+    },
+    ...prepared.req.history.slice(-6).map((h) => ({
+      role: h.role,
+      content: h.text,
+    })),
+    { role: "user", content: prepared.userContextBlock },
+  ];
+
+  const requestFetch = opts?.fetchImpl ?? fetch;
+  const upstream = await requestFetch(endpoint, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(45000),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: chatMessages,
+      temperature: 0.25,
+      max_tokens: 1400,
+      stream: true,
+    }),
+  });
+
+  if (!upstream.ok || !upstream.body) {
+    await upstream.body?.cancel().catch(() => {});
+    throw new ProfileError(
+      502,
+      "TUTOR_UPSTREAM_ERROR",
+      `辅导模型暂时响应异常（HTTP ${upstream.status}），你的问题已保留，请稍后重试。`,
+    );
+  }
+
+  const reader = upstream.body.getReader();
+  const decoder = new TextDecoder();
+  let fullReply = "";
+  let modelName = config.model;
+
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let buffer = "";
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > 163840) {
+            await reader.cancel();
+            break;
+          }
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const payloadStr = line.slice(5).trim();
+            if (!payloadStr || payloadStr === "[DONE]") continue;
+            try {
+              const json = JSON.parse(payloadStr) as {
+                model?: string;
+                choices?: { delta?: { content?: string } }[];
+              };
+              if (json.model) modelName = json.model;
+              const delta = json.choices?.[0]?.delta?.content;
+              if (delta) {
+                fullReply += delta;
+                controller.enqueue(sseChunk("delta", { text: delta }));
+              }
+            } catch {
+              // Skip partial/heartbeat lines
+            }
+          }
+        }
+        const finalText = fullReply.trim();
+        if (!finalText) {
+          controller.enqueue(
+            sseChunk("error", { message: "模型未返回正文，请稍后重试。" }),
+          );
+          controller.close();
+          return;
+        }
+        const cites =
+          prepared.req.mode === "global"
+            ? ["全站课程目录"]
+            : [
+                `出处：${prepared.sections[0]?.title || prepared.unitTitle}`,
+                `单元：《${prepared.unitTitle}》`,
+              ];
+        const donePayload: BotResponse = {
+          reply: finalText,
+          cites,
+          memoryHint: `${prepared.unitTitle}：${finalText.split(/[。\n]/)[0]?.slice(0, 120) || prepared.req.question.slice(0, 80)}`,
+          model: modelName,
+          helpRecorded: prepared.helpRecorded,
+          contextSummary: prepared.contextSummary,
+          ...(prepared.actions ? { actions: prepared.actions } : {}),
+        };
+        controller.enqueue(sseChunk("done", donePayload));
+        controller.close();
+      } catch {
+        controller.enqueue(
+          sseChunk("error", {
+            message: "流式连接中断，你的问题已保留，请稍后重试。",
+          }),
+        );
+        controller.close();
+      } finally {
+        reader.releaseLock();
+      }
+    },
+    cancel() {
+      void reader.cancel().catch(() => {});
+    },
+  });
 }

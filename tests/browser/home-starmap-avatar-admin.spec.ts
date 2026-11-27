@@ -99,16 +99,34 @@ test("D67 / M5-02：独立管理员 admin 登录、消费者首页、WebGL2 超�
   await signInWithIdentifier(page, "admin", adminPassword);
   await expect(page).toHaveURL(/\/$/);
 
-  // 2. 消费者首页验收（选项 A 浅色/深色统一、零内部黑话、实时星图视窗、推荐区预留）
-  await expect(page.locator(".hero-editorial h1")).toContainText("把看过的课");
-  await expect(page.locator(".selling-item")).toHaveCount(3);
-  await expect(page.locator(".home-portal-canvas")).toBeVisible();
-  await expect(page.getByTestId("home-recommendation-slot")).toBeVisible();
+  // 2. D71 个人学习工作台首页验收（零宣传海报/零预设领域偏见/左侧可折叠导航/右下角随行小星）
+  await expect(page.getByTestId("home-workbench")).toBeVisible();
+  await expect(page.getByTestId("home-starter-card")).toBeVisible();
+  await expect(page.getByTestId("sidebar-collapse-toggle")).toBeVisible();
+  await expect(page.getByTestId("tutor-bot-fab")).toBeVisible();
   const homeBody = await page.locator("main#main").innerText();
-  for (const banned of ["开放画像", "双轨记忆", "借力突破", "心智模型", "五档掌握"]) {
+  for (const banned of [
+    "开放画像",
+    "双轨记忆",
+    "借力突破",
+    "心智模型",
+    "五档掌握",
+    "把看过的课",
+    "本体",
+  ]) {
     expect(homeBody).not.toContain(banned);
   }
-  await page.waitForTimeout(600);
+  // 校验右下角全局小星助教可展开流式回答并给出站内直达卡片（与左下角账号彻底隔离）
+  await page.getByTestId("tutor-bot-fab").click();
+  await expect(page.getByTestId("tutor-bot-drawer")).toBeVisible();
+  await page.getByTestId("tutor-bot-input").fill("帮我找学习记忆并打开星图");
+  await page.getByTestId("tutor-bot-input").press("Enter");
+  await expect(page.getByTestId("tbot-action-link").first()).toBeVisible({
+    timeout: 10000,
+  });
+  await page.getByTestId("tutor-bot-minimize").click();
+  await expect(page.getByTestId("tutor-bot-drawer")).toHaveCount(0);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `${report}/01-home-light-desktop.png`, fullPage: true });
 
   await page.getByRole("button", { name: "切换到深色模式" }).click();

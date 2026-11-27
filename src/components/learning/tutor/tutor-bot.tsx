@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { BotIntent, BotResponse } from "@/lib/tutor/bot-service";
+import type {
+  BotActionLink,
+  BotIntent,
+  BotResponse,
+} from "@/lib/tutor/bot-service";
 import "./tutor-bot.css";
 
 type BotMood = "idle" | "listening" | "thinking" | "eureka";
@@ -11,9 +15,11 @@ type ChatMessage = {
   text: string;
   quote?: string;
   cites?: string[];
+  actions?: BotActionLink[];
   memoryHint?: string;
   helpRecorded?: boolean;
   thinking?: boolean;
+  streaming?: boolean;
 };
 
 const INTENTS: { id: BotIntent; label: string }[] = [
@@ -22,6 +28,28 @@ const INTENTS: { id: BotIntent; label: string }[] = [
   { id: "review", label: "检查思路" },
   { id: "demonstrate", label: "换个例子" },
 ];
+
+const PAGE_LABELS: Record<string, string> = {
+  "/": "首页工作台",
+  "/courses": "全部课程",
+  "/star-map": "三维知识星图",
+  "/knowledge": "我的知识",
+  "/learn": "学习记录",
+  "/routes": "我的路线",
+  "/memory": "学习记忆",
+  "/profile": "学习画像",
+  "/updates": "知识更新",
+  "/search": "全站搜索",
+};
+
+function labelForPath(pathname?: string): string {
+  if (!pathname) return "全站工作台";
+  if (PAGE_LABELS[pathname]) return PAGE_LABELS[pathname];
+  for (const [prefix, label] of Object.entries(PAGE_LABELS)) {
+    if (prefix !== "/" && pathname.startsWith(prefix)) return label;
+  }
+  return "全站工作台";
+}
 
 function RobotAvatar({
   mood = "idle",
@@ -124,6 +152,7 @@ function RobotAvatar({
 export function TutorBot({
   mode,
   unitId,
+  pathname,
   unitTitle,
   domainTitle,
   userId,
@@ -134,8 +163,9 @@ export function TutorBot({
   codeText,
   archived = false,
 }: {
-  mode: "reader" | "workspace";
-  unitId: string;
+  mode: "reader" | "workspace" | "global";
+  unitId?: string;
+  pathname?: string;
   unitTitle: string;
   domainTitle: string;
   userId: string;
@@ -146,15 +176,18 @@ export function TutorBot({
   codeText?: string;
   archived?: boolean;
 }) {
-  const storageKey = `tutor-bot-chat:${userId}:${mode}:${unitId}`;
+  const isGlobal = mode === "global";
+  const storageKey = `tutor-bot-chat:${userId}:${mode}:${unitId || "global"}`;
   const welcomeMsg: ChatMessage = {
     id: "welcome",
     role: "assistant",
     text:
-      mode === "reader"
-        ? `你好！我是小星，已经读完本节《${unitTitle}》了。可以直接在页面划选看不懂的句子问我，或者回车直接开聊。`
-        : `你好！我是小星，正在陪你完成《${unitTitle}》的练习。默认防剧透只给思路线索；想让我检查你的作答时，点上方「上下文」勾选附上草稿即可。`,
-    cites: [`本节讲解（${sectionCount} 节）`],
+      mode === "global"
+        ? "你好！我是小星，平时安静待在右下角不打扰你。需要找某门课、问概念，或想去某个功能页时，直接告诉我就行。"
+        : mode === "reader"
+          ? `你好！我是小星，已经读完本节《${unitTitle}》了。可以直接在页面划选看不懂的句子问我，或者回车直接开聊。`
+          : `你好！我是小星，正在陪你完成《${unitTitle}》的练习。默认防剧透只给思路线索；想让我检查你的作答时，点上方「上下文」勾选附上草稿即可。`,
+    cites: isGlobal ? ["全站课程目录（不读私密笔记）"] : [`本节讲解（${sectionCount} 节）`],
   };
 
   const [open, setOpen] = useState(false);
@@ -164,7 +197,7 @@ export function TutorBot({
   );
   const [mood, setMood] = useState<BotMood>("idle");
   const [attachDraft, setAttachDraft] = useState(false);
-  const [attachMemory, setAttachMemory] = useState(true);
+  const [attachMemory, setAttachMemory] = useState(!isGlobal);
   const [quote, setQuote] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -188,16 +221,19 @@ export function TutorBot({
       if (raw) {
         const parsed = JSON.parse(raw) as ChatMessage[];
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed.filter((m) => !m.thinking));
+          setMessages(parsed.filter((m) => !m.thinking && !m.streaming));
+          return;
         }
       }
     } catch {}
+    setMessages([welcomeMsg]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
 
   // Persist conversation
   useEffect(() => {
     try {
-      const clean = messages.filter((m) => !m.thinking).slice(-20);
+      const clean = messages.filter((m) => !m.thinking && !m.streaming).slice(-20);
       sessionStorage.setItem(storageKey, JSON.stringify(clean));
     } catch {}
   }, [messages, storageKey]);
@@ -209,8 +245,22 @@ export function TutorBot({
     }
   }, [messages, open]);
 
-  // Text selection listener inside reading/lesson areas
+  // Escape to minimize drawer cleanly
   useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMood("idle");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Text selection listener inside reading/lesson areas (disabled in global mode)
+  useEffect(() => {
+    if (isGlobal) return;
     function onMouseUp() {
       const sel = window.getSelection();
       const text = sel ? sel.toString().trim() : "";
@@ -239,7 +289,7 @@ export function TutorBot({
     }
     document.addEventListener("mouseup", onMouseUp);
     return () => document.removeEventListener("mouseup", onMouseUp);
-  }, []);
+  }, [isGlobal]);
 
   async function sendMessage() {
     const question = input.trim();
@@ -261,12 +311,13 @@ export function TutorBot({
     const pendingMsg: ChatMessage = {
       id: pendingId,
       role: "assistant",
-      text: "小星正在对照本节讲解与证据思考…",
+      text: "",
       thinking: true,
+      streaming: true,
     };
 
     const historyForApi = messages
-      .filter((m) => !m.thinking && m.id !== "welcome")
+      .filter((m) => !m.thinking && !m.streaming && m.id !== "welcome")
       .slice(-6)
       .map((m) => ({ role: m.role, text: m.text.slice(0, 1500) }));
 
@@ -281,7 +332,8 @@ export function TutorBot({
         },
         body: JSON.stringify({
           mode,
-          unitId,
+          ...(unitId ? { unitId } : {}),
+          ...(pathname ? { pathname } : {}),
           sessionId,
           stage,
           intent,
@@ -290,14 +342,111 @@ export function TutorBot({
           attachDraft: mode === "workspace" ? attachDraft : false,
           draftText: mode === "workspace" && attachDraft ? draftText : undefined,
           codeText: mode === "workspace" && attachDraft ? codeText : undefined,
-          attachMemory,
+          attachMemory: isGlobal ? false : attachMemory,
+          stream: true,
           history: historyForApi,
         }),
       });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as {
+          message?: string;
+        };
+        throw new Error(errJson.message || "小星暂时没有回复，请稍后重试。");
+      }
+
+      if (contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let eventName = "message";
+        let accumulated = "";
+        let finalized = false;
+
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line) {
+                eventName = "message";
+                continue;
+              }
+              if (line.startsWith("event:")) {
+                eventName = line.slice(6).trim();
+                continue;
+              }
+              if (!line.startsWith("data:")) continue;
+              const payload = JSON.parse(line.slice(5).trim()) as
+                | { text?: string }
+                | (BotResponse & { message?: string });
+
+              if (eventName === "delta" && "text" in payload && payload.text) {
+                accumulated += payload.text;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === pendingId
+                      ? { ...m, thinking: false, streaming: true, text: accumulated }
+                      : m,
+                  ),
+                );
+              } else if (eventName === "done") {
+                const doneRes = payload as BotResponse;
+                finalized = true;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === pendingId
+                      ? {
+                          id: pendingId,
+                          role: "assistant",
+                          text: doneRes.reply || accumulated,
+                          cites: doneRes.cites,
+                          actions: doneRes.actions,
+                          memoryHint: doneRes.memoryHint,
+                          helpRecorded: doneRes.helpRecorded,
+                          thinking: false,
+                          streaming: false,
+                        }
+                      : m,
+                  ),
+                );
+              } else if (eventName === "error") {
+                throw new Error(
+                  (payload as { message?: string }).message ||
+                    "流式回复中断，你的问题已保留。",
+                );
+              }
+            }
+          }
+        } finally {
+          reader.releaseLock();
+        }
+
+        if (!finalized && accumulated.trim()) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === pendingId
+                ? { ...m, text: accumulated, thinking: false, streaming: false }
+                : m,
+            ),
+          );
+        } else if (!finalized) {
+          throw new Error("小星未返回内容，请稍后重试。");
+        }
+        setMood("eureka");
+        return;
+      }
+
+      // Fallback JSON path
       const json = (await res.json().catch(() => ({}))) as Partial<BotResponse> & {
         message?: string;
       };
-      if (!res.ok || !json.reply) {
+      if (!json.reply) {
         throw new Error(json.message || "小星暂时没有回复，请稍后重试。");
       }
       setMessages((prev) =>
@@ -308,8 +457,11 @@ export function TutorBot({
                 role: "assistant",
                 text: json.reply!,
                 cites: json.cites,
+                actions: json.actions,
                 memoryHint: json.memoryHint,
                 helpRecorded: json.helpRecorded,
+                thinking: false,
+                streaming: false,
               }
             : m,
         ),
@@ -377,18 +529,24 @@ export function TutorBot({
 
   const moodLabel =
     mood === "thinking"
-      ? "小星正在对照本节证据思考…"
+      ? isGlobal
+        ? "小星正在为你查找站内入口…"
+        : "小星正在对照本节证据思考…"
       : mood === "listening"
         ? "正在看你的问题，回车即可发送…"
         : mood === "eureka"
-          ? "找到关键依据啦！点下方可存进学习记忆"
-          : mode === "reader"
-            ? "已读完本节讲解 · 随时可以问我"
-            : "苏格拉底防剧透模式 · 帮你理清思路";
+          ? isGlobal
+            ? "已整理好建议与直达入口"
+            : "找到关键依据啦！点下方可存进学习记忆"
+          : isGlobal
+            ? "帮你找课、解释概念或带你去任何页面"
+            : mode === "reader"
+              ? "已读完本节讲解 · 随时可以问我"
+              : "苏格拉底防剧透模式 · 帮你理清思路";
 
   return (
     <>
-      {selPopup && (
+      {selPopup && !isGlobal && (
         <button
           type="button"
           className="tbot-sel-pill"
@@ -410,7 +568,7 @@ export function TutorBot({
       {!open && (
         <button
           type="button"
-          className="tbot-fab"
+          className={`tbot-fab${isGlobal ? " is-quiet" : ""}`}
           data-testid="tutor-bot-fab"
           aria-label="打开小星 AI 辅导机器人"
           onClick={() => {
@@ -418,12 +576,14 @@ export function TutorBot({
             setTimeout(() => inputRef.current?.focus(), 40);
           }}
         >
-          <RobotAvatar mood={mood} size={36} />
+          <RobotAvatar mood={mood} size={isGlobal ? 30 : 36} />
           <span className="tbot-fab-copy">
             <span className="tbot-fab-title">小星助教</span>
-            <span className="tbot-fab-sub">
-              {mode === "reader" ? "划词或随时提问" : "思路线索 · 不剧透"}
-            </span>
+            {!isGlobal && (
+              <span className="tbot-fab-sub">
+                {mode === "reader" ? "划词或随时提问" : "思路线索 · 不剧透"}
+              </span>
+            )}
           </span>
           {messages.length > 1 && (
             <span className="tbot-unread">{messages.length - 1}</span>
@@ -439,12 +599,16 @@ export function TutorBot({
         >
           <div className="tbot-header">
             <div className="tbot-id">
-              <RobotAvatar mood={mood} size={38} />
-              <div>
+              <RobotAvatar mood={mood} size={36} />
+              <div style={{ minWidth: 0 }}>
                 <div className="tbot-name">
                   小星助教
                   <span className="tbot-pill">
-                    {mode === "reader" ? "阅读伴学" : "工作区私教"}
+                    {isGlobal
+                      ? "随行助手"
+                      : mode === "reader"
+                        ? "阅读伴学"
+                        : "工作区私教"}
                   </span>
                 </div>
                 <div className="tbot-mood">{moodLabel}</div>
@@ -465,77 +629,98 @@ export function TutorBot({
           </div>
 
           <div className="tbot-ctx-bar">
-            <button
-              type="button"
-              className="tbot-ctx-toggle"
-              aria-expanded={ctxOpen}
-              data-testid="tutor-bot-ctx-toggle"
-              onClick={() => setCtxOpen((v) => !v)}
-            >
-              <span>
-                上下文：
-                <strong>
-                  {mode === "reader"
-                    ? `本节讲解（${sectionCount} 节）`
-                    : "本节任务与讲解"}
-                </strong>{" "}
-                · {attachDraft && mode === "workspace" ? "已附当前草稿" : "未附个人草稿"}
-              </span>
-              <span>{ctxOpen ? "收起 ▴" : "展开核对 ▾"}</span>
-            </button>
-            {ctxOpen && (
-              <div className="tbot-ctx-panel" data-testid="tutor-bot-ctx-panel">
-                <div>以下范围会随提问发给模型（绝不自动发送私人笔记正文）：</div>
-                <div className="tbot-ctx-chips">
-                  <span className="tbot-ctx-chip">本节讲解正文</span>
-                  {mode === "workspace" && (
-                    <span className="tbot-ctx-chip">练习任务说明</span>
-                  )}
-                  {quote && <span className="tbot-ctx-chip">划选正文引文</span>}
-                  {attachMemory && (
-                    <span className="tbot-ctx-chip">同主题学习记忆摘要</span>
-                  )}
-                  {mode === "workspace" && attachDraft && (
-                    <span className="tbot-ctx-chip">当前练习草稿/代码</span>
-                  )}
-                </div>
-                {mode === "workspace" && (
-                  <label className="tbot-ctx-check">
-                    <input
-                      type="checkbox"
-                      checked={attachDraft}
-                      data-testid="tutor-bot-attach-draft"
-                      onChange={(e) => setAttachDraft(e.target.checked)}
-                    />
-                    附上我当前的练习草稿 / 代码（默认不发送）
-                  </label>
-                )}
-                <label className="tbot-ctx-check">
-                  <input
-                    type="checkbox"
-                    checked={attachMemory}
-                    onChange={(e) => setAttachMemory(e.target.checked)}
-                  />
-                  带入本节关联的历史卡点与有效讲法偏好
-                </label>
+            {isGlobal ? (
+              <div className="tbot-global-ctx">
+                <span>
+                  当前：<strong>{labelForPath(pathname)}</strong> ·
+                  默认不读私密笔记
+                </span>
+                <span className="tbot-stream-badge">流式</span>
               </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="tbot-ctx-toggle"
+                  aria-expanded={ctxOpen}
+                  data-testid="tutor-bot-ctx-toggle"
+                  onClick={() => setCtxOpen((v) => !v)}
+                >
+                  <span>
+                    上下文：
+                    <strong>
+                      {mode === "reader"
+                        ? `本节讲解（${sectionCount} 节）`
+                        : "本节任务与讲解"}
+                    </strong>{" "}
+                    ·{" "}
+                    {attachDraft && mode === "workspace"
+                      ? "已附当前草稿"
+                      : "未附个人草稿"}
+                  </span>
+                  <span>{ctxOpen ? "收起 ▴" : "展开核对 ▾"}</span>
+                </button>
+                {ctxOpen && (
+                  <div className="tbot-ctx-panel" data-testid="tutor-bot-ctx-panel">
+                    <div>
+                      以下范围会随提问发给模型（绝不自动发送私人笔记正文）：
+                    </div>
+                    <div className="tbot-ctx-chips">
+                      <span className="tbot-ctx-chip">本节讲解正文</span>
+                      {mode === "workspace" && (
+                        <span className="tbot-ctx-chip">练习任务说明</span>
+                      )}
+                      {quote && (
+                        <span className="tbot-ctx-chip">划选正文引文</span>
+                      )}
+                      {attachMemory && (
+                        <span className="tbot-ctx-chip">同主题学习记忆摘要</span>
+                      )}
+                      {mode === "workspace" && attachDraft && (
+                        <span className="tbot-ctx-chip">当前练习草稿/代码</span>
+                      )}
+                    </div>
+                    {mode === "workspace" && (
+                      <label className="tbot-ctx-check">
+                        <input
+                          type="checkbox"
+                          checked={attachDraft}
+                          data-testid="tutor-bot-attach-draft"
+                          onChange={(e) => setAttachDraft(e.target.checked)}
+                        />
+                        附上我当前的练习草稿 / 代码（默认不发送）
+                      </label>
+                    )}
+                    <label className="tbot-ctx-check">
+                      <input
+                        type="checkbox"
+                        checked={attachMemory}
+                        onChange={(e) => setAttachMemory(e.target.checked)}
+                      />
+                      带入本节关联的历史卡点与有效讲法偏好
+                    </label>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          <div className="tbot-intent-bar" role="group" aria-label="辅导意图">
-            {INTENTS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="tbot-intent-chip"
-                aria-pressed={intent === item.id}
-                data-tbot-intent={item.id}
-                onClick={() => setIntent(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          {!isGlobal && (
+            <div className="tbot-intent-bar" role="group" aria-label="辅导意图">
+              {INTENTS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="tbot-intent-chip"
+                  aria-pressed={intent === item.id}
+                  data-tbot-intent={item.id}
+                  onClick={() => setIntent(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div
             className="tbot-messages"
@@ -550,7 +735,7 @@ export function TutorBot({
               >
                 {m.role === "assistant" && (
                   <RobotAvatar
-                    mood={m.thinking ? "thinking" : "eureka"}
+                    mood={m.thinking || m.streaming ? "thinking" : "eureka"}
                     size={28}
                   />
                 )}
@@ -558,8 +743,34 @@ export function TutorBot({
                   {m.quote && (
                     <div className="tbot-quote-in-msg">引用：「{m.quote}」</div>
                   )}
-                  <div className="tbot-msg-text">{m.text}</div>
-                  {m.cites && m.cites.length > 0 && (
+                  <div className="tbot-msg-text">
+                    {m.thinking && !m.text
+                      ? "小星正在思考…"
+                      : m.text}
+                    {m.streaming && !m.thinking && (
+                      <span className="tbot-stream-cursor" aria-hidden="true" />
+                    )}
+                  </div>
+                  {m.actions && m.actions.length > 0 && (
+                    <div className="tbot-actions-list">
+                      {m.actions.map((act) => (
+                        <a
+                          key={act.href}
+                          href={act.href}
+                          className="tbot-action-link"
+                          data-testid="tbot-action-link"
+                          onClick={() => setOpen(false)}
+                        >
+                          <span>
+                            <strong>{act.label}</strong>
+                            {act.sub && <small>{act.sub}</small>}
+                          </span>
+                          <span aria-hidden="true">→</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {!isGlobal && m.cites && m.cites.length > 0 && (
                     <div className="tbot-cites">
                       {m.cites.map((c, idx) => (
                         <span key={idx} className="tbot-cite-tag">
@@ -573,8 +784,10 @@ export function TutorBot({
                       已诚实记入本次工作区帮助记录（区分借力完成与独立完成）。
                     </div>
                   )}
-                  {m.role === "assistant" &&
+                  {!isGlobal &&
+                    m.role === "assistant" &&
                     !m.thinking &&
+                    !m.streaming &&
                     m.id !== "welcome" && (
                       <div className="tbot-msg-actions">
                         <button
@@ -622,7 +835,7 @@ export function TutorBot({
             </div>
           )}
 
-          {quote && (
+          {quote && !isGlobal && (
             <div className="tbot-quote-draft">
               <span
                 style={{
@@ -653,7 +866,9 @@ export function TutorBot({
                 placeholder={
                   archived
                     ? "该学习记录已归档，恢复后可继续提问"
-                    : "问本节问题…（回车直接发送）"
+                    : isGlobal
+                      ? "问问题、找课程，或说想去哪…（回车发送）"
+                      : "问本节问题…（回车直接发送）"
                 }
                 aria-label="向小星助教提问"
                 data-testid="tutor-bot-input"
@@ -683,11 +898,13 @@ export function TutorBot({
               </button>
             </div>
             <div className="tbot-composer-foot">
-              <span>Enter 发送 · Shift+Enter 换行</span>
+              <span>Enter 发送 · Esc 收起</span>
               <span>
-                {mode === "workspace"
-                  ? "提示会记入帮助记录（区分独立完成）"
-                  : "阅读答疑不影响独立练习判定"}
+                {isGlobal
+                  ? "支持找课答疑与一键直达"
+                  : mode === "workspace"
+                    ? "提示会记入帮助记录（区分独立完成）"
+                    : "阅读答疑不影响独立练习判定"}
               </span>
             </div>
           </div>

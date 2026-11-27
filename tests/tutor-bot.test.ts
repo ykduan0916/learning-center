@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   botRequestSchema,
+  createTutorBotStream,
   extractLessonSections,
+  matchGlobalActions,
   runTutorBot,
 } from "../src/lib/tutor/bot-service";
 
@@ -83,4 +85,75 @@ test("D70 / M3-08 runTutorBot calls OpenAI-compatible provider cleanly with inje
   assert.equal(res.cites[0], "出处：两道工序");
   assert.equal(res.helpRecorded, false);
   assert.ok(!capturedBody.includes("这段私密草稿不应该发送"));
+});
+
+test("D71 / M5-04 global mode matches curriculum dynamically and streams SSE chunks", async () => {
+  const globalValid = botRequestSchema.safeParse({
+    mode: "global",
+    pathname: "/",
+    question: "帮我找 SQL 相关课程并打开星图",
+    stream: true,
+  });
+  assert.equal(globalValid.success, true);
+
+  const { actions } = matchGlobalActions("帮我找 SQL 相关课程并打开星图", "/");
+  assert.ok(actions.length >= 2);
+  assert.ok(actions.every((a) => a.href.startsWith("/")));
+  assert.ok(actions.some((a) => a.href === "/star-map"));
+
+  const mockSseFetch: typeof fetch = async () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'data: {"model":"deepseek-flash","choices":[{"delta":{"content":"你可以从"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            'data: {"model":"deepseek-flash","choices":[{"delta":{"content":"课程目录开始。"}}]}\n\n',
+          ),
+        );
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+    return new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    });
+  };
+
+  const stream = await createTutorBotStream(
+    "00000000-0000-0000-0000-000000000001",
+    {
+      mode: "global",
+      pathname: "/",
+      question: "帮我找学习记忆",
+      stream: true,
+    },
+    {
+      forceLive: true,
+      fetchImpl: mockSseFetch,
+      configOverride: {
+        baseUrl: "https://api.deepseek.com/v1",
+        model: "deepseek-flash",
+        apiKey: "sk-synthetic-test-key",
+      },
+    },
+  );
+
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let raw = "";
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    raw += decoder.decode(part.value, { stream: true });
+  }
+  assert.ok(raw.includes("event: delta"));
+  assert.ok(raw.includes("event: done"));
+  assert.ok(raw.includes("你可以从课程目录开始。"));
+  assert.ok(raw.includes("/memory"));
 });
