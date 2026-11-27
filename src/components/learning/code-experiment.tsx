@@ -7,7 +7,11 @@ import type {
   ExperimentOutput,
   ExperimentRecord,
 } from "@/lib/experiment/schema";
-import { initialCodeDraft, codeExamples } from "@/lib/experiment/examples";
+import {
+  initialCodeDraft,
+  codeExamplesForUnit,
+} from "@/lib/experiment/examples";
+import { getUnitExperimentSpec } from "@/lib/experiment/datasets";
 import { useExperiment } from "./use-experiment";
 import { downloadJson } from "../knowledge/use-mutation";
 import { formatTime } from "./shared";
@@ -101,6 +105,7 @@ export function CodeHistory({
   );
 }
 export function CodeExperiment({
+  unitId,
   userId,
   sessionId,
   runtimeOrigin,
@@ -112,6 +117,7 @@ export function CodeExperiment({
   onChange,
   onSave,
 }: {
+  unitId?: string;
   userId: string;
   sessionId: string;
   runtimeOrigin: string;
@@ -123,7 +129,9 @@ export function CodeExperiment({
   onChange: (d: CodeDraft) => void;
   onSave: (p: ExperimentPayload) => void;
 }) {
-  const value = draft ?? initialCodeDraft(),
+  const examples = codeExamplesForUnit(unitId);
+  const spec = unitId ? getUnitExperimentSpec(unitId) : null;
+  const value = draft ?? initialCodeDraft(unitId),
     run = useExperiment({
       userId,
       sessionId,
@@ -144,8 +152,9 @@ export function CodeExperiment({
         用同一份教学数据亲手计算。这里只提供小型预置数据；运行成功与保存到账号分别显示。
       </p>
       <p className="learn-muted">
-        示例使用训练窗口、合计成本6
-        bps。代码里的参数独立编辑，不会随上方滑块变化。
+        {spec
+          ? `${spec.description}（SQL 表名：${spec.tableName}；Python 文件路径：/${spec.filename}）`
+          : "示例使用训练窗口、合计成本6 bps。代码里的参数独立编辑，不会随上方滑块变化。"}
       </p>
       <div className="learn-code-toolbar">
         <label htmlFor="experiment-language">使用语言</label>
@@ -169,13 +178,13 @@ export function CodeExperiment({
           disabled={disabled || run.busy}
           onClick={() => {
             if (
-              value[value.language] !== codeExamples[value.language] &&
+              value[value.language] !== examples[value.language] &&
               !confirm("载入示例会替换当前语言的代码，是否继续？")
             )
               return;
             onChange({
               ...value,
-              [value.language]: codeExamples[value.language],
+              [value.language]: examples[value.language],
             });
           }}
         >

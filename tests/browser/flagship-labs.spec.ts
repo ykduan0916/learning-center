@@ -1,0 +1,291 @@
+import { test, expect, type Page } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+import { assertTestDatabase } from "../database-cleanup";
+
+const email = "flagship-labs@example.test";
+const password = process.env.E2E_PASSWORD!;
+const evidence = process.env.LEARNING_ACCEPTANCE_DIR!;
+
+test.beforeAll(async () => {
+  const { pool } = await import("../../src/lib/db");
+  await assertTestDatabase(
+    pool,
+    new URL(process.env.DATABASE_URL!).pathname.slice(1),
+  );
+  const { createAuth } = await import("../../src/lib/auth");
+  try {
+    const existing = (
+      await pool.query('SELECT id FROM "user" WHERE email=$1', [email])
+    ).rows[0];
+    if (!existing && process.env.E2E_PHASE !== "reopen") {
+      await createAuth(true).api.signUpEmail({
+        body: { name: "六大实验室验收", email, password },
+      });
+    }
+  } finally {
+    await pool.end();
+  }
+  await mkdir(evidence, { recursive: true });
+});
+
+async function login(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("邮箱", { exact: true }).fill(email);
+  await page.getByLabel("密码", { exact: true }).fill(password);
+  const submit = async () => {
+    const [r] = await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          res.url().endsWith("/api/auth/sign-in/email") &&
+          res.request().method() === "POST",
+      ),
+      page.getByRole("button", { name: "登录", exact: true }).click(),
+    ]);
+    return r;
+  };
+  let r = await submit();
+  if (r.status() === 429) {
+    const delay = Number(r.headers()["retry-after"] || 11);
+    await page.waitForTimeout((delay + 0.2) * 1000);
+    r = await submit();
+  }
+  expect(r.status()).toBe(200);
+  await expect(page).toHaveURL(/\/(?:profile)?$/);
+}
+
+test("6-domain flagship interactive labs, memory blocker persistence, workspace DuckDB run & reopen", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") consoleErrors.push(m.text());
+  });
+  page.on("pageerror", (e) => pageErrors.push(String(e)));
+
+  await login(page);
+
+  if (process.env.E2E_PHASE === "reopen") {
+    // Verify persisted blocker memory and saved code run survive full app restart
+    await page.goto("/memory");
+    await expect(page.locator("body")).toContainText(
+      "本体与语义建模 · 跨源实体对齐",
+    );
+    await page.goto("/learn");
+    await page
+      .locator("a", { hasText: /跨源实体对齐基础|继续|打开/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/learn\/session\//);
+    const practiceBtn = page.getByRole("button", { name: /练习/ }).first();
+    if (await practiceBtn.isVisible()) await practiceBtn.click();
+    await page.locator(".learn-code-experiment > summary").click();
+    await expect(page.locator(".learn-code-history")).toContainText("SQL");
+    await expect(page.locator(".learn-code-history")).toContainText("运行完成");
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    return;
+  }
+
+  // 1. /courses flagship showcase strip
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/courses");
+  await expect(page.getByTestId("courses-flagship-labs")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-ontology")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/01-courses-flagship-strip.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  // 2. Ontology flagship unit (priority): SVG zero overlap + interactive rules + real DB blocker save + workspace handoff
+  await page.getByTestId("flagship-entry-ontology").click();
+  await expect(page).toHaveURL(
+    /\/learn\/topics\/public-course-cross-system-identity-reconciliation-1/,
+  );
+  await expect(page.getByTestId("flagship-lab-ontology")).toBeVisible();
+
+  const ontoGeom = await page.evaluate(() => {
+    const rects = (sel: string) =>
+      Array.from(document.querySelectorAll(sel)).map((g) => {
+        const r = g.querySelector("rect")!.getBoundingClientRect();
+        return {
+          id: (g as HTMLElement).dataset.node || (g as HTMLElement).dataset.edge,
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+        };
+      });
+    const nodes = rects(".onto-node-box");
+    const badges = rects(".onto-edge-badge");
+    const overlaps: string[] = [];
+    const hit = (a: (typeof nodes)[number], b: (typeof nodes)[number]) =>
+      !(
+        a.right <= b.left + 1 ||
+        b.right <= a.left + 1 ||
+        a.bottom <= b.top + 1 ||
+        b.bottom <= a.top + 1
+      );
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        if (hit(nodes[i], nodes[j]))
+          overlaps.push(`n-n:${nodes[i].id}-${nodes[j].id}`);
+      }
+      for (const b of badges) {
+        if (hit(nodes[i], b)) overlaps.push(`n-b:${nodes[i].id}-${b.id}`);
+      }
+    }
+    return { nodeCount: nodes.length, badgeCount: badges.length, overlaps };
+  });
+  expect(ontoGeom.nodeCount).toBe(6);
+  expect(ontoGeom.badgeCount).toBe(5);
+  expect(ontoGeom.overlaps).toEqual([]);
+
+  await page.locator('[data-testid="flab-probe-ontology"] [data-probe-opt="b"]').click();
+  await expect(page.getByTestId("flab-probe-ontology")).toContainText("判断命中关键边界");
+  await page.getByTestId("onto-reset-btn").click();
+  await expect(page.getByTestId("onto-diag")).toContainText("高危告警");
+  await page.locator('[data-onto-block="fuzzy_name"]').click();
+  await page.locator('[data-onto-rule="ruleLegalEntity"]').check();
+  await page.locator('[data-onto-rule="ruleRoleConflict"]').check();
+  await expect(page.getByTestId("onto-diag")).toContainText("0 误合并、0 漏合并");
+
+  // Save real blocker memory into PostgreSQL
+  await page.getByTestId("flab-save-blocker-btn").click();
+  await expect(page.getByTestId("flab-handoff-ontology")).toContainText("已写入待确认学习记忆");
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/02-ontology-reader-desktop.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  // Enter full practice workspace with snapshot + run real DuckDB-Wasm SQL + save run to PostgreSQL
+  await page.getByTestId("flab-enter-workspace-btn").click();
+  await expect(page).toHaveURL(/\/learn\/session\/[a-f0-9-]+#practice/);
+  await expect(page.getByTestId("workspace-lab-handoff")).toBeVisible();
+  await page.getByTestId("workspace-apply-handoff-btn").click();
+  await expect(page.locator("#interpretation")).toHaveValue(/本体对齐实验快照/);
+
+  await page.locator(".learn-code-experiment > summary").click();
+  await page.getByRole("button", { name: "运行代码" }).click();
+  await expect(page.locator(".learn-code-result")).toBeVisible({
+    timeout: 45_000,
+  });
+  await expect(page.locator(".learn-code-result table")).toContainText(
+    "blocked_by_ontology",
+  );
+  // Wait for draft autosave before saving code run
+  await expect(page.getByRole("button", { name: "保存这次运行" })).toBeEnabled({
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "保存这次运行" }).click();
+  await expect(page.locator(".learn-code-history")).toContainText("SQL", {
+    timeout: 15_000,
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/03-ontology-workspace-duckdb.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  // 3. Verify the other 5 flagship units render & interact cleanly
+  const others: [string, string, () => Promise<void>][] = [
+    [
+      "public-course-sql-foundations-2",
+      "sql",
+      async () => {
+        await page.locator('[data-sql-preset="perfect"]').click();
+        await expect(page.getByTestId("sql-diag")).toContainText("核验通过");
+      },
+    ],
+    [
+      "public-course-quasi-experiment-did-1",
+      "data",
+      async () => {
+        await page.locator('[data-did-scene="trend_broken"]').click();
+        await expect(page.getByTestId("did-diag")).toContainText("+4.2%");
+      },
+    ],
+    [
+      "public-course-agent-engineering-1",
+      "agent",
+      async () => {
+        await page.locator('[data-agent-guard="guardInjection"]').check();
+        await page.locator('[data-agent-guard="guardIdempotent"]').check();
+        await expect(page.getByTestId("agent-pass-badge")).toContainText("5 / 5");
+      },
+    ],
+    [
+      "public-course-quant-validation-1",
+      "quant",
+      async () => {
+        await page.locator('[data-quant-check="pitAligned"]').check();
+        await page.locator('[data-quant-check="walkForward"]').check();
+        await page.getByLabel("年化双边换手倍数").fill("30");
+        await expect(page.getByTestId("quant-status-badge")).toContainText(
+          "样本外稳健为正",
+        );
+      },
+    ],
+    [
+      "public-course-valuation-research-1",
+      "finance",
+      async () => {
+        await page.locator('[data-fin-mode="matched"]').click();
+        await expect(page.getByTestId("fin-diag")).toContainText("9.3%");
+      },
+    ],
+  ];
+
+  for (const [unitId, kind, interact] of others) {
+    await page.goto(`/learn/topics/${unitId}`);
+    await expect(page.getByTestId(`flagship-lab-${kind}`)).toBeVisible();
+    await interact();
+    if (kind === "data") {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({
+        path: `${evidence}/04-data-did-reader-desktop.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+    }
+    if (kind === "finance") {
+      // Switch to dark mode and capture finance lab
+      await page.getByRole("button", { name: /深色|浅色|切换主题/ }).click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({
+        path: `${evidence}/05-finance-reader-dark.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+      await page.getByRole("button", { name: /深色|浅色|切换主题/ }).click();
+    }
+  }
+
+  // 4. Mobile 390x844 zero-overflow check on Ontology reader + /courses
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    "/learn/topics/public-course-cross-system-identity-reconciliation-1",
+  );
+  await expect(page.getByTestId("flagship-lab-ontology")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/06-ontology-reader-mobile-390.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

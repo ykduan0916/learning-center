@@ -16,6 +16,10 @@ import {
 } from "@/lib/curriculum/tracks";
 import { FilterRail } from "@/components/ui/primitives";
 import { OutcomeSliceHub } from "@/components/learning/outcome-slice-hub";
+import {
+  FLAGSHIP_LABS,
+  getFlagshipLabByCourseId,
+} from "@/lib/learning/flagship-labs";
 
 export function CourseLibrary({
   paths,
@@ -301,8 +305,13 @@ export function CourseLibrary({
                       <span className="course-domain-name">
                         {p.course ? courseTrack(p.course)?.title : p.domain}
                       </span>
-                      <span className="course-unit-pill">
-                        {p.lessons.length} 单元
+                      <span className="course-card-badges">
+                        {getFlagshipLabByCourseId(p.id) && (
+                          <span className="course-lab-pill">含交互实验室</span>
+                        )}
+                        <span className="course-unit-pill">
+                          {p.lessons.length} 单元
+                        </span>
                       </span>
                     </div>
                     <h3>{p.title}</h3>
@@ -327,6 +336,48 @@ export function CourseLibrary({
         <p role="status" className="course-empty-status">
           没有找到相符课程。<a href="/routes">也可以编排自己的学习路线</a>。
         </p>
+      )}
+      {!compact && (
+        <section
+          className="course-flagship-labs"
+          aria-labelledby="course-flagship-labs-title"
+          data-testid="courses-flagship-labs"
+        >
+          <div className="course-flagship-head">
+            <div>
+              <h2 id="course-flagship-labs-title">
+                六大核心领域 · 交互实战实验室
+              </h2>
+              <p>
+                边读边调参验证直觉，探索完一键带入练习工作区运行 SQL / Python
+                并沉淀学习记录
+              </p>
+            </div>
+          </div>
+          <div className="course-flagship-grid">
+            {FLAGSHIP_LABS.map((lab) => (
+              <a
+                key={lab.unitId}
+                href={`/learn/topics/${lab.unitId}`}
+                className="course-flagship-card"
+                data-testid={`flagship-entry-${lab.kind}`}
+              >
+                <div className="course-flagship-meta">
+                  <span className="course-flagship-domain">
+                    <i
+                      style={{ background: lab.accentColor }}
+                      aria-hidden="true"
+                    />
+                    {lab.domainTitle}
+                  </span>
+                  <span className="course-lab-pill">{lab.badge}</span>
+                </div>
+                <h3>{lab.shortTitle}</h3>
+                <span className="course-flagship-cta">进入交互实验室 →</span>
+              </a>
+            ))}
+          </div>
+        </section>
       )}
       {!compact && <OutcomeSliceHub surface="courses" activeDomain={domain} />}
       {!!domainTracks.some((t) => !t.courseIds.length) && (

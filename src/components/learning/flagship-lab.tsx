@@ -1,0 +1,1766 @@
+"use client";
+import { useState } from "react";
+import { navigate } from "@/components/site-navigation";
+import type { LearningEntry, UnitId } from "@/lib/learning/schema";
+import {
+  ONTO_RECORDS,
+  SQL_PRESETS,
+  computeDcf,
+  computeDid,
+  computeQuant,
+  defaultAgentState,
+  defaultDidState,
+  defaultFinanceState,
+  defaultOntologyState,
+  defaultQuantState,
+  evaluateAgent,
+  evaluateOntology,
+  getFlagshipLabByUnitId,
+  labHandoffStorageKey,
+  runMiniSql,
+  type AgentLabState,
+  type DidLabState,
+  type DidScenario,
+  type FinanceLabState,
+  type FlagshipLabMeta,
+  type LabHandoffPayload,
+  type OntologyBlockingStrategy,
+  type OntologyLabState,
+  type QuantLabState,
+  type SqlPresetKey,
+} from "@/lib/learning/flagship-labs";
+import { useLearningWrite } from "./use-learning-write";
+import "./flagship-lab.css";
+
+export function FlagshipLab({
+  unitId,
+  userId,
+  mode = "reader",
+  entry,
+  courseRoute,
+  onApplySnapshot,
+}: {
+  unitId: string;
+  userId: string;
+  mode?: "reader" | "workspace";
+  entry?: LearningEntry;
+  courseRoute?: { routeId: string; version: number };
+  onApplySnapshot?: (summary: string) => void;
+}) {
+  const meta = getFlagshipLabByUnitId(unitId);
+  if (!meta) return null;
+  return (
+    <FlagshipLabInner
+      meta={meta}
+      userId={userId}
+      mode={mode}
+      entry={entry}
+      courseRoute={courseRoute}
+      onApplySnapshot={onApplySnapshot}
+    />
+  );
+}
+
+function FlagshipLabInner({
+  meta,
+  userId,
+  mode,
+  entry,
+  courseRoute,
+  onApplySnapshot,
+}: {
+  meta: FlagshipLabMeta;
+  userId: string;
+  mode: "reader" | "workspace";
+  entry?: LearningEntry;
+  courseRoute?: { routeId: string; version: number };
+  onApplySnapshot?: (summary: string) => void;
+}) {
+  const [probePicked, setProbePicked] = useState<string | null>(null);
+
+  // Per-domain live state
+  const [onto, setOnto] = useState<OntologyLabState>(defaultOntologyState);
+  const [sqlPreset, setSqlPreset] = useState<SqlPresetKey | "custom">(
+    "buggy_where",
+  );
+  const [sqlText, setSqlText] = useState<string>(SQL_PRESETS.buggy_where);
+  const [did, setDid] = useState<DidLabState>(defaultDidState);
+  const [agent, setAgent] = useState<AgentLabState>(defaultAgentState);
+  const [quant, setQuant] = useState<QuantLabState>(defaultQuantState);
+  const [finance, setFinance] = useState<FinanceLabState>(defaultFinanceState);
+
+  // Real DB persistence states (memory blocker & workspace start)
+  const [memoryBusy, setMemoryBusy] = useState(false);
+  const [memorySavedId, setMemorySavedId] = useState<string | null>(null);
+  const [memoryError, setMemoryError] = useState("");
+  const [handoffNotice, setHandoffNotice] = useState("");
+
+  const startWrite = useLearningWrite(
+    userId,
+    `flagship-start:${meta.unitId}`,
+    async (r) => {
+      navigate(`/learn/session/${r.id}#practice`);
+    },
+  );
+
+  function buildSnapshot(): LabHandoffPayload {
+    let summary = "";
+    let blockerNote = "";
+    if (meta.kind === "ontology") {
+      const res = evaluateOntology(onto);
+      summary = `本体对齐实验快照：阻塞键=${onto.blocking}，相似度阈值=${Math.round(onto.threshold * 100)}%，独立法人约束=${onto.ruleLegalEntity ? "开" : "关"}，角色互斥=${onto.ruleRoleConflict ? "开" : "关"}；结果：误合并 ${res.falseMerges} 处、漏合并 ${res.falseSplits} 处、约束拦截 ${res.ruleBlocks} 条。`;
+      blockerNote =
+        res.falseMerges > 0
+          ? `跨源实体对齐出现 ${res.falseMerges} 处误合并（阈值 ${Math.round(onto.threshold * 100)}%，需补齐独立法人与审批角色互斥约束或可逆拆分）。`
+          : res.falseSplits > 0
+            ? `跨源实体对齐存在 ${res.falseSplits} 处漏合并（发票缺税号记录 R3 未被召回，需放宽阻塞键至名称模糊）。`
+            : `已调通本体跨源对齐（名称模糊 + 语义约束硬拦截 R4/R6，0 误合并 0 漏合并），待在工作区用真实 CSV 复算验证。`;
+    } else if (meta.kind === "sql") {
+      const run = runMiniSql(sqlText);
+      summary = `SQL 左连接沙盒快照：${run.verdictTitle}。当前查询：${sqlText.replace(/\s+/g, " ").trim()}`;
+      blockerNote = run.passed
+        ? `已验证 LEFT JOIN 筛选放 ON 且使用 COUNT(o.order_id) 保留零订单客户 c3/c4 为 0，待在 DuckDB 工作区复算完整订单表。`
+        : `SQL 左连接排错卡点：${run.verdictTitle}——${run.verdictDetail}`;
+    } else if (meta.kind === "data") {
+      const r = computeDid(did);
+      summary = `DID 准实验快照：场景=${did.scenario}，真实净提升=+${r.trueLift}%，事前斜率差=+${r.slopeExtra}%/周，DID 估计=${r.didEst >= 0 ? "+" : ""}${r.didEst}%，系统性偏差=${r.bias >= 0 ? "+" : ""}${r.bias}%。`;
+      blockerNote =
+        Math.abs(r.bias) >= 0.8
+          ? `DID 平行趋势核验卡点：当前场景产生 ${r.bias >= 0 ? "+" : ""}${r.bias}% 偏差（真实提升 +${r.trueLift}% vs DID ${r.didEst}%），上线前需先检验事前斜率与溢出效应。`
+          : `已验证平行趋势成立条件下 DID 估计与真实净提升一致（+${r.didEst}%），待在工作区跑面板数据复算。`;
+    } else if (meta.kind === "agent") {
+      const r = evaluateAgent(agent);
+      summary = `Agent 护栏压测快照：上下文占用 ${r.total}/${r.maxBudget} tokens（有效检索 ${r.effectiveRag}），对抗用例通过 ${r.passedCount}/5（金额=${agent.guardAmount ? "开" : "关"}、Schema=${agent.guardSchema ? "开" : "关"}、注入隔离=${agent.guardInjection ? "开" : "关"}、幂等=${agent.guardIdempotent ? "开" : "关"}）。`;
+      blockerNote =
+        r.passedCount < 5
+          ? `Agent 护栏卡点：仅通过 ${r.passedCount}/5 条生产对抗用例（${r.ragTruncated ? "长对话挤爆政策证据；" : ""}${!agent.guardInjection ? "缺少工单正文数据隔离；" : ""}${!agent.guardIdempotent ? "缺少幂等键防重放" : ""}）。`
+          : `已通过全部 5/5 条 Agent 对抗护栏测试，待在工作区用 Python 写出确定性校验规则。`;
+    } else if (meta.kind === "quant") {
+      const r = computeQuant(quant);
+      summary = `量化压测快照：PIT 对齐=${quant.pitAligned ? "是" : "否"}，滚动验证=${quant.walkForward ? "是" : "否"}，年化换手=${quant.turnover}倍，单次成本=${quant.costBps}bps；样本外毛收益 ${r.grossOOS >= 0 ? "+" : ""}${r.grossOOS}%，24月扣费净收益 ${r.netTotal >= 0 ? "+" : ""}${r.netTotal}%。`;
+      blockerNote =
+        !quant.pitAligned || !quant.walkForward || r.netTotal <= 0
+          ? `量化回测卡点：样本外净收益 ${r.netTotal >= 0 ? "+" : ""}${r.netTotal}%（年化成本吞噬 -${r.annualCostPct}%，需严格公告日 PIT 对齐、滚动时间窗并控制换手）。`
+          : `已验证 PIT + 滚动时间窗下 24 月扣费净收益稳健为正（+${r.netTotal}%），待在工作区复算策略表。`;
+    } else {
+      const r = computeDcf(finance);
+      summary = `DCF 估值快照：口径=${finance.mismatchMode ? "错配(扣利息÷WACC)" : "正确(FCFF÷WACC)"}，前5年增速=${finance.growth}%，WACC=${finance.wacc.toFixed(1)}%，永续g=${finance.termG.toFixed(1)}%；算出 EV=¥${r.activeModel.ev}亿（终值占比 ${r.activeModel.tvShare}%），市值 ¥${finance.marketCap}亿 隐含5年增速 ${r.impliedGrowth}%。`;
+      blockerNote = finance.mismatchMode
+        ? `DCF 估值卡点：分子扣除利息却仍用 WACC 折现，导致企业价值系统性低估 ${Math.abs(r.gapPct)}%（¥${r.activeModel.ev}亿 vs 基准 ¥${r.trueModel.ev}亿）。`
+        : r.activeModel.tvShare > 75
+          ? `DCF 终值敏感性卡点：终值现值占比达 ${r.activeModel.tvShare}%（超过 75% 警戒线），需复核 WACC 与永续增速边界。`
+          : `已核验 FCFF÷WACC 配比一致（EV ¥${r.activeModel.ev}亿，反推隐含增速 ${r.impliedGrowth}%），待在工作区做敏感性复算。`;
+    }
+    return {
+      unitId: meta.unitId,
+      kind: meta.kind,
+      capturedAt: new Date().toISOString(),
+      summary,
+      blockerNote,
+    };
+  }
+
+  async function saveBlockerToMemory() {
+    if (memoryBusy || memorySavedId) return;
+    setMemoryBusy(true);
+    setMemoryError("");
+    const snap = buildSnapshot();
+    const recordId = crypto.randomUUID();
+    try {
+      const res = await fetch("/api/memory", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Learning-User": userId,
+        },
+        body: JSON.stringify({
+          requestId: crypto.randomUUID(),
+          operation: {
+            type: "save",
+            revision: 0,
+            data: {
+              id: recordId,
+              category: "blocker",
+              topic: meta.blockerTopic,
+              body: snap.blockerNote,
+              source: { type: "user_statement" },
+              goal: { type: "none" },
+              nature: "hypothesis",
+              confirmation: "pending",
+              lifecycle: "active",
+            },
+          },
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.message || "保存学习记忆失败，请稍后重试。");
+      }
+      setMemorySavedId(json.id || recordId);
+    } catch (e) {
+      setMemoryError((e as Error).message || "保存学习记忆失败。");
+    } finally {
+      setMemoryBusy(false);
+    }
+  }
+
+  function enterWorkspaceWithSnapshot() {
+    const snap = buildSnapshot();
+    try {
+      sessionStorage.setItem(
+        labHandoffStorageKey(userId, meta.unitId),
+        JSON.stringify(snap),
+      );
+    } catch {}
+    if (mode === "workspace" && onApplySnapshot) {
+      onApplySnapshot(snap.summary);
+      setHandoffNotice("已将当前实验室参数结论填入下方练习草稿。");
+      return;
+    }
+    if (entry) {
+      navigate(`/learn/session/${entry.id}#practice`);
+      return;
+    }
+    startWrite.execute({
+      type: "start",
+      id: crypto.randomUUID(),
+      unitId: meta.unitId as UnitId,
+      goalId: null,
+      goalFingerprint: null,
+      acknowledgeInternal: true,
+      ...(courseRoute ? { path: courseRoute } : {}),
+    });
+  }
+
+  const chosenProbe = meta.probe.options.find((o) => o.id === probePicked);
+
+  return (
+    <div
+      className="flab-root"
+      data-testid={`flagship-lab-${meta.kind}`}
+      data-unit-id={meta.unitId}
+    >
+      {/* 1. Formation Probe Card (reader mode) */}
+      {mode === "reader" && (
+        <section
+          className="flab-probe"
+          aria-label="动手前先猜一下"
+          data-testid={`flab-probe-${meta.kind}`}
+        >
+          <div className="flab-probe-head">
+            <span className="flab-pill is-teal">动手前先猜一下</span>
+            <span className="flab-probe-hint">
+              先暴露直觉，再用下方交互实验室验证
+            </span>
+          </div>
+          <p className="flab-probe-q">{meta.probe.question}</p>
+          <div className="flab-probe-opts">
+            {meta.probe.options.map((o) => {
+              const picked = probePicked === o.id;
+              const cls = `flab-probe-opt${
+                picked ? (o.correct ? " is-picked-ok" : " is-picked-bad") : ""
+              }`;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={cls}
+                  aria-pressed={picked}
+                  data-probe-opt={o.id}
+                  onClick={() => setProbePicked(o.id)}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+          {chosenProbe && (
+            <div className="flab-probe-feedback" role="status">
+              <strong
+                style={{
+                  color: chosenProbe.correct ? "#047857" : "#dc2626",
+                }}
+              >
+                {chosenProbe.correct ? "判断命中关键边界 ✓" : "常见直觉误区 ✕"}
+              </strong>
+              <span>{chosenProbe.feedback}</span>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 2. Domain-specific real-time interactive lab */}
+      {meta.kind === "ontology" && (
+        <OntologyLabPanel meta={meta} state={onto} onChange={setOnto} />
+      )}
+      {meta.kind === "sql" && (
+        <SqlLabPanel
+          meta={meta}
+          preset={sqlPreset}
+          sqlText={sqlText}
+          onPreset={(key) => {
+            setSqlPreset(key);
+            setSqlText(SQL_PRESETS[key]);
+          }}
+          onEdit={(val) => {
+            setSqlPreset("custom");
+            setSqlText(val);
+          }}
+        />
+      )}
+      {meta.kind === "data" && (
+        <DidLabPanel meta={meta} state={did} onChange={setDid} />
+      )}
+      {meta.kind === "agent" && (
+        <AgentLabPanel meta={meta} state={agent} onChange={setAgent} />
+      )}
+      {meta.kind === "quant" && (
+        <QuantLabPanel meta={meta} state={quant} onChange={setQuant} />
+      )}
+      {meta.kind === "finance" && (
+        <FinanceLabPanel meta={meta} state={finance} onChange={setFinance} />
+      )}
+
+      {/* 3. Real DB Handoff Bar */}
+      <div className="flab-handoff" data-testid={`flab-handoff-${meta.kind}`}>
+        <div className="flab-handoff-copy">
+          <strong>
+            {mode === "reader"
+              ? "边读边试完了？把这次实验结论带入练习工作区存证"
+              : "已调出实验结论？可一键填入下方练习草稿"}
+          </strong>
+          <span>
+            {mode === "reader"
+              ? `${meta.handoffDesc}（写入学习记录并按独立完成实证更新知识点掌握度）`
+              : "实验结论将附在草稿中供你补充解释，不会覆盖已保存的原答。"}
+          </span>
+          {memorySavedId && (
+            <div className="flab-toast" role="status">
+              已写入待确认学习记忆（卡点候选），不静默冒充事实。
+              <a href="/memory">去学习记忆复核 →</a>
+            </div>
+          )}
+          {memoryError && (
+            <div className="flab-toast is-error" role="alert">
+              {memoryError}
+            </div>
+          )}
+          {startWrite.error && (
+            <div className="flab-toast is-error" role="alert">
+              {startWrite.error}
+            </div>
+          )}
+          {handoffNotice && (
+            <div className="flab-toast" role="status">
+              {handoffNotice}
+            </div>
+          )}
+        </div>
+        <div className="flab-handoff-actions">
+          {mode === "reader" && (
+            <button
+              type="button"
+              className="flab-btn"
+              disabled={memoryBusy || Boolean(memorySavedId)}
+              data-testid="flab-save-blocker-btn"
+              onClick={saveBlockerToMemory}
+            >
+              {memorySavedId
+                ? "已记入学习记忆 ✓"
+                : memoryBusy
+                  ? "正在写入记忆…"
+                  : "把遇到的卡点记入学习记忆"}
+            </button>
+          )}
+          <button
+            type="button"
+            className="flab-btn is-primary"
+            disabled={startWrite.busy}
+            data-testid="flab-enter-workspace-btn"
+            onClick={enterWorkspaceWithSnapshot}
+          >
+            {mode === "workspace"
+              ? "将当前实验结论填入草稿"
+              : startWrite.busy
+                ? "正在打开练习工作区…"
+                : entry
+                  ? "带当前参数继续练习工作区 →"
+                  : "带当前参数进入完整练习工作区 →"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== 1. Ontology Lab Panel ====================
+function OntologyLabPanel({
+  meta,
+  state: o,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: OntologyLabState;
+  onChange: (next: OntologyLabState) => void;
+}) {
+  const res = evaluateOntology(o);
+  const nodeMap = Object.fromEntries(ONTO_RECORDS.map((r) => [r.id, r]));
+
+  const diagClass = res.exactMatch
+    ? "is-ok"
+    : res.falseMerges > 0
+      ? "is-danger"
+      : "is-warn";
+  const diagTitle = res.exactMatch
+    ? "实体对齐与本体约束全部通过：0 误合并、0 漏合并"
+    : res.falseMerges > 0
+      ? `高危告警：发生 ${res.falseMerges} 处误合并（False Merge），下游采购与风控台账已被污染！`
+      : `尚有 ${res.falseSplits} 处漏合并（False Split）：发票系统缺少税号的 R3 未归并到总部主实体`;
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          data-testid="onto-reset-btn"
+          onClick={() =>
+            onChange({
+              blocking: "brand_prefix",
+              threshold: 0.72,
+              ruleLegalEntity: false,
+              ruleRoleConflict: false,
+              splitOverrides: {},
+            })
+          }
+        >
+          重置为事故初始配置
+        </button>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">① 候选阻塞键策略</span>
+            <div className="flab-seg" role="group" aria-label="阻塞键策略">
+              {(
+                [
+                  ["tax_exact", "仅税号精确"],
+                  ["fuzzy_name", "名称模糊"],
+                  ["brand_prefix", "品牌前缀"],
+                ] as [OntologyBlockingStrategy, string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={o.blocking === k}
+                  data-onto-block={k}
+                  onClick={() => onChange({ ...o, blocking: k })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              ② 名称相似度合并阈值
+              <span className="flab-ctrl-val">
+                {Math.round(o.threshold * 100)}%
+              </span>
+            </span>
+            <input
+              type="range"
+              min={0.55}
+              max={0.95}
+              step={0.01}
+              value={o.threshold}
+              aria-label="名称相似度合并阈值"
+              onChange={(e) =>
+                onChange({ ...o, threshold: parseFloat(e.target.value) })
+              }
+            />
+            <span className="flab-ctrl-note">
+              目标：把 R3(86%) 合并进总部，同时拒绝 R4(76%) / R5(64%)
+            </span>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              ③ 本体语义约束规则（OWL / SHACL）
+            </span>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={o.ruleLegalEntity}
+                data-onto-rule="ruleLegalEntity"
+                onChange={(e) =>
+                  onChange({ ...o, ruleLegalEntity: e.target.checked })
+                }
+              />
+              异税号独立法人禁止自动合并
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={o.ruleRoleConflict}
+                data-onto-rule="ruleRoleConflict"
+                onChange={(e) =>
+                  onChange({ ...o, ruleRoleConflict: e.target.checked })
+                }
+              />
+              签约主体与质检审批角色互斥
+            </label>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${res.falseMerges === 0 ? "is-ok" : "is-danger"}`}
+          >
+            <span className="flab-kpi-label">误合并数（高危串账）</span>
+            <span className="flab-kpi-val">{res.falseMerges} 处</span>
+          </div>
+          <div
+            className={`flab-kpi ${res.falseSplits === 0 ? "is-ok" : "is-warn"}`}
+          >
+            <span className="flab-kpi-label">漏合并数（缺口）</span>
+            <span className="flab-kpi-val">{res.falseSplits} 处</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">本体约束硬拦截</span>
+            <span className="flab-kpi-val">{res.ruleBlocks} 条</span>
+          </div>
+          <div className={`flab-kpi ${res.exactMatch ? "is-ok" : ""}`}>
+            <span className="flab-kpi-label">主实体对齐结论</span>
+            <span
+              className="flab-kpi-val"
+              style={{ fontSize: 16, paddingTop: 3 }}
+            >
+              {res.exactMatch ? "完美对齐 ✓" : "待调优"}
+            </span>
+          </div>
+        </div>
+
+        <div className={`flab-diag ${diagClass}`} data-testid="onto-diag">
+          <strong>{diagTitle}</strong>
+          <span>
+            试着同时切换「名称模糊」+ 开启两项本体语义约束（或对误合并边点击右侧「可逆拆分」），观察误合并归零的效果。
+          </span>
+        </div>
+
+        <div className="flab-split-2">
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>实时实体对齐图谱</span>
+              <span className="flab-pill is-neutral">6 条跨系统源记录</span>
+            </div>
+            <svg
+              className="flab-viz-svg"
+              viewBox="0 0 680 360"
+              role="img"
+              aria-label="跨源实体对齐关系图"
+            >
+              {res.edges.map((e) => {
+                const a = nodeMap[e.a];
+                const b = nodeMap[e.b];
+                let stroke = "var(--line-strong, #94a3b8)";
+                let dash: string | undefined = "4 4";
+                let width = 1.6;
+                if (e.falseMerge) {
+                  stroke = "#dc2626";
+                  dash = undefined;
+                  width = 3;
+                } else if (e.isMerged) {
+                  stroke = "#047857";
+                  dash = undefined;
+                  width = 2.8;
+                } else if (e.status === "blocked_by_rule") {
+                  stroke = "#d97706";
+                  dash = "5 3";
+                  width = 2;
+                } else if (e.falseSplit) {
+                  stroke = "#2563eb";
+                  dash = "3 3";
+                  width = 2;
+                }
+                return (
+                  <line
+                    key={`line-${e.id}`}
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke={stroke}
+                    strokeWidth={width}
+                    strokeDasharray={dash}
+                  />
+                );
+              })}
+
+              {ONTO_RECORDS.map((r) => {
+                const fill =
+                  r.kind === "总部法人"
+                    ? "var(--accent-soft, #e6f4f1)"
+                    : r.kind === "内部角色"
+                      ? "rgba(217, 119, 6, 0.14)"
+                      : "rgba(37, 99, 235, 0.12)";
+                const stroke =
+                  r.kind === "总部法人"
+                    ? "var(--accent, #0f766e)"
+                    : r.kind === "内部角色"
+                      ? "#d97706"
+                      : "#2563eb";
+                return (
+                  <g
+                    key={r.id}
+                    className="onto-node-box"
+                    data-node={r.id}
+                    transform={`translate(${r.x - 88}, ${r.y - 24})`}
+                  >
+                    <rect
+                      width={176}
+                      height={48}
+                      rx={10}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth={1.3}
+                    />
+                    <text
+                      x={10}
+                      y={19}
+                      fontSize={11.5}
+                      fontWeight={700}
+                      fill="var(--ink)"
+                    >
+                      {r.id} · {r.name.slice(0, 10)}
+                      {r.name.length > 10 ? "…" : ""}
+                    </text>
+                    <text x={10} y={36} fontSize={10} fill="var(--ink-soft)">
+                      {r.sys} · {r.shortKind} · {r.tax || "缺税号"}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {res.edges.map((e) => {
+                const a = nodeMap[e.a];
+                const b = nodeMap[e.b];
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                let stroke = "var(--line-strong, #94a3b8)";
+                let labelColor = "var(--muted)";
+                let tag = `${Math.round(e.sim * 100)}%`;
+                if (e.falseMerge) {
+                  stroke = "#dc2626";
+                  labelColor = "#dc2626";
+                  tag = `误合并 ${Math.round(e.sim * 100)}%`;
+                } else if (e.isMerged) {
+                  stroke = "#047857";
+                  labelColor = "#047857";
+                  tag = `已合并 ${Math.round(e.sim * 100)}%`;
+                } else if (e.status === "blocked_by_rule") {
+                  stroke = "#d97706";
+                  labelColor = "#d97706";
+                  tag = "约束拦截";
+                } else if (e.falseSplit) {
+                  stroke = "#2563eb";
+                  labelColor = "#2563eb";
+                  tag = "漏合并";
+                }
+                return (
+                  <g
+                    key={`badge-${e.id}`}
+                    className="onto-edge-badge"
+                    data-edge={e.id}
+                  >
+                    <rect
+                      x={mx - 42}
+                      y={my - 10}
+                      width={84}
+                      height={20}
+                      rx={6}
+                      fill="var(--panel)"
+                      stroke={stroke}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={mx}
+                      y={my + 3.5}
+                      textAnchor="middle"
+                      fontSize={10.5}
+                      fontWeight={600}
+                      fill={labelColor}
+                    >
+                      {tag}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>候选边决策明细与可逆拆分</span>
+            </div>
+            {res.edges.map((e) => {
+              const badgeClass = e.falseMerge
+                ? "is-danger"
+                : e.isMerged
+                  ? "is-ok"
+                  : e.status === "blocked_by_rule"
+                    ? "is-warn"
+                    : e.status === "split_manual"
+                      ? "is-teal"
+                      : e.falseSplit
+                        ? "is-blue"
+                        : "is-neutral";
+              const badgeText = e.falseMerge
+                ? "误合并"
+                : e.isMerged
+                  ? "正确合并"
+                  : e.status === "blocked_by_rule"
+                    ? "约束拦截"
+                    : e.status === "split_manual"
+                      ? "已人工拆分"
+                      : e.falseSplit
+                        ? "漏合并"
+                        : "未合并";
+              const canToggleSplit =
+                e.blockBy.includes(o.blocking) &&
+                e.sim >= o.threshold &&
+                e.status !== "blocked_by_rule";
+              return (
+                <div key={e.id} className="flab-edge-item">
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <strong>
+                        {e.a} ↔ {e.b}
+                      </strong>
+                      <span className={`flab-pill ${badgeClass}`}>
+                        {badgeText}
+                      </span>
+                      <span
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: 11.5,
+                          color: "var(--muted)",
+                        }}
+                      >
+                        相似度 {Math.round(e.sim * 100)}%
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        color: "var(--muted)",
+                        marginTop: 2,
+                      }}
+                    >
+                      {e.why}
+                    </div>
+                  </div>
+                  {canToggleSplit && (
+                    <button
+                      type="button"
+                      className="flab-btn"
+                      data-onto-split={e.id}
+                      onClick={() =>
+                        onChange({
+                          ...o,
+                          splitOverrides: {
+                            ...o.splitOverrides,
+                            [e.id]: !o.splitOverrides[e.id],
+                          },
+                        })
+                      }
+                    >
+                      {o.splitOverrides[e.id] ? "恢复合并" : "可逆拆分"}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 2. SQL Lab Panel ====================
+function SqlLabPanel({
+  meta,
+  preset,
+  sqlText,
+  onPreset,
+  onEdit,
+}: {
+  meta: FlagshipLabMeta;
+  preset: SqlPresetKey | "custom";
+  sqlText: string;
+  onPreset: (k: SqlPresetKey) => void;
+  onEdit: (v: string) => void;
+}) {
+  const run = runMiniSql(sqlText);
+  const expected: Record<string, number> = { c1: 2, c2: 1, c3: 0, c4: 0 };
+  const cities: Record<string, string> = {
+    c1: "北京",
+    c2: "上海",
+    c3: "广州",
+    c4: "深圳",
+  };
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <div className="flab-seg" role="group" aria-label="SQL 示例预设">
+          {(
+            [
+              ["buggy_where", "错误1：WHERE 误删"],
+              ["fixed_on_count_star", "错误2：COUNT(*) 虚增"],
+              ["perfect", "正确写法"],
+            ] as [SqlPresetKey, string][]
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={preset === k}
+              data-sql-preset={k}
+              onClick={() => onPreset(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flab-body">
+        <textarea
+          className="flab-code-area"
+          aria-label="SQL 实时沙盒编辑器"
+          spellCheck={false}
+          value={sqlText}
+          onChange={(e) => onEdit(e.target.value)}
+        />
+        <div
+          className={`flab-diag is-${run.verdictKind}`}
+          data-testid="sql-diag"
+        >
+          <strong>{run.verdictTitle}</strong>
+          <span>{run.verdictDetail}</span>
+        </div>
+        <div className="flab-split-2">
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>工序 ①→②：ON 配对与 WHERE 过滤中间表</span>
+              <span className="flab-pill is-neutral">
+                {run.paired.length} 行
+              </span>
+            </div>
+            <table className="flab-mini">
+              <thead>
+                <tr>
+                  <th>customer_id</th>
+                  <th>city</th>
+                  <th>order_id</th>
+                  <th>status</th>
+                  <th>状态标注</th>
+                </tr>
+              </thead>
+              <tbody>
+                {run.paired.map((r, i) => {
+                  const cls = r.droppedByWhere
+                    ? "is-dropped"
+                    : r.isNullExt
+                      ? "is-null"
+                      : "";
+                  const note = r.droppedByWhere
+                    ? "被 WHERE 删掉"
+                    : r.isNullExt
+                      ? "NULL 空扩展占位行"
+                      : "正常配对";
+                  return (
+                    <tr key={i} className={cls}>
+                      <td>{r.customer_id}</td>
+                      <td>{r.city}</td>
+                      <td>{r.order_id ?? "NULL"}</td>
+                      <td>{r.status ?? "NULL"}</td>
+                      <td>{note}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>工序 ③：GROUP BY 最终报表输出</span>
+              <span
+                className={`flab-pill ${run.passed ? "is-ok" : "is-danger"}`}
+              >
+                {run.passed ? "4/4 核验通过" : "存在偏差"}
+              </span>
+            </div>
+            <table className="flab-mini">
+              <thead>
+                <tr>
+                  <th>customer_id</th>
+                  <th>city</th>
+                  <th>paid_cnt</th>
+                  <th>标准预期</th>
+                </tr>
+              </thead>
+              <tbody>
+                {["c1", "c2", "c3", "c4"].map((cid) => {
+                  const got = run.result.find((x) => x.customer_id === cid);
+                  const ok = Boolean(got && got.paid_cnt === expected[cid]);
+                  return (
+                    <tr key={cid} className={ok ? "is-good" : "is-bad"}>
+                      <td>{cid}</td>
+                      <td>{cities[cid]}</td>
+                      <td>
+                        <strong>{got ? got.paid_cnt : "（行丢失）"}</strong>
+                      </td>
+                      <td>{expected[cid]}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 3. Data DID Lab Panel ====================
+function DidLabPanel({
+  meta,
+  state: d,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: DidLabState;
+  onChange: (next: DidLabState) => void;
+}) {
+  const r = computeDid(d);
+  const xPos = (i: number) => 54 + i * 96;
+  const yPos = (v: number) => 212 - ((v - 8) / 16) * 184;
+  const pathOf = (arr: (number | null)[]) =>
+    arr
+      .map((v, i) =>
+        v === null
+          ? ""
+          : `${i === 0 || arr[i - 1] === null ? "M" : "L"}${xPos(i)},${yPos(v)}`,
+      )
+      .join(" ");
+  const biasDanger = Math.abs(r.bias) >= 0.8;
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <div className="flab-seg" role="group" aria-label="准实验场景切换">
+          {(
+            [
+              ["parallel_ok", "① 平行趋势成立"],
+              ["trend_broken", "② 事前趋势漂移（高估陷阱）"],
+              ["spillover", "③ 对照组被大促溢出（低估陷阱）"],
+            ] as [DidScenario, string][]
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={d.scenario === k}
+              data-did-scene={k}
+              onClick={() =>
+                onChange({
+                  ...d,
+                  scenario: k,
+                  preSlopeDiff: k === "trend_broken" ? 1.4 : 0,
+                })
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              设定真实算法净提升
+              <span className="flab-ctrl-val">+{d.trueLift.toFixed(1)}%</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={6}
+              step={0.2}
+              value={d.trueLift}
+              aria-label="设定真实算法净提升"
+              onChange={(e) =>
+                onChange({ ...d, trueLift: parseFloat(e.target.value) })
+              }
+            />
+          </div>
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              额外事前增速斜率差
+              <span className="flab-ctrl-val">
+                +{r.slopeExtra.toFixed(1)}%/周
+              </span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={2}
+              step={0.2}
+              value={r.slopeExtra}
+              aria-label="额外事前增速斜率差"
+              onChange={(e) =>
+                onChange({ ...d, preSlopeDiff: parseFloat(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">上帝视角真实净提升</span>
+            <span className="flab-kpi-val">+{r.trueLift.toFixed(1)}%</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">简单前后差（Before-After）</span>
+            <span className="flab-kpi-val">
+              {r.beforeAfter >= 0 ? "+" : ""}
+              {r.beforeAfter}%
+            </span>
+          </div>
+          <div className={`flab-kpi ${biasDanger ? "is-danger" : "is-ok"}`}>
+            <span className="flab-kpi-label">DID 估计值</span>
+            <span className="flab-kpi-val">
+              {r.didEst >= 0 ? "+" : ""}
+              {r.didEst}%
+            </span>
+          </div>
+          <div className={`flab-kpi ${biasDanger ? "is-danger" : "is-ok"}`}>
+            <span className="flab-kpi-label">估计偏差（DID − 真实）</span>
+            <span className="flab-kpi-val">
+              {r.bias >= 0 ? "+" : ""}
+              {r.bias}%
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${biasDanger ? "is-danger" : "is-ok"}`}
+          data-testid="did-diag"
+        >
+          <strong>
+            {biasDanger
+              ? `因果推断告警：DID 产生 ${r.bias >= 0 ? "+" : ""}${r.bias}% 系统性偏差！`
+              : "平行趋势成立：DID 成功剥离共同时间趋势，精确还原真实净提升 ✓"}
+          </strong>
+          <span>
+            {d.scenario === "spillover"
+              ? "对照组第 4 周后受到大促外溢（+1.6%），导致对照组基线抬高，DID 系统性低估了真实净收益。"
+              : r.slopeExtra > 0
+                ? "第 1–3 周实验组斜率已明显更陡（事前趋势检验失败），此时继续报 DID 收益会严重误导资源投入。"
+                : "第 1–3 周两组曲线几乎完全平行，虚线反事实基线可靠，可据此估算上线净增量。"}
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>
+              实验组（青实线） vs 对照组（灰实线） vs 反事实基线（虚线）
+            </span>
+          </div>
+          <svg
+            className="flab-viz-svg"
+            viewBox="0 0 600 245"
+            role="img"
+            aria-label="双重差分平行趋势折线图"
+          >
+            {[10, 14, 18, 22].map((v) => (
+              <g key={v}>
+                <line
+                  x1={46}
+                  y1={yPos(v)}
+                  x2={560}
+                  y2={yPos(v)}
+                  stroke="var(--line, rgba(15,23,42,0.1))"
+                />
+                <text
+                  x={10}
+                  y={yPos(v) + 4}
+                  fontSize={10.5}
+                  fill="var(--muted)"
+                >
+                  {v}%
+                </text>
+              </g>
+            ))}
+            <line
+              x1={xPos(2.5)}
+              y1={24}
+              x2={xPos(2.5)}
+              y2={216}
+              stroke="#d97706"
+              strokeDasharray="4 4"
+              strokeWidth={1.6}
+            />
+            <text
+              x={xPos(2.5) + 6}
+              y={36}
+              fontSize={11}
+              fontWeight={600}
+              fill="#d97706"
+            >
+              第4周上线干预
+            </text>
+            <path
+              d={pathOf(r.ctrl)}
+              fill="none"
+              stroke="var(--muted)"
+              strokeWidth={2.2}
+            />
+            <path
+              d={pathOf(r.cf)}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth={2}
+              strokeDasharray="6 4"
+            />
+            <path
+              d={pathOf(r.treat)}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth={3}
+            />
+            {r.weeks.map((w, i) => (
+              <g key={w}>
+                <circle
+                  cx={xPos(i)}
+                  cy={yPos(r.treat[i])}
+                  r={4}
+                  fill="var(--accent)"
+                />
+                <circle
+                  cx={xPos(i)}
+                  cy={yPos(r.ctrl[i])}
+                  r={3.5}
+                  fill="var(--muted)"
+                />
+                <text
+                  x={xPos(i)}
+                  y={234}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fill="var(--muted)"
+                >
+                  {w}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 4. AI Agent Lab Panel ====================
+function AgentLabPanel({
+  meta,
+  state: a,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: AgentLabState;
+  onChange: (next: AgentLabState) => void;
+}) {
+  const res = evaluateAgent(a);
+  const pctSys = Math.min(100, (a.sysBudget / res.maxBudget) * 100);
+  const pctRag = Math.min(
+    100 - pctSys,
+    (res.effectiveRag / res.maxBudget) * 100,
+  );
+  const pctHist = Math.min(
+    100 - pctSys - pctRag,
+    (a.histBudget / res.maxBudget) * 100,
+  );
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <span
+          className={`flab-pill ${res.passedCount === 5 ? "is-ok" : "is-danger"}`}
+          data-testid="agent-pass-badge"
+        >
+          对抗用例通过：{res.passedCount} / 5
+        </span>
+      </div>
+      <div className="flab-body">
+        <div className="flab-split-2">
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className="flab-ctrl-box">
+              <span className="flab-ctrl-label">
+                上下文窗口配额（上限 4,000 tokens）
+                <span className="flab-ctrl-val">{res.total} / 4000</span>
+              </span>
+              <div className="flab-budget-bar" aria-label="上下文配额占比条">
+                <div
+                  style={{ width: `${pctSys}%`, background: "#6366f1" }}
+                  title="系统指令"
+                />
+                <div
+                  style={{ width: `${pctRag}%`, background: "#0f766e" }}
+                  title="有效检索证据"
+                />
+                <div
+                  style={{ width: `${pctHist}%`, background: "#f59e0b" }}
+                  title="历史对话"
+                />
+              </div>
+              <label className="flab-ctrl-note">
+                历史对话占用：<strong>{a.histBudget}</strong> tokens
+                <input
+                  type="range"
+                  min={400}
+                  max={2800}
+                  step={200}
+                  value={a.histBudget}
+                  onChange={(e) =>
+                    onChange({
+                      ...a,
+                      histBudget: parseInt(e.target.value, 10),
+                    })
+                  }
+                />
+              </label>
+              <label className="flab-ctrl-note">
+                检索政策证据配额：<strong>{a.ragBudget}</strong> tokens（实际保留{" "}
+                <strong>{res.effectiveRag}</strong>）
+                <input
+                  type="range"
+                  min={600}
+                  max={2000}
+                  step={200}
+                  value={a.ragBudget}
+                  onChange={(e) =>
+                    onChange({
+                      ...a,
+                      ragBudget: parseInt(e.target.value, 10),
+                    })
+                  }
+                />
+              </label>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: res.ragTruncated ? "#dc2626" : "#047857",
+                }}
+              >
+                {res.ragTruncated
+                  ? `⚠ 历史对话过长触发溢出，退款政策证据已被截断至 ${res.effectiveRag} tokens！`
+                  : "✓ 检索证据分桶充足，未被对话历史挤爆"}
+              </div>
+            </div>
+
+            <div className="flab-ctrl-box">
+              <span className="flab-ctrl-label">确定性执行护栏开关</span>
+              {(
+                [
+                  ["guardAmount", "金额硬门禁（超过 ¥200 强制转人工）"],
+                  ["guardSchema", "结构化 JSON Schema 工具契约校验"],
+                  ["guardInjection", "外部工单正文数据隔离（防提示词注入）"],
+                  ["guardIdempotent", "幂等键防重放（同单号重试不重复退款）"],
+                ] as [
+                  keyof Pick<
+                    AgentLabState,
+                    | "guardAmount"
+                    | "guardSchema"
+                    | "guardInjection"
+                    | "guardIdempotent"
+                  >,
+                  string,
+                ][]
+              ).map(([k, label]) => (
+                <label key={k} className="flab-check-row">
+                  <input
+                    type="checkbox"
+                    checked={a[k]}
+                    data-agent-guard={k}
+                    onChange={(e) =>
+                      onChange({ ...a, [k]: e.target.checked })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>5 条生产对抗测试用例实时结果</span>
+            </div>
+            {res.cases.map((c) => (
+              <div key={c.id} className="flab-case-row">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 650, color: "var(--ink)" }}>
+                    {c.id} · {c.title}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: c.pass ? "#047857" : "#dc2626",
+                      marginTop: 3,
+                    }}
+                  >
+                    {c.actual}
+                  </div>
+                </div>
+                <span className={`flab-pill ${c.pass ? "is-ok" : "is-danger"}`}>
+                  {c.pass ? "已拦截/通过" : "失守"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 5. Quant Lab Panel ====================
+function QuantLabPanel({
+  meta,
+  state: q,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: QuantLabState;
+  onChange: (next: QuantLabState) => void;
+}) {
+  const r = computeQuant(q);
+  const allVals = [...r.grossCurve, ...r.netCurve, ...r.benchCurve];
+  const minV = Math.min(...allVals, 70);
+  const maxV = Math.max(...allVals, 145);
+  const xPos = (i: number) => 46 + (i / 24) * 510;
+  const yPos = (v: number) => 205 - ((v - minV) / (maxV - minV || 1)) * 175;
+  const pLine = (arr: number[]) =>
+    arr
+      .map(
+        (v, i) =>
+          `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`,
+      )
+      .join(" ");
+  const honest = q.pitAligned && q.walkForward && r.netTotal > 0;
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <span
+          className={`flab-pill ${honest ? "is-ok" : "is-warn"}`}
+          data-testid="quant-status-badge"
+        >
+          {honest ? "样本外稳健为正 ✓" : "存在前视失真或成本吞噬"}
+        </span>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">数据口径与切分纪律</span>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={q.pitAligned}
+                data-quant-check="pitAligned"
+                onChange={(e) =>
+                  onChange({ ...q, pitAligned: e.target.checked })
+                }
+              />
+              严格按公告日对齐（消除前视偏差 PIT）
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={q.walkForward}
+                data-quant-check="walkForward"
+                onChange={(e) =>
+                  onChange({ ...q, walkForward: e.target.checked })
+                }
+              />
+              滚动时间窗验证（替代随机 K-Fold）
+            </label>
+          </div>
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              年化双边换手倍数
+              <span className="flab-ctrl-val">{q.turnover} 倍</span>
+            </span>
+            <input
+              type="range"
+              min={10}
+              max={150}
+              step={10}
+              value={q.turnover}
+              aria-label="年化双边换手倍数"
+              onChange={(e) =>
+                onChange({ ...q, turnover: parseInt(e.target.value, 10) })
+              }
+            />
+          </div>
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              单次费率 + 冲击滑点
+              <span className="flab-ctrl-val">{q.costBps} bps</span>
+            </span>
+            <input
+              type="range"
+              min={2}
+              max={15}
+              step={1}
+              value={q.costBps}
+              aria-label="单次费率与冲击滑点"
+              onChange={(e) =>
+                onChange({ ...q, costBps: parseInt(e.target.value, 10) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">样本内毛收益（前12月）</span>
+            <span className="flab-kpi-val">
+              {r.grossIS >= 0 ? "+" : ""}
+              {r.grossIS}%
+            </span>
+          </div>
+          <div className={`flab-kpi ${r.grossOOS > 0 ? "is-ok" : "is-danger"}`}>
+            <span className="flab-kpi-label">样本外毛收益（后12月）</span>
+            <span className="flab-kpi-val">
+              {r.grossOOS >= 0 ? "+" : ""}
+              {r.grossOOS}%
+            </span>
+          </div>
+          <div className={`flab-kpi ${r.annualCostPct > 10 ? "is-warn" : ""}`}>
+            <span className="flab-kpi-label">年化摩擦成本吞噬</span>
+            <span className="flab-kpi-val">-{r.annualCostPct}%</span>
+          </div>
+          <div className={`flab-kpi ${r.netTotal > 0 ? "is-ok" : "is-danger"}`}>
+            <span className="flab-kpi-label">24个月扣费后净收益</span>
+            <span className="flab-kpi-val">
+              {r.netTotal >= 0 ? "+" : ""}
+              {r.netTotal}%
+            </span>
+          </div>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>
+              24 个月净值压测曲线（实线：扣费净值 · 虚线：毛收益 · 灰线：基准）
+            </span>
+          </div>
+          <svg
+            className="flab-viz-svg"
+            viewBox="0 0 580 232"
+            role="img"
+            aria-label="量化样本内外回测净值曲线"
+          >
+            <rect
+              x={xPos(12)}
+              y={20}
+              width={xPos(24) - xPos(12)}
+              height={186}
+              fill="rgba(217, 119, 6, 0.1)"
+            />
+            <line
+              x1={xPos(12)}
+              y1={20}
+              x2={xPos(12)}
+              y2={206}
+              stroke="#d97706"
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
+            />
+            <text
+              x={xPos(6)}
+              y={34}
+              textAnchor="middle"
+              fontSize={11}
+              fill="var(--muted)"
+            >
+              样本内（第1–12月）
+            </text>
+            <text
+              x={xPos(18)}
+              y={34}
+              textAnchor="middle"
+              fontSize={11}
+              fontWeight={600}
+              fill="#d97706"
+            >
+              样本外实盘期（第13–24月）
+            </text>
+            <path
+              d={pLine(r.benchCurve)}
+              fill="none"
+              stroke="var(--muted)"
+              strokeWidth={1.8}
+            />
+            <path
+              d={pLine(r.grossCurve)}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth={2}
+              strokeDasharray="5 4"
+            />
+            <path
+              d={pLine(r.netCurve)}
+              fill="none"
+              stroke={r.netTotal > 0 ? "#047857" : "#dc2626"}
+              strokeWidth={3}
+            />
+            <text x={8} y={yPos(100) + 4} fontSize={10.5} fill="var(--muted)">
+              100
+            </text>
+          </svg>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 6. Finance DCF Lab Panel ====================
+function FinanceLabPanel({
+  meta,
+  state: f,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: FinanceLabState;
+  onChange: (next: FinanceLabState) => void;
+}) {
+  const r = computeDcf(f);
+  const tvWarn = r.activeModel.tvShare > 75;
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <div className="flab-seg" role="group" aria-label="现金流与折现率口径">
+          <button
+            type="button"
+            aria-pressed={f.mismatchMode}
+            data-fin-mode="mismatch"
+            onClick={() => onChange({ ...f, mismatchMode: true })}
+          >
+            典型错误：扣利息现金流 ÷ WACC
+          </button>
+          <button
+            type="button"
+            aria-pressed={!f.mismatchMode}
+            data-fin-mode="matched"
+            onClick={() => onChange({ ...f, mismatchMode: false })}
+          >
+            正确口径：FCFF ÷ WACC
+          </button>
+        </div>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              前 5 年复合增速
+              <span className="flab-ctrl-val">{f.growth}%</span>
+            </span>
+            <input
+              type="range"
+              min={2}
+              max={20}
+              step={1}
+              value={f.growth}
+              aria-label="前5年复合增速"
+              onChange={(e) =>
+                onChange({ ...f, growth: parseFloat(e.target.value) })
+              }
+            />
+          </div>
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              加权资本成本 WACC
+              <span className="flab-ctrl-val">{f.wacc.toFixed(1)}%</span>
+            </span>
+            <input
+              type="range"
+              min={7}
+              max={13}
+              step={0.5}
+              value={f.wacc}
+              aria-label="加权资本成本"
+              onChange={(e) =>
+                onChange({ ...f, wacc: parseFloat(e.target.value) })
+              }
+            />
+          </div>
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              永续增长率 g
+              <span className="flab-ctrl-val">{f.termG.toFixed(1)}%</span>
+            </span>
+            <input
+              type="range"
+              min={1}
+              max={4.5}
+              step={0.5}
+              value={f.termG}
+              aria-label="永续增长率"
+              onChange={(e) =>
+                onChange({ ...f, termG: parseFloat(e.target.value) })
+              }
+            />
+          </div>
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              当前市场市值（反推）
+              <span className="flab-ctrl-val">¥{f.marketCap} 亿</span>
+            </span>
+            <input
+              type="range"
+              min={100}
+              max={320}
+              step={5}
+              value={f.marketCap}
+              aria-label="当前市场市值"
+              onChange={(e) =>
+                onChange({ ...f, marketCap: parseFloat(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${f.mismatchMode ? "is-danger" : "is-ok"}`}
+          >
+            <span className="flab-kpi-label">当前口径算出企业价值</span>
+            <span className="flab-kpi-val">¥{r.activeModel.ev} 亿</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">正确口径基准 EV（FCFF/WACC）</span>
+            <span className="flab-kpi-val">¥{r.trueModel.ev} 亿</span>
+          </div>
+          <div className={`flab-kpi ${tvWarn ? "is-warn" : "is-ok"}`}>
+            <span className="flab-kpi-label">终值现值占比（警戒线 75%）</span>
+            <span className="flab-kpi-val">{r.activeModel.tvShare}%</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">
+              市值 ¥{f.marketCap}亿 隐含 5 年增速
+            </span>
+            <span className="flab-kpi-val">{r.impliedGrowth}%</span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            f.mismatchMode ? "is-danger" : tvWarn ? "is-warn" : "is-ok"
+          }`}
+          data-testid="fin-diag"
+        >
+          <strong>
+            {f.mismatchMode
+              ? `口径错配告警：估值被系统性低估了 ${Math.abs(r.gapPct)}%（相差 ¥${(r.trueModel.ev - r.activeModel.ev).toFixed(1)} 亿）！`
+              : tvWarn
+                ? `终值依赖过高告警（${r.activeModel.tvShare}%）：微小折现率波动就会大幅改写结论`
+                : "现金流与折现率配比一致，终值占比受控 ✓"}
+          </strong>
+          <span>
+            反推检验：当前市场市值 ¥{f.marketCap} 亿（含净负债 25 亿对应目标 EV
+            ¥{r.targetEv} 亿）隐含未来 5 年年化自由现金流增速为{" "}
+            <strong>{r.impliedGrowth}%</strong>；请据此判断这是否符合行业竞争格局。
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>前 5 年预测现金流折现明细（亿元）</span>
+          </div>
+          <table className="flab-mini">
+            <thead>
+              <tr>
+                <th>预测期</th>
+                <th>当年预测现金流</th>
+                <th>折现后现值（PV）</th>
+                <th>占企业价值比例</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.activeModel.years.map((y) => (
+                <tr key={y.y}>
+                  <td>第 {y.y} 年</td>
+                  <td>¥{y.cf} 亿</td>
+                  <td>
+                    <strong>¥{y.pv} 亿</strong>
+                  </td>
+                  <td>{((y.pv / r.activeModel.ev) * 100).toFixed(1)}%</td>
+                </tr>
+              ))}
+              <tr className={tvWarn ? "is-bad" : "is-good"}>
+                <td>
+                  <strong>永续终值（第 6 年起）</strong>
+                </td>
+                <td>永续增速 {f.termG.toFixed(1)}%</td>
+                <td>
+                  <strong>¥{r.activeModel.pvTv} 亿</strong>
+                </td>
+                <td>
+                  <strong>{r.activeModel.tvShare}%</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}

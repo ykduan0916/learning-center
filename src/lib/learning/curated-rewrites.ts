@@ -529,7 +529,91 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
         isFurtherReading: true,
         isAboutNote: true,
         bodyMarkdown:
-          "1. [Aswath Damodaran (NYU Stern): Valuation — Cash Flows & Discount Rates](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/littlebook.htm)：精读配比一致性原则（Consistency Principle）与 FCFF/FCFE 模型选择树。\n\n*关于本节：河湾制造为教学构造情境，对应切片二「量化与投资研究实战」第 4 步现金流估值核验核心补课短讲。*",
+          "1. [Aswath Damodaran (NYU Stern): Valuation — Cash Flows & Discount Rates](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/littlebook.htm)：精读配比一致性原则（Consistency Principle）与 FCFF/FCFE 模型选择树。\n\n*关于本节：河湾制造为教学构造情境，对应量化与投资研究现金流估值核验核心精讲。*",
+      },
+    ],
+  },
+  "public-course-cross-system-identity-reconciliation-1": {
+    unitId: "public-course-cross-system-identity-reconciliation-1",
+    shapeLabel: "架构排错复盘",
+    headline: "三套系统里 6 条「晨湾」记录：为什么把阈值调低，财务对账立刻炸了？",
+    lede: "实体对齐最致命的错不是「漏掉一条没合并」，而是把独立法人加盟店或质检审批组误合并进总部主实体——一旦误合并没有可逆拆分日志，下游采购额、授信和审批权全线串台。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "一次「降阈值提召回」引发的财务串账事故",
+        bodyMarkdown:
+          "上周集团打通 ERP、CRM 和发票系统时，团队按「品牌前缀」聚完簇、把名称相似度阈值从 `0.85` 降到 `0.72` 一键自动合并，想把发票系统里缺税号的 `R3（晨湾食品科技公司）` 捞回来。\n\n第二天财务对账立刻报警：**华东加盟一店（独立加盟法人 `R4`）的独立采购单被算成了总部负债，连质检审批组（内部风控角色 `R6`）也被合并进了供应商签约主体**。",
+      },
+      {
+        id: "chapter-2",
+        title: "第一道防线：阻塞键（Blocking Key）决定候选池不漏也不爆",
+        bodyMarkdown:
+          "跨源记录动辄百万级，不可能两两全量比对，必须先用**阻塞键（Blocking Key）**把可能指代同一对象的记录分到同一个桶里：\n\n- **仅税号精确**：绝对安全，但只要有一套下游系统（如旧发票库）漏填税号，`R3` 就会永久掉队（漏合并 False Split）。\n- **品牌前缀**：桶太大，把同名品牌的加盟店（`R4`）与冷链物流公司（`R5`）全拉进候选池。\n- **名称模糊 + 规范化字根**：在召回缺税号记录与控制噪声之间取得平衡，再把真正的真伪裁决交给本体语义约束。",
+      },
+      {
+        id: "chapter-3",
+        title: "第二道防线：为什么本体语义约束（OWL / SHACL）不可替代？",
+        bodyMarkdown:
+          "名称相似度只是统计线索，**不能覆盖业务世界的硬逻辑**：\n\n1. **异税号独立法人互斥（Disjoint Legal Entities）**：两条记录若持有不同且有效的统一社会信用代码，即使名字再像（如 `R2` 与 `R4` 相似度 76%），也绝不能自动合并。\n2. **职责分离约束（Role Separation）**：即使 `R1` 与 `R6` 共用同一个集团税号，一个在本体里是「签约主体」，另一个是「质检审批主体」——合并它们会直接击穿内控审批隔离。",
+      },
+      {
+        id: "chapter-4",
+        title: "第三道防线：把每次合并都设计成「可逆拆分（Unmerge）」",
+        bodyMarkdown:
+          "成熟的主数据与知识图谱系统从不直接覆盖原始源记录，而是维护「**源记录（Mention） → 归并边（Evidence Edge） → 主实体（Canonical Entity）**」三层结构。\n\n每条自动或人工合并边都保留当时的算法版本、相似度分数与触发规则；一旦复核发现误合并，只需撤销该条边即可精准回滚下游聚合，避免整库返工。",
+      },
+      {
+        id: "chapter-5",
+        title: "上线实体对齐作业前，花 30 秒自查",
+        bodyMarkdown:
+          "1. **先分误合并与漏合并的代价**：财务与风控场景里，1 处误合并的破坏力往往远大于 1 处漏合并。\n2. **查硬约束是否写在代码/规则层**：异法人互斥、角色冲突不要靠调高相似度阈值碰运气。\n3. **查回滚路径**：删掉一条误合并边后，受影响的下游指标能在不重建全库的情况下重算吗？",
+      },
+      {
+        id: "chapter-6",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**阻塞键负责把候选捞全，本体硬约束负责把异法人和角色冲突死死拦住，可逆拆分日志负责给每一次自动合并留好退路。**",
+      },
+    ],
+  },
+  "public-course-quasi-experiment-did-1": {
+    unitId: "public-course-quasi-experiment-did-1",
+    shapeLabel: "排错故事",
+    headline: "新推荐算法上线后转化率涨了 5.2 个点：有多少是算法功劳，多少是本来就在涨？",
+    lede: "做不了随机 A/B 实验时，双重差分（DID）常被拿来算「净增量」。但如果实验组在上线前就已经跑得比对照组更快（违背平行趋势），DID 照样会算出漂亮的虚假正收益。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "为什么「上线前后差」常把季节波动算成算法功劳？",
+        bodyMarkdown:
+          "华东大区在第 4 周上线了新推荐模块，华南大区保持原样。周报上写着「华东转化率较上线前大涨 `+8.6%`」。\n\n但看一眼大盘就能发现问题：即使什么都不改，华南对照组同期也在自然爬坡。**单看实验组前后差（Before-After）会把大盘趋势、节假日和自然增长统统算进项目功劳**。",
+      },
+      {
+        id: "chapter-2",
+        title: "双重差分（DID）到底减掉了什么，又减不掉什么？",
+        bodyMarkdown:
+          "标准双重差分公式非常直白：\n\n$$\\widehat{\\text{DID}} = (\\bar{Y}_{\\text{实验后}} - \\bar{Y}_{\\text{实验前}}) - (\\bar{Y}_{\\text{对照后}} - \\bar{Y}_{\\text{对照前}})$$\n\n它漂亮地减掉了两样东西：**两组本来就有的水平高度差（固定截距）**，以及**两组共同经历的时间季节波动**。但它**减不掉「实验组本来就涨得更快」的增速斜率差**。",
+      },
+      {
+        id: "chapter-3",
+        title: "两个最容易翻车的陷阱：事前趋势漂移与对照组溢出",
+        bodyMarkdown:
+          "在上方实时实验台切换三种场景，可以一眼看清两类经典失真：\n\n1. **事前趋势漂移（高估陷阱）**：第 1–3 周实验组每周自然多涨 `1.4%`，平行趋势前提已经破产；此时直接套 DID 会把真实的 `+3.2%` 收益虚报成 `+7.4%`。\n2. **对照组溢出污染（低估陷阱）**：第 4 周上线期间对照组碰巧承接了跨区大促或流量溢出，对照组基线被人为抬高，DID 反而会低估实验组的真实净增量。",
+      },
+      {
+        id: "chapter-4",
+        title: "汇报准实验收益前，花 30 秒自查",
+        bodyMarkdown:
+          "1. **先画事前多期趋势线**：上线前至少 3–6 个周期，实验组与对照组的斜率真的平行吗？\n2. **做安慰剂检验（Placebo Test）**：假装政策提前 2 周上线，算出来的「假 DID」应当接近 0；若显著不为 0，说明模型已被事前漂移污染。\n3. **排查同期干扰事件**：上线窗口内，对照组有没有单独发券、改价或承接溢出流量？",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**DID 只剥离共同趋势，不自动纠正事前增速差；上线前不验平行趋势与对照组溢出，算出的「净增量」很可能是漂亮幻觉。**",
       },
     ],
   },

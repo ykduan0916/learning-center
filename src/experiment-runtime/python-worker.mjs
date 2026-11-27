@@ -23,7 +23,12 @@ self.onmessage = async ({ data }) => {
       stderr: append,
       stdin: () => null,
     });
-    py.FS.writeFile("/strategies.csv", data.csv);
+    const safeFile =
+      typeof data.filename === "string" &&
+      /^[a-z0-9_-]{1,40}\.csv$/.test(data.filename)
+        ? data.filename
+        : "strategies.csv";
+    py.FS.writeFile("/" + safeFile, data.csv);
     emit({ type: "computing" });
     const value = await py.runPythonAsync(data.code);
     value?.destroy?.();

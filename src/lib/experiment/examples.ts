@@ -1,4 +1,6 @@
 import type { CodeDraft } from "./schema";
+import { getUnitExperimentSpec } from "./datasets";
+
 export const codeExamples: Record<CodeDraft["language"], string> = {
   sql: `SELECT strategy, gross_pnl_bps,
        traded_notional_multiple,
@@ -19,7 +21,15 @@ with open("/strategies.csv") as source:
             print(row["strategy"], "净盈亏(bps):", net)
 `,
 };
-export const initialCodeDraft = (): CodeDraft => ({
+
+export function codeExamplesForUnit(
+  unitId?: string,
+): Record<CodeDraft["language"], string> {
+  const spec = unitId ? getUnitExperimentSpec(unitId) : null;
+  return spec ? spec.examples : codeExamples;
+}
+
+export const initialCodeDraft = (unitId?: string): CodeDraft => ({
   language: "sql",
-  ...codeExamples,
+  ...codeExamplesForUnit(unitId),
 });

@@ -13,6 +13,7 @@ import {
 import { StartLesson } from "@/components/pathways/start";
 import { CollectLesson } from "@/components/knowledge/collect-lesson";
 import { LearningLayerPanel } from "@/components/learning/learning-layer-panel";
+import { FlagshipLab } from "@/components/learning/flagship-lab";
 import { collectedFrom } from "@/lib/knowledge/collect";
 import { readCatalog } from "@/lib/knowledge/store";
 import { buildPublicToPrivateNoteMap } from "@/lib/knowledge/public-links";
@@ -188,6 +189,20 @@ export default async function TopicPage({
           </details>
         </aside>
         <article className="study-reading">
+          <FlagshipLab
+            unitId={c.unit.id}
+            userId={session.user.id}
+            mode="reader"
+            entry={entry}
+            courseRoute={
+              courseRoute
+                ? {
+                    routeId: courseRoute.id,
+                    version: courseRoute.latestVersion!,
+                  }
+                : undefined
+            }
+          />
           <LessonArticle
             source={c.lesson}
             unitId={c.unit.id}

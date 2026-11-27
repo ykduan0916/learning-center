@@ -15,7 +15,14 @@ const stop = () => {
   worker = null;
 };
 window.addEventListener("pagehide", stop);
-async function sql(code, csv) {
+function normalizeCsvFilename(raw) {
+  return typeof raw === "string" && /^[a-z0-9_-]{1,40}\.csv$/.test(raw)
+    ? raw
+    : "strategies.csv";
+}
+async function sql(code, csv, filename) {
+  const safeFile = normalizeCsvFilename(filename);
+  const tableName = safeFile.replace(/\.csv$/, "");
   worker = new Worker(
     new URL("./duck/duckdb-browser-eh.worker.js", location.href).href,
   );
@@ -30,9 +37,9 @@ async function sql(code, csv) {
   await conn.query(
     "SET autoload_known_extensions=false; SET autoinstall_known_extensions=false; SET allow_community_extensions=false; SET memory_limit='128MB';",
   );
-  await db.registerFileText("strategies.csv", csv);
-  await conn.insertCSVFromPath("strategies.csv", {
-    name: "strategies",
+  await db.registerFileText(safeFile, csv);
+  await conn.insertCSVFromPath(safeFile, {
+    name: tableName,
     detect: true,
     header: true,
   });
@@ -82,7 +89,8 @@ async function sql(code, csv) {
   }
   return { kind: "table", fields, rows, truncated };
 }
-async function python(code, csv) {
+async function python(code, csv, filename) {
+  const safeFile = normalizeCsvFilename(filename);
   worker = new Worker(new URL("./python-worker.mjs", location.href).href, {
     type: "module",
   });
@@ -94,7 +102,7 @@ async function python(code, csv) {
       else if (m?.type === "error")
         reject(Error(String(m.error).slice(0, 4000)));
     };
-    worker.postMessage({ code, csv });
+    worker.postMessage({ code, csv, filename: safeFile });
   });
 }
 window.addEventListener("message", async (e) => {
@@ -124,8 +132,8 @@ window.addEventListener("message", async (e) => {
     if (digest !== m.dataset.sha256)
       throw Error("教学数据校验不一致，未执行代码。");
     const result = await (m.language === "sql"
-      ? sql(m.code, m.dataset.csv)
-      : python(m.code, m.dataset.csv));
+      ? sql(m.code, m.dataset.csv, m.dataset.filename)
+      : python(m.code, m.dataset.csv, m.dataset.filename));
     if (new TextEncoder().encode(JSON.stringify(result)).byteLength > 65536)
       throw Error("输出超过64KiB，请减少输出。");
     send("result", { result });

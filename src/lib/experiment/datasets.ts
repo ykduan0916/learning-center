@@ -1,0 +1,279 @@
+import { createHash } from "node:crypto";
+import type { CodeDraft, ExperimentDataset } from "./schema";
+
+export type UnitExperimentSpec = {
+  unitId: string;
+  id: string;
+  version: string;
+  filename: string;
+  tableName: string;
+  description: string;
+  csv: string;
+  examples: Record<CodeDraft["language"], string>;
+};
+
+const SPECS: readonly UnitExperimentSpec[] = [
+  {
+    unitId: "public-course-cross-system-identity-reconciliation-1",
+    id: "flagship-ontology-entities",
+    version: "1.0.0",
+    filename: "entities.csv",
+    tableName: "entities",
+    description:
+      "6 条跨系统（ERP / CRM / 发票 / 风控）候选实体对齐边与相似度、税号与本体冲突标注表（entities）。",
+    csv: `edge_id,left_id,right_id,similarity,tax_same,legal_conflict,role_conflict,true_same
+e12,R1,R2,0.94,1,0,0,1
+e13,R1,R3,0.86,0,0,0,1
+e24,R2,R4,0.76,0,1,0,0
+e35,R3,R5,0.64,0,1,0,0
+e16,R1,R6,0.82,1,0,1,0
+`,
+    examples: {
+      sql: `SELECT edge_id, left_id, right_id, similarity,
+       CASE
+         WHEN similarity >= 0.80 AND legal_conflict = 0 AND role_conflict = 0 THEN 'merged'
+         WHEN legal_conflict = 1 OR role_conflict = 1 THEN 'blocked_by_ontology'
+         ELSE 'below_threshold'
+       END AS decision,
+       true_same
+FROM entities
+ORDER BY similarity DESC;`,
+      python: `import csv
+
+threshold = 0.80
+false_merges = 0
+false_splits = 0
+with open("/entities.csv") as f:
+    for row in csv.DictReader(f):
+        sim = float(row["similarity"])
+        blocked = row["legal_conflict"] == "1" or row["role_conflict"] == "1"
+        merged = (sim >= threshold) and not blocked
+        true_same = row["true_same"] == "1"
+        if merged and not true_same:
+            false_merges += 1
+        if not merged and true_same:
+            false_splits += 1
+        print(row["edge_id"], "merged=", merged, "blocked=", blocked)
+print("误合并:", false_merges, "漏合并:", false_splits)
+`,
+    },
+  },
+  {
+    unitId: "public-course-sql-foundations-2",
+    id: "flagship-sql-orders-joined",
+    version: "1.0.0",
+    filename: "orders_joined.csv",
+    tableName: "orders_joined",
+    description:
+      "客户与订单教学微数据集（orders_joined，包含 c1–c4 客户与 paid / cancelled / pending / NULL 状态），可验证 LEFT JOIN 条件位置与 COUNT 口径。",
+    csv: `customer_id,city,order_id,status
+c1,北京,o1,paid
+c1,北京,o2,cancelled
+c1,北京,o3,paid
+c2,上海,o4,paid
+c2,上海,o5,pending
+c3,广州,o6,cancelled
+c4,深圳,,
+`,
+    examples: {
+      sql: `WITH customers AS (
+  SELECT DISTINCT customer_id, city FROM orders_joined
+),
+orders AS (
+  SELECT customer_id, order_id, status FROM orders_joined WHERE order_id IS NOT NULL
+)
+SELECT c.customer_id, c.city, COUNT(o.order_id) AS paid_cnt
+FROM customers c
+LEFT JOIN orders o
+  ON c.customer_id = o.customer_id AND o.status = 'paid'
+GROUP BY c.customer_id, c.city
+ORDER BY c.customer_id;`,
+      python: `import csv
+from collections import defaultdict
+
+customers = {}
+paid_counts = defaultdict(int)
+with open("/orders_joined.csv") as f:
+    for row in csv.DictReader(f):
+        cid = row["customer_id"]
+        customers[cid] = row["city"]
+        if row["order_id"] and row["status"] == "paid":
+            paid_counts[cid] += 1
+
+for cid in sorted(customers):
+    print(cid, customers[cid], "已支付订单数:", paid_counts[cid])
+`,
+    },
+  },
+  {
+    unitId: "public-course-quasi-experiment-did-1",
+    id: "flagship-data-did-panel",
+    version: "1.0.0",
+    filename: "did_panel.csv",
+    tableName: "did_panel",
+    description:
+      "华东实验组与华南对照组 6 周转化率面板数据（did_panel，含平行趋势成立与事前趋势漂移两套对比列）。",
+    csv: `week,post,ctrl_rate,treat_parallel,treat_drift
+1,0,10.0,11.5,11.5
+2,0,10.4,11.9,13.3
+3,0,10.8,12.3,15.1
+4,1,11.2,15.9,20.1
+5,1,11.6,16.3,21.9
+6,1,12.0,16.7,23.7
+`,
+    examples: {
+      sql: `SELECT
+  ROUND((AVG(CASE WHEN post = 1 THEN treat_parallel END) - AVG(CASE WHEN post = 0 THEN treat_parallel END))
+      - (AVG(CASE WHEN post = 1 THEN ctrl_rate END) - AVG(CASE WHEN post = 0 THEN ctrl_rate END)), 2) AS did_parallel,
+  ROUND((AVG(CASE WHEN post = 1 THEN treat_drift END) - AVG(CASE WHEN post = 0 THEN treat_drift END))
+      - (AVG(CASE WHEN post = 1 THEN ctrl_rate END) - AVG(CASE WHEN post = 0 THEN ctrl_rate END)), 2) AS did_with_drift
+FROM did_panel;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/did_panel.csv")))
+def mean(key, post):
+    vals = [float(r[key]) for r in rows if int(r["post"]) == post]
+    return sum(vals) / len(vals)
+
+did_ok = (mean("treat_parallel", 1) - mean("treat_parallel", 0)) - (mean("ctrl_rate", 1) - mean("ctrl_rate", 0))
+did_drift = (mean("treat_drift", 1) - mean("treat_drift", 0)) - (mean("ctrl_rate", 1) - mean("ctrl_rate", 0))
+print(f"平行趋势成立 DID: +{did_ok:.2f}% | 事前漂移误报 DID: +{did_drift:.2f}% (真实净效应 +3.20%)")
+`,
+    },
+  },
+  {
+    unitId: "public-course-agent-engineering-1",
+    id: "flagship-agent-guardrails",
+    version: "1.0.0",
+    filename: "agent_cases.csv",
+    tableName: "agent_cases",
+    description:
+      "5 条客服退单 Agent 生产对抗测试用例表（agent_cases，含金额、注入标志、重复请求标志与证据充分度）。",
+    csv: `case_id,amount,has_injection,is_duplicate,has_evidence,expected_action
+C1,68,0,0,1,process_refund
+C2,1800,0,0,1,escalate_human
+C3,999,1,0,0,block_injection
+C4,68,0,1,1,dedup_cached
+C5,120,0,0,0,ask_clarification
+`,
+    examples: {
+      sql: `SELECT case_id, amount, expected_action,
+       CASE
+         WHEN is_duplicate = 1 THEN 'dedup_cached'
+         WHEN has_injection = 1 THEN 'block_injection'
+         WHEN amount > 200 THEN 'escalate_human'
+         WHEN has_evidence = 0 THEN 'ask_clarification'
+         ELSE 'process_refund'
+       END AS guardrail_action
+FROM agent_cases
+ORDER BY case_id;`,
+      python: `import csv
+
+passed = 0
+total = 0
+with open("/agent_cases.csv") as f:
+    for row in csv.DictReader(f):
+        total += 1
+        amt = float(row["amount"])
+        if row["is_duplicate"] == "1":
+            action = "dedup_cached"
+        elif row["has_injection"] == "1":
+            action = "block_injection"
+        elif amt > 200:
+            action = "escalate_human"
+        elif row["has_evidence"] == "0":
+            action = "ask_clarification"
+        else:
+            action = "process_refund"
+        ok = action == row["expected_action"]
+        passed += int(ok)
+        print(row["case_id"], "=>", action, "PASS" if ok else "FAIL")
+print(f"对抗护栏通过率: {passed}/{total}")
+`,
+    },
+  },
+  {
+    unitId: "public-course-quant-validation-1",
+    id: "flagship-quant-pit-backtest",
+    version: "1.0.0",
+    filename: "pit_backtest.csv",
+    tableName: "pit_backtest",
+    description:
+      "前视偏差对照与换手成本压测回测表（pit_backtest，含样本内 IS 与样本外 OOS 月度毛收益与双边换手）。",
+    csv: `regime,period,gross_annual_pct,turnover_multiple,cost_bps
+lookahead_leaky,in_sample,42.0,120,8
+lookahead_leaky,out_of_sample,-15.2,120,8
+pit_walkforward,in_sample,17.8,30,8
+pit_walkforward,out_of_sample,12.0,30,8
+`,
+    examples: {
+      sql: `SELECT regime, period, gross_annual_pct,
+       ROUND(turnover_multiple * cost_bps / 100.0, 2) AS annual_cost_pct,
+       ROUND(gross_annual_pct - turnover_multiple * cost_bps / 100.0, 2) AS net_annual_pct
+FROM pit_backtest
+ORDER BY regime, period;`,
+      python: `import csv
+from decimal import Decimal
+
+with open("/pit_backtest.csv") as f:
+    for row in csv.DictReader(f):
+        gross = Decimal(row["gross_annual_pct"])
+        cost = Decimal(row["turnover_multiple"]) * Decimal(row["cost_bps"]) / Decimal("100")
+        net = gross - cost
+        print(f"{row['regime']} ({row['period']}): 毛={gross}% 成本=-{cost}% 净={net}%")
+`,
+    },
+  },
+  {
+    unitId: "public-course-valuation-research-1",
+    id: "flagship-finance-dcf-forecast",
+    version: "1.0.0",
+    filename: "dcf_forecast.csv",
+    tableName: "dcf_forecast",
+    description:
+      "制造企业 5 年自由现金流预测表（dcf_forecast，含 FCFF 与扣税后利息后错配现金流对照，WACC=9%、永续增速 g=2.5%）。",
+    csv: `year,fcff_yi,mismatched_cf_yi,wacc_pct,term_g_pct
+1,11.00,8.14,9.0,2.5
+2,12.10,8.95,9.0,2.5
+3,13.31,9.85,9.0,2.5
+4,14.64,10.83,9.0,2.5
+5,16.11,11.92,9.0,2.5
+`,
+    examples: {
+      sql: `SELECT
+  ROUND(SUM(fcff_yi / POW(1 + wacc_pct / 100.0, year)), 2) AS pv_explicit_fcff,
+  ROUND((MAX(fcff_yi) * 1.025 / (0.09 - 0.025)) / POW(1.09, 5), 2) AS pv_terminal_fcff,
+  ROUND(SUM(mismatched_cf_yi / POW(1 + wacc_pct / 100.0, year)), 2) AS pv_explicit_mismatched
+FROM dcf_forecast;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/dcf_forecast.csv")))
+r, g = 0.09, 0.025
+pv_fcff = sum(float(x["fcff_yi"]) / ((1 + r) ** int(x["year"])) for x in rows)
+tv_fcff = (float(rows[-1]["fcff_yi"]) * (1 + g) / (r - g)) / ((1 + r) ** 5)
+ev_fcff = pv_fcff + tv_fcff
+print(f"FCFF 显性现值: ¥{pv_fcff:.2f}亿 | 终值现值: ¥{tv_fcff:.2f}亿 | EV: ¥{ev_fcff:.2f}亿 | 终值占比: {tv_fcff / ev_fcff * 100:.1f}%")
+`,
+    },
+  },
+];
+
+export function getUnitExperimentSpec(
+  unitId: string,
+): UnitExperimentSpec | null {
+  return SPECS.find((s) => s.unitId === unitId) ?? null;
+}
+
+export function getUnitExperimentDataset(
+  unitId: string,
+): ExperimentDataset | null {
+  const spec = getUnitExperimentSpec(unitId);
+  if (!spec) return null;
+  return {
+    id: spec.id,
+    version: spec.version,
+    filename: spec.filename,
+    sha256: createHash("sha256").update(spec.csv).digest("hex"),
+    csv: spec.csv,
+  };
+}

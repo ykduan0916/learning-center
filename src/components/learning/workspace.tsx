@@ -22,6 +22,12 @@ import { supportsTutor } from "@/lib/learning/units";
 import { LessonReferences } from "./lesson-references";
 import { LearningLayerPanel } from "./learning-layer-panel";
 import { KnowledgeMarkdown } from "../knowledge/markdown";
+import { FlagshipLab } from "./flagship-lab";
+import {
+  getFlagshipLabByUnitId,
+  labHandoffStorageKey,
+  type LabHandoffPayload,
+} from "@/lib/learning/flagship-labs";
 export function LearningWorkspace({
   initial,
   userId,
@@ -41,7 +47,8 @@ export function LearningWorkspace({
     [notice, setNotice] = useState(""),
     [dialog, setDialog] = useState(false),
     [reading, setReading] = useState(false),
-    [tutorBusy, setTutorBusy] = useState(false);
+    [tutorBusy, setTutorBusy] = useState(false),
+    [handoffSnap, setHandoffSnap] = useState<LabHandoffPayload | null>(null);
   const current = useRef(draft),
     latestDetail = useRef(detail),
     baselineRef = useRef(baseline),
@@ -204,6 +211,17 @@ export function LearningWorkspace({
     const hash = location.hash.slice(1);
     if (stages.includes(hash as LearningDraft["stage"]))
       setStage(hash as LearningDraft["stage"]);
+    try {
+      const rawSnap = sessionStorage.getItem(
+        labHandoffStorageKey(userId, initial.unitId),
+      );
+      if (rawSnap) {
+        const parsedSnap = JSON.parse(rawSnap) as LabHandoffPayload;
+        if (parsedSnap?.unitId === initial.unitId && parsedSnap.summary) {
+          setHandoffSnap(parsedSnap);
+        }
+      }
+    } catch {}
     setLoaded(true);
     // One record per mounted page; never reload local state over live typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -600,6 +618,68 @@ export function LearningWorkspace({
                   </details>
                 </>
               )}
+              {handoffSnap && !detail.archived && (
+                <div
+                  className="flab-workspace-banner"
+                  data-testid="workspace-lab-handoff"
+                >
+                  <div>
+                    <strong>已从阅读页带入交互实验室快照</strong>
+                    <p>{handoffSnap.summary}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="flab-btn is-primary"
+                    disabled={editLocked}
+                    data-testid="workspace-apply-handoff-btn"
+                    onClick={() => {
+                      const prev = current.current.answers.interpretation?.trim();
+                      const nextText = prev
+                        ? `${prev}\n\n${handoffSnap.summary}`
+                        : handoffSnap.summary;
+                      change({
+                        ...current.current,
+                        answers: {
+                          ...current.current.answers,
+                          interpretation: nextText,
+                        },
+                      });
+                      setHandoffSnap(null);
+                      try {
+                        sessionStorage.removeItem(
+                          labHandoffStorageKey(userId, initial.unitId),
+                        );
+                      } catch {}
+                    }}
+                  >
+                    填入下方练习草稿
+                  </button>
+                </div>
+              )}
+              {getFlagshipLabByUnitId(detail.unitId) && (
+                <details className="flab-workspace-fold">
+                  <summary>
+                    展开本节交互实验室（边调参边写判断，可一键回填草稿）
+                  </summary>
+                  <FlagshipLab
+                    unitId={detail.unitId}
+                    userId={userId}
+                    mode="workspace"
+                    onApplySnapshot={(summary) => {
+                      const prev = current.current.answers.interpretation?.trim();
+                      change({
+                        ...current.current,
+                        answers: {
+                          ...current.current.answers,
+                          interpretation: prev
+                            ? `${prev}\n\n${summary}`
+                            : summary,
+                        },
+                      });
+                    }}
+                  />
+                </details>
+              )}
               <TextAnswer
                 id="interpretation"
                 label={
@@ -618,8 +698,9 @@ export function LearningWorkspace({
                   })
                 }
               />
-              {quant && c.experimentDataset && (
+              {c.experimentDataset && (
                 <CodeExperiment
+                  unitId={detail.unitId}
                   userId={userId}
                   sessionId={detail.id}
                   runtimeOrigin={runtimeOrigin}

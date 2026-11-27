@@ -9,6 +9,7 @@ import {
 } from "../content-pipeline/published";
 import { readCoursePackage, curriculumSnapshots } from "../curriculum/content";
 import { withCurrentLesson } from "./lesson-revisions";
+import { getUnitExperimentDataset } from "../experiment/datasets";
 import {
   unitIdSchema,
   sourceUnitSchema,
@@ -164,7 +165,7 @@ export function publicContent(s: LearningSnapshot): PublicContent {
               .digest("hex"),
             csv: files["strategies.csv"],
           }
-        : null,
+        : getUnitExperimentDataset(unit.id),
     information: files["information.csv"] ? csv(files["information.csv"]) : [],
     caseData: files["case.json"]
       ? caseSchema.parse(JSON.parse(files["case.json"]))
@@ -205,7 +206,9 @@ export function calculateSaved(
   return { parameters: p, rows, rulesVersion: s.rulesVersion };
 }
 export function validateDraft(s: LearningSnapshot, d: LearningDraft) {
-  if (s.unit.id !== "quant-cost" && d.code)
+  const hasCodeDataset =
+    s.unit.id === "quant-cost" || Boolean(getUnitExperimentDataset(s.unit.id));
+  if (!hasCodeDataset && d.code)
     throw new ProfileError(400, "NO_CODE_ACTIVITY", "这个单元不包含代码实验。");
   const allowed = new Set([
     "baseline",

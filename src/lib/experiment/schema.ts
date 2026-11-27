@@ -60,7 +60,7 @@ export type ExperimentOutput = z.infer<typeof experimentOutputSchema>;
 export type ExperimentDataset = {
   id: string;
   version: string;
-  filename: "strategies.csv";
+  filename: string;
   sha256: string;
   csv: string;
 };

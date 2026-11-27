@@ -78,7 +78,7 @@ test("D60 六篇核心补课短讲去模板化精编与全量 public-course-* �
     "public-course-quant-validation-1",
     "public-course-valuation-research-1",
   ];
-  assert.equal(Object.keys(CURATED_LESSON_REWRITES).length, 6);
+  assert.ok(Object.keys(CURATED_LESSON_REWRITES).length >= targetIds.length);
   for (const id of targetIds) {
     const rewrite = getCuratedLessonRewrite(id);
     assert.ok(rewrite, `${id} 缺少精编改写`);
