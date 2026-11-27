@@ -411,6 +411,123 @@ print(f"FCFF 显性现值: ¥{pv_fcff:.2f}亿 | 终值现值: ¥{tv_fcff:.2f}亿
 `,
     },
   },
+  {
+    unitId: "public-course-rag-evidence-reranking-2",
+    id: "flagship-ai-rag-retrieval",
+    version: "1.0.0",
+    filename: "rag_retrieval.csv",
+    tableName: "rag_retrieval",
+    description:
+      "8 条混合召回候选切片的 BM25 排名、稠密向量排名、Cross-Encoder 重排分与黄金/干扰标注表（rag_retrieval），用于复算加权 RRF 与得分截断信噪比。",
+    csv: `doc_id,category,bm25_rank,dense_rank,rerank_score,is_gold,is_poison
+D1,gold,1,5,0.94,1,0
+D2,gold,3,2,0.89,1,0
+D3,gold,5,4,0.82,1,0
+D4,poison,2,1,0.24,0,1
+D5,poison,4,3,0.19,0,1
+D6,noise,7,6,0.31,0,0
+D7,noise,6,8,0.14,0,0
+D8,noise,8,7,0.18,0,0
+`,
+    examples: {
+      sql: `SELECT doc_id, category, bm25_rank, dense_rank, rerank_score,
+       ROUND(0.45 / (60 + bm25_rank) + 0.55 / (60 + dense_rank), 5) AS rrf_score,
+       CASE WHEN rerank_score >= 0.45 THEN 'KEEP' ELSE 'FILTERED' END AS rerank_gate
+FROM rag_retrieval
+ORDER BY rerank_score DESC;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/rag_retrieval.csv")))
+alpha, k = 0.55, 60
+for r in rows:
+    r["rrf"] = (1 - alpha) / (k + int(r["bm25_rank"])) + alpha / (k + int(r["dense_rank"]))
+
+top4_rrf = sorted(rows, key=lambda x: x["rrf"], reverse=True)[:4]
+top4_rerank = [r for r in sorted(rows, key=lambda x: float(x["rerank_score"]), reverse=True) if float(r["rerank_score"]) >= 0.45][:4]
+print("纯RRF Top-4 命中干扰片数:", sum(int(x["is_poison"]) for x in top4_rrf))
+print("重排+阈值截断 命中黄金片:", sum(int(x["is_gold"]) for x in top4_rerank), "/ 3 | 干扰片:", sum(int(x["is_poison"]) for x in top4_rerank))
+`,
+    },
+  },
+  {
+    unitId: "public-course-mcp-and-llm-inference-systems-2",
+    id: "flagship-ai-kv-cache-bench",
+    version: "1.0.0",
+    filename: "llm_inference_bench.csv",
+    tableName: "llm_inference_bench",
+    description:
+      "6 组大模型部署配置（8B/32B/70B、权重比特、KV 比特、并发与 PagedAttention 开关）显存与 HBM 带宽基准表（llm_inference_bench）。",
+    csv: `config_id,params_b,layers,kv_heads,head_dim,seq_len,batch_size,weight_bits,kv_bits,paged_attn,vram_gb
+cfg_8b_fp16,8,32,8,128,8192,8,16,16,1,24
+cfg_32b_fp16_oom,32,64,8,128,8192,16,16,16,0,80
+cfg_32b_int4_fp8kv,32,64,8,128,8192,16,4,8,1,80
+cfg_32b_fp8_paged,32,64,8,128,8192,24,8,8,1,80
+cfg_70b_fp16_oom,70,80,8,128,8192,8,16,16,1,80
+cfg_70b_int4_paged,70,80,8,128,8192,16,4,8,1,80
+`,
+    examples: {
+      sql: `SELECT config_id, params_b, batch_size, weight_bits, kv_bits,
+       ROUND(params_b * (weight_bits / 8.0) * 1.05, 2) AS weights_gb,
+       ROUND((2.0 * layers * kv_heads * head_dim * (kv_bits / 8.0) * seq_len * batch_size) / POWER(1024, 3) * (CASE WHEN paged_attn = 1 THEN 1.04 ELSE 1.60 END), 2) AS kv_total_gb,
+       vram_gb
+FROM llm_inference_bench
+ORDER BY config_id;`,
+      python: `import csv
+
+for r in csv.DictReader(open("/llm_inference_bench.csv")):
+    w_gb = float(r["params_b"]) * (int(r["weight_bits"]) / 8.0) * 1.05
+    kv_per_tok = 2 * int(r["layers"]) * int(r["kv_heads"]) * int(r["head_dim"]) * (int(r["kv_bits"]) / 8.0)
+    frag = 1.04 if r["paged_attn"] == "1" else 1.60
+    kv_gb = (kv_per_tok * int(r["seq_len"]) * int(r["batch_size"]) / (1024 ** 3)) * frag
+    total = w_gb + kv_gb + 1.4 + 0.035 * int(r["batch_size"])
+    oom = total > float(r["vram_gb"])
+    print(f"{r['config_id']:20s} 权重={w_gb:5.1f}G KV={kv_gb:5.1f}G 合计={total:5.1f}G / {r['vram_gb']}G -> {'OOM!' if oom else 'OK'}")
+`,
+    },
+  },
+  {
+    unitId: "public-course-ai-evaluation-2",
+    id: "flagship-ai-eval-judge",
+    version: "1.0.0",
+    filename: "llm_eval_judge.csv",
+    tableName: "llm_eval_judge",
+    description:
+      "8 条人工盲标基准样本在「未去偏笼统裁判」与「二元锚点+位置互换去偏裁判」下的裁决对照表（llm_eval_judge），用于复算 Cohen's κ 与假阳误放行率。",
+    csv: `case_id,bias_trap,human_pass,naive_judge_pass,calibrated_judge_pass
+E1,none,1,1,1
+E2,verbosity,0,1,0
+E3,position,0,1,0
+E4,self_pref,0,1,0
+E5,scale_collapse,1,0,1
+E6,none,1,1,1
+E7,verbosity,0,1,0
+E8,none,1,1,1
+`,
+    examples: {
+      sql: `SELECT
+  SUM(CASE WHEN human_pass = naive_judge_pass THEN 1 ELSE 0 END) AS naive_agree,
+  SUM(CASE WHEN human_pass = 0 AND naive_judge_pass = 1 THEN 1 ELSE 0 END) AS naive_false_pass,
+  SUM(CASE WHEN human_pass = calibrated_judge_pass THEN 1 ELSE 0 END) AS cal_agree,
+  SUM(CASE WHEN human_pass = 0 AND calibrated_judge_pass = 1 THEN 1 ELSE 0 END) AS cal_false_pass
+FROM llm_eval_judge;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/llm_eval_judge.csv")))
+def kappa(col):
+    n = len(rows)
+    tp = sum(1 for r in rows if r["human_pass"] == "1" and r[col] == "1")
+    tn = sum(1 for r in rows if r["human_pass"] == "0" and r[col] == "0")
+    fp = sum(1 for r in rows if r["human_pass"] == "0" and r[col] == "1")
+    fn = sum(1 for r in rows if r["human_pass"] == "1" and r[col] == "0")
+    po = (tp + tn) / n
+    pe = ((tp + fp)/n)*((tp + fn)/n) + ((tn + fn)/n)*((tn + fp)/n)
+    return round(po, 3), round((po - pe) / (1 - pe), 3), fp
+
+print("未去偏裁判 (一致率, κ, 误放行数):", kappa("naive_judge_pass"))
+print("校准后裁判 (一致率, κ, 误放行数):", kappa("calibrated_judge_pass"))
+`,
+    },
+  },
 ];
 
 export function getUnitExperimentSpec(

@@ -98,9 +98,23 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   await expect(
     page.getByTestId("flagship-entry-ontology-graphrag"),
   ).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-ai-rag")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-ai-kv-cache")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-ai-eval-judge")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/01-courses-flagship-strip.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  await page.goto("/courses?domain=ai-agents");
+  await expect(page.locator("body")).toContainText("AI 系统、MCP 协议与推理引擎");
+  await expect(page.locator("body")).toContainText("统计机器学习");
+  await expect(page.locator("body")).toContainText("混合召回、RRF 融合与引用忠实度");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/M2-20-AI课程矩阵.png`,
     fullPage: true,
     animations: "disabled",
   });
@@ -287,6 +301,56 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
         await page.locator('[data-agent-guard="guardInjection"]').check();
         await page.locator('[data-agent-guard="guardIdempotent"]').check();
         await expect(page.getByTestId("agent-pass-badge")).toContainText("5 / 5");
+      },
+    ],
+    [
+      "public-course-rag-evidence-reranking-2",
+      "ai-rag",
+      async () => {
+        await expect(page.getByTestId("ai-rag-diag")).toContainText("干扰片污染告警");
+        await page.locator('[data-rag-toggle="reranker"]').check();
+        await expect(page.getByTestId("ai-rag-diag")).toContainText("高信噪比黄金漏斗达成");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M2-20-AI-RAG重排台.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
+    [
+      "public-course-mcp-and-llm-inference-systems-2",
+      "ai-kv-cache",
+      async () => {
+        await expect(page.getByTestId("ai-kv-diag")).toContainText("CUDA OOM");
+        await page.locator('[data-kv-wbits="4"]').click();
+        await page.locator('[data-kv-kbits="8"]').click();
+        await page.locator('[data-kv-toggle="pagedAttention"]').check();
+        await expect(page.getByTestId("ai-kv-diag")).toContainText("部署容量健康");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M2-20-AI-KV显存模拟器.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
+    [
+      "public-course-ai-evaluation-2",
+      "ai-eval-judge",
+      async () => {
+        await expect(page.getByTestId("ai-judge-diag")).toContainText("裁判歪秤拦截");
+        await page.locator('[data-judge-rubric="binary_anchored"]').click();
+        await page.locator('[data-judge-toggle="positionSwap"]').check();
+        await page.locator('[data-judge-toggle="lengthPenalty"]').check();
+        await page.locator('[data-judge-toggle="heterogeneousJudge"]').check();
+        await expect(page.getByTestId("ai-judge-diag")).toContainText("裁判标定达标");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M2-20-AI-裁判标定台.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
       },
     ],
     [

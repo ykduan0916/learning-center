@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-deep-learning-1",
       "version": "2.0.0",
-      "title": "深度学习与多模态基础：表示学习与口径边界",
-      "subtitle": "围绕《深度学习与多模态：从核心边界到可核查实践》掌握深度学习与多模态表示学习、口径粒度（深度学习与多模态）与前置假设（语音任务）的关键判断与反例核验。",
+      "title": "自动微分与训练稳定性：反向传播计算图、梯度消失/爆炸、AdamW 与混合精度",
+      "subtitle": "告别「炼丹靠祈祷」：从计算图雅可比连乘解释梯度消失与 NaN 崩溃，掌握解耦权重衰减（AdamW）、BF16/FP16 混合精度与梯度裁剪工程实践。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-deep-learning-1-goal-1",
-          "statement": "围绕「深度学习与多模态基础：表示学习与口径边界」界定深度学习与多模态表示学习与口径粒度（深度学习与多模态）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能通过反向模式自动微分（Reverse-Mode AD）与层间雅可比矩阵连乘解释深层网络梯度消失与梯度爆炸的数学根源。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-deep-learning-1-goal-2",
-          "statement": "运用前置假设（语音任务）在反例与干扰条件下核验「深度学习与多模态」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能编写包含 BF16/FP16 混合精度（GradScaler）、解耦权重衰减 AdamW、Warmup + Cosine 调度与梯度范数裁剪的规范 PyTorch 训练步。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-deep-learning-1-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「深度学习与多模态基础：表示学习与口径边界」时，如果跳过「深度学习与多模态表示学习」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《深度学习与多模态：反向传播、Transformer 数学与对齐训练》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "团队把 PyTorch 训练从 FP32 切到 FP16 混合精度后，第 200 步 Loss 突然变成 `NaN`；改用 BF16 后同样的学习率却平稳收敛。最核心的硬件数值原因是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "gh-pytorch-releases",
+          "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "stanford-cs224n",
+          "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "arxiv-cs-lg",
+          "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-deep-learning-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「深度学习与多模态」提出一项看似乐观的初步结论时，请按「深度学习与多模态表示学习」「口径粒度（深度学习与多模态）」「前置假设（语音任务）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你在审查一段导致 Loss 震荡甚至 NaN 的 PyTorch 训练代码，发现 4 个问题：\n1. 对全部参数（含 `LayerNorm.weight` 和 `bias`）统一使用了 `Adam(weight_decay=0.1)`；\n2. 使用 `torch.float16` 做自动混合精度但没有 `GradScaler`；\n3. 梯度裁剪写成了在 `scaler.unscale_` 之前调用 `clip_grad_norm_`；\n4. 初始学习率直接给到 `1e-3` 无 Warmup。\n\n请逐项解释为什么这 4 处写法会破坏训练稳定性，并写出修复后的标准单步训练代码骨架。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「深度学习与多模态表示学习」的观测单位和分母是否一致，再看「口径粒度（深度学习与多模态）」是否存在替代解释。",
+              "text": "注意两点：① `Adam` 的 L2 正则项会混进自适应分母 $\\sqrt{v_t}$ 而失效，应改用解耦权重衰减 `AdamW` 且排除 Norm/Bias；② FP16 缩放后的梯度必须先 `unscale_` 再裁剪。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「深度学习与多模态表示学习」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（深度学习与多模态）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（语音任务）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 在标准 Adam 中，L2 惩罚加进梯度后会同时被二阶矩 $\\sqrt{v_t}$ 归一化，导致不同参数衰减失衡；应改用 **AdamW**（直接在参数更新步做解耦衰减），且对 1D 参数（bias、LayerNorm/RMSNorm gain）设 `weight_decay=0.0`。\n2. FP16 必须配 `torch.amp.GradScaler` 放大 Loss 防止小梯度下溢归零（或在 Ampere+ GPU 直接切 `torch.bfloat16` 免 Scaler）。\n3. 必须在 `scaler.unscale_(optimizer)` 还原真实梯度尺度之后再调用 `clip_grad_norm_(model.parameters(), 1.0)`，否则会把放大 $2^{16}$ 倍的梯度全裁扁。\n4. 初期自适应优化器的二阶矩估计方差极大，必须配合线性 Warmup（如总步数的 3%–5%）再转 Cosine Decay。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-deep-learning-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「深度学习与多模态基础：表示学习与口径边界」时，如果跳过「深度学习与多模态表示学习」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "团队把 PyTorch 训练从 FP32 切到 FP16 混合精度后，第 200 步 Loss 突然变成 `NaN`；改用 BF16 后同样的学习率却平稳收敛。最核心的硬件数值原因是？",
       "transfer": {
         "id": "public-course-deep-learning-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「深度学习与多模态表示学习」「口径粒度（深度学习与多模态）」「前置假设（语音任务）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在微调一个 24 层网络时，你把 `batch_size` 因为显存不够从 64 拆成了 `micro_batch = 8` + `gradient_accumulation_steps = 8`。某同事忘了把每步的 `loss` 除以 `8` 就直接 `loss.backward()`。请分析这等价于什么数学变化，并说明如果网络里有 `BatchNorm` 会产生什么额外副作用。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「深度学习与多模态表示学习」不可突破的底线不变量，再核算「口径粒度（深度学习与多模态）」的盈亏/失效反转阈值，最后通过「前置假设（语音任务）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "未将 `loss` 除以累积步数 $K=8$ 会让累积后的梯度放大 $K$ 倍（等价于有效学习率瞬间放大 8 倍或触发频繁梯度裁剪）；正确写法是 `(loss / accum_steps).backward()`。此外，`BatchNorm` 依赖单个 micro-batch 内的均值/方差，把 micro-batch 压到 8 会导致统计量噪声大增（Transformer 用 `LayerNorm`/`RMSNorm` 对单样本独立归一化，天然不受 micro-batch 大小影响）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "深度学习与多模态表示学习与机制边界界定",
+          "label": "数值精度与优化器工程细节",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「深度学习与多模态表示学习」的对象粒度或前置假设。"
+              "description": "分不清 Adam 与 AdamW，或把 FP16/BF16 当作无差别开关。"
             },
             {
               "level": 1,
-              "description": "能提及「深度学习与多模态表示学习」与「口径粒度（深度学习与多模态）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道需要混合精度和梯度裁剪，但遗漏 `unscale_` 顺序或 Norm 参数免衰减。"
             },
             {
               "level": 2,
-              "description": "能准确界定「深度学习与多模态表示学习」粒度与「口径粒度（深度学习与多模态）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准把控 FP16 动态范围/BF16 优势、AdamW 参数分组、Warmup 与 `unscale_` 后裁剪顺序。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "对照 PyTorch 官方 AMP 训练模板逐行核查 `autocast -> scale(loss).backward() -> unscale_ -> clip_grad_norm_ -> step -> update`。",
           "goalIds": [
             "public-course-deep-learning-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（语音任务）与反例压力检验",
+          "label": "梯度累积与归一化边界",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "梯度累积时不缩放 Loss，误以为累积与大 Batch 处处等价。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "记得除以累积步数，但未识别 `BatchNorm` 与 `LayerNorm` 的差异。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（语音任务）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "正确缩放累积损失并指出 `BatchNorm` 对 micro-batch 统计量的敏感性。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "记住：梯度累积仅还原梯度均值，不自动放大 `BatchNorm` 的瞬时统计批量。",
           "goalIds": [
             "public-course-deep-learning-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-deep-learning-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「深度学习与多模态基础：表示学习与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 深度学习与多模态基础：表示学习与口径边界\n\n围绕《深度学习与多模态：从核心边界到可核查实践》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「深度学习与多模态表示学习」与「口径粒度（深度学习与多模态）」的对象粒度与前置假设，再通过正反例对比与「前置假设（语音任务）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「深度学习与多模态基础：表示学习与口径边界」界定深度学习与多模态表示学习与口径粒度（深度学习与多模态）的边界，识别常见口径或前提失误。\n- 运用前置假设（语音任务）在反例与干扰条件下核验「深度学习与多模态」结论是否成立，并保留可复查依据。\n\n## 深度学习与多模态表示学习：先界定研究对象与结果粒度\n\n在处理「深度学习与多模态」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**深度学习与多模态表示学习**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 深度学习与多模态表示学习 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 口径粒度（深度学习与多模态）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（深度学习与多模态）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 前置假设（语音任务）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（语音任务）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「深度学习与多模态基础：表示学习与口径边界」的具体例子：某团队在推进「深度学习与多模态」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **深度学习与多模态表示学习 → 口径粒度（深度学习与多模态） → 前置假设（语音任务）** 三步法重新盘点：\n\n1. **核对 深度学习与多模态表示学习**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（深度学习与多模态）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（语音任务）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **深度学习与多模态表示学习** 与 **前置假设（语音任务）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「深度学习与多模态基础：表示学习与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 自动微分与训练稳定性：反向传播计算图、梯度消失/爆炸、AdamW 与混合精度\n\n深度学习框架把求导封装成了一行 `loss.backward()`，但当 Loss 在第 3 小时突然冲向 `NaN` 或停在平台期纹丝不动时，只有理解 **自动微分** 计算图与浮点数值动力学，才能 5 分钟定位根因。\n\n## 学完能做什么\n\n- 从链式法则雅可比连乘解释 **梯度消失** / 爆炸，以及残差连接与归一化的稳定作用。\n- 编写工业标准的 **AdamW** 参数分组、**混合精度**（BF16 / FP16 + GradScaler）与 **梯度裁剪** 训练循环。\n\n## 一、反向传播与梯度病态的数学根源\n\n反向模式**自动微分**沿前向计算图逆序累乘雅可比矩阵，因此任意一层的尺度失控都会被迅速放大。\n\n对 $L$ 层前馈网络 $h_{l} = \\phi(W_l h_{l-1})$，损失对浅层激活的梯度由 $L-l$ 个雅可比矩阵连乘构成：\n\n$$\n\\frac{\\partial \\mathcal{L}}{\\partial h_l} = \\frac{\\partial \\mathcal{L}}{\\partial h_L} \\prod_{k=l+1}^{L} \\text{diag}(\\phi'(z_k)) W_k\n$$\n\n若每层最大奇异值均值小于 $1$（如 Sigmoid 导数最大值仅 $0.25$），梯度随深度指数级衰减至 $0$（**梯度消失**）；若大于 $1$，则指数级冲出浮点上限导致 `NaN`（梯度爆炸）。现代深度网络依靠 **残差连接**（$h_l = h_{l-1} + F(h_{l-1})$，使雅可比矩阵变为 $I + \\frac{\\partial F}{\\partial h}$，梯度拥有恒等高速通道）与 **LayerNorm / RMSNorm** 稳住激活方差。\n\n## 二、生产级 PyTorch 训练步（AdamW + 混合精度 + 梯度裁剪）\n\n```python\nimport torch\nfrom torch import nn\n\ndef build_adamw_groups(model: nn.Module, lr: float = 3e-4, wd: float = 0.1):\n    # 规范：bias 与 Norm 增益参数不做权重衰减\n    decay, no_decay = [], []\n    for name, p in model.named_parameters():\n        if not p.requires_grad:\n            continue\n        if p.ndim < 2 or \"norm\" in name.lower() or \"bias\" in name.lower():\n            no_decay.append(p)\n        else:\n            decay.append(p)\n    return torch.optim.AdamW(\n        [{\"params\": decay, \"weight_decay\": wd}, {\"params\": no_decay, \"weight_decay\": 0.0}],\n        lr=lr, betas=(0.9, 0.95), eps=1e-8,\n    )\n\ndef train_step(model, batch_x, batch_y, optimizer, scaler, loss_fn, use_bf16=True):\n    dtype = torch.bfloat16 if use_bf16 else torch.float16\n    optimizer.zero_grad(set_to_none=True)\n    with torch.amp.autocast(\"cuda\", dtype=dtype):\n        logits = model(batch_x)\n        loss = loss_fn(logits, batch_y)\n    if use_bf16:\n        loss.backward()\n        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\n        optimizer.step()\n    else:\n        scaler.scale(loss).backward()\n        scaler.unscale_(optimizer)  # 必须先反缩放再裁剪！\n        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\n        scaler.step(optimizer)\n        scaler.update()\n    return float(loss.detach()), float(grad_norm)\n```\n\n## 三、反例：监控只看 Loss 不看 `grad_norm`\n\n很多时候 Loss 曲线还没出现 `NaN`，但 `grad_norm` 已经从平缓的 `0.6` 频繁尖峰跳到 `18.0`——这是训练即将发散的提前预警。在生产训练看板中，**Global Grad Norm、每层参数更新比（$\\|\\Delta w\\| / \\|w\\|$）与学习率曲线** 是与 Loss 同等重要的生命体征。\n\n## 使用时注意\n\n- 在 NVIDIA Ampere（A100/RTX 30/40）及以上架构优先选用 `bfloat16`，免除 FP16 梯度下溢调参成本；主权重（Master Weights）与优化器动量状态仍以 `float32` 保持精度。\n\n参考权威来源：[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)；[Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-pytorch-releases",
+        "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+        "title": "PyTorch 官方版本发布与演进日志",
+        "author": "PyTorch (GitHub)",
+        "url": "https://github.com/pytorch/pytorch/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪深度学习框架编译器、分布式与算子演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs224n",
+        "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
+        "title": "Stanford CS224N: Natural Language Processing with Deep Learning",
+        "author": "Stanford University",
+        "url": "https://web.stanford.edu/class/cs224n/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖Transformer、预训练、对齐与推理基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-lg",
+        "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
+        "title": "arXiv cs.LG 机器学习与训练缩放前沿论文流",
+        "author": "arXiv cs.LG",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1增量论文源；追踪优化、对齐、微调与泛化理论前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《深度学习与多模态：从核心边界到可核查实践》的「深度学习与多模态基础：表示学习与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "团队把 PyTorch 训练从 FP32 切到 FP16 混合精度后，第 200 步 Loss 突然变成 `NaN`；改用 BF16 后同样的学习率却平稳收敛。最核心的硬件数值原因是？",
     "options": [
-      "先锁定「深度学习与多模态表示学习」的粒度与成立前提，再拆解「口径粒度（深度学习与多模态）」并用「前置假设（语音任务）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "FP16 只有 5 位指数，最大可表示数仅 65504 且最小正规数易下溢（需要动态 GradScaler 缩放）；BF16 保留了与 FP32 相同的 8 位指数动态范围，极难发生上下溢。",
+      "BF16 的尾数精度比 FP16 更高，所以计算更精确。",
+      "FP16 不能在 GPU 上做矩阵乘法。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「深度学习与多模态表示学习」的口径与前提，再通过「口径粒度（深度学习与多模态）」和「前置假设（语音任务）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "FP16（1 符号 + 5 指数 + 10 尾数）范围仅约 $6\\times 10^{-5} \\sim 65504$，梯度极易下溢归零或激活上溢 NaN；BF16（1 + 8 + 7）用 3 位尾数换取了与 FP32 完全相同的 8 位指数动态范围（最大 $3.4\\times 10^{38}$），成为现代大模型训练标配。"
   },
   "concepts": [
-    "深度学习与多模态表示学习",
-    "口径粒度（深度学习与多模态）",
-    "前置假设（语音任务）"
+    "自动微分",
+    "梯度消失",
+    "AdamW",
+    "混合精度",
+    "梯度裁剪"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "gh-pytorch-releases": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+      "stanford-cs224n": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
+      "arxiv-cs-lg": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom",
+      "stanford-cs224n": "https://web.stanford.edu/class/cs224n/",
+      "arxiv-cs-lg": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "79627abe902bd39a3b1ecb58b17b1ff5892b589f6cada9c8e8c82f26f1dc3728"
+    "contractHash": "d84a6bd828a4c406caa3eb4c4b5a0e53595647eeee362c2308041f24e18c21bb"
   }
 }

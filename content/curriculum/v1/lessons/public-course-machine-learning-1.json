@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-machine-learning-1",
       "version": "2.0.0",
-      "title": "机器学习基础：数据与口径边界",
-      "subtitle": "围绕《机器学习：从核心边界到可核查实践》掌握机器学习数据、口径粒度（机器学习）与前置假设（泛化）的关键判断与反例核验。",
+      "title": "经验风险最小化与偏差-方差分解：泛化误差边界、交叉验证与数据泄漏拦截",
+      "subtitle": "从 Stanford CS229 统计学习第一性原理出发：彻底弄懂训练误差与泛化误差的鸿沟、偏差-方差权衡，以及 4 类最隐蔽的工业界数据泄漏。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-machine-learning-1-goal-1",
-          "statement": "围绕「机器学习基础：数据与口径边界」界定机器学习数据与口径粒度（机器学习）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能写出平方损失下的偏差-方差分解公式，并依据训练误差与验证误差的差距（Gap）准确诊断欠拟合（高偏差）与过拟合（高方差）。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-machine-learning-1-goal-2",
-          "statement": "运用前置假设（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能识别并阻断预处理全集标准化、目标编码穿越、同实体跨折泄漏与时序随机打乱四类典型数据泄漏。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-machine-learning-1-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「机器学习基础：数据与口径边界」时，如果跳过「机器学习数据」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《统计机器学习：泛化理论、正则化与树模型工程》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "工程师在做用户流失预测时，先把全量 10 万条数据做完 `StandardScaler().fit_transform(X)` 和 `SMOTE` 过采样，再做 5 折交叉验证，测得 AUC = 0.96；但上线首月真实 AUC 跌到 0.68。最直接的根因是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "stanford-cs229",
+          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "arxiv-stat-ml",
+          "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "arxiv-cs-lg",
+          "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-machine-learning-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「机器学习」提出一项看似乐观的初步结论时，请按「机器学习数据」「口径粒度（机器学习）」「前置假设（泛化）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某信贷违约预测项目（时间跨度 2024-01 至 2025-12，每行是一笔借款订单，同一借款人可能有多笔历史订单）报告了以下实验结果：\n- 训练集 LogLoss = 0.11，随机 5 折交叉验证 LogLoss = 0.14，2026-01 线上真实 LogLoss = 0.52；\n- 特征表里包含 `user_avg_default_rate`（用全部历史算出的该用户平均违约率）和 `days_until_collection_call`（贷后首次催收距放款天数）。\n\n请完成诊断与修复方案：\n1. 逐条指出该特征与切分方案中的 3 处致命 **数据泄漏**；\n2. 给出正确的 **时序切分 + 分组隔离（TimeSeries + Group）** 验证设计；\n3. 解释为什么仅看随机交叉验证上的小差距（0.11 vs 0.14）会让人误以为模型低方差。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「机器学习数据」的观测单位和分母是否一致，再看「口径粒度（机器学习）」是否存在替代解释。",
+              "text": "检查两点：放款那一刻（$t_0$）你能看到「贷后催收天数」吗？同一个借款人的未来违约记录能不能出现在他过去订单的特征里？",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「机器学习数据」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（机器学习）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（泛化）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 三处致命泄漏：① `days_until_collection_call` 是典型的**标签泄漏（Target Leakage）**——只有已经逾期才会产生贷后催收，放款审批时根本不存在；② `user_avg_default_rate` 用全量历史计算，把用户未来的违约结果泄漏进了过去订单（**未来信息穿越**）；③ 随机 5 折打乱了时间顺序且把同一借款人的订单拆到训练/验证两侧（**时序与实体泄漏**）。\n2. 正确验证方案：按放款时间切分滚动窗口（如 2024-01~2025-06 训练，留出 30 天观察成熟期 Maturity Gap 后用 2025-08~2025-10 验证，2025-11~12 终测）；所有历史聚合特征严格使用严格早于当前放款日且已过观察期的历史订单计算；预处理全部放进 `Pipeline` 仅在训练窗内 `fit`。\n3. 随机折泄漏让验证集里混入了训练集的镜像信息，人为压低了验证误差，掩盖了真实的时间分布漂移与过拟合。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-machine-learning-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「机器学习基础：数据与口径边界」时，如果跳过「机器学习数据」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "工程师在做用户流失预测时，先把全量 10 万条数据做完 `StandardScaler().fit_transform(X)` 和 `SMOTE` 过采样，再做 5 折交叉验证，测得 AUC = 0.96；但上线首月真实 AUC 跌到 0.68。最直接的根因是？",
       "transfer": {
         "id": "public-course-machine-learning-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「机器学习数据」「口径粒度（机器学习）」「前置假设（泛化）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "现有两个模型在合法验证集上的误差如下：模型 A 训练误差 18%、验证误差 19%（人类专家基准误差约 3%）；模型 B 训练误差 2%、验证误差 17%。请用偏差-方差分解分别诊断 A 和 B 的核心瓶颈，并各给出 2 项最对症的改进动作。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「机器学习数据」不可突破的底线不变量，再核算「口径粒度（机器学习）」的盈亏/失效反转阈值，最后通过「前置假设（泛化）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "模型 A 是典型的**高偏差（欠拟合）**：训练误差 18% 远高于 Bayes/人类基准 3%，而训练与验证差距很小（1%）。此时盲目收集更多同分布样本或加重正则化几乎无效；对症动作是增加模型容量（非线性交互/树深度）、引入更有判别力的领域特征、减弱过强正则化。\n模型 B 是典型的**高方差（过拟合）**：训练误差已逼近基准（2%），但验证误差高出 15%。对症动作是扩大有效训练样本量、增强正则化/剪枝/早停、剔除高噪低信号特征或采用 Bagging 集成降低方差。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "机器学习数据与机制边界界定",
+          "label": "偏差-方差与泛化诊断",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「机器学习数据」的对象粒度或前置假设。"
+              "description": "分不清欠拟合与过拟合，遇到验证误差高就一律喊「加数据」或「换大模型」。"
             },
             {
               "level": 1,
-              "description": "能提及「机器学习数据」与「口径粒度（机器学习）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "能根据训练/验证误差判断偏差或方差，但未对照基准误差（Bayes Error）。"
             },
             {
               "level": 2,
-              "description": "能准确界定「机器学习数据」粒度与「口径粒度（机器学习）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "结合训练误差、验证差距与问题基准准确归因，并匹配对应的容量/正则/数据干预策略。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "记住双比较：训练误差 vs 人类/物理基准看偏差；验证误差 vs 训练误差看方差。",
           "goalIds": [
             "public-course-machine-learning-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（泛化）与反例压力检验",
+          "label": "数据泄漏系统拦截",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "在切分前做全局标准化/过采样，或把未来特征直接入模。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "发现明显的未来字段泄漏，但忽略预处理穿越或实体跨折泄漏。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（泛化）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "系统识别标签泄漏、时序穿越、实体分组泄漏与预处理穿越，并用 Pipeline + 时序切分彻底封堵。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "对每个特征都问一句：在真实预测发生的毫秒时刻，这个字段是否已经客观存在且完全可查？",
           "goalIds": [
             "public-course-machine-learning-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-machine-learning-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「机器学习基础：数据与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 机器学习基础：数据与口径边界\n\n围绕《机器学习：从核心边界到可核查实践》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「机器学习数据」与「口径粒度（机器学习）」的对象粒度与前置假设，再通过正反例对比与「前置假设（泛化）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「机器学习基础：数据与口径边界」界定机器学习数据与口径粒度（机器学习）的边界，识别常见口径或前提失误。\n- 运用前置假设（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。\n\n## 机器学习数据：先界定研究对象与结果粒度\n\n在处理「机器学习」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**机器学习数据**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 机器学习数据 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 口径粒度（机器学习）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（机器学习）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 前置假设（泛化）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（泛化）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「机器学习基础：数据与口径边界」的具体例子：某团队在推进「机器学习」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **机器学习数据 → 口径粒度（机器学习） → 前置假设（泛化）** 三步法重新盘点：\n\n1. **核对 机器学习数据**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（机器学习）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（泛化）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **机器学习数据** 与 **前置假设（泛化）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「机器学习基础：数据与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 经验风险最小化与偏差-方差分解：泛化误差边界、交叉验证与数据泄漏拦截\n\n机器学习的核心目标从来不是把训练集拟合到 100%，而是在未见过的新数据分布 $\\mathcal{D}$ 上最小化真实期望风险（**泛化误差**）。Stanford CS229 用最简洁的数学揭示了模型为什么会失败，以及工程中为什么绝大多数「离线神仙模型」上线就崩。\n\n## 学完能做什么\n\n- 掌握 **经验风险最小化** 与 **偏差方差分解** 公式，用训练/验证曲线精准区分高偏差与高方差。\n- 识别并阻断四类最隐蔽的工业级 **数据泄漏**，写出零穿越的 `Pipeline` + **时序切分** 验证代码。\n\n## 一、从经验风险到偏差-方差分解\n\n给定假设空间 $\\mathcal{H}$ 与训练样本 $S = \\{(x_i, y_i)\\}_{i=1}^n$，我们只能观测到经验风险 $\\hat{R}_S(h) = \\frac{1}{n}\\sum_{i=1}^n \\ell(h(x_i), y_i)$，这就是 **经验风险最小化（ERM）**。设真实生成机制为 $y = f(x) + \\epsilon$（$\\mathbb{E}[\\epsilon]=0, \\text{Var}(\\epsilon)=\\sigma^2$），在平方损失下，预测器 $\\hat{f}_S(x)$ 在新样本上的期望泛化误差严格分解为三项：\n\n$$\n\\mathbb{E}_S\\big[(y - \\hat{f}_S(x))^2\\big] = \\underbrace{\\big(\\mathbb{E}_S[\\hat{f}_S(x)] - f(x)\\big)^2}_{\\text{Bias}^2\\;(\\text{偏差平方})} + \\underbrace{\\mathbb{E}_S\\big[(\\hat{f}_S(x) - \\mathbb{E}_S[\\hat{f}_S(x)])^2\\big]}_{\\text{Variance}\\;(\\text{方差})} + \\underbrace{\\sigma^2}_{\\text{不可约噪声}}\n$$\n\n- **高偏差（欠拟合）**：假设空间表达力不足，训练集都拟合不好，表现为训练误差 $\\gg$ 基准误差，但训练与验证差距很小。\n- **高方差（过拟合）**：模型把训练集的随机噪声当规律背了下来，表现为训练误差接近基准，但验证误差远高于训练误差。\n\n## 二、零数据泄漏的工程写法（Pipeline + 时序切分）\n\n工业界离线评估虚高，80% 来自四类 **数据泄漏**：① 标签泄漏（用了事后才产生的字段）；② 预处理穿越（切分前全集标准化/缺失值填补/SMOTE）；③ 时序穿越（用未来窗口预测过去）；④ 实体跨折（同一用户的不同记录同时出现在训练与验证集）。\n\n```python\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nimport numpy as np\n\n# 必须先按业务发生时间严格升序排列，绝不可随机 shuffle\n# df = df.sort_values(\"event_timestamp\").reset_index(drop=True)\ndef evaluate_leak_free(X: np.ndarray, y: np.ndarray, n_splits: int = 5):\n    tscv = TimeSeriesSplit(n_splits=n_splits, gap=30)  # gap 防止标签观察期重叠\n    aucs = []\n    for train_idx, val_idx in tscv.split(X):\n        # 关键防线：填补、标准化、模型训练全部封装进 Pipeline，仅在 train_idx 上 fit\n        pipe = Pipeline([\n            (\"imputer\", SimpleImputer(strategy=\"median\")),\n            (\"scaler\", StandardScaler()),\n            (\"clf\", LogisticRegression(C=0.5, max_iter=500)),\n        ])\n        pipe.fit(X[train_idx], y[train_idx])\n        probs = pipe.predict_proba(X[val_idx])[:, 1]\n        aucs.append(roc_auc_score(y[val_idx], probs))\n    return float(np.mean(aucs)), float(np.std(aucs))\n```\n\n## 三、反例：验证集做超参网格搜索 500 次后的「验证集过拟合」\n\n某团队虽然严格避免了特征穿越，却在同一个固定验证集上连续微调超参数和特征组合 500 轮，把验证 AUC 从 0.78 刷到了 0.83。结果在完全锁仓的未来测试集上依然只有 0.775——**反复偷看同一份验证集并挑最好结果，本质上是对验证集的信息泄漏**。严肃建模必须保留一份只用一次的锁仓时间外测试集（Out-of-Time Holdout）。\n\n## 使用时注意\n\n- 当验证集指标好得「违背业务常识」（例如预测明天的金融涨跌准确率达到 90%），第一反应永远是排查数据泄漏，而不是开香槟。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs229",
+        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "title": "Stanford CS229: Machine Learning 官方讲义与课程",
+        "author": "Stanford University",
+        "url": "https://cs229.stanford.edu/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-stat-ml",
+        "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+        "title": "arXiv stat.ML 统计机器学习前沿论文流",
+        "author": "arXiv stat.ML",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1统计学习论文源；追踪不确定性量化、共形预测与高维推断前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-lg",
+        "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
+        "title": "arXiv cs.LG 机器学习与训练缩放前沿论文流",
+        "author": "arXiv cs.LG",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1增量论文源；追踪优化、对齐、微调与泛化理论前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《机器学习：从核心边界到可核查实践》的「机器学习基础：数据与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "工程师在做用户流失预测时，先把全量 10 万条数据做完 `StandardScaler().fit_transform(X)` 和 `SMOTE` 过采样，再做 5 折交叉验证，测得 AUC = 0.96；但上线首月真实 AUC 跌到 0.68。最直接的根因是？",
     "options": [
-      "先锁定「机器学习数据」的粒度与成立前提，再拆解「口径粒度（机器学习）」并用「前置假设（泛化）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "数据泄漏：SMOTE 在切分前把同一少数类样本的近邻合成样本同时分进了训练集和验证集，且全集标准化提前偷看了验证集分布。",
+      "5 折交叉验证折数太少，改成 10 折就能恢复 0.96。",
+      "特征数量不够，需要继续把所有 ID 列做 One-Hot 编码。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「机器学习数据」的口径与前提，再通过「口径粒度（机器学习）」和「前置假设（泛化）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "任何依赖样本统计量（均值/方差、目标编码、特征筛选、SMOTE 过采样）的变换都必须严格封装在交叉验证折内（只对训练折 `fit`，对验证折 `transform`），否则验证集已提前暴露给模型。"
   },
   "concepts": [
-    "机器学习数据",
-    "口径粒度（机器学习）",
-    "前置假设（泛化）"
+    "经验风险最小化",
+    "偏差方差分解",
+    "泛化误差",
+    "数据泄漏",
+    "时序切分"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+      "arxiv-stat-ml": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+      "arxiv-cs-lg": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "stanford-cs229": "https://cs229.stanford.edu/",
+      "arxiv-stat-ml": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "arxiv-cs-lg": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "fcddd0e06b98362657920a58b61f1c8443fe17c55de81aabfcca87c1f0bb89ce"
+    "contractHash": "d4a7134c5868ed483879c24a48b144bf9e810a4bca588aac30963e142f801cfd"
   }
 }

@@ -4,10 +4,14 @@ import { createHash } from "node:crypto";
 import {
   FLAGSHIP_LABS,
   SQL_PRESETS,
+  computeAiKvCache,
   computeDcf,
   computeDid,
   computeQuant,
   defaultAgentState,
+  defaultAiJudgeState,
+  defaultAiKvCacheState,
+  defaultAiRagState,
   defaultDidState,
   defaultFinanceState,
   defaultGraphRagState,
@@ -16,6 +20,8 @@ import {
   defaultShaclState,
   defaultSparqlState,
   evaluateAgent,
+  evaluateAiJudge,
+  evaluateAiRag,
   evaluateGraphRagAndAction,
   evaluateOntology,
   evaluateShacl,
@@ -32,10 +38,14 @@ import { getCuratedLessonRewrite } from "../src/lib/learning/curated-rewrites";
 import { loadLearningContent, publicContent } from "../src/lib/learning/content";
 
 test("all flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
-  assert.ok(FLAGSHIP_LABS.length >= 9);
+  assert.ok(FLAGSHIP_LABS.length >= 12);
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "ontology").length >= 4,
     "ontology domain should have 4 flagship interactive labs",
+  );
+  assert.ok(
+    FLAGSHIP_LABS.filter((l) => l.domainId === "ai-agents").length >= 4,
+    "ai-agents domain should have 4 flagship interactive labs",
   );
   for (const lab of FLAGSHIP_LABS) {
     assert.equal(getFlagshipLabByUnitId(lab.unitId)?.kind, lab.kind);
@@ -272,4 +282,61 @@ test("D72 Ontology Lab 4 (Operational Action & GraphRAG) compares multi-hop reca
     shaclGuardEnabled: true,
   });
   assert.equal(allow.verdict, "ALLOW_EXECUTE");
+});
+
+test("D73/M2-20 AI Lab 2 (Hybrid RAG & Reranker) catches poison chunks without reranker and achieves 100% clean precision with Cross-Encoder + cutoff", () => {
+  const naive = evaluateAiRag(defaultAiRagState());
+  assert.ok(naive.poisonHits >= 2);
+  assert.equal(naive.optimal, false);
+
+  const tuned = evaluateAiRag({
+    alphaDense: 0.55,
+    rrfK: 60,
+    topK: 4,
+    enableReranker: true,
+    scoreCutoff: 0.45,
+  });
+  assert.equal(tuned.goldHits, 3);
+  assert.equal(tuned.poisonHits, 0);
+  assert.equal(tuned.recallPct, 100);
+  assert.equal(tuned.precisionPct, 100);
+  assert.equal(tuned.optimal, true);
+});
+
+test("D73/M2-20 AI Lab 3 (KV Cache & PagedAttention) detects 32B FP16 OOM and quantifies INT4 + FP8 KV + PagedAttention headroom", () => {
+  const oomCase = computeAiKvCache(defaultAiKvCacheState());
+  assert.equal(oomCase.isOom, true);
+  assert.equal(oomCase.kvKbPerToken, 256);
+
+  const healthy = computeAiKvCache({
+    modelPreset: "32b",
+    gpuVramGb: 80,
+    seqLen: 8192,
+    batchSize: 16,
+    weightBits: 4,
+    kvBits: 8,
+    pagedAttention: true,
+  });
+  assert.equal(healthy.isOom, false);
+  assert.ok(healthy.totalVramGb < 50);
+  assert.ok(healthy.estTotalTps > 500);
+  assert.ok(healthy.maxSafeBatch >= 40);
+});
+
+test("D73/M2-20 AI Lab 4 (LLM-as-a-Judge Calibration) blocks biased naive judge and passes CI gate after anchored rubric + debiasing", () => {
+  const naive = evaluateAiJudge(defaultAiJudgeState());
+  assert.equal(naive.ciVerdict, "BLOCK_RELEASE");
+  assert.equal(naive.fp, 4);
+  assert.ok(naive.cohenKappa < 0.2);
+
+  const calibrated = evaluateAiJudge({
+    rubricMode: "binary_anchored",
+    positionSwap: true,
+    lengthPenalty: true,
+    heterogeneousJudge: true,
+    ciKappaMin: 0.75,
+  });
+  assert.equal(calibrated.cohenKappa, 1);
+  assert.equal(calibrated.fp, 0);
+  assert.equal(calibrated.ciVerdict, "PASS_GATE");
 });

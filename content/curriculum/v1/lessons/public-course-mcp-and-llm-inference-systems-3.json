@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-mcp-and-llm-inference-systems-3",
+      "version": "2.0.0",
+      "title": "端侧与量化推理工程：INT8 / INT4 / AWQ / GGUF 精度损益与延迟-吞吐帕累托前沿",
+      "subtitle": "把 140GB 模型塞进消费级显卡或笔记本内存不是魔术，而是激活离群值保护与分组量化的精密权衡。掌握 PTQ/AWQ/GPTQ/GGUF 选型与量化回归验收红线。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-3-goal-1",
+          "statement": "能解释大语言模型中「激活离群值（Activation Outliers）」如何摧毁朴素整层对称量化，以及分组量化（Group-wise）与 AWQ 显著通道缩放保护的数学机制。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-3-goal-2",
+          "statement": "能在服务器高并发（FP8 / AWQ / W4A16）与单机端侧（GGUF Q4_K_M / Q6_K）场景做出正确量化选型，并用任务级回归集（而非仅看 WikiText PPL）验收量化后退。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-3-start-1",
+          "statement": "建议结合《AI 系统、MCP 协议与推理引擎：工具互联、KV Cache 与量化部署》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "团队把一个代码生成模型压成 `INT4` 后，测得 WikiText-2 困惑度（PPL）仅上升了 `0.15`，便直接上线；但用户反馈 JSON 闭合错误率和复杂 SQL 逻辑翻车率暴涨了 3 倍。根本原因是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "gh-llama-cpp-releases",
+          "version": "afeb6fec6511a6d2927f9c9f090dbc73b831893857e145c49a453a683b46eb2d"
+        },
+        {
+          "id": "gh-vllm-releases",
+          "version": "80bc865bcdb5bd00f78fe1cded9f7fd99ac1766b7b00d82d7265b43f5431ff18"
+        },
+        {
+          "id": "gh-pytorch-releases",
+          "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "公司有两条差异巨大的模型部署产线，请你分别制定 **量化方案 + 硬件选型 + 回归验收红线**：\n- **产线 A（云端高并发客服与检索服务）**：使用 NVIDIA H100/L40S（支持原生 FP8 Tensor Core），峰值并发 64 路，要求高吞吐且对结构化工具调用零容忍退步；\n- **产线 B（研发工程师离线本机代码辅助）**：Apple Silicon MacBook Pro（36GB 统一内存，带宽 ~150–400 GB/s），单用户 `batch=1` 追求极快出字速度。\n\n请完成：\n1. 为产线 A 和产线 B 分别选定最合适的量化格式（在 `FP8 W8A8`、`AWQ W4A16`、`GGUF Q4_K_M / Q5_K_M`、`Q2_K` 中抉择）并说明硬件算子匹配依据；\n2. 解释 **AWQ（Activation-aware Weight Quantization）** 如何在不保留混合精度稀疏格式的前提下保护占权重仅 1% 的「显著通道」；\n3. 制定一套不依赖 PPL 的 **量化回归验收清单**（至少 3 项指标与不可突破红线）。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "想想 FP8 W8A8 在 H100/L40S 上同时享有显存减半 + 原生 FP8 矩阵乘翻倍算力（适合高并发 Compute-Bound）；而 `batch=1` 端侧纯受限于内存带宽，GGUF Q4_K_M / Q5_K_M 压缩体积直接翻倍出字速度。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 选型方案：\n   - **产线 A（H100/L40S 高并发）**：首选 **FP8（W8A8）**——原生 FP8 Tensor Core 使 Prefill 与大 Batch 吞吐接近翻倍且几乎零精度损失；若显存受限需塞更大模型，次选 **AWQ（W4A16）**（小到中 Batch 内存带宽收益大）。\n   - **产线 B（MacBook 离线单并发）**：选 **GGUF `Q4_K_M` 或 `Q5_K_M`**（llama.cpp 针对 Metal/统一内存优化的混合 K-Quant 方案，给注意力输出与关键投影保留更高比特）；**严禁选 `Q2_K`**（2-bit 下代码与逻辑推理严重崩坏）。\n2. AWQ 数学巧思：发现仅约 1% 对应巨大输入激活值的权重通道对精度决定生死。AWQ 通过校准集统计每列激活幅值 $s_j$，对权重做等效缩放 $(W \\cdot s)(s^{-1} \\cdot X)$——放大显著通道权重使其在量化网格中获得更高相对分辨率，同时将逆缩放系数 $s^{-1}$ 吸收进前一层 LayerNorm 权重中，**零额外推理分支开销**。\n3. 量化回归验收红线（vs BF16 基线）：① 业务黄金集工具调用/SQL 执行准确率下降 ≤ 1.5%；② 结构化 Schema 合法率与安全红队拦截率 0 退步；③ 真实长窗（8K/16K）大海捞针与多步逻辑题掉点 ≤ 2%。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-mcp-and-llm-inference-systems-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-mcp-and-llm-inference-systems-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "团队把一个代码生成模型压成 `INT4` 后，测得 WikiText-2 困惑度（PPL）仅上升了 `0.15`，便直接上线；但用户反馈 JSON 闭合错误率和复杂 SQL 逻辑翻车率暴涨了 3 倍。根本原因是？",
+      "transfer": {
+        "id": "public-course-mcp-and-llm-inference-systems-3-transfer",
+        "version": "2.0.0",
+        "prompt": "同样是 4-bit 量化（W4A16），为什么在 `batch = 1` 时推理速度比 FP16 快接近 3 倍，但当并发拉升到 `batch = 64` 时，W4A16 反而有时比 FP16 或 FP8 **更慢**？从硬件算力与反量化开销的角度解释。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的工程判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "在 `batch = 1` 时推理处于纯 **显存带宽受限** 区，W4A16 把权重搬运量砍到 $1/4$，所以立竿见影快 2.5–3 倍；但当并发冲到 `batch = 64` 时，算术强度大增进入 **计算受限（Compute-Bound）** 区，此时 W4A16 仍必须在寄存器中实时将 INT4 反量化成 FP16 再跑 FP16 Tensor Core——不仅没有降低矩阵乘算力需求，反而平白增加了反量化解包指令开销！因此在高并发大模型服务（H100/Ada 架构）上，同时量化权重与激活并直接调用原生硬件指令的 **FP8（W8A8）** 才是吞吐王者。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "量化机理与硬件特性匹配",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "盲目认为比特数越低在所有并发下就一定越快、且看 PPL 就能验收。"
+            },
+            {
+              "level": 1,
+              "description": "知道 AWQ 与 GGUF 区别，但未区分小并发带宽受限与大并发计算受限的反量化反转。"
+            },
+            {
+              "level": 2,
+              "description": "精准结合激活离群值保护、W4A16 反量化开销、FP8 原生 Tensor Core 与端侧 GGUF K-Quant 选型。"
+            }
+          ],
+          "remediation": "牢记选型口诀：端侧/小并发吃带宽选 W4A16（AWQ / GGUF Q4_K_M~Q5_K_M）；云端高并发吃算力且硬件支持优先选 FP8 W8A8。",
+          "goalIds": [
+            "public-course-mcp-and-llm-inference-systems-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "业务级量化回归验收",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只跑一遍 WikiText 困惑度或随手聊两句就放行 4-bit 模型上线。"
+            },
+            {
+              "level": 1,
+              "description": "提出要做业务测试，但未设定相对 BF16 基线的明确退化红线。"
+            },
+            {
+              "level": 2,
+              "description": "建立相对 BF16 基线的任务准确率、工具 Schema、长窗与安全红队零退步验收门禁。"
+            }
+          ],
+          "remediation": "把 BF16 原版在同一份黄金集上的得分设为标尺，对每个量化档位（FP8/Q6/Q5/Q4）画出「显存/延迟 vs 业务准确率」帕累托曲线后再拍板。",
+          "goalIds": [
+            "public-course-mcp-and-llm-inference-systems-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
+    },
+    "dataset": {
+      "id": "public-course-mcp-and-llm-inference-systems-3-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 端侧与量化推理工程：INT8 / INT4 / AWQ / GGUF 精度损益与延迟-吞吐帕累托前沿\n\n把 70B 参数模型从 140GB FP16 压进 40GB 甚至 24GB 显存，是开源大模型能在企业私有集群与个人电脑普及的关键推手。但量化绝不是简单的「四舍五入省空间」，如果不懂 **激活离群值** 与并发硬件拐点，很容易陷入「离线困惑度完美、线上业务翻车」或「量化完高并发反而变慢」的陷阱。\n\n## 学完能做什么\n\n- 理解 **激活离群值** 如何破坏朴素量化，以及 **分组量化** 与 **AWQ 量化** 的通道缩放保护原理。\n- 在 **GGUF 端侧格式**、AWQ（W4A16）与原生 FP8（W8A8）间做出硬件匹配的帕累托最优决策，并执行严格 **量化回归验收**。\n\n## 一、激活离群值与分组/AWQ 量化原理\n\n朴素逐张量对称量化将整个矩阵映射到 $[-127, 127]$：$q = \\text{round}(x / s)$，其中缩放因子 $s = \\max|x| / 127$。但在 6B+ 大模型中，极少数特定维度反复出现比常规值大 50–100 倍的 **激活离群值（Activation Outliers）**——它们把缩放因子 $s$ 撑得极大，导致剩下 99% 的正常权重全被挤压成 0 或 ±1，精度瞬间坍塌！\n\n现代量化用两招破解离群值：\n1. **分组量化（Group-wise Quantization）**：每 64 或 128 个连续权重共享一个独立缩放因子 $s_g$，把离群值的影响严格关在极小局部内。\n2. **AWQ 量化（Activation-aware Weight Quantization）**：通过极小校准集找出对应大激活值的 1% 显著权重通道，对其乘以放大因子 $s_j > 1$ 提升量化精度，再把 $1/s_j$ 无损吸收到前一层 `RMSNorm` 参数中，**不引入任何运行时特殊分支**。\n\n```python\nimport torch\n\ndef groupwise_int4_quant_dequant(w: torch.Tensor, group_size: int = 128) -> torch.Tensor:\n    \"\"\"演示对称分组 INT4 伪量化误差测量（验证 group_size 越小误差越低）\"\"\"\n    orig_shape = w.shape\n    w_flat = w.view(-1, group_size)\n    # 4-bit 有符号整数范围 [-7, 7]\n    scale = w_flat.abs().amax(dim=-1, keepdim=True).clamp(min=1e-8) / 7.0\n    q = torch.clamp(torch.round(w_flat / scale), -7, 7)\n    w_hat = (q * scale).view(orig_shape)\n    return w_hat\n\ntorch.manual_seed(0)\nw = torch.randn(512, 512) * 0.05\nw[:, 0] *= 25.0  # 注入 1 列极端离群通道\nmse_per_tensor = ((w - groupwise_int4_quant_dequant(w, group_size=512 * 512)) ** 2).mean().item()\nmse_group128 = ((w - groupwise_int4_quant_dequant(w, group_size=128)) ** 2).mean().item()\nprint(f\"整张量 INT4 MSE={mse_per_tensor:.6f} | 分组(128) INT4 MSE={mse_group128:.6f}\")\n```\n\n## 二、量化格式与硬件并发选型矩阵\n\n| 量化方案 | 权重/激活精度 | 典型引擎 | 最佳战场 | 核心风险边界 |\n|---|---|---|---|---|\n| **FP8 (W8A8)** | 8-bit / 8-bit | vLLM / SGLang | H100 / L40S 高并发服务 | 需 Ada/Hopper+ 硬件支持，几乎零掉点 |\n| **AWQ / GPTQ (W4A16)** | 4-bit / 16-bit | vLLM / Marlin | 单卡/小中并发受显存与带宽限制 | 超大 Batch 计算受限时反量化开销抵消收益 |\n| **GGUF `Q4_K_M` / `Q5_K_M`** | 混合 4~6-bit | llama.cpp | 笔记本/桌面端侧单并发本地运行 | 切忌为省几 GB 下探 `Q2_K`（逻辑与代码雪崩） |\n\n## 三、反例：用「WikiText PPL 只涨 0.1」代替真实任务验收\n\n困惑度（Perplexity）衡量的是泛化语料的平滑续写概率，极其钝感。在代码修复、严苛 JSON Schema 与多步算术推理上，4-bit 特别是低质量 3-bit/2-bit 量化常常在 PPL 几乎不变的情况下让任务通过率暴跌 15%–40%。**上线前必须拿 BF16 原版与各量化档位在同一份业务黄金集（含代码、长窗与红队）上做端到端量化回归验收。**\n\n## 使用时注意\n\n- 相同显存预算下，工程上通常遵循一条高胜率经验：**「量化到 Q4_K_M / AWQ 的 32B 模型」在推理深度上往往显著强于「全精度 FP16 的 8B 模型」**，但最终结论必须由你的真实业务黄金评测集说了算。\n\n参考权威来源：[llama.cpp 端侧与量化推理发布流](https://github.com/ggml-org/llama.cpp/releases.atom)；[vLLM 高吞吐大模型推理引擎版本发布流](https://github.com/vllm-project/vllm/releases.atom)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)",
+    "materials": [
+      {
+        "id": "gh-llama-cpp-releases",
+        "version": "afeb6fec6511a6d2927f9c9f090dbc73b831893857e145c49a453a683b46eb2d",
+        "title": "llama.cpp 端侧与量化推理发布流",
+        "author": "ggml-org",
+        "url": "https://github.com/ggml-org/llama.cpp/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪GGUF量化格式、端侧推理与底层算子优化。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "gh-vllm-releases",
+        "version": "80bc865bcdb5bd00f78fe1cded9f7fd99ac1766b7b00d82d7265b43f5431ff18",
+        "title": "vLLM 高吞吐大模型推理引擎版本发布流",
+        "author": "vLLM Project",
+        "url": "https://github.com/vllm-project/vllm/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪PagedAttention、KV缓存、投机解码与部署优化。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "gh-pytorch-releases",
+        "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+        "title": "PyTorch 官方版本发布与演进日志",
+        "author": "PyTorch (GitHub)",
+        "url": "https://github.com/pytorch/pytorch/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪深度学习框架编译器、分布式与算子演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "团队把一个代码生成模型压成 `INT4` 后，测得 WikiText-2 困惑度（PPL）仅上升了 `0.15`，便直接上线；但用户反馈 JSON 闭合错误率和复杂 SQL 逻辑翻车率暴涨了 3 倍。根本原因是？",
+    "options": [
+      "通用文本困惑度（PPL）对长尾精准推理、代码语法与工具调用极不敏感；4-bit 以下量化会优先损伤精确多步推理与低频结构约束，必须用真实业务黄金评测集做量化回归验收。",
+      "说明 WikiText-2 测错了，只要 PPL 没涨超过 1.0，任何下游任务都不可能掉点。",
+      "因为 INT4 量化不支持输出标点符号。"
+    ],
+    "correctIndex": 0,
+    "explanation": "大量实证（如 *Give Me BF16 or Give Me Death* 等研究）表明：常规文本流畅度（PPL）在 4-bit 下几乎看不出退步，但代码生成、数学计算、长上下文检索与严苛 JSON 工具调用往往会先出现断崖式掉点——**绝不能只拿 PPL 签字放行量化模型**。"
+  },
+  "concepts": [
+    "激活离群值",
+    "AWQ 量化",
+    "GGUF 端侧格式",
+    "分组量化",
+    "量化回归验收"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "sourceHashes": {
+      "gh-llama-cpp-releases": "afeb6fec6511a6d2927f9c9f090dbc73b831893857e145c49a453a683b46eb2d",
+      "gh-vllm-releases": "80bc865bcdb5bd00f78fe1cded9f7fd99ac1766b7b00d82d7265b43f5431ff18",
+      "gh-pytorch-releases": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
+    },
+    "sourceUrls": {
+      "gh-llama-cpp-releases": "https://github.com/ggml-org/llama.cpp/releases.atom",
+      "gh-vllm-releases": "https://github.com/vllm-project/vllm/releases.atom",
+      "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom"
+    },
+    "contractHash": "2751cc6f47d5a9a0ec3b87c4d04d1fcab06368780e1a163c75281cfab1154773"
+  }
+}

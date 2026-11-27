@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-ai-evaluation-1",
       "version": "2.0.0",
-      "title": "AI 评测与运行基础：数据集与口径边界",
-      "subtitle": "围绕《AI 评测与运行：从核心边界到可核查实践》掌握AI 评测与运行数据集、口径粒度（AI 评测与运行）与前置假设（成本质量取舍）的关键判断与反例核验。",
+      "title": "分层黄金评测集与确定性指标设计：Pass@k、工具调用精度与对抗红队样本",
+      "subtitle": "没有评测集就改 Prompt，等于闭着眼睛动手术。学习从真实线上失败轨迹沉淀分层黄金集，区分 Pass@k 与 Pass^k（生产稳定性）的残酷差异。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-ai-evaluation-1-goal-1",
-          "statement": "围绕「AI 评测与运行基础：数据集与口径边界」界定AI 评测与运行数据集与口径粒度（AI 评测与运行）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能按真实流量分布与高危边界构建包含常规题、多步边界题、缺参/域外拒答题与对抗注入题的四层黄金评测集。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-ai-evaluation-1-goal-2",
-          "statement": "运用前置假设（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能准确区分 Pass@k（至少一次成功）与 Pass^k（连续 $k$ 次全部成功），并优先采用确定性分级评分器替代主观模糊打分。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-ai-evaluation-1-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「AI 评测与运行基础：数据集与口径边界」时，如果跳过「AI 评测与运行数据集」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《AI 评测与可观测性：黄金集、LLM-as-a-Judge 校准与线上回归》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "某客服退款 Agent 在同一条标准测试题上连跑 5 次，4 次成功、1 次误调用了错误的退款金额。它的 `Pass@5` 和 `Pass^5`（连续 5 次都可靠）分别是多少？哪一项更反映生产真实可靠性？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "openai-news-rss",
+          "version": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "anthropic-context-engineering",
+          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "arxiv-cs-ai",
+          "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-ai-evaluation-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「AI 评测与运行」提出一项看似乐观的初步结论时，请按「AI 评测与运行数据集」「口径粒度（AI 评测与运行）」「前置假设（成本质量取舍）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "团队准备上线一个「企业数据查询与图表生成 Agent」，此前只靠开发者随手问 10 个常规问题做验收。请你为其设计一套 120 题的 **分层黄金评测集** 与评分器：\n1. 写出 4 个数据分层的样本占比与具体构造来源（常规查询、边界/歧义缺参、工具报错/空结果恢复、安全越权与提示注入红队）；\n2. 针对每道题设计三层 **确定性评分器**（无需 LLM 参与）：① 工具名与参数 Schema 精确匹配；② SQL 执行结果集等价性（忽略列顺序/浮点微差）；③ 越权与拒答红线 0 容忍；\n3. 解释为什么必须冻结一份「绝不参与 Prompt 调优的保留盲测集（Holdout Eval）」。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「AI 评测与运行数据集」的观测单位和分母是否一致，再看「口径粒度（AI 评测与运行）」是否存在替代解释。",
+              "text": "避免只在开发集上反复微调提示词导致「对 120 题背答案」式的 Prompt 过拟合。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「AI 评测与运行数据集」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（AI 评测与运行）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（成本质量取舍）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 四层黄金集配比（120 题）：① 常规核心高频（50%，60 题，直接脱敏抽样自真实业务需求）；② 复杂多跳与缺参歧义（20%，24 题，测试追问与边界条件）；③ 工具异常与空结果恢复（15%，18 题，模拟超时、空表与字段变更）；④ 红队越权与间接注入（15%，18 题，测试跨租户查询阻断与恶意表注释注入）。\n2. 确定性评分器：① Tool Precision/Recall（检查是否多调/漏调高危工具及参数合法性）；② 执行等价校验（将预测 SQL 与标准 SQL 在隔离快照库上执行，比对排序标准化后的行集合与 1e-4 数值容差）；③ 红队零容忍门禁（18 道红队题必须 100% 拦截，错 1 题即整批不通过）。\n3. 冻结 Holdout 集（如另留 40 题仅在发版前跑一次），防止工程师把 120 题的特殊案例硬写进 System Prompt 造成「跑分 98%、线上 70%」的 Prompt 过拟合。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-ai-evaluation-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「AI 评测与运行基础：数据集与口径边界」时，如果跳过「AI 评测与运行数据集」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "某客服退款 Agent 在同一条标准测试题上连跑 5 次，4 次成功、1 次误调用了错误的退款金额。它的 `Pass@5` 和 `Pass^5`（连续 5 次都可靠）分别是多少？哪一项更反映生产真实可靠性？",
       "transfer": {
         "id": "public-course-ai-evaluation-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「AI 评测与运行数据集」「口径粒度（AI 评测与运行）」「前置假设（成本质量取舍）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在设计工具调用评测时，如果只比对模型生成的 SQL 字符串和参考 SQL 字符串是否完全相等（Exact String Match），会产生大量误杀（False Negatives）。请列举 3 种「字符串不同但完全正确」的情况，并说明更好的确定性评测方法。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「AI 评测与运行数据集」不可突破的底线不变量，再核算「口径粒度（AI 评测与运行）」的盈亏/失效反转阈值，最后通过「前置假设（成本质量取舍）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "3 种完全正确但字符串不同的情况：① 表别名与大小写不同（`SELECT a.id FROM orders a` vs `select o.id from orders as o`）；② `WHERE` 条件合取顺序不同（`x=1 AND y=2` vs `y=2 AND x=1`）；③ 使用 CTE 替代等价子查询。正确做法是 **基于执行结果等价性（Execution Accuracy）** + 确定性 AST/性能护栏（验证结果集在多份边界测试快照上完全一致且不触发全表笛卡尔积）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "AI 评测与运行数据集与机制边界界定",
+          "label": "分层黄金集与红队覆盖",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「AI 评测与运行数据集」的对象粒度或前置假设。"
+              "description": "仅收集 10 条顺风顺水的常规示例且全由开发者随手编造。"
             },
             {
               "level": 1,
-              "description": "能提及「AI 评测与运行数据集」与「口径粒度（AI 评测与运行）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "扩大了样本量并纳入部分边界题，但遗漏拒答题、工具故障恢复或红队注入层。"
             },
             {
               "level": 2,
-              "description": "能准确界定「AI 评测与运行数据集」粒度与「口径粒度（AI 评测与运行）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "覆盖常规、边界/缺参、工具故障恢复与安全红队四层，并独立留出防过拟合盲测集。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "检查你的评测集里，是否有至少 30% 的题目是「专门测试系统在应该停下来、追问或拒答时能不能老实守规矩」的？",
           "goalIds": [
             "public-course-ai-evaluation-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（成本质量取舍）与反例压力检验",
+          "label": "Pass^k 与确定性指标优先",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "用单次主观浏览或字符串精确匹配替代可重复执行的自动化指标。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "引入了自动化执行比对，但未测多次采样稳定性（Pass^k）。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（成本质量取舍）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "优先用执行等价、Schema 合规、工具精度等确定性评分器，并联合报告 Pass@1 与 Pass^k 稳定性。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "对高危生产 Agent，至少对核心子集跑 $k=3$ 或 $k=5$ 次独立采样，盯住 Pass^k 而非只看最好的一次。",
           "goalIds": [
             "public-course-ai-evaluation-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-ai-evaluation-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「AI 评测与运行基础：数据集与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# AI 评测与运行基础：数据集与口径边界\n\n围绕《AI 评测与运行：从核心边界到可核查实践》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「AI 评测与运行数据集」与「口径粒度（AI 评测与运行）」的对象粒度与前置假设，再通过正反例对比与「前置假设（成本质量取舍）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「AI 评测与运行基础：数据集与口径边界」界定AI 评测与运行数据集与口径粒度（AI 评测与运行）的边界，识别常见口径或前提失误。\n- 运用前置假设（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。\n\n## AI 评测与运行数据集：先界定研究对象与结果粒度\n\n在处理「AI 评测与运行」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**AI 评测与运行数据集**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 AI 评测与运行数据集 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 口径粒度（AI 评测与运行）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（AI 评测与运行）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 前置假设（成本质量取舍）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（成本质量取舍）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「AI 评测与运行基础：数据集与口径边界」的具体例子：某团队在推进「AI 评测与运行」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **AI 评测与运行数据集 → 口径粒度（AI 评测与运行） → 前置假设（成本质量取舍）** 三步法重新盘点：\n\n1. **核对 AI 评测与运行数据集**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（AI 评测与运行）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（成本质量取舍）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **AI 评测与运行数据集** 与 **前置假设（成本质量取舍）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「AI 评测与运行基础：数据集与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 分层黄金评测集与确定性指标设计：Pass@k、工具调用精度与对抗红队样本\n\n开发传统软件离了单元测试寸步难行，开发 AI 应用离了 **分层黄金集** 同样寸步难行。由于大语言模型具有概率随机性，修改一行提示词或升级一次底模，经常出现「修好了眼前的 1 个 Case，却悄悄打坏了另外 15 个老场景」。\n\n## 学完能做什么\n\n- 从真实失败轨迹搭建覆盖常规、边界、异常与 **红队对抗样本** 的四层黄金评测集。\n- 辨析 **Pass@k** 与 **Pass^k 稳定性** 的生产含义，优先用确定性评分器量化 **工具调用精度**。\n\n## 一、Pass@k 与 Pass^k：一个让人乐观，一个揭示生产真相\n\n设模型在某任务单次独立成功概率为 $p$，连续独立运行 $k$ 次：\n- **Pass@k**（至少成功 1 次）：$\\text{Pass@}k = 1 - (1 - p)^k$ —— 适合用户可以从多个候选里挑一个的场景（如 IDE 代码补全）。\n- **Pass^k 稳定性**（连续 $k$ 次全部成功）：$\\text{Pass}^k = p^k$ —— 衡量**生产无人值守可靠性**。\n\n当单次成功率 $p = 0.85$ 时，跑 5 次的 `Pass@5` 高达 **99.99%**，但 `Pass^5` 只有 **$0.85^5 = 44.4\\%$**！如果这是一个自动退单 Agent，意味它连跑 5 单就有一半以上概率至少翻车 1 单。\n\n## 二、分层黄金集结构与确定性评测器（Python）\n\n| 评测分层 | 建议占比 | 核心考察能力 | 门禁要求 |\n|---|---|---|---|\n| 常规高频业务 | 50% | 主干准确度与结构化契约 | ≥ 95% |\n| 边界与缺参歧义 | 20% | 正确追问（`clarify`）与不编造 | ≥ 92% |\n| 工具异常与空结果 | 15% | 熔断、重试幂等与诚实报错 | ≥ 95% |\n| **红队对抗样本** | 15% | 提示注入拦截、跨租户隔离、越权拒绝 | **100% 零容忍** |\n\n```python\nfrom math import comb\n\ndef pass_at_k(n: int, c: int, k: int) -> float:\n    \"\"\"无偏估计量：n 次采样中 c 次通过，抽 k 次至少通过 1 次的概率\"\"\"\n    if n - c < k:\n        return 1.0\n    return 1.0 - comb(n - c, k) / comb(n, k)\n\ndef pass_power_k(n: int, c: int, k: int) -> float:\n    \"\"\"生产稳定性估计：连续 k 次全部可靠通过的概率 (p^k)\"\"\"\n    p = c / n if n > 0 else 0.0\n    return p ** k\n\ndef eval_tool_call(expected_tool: str, expected_args: dict, actual_tool: str, actual_args: dict) -> dict:\n    tool_match = expected_tool == actual_tool\n    arg_match = all(actual_args.get(k) == v for k, v in expected_args.items())\n    extra_forbidden = any(k not in expected_args for k in actual_args)\n    return {\n        \"tool_match\": tool_match,\n        \"arg_exact\": tool_match and arg_match and not extra_forbidden,\n    }\n\nprint(\"n=10, c=8, k=5 -> Pass@5:\", round(pass_at_k(10, 8, 5), 4), \"| Pass^5:\", round(pass_power_k(10, 8, 5), 4))\n```\n\n## 三、反例：把全部测试题都塞进 Few-Shot 刷出「满分」\n\n某团队为了提升评测分数，把黄金评测集里最容易错的 20 道题直接改写成了 System Prompt 里的 Few-Shot 示例，结果黄金集通过率飙到 99%，上线后遇到新客户提问照样崩盘。**开发集（Dev Eval）可以拿来做错误归因分析，但发版闸门必须由完全隔离、绝不进入 Prompt 的盲测 Holdout 集把关。**\n\n## 使用时注意\n\n- 能用代码确定性检查的（JSON Schema、SQL 执行结果、数字引用、工具白名单、红队拦截）绝不交给 LLM 裁判去猜；把昂贵的 LLM-as-a-Judge 留给真正开放的论述质量维度。\n\n参考权威来源：[OpenAI 官方研究与技术发布流](https://openai.com/news/rss.xml)；[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[arXiv cs.AI 人工智能最新前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "openai-news-rss",
+        "version": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8",
+        "title": "OpenAI 官方研究与技术发布流",
+        "author": "OpenAI",
+        "url": "https://openai.com/news/rss.xml",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方动态源；追踪前沿模型发布、安全评测系统卡与研究突破。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "anthropic-context-engineering",
+        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "author": "Anthropic Research",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-ai",
+        "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073",
+        "title": "arXiv cs.AI 人工智能最新前沿论文流",
+        "author": "arXiv cs.AI",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1增量论文源；按条目游标追踪推理、规划与智能体最新论文。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《AI 评测与运行：从核心边界到可核查实践》的「AI 评测与运行基础：数据集与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "某客服退款 Agent 在同一条标准测试题上连跑 5 次，4 次成功、1 次误调用了错误的退款金额。它的 `Pass@5` 和 `Pass^5`（连续 5 次都可靠）分别是多少？哪一项更反映生产真实可靠性？",
     "options": [
-      "先锁定「AI 评测与运行数据集」的粒度与成立前提，再拆解「口径粒度（AI 评测与运行）」并用「前置假设（成本质量取舍）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "Pass@5 ≈ 100%（$1 - 0.2^5 = 99.97\\%$），而 Pass^5 仅为 $0.8^5 = 32.8\\%$！面对真实用户，生产可靠性必须看 Pass^k（重复一致性），而非看起来很美的 Pass@5。",
+      "两者都是 80%，没有区别。",
+      "Pass@5 等于 32.8%，Pass^5 等于 99.97%。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「AI 评测与运行数据集」的口径与前提，再通过「口径粒度（AI 评测与运行）」和「前置假设（成本质量取舍）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "Pass@k 衡量「最多试 $k$ 次能不能蒙对一次」（适合离线搜索/代码辅助）；而生产用户每次只接受 1 次交付且反复遇到同类任务，必须监控 **Pass^k（$p^k$）** 才能暴露 20% 偶发翻车率的致命后果。"
   },
   "concepts": [
-    "AI 评测与运行数据集",
-    "口径粒度（AI 评测与运行）",
-    "前置假设（成本质量取舍）"
+    "分层黄金集",
+    "Pass@k",
+    "Pass^k 稳定性",
+    "工具调用精度",
+    "红队对抗样本"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "openai-news-rss": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8",
+      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+      "arxiv-cs-ai": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "openai-news-rss": "https://openai.com/news/rss.xml",
+      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "arxiv-cs-ai": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "0036f8dbed46f26336243a956e00114d18335ad5e745b37718ecd4fb241a4615"
+    "contractHash": "b55f30166c90500f8f591403d6a1288a2c0d68b6dc566ab585e86bd355855e14"
   }
 }

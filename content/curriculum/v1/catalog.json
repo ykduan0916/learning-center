@@ -6425,27 +6425,38 @@
     },
     {
       "id": "structured-prompt-contracts",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "ai-application",
-      "title": "模型契约进阶：结构化输出、拒答门禁与幻觉拦截",
-      "topic": "结构化模型契约",
-      "question": "怎样让模型输出 100% 符合下游 Schema，并在证据不足时诚实拒答？",
-      "outcome": "设计 JSON Schema 强校验、段落级出处引用校验与不确定性回退分支。",
+      "tier": 1,
+      "title": "模型契约进阶：结构化输出、约束解码与提示注入防御",
+      "topic": "结构化输出、约束解码与提示注入防御",
+      "question": "如何用语法级约束解码、拒答校准与数据/指令隔离，把大语言模型接入高可靠生产链路？",
+      "outcome": "为生产 AI 接口设计带 JSON Schema 约束解码、显式拒答门禁与间接提示注入防御的可验收契约。",
       "keywords": [
-        "结构化模型契约",
-        "AI 应用与模型判断",
-        "任务拆解",
-        "输出验证",
-        "使用边界"
+        "结构化输出",
+        "约束解码",
+        "JSON Schema",
+        "拒答门禁",
+        "提示注入",
+        "模型契约"
       ],
       "prerequisiteCourseIds": [
         "ai-foundations"
       ],
+      "sourceIds": [
+        "gh-openai-python-releases",
+        "gh-anthropic-sdk-releases",
+        "anthropic-context-engineering",
+        "simonwillison-ai-rss",
+        "openai-news-rss",
+        "arxiv-cs-cl",
+        "agent-patterns"
+      ],
       "modules": [
         {
           "id": "structured-prompt-contracts-1",
-          "title": "结构化模型契约基础：任务拆解与口径边界",
+          "title": "约束解码与 JSON Schema 强契约",
           "level": "foundation",
           "lessonIds": [
             "public-course-structured-prompt-contracts-1"
@@ -6453,7 +6464,7 @@
         },
         {
           "id": "structured-prompt-contracts-2",
-          "title": "结构化模型契约应用：输出验证与方案推演",
+          "title": "指令层级、拒答门禁与置信度校准",
           "level": "application",
           "lessonIds": [
             "public-course-structured-prompt-contracts-2"
@@ -6461,7 +6472,7 @@
         },
         {
           "id": "structured-prompt-contracts-3",
-          "title": "结构化模型契约核验：使用边界与反例压测",
+          "title": "间接提示注入攻防与权限沙盒",
           "level": "advanced",
           "lessonIds": [
             "public-course-structured-prompt-contracts-3"
@@ -6471,110 +6482,125 @@
       "lessons": [
         {
           "id": "public-course-structured-prompt-contracts-1",
-          "title": "结构化模型契约基础：任务拆解与口径边界",
+          "title": "约束解码与 JSON Schema 强契约：CFG 语法掩码、Zod/Pydantic 校验与重试边界",
           "level": "foundation",
           "concepts": [
-            "结构化模型契约任务拆解",
-            "口径粒度（结构化模型契约）",
-            "前置假设（结构化模型契约迁移）"
+            "约束解码",
+            "JSON Schema",
+            "CFG 掩码",
+            "语义校验",
+            "重试边界"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "gh-openai-python-releases",
+            "gh-anthropic-sdk-releases",
+            "agent-patterns"
           ],
           "searchTerms": [
-            "structured",
-            "prompt",
-            "contracts",
-            "结构化模型契约"
+            "structured outputs",
+            "constrained decoding",
+            "json schema",
+            "pydantic",
+            "zod",
+            "cfg"
           ],
           "expectedGoals": [
-            "围绕「结构化模型契约基础：任务拆解与口径边界」界定结构化模型契约任务拆解与口径粒度（结构化模型契约）的边界，识别常见口径或前提失误。",
-            "运用前置假设（结构化模型契约迁移）在反例与干扰条件下核验「结构化模型契约」结论是否成立，并保留可复查依据。"
+            "能区分「提示词软约束 JSON」「JSON Mode」与「CFG/FSM 约束解码（Structured Outputs）」在语法保证与语义保证上的边界。",
+            "能编写带类型、枚举、跨字段不变量与有界修复重试的双层 Pydantic/Zod 校验契约，防止语法合法但业务荒谬的输出落库。"
           ]
         },
         {
           "id": "public-course-structured-prompt-contracts-2",
-          "title": "结构化模型契约应用：输出验证与方案推演",
+          "title": "指令层级、拒答门禁与置信度校准：处理缺参、歧义与域外请求",
           "level": "application",
           "concepts": [
-            "结构化模型契约输出验证",
-            "机制拆解（结构化模型契约）",
-            "权衡取舍（结构化模型契约迁移）"
+            "指令层级",
+            "拒答门禁",
+            "置信度校准",
+            "三态决策",
+            "ECE"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "anthropic-context-engineering",
+            "openai-news-rss",
+            "arxiv-cs-cl"
           ],
           "searchTerms": [
-            "structured",
-            "prompt",
-            "contracts",
-            "结构化模型契约"
+            "instruction hierarchy",
+            "abstention",
+            "calibration",
+            "selective prediction",
+            "ece"
           ],
           "expectedGoals": [
-            "围绕「结构化模型契约应用：输出验证与方案推演」界定结构化模型契约输出验证与机制拆解（结构化模型契约）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（结构化模型契约迁移）在反例与干扰条件下核验「结构化模型契约」结论是否成立，并保留可复查依据。"
+            "能按信任边界划分系统指令、开发者策略、用户输入与不可信外部工具输出四个层级，避免高权限规则被低层级覆写。",
+            "能为生产 AI 接口设计「可执行 / 缺参追问 / 明确拒答」三态决策门禁，并用校准指标（ECE 与选择性准确率）检验模型是否盲目自信。"
           ]
         },
         {
           "id": "public-course-structured-prompt-contracts-3",
-          "title": "结构化模型契约核验：使用边界与反例压测",
+          "title": "间接提示注入（Indirect Prompt Injection）攻防：数据/指令隔离与双 LLM 权限沙盒",
           "level": "advanced",
           "concepts": [
-            "结构化模型契约使用边界",
-            "反例压测（结构化模型契约）",
-            "失效边界（结构化模型契约迁移）"
+            "间接提示注入",
+            "数据指令隔离",
+            "双 LLM 架构",
+            "最小权限",
+            "外泄拦截"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "simonwillison-ai-rss",
+            "anthropic-context-engineering",
+            "agent-patterns"
           ],
           "searchTerms": [
-            "structured",
-            "prompt",
-            "contracts",
-            "结构化模型契约"
+            "prompt injection",
+            "indirect prompt injection",
+            "dual llm",
+            "sandbox",
+            "exfiltration"
           ],
           "expectedGoals": [
-            "围绕「结构化模型契约核验：使用边界与反例压测」界定结构化模型契约使用边界与反例压测（结构化模型契约）的边界，识别常见口径或前提失误。",
-            "运用失效边界（结构化模型契约迁移）在反例与干扰条件下核验「结构化模型契约」结论是否成立，并保留可复查依据。"
+            "能识别直接提示注入与间接提示注入（隐藏在网页/邮件/工单/RAG 文档中的恶意指令）的攻击链路与数据外泄手段。",
+            "能运用 Simon Willison 双 LLM 模式（Privileged vs Quarantined LLM）、工具参数白名单与确定性外泄拦截设计纵深防御。"
           ]
         }
-      ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      ]
     },
     {
       "id": "multi-agent-orchestration-safety",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "agents",
-      "title": "多智能体编排：状态隔离、幂等工具与护栏恢复",
-      "topic": "多智能体安全编排",
-      "question": "当子 Agent 调用外部写接口超时或返回冲突结果时，主工作流如何安全恢复？",
-      "outcome": "设计主从状态边界、工具幂等键与人工确认熔断机制。",
+      "tier": 1,
+      "title": "多智能体编排：有状态图、幂等工具与故障恢复",
+      "topic": "多智能体编排、状态持久化与安全熔断",
+      "question": "多智能体什么时候真的优于单智能体？如何用有状态执行图、幂等键、Checkpointer 与预算熔断避免失控？",
+      "outcome": "设计具备上下文隔离、幂等写工具、Checkpointer 断点恢复与环路熔断的生产级多智能体编排系统。",
       "keywords": [
-        "多智能体安全编排",
-        "Agent 工程",
-        "工具",
-        "状态",
-        "执行边界"
+        "多智能体",
+        "LangGraph",
+        "状态图",
+        "幂等工具",
+        "Checkpointer",
+        "熔断"
       ],
       "prerequisiteCourseIds": [
         "agent-engineering"
       ],
+      "sourceIds": [
+        "gh-langgraph-releases",
+        "agent-patterns",
+        "anthropic-context-engineering",
+        "mcp-spec-docs",
+        "gh-anthropic-sdk-releases",
+        "arxiv-cs-ai",
+        "lilianweng-blog-rss"
+      ],
       "modules": [
         {
           "id": "multi-agent-orchestration-safety-1",
-          "title": "多智能体安全编排基础：工具与口径边界",
+          "title": "有状态执行图与上下文隔离",
           "level": "foundation",
           "lessonIds": [
             "public-course-multi-agent-orchestration-safety-1"
@@ -6582,7 +6608,7 @@
         },
         {
           "id": "multi-agent-orchestration-safety-2",
-          "title": "多智能体安全编排应用：状态与方案推演",
+          "title": "幂等工具、Checkpointer 与审批中断",
           "level": "application",
           "lessonIds": [
             "public-course-multi-agent-orchestration-safety-2"
@@ -6590,7 +6616,7 @@
         },
         {
           "id": "multi-agent-orchestration-safety-3",
-          "title": "多智能体安全编排核验：执行边界与反例压测",
+          "title": "死锁熔断与级联幻觉隔离压测",
           "level": "advanced",
           "lessonIds": [
             "public-course-multi-agent-orchestration-safety-3"
@@ -6600,109 +6626,119 @@
       "lessons": [
         {
           "id": "public-course-multi-agent-orchestration-safety-1",
-          "title": "多智能体安全编排基础：工具与口径边界",
+          "title": "有状态执行图（LangGraph）与上下文隔离：Supervisor / Router / Swarm 拓扑权衡",
           "level": "foundation",
           "concepts": [
-            "多智能体安全编排工具",
-            "口径粒度（多智能体安全编排）",
-            "前置假设（评测）"
+            "有状态执行图",
+            "上下文隔离",
+            "Supervisor 拓扑",
+            "Router 编排",
+            "状态归约"
           ],
           "sourceIds": [
+            "gh-langgraph-releases",
             "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "anthropic-context-engineering"
           ],
           "searchTerms": [
-            "multi",
-            "agent",
-            "orchestration",
-            "safety"
+            "langgraph",
+            "multi-agent",
+            "supervisor",
+            "state graph",
+            "context isolation"
           ],
           "expectedGoals": [
-            "围绕「多智能体安全编排基础：工具与口径边界」界定多智能体安全编排工具与口径粒度（多智能体安全编排）的边界，识别常见口径或前提失误。",
-            "运用前置假设（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。"
+            "能依据任务可分解性与上下文污染风险，判断何时保持单智能体、何时拆分为 Router / Supervisor / 并行 Map-Reduce 多智能体。",
+            "能设计带强类型状态 Schema 与 Reducer（状态归约）的有状态执行图，确保子智能体中间草稿不污染主控窗口。"
           ]
         },
         {
           "id": "public-course-multi-agent-orchestration-safety-2",
-          "title": "多智能体安全编排应用：状态与方案推演",
+          "title": "幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断",
           "level": "application",
           "concepts": [
-            "多智能体安全编排状态",
-            "机制拆解（多智能体安全编排）",
-            "权衡取舍（评测）"
+            "幂等工具",
+            "幂等键",
+            "Checkpointer",
+            "审批中断",
+            "副作用台账"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "gh-langgraph-releases",
+            "mcp-spec-docs",
+            "gh-anthropic-sdk-releases"
           ],
           "searchTerms": [
-            "multi",
-            "agent",
-            "orchestration",
-            "safety"
+            "idempotency",
+            "checkpointer",
+            "human in the loop",
+            "interrupt",
+            "side effects"
           ],
           "expectedGoals": [
-            "围绕「多智能体安全编排应用：状态与方案推演」界定多智能体安全编排状态与机制拆解（多智能体安全编排）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。"
+            "能为具有外部副作用的工具（发邮件、建工单、退款、写库）设计确定性幂等键与副作用台账，杜绝重试导致重复扣款或重复发信。",
+            "能基于 Checkpointer 快照实现跨小时/跨天的 Human-in-the-Loop 审批中断与恢复，并处理中断期间外部状态已发生变更的过期校验。"
           ]
         },
         {
           "id": "public-course-multi-agent-orchestration-safety-3",
-          "title": "多智能体安全编排核验：执行边界与反例压测",
+          "title": "多智能体循环死锁、预算熔断与级联幻觉隔离压测",
           "level": "advanced",
           "concepts": [
-            "多智能体安全编排执行边界",
-            "反例压测（多智能体安全编排）",
-            "失效边界（评测）"
+            "级联幻觉",
+            "预算熔断",
+            "乒乓死锁",
+            "语义哈希环检测",
+            "熔断降级"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "arxiv-cs-ai",
+            "lilianweng-blog-rss",
+            "gh-langgraph-releases"
           ],
           "searchTerms": [
-            "multi",
-            "agent",
-            "orchestration",
-            "safety"
+            "circuit breaker",
+            "cascading hallucination",
+            "deadlock",
+            "token budget",
+            "loop detection"
           ],
           "expectedGoals": [
-            "围绕「多智能体安全编排核验：执行边界与反例压测」界定多智能体安全编排执行边界与反例压测（多智能体安全编排）的边界，识别常见口径或前提失误。",
-            "运用失效边界（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。"
+            "能用连乘概率量化多步/多智能体链路中的误差放大与级联幻觉，说明为什么必须在关键节点插入确定性验证门。",
+            "能实现包含步数上限、Token/费用硬顶、连续同错/语义哈希环检测与确定性降级出口的四维预算熔断器。"
           ]
         }
-      ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      ]
     },
     {
       "id": "machine-learning",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "machine-learning",
-      "title": "机器学习：从核心边界到可核查实践",
-      "topic": "机器学习",
-      "question": "围绕「数据、特征、训练、泛化与误差分析」，怎样做出经得起反例挑战的判断？",
-      "outcome": "掌握数据、特征、训练、泛化与误差分析的核心边界、机制推演与反例核验方法，产出可复查证据。",
+      "tier": 1,
+      "title": "统计机器学习：泛化理论、正则化与树模型工程",
+      "topic": "统计机器学习、正则化与梯度提升树",
+      "question": "为什么训练集满分上线却崩溃？如何用偏差-方差分解、MLE/MAP 正则化与 GBDT 校准构建可泛化模型？",
+      "outcome": "掌握经验风险最小化与防泄漏验证、L1/L2 正则化统计本质，以及 GBDT/XGBoost 与不平衡概率校准的完整建模工程。",
       "keywords": [
         "机器学习",
-        "数据",
-        "特征",
-        "训练"
+        "偏差方差",
+        "数据泄漏",
+        "正则化",
+        "GBDT",
+        "概率校准"
       ],
-      "prerequisiteCourseIds": [
-        "ai-foundations"
+      "prerequisiteCourseIds": [],
+      "sourceIds": [
+        "stanford-cs229",
+        "arxiv-stat-ml",
+        "arxiv-cs-lg",
+        "gh-pytorch-releases"
       ],
       "modules": [
         {
           "id": "machine-learning-1",
-          "title": "机器学习基础：数据与口径边界",
+          "title": "经验风险、偏差-方差与数据泄漏拦截",
           "level": "foundation",
           "lessonIds": [
             "public-course-machine-learning-1"
@@ -6710,7 +6746,7 @@
         },
         {
           "id": "machine-learning-2",
-          "title": "机器学习应用：特征与方案推演",
+          "title": "广义线性模型与正则化统计本质",
           "level": "application",
           "lessonIds": [
             "public-course-machine-learning-2"
@@ -6718,7 +6754,7 @@
         },
         {
           "id": "machine-learning-3",
-          "title": "机器学习核验：训练与反例压测",
+          "title": "梯度提升树与不平衡概率校准",
           "level": "advanced",
           "lessonIds": [
             "public-course-machine-learning-3"
@@ -6728,106 +6764,127 @@
       "lessons": [
         {
           "id": "public-course-machine-learning-1",
-          "title": "机器学习基础：数据与口径边界",
+          "title": "经验风险最小化与偏差-方差分解：泛化误差边界、交叉验证与数据泄漏拦截",
           "level": "foundation",
           "concepts": [
-            "机器学习数据",
-            "口径粒度（机器学习）",
-            "前置假设（泛化）"
+            "经验风险最小化",
+            "偏差方差分解",
+            "泛化误差",
+            "数据泄漏",
+            "时序切分"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "stanford-cs229",
+            "arxiv-stat-ml",
+            "arxiv-cs-lg"
           ],
           "searchTerms": [
-            "machine",
-            "learning",
-            "机器学习"
+            "bias variance",
+            "empirical risk minimization",
+            "data leakage",
+            "cross validation",
+            "cs229"
           ],
           "expectedGoals": [
-            "围绕「机器学习基础：数据与口径边界」界定机器学习数据与口径粒度（机器学习）的边界，识别常见口径或前提失误。",
-            "运用前置假设（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。"
+            "能写出平方损失下的偏差-方差分解公式，并依据训练误差与验证误差的差距（Gap）准确诊断欠拟合（高偏差）与过拟合（高方差）。",
+            "能识别并阻断预处理全集标准化、目标编码穿越、同实体跨折泄漏与时序随机打乱四类典型数据泄漏。"
           ]
         },
         {
           "id": "public-course-machine-learning-2",
-          "title": "机器学习应用：特征与方案推演",
+          "title": "线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化",
           "level": "application",
           "concepts": [
-            "机器学习特征",
-            "机制拆解（机器学习）",
-            "权衡取舍（泛化）"
+            "最大似然估计",
+            "最大后验估计",
+            "L1 稀疏性",
+            "L2 权重衰减",
+            "多重共线性"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "stanford-cs229",
+            "arxiv-stat-ml",
+            "gh-pytorch-releases"
           ],
           "searchTerms": [
-            "machine",
-            "learning",
-            "机器学习"
+            "mle",
+            "map",
+            "ridge",
+            "lasso",
+            "regularization",
+            "gradient descent"
           ],
           "expectedGoals": [
-            "围绕「机器学习应用：特征与方案推演」界定机器学习特征与机制拆解（机器学习）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。"
+            "能推导高斯先验导出 L2 岭回归、拉普拉斯先验导出 L1 Lasso 的 MAP 概率等价性，并用等高线几何解释为何 L1 产生精确零权重而 L2 仅收缩权重。",
+            "能说明未标准化特征导致病态条件数（Ill-conditioned Hessian）如何拖慢梯度下降，以及多重共线性下系数不可解释的应对方法。"
           ]
         },
         {
           "id": "public-course-machine-learning-3",
-          "title": "机器学习核验：训练与反例压测",
+          "title": "梯度提升树（GBDT/XGBoost）与不平衡校准：二阶泰勒分裂、SHAP 归因与 Platt 校准",
           "level": "advanced",
           "concepts": [
-            "机器学习训练",
-            "反例压测（机器学习）",
-            "失效边界（泛化）"
+            "梯度提升树",
+            "二阶泰勒展开",
+            "类别不平衡",
+            "PR-AUC",
+            "概率校准"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "stanford-cs229",
+            "arxiv-cs-lg",
+            "arxiv-stat-ml"
           ],
           "searchTerms": [
-            "machine",
-            "learning",
-            "机器学习"
+            "gbdt",
+            "xgboost",
+            "imbalanced classification",
+            "pr-auc",
+            "platt scaling",
+            "calibration"
           ],
           "expectedGoals": [
-            "围绕「机器学习核验：训练与反例压测」界定机器学习训练与反例压测（机器学习）的边界，识别常见口径或前提失误。",
-            "运用失效边界（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。"
+            "能写出 XGBoost 利用一阶梯度 $g_i$ 与二阶海森 $h_i$ 计算叶子最优权重与分裂增益的公式，并理解 $\\gamma / \\lambda / \\text{min\\_child\\_weight}$ 的正则化含义。",
+            "能在 1% 正例极度不平衡场景中区分 ROC-AUC 与 PR-AUC 的敏感度差异，并运用 Platt Scaling / Isotonic Calibration 修复重采样导致的概率漂移。"
           ]
         }
-      ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      ]
     },
     {
       "id": "deep-learning",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "deep-learning",
-      "title": "深度学习与多模态：从核心边界到可核查实践",
-      "topic": "深度学习与多模态",
-      "question": "围绕「表示学习、神经网络、视觉和语音任务」，怎样做出经得起反例挑战的判断？",
-      "outcome": "掌握表示学习、神经网络、视觉和语音任务的核心边界、机制推演与反例核验方法，产出可复查证据。",
+      "tier": 1,
+      "title": "深度学习与多模态：反向传播、Transformer 数学与对齐训练",
+      "topic": "深度学习、Transformer 数学与多模态对齐",
+      "question": "深度网络训练为什么会梯度爆炸或 Loss 飙升？Transformer、多模态融合与 DPO/GRPO 对齐背后的核心数学是什么？",
+      "outcome": "掌握反向传播计算图与混合精度稳定训练、手推并实现 Scaled Dot-Product Attention/RoPE/Pre-LN，以及 CLIP 多模态与 SFT/DPO/GRPO 对齐原理。",
       "keywords": [
-        "深度学习与多模态",
-        "表示学习",
-        "神经网络",
-        "视觉"
+        "反向传播",
+        "AdamW",
+        "Transformer",
+        "注意力机制",
+        "RoPE",
+        "DPO",
+        "多模态"
       ],
       "prerequisiteCourseIds": [
-        "ai-foundations"
+        "machine-learning"
+      ],
+      "sourceIds": [
+        "gh-pytorch-releases",
+        "stanford-cs224n",
+        "gh-transformers-releases",
+        "arxiv-cs-lg",
+        "arxiv-cs-cl",
+        "deepmind-blog-rss",
+        "lilianweng-blog-rss"
       ],
       "modules": [
         {
           "id": "deep-learning-1",
-          "title": "深度学习与多模态基础：表示学习与口径边界",
+          "title": "自动微分、梯度稳定性与混合精度",
           "level": "foundation",
           "lessonIds": [
             "public-course-deep-learning-1"
@@ -6835,7 +6892,7 @@
         },
         {
           "id": "deep-learning-2",
-          "title": "深度学习与多模态应用：神经网络与方案推演",
+          "title": "Transformer 核心数学与 RoPE/Pre-LN",
           "level": "application",
           "lessonIds": [
             "public-course-deep-learning-2"
@@ -6843,7 +6900,7 @@
         },
         {
           "id": "deep-learning-3",
-          "title": "深度学习与多模态核验：视觉与反例压测",
+          "title": "视觉-语言多模态与 SFT/DPO/GRPO 对齐",
           "level": "advanced",
           "lessonIds": [
             "public-course-deep-learning-3"
@@ -6853,106 +6910,130 @@
       "lessons": [
         {
           "id": "public-course-deep-learning-1",
-          "title": "深度学习与多模态基础：表示学习与口径边界",
+          "title": "自动微分与训练稳定性：反向传播计算图、梯度消失/爆炸、AdamW 与混合精度",
           "level": "foundation",
           "concepts": [
-            "深度学习与多模态表示学习",
-            "口径粒度（深度学习与多模态）",
-            "前置假设（语音任务）"
+            "自动微分",
+            "梯度消失",
+            "AdamW",
+            "混合精度",
+            "梯度裁剪"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "gh-pytorch-releases",
+            "stanford-cs224n",
+            "arxiv-cs-lg"
           ],
           "searchTerms": [
-            "deep",
-            "learning",
-            "深度学习与多模态"
+            "autograd",
+            "backpropagation",
+            "adamw",
+            "bf16",
+            "mixed precision",
+            "gradient clipping"
           ],
           "expectedGoals": [
-            "围绕「深度学习与多模态基础：表示学习与口径边界」界定深度学习与多模态表示学习与口径粒度（深度学习与多模态）的边界，识别常见口径或前提失误。",
-            "运用前置假设（语音任务）在反例与干扰条件下核验「深度学习与多模态」结论是否成立，并保留可复查依据。"
+            "能通过反向模式自动微分（Reverse-Mode AD）与层间雅可比矩阵连乘解释深层网络梯度消失与梯度爆炸的数学根源。",
+            "能编写包含 BF16/FP16 混合精度（GradScaler）、解耦权重衰减 AdamW、Warmup + Cosine 调度与梯度范数裁剪的规范 PyTorch 训练步。"
           ]
         },
         {
           "id": "public-course-deep-learning-2",
-          "title": "深度学习与多模态应用：神经网络与方案推演",
+          "title": "Transformer 核心数学拆解：Scaled Dot-Product Attention、RoPE 位置编码与 Pre-LN 残差流",
           "level": "application",
           "concepts": [
-            "深度学习与多模态神经网络",
-            "机制拆解（深度学习与多模态）",
-            "权衡取舍（语音任务）"
+            "缩放点积注意力",
+            "因果掩码",
+            "RoPE 旋转位置编码",
+            "Pre-LN 残差流",
+            "GQA 分组查询注意力"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "stanford-cs224n",
+            "gh-transformers-releases",
+            "arxiv-cs-cl"
           ],
           "searchTerms": [
-            "deep",
-            "learning",
-            "深度学习与多模态"
+            "transformer",
+            "scaled dot-product attention",
+            "rope",
+            "pre-ln",
+            "gqa",
+            "swiglu"
           ],
           "expectedGoals": [
-            "围绕「深度学习与多模态应用：神经网络与方案推演」界定深度学习与多模态神经网络与机制拆解（深度学习与多模态）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（语音任务）在反例与干扰条件下核验「深度学习与多模态」结论是否成立，并保留可复查依据。"
+            "能推导点积方差随维度 $d_k$ 线性增长，解释除以 $\\sqrt{d_k}$ 防止 Softmax 饱和梯度消失的精确原因。",
+            "能用纯 PyTorch 写出带因果掩码与 RoPE 旋转位置编码的多头/分组查询注意力（GQA）模块，并对比 Pre-LN 与 Post-LN 的梯度流特性。"
           ]
         },
         {
           "id": "public-course-deep-learning-3",
-          "title": "深度学习与多模态核验：视觉与反例压测",
+          "title": "视觉-语言多模态融合与后训练对齐：CLIP 对比学习、SFT / DPO / GRPO 偏好优化",
           "level": "advanced",
           "concepts": [
-            "深度学习与多模态视觉",
-            "反例压测（深度学习与多模态）",
-            "失效边界（语音任务）"
+            "对比学习 CLIP",
+            "视觉投射器",
+            "监督微调 SFT",
+            "直接偏好优化 DPO",
+            "GRPO 可验证奖励"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "gh-transformers-releases",
+            "deepmind-blog-rss",
+            "lilianweng-blog-rss"
           ],
           "searchTerms": [
-            "deep",
-            "learning",
-            "深度学习与多模态"
+            "clip",
+            "multimodal",
+            "vlm",
+            "sft",
+            "dpo",
+            "grpo",
+            "rlhf"
           ],
           "expectedGoals": [
-            "围绕「深度学习与多模态核验：视觉与反例压测」界定深度学习与多模态视觉与反例压测（深度学习与多模态）的边界，识别常见口径或前提失误。",
-            "运用失效边界（语音任务）在反例与干扰条件下核验「深度学习与多模态」结论是否成立，并保留可复查依据。"
+            "能说明 CLIP 对称 InfoNCE 对比损失如何把图像与文本映射到同一语义空间，以及主流 VLM（ViT + Projector + LLM）中图像分辨率与视觉 Token 成本的权衡。",
+            "能对比 SFT、RLHF-PPO、DPO 与 GRPO 四种后训练范式的优化目标、KL 散度约束与适用场景（开放偏好 vs 数学/代码可验证任务）。"
           ]
         }
-      ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      ]
     },
     {
       "id": "llm-engineering",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "llm-engineering",
-      "title": "大模型与检索增强：从核心边界到可核查实践",
-      "topic": "大模型与检索增强",
-      "question": "围绕「Transformer、检索、微调、推理与上下文工程」，怎样做出经得起反例挑战的判断？",
-      "outcome": "掌握Transformer、检索、微调、推理与上下文工程的核心边界、机制推演与反例核验方法，产出可复查证据。",
+      "tier": 1,
+      "title": "大模型工程：分词、长上下文、LoRA 微调与测试时缩放",
+      "topic": "大模型工程、长上下文、LoRA 微调与测试时算力缩放",
+      "question": "为什么百万上下文窗口还是会漏看中间信息？什么时候该用 LoRA 微调，什么时候该用上下文工程或测试时算力缩放？",
+      "outcome": "掌握 BPE 分词与 Context Rot 诊断、LoRA/QLoRA 低秩微调数学与选型边界，以及蒸馏与 Test-Time Compute 推理算力分配策略。",
       "keywords": [
-        "大模型与检索增强",
-        "Transformer",
-        "检索",
-        "微调"
+        "大模型工程",
+        "BPE 分词",
+        "Context Rot",
+        "LoRA",
+        "QLoRA",
+        "测试时缩放"
       ],
       "prerequisiteCourseIds": [
-        "ai-foundations"
+        "deep-learning"
+      ],
+      "sourceIds": [
+        "stanford-cs224n",
+        "anthropic-context-engineering",
+        "gh-transformers-releases",
+        "gh-pytorch-releases",
+        "hf-blog-rss",
+        "deepmind-blog-rss",
+        "openai-news-rss",
+        "arxiv-cs-cl",
+        "arxiv-cs-ai"
       ],
       "modules": [
         {
           "id": "llm-engineering-1",
-          "title": "大模型与检索增强基础：Transformer与口径边界",
+          "title": "BPE 分词动力学与长上下文退化",
           "level": "foundation",
           "lessonIds": [
             "public-course-llm-engineering-1"
@@ -6960,7 +7041,7 @@
         },
         {
           "id": "llm-engineering-2",
-          "title": "大模型与检索增强应用：检索与方案推演",
+          "title": "LoRA / QLoRA 秩分解与微调选型边界",
           "level": "application",
           "lessonIds": [
             "public-course-llm-engineering-2"
@@ -6968,7 +7049,7 @@
         },
         {
           "id": "llm-engineering-3",
-          "title": "大模型与检索增强核验：微调与反例压测",
+          "title": "合成数据蒸馏与测试时算力缩放",
           "level": "advanced",
           "lessonIds": [
             "public-course-llm-engineering-3"
@@ -6978,107 +7059,124 @@
       "lessons": [
         {
           "id": "public-course-llm-engineering-1",
-          "title": "大模型与检索增强基础：Transformer与口径边界",
+          "title": "BPE 分词动力学与上下文窗口退化：Context Rot、Lost-in-the-Middle 与长窗注意力衰减",
           "level": "foundation",
           "concepts": [
-            "大模型与检索增强Transformer",
-            "口径粒度（大模型与检索增强）",
-            "前置假设（推理）"
+            "BPE 分词",
+            "Context Rot",
+            "中间迷失",
+            "注意力稀释",
+            "上下文压缩"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "stanford-cs224n",
+            "anthropic-context-engineering",
+            "arxiv-cs-cl"
           ],
           "searchTerms": [
-            "llm",
-            "engineering",
-            "大模型与检索增强"
+            "bpe tokenizer",
+            "context rot",
+            "lost in the middle",
+            "long context",
+            "compaction"
           ],
           "expectedGoals": [
-            "围绕「大模型与检索增强基础：Transformer与口径边界」界定大模型与检索增强Transformer与口径粒度（大模型与检索增强）的边界，识别常见口径或前提失误。",
-            "运用前置假设（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。"
+            "能解释 BPE 子词切分如何影响中英文 Token 膨胀比、数字切分边界与字符级任务（如拼写统计、ID 精确匹配）的脆弱性。",
+            "能诊断长窗口中的 Context Rot 与中间迷失（Lost-in-the-Middle）退化机制，并用结构化上下文压缩与关键证据前置保住推理精度。"
           ]
         },
         {
           "id": "public-course-llm-engineering-2",
-          "title": "大模型与检索增强应用：检索与方案推演",
+          "title": "参数高效微调（LoRA / QLoRA）数学与选型：何时微调、何时靠上下文与 RAG",
           "level": "application",
           "concepts": [
-            "大模型与检索增强检索",
-            "机制拆解（大模型与检索增强）",
-            "权衡取舍（推理）"
+            "低秩适应 LoRA",
+            "QLoRA",
+            "灾难性遗忘",
+            "RAG 与微调边界",
+            "学习率缩放"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "gh-transformers-releases",
+            "gh-pytorch-releases",
+            "hf-blog-rss"
           ],
           "searchTerms": [
-            "llm",
-            "engineering",
-            "大模型与检索增强"
+            "lora",
+            "qlora",
+            "peft",
+            "fine-tuning",
+            "catastrophic forgetting",
+            "rag vs finetuning"
           ],
           "expectedGoals": [
-            "围绕「大模型与检索增强应用：检索与方案推演」界定大模型与检索增强检索与机制拆解（大模型与检索增强）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。"
+            "能写出 LoRA 旁路更新公式 $W' = W_0 + \\frac{\\alpha}{r}BA$，准确计算秩 $r$ 与目标模块选择对可训练参数量、显存与推理合并延迟的影响。",
+            "能根据知识时效性、输出风格一致性、推理延迟/私有部署需求，准确判断何时选用 RAG/上下文工程、何时选用 LoRA 微调，并防灾难性遗忘。"
           ]
         },
         {
           "id": "public-course-llm-engineering-3",
-          "title": "大模型与检索增强核验：微调与反例压测",
+          "title": "合成数据管线、模型蒸馏与测试时算力缩放（Test-Time Compute）",
           "level": "advanced",
           "concepts": [
-            "大模型与检索增强微调",
-            "反例压测（大模型与检索增强）",
-            "失效边界（推理）"
+            "测试时算力缩放",
+            "拒绝采样蒸馏",
+            "Best-of-N 验证",
+            "自适应路由",
+            "模型坍塌"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "deepmind-blog-rss",
+            "openai-news-rss",
+            "arxiv-cs-ai"
           ],
           "searchTerms": [
-            "llm",
-            "engineering",
-            "大模型与检索增强"
+            "test-time compute",
+            "distillation",
+            "rejection sampling",
+            "best-of-n",
+            "model collapse"
           ],
           "expectedGoals": [
-            "围绕「大模型与检索增强核验：微调与反例压测」界定大模型与检索增强微调与反例压测（大模型与检索增强）的边界，识别常见口径或前提失误。",
-            "运用失效边界（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。"
+            "能对比训练时缩放与测试时算力缩放（Test-Time Compute）的成本结构，说明带确定性验证器的 Best-of-N 与思维链扩展在什么任务上性价比最高。",
+            "能设计「强师生成 + 外部确定性验真器过滤」的拒绝采样蒸馏管线，并识别无外部校验循环自喂导致的模型坍塌（Model Collapse）风险。"
           ]
         }
-      ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      ]
     },
     {
       "id": "rag-evidence-reranking",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "llm-engineering",
-      "title": "检索增强进阶：混合召回、重排信噪比与多源预算",
-      "topic": "RAG 证据工程",
-      "question": "向量召回前 5 条看似相关却漏掉关键否定条款，如何守住检索准确率？",
-      "outcome": "结合关键词+语义混合检索、跨源配额分桶与缺失块显式标注。",
+      "tier": 1,
+      "title": "检索增强进阶：混合召回、RRF 融合与引用忠实度",
+      "topic": "混合召回、RRF 融合、重排与引用忠实度",
+      "question": "为什么纯向量 Top-K 经常漏掉精确术语又招来一堆伪相关噪音？如何用 Contextual Retrieval、BM25+Dense+RRF、Cross-Encoder 重排与忠实度评测打造零幻觉 RAG？",
+      "outcome": "构建融合结构感知分块、BM25 与稠密向量 RRF 混合召回、Cross-Encoder 重排及断言级忠实度门禁的生产级 RAG 证据管道。",
       "keywords": [
-        "RAG 证据工程",
-        "大模型与检索增强",
-        "Transformer",
-        "检索",
-        "微调"
+        "RAG",
+        "Contextual Retrieval",
+        "BM25",
+        "RRF 融合",
+        "Cross-Encoder 重排",
+        "忠实度评测"
       ],
       "prerequisiteCourseIds": [
         "llm-engineering"
       ],
+      "sourceIds": [
+        "anthropic-context-engineering",
+        "gh-transformers-releases",
+        "gh-graphrag-releases",
+        "arxiv-cs-cl",
+        "hf-blog-rss",
+        "lilianweng-blog-rss"
+      ],
       "modules": [
         {
           "id": "rag-evidence-reranking-1",
-          "title": "RAG 证据工程基础：Transformer与口径边界",
+          "title": "结构感知分块与 Contextual Retrieval",
           "level": "foundation",
           "lessonIds": [
             "public-course-rag-evidence-reranking-1"
@@ -7086,7 +7184,7 @@
         },
         {
           "id": "rag-evidence-reranking-2",
-          "title": "RAG 证据工程应用：检索与方案推演",
+          "title": "混合召回、RRF 融合与 Cross-Encoder 重排",
           "level": "application",
           "lessonIds": [
             "public-course-rag-evidence-reranking-2"
@@ -7094,7 +7192,7 @@
         },
         {
           "id": "rag-evidence-reranking-3",
-          "title": "RAG 证据工程核验：微调与反例压测",
+          "title": "RAG 证据溯源评测与抗冲突拒答",
           "level": "advanced",
           "lessonIds": [
             "public-course-rag-evidence-reranking-3"
@@ -7104,109 +7202,127 @@
       "lessons": [
         {
           "id": "public-course-rag-evidence-reranking-1",
-          "title": "RAG 证据工程基础：Transformer与口径边界",
+          "title": "结构感知分块与 Contextual Retrieval：BM25 稀疏检索与稠密向量的语义盲区对照",
           "level": "foundation",
           "concepts": [
-            "RAG 证据工程Transformer",
-            "口径粒度（RAG 证据工程）",
-            "前置假设（推理）"
+            "结构感知分块",
+            "Contextual Retrieval",
+            "BM25 稀疏检索",
+            "稠密向量检索",
+            "父子索引"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "anthropic-context-engineering",
+            "arxiv-cs-cl",
+            "hf-blog-rss"
           ],
           "searchTerms": [
-            "rag",
-            "evidence",
-            "reranking",
-            "RAG 证据工程"
+            "chunking",
+            "contextual retrieval",
+            "bm25",
+            "dense embedding",
+            "parent child index"
           ],
           "expectedGoals": [
-            "围绕「RAG 证据工程基础：Transformer与口径边界」界定RAG 证据工程Transformer与口径粒度（RAG 证据工程）的边界，识别常见口径或前提失误。",
-            "运用前置假设（推理）在反例与干扰条件下核验「RAG 证据工程」结论是否成立，并保留可复查依据。"
+            "能诊断固定字符滑窗切分破坏表格、代码块与代词指代（如孤立切片只写「该季度营收增长 3%」却丢失公司名与年份）的召回失效根因。",
+            "能结合结构感知分块、Contextual Retrieval（切片前注入文档级语境头）与父子文档索引，并清晰界定 BM25 与稠密向量的互补盲区。"
           ]
         },
         {
           "id": "public-course-rag-evidence-reranking-2",
-          "title": "RAG 证据工程应用：检索与方案推演",
+          "title": "混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化",
           "level": "application",
           "concepts": [
-            "RAG 证据工程检索",
-            "机制拆解（RAG 证据工程）",
-            "权衡取舍（推理）"
+            "混合召回",
+            "倒数秩次融合 RRF",
+            "Cross-Encoder 重排",
+            "信噪比",
+            "双塔瓶颈"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "anthropic-context-engineering",
+            "gh-transformers-releases",
+            "gh-graphrag-releases"
           ],
           "searchTerms": [
-            "rag",
-            "evidence",
-            "reranking",
-            "RAG 证据工程"
+            "hybrid search",
+            "rrf",
+            "reciprocal rank fusion",
+            "cross-encoder",
+            "reranker"
           ],
           "expectedGoals": [
-            "围绕「RAG 证据工程应用：检索与方案推演」界定RAG 证据工程检索与机制拆解（RAG 证据工程）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（推理）在反例与干扰条件下核验「RAG 证据工程」结论是否成立，并保留可复查依据。"
+            "能写出 RRF 倒数秩次融合公式，解释为什么直接线性加权 BM25 无界分与余弦相似度会因尺度漂移失效，以及平滑常数 $k$ 的调控作用。",
+            "能区分 Bi-Encoder（双塔召回）与 Cross-Encoder（交叉注意力重排）的复杂度与交互精度差异，设计「宽召回 Top-50 → RRF 融合 → 重排精筛 Top-5」两阶段管道。"
           ]
         },
         {
           "id": "public-course-rag-evidence-reranking-3",
-          "title": "RAG 证据工程核验：微调与反例压测",
+          "title": "RAG 证据溯源评测（Faithfulness / Context Recall）与抗冲突文档拒答",
           "level": "advanced",
           "concepts": [
-            "RAG 证据工程微调",
-            "反例压测（RAG 证据工程）",
-            "失效边界（推理）"
+            "忠实度 Faithfulness",
+            "上下文召回",
+            "断言级核验",
+            "知识冲突显露",
+            "参数记忆覆盖"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "arxiv-cs-cl",
+            "lilianweng-blog-rss",
+            "anthropic-context-engineering"
           ],
           "searchTerms": [
-            "rag",
-            "evidence",
-            "reranking",
-            "RAG 证据工程"
+            "faithfulness",
+            "context recall",
+            "ragas",
+            "grounding",
+            "knowledge conflict",
+            "claim verification"
           ],
           "expectedGoals": [
-            "围绕「RAG 证据工程核验：微调与反例压测」界定RAG 证据工程微调与反例压测（RAG 证据工程）的边界，识别常见口径或前提失误。",
-            "运用失效边界（推理）在反例与干扰条件下核验「RAG 证据工程」结论是否成立，并保留可复查依据。"
+            "能运用 RAG 评测三元组（Context Recall / Context Precision / Faithfulness）精准归因一次错答究竟坏在「没找到（检索层）」还是「找到却编造（生成层）」。",
+            "能设计断言级引用核验与多文档知识冲突处理协议：发现新旧版本或口径冲突时显露分歧而非静默拍脑袋。"
           ]
         }
-      ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      ]
     },
     {
       "id": "ai-evaluation",
-      "version": "2.0.0",
+      "version": "2026-11-28.1",
       "domainId": "ai-agents",
       "trackId": "ai-evaluation",
-      "title": "AI 评测与运行：从核心边界到可核查实践",
-      "topic": "AI 评测与运行",
-      "question": "围绕「数据集、回归评测、监控与成本质量取舍」，怎样做出经得起反例挑战的判断？",
-      "outcome": "掌握数据集、回归评测、监控与成本质量取舍的核心边界、机制推演与反例核验方法，产出可复查证据。",
+      "tier": 1,
+      "title": "AI 评测与可观测性：黄金集、LLM-as-a-Judge 校准与线上回归",
+      "topic": "AI 评测、LLM-as-a-Judge 校准与线上回归监控",
+      "question": "为什么靠「肉眼抽看 5 条觉得变好了」一定会踩坑？如何建设分层黄金集、校正 LLM 裁判偏差并跑通 Eval-Driven CI 与漂移告警？",
+      "outcome": "建立覆盖 Pass@k、对抗红队与 Cohen's κ 校准 LLM-as-a-Judge 的自动化评测门禁，并落地全链路 Trace 与线上漂移监控。",
       "keywords": [
-        "AI 评测与运行",
-        "数据集",
-        "回归评测",
-        "监控"
+        "AI 评测",
+        "黄金评测集",
+        "Pass@k",
+        "LLM-as-a-Judge",
+        "Cohen κ",
+        "Trace 监控"
       ],
       "prerequisiteCourseIds": [
         "ai-foundations"
       ],
+      "sourceIds": [
+        "openai-news-rss",
+        "anthropic-context-engineering",
+        "arxiv-cs-ai",
+        "lilianweng-blog-rss",
+        "arxiv-cs-cl",
+        "hf-blog-rss",
+        "gh-langgraph-releases",
+        "simonwillison-ai-rss",
+        "agent-patterns"
+      ],
       "modules": [
         {
           "id": "ai-evaluation-1",
-          "title": "AI 评测与运行基础：数据集与口径边界",
+          "title": "分层黄金评测集与确定性指标",
           "level": "foundation",
           "lessonIds": [
             "public-course-ai-evaluation-1"
@@ -7214,7 +7330,7 @@
         },
         {
           "id": "ai-evaluation-2",
-          "title": "AI 评测与运行应用：回归评测与方案推演",
+          "title": "LLM-as-a-Judge 偏差校正与人工一致性",
           "level": "application",
           "lessonIds": [
             "public-course-ai-evaluation-2"
@@ -7222,7 +7338,7 @@
         },
         {
           "id": "ai-evaluation-3",
-          "title": "AI 评测与运行核验：监控与反例压测",
+          "title": "生产 Trace、回归门禁与漂移监控",
           "level": "advanced",
           "lessonIds": [
             "public-course-ai-evaluation-3"
@@ -7232,83 +7348,241 @@
       "lessons": [
         {
           "id": "public-course-ai-evaluation-1",
-          "title": "AI 评测与运行基础：数据集与口径边界",
+          "title": "分层黄金评测集与确定性指标设计：Pass@k、工具调用精度与对抗红队样本",
           "level": "foundation",
           "concepts": [
-            "AI 评测与运行数据集",
-            "口径粒度（AI 评测与运行）",
-            "前置假设（成本质量取舍）"
+            "分层黄金集",
+            "Pass@k",
+            "Pass^k 稳定性",
+            "工具调用精度",
+            "红队对抗样本"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "openai-news-rss",
+            "anthropic-context-engineering",
+            "arxiv-cs-ai"
           ],
           "searchTerms": [
-            "ai",
-            "evaluation",
-            "AI 评测与运行"
+            "golden dataset",
+            "pass@k",
+            "pass^k",
+            "tool accuracy",
+            "red teaming",
+            "evals"
           ],
           "expectedGoals": [
-            "围绕「AI 评测与运行基础：数据集与口径边界」界定AI 评测与运行数据集与口径粒度（AI 评测与运行）的边界，识别常见口径或前提失误。",
-            "运用前置假设（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。"
+            "能按真实流量分布与高危边界构建包含常规题、多步边界题、缺参/域外拒答题与对抗注入题的四层黄金评测集。",
+            "能准确区分 Pass@k（至少一次成功）与 Pass^k（连续 $k$ 次全部成功），并优先采用确定性分级评分器替代主观模糊打分。"
           ]
         },
         {
           "id": "public-course-ai-evaluation-2",
-          "title": "AI 评测与运行应用：回归评测与方案推演",
+          "title": "LLM-as-a-Judge 偏差校正与人工标注一致性：位置偏差、长度偏差与 Cohen's κ",
           "level": "application",
           "concepts": [
-            "AI 评测与运行回归评测",
-            "机制拆解（AI 评测与运行）",
-            "权衡取舍（成本质量取舍）"
+            "LLM-as-a-Judge",
+            "位置偏差",
+            "长度偏差",
+            "Cohen κ 一致性",
+            "锚点量规"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "lilianweng-blog-rss",
+            "arxiv-cs-cl",
+            "hf-blog-rss"
           ],
           "searchTerms": [
-            "ai",
-            "evaluation",
-            "AI 评测与运行"
+            "llm as a judge",
+            "position bias",
+            "verbosity bias",
+            "cohen kappa",
+            "rubric calibration"
           ],
           "expectedGoals": [
-            "围绕「AI 评测与运行应用：回归评测与方案推演」界定AI 评测与运行回归评测与机制拆解（AI 评测与运行）的边界，识别常见口径或前提失误。",
-            "运用权衡取舍（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。"
+            "能识别 LLM-as-a-Judge 的四大系统性偏差（位置偏差、长度/啰嗦偏差、自我偏好与 1–10 连续分漂移），并用位置互换（Position-Swap）与二元/三档锚点量规校正。",
+            "能计算裁判模型与人类领域专家标注的 Cohen's κ 系数，建立「先验裁判本身合格，再拿裁判验系统」的校准闭环。"
           ]
         },
         {
           "id": "public-course-ai-evaluation-3",
-          "title": "AI 评测与运行核验：监控与反例压测",
+          "title": "生产链路 Trace、回归门禁（Eval-Driven CI）与漂移成本监控",
           "level": "advanced",
           "concepts": [
-            "AI 评测与运行监控",
-            "反例压测（AI 评测与运行）",
-            "失效边界（成本质量取舍）"
+            "全链路 Trace",
+            "Eval-Driven CI",
+            "线上漂移监控",
+            "失败轨迹飞轮",
+            "成本单位经济学"
           ],
           "sourceIds": [
-            "agent-patterns",
-            "hf-agent-unit1",
-            "anthropic-context"
+            "gh-langgraph-releases",
+            "simonwillison-ai-rss",
+            "agent-patterns"
           ],
           "searchTerms": [
-            "ai",
-            "evaluation",
-            "AI 评测与运行"
+            "observability",
+            "tracing",
+            "eval-driven ci",
+            "drift detection",
+            "unit economics"
           ],
           "expectedGoals": [
-            "围绕「AI 评测与运行核验：监控与反例压测」界定AI 评测与运行监控与反例压测（AI 评测与运行）的边界，识别常见口径或前提失误。",
-            "运用失效边界（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。"
+            "能设计结构化 AI 全链路 Trace Span（覆盖检索切片、重排分、Prompt 版本、模型版本、工具入参/回执、Token 耗时与停止原因），做到任意线上投诉 2 分钟复现。",
+            "能建立 Eval-Driven CI 合并门禁与线上质量/延迟/成本漂移告警，把生产差评持续沉淀为回归用例飞轮。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mcp-and-llm-inference-systems",
+      "version": "2026-11-28.1",
+      "domainId": "ai-agents",
+      "trackId": "ai-systems-inference",
+      "tier": 1,
+      "title": "AI 系统、MCP 协议与推理引擎：工具互联、KV Cache 与量化部署",
+      "topic": "MCP 协议、KV Cache 显存数学与量化推理引擎",
+      "question": "Agent 工具生态如何通过 MCP 标准化互联？大模型推理时显存为什么总被 KV Cache 撑爆，PagedAttention 与 INT4/AWQ/GGUF 如何突破吞吐瓶颈？",
+      "outcome": "掌握 MCP（Model Context Protocol）JSON-RPC 架构与安全隔离边界、精确推算 KV Cache 显存与 PagedAttention 连续批处理吞吐，以及 INT8/INT4/AWQ/GGUF 量化精度-延迟权衡。",
+      "keywords": [
+        "MCP 协议",
+        "JSON-RPC",
+        "KV Cache",
+        "PagedAttention",
+        "vLLM",
+        "连续批处理",
+        "AWQ",
+        "GGUF"
+      ],
+      "prerequisiteCourseIds": [
+        "agent-engineering",
+        "deep-learning"
+      ],
+      "sourceIds": [
+        "mcp-spec-docs",
+        "gh-mcp-spec-releases",
+        "simonwillison-ai-rss",
+        "gh-vllm-releases",
+        "gh-llama-cpp-releases",
+        "gh-pytorch-releases",
+        "arxiv-cs-lg"
+      ],
+      "modules": [
+        {
+          "id": "mcp-and-llm-inference-systems-1",
+          "title": "MCP 协议架构与最小权限边界",
+          "level": "foundation",
+          "lessonIds": [
+            "public-course-mcp-and-llm-inference-systems-1"
+          ]
+        },
+        {
+          "id": "mcp-and-llm-inference-systems-2",
+          "title": "KV Cache 显存数学与 PagedAttention（vLLM）",
+          "level": "application",
+          "lessonIds": [
+            "public-course-mcp-and-llm-inference-systems-2"
+          ]
+        },
+        {
+          "id": "mcp-and-llm-inference-systems-3",
+          "title": "INT8 / INT4 / AWQ / GGUF 量化推理工程",
+          "level": "advanced",
+          "lessonIds": [
+            "public-course-mcp-and-llm-inference-systems-3"
           ]
         }
       ],
-      "sourceIds": [
-        "agent-patterns",
-        "hf-agent-unit1",
-        "anthropic-context"
-      ],
-      "tier": 1
+      "lessons": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-1",
+          "title": "MCP（Model Context Protocol）协议架构：JSON-RPC 传输、Capability 协商与最小权限工具边界",
+          "level": "foundation",
+          "concepts": [
+            "MCP 协议",
+            "JSON-RPC 2.0",
+            "Capability 协商",
+            "Tools/Resources/Prompts",
+            "工具清单锁定"
+          ],
+          "sourceIds": [
+            "mcp-spec-docs",
+            "gh-mcp-spec-releases",
+            "simonwillison-ai-rss"
+          ],
+          "searchTerms": [
+            "mcp",
+            "model context protocol",
+            "json-rpc",
+            "stdio",
+            "streamable http",
+            "tool poisoning"
+          ],
+          "expectedGoals": [
+            "能准确区分 MCP 协议中的 Host、Client 与 Server 职责边界，以及 Tools（模型可控写/算）、Resources（应用可控只读上下文）与 Prompts（用户触发模板）三大原语。",
+            "能编写标准的 MCP JSON-RPC 2.0 初始化协商与工具定义契约，并落实最小权限、传输鉴权（OAuth 2.1）与工具清单哈希锁定以防 Tool Poisoning。"
+          ]
+        },
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-2",
+          "title": "大模型推理系统原理：KV Cache 显存数学、PagedAttention 与连续批处理（vLLM）",
+          "level": "application",
+          "concepts": [
+            "KV Cache 显存",
+            "Prefill 与 Decode",
+            "内存带宽瓶颈",
+            "PagedAttention",
+            "连续批处理"
+          ],
+          "sourceIds": [
+            "gh-vllm-releases",
+            "gh-llama-cpp-releases",
+            "arxiv-cs-lg"
+          ],
+          "searchTerms": [
+            "kv cache",
+            "pagedattention",
+            "vllm",
+            "continuous batching",
+            "ttft",
+            "tpot",
+            "memory bandwidth"
+          ],
+          "expectedGoals": [
+            "能根据层数 $L$、KV 头数 $n_{\\text{kv}}$、头维 $d_h$、精度字节数 $b$、序列长 $S$ 与并发数 $B$ 精确手算出 KV Cache 显存占用，并量化 GQA 与 FP8 KV Cache 的压缩效果。",
+            "能解释推理两阶段（Prefill 计算受限 vs Decode 显存带宽受限）的屋顶线（Roofline）差异，以及 PagedAttention 消除显存碎片与连续批处理消除木桶等待的原理。"
+          ]
+        },
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-3",
+          "title": "端侧与量化推理工程：INT8 / INT4 / AWQ / GGUF 精度损益与延迟-吞吐帕累托前沿",
+          "level": "advanced",
+          "concepts": [
+            "激活离群值",
+            "AWQ 量化",
+            "GGUF 端侧格式",
+            "分组量化",
+            "量化回归验收"
+          ],
+          "sourceIds": [
+            "gh-llama-cpp-releases",
+            "gh-vllm-releases",
+            "gh-pytorch-releases"
+          ],
+          "searchTerms": [
+            "quantization",
+            "awq",
+            "gptq",
+            "gguf",
+            "int4",
+            "fp8",
+            "outliers"
+          ],
+          "expectedGoals": [
+            "能解释大语言模型中「激活离群值（Activation Outliers）」如何摧毁朴素整层对称量化，以及分组量化（Group-wise）与 AWQ 显著通道缩放保护的数学机制。",
+            "能在服务器高并发（FP8 / AWQ / W4A16）与单机端侧（GGUF Q4_K_M / Q6_K）场景做出正确量化选型，并用任务级回归集（而非仅看 WikiText PPL）验收量化后退。"
+          ]
+        }
+      ]
     },
     {
       "id": "domain-ontology-evolution",

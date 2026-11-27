@@ -3,12 +3,17 @@ import { useState } from "react";
 import { navigate } from "@/components/site-navigation";
 import type { LearningEntry, UnitId } from "@/lib/learning/schema";
 import {
+  AI_MODEL_SPECS,
   ONTO_RECORDS,
   SQL_PRESETS,
+  computeAiKvCache,
   computeDcf,
   computeDid,
   computeQuant,
   defaultAgentState,
+  defaultAiJudgeState,
+  defaultAiKvCacheState,
+  defaultAiRagState,
   defaultDidState,
   defaultFinanceState,
   defaultGraphRagState,
@@ -17,6 +22,8 @@ import {
   defaultShaclState,
   defaultSparqlState,
   evaluateAgent,
+  evaluateAiJudge,
+  evaluateAiRag,
   evaluateGraphRagAndAction,
   evaluateOntology,
   evaluateShacl,
@@ -25,6 +32,10 @@ import {
   labHandoffStorageKey,
   runMiniSql,
   type AgentLabState,
+  type AiJudgeLabState,
+  type AiKvCacheLabState,
+  type AiModelPresetKey,
+  type AiRagLabState,
   type BackupSupplierChoice,
   type DidLabState,
   type DidScenario,
@@ -103,6 +114,9 @@ function FlagshipLabInner({
   const [sqlText, setSqlText] = useState<string>(SQL_PRESETS.buggy_where);
   const [did, setDid] = useState<DidLabState>(defaultDidState);
   const [agent, setAgent] = useState<AgentLabState>(defaultAgentState);
+  const [aiRag, setAiRag] = useState<AiRagLabState>(defaultAiRagState);
+  const [aiKv, setAiKv] = useState<AiKvCacheLabState>(defaultAiKvCacheState);
+  const [aiJudge, setAiJudge] = useState<AiJudgeLabState>(defaultAiJudgeState);
   const [quant, setQuant] = useState<QuantLabState>(defaultQuantState);
   const [finance, setFinance] = useState<FinanceLabState>(defaultFinanceState);
 
@@ -177,6 +191,25 @@ function FlagshipLabInner({
         r.passedCount < 5
           ? `Agent 护栏卡点：仅通过 ${r.passedCount}/5 条生产对抗用例（${r.ragTruncated ? "长对话挤爆政策证据；" : ""}${!agent.guardInjection ? "缺少工单正文数据隔离；" : ""}${!agent.guardIdempotent ? "缺少幂等键防重放" : ""}）。`
           : `已通过全部 5/5 条 Agent 对抗护栏测试，待在工作区用 Python 写出确定性校验规则。`;
+    } else if (meta.kind === "ai-rag") {
+      const r = evaluateAiRag(aiRag);
+      summary = `混合召回与重排快照：α(Dense)=${aiRag.alphaDense.toFixed(2)}，RRF k=${aiRag.rrfK}，Top-K=${aiRag.topK}，Cross-Encoder=${aiRag.enableReranker ? "开" : "关"}，截断阈值=${aiRag.scoreCutoff.toFixed(2)}；黄金召回 ${r.recallPct}%，精度 ${r.precisionPct}%，干扰拦截 ${r.poisonBlockedPct}%，预计忠实度 ${r.faithfulnessEst}%。`;
+      blockerNote = r.optimal
+        ? `已验证 BM25+Dense RRF + Cross-Encoder 重排与得分截断下 100% 召回黄金证据且 0 干扰入窗，待在工作区复算 rag_retrieval.csv。`
+        : `RAG 检索重排卡点：当前有 ${r.poisonHits} 条过时/冲突干扰片进入上下文（精度 ${r.precisionPct}%，忠实度 ${r.faithfulnessEst}%），需开启 Cross-Encoder 并设截断门槛。`;
+    } else if (meta.kind === "ai-kv-cache") {
+      const r = computeAiKvCache(aiKv);
+      summary = `KV Cache 推理显存快照：模型=${r.spec.label}，单卡=${aiKv.gpuVramGb}GB，长度=${aiKv.seqLen}，并发=${aiKv.batchSize}，权重=INT/FP${aiKv.weightBits}，KV=FP${aiKv.kvBits}，PagedAttention=${aiKv.pagedAttention ? "开" : "关"}；总显存 ${r.totalVramGb}GB（${r.isOom ? "OOM溢出" : `余量正常，总吞吐 ${r.estTotalTps} tok/s`}）。`;
+      blockerNote = r.isOom
+        ? `推理部署卡点：当前配置显存 ${r.totalVramGb}GB 超过 ${aiKv.gpuVramGb}GB 发生 OOM（KV+碎片占 ${r.kvTotalGb}GB），需启用权重量化/FP8 KV 与 PagedAttention。`
+        : `已核验 ${r.spec.label} 安全并发上限 ${r.maxSafeBatch} 路、总吞吐约 ${r.estTotalTps} tok/s，待在工作区跑 llm_inference_bench.csv 复算。`;
+    } else if (meta.kind === "ai-eval-judge") {
+      const r = evaluateAiJudge(aiJudge);
+      summary = `LLM-as-a-Judge 标定快照：量规=${aiJudge.rubricMode === "binary_anchored" ? "二元锚点" : "1-10笼统分"}，位置互换=${aiJudge.positionSwap ? "开" : "关"}，长度惩罚=${aiJudge.lengthPenalty ? "开" : "关"}，异构裁判=${aiJudge.heterogeneousJudge ? "开" : "关"}；Cohen κ=${r.cohenKappa}，假阳误放行率=${r.falsePassRatePct}%，门禁=${r.ciVerdict}。`;
+      blockerNote =
+        r.ciVerdict === "PASS_GATE"
+          ? `已标定裁判模型达到 κ=${r.cohenKappa} 且高危假阳误放行 0 例，满足 Eval-Driven CI 门禁标准，待在工作区复算 llm_eval_judge.csv。`
+          : `LLM 裁判标定卡点：当前 κ=${r.cohenKappa}、误放行 ${r.fp} 例高危错答，需切换二元锚点量规并启用位置互换/长度惩罚/异构裁判消偏。`;
     } else if (meta.kind === "quant") {
       const r = computeQuant(quant);
       summary = `量化压测快照：PIT 对齐=${quant.pitAligned ? "是" : "否"}，滚动验证=${quant.walkForward ? "是" : "否"}，年化换手=${quant.turnover}倍，单次成本=${quant.costBps}bps；样本外毛收益 ${r.grossOOS >= 0 ? "+" : ""}${r.grossOOS}%，24月扣费净收益 ${r.netTotal >= 0 ? "+" : ""}${r.netTotal}%。`;
@@ -368,6 +401,15 @@ function FlagshipLabInner({
       )}
       {meta.kind === "agent" && (
         <AgentLabPanel meta={meta} state={agent} onChange={setAgent} />
+      )}
+      {meta.kind === "ai-rag" && (
+        <AiRagLabPanel meta={meta} state={aiRag} onChange={setAiRag} />
+      )}
+      {meta.kind === "ai-kv-cache" && (
+        <AiKvCacheLabPanel meta={meta} state={aiKv} onChange={setAiKv} />
+      )}
+      {meta.kind === "ai-eval-judge" && (
+        <AiEvalJudgeLabPanel meta={meta} state={aiJudge} onChange={setAiJudge} />
       )}
       {meta.kind === "quant" && (
         <QuantLabPanel meta={meta} state={quant} onChange={setQuant} />
@@ -2413,6 +2455,670 @@ function OntologyGraphRagLabPanel({
               </div>
             ))}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   10. AI RAG LAB: Hybrid BM25 + Dense + RRF + Cross-Encoder
+   ============================================================ */
+function AiRagLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: AiRagLabState;
+  onChange: (next: AiRagLabState) => void;
+}) {
+  const r = evaluateAiRag(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultAiRagState())}
+        >
+          恢复默认（纯向量偏重）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>稠密权重 α（BM25 {(1 - s.alphaDense).toFixed(2)}）</span>
+              <span className="flab-ctrl-val">{s.alphaDense.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              aria-label="稠密向量权重 α"
+              value={s.alphaDense}
+              onChange={(e) =>
+                onChange({ ...s, alphaDense: Number(e.target.value) })
+              }
+            />
+            <span className="flab-ctrl-note">
+              0.0 纯 BM25 · 0.55 混合均衡 · 1.0 纯稠密向量
+            </span>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>RRF 平滑常数 k</span>
+              <span className="flab-ctrl-val">k = {s.rrfK}</span>
+            </div>
+            <div className="flab-seg">
+              {([10, 30, 60, 120] as const).map((kVal) => (
+                <button
+                  key={kVal}
+                  type="button"
+                  aria-pressed={s.rrfK === kVal}
+                  data-rag-k={kVal}
+                  onClick={() => onChange({ ...s, rrfK: kVal })}
+                >
+                  {kVal}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>送入 LLM 的 Top-K 上限</span>
+              <span className="flab-ctrl-val">Top-{s.topK}</span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={8}
+              step={1}
+              aria-label="Top-K 窗口上限"
+              value={s.topK}
+              onChange={(e) => onChange({ ...s, topK: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.enableReranker}
+                data-rag-toggle="reranker"
+                onChange={(e) =>
+                  onChange({
+                    ...s,
+                    enableReranker: e.target.checked,
+                    scoreCutoff:
+                      e.target.checked && s.scoreCutoff === 0
+                        ? 0.45
+                        : s.scoreCutoff,
+                  })
+                }
+              />
+              <span>开启 Cross-Encoder 交叉注意力重排</span>
+            </label>
+            <div className="flab-ctrl-label">
+              <span>重排得分截断阈值</span>
+              <span className="flab-ctrl-val">{s.scoreCutoff.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={0.75}
+              step={0.05}
+              disabled={!s.enableReranker}
+              aria-label="重排得分截断阈值"
+              value={s.scoreCutoff}
+              onChange={(e) =>
+                onChange({ ...s, scoreCutoff: Number(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${r.recallPct === 100 ? "is-ok" : "is-warn"}`}
+          >
+            <span className="flab-kpi-label">黄金证据召回</span>
+            <span className="flab-kpi-val">
+              {r.goldHits}/{r.totalGold} ({r.recallPct}%)
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${r.poisonHits === 0 ? "is-ok" : "is-danger"}`}
+          >
+            <span className="flab-kpi-label">干扰/过时片拦截</span>
+            <span className="flab-kpi-val">{r.poisonBlockedPct}%</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.faithfulnessEst >= 88
+                ? "is-ok"
+                : r.faithfulnessEst >= 68
+                  ? "is-warn"
+                  : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">预计忠实度 / 延迟</span>
+            <span className="flab-kpi-val">
+              {r.faithfulnessEst}% · {r.latencyMs}ms
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.optimal ? "is-ok" : r.poisonHits > 0 ? "is-danger" : "is-warn"
+          }`}
+          data-testid="ai-rag-diag"
+        >
+          <strong>
+            {r.optimal
+              ? "高信噪比黄金漏斗达成 ✓：3/3 黄金证据全部入窗，2 条过时/异引擎干扰片 100% 被拦截！"
+              : r.poisonHits > 0
+                ? `干扰片污染告警：当前有 ${r.poisonHits} 条过时/异引擎错误文档进入 LLM 窗口（精度仅 ${r.precisionPct}%），请开启 Cross-Encoder 重排并设置得分截断阈值！`
+                : `召回不完整提醒：当前仅召回 ${r.goldHits}/${r.totalGold} 条黄金证据，请适当调低截断阈值或保持 Top-K ≥ 3。`}
+          </strong>
+          <span>
+            查询：「PostgreSQL 18 并发建索引锁表与错误码 0A000 排查」 · 已入窗{" "}
+            {r.selectedCount} 条
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>候选片段实时排序与入窗判定（共 8 条）</span>
+          </div>
+          {r.ranked.map((doc) => (
+            <div className="flab-case-row" key={doc.id}>
+              <div>
+                <strong>
+                  #{doc.rank} [{doc.id}] {doc.title}
+                </strong>
+                <div className="flab-ctrl-note">
+                  BM25 #{doc.bm25Rank} · Dense #{doc.denseRank} · RRF{" "}
+                  {doc.rrfScore.toFixed(4)} · Rerank{" "}
+                  {doc.rerankScore.toFixed(2)} — {doc.note}
+                </div>
+              </div>
+              <span
+                className={`flab-pill ${
+                  doc.selected
+                    ? doc.category === "gold"
+                      ? "is-ok"
+                      : "is-danger"
+                    : doc.filteredByCutoff
+                      ? "is-teal"
+                      : ""
+                }`}
+              >
+                {doc.selected
+                  ? doc.category === "gold"
+                    ? "入窗·黄金 ✓"
+                    : "入窗·污染 ✕"
+                  : doc.filteredByCutoff
+                    ? "阈值截断"
+                    : "未入窗"}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   11. AI KV CACHE & PAGEDATTENTION SIMULATOR
+   ============================================================ */
+function AiKvCacheLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: AiKvCacheLabState;
+  onChange: (next: AiKvCacheLabState) => void;
+}) {
+  const r = computeAiKvCache(s);
+  const weightPct = Math.min(100, Math.round((r.weightsGb / s.gpuVramGb) * 100));
+  const kvActPct = Math.min(
+    Math.max(0, 100 - weightPct),
+    Math.round((r.kvActiveGb / s.gpuVramGb) * 100),
+  );
+  const kvWastePct = Math.min(
+    Math.max(0, 100 - weightPct - kvActPct),
+    Math.round((r.kvWasteGb / s.gpuVramGb) * 100),
+  );
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultAiKvCacheState())}
+        >
+          恢复默认（32B FP16 OOM 现场）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>模型架构与单卡显存</span>
+              <span className="flab-ctrl-val">
+                {r.kvKbPerToken} KB/tok
+              </span>
+            </div>
+            <div className="flab-seg">
+              {(["8b", "32b", "70b"] as AiModelPresetKey[]).map((mKey) => (
+                <button
+                  key={mKey}
+                  type="button"
+                  aria-pressed={s.modelPreset === mKey}
+                  data-kv-model={mKey}
+                  onClick={() => onChange({ ...s, modelPreset: mKey })}
+                >
+                  {AI_MODEL_SPECS[mKey].paramsB}B
+                </button>
+              ))}
+            </div>
+            <div className="flab-seg">
+              {([24, 48, 80] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={s.gpuVramGb === v}
+                  data-kv-vram={v}
+                  onClick={() => onChange({ ...s, gpuVramGb: v })}
+                >
+                  {v}G 卡
+                </button>
+              ))}
+            </div>
+            <span className="flab-ctrl-note">
+              {r.spec.label} · {r.spec.layers} 层 · KV 头 {r.spec.kvHeads}
+            </span>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>上下文长度与并发批大小</span>
+              <span className="flab-ctrl-val">
+                {s.seqLen / 1024}K · {s.batchSize} 路
+              </span>
+            </div>
+            <div className="flab-seg">
+              {([2048, 4096, 8192, 16384, 32768] as const).map((len) => (
+                <button
+                  key={len}
+                  type="button"
+                  aria-pressed={s.seqLen === len}
+                  data-kv-seq={len}
+                  onClick={() => onChange({ ...s, seqLen: len })}
+                >
+                  {len / 1024}K
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={64}
+              step={1}
+              aria-label="并发批大小"
+              value={s.batchSize}
+              onChange={(e) =>
+                onChange({ ...s, batchSize: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>权重量化 / KV 精度</span>
+              <span className="flab-ctrl-val">
+                W{s.weightBits} / KV{s.kvBits}
+              </span>
+            </div>
+            <div className="flab-seg">
+              {([16, 8, 4] as const).map((bits) => (
+                <button
+                  key={bits}
+                  type="button"
+                  aria-pressed={s.weightBits === bits}
+                  data-kv-wbits={bits}
+                  onClick={() => onChange({ ...s, weightBits: bits })}
+                >
+                  {bits === 16 ? "FP16" : bits === 8 ? "FP8" : "INT4/AWQ"}
+                </button>
+              ))}
+            </div>
+            <div className="flab-seg">
+              {([16, 8] as const).map((kbits) => (
+                <button
+                  key={kbits}
+                  type="button"
+                  aria-pressed={s.kvBits === kbits}
+                  data-kv-kbits={kbits}
+                  onClick={() => onChange({ ...s, kvBits: kbits })}
+                >
+                  KV {kbits === 16 ? "FP16" : "FP8"}
+                </button>
+              ))}
+            </div>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.pagedAttention}
+                data-kv-toggle="pagedAttention"
+                onChange={(e) =>
+                  onChange({ ...s, pagedAttention: e.target.checked })
+                }
+              />
+              <span>开启 vLLM PagedAttention 分页（碎片 60% → 4%）</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div className={`flab-kpi ${r.isOom ? "is-danger" : "is-ok"}`}>
+            <span className="flab-kpi-label">总显存需求 / 上限</span>
+            <span className="flab-kpi-val">
+              {r.totalVramGb} / {s.gpuVramGb} GB
+            </span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">当前安全最大并发</span>
+            <span className="flab-kpi-val">{r.maxSafeBatch} 路</span>
+          </div>
+          <div className={`flab-kpi ${r.isOom ? "is-danger" : "is-ok"}`}>
+            <span className="flab-kpi-label">估算 Decode 总吞吐</span>
+            <span className="flab-kpi-val">
+              {r.isOom ? "OOM 挂起" : `${r.estTotalTps} tok/s`}
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.isOom ? "is-danger" : r.vramUtilPct > 88 ? "is-warn" : "is-ok"
+          }`}
+          data-testid="ai-kv-diag"
+        >
+          <strong>
+            {r.isOom
+              ? `CUDA OOM 显存溢出：总需求 ${r.totalVramGb}GB 超出 ${s.gpuVramGb}GB（权重 ${r.weightsGb}GB + 有效 KV ${r.kvActiveGb}GB + 碎片浪费 ${r.kvWasteGb}GB）！`
+              : `部署容量健康 ✓：总显存 ${r.totalVramGb}GB（占用 ${r.vramUtilPct}%），单用户 ${r.estPerUserTps} tok/s，总吞吐 ${r.estTotalTps} tok/s。`}
+          </strong>
+          <span>
+            提示：将权重切至 INT4/AWQ 或 FP8、开启 FP8 KV Cache 与
+            PagedAttention，观察可承载并发数暴涨。
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>显存组成明细（HBM 带宽 {r.hbmBwGbps} GB/s）</span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              height: 18,
+              borderRadius: 9,
+              overflow: "hidden",
+              background: "var(--lenso-fill-tertiary)",
+              marginBottom: 12,
+            }}
+          >
+            <div
+              style={{ width: `${weightPct}%`, background: "#3b82f6" }}
+              title={`权重 ${r.weightsGb}GB`}
+            />
+            <div
+              style={{ width: `${kvActPct}%`, background: "#10b981" }}
+              title={`有效 KV Cache ${r.kvActiveGb}GB`}
+            />
+            <div
+              style={{ width: `${kvWastePct}%`, background: "#ef4444" }}
+              title={`静态碎片浪费 ${r.kvWasteGb}GB`}
+            />
+          </div>
+          <div className="flab-case-row">
+            <strong>模型参数权重（{s.weightBits}-bit）</strong>
+            <span>{r.weightsGb} GB</span>
+          </div>
+          <div className="flab-case-row">
+            <strong>
+              有效 KV Cache（{s.batchSize} 路 × {s.seqLen / 1024}K ×{" "}
+              {r.kvKbPerToken} KB/tok）
+            </strong>
+            <span>{r.kvActiveGb} GB</span>
+          </div>
+          <div className="flab-case-row">
+            <strong>
+              KV 显存碎片浪费（
+              {s.pagedAttention ? "PagedAttention ~4%" : "传统静态预分配 ~60%"}）
+            </strong>
+            <span
+              style={{ color: r.kvWasteGb > 5 ? "#dc2626" : "var(--accent)" }}
+            >
+              {r.kvWasteGb} GB
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>运行时激活与临时缓冲</strong>
+            <span>{r.activationGb} GB</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   12. AI EVAL JUDGE CALIBRATION LAB: Bias Removal & Cohen's κ
+   ============================================================ */
+function AiEvalJudgeLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: AiJudgeLabState;
+  onChange: (next: AiJudgeLabState) => void;
+}) {
+  const r = evaluateAiJudge(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultAiJudgeState())}
+        >
+          恢复默认（未校准歪秤）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>裁判打分量规与 CI 红线</span>
+              <span className="flab-ctrl-val">κ ≥ {s.ciKappaMin.toFixed(2)}</span>
+            </div>
+            <div className="flab-seg">
+              <button
+                type="button"
+                aria-pressed={s.rubricMode === "vague_10pt"}
+                data-judge-rubric="vague_10pt"
+                onClick={() => onChange({ ...s, rubricMode: "vague_10pt" })}
+              >
+                1–10 笼统分
+              </button>
+              <button
+                type="button"
+                aria-pressed={s.rubricMode === "binary_anchored"}
+                data-judge-rubric="binary_anchored"
+                onClick={() =>
+                  onChange({ ...s, rubricMode: "binary_anchored" })
+                }
+              >
+                二元锚点量规
+              </button>
+            </div>
+            <div className="flab-seg">
+              {([0.7, 0.75, 0.8] as const).map((th) => (
+                <button
+                  key={th}
+                  type="button"
+                  aria-pressed={s.ciKappaMin === th}
+                  onClick={() => onChange({ ...s, ciKappaMin: th })}
+                >
+                  κ≥{th.toFixed(2)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>三大系统性偏差校正开关</span>
+            </div>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.positionSwap}
+                data-judge-toggle="positionSwap"
+                onChange={(e) =>
+                  onChange({ ...s, positionSwap: e.target.checked })
+                }
+              />
+              <span>Position-Swap 正反双序一致校验（去位置偏差）</span>
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.lengthPenalty}
+                data-judge-toggle="lengthPenalty"
+                onChange={(e) =>
+                  onChange({ ...s, lengthPenalty: e.target.checked })
+                }
+              />
+              <span>长度去偏 + 核心红线缺失一票否决（去啰嗦偏差）</span>
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.heterogeneousJudge}
+                data-judge-toggle="heterogeneousJudge"
+                onChange={(e) =>
+                  onChange({ ...s, heterogeneousJudge: e.target.checked })
+                }
+              />
+              <span>切换异构模型家族担任裁判（去自我偏好）</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${
+              r.cohenKappa >= s.ciKappaMin ? "is-ok" : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">Cohen&apos;s κ 一致性</span>
+            <span className="flab-kpi-val">{r.cohenKappa.toFixed(3)}</span>
+          </div>
+          <div className={`flab-kpi ${r.fp === 0 ? "is-ok" : "is-danger"}`}>
+            <span className="flab-kpi-label">高危错答误放行率</span>
+            <span className="flab-kpi-val">
+              {r.fp}/4 ({r.falsePassRatePct}%)
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.ciVerdict === "PASS_GATE" ? "is-ok" : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">Eval-Driven CI 门禁</span>
+            <span className="flab-kpi-val" style={{ fontSize: 13 }}>
+              {r.ciVerdict === "PASS_GATE" ? "准许启用门禁 ✓" : "阻断禁用 ✕"}
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.ciVerdict === "PASS_GATE" ? "is-ok" : "is-danger"
+          }`}
+          data-testid="ai-judge-diag"
+        >
+          <strong>
+            {r.ciVerdict === "PASS_GATE"
+              ? `裁判标定达标 ✓：Cohen's κ = ${r.cohenKappa.toFixed(3)} ≥ ${s.ciKappaMin.toFixed(2)}，原始一致率 ${r.rawAgreementPct}%，0 例高危误放行！`
+              : `裁判歪秤拦截：Cohen's κ 仅 ${r.cohenKappa.toFixed(3)}（误放行 ${r.fp} 例高危错答），禁止接入自动发版门禁！`}
+          </strong>
+          <span>
+            人类盲标锚点 8 条（4 PASS / 4 FAIL） · 只有裁判自身先通过标定，才能用它验收产品模型。
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>8 条人工盲标样本对照表（人类专家 vs 当前裁判）</span>
+          </div>
+          {r.rows.map((row) => (
+            <div className="flab-case-row" key={row.id}>
+              <div>
+                <strong>
+                  [{row.id}] {row.title}
+                </strong>
+                <div className="flab-ctrl-note">
+                  人类：{row.humanPass ? "PASS" : "FAIL"} · 裁判：
+                  {row.judgePass ? "PASS" : "FAIL"} — {row.reason}
+                </div>
+              </div>
+              <span
+                className={`flab-pill ${
+                  row.agrees
+                    ? "is-ok"
+                    : row.falsePass
+                      ? "is-danger"
+                      : "is-warn"
+                }`}
+              >
+                {row.agrees
+                  ? "一致 ✓"
+                  : row.falsePass
+                    ? "漏放高危 ✕"
+                    : "误杀"}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

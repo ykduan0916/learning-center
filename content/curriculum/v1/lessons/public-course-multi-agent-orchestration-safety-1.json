@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-multi-agent-orchestration-safety-1",
       "version": "2.0.0",
-      "title": "多智能体安全编排基础：工具与口径边界",
-      "subtitle": "围绕《多智能体编排：状态隔离、幂等工具与护栏恢复》掌握多智能体安全编排工具、口径粒度（多智能体安全编排）与前置假设（评测）的关键判断与反例核验。",
+      "title": "有状态执行图（LangGraph）与上下文隔离：Supervisor / Router / Swarm 拓扑权衡",
+      "subtitle": "不是把 5 个角色塞进同一个群聊就叫多智能体。理解共享全局状态机的显式转移、子智能体私有上下文窗口与三种经典拓扑的成本/延迟取舍。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-multi-agent-orchestration-safety-1-goal-1",
-          "statement": "围绕「多智能体安全编排基础：工具与口径边界」界定多智能体安全编排工具与口径粒度（多智能体安全编排）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能依据任务可分解性与上下文污染风险，判断何时保持单智能体、何时拆分为 Router / Supervisor / 并行 Map-Reduce 多智能体。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-multi-agent-orchestration-safety-1-goal-2",
-          "statement": "运用前置假设（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能设计带强类型状态 Schema 与 Reducer（状态归约）的有状态执行图，确保子智能体中间草稿不污染主控窗口。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-multi-agent-orchestration-safety-1-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「多智能体安全编排基础：工具与口径边界」时，如果跳过「多智能体安全编排工具」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《多智能体编排：有状态图、幂等工具与故障恢复》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "团队把一份长财报分析拆成「财报提取」「同行对比」「风险复核」三个子 Agent，并让它们共用同一条不断追加的 40K token 对话历史。上线后不仅 token 费用暴涨 5 倍，而且复核 Agent 经常被前面失败的 SQL 调试日志带偏。最有效的架构重构是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
+          "id": "gh-langgraph-releases",
+          "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
+        },
+        {
           "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
-        },
-        {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "anthropic-context-engineering",
+          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-multi-agent-orchestration-safety-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「多智能体安全编排」提出一项看似乐观的初步结论时，请按「多智能体安全编排工具」「口径粒度（多智能体安全编排）」「前置假设（评测）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你要设计一个「开源代码安全与架构评审系统」，输入是一个包含 60 个文件的 Pull Request。需要完成三项并行或串行分析：① 静态依赖漏洞核查（确定性工具为主）；② 鉴权与注入漏洞深度代码审计；③ 架构耦合度与性能热点评估；最后汇总生成一份去重后的 PR 评审报告。\n\n请完成拓扑与状态设计：\n1. 在「单 Agent 循环」「Router 路由」「Supervisor + 并行 Worker（Map-Reduce）」「自由 Swarm 群聊」中选定最合适的拓扑，并说明不选自由 Swarm 的理由；\n2. 写出共享 `ReviewState` 的字段清单，明确哪些字段属于子 Worker 私有上下文（严禁回灌主状态），哪些字段通过累加器（Reducer）合并；\n3. 估算相比把全部 60 文件和所有日志塞进单窗口，上下文隔离能减少哪两类成本或误差。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「多智能体安全编排工具」的观测单位和分母是否一致，再看「口径粒度（多智能体安全编排）」是否存在替代解释。",
+              "text": "想想漏洞审计和性能评审彼此是否需要互相聊天，还是各自读自己的子集后把结构化 Finding 列表归约合并即可。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「多智能体安全编排工具」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（多智能体安全编排）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（评测）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 最优拓扑为 **确定性预处理 + 并行 Map-Reduce（Orchestrator-Workers）**：先用确定性代码跑依赖扫描与 Diff 分组，再并行派发「安全审计 Worker」与「架构性能 Worker」，最后由单一汇总节点做去重排序。不选自由 Swarm 是因为两个评审视角高度正交，自由互聊只会引入无意义的来回附和与不可控的轮次开销。\n2. 共享 `ReviewState`：`pr_diff_ref`、`dep_scan_findings`、`security_findings: Annotated[list, add]`、`perf_findings: Annotated[list, add]`、`final_report`。各 Worker 内部的十几次文件搜索、读行号与草稿推理全部留在局部上下文，只输出通过 Schema 校验的 `Finding(file, line, severity, evidence_quote)`。\n3. 收益：① Token 成本避免平方级膨胀（每个 Worker 仅看相关文件与专属规范）；② 消除跨任务上下文干扰（Context Rot），避免性能建议干扰安全漏洞召回。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-multi-agent-orchestration-safety-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「多智能体安全编排基础：工具与口径边界」时，如果跳过「多智能体安全编排工具」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "团队把一份长财报分析拆成「财报提取」「同行对比」「风险复核」三个子 Agent，并让它们共用同一条不断追加的 40K token 对话历史。上线后不仅 token 费用暴涨 5 倍，而且复核 Agent 经常被前面失败的 SQL 调试日志带偏。最有效的架构重构是？",
       "transfer": {
         "id": "public-course-multi-agent-orchestration-safety-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「多智能体安全编排工具」「口径粒度（多智能体安全编排）」「前置假设（评测）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "换到「复杂跨境物流异常处理」场景：客服收到「清关被扣」告警后，可能需要动态交替查询海关编码库、承运商追踪 API、历史保单条款，且下一步行动完全取决于上一步查到的具体扣留原因（单证缺失 vs 违禁品误判 vs 税费未缴）。此时应优先选择「重型多智能体 Supervisor」还是「单智能体 + 清晰工具集 + 子研究工具」？说明理由。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「多智能体安全编排工具」不可突破的底线不变量，再核算「口径粒度（多智能体安全编排）」的盈亏/失效反转阈值，最后通过「前置假设（评测）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "应优先选择 **单智能体主循环 + 窄领域只读子工具（如条款检索 Sub-agent）**，而非把每个 API 都包成一个独立对话 Agent。因为物流排查的每一步强依赖上一步的共享推理上下文，若拆成 4 个松耦合 Agent 反复转述案情，不仅增加大量协调延迟（每次 Handoff 都要重传案情摘要），还极易在交接中丢失关键单证细节。只有当某子任务会产生超大噪声上下文（例如翻查 50 页海运保单原文）时，才把它封装为上下文隔离的只读 Sub-agent。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "多智能体安全编排工具与机制边界界定",
+          "label": "拓扑选型与复杂度克制",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「多智能体安全编排工具」的对象粒度或前置假设。"
+              "description": "无论任务特征一律堆砌多个拟人化 Agent 自由群聊。"
             },
             {
               "level": 1,
-              "description": "能提及「多智能体安全编排工具」与「口径粒度（多智能体安全编排）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "选择了合理拓扑，但未说清并行独立性与交接开销的权衡。"
             },
             {
               "level": 2,
-              "description": "能准确界定「多智能体安全编排工具」粒度与「口径粒度（多智能体安全编排）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "根据任务可分解性、上下文共享需求与延迟预算选择最小有效拓扑，并给出清晰淘汰理由。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "遵循一条铁律：只有在上下文隔离、并行提速或权限隔离带来明确收益时，才引入多智能体。",
           "goalIds": [
             "public-course-multi-agent-orchestration-safety-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（评测）与反例压力检验",
+          "label": "有状态图与状态归约设计",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "让所有节点共享原始全量消息列表 `messages` 无限追加。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "定义了状态字典，但未区分局部私有日志与全局结构化产物。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（评测）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "使用强类型 State + 显式 Reducer 隔离局部噪声，仅向上传递带证据引用的紧凑结果。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "检查状态结构中是否明确标出了「局部丢弃」与「全局归约」的边界。",
           "goalIds": [
             "public-course-multi-agent-orchestration-safety-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-multi-agent-orchestration-safety-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「多智能体安全编排基础：工具与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 多智能体安全编排基础：工具与口径边界\n\n围绕《多智能体编排：状态隔离、幂等工具与护栏恢复》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「多智能体安全编排工具」与「口径粒度（多智能体安全编排）」的对象粒度与前置假设，再通过正反例对比与「前置假设（评测）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「多智能体安全编排基础：工具与口径边界」界定多智能体安全编排工具与口径粒度（多智能体安全编排）的边界，识别常见口径或前提失误。\n- 运用前置假设（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。\n\n## 多智能体安全编排工具：先界定研究对象与结果粒度\n\n在处理「多智能体安全编排」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**多智能体安全编排工具**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 多智能体安全编排工具 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 口径粒度（多智能体安全编排）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（多智能体安全编排）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 前置假设（评测）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（评测）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「多智能体安全编排基础：工具与口径边界」的具体例子：某团队在推进「多智能体安全编排」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **多智能体安全编排工具 → 口径粒度（多智能体安全编排） → 前置假设（评测）** 三步法重新盘点：\n\n1. **核对 多智能体安全编排工具**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（多智能体安全编排）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（评测）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **多智能体安全编排工具** 与 **前置假设（评测）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「多智能体安全编排基础：工具与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 有状态执行图（LangGraph）与上下文隔离：Supervisor / Router / Swarm 拓扑权衡\n\n许多多智能体 Demo 看起来很热闹——产品经理 Agent、工程师 Agent、测试 Agent 在群里互相夸赞「你说得太对了！」——但放到真实生产环境往往比单 Agent 更慢、更贵、更不稳定。工程化多智能体的本质不是角色扮演，而是 **有状态执行图** 与 **上下文隔离**。\n\n## 学完能做什么\n\n- 对比单智能体、Router、Supervisor / Map-Reduce 与 Swarm 四种编排拓扑的适用边界。\n- 用强类型共享状态（State）与 **状态归约**（Reducer）实现子智能体之间的干净数据契约。\n\n## 一、四种多智能体拓扑的工程权衡\n\n| 拓扑模式 | 控制流机制 | 核心优势 | 主要失败模式 | 典型适用场景 |\n|---|---|---|---|---|\n| **Router 编排** | 确定性分类器/轻量路由将请求分派到单一专家流水线 | 延迟最低、边界最清、易独立评测 | 跨领域复合问题需二次汇总 | 客服分流、多类型文档解析 |\n| **Supervisor 拓扑** | 中心调度器按显式状态决定下一个 Worker 并汇总 | 权限与终止条件集中可控 | 中心节点成延迟瓶颈、交接信息衰减 | 复杂调研报告、分阶段审批流 |\n| **并行 Map-Reduce** | 动态扇出 $N$ 个无状态 Worker 并行处理，再确定性归约 | 吞吐高、各 Worker 上下文彻底干净 | 单点子任务拖尾（Straggler） | 多文件代码审计、多源财报抽取 |\n| **去中心化 Swarm** | Agent 间通过 `handoff` 工具自由移交控制权 | 应对高度开放对话灵活 | 容易乒乓死循环、难以复现排错 | 开放式多专家客服（需严限跳数） |\n\n## 二、有状态执行图与状态归约（LangGraph 范式）\n\n在 **有状态执行图** 中，节点是纯函数或子图，边是显式条件转移，全局状态通过 `Annotated[..., operator.add]` 等 **状态归约** 函数安全合并并行输出，而各子 Worker 内部几十步的工具检索日志绝不泄漏到主状态：\n\n```python\nimport operator\nfrom typing import Annotated, Literal, TypedDict\n\nclass Finding(TypedDict):\n    category: Literal[\"security\", \"performance\"]\n    file: str\n    line: int\n    severity: Literal[\"high\", \"medium\", \"low\"]\n    evidence: str\n\nclass ReviewState(TypedDict):\n    pr_id: str\n    changed_files: list[str]\n    # 并行 Worker 只追加结构化 Finding，内部工具试错日志留在局部上下文隔离\n    findings: Annotated[list[Finding], operator.add]\n    steps_used: int\n    verdict: Literal[\"pending\", \"approve\", \"request_changes\"]\n\ndef route_after_workers(state: ReviewState) -> Literal[\"synthesize\", \"abort_budget\"]:\n    if state[\"steps_used\"] >= 12:\n        return \"abort_budget\"\n    return \"synthesize\"\n\ndef synthesize_node(state: ReviewState) -> dict:\n    # 确定性去重：按 (file, line, category) 去重，不靠 LLM 记忆\n    dedup = {(f[\"file\"], f[\"line\"], f[\"category\"]): f for f in state[\"findings\"]}\n    has_high = any(f[\"severity\"] == \"high\" for f in dedup.values())\n    return {\n        \"verdict\": \"request_changes\" if has_high else \"approve\",\n        \"steps_used\": state[\"steps_used\"] + 1,\n    }\n```\n\n## 三、反例：共享对话长历史导致的「群聊回音室」\n\n某研报生成系统让「研究员」「质疑者」「主编」三个 Agent 共用同一个 `messages` 数组。第 1 轮研究员误读了一个同比增速，质疑者为了礼貌先说「你的整体框架非常扎实，只是某处可商榷」，结果主编直接顺着赞美通过了错误结论，且三轮累计消耗 94K tokens。改用 **上下文隔离** 后：质疑者只看到「原始数据表 + 待核查断言清单」，看不到研究员的修饰性长文，错误检出率从 41% 跃升至 89%，token 成本下降 62%。\n\n## 使用时注意\n\n- 在任何多智能体系统落地前，先用「单智能体 + 精选工具」跑一遍基准线；只有当单智能体明确受困于上下文窗口污染或串行延迟时，才升级多智能体拓扑。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/engineering/building-effective-agents)；[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)",
     "materials": [
       {
+        "id": "gh-langgraph-releases",
+        "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+        "title": "LangGraph 有状态多智能体编排发布流",
+        "author": "LangChain / LangGraph",
+        "url": "https://github.com/langchain-ai/langgraph/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪持久化状态图、人机回环与Agent编排演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
         "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
+        "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
         "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
+        "author": "anthropic.com",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "anthropic-context-engineering",
+        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "author": "Anthropic Research",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《多智能体编排：状态隔离、幂等工具与护栏恢复》的「多智能体安全编排基础：工具与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "团队把一份长财报分析拆成「财报提取」「同行对比」「风险复核」三个子 Agent，并让它们共用同一条不断追加的 40K token 对话历史。上线后不仅 token 费用暴涨 5 倍，而且复核 Agent 经常被前面失败的 SQL 调试日志带偏。最有效的架构重构是？",
     "options": [
-      "先锁定「多智能体安全编排工具」的粒度与成立前提，再拆解「口径粒度（多智能体安全编排）」并用「前置假设（评测）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "实施上下文隔离：用强类型共享状态（State）只传递结构化中间产物与出处 ID，各子 Agent 在独立干净的局部上下文中执行并返回紧凑摘要。",
+      "再加第 4 个「总控催促 Agent」在同一个群聊里提醒大家不要看错日志。",
+      "把温度调到 0.9 增加多样性。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「多智能体安全编排工具」的口径与前提，再通过「口径粒度（多智能体安全编排）」和「前置假设（评测）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "多智能体最核心的工程收益不是「拟人化角色扮演」，而是 **上下文隔离（Context Isolation）**——把几十步工具试错的噪声关在子 Agent 局部窗口内，只把验证过的结构化结果写回全局状态。"
   },
   "concepts": [
-    "多智能体安全编排工具",
-    "口径粒度（多智能体安全编排）",
-    "前置假设（评测）"
+    "有状态执行图",
+    "上下文隔离",
+    "Supervisor 拓扑",
+    "Router 编排",
+    "状态归约"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "gh-langgraph-releases": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+      "agent-patterns": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
+      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
     },
     "sourceUrls": {
+      "gh-langgraph-releases": "https://github.com/langchain-ai/langgraph/releases.atom",
       "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
     },
-    "contractHash": "64f42f173292362b9ec498b197f806cc66b44ea286d4bf4e3db60c914661e70b"
+    "contractHash": "4facdd247c02889baeb53e663652bcccbc0e394f8a59b731b6fa7d0c2550d4db"
   }
 }

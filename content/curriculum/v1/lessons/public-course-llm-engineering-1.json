@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-llm-engineering-1",
       "version": "2.0.0",
-      "title": "大模型与检索增强基础：Transformer与口径边界",
-      "subtitle": "围绕《大模型与检索增强：从核心边界到可核查实践》掌握大模型与检索增强Transformer、口径粒度（大模型与检索增强）与前置假设（推理）的关键判断与反例核验。",
+      "title": "BPE 分词动力学与上下文窗口退化：Context Rot、Lost-in-the-Middle 与长窗注意力衰减",
+      "subtitle": "名义上下文 128K 不代表有效推理深度 128K。从子词切分（BPE）的算术/拼写陷阱到长窗注意力稀释（Context Rot），建立科学的上下文预算纪律。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-llm-engineering-1-goal-1",
-          "statement": "围绕「大模型与检索增强基础：Transformer与口径边界」界定大模型与检索增强Transformer与口径粒度（大模型与检索增强）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能解释 BPE 子词切分如何影响中英文 Token 膨胀比、数字切分边界与字符级任务（如拼写统计、ID 精确匹配）的脆弱性。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-llm-engineering-1-goal-2",
-          "statement": "运用前置假设（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能诊断长窗口中的 Context Rot 与中间迷失（Lost-in-the-Middle）退化机制，并用结构化上下文压缩与关键证据前置保住推理精度。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-llm-engineering-1-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「大模型与检索增强基础：Transformer与口径边界」时，如果跳过「大模型与检索增强Transformer」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《大模型工程：分词、长上下文、LoRA 微调与测试时缩放》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "某旗舰模型标称支持 200K 上下文窗口，于是团队直接把整个 12 万 token 的历史工单库原封不动塞进 Prompt，希望省掉检索和筛选。为什么准确率反而比「精准检索 6K 关键片段」低得多？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "stanford-cs224n",
+          "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "anthropic-context-engineering",
+          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "arxiv-cs-cl",
+          "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-llm-engineering-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「大模型与检索增强」提出一项看似乐观的初步结论时，请按「大模型与检索增强Transformer」「口径粒度（大模型与检索增强）」「前置假设（推理）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你正在优化一个多轮代码重构助手，目前已运行 18 轮对话，上下文累计 68,000 tokens：其中包含 45,000 tokens 的历史全量文件读取和失败的编译报错日志，最新几轮开始频繁忘记第 1 轮约定的接口兼容性约束。\n\n请设计三项针对性工程改造：\n1. **上下文压缩（Compaction）策略**：区分哪些历史内容应保留原样（如未解决约束、最新修改 Diff）、哪些应折叠为极简摘要（如已解决的旧报错日志与重复文件全文）；\n2. **抗中间迷失排布**：把「硬性不变量约束」与「最新用户目标」放在上下文的什么位置效果最稳？\n3. **BPE 切分防坑**：如果要精确比对 18 位订单号或统计代码行数，应交给 LLM 肉眼数还是确定性工具？说明分词层面的原因。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「大模型与检索增强Transformer」的观测单位和分母是否一致，再看「口径粒度（大模型与检索增强）」是否存在替代解释。",
+              "text": "想想 U 形注意力曲线：开头（System/首部约束）与结尾（最近消息）注意力最强，中间大段历史最容易被忽视。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「大模型与检索增强Transformer」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（大模型与检索增强）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（推理）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 分层上下文压缩：保留高信息密度骨架——① 固定的架构约束与目标清单；② 已验证通过的决策与最新文件状态句柄（按需再读，不重复存 5 份旧版文件）；③ 仅保留最近 2 轮原始工具输出，更早的冗长编译日志压缩为 1 行「错误码 + 已修复结论」。\n2. 抗中间迷失排布：利用 U 形注意力特性，将不可突破的硬约束放在首部（System/Developer），并在压缩后把「当前待办与活跃约束摘要」紧贴最新用户输入尾部重申。\n3. 确定性工具兜底：BPE 按统计频次把 18 位长数字拆成不规则 2–3 位子词块（如 `913|101|882|10`），破坏了字符与十进制位权对齐；精确比对 ID、加总数字和数行号必须交给 Python/SQL 工具完成。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-llm-engineering-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「大模型与检索增强基础：Transformer与口径边界」时，如果跳过「大模型与检索增强Transformer」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "某旗舰模型标称支持 200K 上下文窗口，于是团队直接把整个 12 万 token 的历史工单库原封不动塞进 Prompt，希望省掉检索和筛选。为什么准确率反而比「精准检索 6K 关键片段」低得多？",
       "transfer": {
         "id": "public-course-llm-engineering-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「大模型与检索增强Transformer」「口径粒度（大模型与检索增强）」「前置假设（推理）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "公司准备把一套中文法律合同分析系统从按英文词表为主的旧开源模型切换到中文词表扩充版新模型。请写一段量化估算逻辑，说明仅因 **BPE 分词压缩率** 从 `1.8 tokens/汉字` 优化到 `0.65 tokens/汉字`，会给相同的 3 万字合同处理带来哪三个直接工程收益？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「大模型与检索增强Transformer」不可突破的底线不变量，再核算「口径粒度（大模型与检索增强）」的盈亏/失效反转阈值，最后通过「前置假设（推理）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "对 30,000 汉字合同：旧分词约消耗 `54,000 tokens`，新分词仅消耗 `19,500 tokens`（缩减 63.9%）。三大直接收益：① **Prefill 计算与 TTFT 大幅下降**（二次方注意力项 $(19.5/54)^2 \\approx 0.13$，长窗预填充延迟剧降）；② **KV Cache 显存占用直降 64%**，单卡并发吞吐近乎翻倍；③ **同窗口容纳有效信息量增至 2.77 倍**，显著减轻长合同 Context Rot 与按 Token 计费的 API 成本。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "大模型与检索增强Transformer与机制边界界定",
+          "label": "BPE 与长窗退化机理准确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「大模型与检索增强Transformer」的对象粒度或前置假设。"
+              "description": "把上下文窗口大小直接等同于无损推理容量，忽略分词与注意力稀释。"
             },
             {
               "level": 1,
-              "description": "能提及「大模型与检索增强Transformer」与「口径粒度（大模型与检索增强）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道长上下文会变慢变差，但说不清 Context Rot、U 形曲线或 BPE 压缩率影响。"
             },
             {
               "level": 2,
-              "description": "能准确界定「大模型与检索增强Transformer」粒度与「口径粒度（大模型与检索增强）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "清晰打通 BPE 子词切分效应、注意力预算稀释、中间迷失与显存/TTFT 成本联动。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "把上下文当作「稀缺的 CPU L1 缓存」而非「廉价硬盘」来管理每一千个 Token 的信噪比。",
           "goalIds": [
             "public-course-llm-engineering-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（推理）与反例压力检验",
+          "label": "上下文压缩与排布可执行",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "只写「定期清空历史」导致核心约束丢失。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "提出了摘要压缩，但未区分不可压缩硬约束与可折叠工具噪声。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（推理）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "给出保留约束不变量、折叠旧工具日志、首尾锚定与按需重读的分层压缩方案。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "检查你的压缩策略：压缩之后是否还能 100% 还原当前未决目标、硬约束与关键文件句柄？",
           "goalIds": [
             "public-course-llm-engineering-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-llm-engineering-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「大模型与检索增强基础：Transformer与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 大模型与检索增强基础：Transformer与口径边界\n\n围绕《大模型与检索增强：从核心边界到可核查实践》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「大模型与检索增强Transformer」与「口径粒度（大模型与检索增强）」的对象粒度与前置假设，再通过正反例对比与「前置假设（推理）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「大模型与检索增强基础：Transformer与口径边界」界定大模型与检索增强Transformer与口径粒度（大模型与检索增强）的边界，识别常见口径或前提失误。\n- 运用前置假设（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。\n\n## 大模型与检索增强Transformer：先界定研究对象与结果粒度\n\n在处理「大模型与检索增强」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**大模型与检索增强Transformer**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 大模型与检索增强Transformer 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 口径粒度（大模型与检索增强）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（大模型与检索增强）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 前置假设（推理）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（推理）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「大模型与检索增强基础：Transformer与口径边界」的具体例子：某团队在推进「大模型与检索增强」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **大模型与检索增强Transformer → 口径粒度（大模型与检索增强） → 前置假设（推理）** 三步法重新盘点：\n\n1. **核对 大模型与检索增强Transformer**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（大模型与检索增强）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（推理）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **大模型与检索增强Transformer** 与 **前置假设（推理）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「大模型与检索增强基础：Transformer与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# BPE 分词动力学与上下文窗口退化：Context Rot、Lost-in-the-Middle 与长窗注意力衰减\n\n标称 128K、200K 甚至 1M 的上下文窗口，很容易让工程师产生「直接把所有文档都扔进去就行了」的错觉。但在真实评测中，决定系统上限的往往不是窗口上限，而是 **BPE 分词** 效率与对抗 **Context Rot** 的上下文预算管理能力。\n\n## 学完能做什么\n\n- 理解 **BPE 分词** 对多语种成本、KV Cache 容量与数字/字符级任务准确率的深层影响。\n- 识别 **Context Rot** 与 **中间迷失** 现象，并用结构化 **上下文压缩** 守住长会话推理精度。\n\n## 一、BPE 分词的隐蔽陷阱\n\n现代 LLM 采用字节对编码（Byte-Pair Encoding, **BPE 分词**）：从单字节出发，反复合并语料中频次最高的相邻符号对，直到达到目标词表大小（如 100K–150K）。这带来两个关键工程后果：\n\n1. **语种压缩率差异**：英文高频词通常 1 词 ≈ 1.3 tokens；如果词表对中文训练不足，1 个汉字可能被拆成 2–3 个 UTF-8 字节 token，导致**同样语义的中文输入多花 2–3 倍成本且挤占 KV 显存**。\n2. **字符与数字盲区**：长串 ID（如 `913101MA1K88210X12`）会被任意切成长度不等的碎片，模型看到的不是 18 个独立字符而是几个不规则整数 ID——这就是为什么大模型很容易把 `strawberry` 里有几个 `r` 或长数字相加算错，凡字符计数与精确数值核验必须交由确定性代码工具。\n\n## 二、Context Rot 与中间迷失（Lost-in-the-Middle）\n\n注意力机制本质上是在全部 $T$ 个历史 token 上分配总和恒为 $1$ 的概率质量。当无关日志、过时草稿与冗余网页不断堆积时，目标证据分得的注意力权重被系统性稀释（**注意力稀释**），叠加 RoPE 长距衰减与训练分布偏差，模型呈现出显著的 **U 形召回曲线**：对窗口最前端和最末尾信息敏感，对中段关键事实频繁漏读（**中间迷失**），准确率随上下文长度单调下滑（**Context Rot**）。\n\n## 三、工程落地：带硬约束保留的结构化上下文压缩\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass TurnRecord:\n    role: str\n    content: str\n    is_tool_output: bool = False\n    pinned_invariant: bool = False  # 硬性约束绝不压缩丢弃\n\ndef compact_context(\n    turns: list[TurnRecord], max_chars: int = 12000, keep_recent: int = 4\n) -> list[TurnRecord]:\n    pinned = [t for t in turns if t.pinned_invariant]\n    recent = turns[-keep_recent:]\n    middle = [t for t in turns[:-keep_recent] if not t.pinned_invariant]\n\n    # 优先折叠中段冗长工具输出，只保留 1 行结果摘要与句柄\n    compacted_middle: list[TurnRecord] = []\n    for t in middle:\n        if t.is_tool_output and len(t.content) > 400:\n            head = t.content[:180].replace(\"\\n\", \" \")\n            compacted_middle.append(\n                TurnRecord(t.role, f\"[历史工具输出已压缩 · 摘要: {head} ...]\", is_tool_output=True)\n            )\n        else:\n            compacted_middle.append(t)\n\n    result = pinned + compacted_middle + recent\n    # 超出预算时从最老的非固定中段开始裁剪，确保首部约束与尾部最近轮次完好\n    while sum(len(t.content) for t in result) > max_chars and compacted_middle:\n        compacted_middle.pop(0)\n        result = pinned + compacted_middle + recent\n    return result\n```\n\n## 四、反例：把 10 个版本的同一份大文件全留进对话历史\n\n代码 Agent 每改一次 800 行源码就重新 `read_file` 一次，5 轮之后上下文里塞进了同一文件的 5 份不同版本。模型不仅多付 5 倍输入费用，还经常把第 2 轮已删掉的旧函数名当成当前代码继续引用。**每次文件或状态更新后，应及时淘汰过时快照、仅保留最新版本与精炼 Diff。**\n\n## 使用时注意\n\n- 启用 Prompt Caching（如 Anthropic / OpenAI 前缀缓存）时，应把静态 System Prompt、工具定义与固定规范严格放在前缀不变区域，把动态时间与单轮变量放在尾部，既抗中间迷失又大幅降低输入费用。\n\n参考权威来源：[Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/)；[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs224n",
+        "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
+        "title": "Stanford CS224N: Natural Language Processing with Deep Learning",
+        "author": "Stanford University",
+        "url": "https://web.stanford.edu/class/cs224n/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖Transformer、预训练、对齐与推理基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "anthropic-context-engineering",
+        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "author": "Anthropic Research",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-cl",
+        "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
+        "title": "arXiv cs.CL 大语言模型与计算语言学论文流",
+        "author": "arXiv cs.CL",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1增量论文源；追踪LLM架构、RAG、长上下文与评测研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《大模型与检索增强：从核心边界到可核查实践》的「大模型与检索增强基础：Transformer与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "某旗舰模型标称支持 200K 上下文窗口，于是团队直接把整个 12 万 token 的历史工单库原封不动塞进 Prompt，希望省掉检索和筛选。为什么准确率反而比「精准检索 6K 关键片段」低得多？",
     "options": [
-      "先锁定「大模型与检索增强Transformer」的粒度与成立前提，再拆解「口径粒度（大模型与检索增强）」并用「前置假设（推理）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "注意力预算被海量无关干扰项稀释（Context Rot），且关键事实埋在上下文中段极易触发「中间迷失（Lost-in-the-Middle）」，同时首字延迟（TTFT）与费用呈超线性暴涨。",
+      "200K 窗口在 10 万 token 后会自动把英文翻译成乱码。",
+      "因为历史工单必须按字母倒序排列模型才能读懂。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「大模型与检索增强Transformer」的口径与前提，再通过「口径粒度（大模型与检索增强）」和「前置假设（推理）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "Anthropic《Effective Context Engineering》明确指出：上下文是有限注意力预算（Attention Budget）而非无限内存。随着 token 数增加，干扰项分散注意力权重并引发 Context Rot，精炼高信噪比上下文永远优于粗暴灌满窗口。"
   },
   "concepts": [
-    "大模型与检索增强Transformer",
-    "口径粒度（大模型与检索增强）",
-    "前置假设（推理）"
+    "BPE 分词",
+    "Context Rot",
+    "中间迷失",
+    "注意力稀释",
+    "上下文压缩"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "stanford-cs224n": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
+      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+      "arxiv-cs-cl": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "stanford-cs224n": "https://web.stanford.edu/class/cs224n/",
+      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "fc728c99d68b06b5da863fee848d6e927b5e9b6c22576ee3e21e133020b25017"
+    "contractHash": "475621cae6dcfeea455eb765e44d72c7f16ed3506cc07ea7af409ed06f21a8bd"
   }
 }

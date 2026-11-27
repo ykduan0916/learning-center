@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-structured-prompt-contracts-1",
       "version": "2.0.0",
-      "title": "结构化模型契约基础：任务拆解与口径边界",
-      "subtitle": "围绕《模型契约进阶：结构化输出、拒答门禁与幻觉拦截》掌握结构化模型契约任务拆解、口径粒度（结构化模型契约）与前置假设（结构化模型契约迁移）的关键判断与反例核验。",
+      "title": "约束解码与 JSON Schema 强契约：CFG 语法掩码、Zod/Pydantic 校验与重试边界",
+      "subtitle": "告别「请在提示词里祈祷它输出合法 JSON」：掌握有限状态机/上下文无关文法（CFG）解码掩码、双层 Schema 校验与语义幻觉拦截。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-structured-prompt-contracts-1-goal-1",
-          "statement": "围绕「结构化模型契约基础：任务拆解与口径边界」界定结构化模型契约任务拆解与口径粒度（结构化模型契约）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能区分「提示词软约束 JSON」「JSON Mode」与「CFG/FSM 约束解码（Structured Outputs）」在语法保证与语义保证上的边界。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-structured-prompt-contracts-1-goal-2",
-          "statement": "运用前置假设（结构化模型契约迁移）在反例与干扰条件下核验「结构化模型契约」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能编写带类型、枚举、跨字段不变量与有界修复重试的双层 Pydantic/Zod 校验契约，防止语法合法但业务荒谬的输出落库。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-structured-prompt-contracts-1-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「结构化模型契约基础：任务拆解与口径边界」时，如果跳过「结构化模型契约任务拆解」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《模型契约进阶：结构化输出、约束解码与提示注入防御》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "团队把退款审核接口升级为 OpenAI / Anthropic 的 Strict JSON Schema 约束解码后，依然出现「订单实际金额 120 元，模型输出 refund_amount: 12000」的故障。根本原因是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
+          "id": "gh-openai-python-releases",
+          "version": "c2c2909a39cdf27b707b780d5fc8a86705097a655b1b4642d350031cd02e6505"
+        },
+        {
+          "id": "gh-anthropic-sdk-releases",
+          "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f"
+        },
+        {
           "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
-        },
-        {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
-        },
-        {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-structured-prompt-contracts-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「结构化模型契约」提出一项看似乐观的初步结论时，请按「结构化模型契约任务拆解」「口径粒度（结构化模型契约）」「前置假设（结构化模型契约迁移）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某财务报销初审接口要把员工上传的票据 OCR 文本转成结构化入账单。已知订单字段包含 `currency`（仅允许 CNY/USD）、`subtotal`、`tax`、`total`、`expense_category`（枚举）和 `evidence_span`（原文摘录）。\n\n请完成三项设计：\n1. 写出该接口的 JSON Schema 核心字段与严格约束（`additionalProperties: false`、枚举与数值下界）；\n2. 列出至少 3 条纯 JSON Schema 拦不住、必须由 Pydantic/Zod 代码层执行的语义不变量；\n3. 设计有界重试策略：当语义校验失败时如何构造结构化错误反馈，以及最多重试几次后转入人工复核队列？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「结构化模型契约任务拆解」的观测单位和分母是否一致，再看「口径粒度（结构化模型契约）」是否存在替代解释。",
+              "text": "重点区分「字段格式对不对（语法层）」和「subtotal + tax 是否等于 total、evidence_span 是否真的存在于原 OCR 文本中（语义层）」。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「结构化模型契约任务拆解」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（结构化模型契约）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（结构化模型契约迁移）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. JSON Schema 必须声明 `additionalProperties: false`、`required` 全字段、`currency: { enum: ['CNY', 'USD'] }`、`subtotal/tax/total: { type: 'number', minimum: 0 }` 与 `status: { enum: ['ok', 'needs_human_review'] }`。\n2. 代码层语义不变量：① `abs((subtotal + tax) - total) <= 0.01`（防加总幻觉）；② `evidence_span` 必须是原始 OCR 字符串的真实子串（防捏造出处）；③ 金额超过该类目差旅上限时强制覆写 `status = 'needs_human_review'`。\n3. 有界重试：将确定性报错列表（如 `total(150) != subtotal(100)+tax(13)`）回填为新轮次数据消息，最多重试 2 次；仍不通过则中止自动入账并写入 `quarantine` 人工复核队列，严禁无限重试烧尽预算。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-structured-prompt-contracts-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「结构化模型契约基础：任务拆解与口径边界」时，如果跳过「结构化模型契约任务拆解」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "团队把退款审核接口升级为 OpenAI / Anthropic 的 Strict JSON Schema 约束解码后，依然出现「订单实际金额 120 元，模型输出 refund_amount: 12000」的故障。根本原因是？",
       "transfer": {
         "id": "public-course-structured-prompt-contracts-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「结构化模型契约任务拆解」「口径粒度（结构化模型契约）」「前置假设（结构化模型契约迁移）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "换到医疗病历抽取场景：模型要从医生手写转写文本中抽取用药剂量列表。若使用 Strict JSON Schema 强制每个字段必填（如 `dosage_mg: number`），当病历根本没提剂量时反而诱发模型编造 `500`。请说明如何修改 Schema 与解码策略来消除「必填字段诱发幻觉」。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「结构化模型契约任务拆解」不可突破的底线不变量，再核算「口径粒度（结构化模型契约）」的盈亏/失效反转阈值，最后通过「前置假设（结构化模型契约迁移）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "根因是「非空必填字段 + 约束解码」迫使模型在缺失信息时硬填合法数字。修复方法：① 将可能缺失的临床字段显式定义为可空联合类型 `anyOf: [{ type: 'number' }, { type: 'null' }]` 并配套 `missing_fields: string[]`；② 增加 `evidence_quote: string | null`，服务端校验非空剂量必须附带可定位的原文片段；③ 关键字段为 `null` 时直接路由至人工补录，绝不允许用默认值 `0` 混充未知。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "结构化模型契约任务拆解与机制边界界定",
+          "label": "语法约束与语义校验分层",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「结构化模型契约任务拆解」的对象粒度或前置假设。"
+              "description": "认为开启 JSON Schema Structured Outputs 就能消除业务事实错误。"
             },
             {
               "level": 1,
-              "description": "能提及「结构化模型契约任务拆解」与「口径粒度（结构化模型契约）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道需要额外校验，但未区分解码期语法掩码与服务端不变量断言。"
             },
             {
               "level": 2,
-              "description": "能准确界定「结构化模型契约任务拆解」粒度与「口径粒度（结构化模型契约）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "清晰划分 CFG 语法掩码、可空字段防幻觉设计与服务端跨字段语义不变量，给出具体可执行规则。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "对照「语法合法 ≠ 事实正确」原则，检查每条数值加总、出处子串与权限边界是否都落在确定性代码层。",
           "goalIds": [
             "public-course-structured-prompt-contracts-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（结构化模型契约迁移）与反例压力检验",
+          "label": "有界重试与失败降级契约",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "校验失败直接抛 500 或无上限循环重试。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "设置了重试次数，但未把确定性错误信息反馈给模型或缺少兜底状态。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（结构化模型契约迁移）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "设计了带精确报错定位的有界重试（≤2 次）与明确的人工复核/隔离降级出口。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "为每个校验失败分支补齐 max_retries、结构化修复提示与不可修复时的安全降级态。",
           "goalIds": [
             "public-course-structured-prompt-contracts-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-structured-prompt-contracts-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「结构化模型契约基础：任务拆解与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 结构化模型契约基础：任务拆解与口径边界\n\n围绕《模型契约进阶：结构化输出、拒答门禁与幻觉拦截》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「结构化模型契约任务拆解」与「口径粒度（结构化模型契约）」的对象粒度与前置假设，再通过正反例对比与「前置假设（结构化模型契约迁移）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「结构化模型契约基础：任务拆解与口径边界」界定结构化模型契约任务拆解与口径粒度（结构化模型契约）的边界，识别常见口径或前提失误。\n- 运用前置假设（结构化模型契约迁移）在反例与干扰条件下核验「结构化模型契约」结论是否成立，并保留可复查依据。\n\n## 结构化模型契约任务拆解：先界定研究对象与结果粒度\n\n在处理「结构化模型契约」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**结构化模型契约任务拆解**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 结构化模型契约任务拆解 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 口径粒度（结构化模型契约）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（结构化模型契约）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 前置假设（结构化模型契约迁移）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（结构化模型契约迁移）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「结构化模型契约基础：任务拆解与口径边界」的具体例子：某团队在推进「结构化模型契约」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **结构化模型契约任务拆解 → 口径粒度（结构化模型契约） → 前置假设（结构化模型契约迁移）** 三步法重新盘点：\n\n1. **核对 结构化模型契约任务拆解**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（结构化模型契约）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（结构化模型契约迁移）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **结构化模型契约任务拆解** 与 **前置假设（结构化模型契约迁移）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「结构化模型契约基础：任务拆解与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 约束解码与 JSON Schema 强契约：CFG 语法掩码、Zod/Pydantic 校验与重试边界\n\n很多团队把大模型接入业务系统时，第一版提示词都写着「请务必只输出合法 JSON，不要带 Markdown 代码块」。结果上线第一天，模型就在 JSON 前面加了一句「好的，这是结果：」，把整个下游解析器打挂。\n\n## 学完能做什么\n\n- 区分「提示词软约束」「JSON Mode」与「CFG 掩码约束解码（Structured Outputs）」的机制差异与能力边界。\n- 编写覆盖语法层 + 跨字段语义校验 + 有界重试边界的生产级 Pydantic / Zod 输出契约。\n\n## 一、约束解码的底层机制：把非法 Token 概率压到负无穷\n\n在自回归解码的每一步 $t$，模型在词表 $V$ 上输出 logits 向量 $z_t in mathbb{R}^{|V|}$。普通采样直接计算 $\text{softmax}(z_t)$，因此无论提示词多么严厉，非法字符依然保有非零概率。\n\n**约束解码（Constrained Decoding）** 将 JSON Schema 预编译成下推自动机或有限状态机（CFG / FSM）。在每一步采样前，语法引擎维护合法续写集合 $A_t subseteq V$，并对词表施加 **CFG 掩码**：\n\n$$\n\tilde{z}_{t,i} = \begin{cases} z_{t,i}, & \text{if } i in A_t \\ -infty, & \text{if } i \notin A_t end{cases}\n$$\n\n经过掩码后，非法引号、多余字段名或未闭合括号的采样概率严格为 $0$。下表对比三代结构化方案：\n\n| 方案层级 | 机制原理 | 语法合法率 | Schema 字段合规 | 能否防业务数值幻觉 |\n|---|---|---|---|---|\n| 提示词软约束 | 仅靠 Prompt 描述格式 | 92%–98% | 弱（易漏字段/改名） | 否 |\n| JSON Mode | 仅约束合法 JSON 语法 | ~100% | 弱（键名和类型仍漂移） | 否 |\n| Strict Structured Outputs | 将 JSON Schema 编译为 CFG 掩码 | **100%** | **100%（强类型与枚举）** | **否（需代码层语义校验）** |\n\n## 二、双层契约实战：Strict Schema + Pydantic 语义校验\n\n下面是一个可直接用于生产报销审核的双层契约：第一层靠 SDK 的 Structured Outputs 保证 **JSON Schema** 零语法错误；第二层靠 Pydantic `@model_validator` 执行确定性 **语义校验**，并严格限制 **重试边界**。\n\n```python\nfrom typing import Literal\nfrom pydantic import BaseModel, Field, model_validator\n\nclass InvoiceExtraction(BaseModel):\n    currency: Literal[\"CNY\", \"USD\"]\n    subtotal: float | None = Field(None, ge=0)\n    tax: float | None = Field(None, ge=0)\n    total: float | None = Field(None, ge=0)\n    evidence_span: str | None = Field(\n        None, description=\"必须逐字摘自原始 OCR 文本的关键金额片段\"\n    )\n    decision: Literal[\"auto_ready\", \"needs_human_review\"]\n\n    @model_validator(mode=\"after\")\n    def check_arithmetic_invariant(self) -> \"InvoiceExtraction\":\n        if None in (self.subtotal, self.tax, self.total):\n            # 缺失关键数字时绝不伪造，强制降级人工复核\n            self.decision = \"needs_human_review\"\n            return self\n        if abs((self.subtotal + self.tax) - self.total) > 0.01:\n            raise ValueError(\n                f\"金额不守恒: subtotal({self.subtotal}) + tax({self.tax}) != total({self.total})\"\n            )\n        return self\n\ndef validate_with_provenance(raw_ocr: str, payload: dict) -> InvoiceExtraction:\n    parsed = InvoiceExtraction.model_validate(payload)\n    if parsed.evidence_span and parsed.evidence_span not in raw_ocr:\n        raise ValueError(\"出处校验失败: evidence_span 未在原始 OCR 文本中出现\")\n    return parsed\n```\n\n## 三、反例：为什么「全字段必填 + 约束解码」反而制造幻觉？\n\n某合同抽取系统为了省去空值判断，把 `penalty_rate: number` 设为非空必填且开启了约束解码。遇到一份根本没有约定违约金比例的框架协议时，由于 CFG 掩码禁止输出 `null` 或解释文字，模型只能被迫吐出一个统计上最常见的数字 `0.05`——**原本是信息缺失，却被语法引擎强行逼成了一条看似严谨的数值幻觉**。\n\n正确做法：所有可能缺失的客观抽取字段必须声明可空（`number | null`）并配套 `missing_fields` 列表；服务端校验发现 `null` 或跨字段不守恒时，在 **重试边界**（如最多 2 次带精确错误定位的修复调用）内重跑，超限则转入人工复核队列。\n\n## 使用时注意\n\n- 复杂递归 Schema 或超大正则枚举会显著增加首次 CFG 语法编译延迟，生产上应对 Schema 版本做稳定缓存并避免动态拼接大枚举。\n- 语法合法只是底线，凡涉及资金、权限、合规与外部写回，必须由服务端确定性代码完成最终语义验证。\n\n参考权威来源：[OpenAI Official Python SDK 版本发布流](https://github.com/openai/openai-python/releases.atom)；[Anthropic Official Python SDK 版本发布流](https://github.com/anthropics/anthropic-sdk-python/releases.atom)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/engineering/building-effective-agents)",
     "materials": [
       {
+        "id": "gh-openai-python-releases",
+        "version": "c2c2909a39cdf27b707b780d5fc8a86705097a655b1b4642d350031cd02e6505",
+        "title": "OpenAI Official Python SDK 版本发布流",
+        "author": "OpenAI SDK",
+        "url": "https://github.com/openai/openai-python/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方发布流；追踪Responses API、结构化输出与工具调用接口变化。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "gh-anthropic-sdk-releases",
+        "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f",
+        "title": "Anthropic Official Python SDK 版本发布流",
+        "author": "Anthropic SDK",
+        "url": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方发布流；追踪Extended Thinking、Prompt Caching与工具协议更新。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
         "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
+        "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
         "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
+        "author": "anthropic.com",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《模型契约进阶：结构化输出、拒答门禁与幻觉拦截》的「结构化模型契约基础：任务拆解与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "团队把退款审核接口升级为 OpenAI / Anthropic 的 Strict JSON Schema 约束解码后，依然出现「订单实际金额 120 元，模型输出 refund_amount: 12000」的故障。根本原因是？",
     "options": [
-      "先锁定「结构化模型契约任务拆解」的粒度与成立前提，再拆解「口径粒度（结构化模型契约）」并用「前置假设（结构化模型契约迁移）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "约束解码（CFG 掩码）只保证输出 token 序列严格符合 JSON 语法与字段类型，无法代替业务不变量校验（如 refund_amount <= order_amount）。",
+      "JSON Schema 约束解码存在随机 bug，换成温度 temperature=0 就绝对不会算错金额。",
+      "应该去掉 Schema 限制，改回纯自然语言让模型自由发挥。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「结构化模型契约任务拆解」的口径与前提，再通过「口径粒度（结构化模型契约）」和「前置假设（结构化模型契约迁移）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "约束解码在 logits 采样前将违反语法/类型的 token 概率置为 -∞，能把语法解析失败降到 0%，但对跨字段事实一致性（如退款额不得超过实付额）必须由服务端确定性语义校验层兜底。"
   },
   "concepts": [
-    "结构化模型契约任务拆解",
-    "口径粒度（结构化模型契约）",
-    "前置假设（结构化模型契约迁移）"
+    "约束解码",
+    "JSON Schema",
+    "CFG 掩码",
+    "语义校验",
+    "重试边界"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "gh-openai-python-releases": "c2c2909a39cdf27b707b780d5fc8a86705097a655b1b4642d350031cd02e6505",
+      "gh-anthropic-sdk-releases": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f",
+      "agent-patterns": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "gh-openai-python-releases": "https://github.com/openai/openai-python/releases.atom",
+      "gh-anthropic-sdk-releases": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
+      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents"
     },
-    "contractHash": "8ac9de59bcb03889e8c33e60ef734858d485dade370bf6dffbc706b704bbacfd"
+    "contractHash": "f8fa67f2335a5e0d629e6983bfa00fcf75af27394fc4cd3e5f01645e8bb92076"
   }
 }

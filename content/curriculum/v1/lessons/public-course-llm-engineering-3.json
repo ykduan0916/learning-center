@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-llm-engineering-3",
       "version": "2.0.0",
-      "title": "大模型与检索增强核验：微调与反例压测",
-      "subtitle": "围绕《大模型与检索增强：从核心边界到可核查实践》掌握大模型与检索增强微调、反例压测（大模型与检索增强）与失效边界（推理）的关键判断与反例核验。",
+      "title": "合成数据管线、模型蒸馏与测试时算力缩放（Test-Time Compute）",
+      "subtitle": "预训练算力墙之外的新缩放定律：用强师模型 + 确定性验证器生产高纯度合成数据，并用 Best-of-N、过程验证器与推理预算路由释放测试时算力红利。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-llm-engineering-3-goal-1",
-          "statement": "围绕「大模型与检索增强核验：微调与反例压测」界定大模型与检索增强微调与反例压测（大模型与检索增强）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能对比训练时缩放与测试时算力缩放（Test-Time Compute）的成本结构，说明带确定性验证器的 Best-of-N 与思维链扩展在什么任务上性价比最高。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-llm-engineering-3-goal-2",
-          "statement": "运用失效边界（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能设计「强师生成 + 外部确定性验真器过滤」的拒绝采样蒸馏管线，并识别无外部校验循环自喂导致的模型坍塌（Model Collapse）风险。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-llm-engineering-3-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「大模型与检索增强核验：微调与反例压测」时，如果跳过「大模型与检索增强微调」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《大模型工程：分词、长上下文、LoRA 微调与测试时缩放》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $N=6$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "deepmind-blog-rss",
+          "version": "5e5c71c35c3eb5db959f539c19a49be9888954ac1be255d594318aec82b6fc91"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "openai-news-rss",
+          "version": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "arxiv-cs-ai",
+          "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-llm-engineering-3-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「大模型与检索增强」提出一项看似乐观的初步结论时，请按「大模型与检索增强微调」「反例压测（大模型与检索增强）」「失效边界（推理）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你要为企业的「财务规则校验与 SQL 报表生成平台」降低 70% 推理账单，同时保持 95% 以上端到端通过率。目前全部请求都直接打给昂贵的旗舰大模型（单次 $0.08，P95 延迟 6.5s）。\n\n请设计一套 **自适应路由 + 拒绝采样蒸馏 + 测试时算力缩放** 组合架构：\n1. **难度分层路由**：如何区分简单单表查询（走小模型单次直出）与复杂多表嵌套/异常诊断（走测试时多路搜索或旗舰模型）；\n2. **拒绝采样蒸馏管线**：如何利用旗舰模型的历史成功轨迹 + DuckDB 真实执行比对，筛选零幻觉合成数据集来蒸馏本地 8B 学生模型；\n3. **防模型坍塌护栏**：如果后续持续拿 8B 学生模型自己生成的输出反哺下一代训练，会出现什么退化？如何阻断？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「大模型与检索增强微调」的观测单位和分母是否一致，再看「反例压测（大模型与检索增强）」是否存在替代解释。",
+              "text": "重点盯住「外部真实执行验真（Execution Verification）」：只有真正跑通 DuckDB 且结果集与标准答案/不变量完全一致的轨迹才能进入蒸馏集。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「大模型与检索增强微调」的精确粒度与适用时间窗，排除口径混用；2. 拆解「反例压测（大模型与检索增强）」的主因果链条，分离结构权重变化与真实效应；3. 用「失效边界（推理）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 自适应路由：前置轻量分类器/规则特征（涉及表数量、窗口函数/子查询复杂度、历史报错模式）把约 70% 常规单表/常规聚合路由至本地 8B 模型直出（成本降 90%、延迟 < 400ms）；剩余 30% 难题进入「8B 模型 Best-of-4 + DuckDB `EXPLAIN`/沙盒执行验证」或升级旗舰模型。\n2. 拒绝采样蒸馏（Rejection Sampling Fine-Tuning）：用旗舰教师模型在历史脱敏业务问题上生成多条带推理链的 SQL，全部送入隔离 DuckDB 沙盒执行——剔除语法报错、超时、结果集不符及空集退化样本，仅保留**通过真实执行与不变量校验**的轨迹去微调 8B 模型。\n3. 防模型坍塌：绝不把未经外部真值校验的模型输出循环喂给下一代训练（否则分布尾部多样性不断萎缩、误差逐代放大即 **模型坍塌**）；每代训练集必须保持一定比例的人工黄金样本与外部确定性执行验证。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-llm-engineering-3-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「大模型与检索增强核验：微调与反例压测」时，如果跳过「大模型与检索增强微调」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $N=6$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
       "transfer": {
         "id": "public-course-llm-engineering-3-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「大模型与检索增强微调」「反例压测（大模型与检索增强）」「失效边界（推理）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "对某代码题，单次采样通过率 $p = 0.35$，且拥有 100% 准确的单元测试验证器。若各次独立采样（温度 $T=0.7$）执行 Best-of-$N$，请计算 $N=4$ 与 $N=8$ 时至少出现一条正确解的理论上限 `Pass@N`，并说明真实场景中为什么实测值常低于该理论公式？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「大模型与检索增强微调」不可突破的底线不变量，再核算「反例压测（大模型与检索增强）」的盈亏/失效反转阈值，最后通过「失效边界（推理）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "独立假设下 $\\text{Pass@}N = 1 - (1 - p)^N$：$N=4$ 时为 $1 - 0.65^4 \\approx 82.1\\%$；$N=8$ 时为 $1 - 0.65^8 \\approx 96.8\\%$。但实测往往低于理论上限，因为同一模型的多次采样并非完全统计独立——在系统性知识盲区或顽固思维定势上，8 次采样可能反复犯一模一样的错（相关系数高）。提升有效多样性的手段包括切换不同提示视角、引入跨模型异构采样或带错误反馈的迭代修正（Iterative Refinement）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "大模型与检索增强微调与机制边界界定",
+          "label": "测试时算力与验证器前提",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「大模型与检索增强微调」的对象粒度或前置假设。"
+              "description": "脱离验证器质量盲目堆砌多路采样，或未区分简单/困难请求的路由成本。"
             },
             {
               "level": 1,
-              "description": "能提及「大模型与检索增强微调」与「反例压测（大模型与检索增强）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "提出了路由与 Best-of-N，但未计算成本收益或忽略样本相关性天花板。"
             },
             {
               "level": 2,
-              "description": "能准确界定「大模型与检索增强微调」粒度与「反例压测（大模型与检索增强）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "紧扣「验证比生成容易」前提，结合难度路由、客观执行验真与帕累托成本前沿给出落地架构。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "在任何测试时缩放方案中，第一步永远是先写清「用什么低成本确定性验证器挑出正确答案」。",
           "goalIds": [
             "public-course-llm-engineering-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "失效边界（推理）与反例压力检验",
+          "label": "合成数据蒸馏与防坍塌",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "直接拿大模型原始输出不加过滤批量训练小模型。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "加入了简单去重或 LLM 自评，但缺乏外部客观真值过滤。"
             },
             {
               "level": 2,
-              "description": "能运用「失效边界（推理）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "采用拒绝采样 + 真实沙盒验真构建高纯度蒸馏集，并建立人工黄金样本锚点阻断模型坍塌。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "记住：没有外部现实世界验真器（编译器/执行引擎/人类专家）参与的纯自循环合成数据，最终都会走向模型坍塌。",
           "goalIds": [
             "public-course-llm-engineering-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-llm-engineering-3-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「大模型与检索增强核验：微调与反例压测」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 大模型与检索增强核验：微调与反例压测\n\n围绕《大模型与检索增强：从核心边界到可核查实践》第 3 单元（架构排错复盘（architecture_tradeoff））：先对齐「大模型与检索增强微调」与「反例压测（大模型与检索增强）」的对象粒度与前置假设，再通过正反例对比与「失效边界（推理）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「大模型与检索增强核验：微调与反例压测」界定大模型与检索增强微调与反例压测（大模型与检索增强）的边界，识别常见口径或前提失误。\n- 运用失效边界（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。\n\n## 大模型与检索增强微调：先界定研究对象与结果粒度\n\n在处理「大模型与检索增强」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**大模型与检索增强微调**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 大模型与检索增强微调 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 反例压测（大模型与检索增强）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**反例压测（大模型与检索增强）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 失效边界（推理）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**失效边界（推理）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「大模型与检索增强核验：微调与反例压测」的具体例子：某团队在推进「大模型与检索增强」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **大模型与检索增强微调 → 反例压测（大模型与检索增强） → 失效边界（推理）** 三步法重新盘点：\n\n1. **核对 大模型与检索增强微调**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 反例压测（大模型与检索增强）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 失效边界（推理）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **大模型与检索增强微调** 与 **失效边界（推理）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「大模型与检索增强核验：微调与反例压测」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 合成数据管线、模型蒸馏与测试时算力缩放（Test-Time Compute）\n\n当单纯堆大预训练参数遇到高质量人类语料瓶颈与推理成本墙，AI 工程开启了第二条增长曲线：**测试时算力缩放（Test-Time Compute）** 与基于客观验真器的 **拒绝采样蒸馏**。\n\n## 学完能做什么\n\n- 量化评估 **Best-of-N 验证** 与 **自适应路由** 在成本-准确率帕累托前沿上的真实收益。\n- 构建具备外部执行验真器的 **拒绝采样蒸馏** 管线，并有效规避 **模型坍塌**。\n\n## 一、测试时算力缩放的核心定律：验证比生成容易得多\n\n给定一道单次采样成功率为 $p$ 的可验证问题（如生成可通过单元测试的代码或通过不变量核验的 SQL），在独立采样假设下，采样 $N$ 次并由确定性验证器挑出通过项的成功率呈指数抬升：\n\n$$\n\\text{Pass@}N = 1 - (1 - p)^N\n$$\n\n当单次成功率仅 $p = 0.30$ 时，Best-of-8 就能将理论上限推至 $1 - 0.7^8 \\approx 94.2\\%$。DeepMind《Scaling LLM Test-Time Compute Optimally》进一步指出：按题目难度动态分配算力（**自适应路由**）——简单题 1 次小模型直出，中等题用小模型多路搜索 + 验证器，极难题调用强推理模型——往往能在相同总预算下取得比「一刀切调最大模型」更高的全站准确率。\n\n## 二、拒绝采样蒸馏与自适应路由原型（Python）\n\n```python\nfrom dataclasses import dataclass\nfrom typing import Callable\n\n@dataclass\nclass CandidateTrace:\n    prompt: str\n    reasoning: str\n    sql: str\n    exec_ok: bool\n    invariant_ok: bool\n\ndef rejection_sampling_distill(\n    prompts: list[str],\n    teacher_sample: Callable[[str], list[CandidateTrace]],\n) -> list[CandidateTrace]:\n    \"\"\"只保留通过外部确定性执行 + 业务不变量校验的高纯度轨迹用于蒸馏学生模型\"\"\"\n    accepted: list[CandidateTrace] = []\n    for p in prompts:\n        candidates = teacher_sample(p)\n        verified = [c for c in candidates if c.exec_ok and c.invariant_ok]\n        if verified:\n            # 同样正确时优先选推理最紧凑的轨迹，防止蒸馏出啰嗦废话\n            best = min(verified, key=lambda c: len(c.reasoning))\n            accepted.append(best)\n    return accepted\n\ndef route_compute_tier(complexity_score: float, has_deterministic_verifier: bool) -> str:\n    if complexity_score < 0.35:\n        return \"small_model_single_pass\"\n    if has_deterministic_verifier and complexity_score < 0.75:\n        return \"small_model_best_of_n_verified\"\n    return \"frontier_reasoning_model\"\n```\n\n## 三、反例：无外部验真器自循环引发的「模型坍塌」\n\n《Nature》发表的 **模型坍塌（Model Collapse）** 研究警示：若持续用模型自己生成且未经外部真值检验的合成文本训练下一代模型，分布长尾的罕见真实知识会逐代被截断抹平，模型输出越来越刻板趋同、事实错误逐代放大。**合成数据只有在「强师降维 + 确定性验证器严格筛选 + 保留真实人类基准锚点」三位一体下才具备长期正收益。**\n\n## 使用时注意\n\n- 生产上监控测试时缩放的真实 ROI 时，必须同时追踪 **单次有效解决成本（Cost per Verified Resolution）** 与 **P95 端到端延迟**，防止并行采样把上游并发限流打爆。\n\n参考权威来源：[Google DeepMind 官方研究博客流](https://deepmind.google/blog/rss.xml)；[OpenAI 官方研究与技术发布流](https://openai.com/news/rss.xml)；[arXiv cs.AI 人工智能最新前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "deepmind-blog-rss",
+        "version": "5e5c71c35c3eb5db959f539c19a49be9888954ac1be255d594318aec82b6fc91",
+        "title": "Google DeepMind 官方研究博客流",
+        "author": "Google DeepMind",
+        "url": "https://deepmind.google/blog/rss.xml",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1/S2研究动态源；追踪科学AI、推理模型、世界模型与多模态进展。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "openai-news-rss",
+        "version": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8",
+        "title": "OpenAI 官方研究与技术发布流",
+        "author": "OpenAI",
+        "url": "https://openai.com/news/rss.xml",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方动态源；追踪前沿模型发布、安全评测系统卡与研究突破。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-ai",
+        "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073",
+        "title": "arXiv cs.AI 人工智能最新前沿论文流",
+        "author": "arXiv cs.AI",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1增量论文源；按条目游标追踪推理、规划与智能体最新论文。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《大模型与检索增强：从核心边界到可核查实践》的「大模型与检索增强核验：微调与反例压测」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $N=6$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
     "options": [
-      "先锁定「大模型与检索增强微调」的粒度与成立前提，再拆解「反例压测（大模型与检索增强）」并用「失效边界（推理）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "存在廉价且高精度的外部确定性验证器（Verifier），能可靠区分哪条候选结果正确；在没有可靠验证器的开放写作题上，盲目 Best-of-N 收益有限。",
+      "只要采样次数 $N$ 够大，不需要验证器随便挑第一条也会变准。",
+      "中小模型永远不可能在任何任务上通过测试时算力追平超大模型。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「大模型与检索增强微调」的口径与前提，再通过「反例压测（大模型与检索增强）」和「失效边界（推理）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "DeepMind 与 OpenAI 的测试时缩放研究证明：**验证远比生成容易（Verification is easier than Generation）**。只要任务具备客观验真器（编译器、单元测试、形式化校验、算术核对），对中小模型施加测试时搜索往往能在同等甚至更低成本下击败单次调用更大模型。"
   },
   "concepts": [
-    "大模型与检索增强微调",
-    "反例压测（大模型与检索增强）",
-    "失效边界（推理）"
+    "测试时算力缩放",
+    "拒绝采样蒸馏",
+    "Best-of-N 验证",
+    "自适应路由",
+    "模型坍塌"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "deepmind-blog-rss": "5e5c71c35c3eb5db959f539c19a49be9888954ac1be255d594318aec82b6fc91",
+      "openai-news-rss": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8",
+      "arxiv-cs-ai": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "deepmind-blog-rss": "https://deepmind.google/blog/rss.xml",
+      "openai-news-rss": "https://openai.com/news/rss.xml",
+      "arxiv-cs-ai": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "e395ccd25db3322928f8b058328c7f139e09baa06dd957e5bee2ae2d1cab4f8b"
+    "contractHash": "d6e707c6157e366a71c5f690f7f52fca1834fb313629875d455c8fef88de13d5"
   }
 }

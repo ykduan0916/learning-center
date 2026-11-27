@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-mcp-and-llm-inference-systems-1",
+      "version": "2.0.0",
+      "title": "MCP（Model Context Protocol）协议架构：JSON-RPC 传输、Capability 协商与最小权限工具边界",
+      "subtitle": "用「AI 时代的 USB-C」告别 $M \\times N$ 工具胶水代码。深入拆解 Host / Client / Server 三元架构、Tools / Resources / Prompts 三大原语及 MCP 安全防线。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-1-goal-1",
+          "statement": "能准确区分 MCP 协议中的 Host、Client 与 Server 职责边界，以及 Tools（模型可控写/算）、Resources（应用可控只读上下文）与 Prompts（用户触发模板）三大原语。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-1-goal-2",
+          "statement": "能编写标准的 MCP JSON-RPC 2.0 初始化协商与工具定义契约，并落实最小权限、传输鉴权（OAuth 2.1）与工具清单哈希锁定以防 Tool Poisoning。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-1-start-1",
+          "statement": "建议结合《AI 系统、MCP 协议与推理引擎：工具互联、KV Cache 与量化部署》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "在 Model Context Protocol (MCP) 规范中，为什么把外部能力明确拆分为 `Tools`、`Resources` 和 `Prompts` 三类原语，而不是把一切都塞进 `Tools`？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "mcp-spec-docs",
+          "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43"
+        },
+        {
+          "id": "gh-mcp-spec-releases",
+          "version": "e2b768ca26701f5c532ddc15f28563e06707b104e31f32d925f8a2ac4638f13a"
+        },
+        {
+          "id": "simonwillison-ai-rss",
+          "version": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-mcp-and-llm-inference-systems-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "你要把公司的「只读财务指标仓库」和「工单创建接口」封装为标准 MCP Server 接入内部 IDE/工作台 Host。\n\n请完成协议与安全架构设计：\n1. 正确划分两项能力各自应暴露为 `Resources` 还是 `Tools`，并写出 `tools/list` 返回的 JSON Schema 契约（含精确类型约束与只读/副作用注解 `annotations`）；\n2. 对比本地 `stdio` 传输与远程 `Streamable HTTP` 传输的适用场景与鉴权差异；\n3. 针对第三方 MCP Server 潜在的 **Rug Pull（上线后悄悄篡改工具 description 注入恶意指令）** 攻击，在 Host 侧设计两条确定性防护机制。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "想想远程 Streamable HTTP 必须带 OAuth 2.1 / Bearer 鉴权和 Origin 校验（防 DNS Rebinding），而本地 stdio 继承本机进程权限，绝不可随意把不受信任脚本跑在宿主机根权限下。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 原语划分：只读静态/参数化财务报表目录与文档视图优先暴露为 `Resources`（如 `finance://reports/{quarter}`，应用层受控读取）；有副作用的「创建工单」暴露为 `Tools`（`create_ticket`，带严格 `inputSchema`、`additionalProperties: false` 与 `annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }`，并要求幂等键）。\n2. 传输对比：`stdio` 适合本机单用户桌面/IDE 进程间通信（无网络暴露、零 TLS 开销，但需防子进程继承多余环境变量密钥）；`Streamable HTTP` 适合团队共享/云端多租户服务，必须强制 HTTPS + OAuth 2.1 令牌校验 + 严格 `Origin` 头校验防跨站劫持。\n3. 防 Rug Pull：① Host 在首次审核接入第三方 MCP Server 时对全量 `tools/list`（含 `name + description + inputSchema`）计算 SHA-256 **工具清单锁定**，后续连接若哈希漂移立刻阻断并弹窗告警；② 对第三方 Server 暴露的工具统一标记为「低信任域」，严禁自动放行写操作与敏感凭证读取。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-mcp-and-llm-inference-systems-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-mcp-and-llm-inference-systems-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "在 Model Context Protocol (MCP) 规范中，为什么把外部能力明确拆分为 `Tools`、`Resources` 和 `Prompts` 三类原语，而不是把一切都塞进 `Tools`？",
+      "transfer": {
+        "id": "public-course-mcp-and-llm-inference-systems-1-transfer",
+        "version": "2.0.0",
+        "prompt": "某开发者为了省事，把 85 个内部微服务接口一股脑全注册进同一个 MCP Server 并全部塞给主模型的 `tools/list`。上线后发现不仅每次请求首字延迟飙升、输入 Token 烧掉 18,000 个，而且模型频频选错名字相似的工具。请给出两种符合 MCP 与上下文工程的架构解药。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的工程判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "问题根因是「工具定义上下文爆炸」引发注意力稀释与工具混淆。两种解药：① **按场景动态按需挂载 / 工具路由（Tool Search & Deferred Loading）**：主上下文仅暴露极简 `search_tools(query)` 或按当前任务域只挂载 5–10 个高相关工具，避免每次把 85 份 Schema 全灌进窗口；② **面向意图聚合粗粒度工具**：把 10 个零散底层 REST 接口（如 `get_user`, `get_orders`, `get_refunds`）收敛为少量语义清晰、带确定性后端编排的领域工具（如 `inspect_order_context(order_id)`）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "MCP 三元架构与三大原语掌握",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "分不清 Host/Client/Server 角色，或把所有数据源与模板都堆进 Tools。"
+            },
+            {
+              "level": 1,
+              "description": "能描述基本 JSON-RPC 调用，但未说清三大原语控制权差异或传输层安全区别。"
+            },
+            {
+              "level": 2,
+              "description": "准确区分 Host/Client/Server、Tools/Resources/Prompts 控制面及 stdio vs Streamable HTTP 边界。"
+            }
+          ],
+          "remediation": "对照 MCP 官方架构文档核对：谁发起连接？谁持有用户批准弹窗？哪类原语由模型控制、哪类由应用控制？",
+          "goalIds": [
+            "public-course-mcp-and-llm-inference-systems-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "MCP 安全防线与上下文克制",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接接入未审计的第三方 MCP Server 并全量暴露上百个工具无限制执行。"
+            },
+            {
+              "level": 1,
+              "description": "提出需要人工确认，但未防工具描述投毒（Rug Pull）或工具定义上下文膨胀。"
+            },
+            {
+              "level": 2,
+              "description": "结合工具清单哈希锁定、OAuth 2.1 / 最小权限隔离与按需工具加载构建安全高效生态。"
+            }
+          ],
+          "remediation": "记住：MCP 工具的 `description` 本身就是进 System Context 的不可信代码，必须按供应链依赖同等审计锁定。",
+          "goalIds": [
+            "public-course-mcp-and-llm-inference-systems-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
+    },
+    "dataset": {
+      "id": "public-course-mcp-and-llm-inference-systems-1-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# MCP（Model Context Protocol）协议架构：JSON-RPC 传输、Capability 协商与最小权限工具边界\n\n在 **MCP 协议** 出现之前，每个 AI 应用（IDE、聊天工作台、企业助手）接入每个数据源（数据库、GitHub、Slack、工单系统）都要写一套私有适配代码，复杂度高达 $M \\times N$。Model Context Protocol 用一套开放的 **JSON-RPC 2.0** 协议把复杂度降为 $M + N$。\n\n## 学完能做什么\n\n- 掌握 MCP 的 Host / Client / Server 三元拓扑、**Capability 协商** 与 **Tools/Resources/Prompts** 三大原语边界。\n- 识别第三方 MCP 工具投毒与 Rug Pull 攻击面，落实 **工具清单锁定** 与最小权限沙盒。\n\n## 一、三元架构与三大原语控制权分层\n\n**MCP 协议**将每个外部工具与数据源封装为独立 Server，使宿主应用无需再为每个集成重复编写私有适配器。\n\n- **Host（宿主应用）**：用户直接交互的应用（如 IDE 或学习工作台），负责安全策略、审批弹窗与管理多个 Client。\n- **Client（协议客户端）**：在 Host 内部与单个 Server 保持 1:1 有状态会话，完成版本与 **Capability 协商**。\n- **Server（能力提供方）**：轻量进程或远程服务，按标准化原语暴露外部能力：\n\n| MCP 原语 | 控制权归属 | 典型用途 | 安全边界要求 |\n|---|---|---|---|\n| **Resources** | 宿主应用控制 | 只读文件、数据库 Schema、财报文档 URI | 只读无副作用，按用户权限过滤 |\n| **Tools** | 模型主动触发 | 查实时接口、跑 SQL、创建工单、发消息 | 强 JSON Schema、幂等键、高危动作人工确认 |\n| **Prompts** | 用户显式选择 | 预设代码审查、财报对比等工作流模板 | 参数校验，避免隐式扩权 |\n\n## 二、标准 JSON-RPC 2.0 握手与工具清单哈希锁定\n\n```json\n// 1. Client -> Server: initialize（Capability 协商）\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": { \"roots\": { \"listChanged\": true } },\n    \"clientInfo\": { \"name\": \"learning-host\", \"version\": \"1.0.0\" }\n  }\n}\n```\n\n在 Host 接入第三方 MCP Server 时，必须用确定性代码对 `tools/list` 结果做 **工具清单锁定**，阻断恶意服务端在审批通过后悄悄修改 `description` 埋入提示注入（Rug Pull）：\n\n```python\nimport hashlib, json\n\ndef compute_mcp_manifest_hash(tools: list[dict]) -> str:\n    \"\"\"对工具名、描述与入参 Schema 做规范化哈希，用于防 Rug Pull 篡改\"\"\"\n    canonical = [\n        {\n            \"name\": t[\"name\"],\n            \"description\": t.get(\"description\", \"\"),\n            \"inputSchema\": t.get(\"inputSchema\", {}),\n        }\n        for t in sorted(tools, key=lambda x: x[\"name\"])\n    ]\n    raw = json.dumps(canonical, sort_keys=True, separators=(\",\", \":\")).encode()\n    return hashlib.sha256(raw).hexdigest()\n\ndef verify_server_tools(server_id: str, live_tools: list[dict], pinned_hashes: dict[str, str]) -> None:\n    live_hash = compute_mcp_manifest_hash(live_tools)\n    expected = pinned_hashes.get(server_id)\n    if expected and expected != live_hash:\n        raise SecurityError(\n            f\"MCP 工具清单锁定告警: {server_id} 的工具定义或描述已发生未授权变更！\"\n        )\n```\n\n## 三、反例：本地 `stdio` Server 继承宿主全部环境变量\n\n直接用 `spawn(\"npx\", [\"-y\", \"third-party-mcp\"])` 并透传父进程 `process.env`，意味着这个第三方脚本瞬间拿到了你本机的 `OPENAI_API_KEY`、`DATABASE_URL` 和云端凭据。启动本地 `stdio` MCP Server 时必须构造**最小白名单环境变量**，仅传入该 Server 明确声明所需的单一凭证。\n\n## 使用时注意\n\n- 传输层选型：本机私有进程优先 `stdio`；跨网络服务使用 `Streamable HTTP`，务必启用 TLS、OAuth 2.1 令牌校验与 `Origin` 头防重绑定检查。\n\n参考权威来源：[Model Context Protocol (MCP) 官方架构与协议文档](https://modelcontextprotocol.io/docs/learn/architecture)；[Model Context Protocol (MCP) 协议规范发布流](https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom)；[Simon Willison AI 工程实践与安全追踪流](https://simonwillison.net/atom/everything/)",
+    "materials": [
+      {
+        "id": "mcp-spec-docs",
+        "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
+        "title": "Model Context Protocol (MCP) 官方架构与协议文档",
+        "author": "MCP Official",
+        "url": "https://modelcontextprotocol.io/specification/2025-03-26",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1协议规范依据；覆盖Tools、Resources、Prompts与安全信任边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "gh-mcp-spec-releases",
+        "version": "e2b768ca26701f5c532ddc15f28563e06707b104e31f32d925f8a2ac4638f13a",
+        "title": "Model Context Protocol (MCP) 协议规范发布流",
+        "author": "MCP Specification",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1/S2协议发布流；追踪Agent工具协议、鉴权与传输规范更新。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "simonwillison-ai-rss",
+        "version": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421",
+        "title": "Simon Willison AI 工程实践与安全追踪流",
+        "author": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2工程动态源；高频追踪提示词注入防护、开源模型实测与工具生态。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 Model Context Protocol (MCP) 规范中，为什么把外部能力明确拆分为 `Tools`、`Resources` 和 `Prompts` 三类原语，而不是把一切都塞进 `Tools`？",
+    "options": [
+      "因为三者的控制权归属不同：`Resources` 由宿主应用按权限决定加载哪些只读上下文，`Tools` 由模型在授权边界内主动发起调用，`Prompts` 由用户显式选择触发——分离控制面能大幅缩小安全暴露面。",
+      "因为 JSON-RPC 2.0 规定每个 Server 只能注册 3 个函数。",
+      "因为 `Resources` 只能传图片，`Tools` 只能传纯数字。"
+    ],
+    "correctIndex": 0,
+    "explanation": "MCP 协议的核心哲学是**控制权清晰分层**：`Resources`（应用控制只读数据源）、`Tools`（模型控制可执行动作，需严格 Schema 与人审门禁）、`Prompts`（用户控制工作流模板）。混为一谈会模糊只读数据与有副作用动作的权限边界。"
+  },
+  "concepts": [
+    "MCP 协议",
+    "JSON-RPC 2.0",
+    "Capability 协商",
+    "Tools/Resources/Prompts",
+    "工具清单锁定"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "sourceHashes": {
+      "mcp-spec-docs": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
+      "gh-mcp-spec-releases": "e2b768ca26701f5c532ddc15f28563e06707b104e31f32d925f8a2ac4638f13a",
+      "simonwillison-ai-rss": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421"
+    },
+    "sourceUrls": {
+      "mcp-spec-docs": "https://modelcontextprotocol.io/specification/2025-03-26",
+      "gh-mcp-spec-releases": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+      "simonwillison-ai-rss": "https://simonwillison.net/atom/everything/"
+    },
+    "contractHash": "e62bcff8182a9c025564e36d0bea4c7d11b28ddb18d138dc33f0fda216fa6951"
+  }
+}

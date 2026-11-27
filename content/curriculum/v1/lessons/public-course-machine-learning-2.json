@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-machine-learning-2",
       "version": "2.0.0",
-      "title": "机器学习应用：特征与方案推演",
-      "subtitle": "围绕《机器学习：从核心边界到可核查实践》掌握机器学习特征、机制拆解（机器学习）与权衡取舍（泛化）的关键判断与反例核验。",
+      "title": "线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化",
+      "subtitle": "把损失函数和正则项从「背公式」升级为概率建模直觉：推导高斯/拉普拉斯先验如何导出 L2/L1 正则，理解共线性与条件数对梯度的影响。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-machine-learning-2-goal-1",
-          "statement": "围绕「机器学习应用：特征与方案推演」界定机器学习特征与机制拆解（机器学习）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能推导高斯先验导出 L2 岭回归、拉普拉斯先验导出 L1 Lasso 的 MAP 概率等价性，并用等高线几何解释为何 L1 产生精确零权重而 L2 仅收缩权重。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-machine-learning-2-goal-2",
-          "statement": "运用权衡取舍（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能说明未标准化特征导致病态条件数（Ill-conditioned Hessian）如何拖慢梯度下降，以及多重共线性下系数不可解释的应对方法。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-machine-learning-2-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「机器学习应用：特征与方案推演」时，如果跳过「机器学习特征」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《统计机器学习：泛化理论、正则化与树模型工程》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "在线性模型训练中，为什么加入 L1 正则化（Lasso）往往会把大批无关特征权重压成精确的 `0`，而加入 L2 正则化（Ridge）通常只是把权重缩得很小却几乎不为 `0`？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "stanford-cs229",
+          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "arxiv-stat-ml",
+          "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "gh-pytorch-releases",
+          "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-machine-learning-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「机器学习」提出一项看似乐观的初步结论时，请按「机器学习特征」「机制拆解（机器学习）」「权衡取舍（泛化）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你正在用带正则化的逻辑回归做营销响应归因（共 120 个特征，其中 `age` 范围 18–70，`annual_income` 范围 30,000–2,000,000，且包含 `monthly_spend` 和 `annual_spend` 两个高度共线特征）。\n\n请完成三项技术判断：\n1. 如果**不做特征标准化**直接加 L2 正则化 $\\lambda \\|w\\|_2^2$，对 `age` 和 `annual_income` 的惩罚会出现什么严重不公？\n2. 在高度共线的 `monthly_spend` 与 `annual_spend` 上，纯 L1、纯 L2 和 ElasticNet 分别会表现出什么系数行为？为什么不能直接把共线模型的单列回归系数当成「因果重要性」？\n3. 为什么截距项（Bias $b$）通常**不**纳入 L1/L2 正则惩罚？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「机器学习特征」的观测单位和分母是否一致，再看「机制拆解（机器学习）」是否存在替代解释。",
+              "text": "想想如果收入特征放大 1000 倍，它的真实权重 $w_{\\text{income}}$ 就会缩小 1000 倍，那么 $w^2$ 会缩小多少倍？",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「机器学习特征」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（机器学习）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（泛化）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 尺度不公：`annual_income` 数值量级大 $10^4$ 倍，同等预测贡献下其权重 $w$ 只需 $10^{-4}$ 倍，$w^2$ 几乎为 0，几乎**不受 L2 惩罚**；而小尺度特征（如比例 0~1）需要更大权重，反遭重罚。因此在加 L1/L2 正则前必须对数值特征做 Z-score 标准化（且仅用训练集统计量）。\n2. 共线性行为：纯 L1 会在两个高度相关特征间任意选一个归零、另一个扛全量，系数极不稳定；纯 L2 会把权重近似平分给两者并大幅压低方差；ElasticNet（L1+L2 混合）既能剔除无关噪声又能成组保留相关特征。因共线性下特征可互相替代，单列系数符号甚至可能翻转，绝不可直接解读为单因素因果效应。\n3. 截距项 $b$ 代表基准先验均值/对数几率，只平移整体预测而不增加斜率复杂度；惩罚 $b$ 会让模型输出系统性偏离真实基准率。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-machine-learning-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「机器学习应用：特征与方案推演」时，如果跳过「机器学习特征」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在线性模型训练中，为什么加入 L1 正则化（Lasso）往往会把大批无关特征权重压成精确的 `0`，而加入 L2 正则化（Ridge）通常只是把权重缩得很小却几乎不为 `0`？",
       "transfer": {
         "id": "public-course-machine-learning-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「机器学习特征」「机制拆解（机器学习）」「权衡取舍（泛化）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "从概率视角看，如果我们对线性回归的误差假设从高斯分布 $\\mathcal{N}(0, \\sigma^2)$ 换成重尾的拉普拉斯分布（Laplace），对应的最大似然估计（MLE）会从均方误差（MSE）变成什么损失函数？这在处理含极端异常值的房价或金融收益数据时有何优势？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「机器学习特征」不可突破的底线不变量，再核算「机制拆解（机器学习）」的盈亏/失效反转阈值，最后通过「权衡取舍（泛化）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "负对数似然 $-\\log p(y|x;w) \\propto \\sum_i |y_i - w^\\top x_i|$，即从 MSE（$\\ell_2$ 损失）变为 **MAE（$\\ell_1$ 平均绝对误差损失）**。因为 MSE 对异常残差做平方放大（10 倍离群点产生 100 倍梯度拉力），会严重拽偏整条回归线；而 MAE 的梯度幅度恒定（$\\pm 1$），对重尾噪声与极端异常值具有强鲁棒性（实践中常使用原点可微的 Huber Loss 兼顾平滑优化与抗噪性）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "机器学习特征与机制边界界定",
+          "label": "概率视角与正则几何理解",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「机器学习特征」的对象粒度或前置假设。"
+              "description": "把 L1/L2 当作黑盒调参项，说不清尺度敏感性或截距豁免原因。"
             },
             {
               "level": 1,
-              "description": "能提及「机器学习特征」与「机制拆解（机器学习）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道需要标准化和 L1 稀疏性，但未建立 MLE/MAP 概率与优化梯度直觉。"
             },
             {
               "level": 2,
-              "description": "能准确界定「机器学习特征」粒度与「机制拆解（机器学习）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "清晰打通 MLE/MAP 先验等价性、特征尺度公平性、截距豁免与共线性下的 ElasticNet 选择。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "对照公式 $\\text{MAP} = \\text{MLE} - \\log p(w)$ 重新审视每一个损失函数和正则项背后的分布假设。",
           "goalIds": [
             "public-course-machine-learning-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（泛化）与反例压力检验",
+          "label": "共线性与归因边界",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "直接按共线逻辑回归系数大小向业务方汇报「某特征导致转化下降」。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "注意到相关特征系数不稳定，但未提出降方差/成组选择的方案。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（泛化）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "准确区分预测稳定与系数可解释性，在共线场景合理选用 Ridge/ElasticNet 并声明非因果边界。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "检查相关矩阵与方差膨胀因子（VIF），在强共线时禁用单列系数因果解读。",
           "goalIds": [
             "public-course-machine-learning-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-machine-learning-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「机器学习应用：特征与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 机器学习应用：特征与方案推演\n\n围绕《机器学习：从核心边界到可核查实践》第 2 单元（架构排错复盘（architecture_tradeoff））：先对齐「机器学习特征」与「机制拆解（机器学习）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（泛化）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「机器学习应用：特征与方案推演」界定机器学习特征与机制拆解（机器学习）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。\n\n## 机器学习特征：先界定研究对象与结果粒度\n\n在处理「机器学习」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**机器学习特征**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 机器学习特征 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 机制拆解（机器学习）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（机器学习）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 权衡取舍（泛化）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（泛化）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「机器学习应用：特征与方案推演」的具体例子：某团队在推进「机器学习」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **机器学习特征 → 机制拆解（机器学习） → 权衡取舍（泛化）** 三步法重新盘点：\n\n1. **核对 机器学习特征**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（机器学习）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（泛化）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **机器学习特征** 与 **权衡取舍（泛化）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「机器学习应用：特征与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化\n\n无论大模型发展到多复杂，广义线性模型与正则化始终是理解机器学习优化的基石——甚至现代 Transformer 里的 AdamW 权重衰减，本质上就是 **L2 权重衰减** 的直接延续。\n\n## 学完能做什么\n\n- 从 **最大似然估计（MLE）** 与 **最大后验估计（MAP）** 推导出 MSE、交叉熵、Ridge（L2）与 Lasso（L1）的统一概率框架。\n- 识别特征尺度不公、病态条件数与 **多重共线性** 陷阱，在代码中实现规范的正则化训练。\n\n## 一、MLE 与 MAP 的统一推导\n\n在 **最大似然估计** 下，假设目标在给定特征后服从高斯噪声 $y_i \\sim \\mathcal{N}(w^\\top x_i, \\sigma^2)$，最小化负对数似然即导出均方误差；若目标为伯努利分布 $y_i \\sim \\text{Bernoulli}(\\sigma(w^\\top x_i))$，则导出二元交叉熵（Logistic Loss）。\n\n进一步对权重 $w$ 施加先验分布 $p(w)$，执行 **最大后验估计（MAP）**：\n\n$$\n\\hat{w}_{\\text{MAP}} = \\arg\\min_w \\left[ -\\sum_{i=1}^n \\log p(y_i \\mid x_i, w) - \\log p(w) \\right]\n$$\n\n- **零均值高斯先验** $w_j \\sim \\mathcal{N}(0, \\tau^2)$ $\\implies -\\log p(w) = \\frac{1}{2\\tau^2}\\|w\\|_2^2 + C$，导出 **L2 权重衰减（Ridge）**；\n- **零均值拉普拉斯先验** $w_j \\sim \\text{Laplace}(0, b)$ $\\implies -\\log p(w) = \\frac{1}{b}\\|w\\|_1 + C$，导出 **L1 稀疏性（Lasso）**。\n\n## 二、为什么 L1 归零而 L2 只收缩？（PyTorch 近端对比算例）\n\n```python\nimport torch\n\ntorch.manual_seed(42)\nn, d = 300, 10\nX = torch.randn(n, d)\n# 真实规律只依赖前 2 个特征，后 8 个全是纯噪声\ntrue_w = torch.tensor([2.5, -1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])\ny = X @ true_w + 0.3 * torch.randn(n)\n\ndef fit_linear(reg: str, lam: float = 0.2, lr: float = 0.05, steps: int = 400):\n    w = torch.zeros(d, requires_grad=True)\n    for _ in range(steps):\n        loss = 0.5 * ((X @ w - y) ** 2).mean()\n        if reg == \"l2\":\n            loss = loss + 0.5 * lam * (w ** 2).sum()\n        loss.backward()\n        with torch.no_grad():\n            w -= lr * w.grad\n            if reg == \"l1\":\n                # 近端算子（Soft-Thresholding）：把弱噪声权重精确压到 0\n                w.copy_(torch.sign(w) * torch.clamp(w.abs() - lr * lam, min=0.0))\n            w.grad.zero_()\n    return w.detach().round(decimals=3)\n\nprint(\"L2 Ridge:\", fit_linear(\"l2\").tolist())\nprint(\"L1 Lasso:\", fit_linear(\"l1\").tolist())\n```\n\n运行结果清晰可见：`L1 Lasso` 会把后 8 个噪声特征精确压成 `0.0`，而 `L2 Ridge` 仍保留 `0.02 / -0.04` 之类的非零微弱权重；但如果前两个特征存在强烈 **多重共线性**（如 `x1 ≈ x2`），纯 L1 会在两者间随机二选一造成模型不稳定，此时应改用结合两者优点的 ElasticNet（$\\alpha \\|w\\|_1 + \\frac{1-\\alpha}{2}\\|w\\|_2^2$）。\n\n## 三、反例：把未标准化特征送入带正则化的梯度下降\n\n如果 `feature_A` 取值在 `[0, 1]` 而 `feature_B`（如年营收元）取值在 `[0, 1e7]`，损失函数等高线会被拉成极度扁平的狭长峡谷（Hessian 条件数 $\\kappa \\gg 10^8$）：梯度下降在陡峭方向剧烈震荡、在平缓方向寸步难行，同时 L2 正则几乎只惩罚小尺度特征。**标准化不仅是加速收敛技巧，更是正则化语义公平的前提。**\n\n## 使用时注意\n\n- 截距项 $b$ 不参与正则化惩罚；使用 PyTorch `AdamW` 时也应对 `bias` 与 `LayerNorm` 参数显式设置 `weight_decay = 0.0`。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs229",
+        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "title": "Stanford CS229: Machine Learning 官方讲义与课程",
+        "author": "Stanford University",
+        "url": "https://cs229.stanford.edu/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-stat-ml",
+        "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+        "title": "arXiv stat.ML 统计机器学习前沿论文流",
+        "author": "arXiv stat.ML",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1统计学习论文源；追踪不确定性量化、共形预测与高维推断前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-pytorch-releases",
+        "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+        "title": "PyTorch 官方版本发布与演进日志",
+        "author": "PyTorch (GitHub)",
+        "url": "https://github.com/pytorch/pytorch/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪深度学习框架编译器、分布式与算子演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《机器学习：从核心边界到可核查实践》的「机器学习应用：特征与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在线性模型训练中，为什么加入 L1 正则化（Lasso）往往会把大批无关特征权重压成精确的 `0`，而加入 L2 正则化（Ridge）通常只是把权重缩得很小却几乎不为 `0`？",
     "options": [
-      "先锁定「机器学习特征」的粒度与成立前提，再拆解「机制拆解（机器学习）」并用「权衡取舍（泛化）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "L1 约束区域是带尖角的菱形（$\\ell_1$ 球），损失等高线极易在坐标轴顶点相切，且原点的次梯度非零；L2 球光滑圆润且原点导数为 0，权重越接近 0 收缩力越弱。",
+      "因为 L1 的超参数 $\\lambda$ 默认比 L2 大 100 倍。",
+      "因为 L2 正则化只对树模型生效，对线性模型无效。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「机器学习特征」的口径与前提，再通过「机制拆解（机器学习）」和「权衡取舍（泛化）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "从优化动力学看，L2 惩罚梯度为 $2\\lambda w_j$，当 $|w_j| \\to 0$ 时惩罚梯度也趋近于 0；而 L1 在非零点始终施加恒定大小的收缩力 $\\lambda\\,\\text{sign}(w_j)$，将弱信号直接拉回坐标轴精确归零。"
   },
   "concepts": [
-    "机器学习特征",
-    "机制拆解（机器学习）",
-    "权衡取舍（泛化）"
+    "最大似然估计",
+    "最大后验估计",
+    "L1 稀疏性",
+    "L2 权重衰减",
+    "多重共线性"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+      "arxiv-stat-ml": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+      "gh-pytorch-releases": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "stanford-cs229": "https://cs229.stanford.edu/",
+      "arxiv-stat-ml": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom"
     },
-    "contractHash": "616e0109d9e81c3f3d63aede512f0d2cdf7000a472e69a8adac0fb75e7365af1"
+    "contractHash": "5fa8036a3ce1dab944d66de56b7ce0c195436b60a9f4567e3dc713fda94f4c92"
   }
 }

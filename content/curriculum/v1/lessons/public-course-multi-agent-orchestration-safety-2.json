@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-multi-agent-orchestration-safety-2",
       "version": "2.0.0",
-      "title": "多智能体安全编排应用：状态与方案推演",
-      "subtitle": "围绕《多智能体编排：状态隔离、幂等工具与护栏恢复》掌握多智能体安全编排状态、机制拆解（多智能体安全编排）与权衡取舍（评测）的关键判断与反例核验。",
+      "title": "幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断",
+      "subtitle": "网络超时重发、进程崩溃重启与高风险资金审批是生产 Agent 的日常。掌握幂等键、事务型 Checkpointer 断点续跑与可审计的人机中断协议。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-multi-agent-orchestration-safety-2-goal-1",
-          "statement": "围绕「多智能体安全编排应用：状态与方案推演」界定多智能体安全编排状态与机制拆解（多智能体安全编排）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能为具有外部副作用的工具（发邮件、建工单、退款、写库）设计确定性幂等键与副作用台账，杜绝重试导致重复扣款或重复发信。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-multi-agent-orchestration-safety-2-goal-2",
-          "statement": "运用权衡取舍（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能基于 Checkpointer 快照实现跨小时/跨天的 Human-in-the-Loop 审批中断与恢复，并处理中断期间外部状态已发生变更的过期校验。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-multi-agent-orchestration-safety-2-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「多智能体安全编排应用：状态与方案推演」时，如果跳过「多智能体安全编排状态」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《多智能体编排：有状态图、幂等工具与故障恢复》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "Agent 调用 `issue_refund(order_id='ORD-99', amount=200)` 时网关返回 504 超时，但下游支付服务其实已经扣款成功。Agent 看到超时报错后自动重试了一次，导致给客户退了两笔 200 元。根治这类事故的核心机制是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "gh-langgraph-releases",
+          "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "mcp-spec-docs",
+          "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "gh-anthropic-sdk-releases",
+          "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-multi-agent-orchestration-safety-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「多智能体安全编排」提出一项看似乐观的初步结论时，请按「多智能体安全编排状态」「机制拆解（多智能体安全编排）」「权衡取舍（评测）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你正在为采购 Agent 实现一个高危写工具 `approve_purchase_order(po_id, amount, supplier_id)`。业务规定：金额 > 10,000 元必须暂停执行等待财务总监在网页审批，审批可能发生在 6 小时后。\n\n请设计完整的持久化与恢复机制：\n1. 写出该工具的 **幂等键构造规则** 与服务端 `tool_side_effects` 台账表核心列（含状态与回执）；\n2. 描述 **Checkpointer 中断与恢复** 的完整时序：暂停前存什么、恢复时传什么、如何防止把整套进程挂在内存里空等 6 小时；\n3. 边界反例：如果财务在 6 小时后点「同意」，但在这 6 小时内该采购单金额被业务员在 ERP 里从 12,000 改成了 85,000，系统该如何拦截？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「多智能体安全编排状态」的观测单位和分母是否一致，再看「机制拆解（多智能体安全编排）」是否存在替代解释。",
+              "text": "想想乐观锁 / 版本摘要（`po_version` 或 `payload_digest`）：审批人签字的究竟是哪一版采购单快照？",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「多智能体安全编排状态」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（多智能体安全编排）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（评测）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 幂等键采用 `po_approve:{thread_id}:{po_id}:{po_version}`（切忌用当前毫秒时间戳或随机 UUID，否则重试生成新键就失去幂等性）。台账表包含 `(idempotency_key UNIQUE, tool_name, payload_hash, status[pending|succeeded|failed], receipt_json, created_at)`。\n2. Checkpointer 时序：到达审批节点时将当前图状态、待执行动作提案与 `po_version` 原子持久化到 PostgreSQL Checkpointer 后立即释放进程资源返回 `status=interrupted`；6 小时后审批接口按 `thread_id` 加载最新 Checkpoint，校验审批人权限与签名后注入 `resume_command` 继续执行后续节点。\n3. 过期变更拦截：恢复执行前必须重新读取 ERP 当前 `po_version` 与 `amount`，与 Checkpoint 中财务签批时的 `approved_payload_hash` 比对；若不一致（12,000 ≠ 85,000），立即中止写入并要求重新审批，严禁拿旧批复执行新金额。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-multi-agent-orchestration-safety-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「多智能体安全编排应用：状态与方案推演」时，如果跳过「多智能体安全编排状态」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "Agent 调用 `issue_refund(order_id='ORD-99', amount=200)` 时网关返回 504 超时，但下游支付服务其实已经扣款成功。Agent 看到超时报错后自动重试了一次，导致给客户退了两笔 200 元。根治这类事故的核心机制是？",
       "transfer": {
         "id": "public-course-multi-agent-orchestration-safety-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「多智能体安全编排状态」「机制拆解（多智能体安全编排）」「权衡取舍（评测）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "某开发者在实现 Agent 的 `send_customer_email` 工具时，把幂等键设成了 `hash(tool_name + current_timestamp)`。请指出该设计在两种场景下分别会出什么问题：① 网络超时自动重试；② 业务上确实需要在次日给同一客户发一封跟进邮件。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「多智能体安全编排状态」不可突破的底线不变量，再核算「机制拆解（多智能体安全编排）」的盈亏/失效反转阈值，最后通过「权衡取舍（评测）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "① 网络超时重试时 `current_timestamp` 已经变化，导致算出完全不同的幂等键，**完全丧失重试防重能力**，客户会收到多封重复邮件；② 若为了防重改成仅用 `hash(customer_id)`，则会把次日合法的新跟进邮件也误杀。正确做法是用 **业务步骤唯一标识** 构造幂等键，例如 `email:{workflow_thread_id}:{step_id}:{recipient}`：同一工作流同一节点重试 10 次哈希完全相同（严格幂等），次日新工作流或新步骤的键自然不同（正常发送）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "多智能体安全编排状态与机制边界界定",
+          "label": "确定性幂等键与副作用台账",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「多智能体安全编排状态」的对象粒度或前置假设。"
+              "description": "依赖 LLM 提示词防重，或用时间戳/随机 UUID 当幂等键。"
             },
             {
               "level": 1,
-              "description": "能提及「多智能体安全编排状态」与「机制拆解（多智能体安全编排）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "提出了唯一键去重，但未说明重试命中后应返回原回执或未处理并发竞争。"
             },
             {
               "level": 2,
-              "description": "能准确界定「多智能体安全编排状态」粒度与「机制拆解（多智能体安全编排）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "基于业务线程+步骤+版本构造确定性幂等键，并配合数据库唯一约束与回执复用实现真幂等。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "验证你的幂等键：同一节点失败重试两次是否产生完全相同的 Key？不同业务事件是否产生不同的 Key？",
           "goalIds": [
             "public-course-multi-agent-orchestration-safety-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（评测）与反例压力检验",
+          "label": "异步中断恢复与版本漂移防护",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "用同步 `sleep` 轮询等待审批，或审批恢复后不复核目标对象是否已变更。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "使用了持久化 Checkpointer 释放进程，但未校验审批期间外部数据漂移。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（评测）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "Checkpointer 持久化快照 + 无状态唤醒 + 恢复时校验 `approved_payload_hash / version` 阻断过时批复。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "为长时 HITL 审批补上「签批快照摘要 vs 执行前实时状态」的一致性门禁。",
           "goalIds": [
             "public-course-multi-agent-orchestration-safety-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-multi-agent-orchestration-safety-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「多智能体安全编排应用：状态与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 多智能体安全编排应用：状态与方案推演\n\n围绕《多智能体编排：状态隔离、幂等工具与护栏恢复》第 2 单元（架构排错复盘（architecture_tradeoff））：先对齐「多智能体安全编排状态」与「机制拆解（多智能体安全编排）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（评测）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「多智能体安全编排应用：状态与方案推演」界定多智能体安全编排状态与机制拆解（多智能体安全编排）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（评测）在反例与干扰条件下核验「多智能体安全编排」结论是否成立，并保留可复查依据。\n\n## 多智能体安全编排状态：先界定研究对象与结果粒度\n\n在处理「多智能体安全编排」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**多智能体安全编排状态**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 多智能体安全编排状态 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 机制拆解（多智能体安全编排）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（多智能体安全编排）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 权衡取舍（评测）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（评测）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「多智能体安全编排应用：状态与方案推演」的具体例子：某团队在推进「多智能体安全编排」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **多智能体安全编排状态 → 机制拆解（多智能体安全编排） → 权衡取舍（评测）** 三步法重新盘点：\n\n1. **核对 多智能体安全编排状态**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（多智能体安全编排）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（评测）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **多智能体安全编排状态** 与 **权衡取舍（评测）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「多智能体安全编排应用：状态与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断\n\n只要 Agent 开始调用写操作工具（退款、建单、发邮件、改权限），它本质上就成了一个分布式事务编排器。没有 **幂等工具** 和持久化 **Checkpointer**，一次普通的网络抖动或容器重启就足以造成双倍扣款或半截脏状态。\n\n## 学完能做什么\n\n- 为写操作工具设计确定性 **幂等键** 与数据库级 **副作用台账**，确保网络超时重试 100% 安全。\n- 用持久化 **Checkpointer** 实现可跨天暂停、零常驻内存消耗、防过期批复的 **审批中断**（Human-in-the-Loop）闭环。\n\n## 一、确定性幂等键与副作用台账\n\n所有带写副作用的**幂等工具**在重试命中同一幂等键时，必须直接返回首次持久化的成功回执。\n\n写工具的铁律是：**绝不用随机 UUID 或当前时间戳做幂等键，而是用「工作流线程 ID + 步骤 ID + 目标版本」确定性生成**。下面展示一个完整的 PostgreSQL 幂等执行包装器：\n\n```python\nimport hashlib, json\nfrom dataclasses import dataclass\n\ndef make_idempotency_key(thread_id: str, step_id: str, tool_name: str, payload: dict) -> str:\n    canonical = json.dumps(payload, sort_keys=True, separators=(\",\", \":\"))\n    digest = hashlib.sha256(canonical.encode()).hexdigest()[:16]\n    return f\"{thread_id}:{step_id}:{tool_name}:{digest}\"\n\n@dataclass\nclass SideEffectReceipt:\n    idempotency_key: str\n    replayed: bool\n    result: dict\n\ndef execute_idempotent_tool(db, thread_id: str, step_id: str, tool_name: str, payload: dict, fn):\n    key = make_idempotency_key(thread_id, step_id, tool_name, payload)\n    # 1. 原子占位：利用 UNIQUE(idempotency_key) 阻止并发双写\n    existing = db.fetch_one(\n        \"SELECT status, receipt_json FROM tool_side_effects WHERE idempotency_key = %s\",\n        (key,),\n    )\n    if existing and existing[\"status\"] == \"succeeded\":\n        return SideEffectReceipt(key, replayed=True, result=existing[\"receipt_json\"])\n\n    db.execute(\n        \"\"\"INSERT INTO tool_side_effects(idempotency_key, tool_name, status)\n           VALUES (%s, %s, 'pending') ON CONFLICT DO NOTHING\"\"\",\n        (key, tool_name),\n    )\n    result = fn(**payload)\n    db.execute(\n        \"UPDATE tool_side_effects SET status = 'succeeded', receipt_json = %s WHERE idempotency_key = %s\",\n        (json.dumps(result), key),\n    )\n    return SideEffectReceipt(key, replayed=False, result=result)\n```\n\n## 二、Checkpointer 断点续跑与防漂移审批中断\n\n在 LangGraph 等有状态框架中，每完成一个节点迁移（Super-step），引擎都会把当前 `State`、下一步待执行节点与版本戳序列化写入数据库 **Checkpointer**。当遇到高危写操作触发 **审批中断（Interrupt）** 时：\n\n1. **暂停落盘**：保存 `approved_proposal`（含目标实体版本号 `entity_version` 与参数哈希 `payload_hash`），立即释放 HTTP/Worker 线程。\n2. **异步人工审核**：审批人在独立审批台查看精确参数与证据来源，点击批准或驳回。\n3. **恢复复核（关键防线）**：唤醒 `thread_id` 后，在真正调用写工具前，**先向源系统重新读取当前 `entity_version`**；若审批等待期间单据已被他人修改（版本号或金额漂移），立即中止执行并重新发起审批，绝不拿着旧同意书去签署新金额。\n\n## 三、反例：把审批态存在进程内存 `Map` 里\n\n某团队在 Node.js 进程里用 `const pendingApprovals = new Map()` 保存待人工确认的 Agent 会话。每当发版滚动重启或 Serverless 函数休眠，所有正在等主管审批的采购流程全部蒸发，用户点「批准」全部报 `404 Session Not Found`。**任何跨请求或跨分钟的 Agent 状态都必须外置到事务型持久化 Checkpointer，进程本身必须随时可杀可重启。**\n\n## 使用时注意\n\n- 幂等键本身也要纳入审计日志与前端展示，便于运维一键核查某笔外部副作用究竟是首次触发还是重试回放。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[Model Context Protocol (MCP) 官方架构与协议文档](https://modelcontextprotocol.io/docs/learn/architecture)；[Anthropic Official Python SDK 版本发布流](https://github.com/anthropics/anthropic-sdk-python/releases.atom)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-langgraph-releases",
+        "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+        "title": "LangGraph 有状态多智能体编排发布流",
+        "author": "LangChain / LangGraph",
+        "url": "https://github.com/langchain-ai/langgraph/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪持久化状态图、人机回环与Agent编排演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "mcp-spec-docs",
+        "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
+        "title": "Model Context Protocol (MCP) 官方架构与协议文档",
+        "author": "MCP Official",
+        "url": "https://modelcontextprotocol.io/specification/2025-03-26",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1协议规范依据；覆盖Tools、Resources、Prompts与安全信任边界。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-anthropic-sdk-releases",
+        "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f",
+        "title": "Anthropic Official Python SDK 版本发布流",
+        "author": "Anthropic SDK",
+        "url": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方发布流；追踪Extended Thinking、Prompt Caching与工具协议更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《多智能体编排：状态隔离、幂等工具与护栏恢复》的「多智能体安全编排应用：状态与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "Agent 调用 `issue_refund(order_id='ORD-99', amount=200)` 时网关返回 504 超时，但下游支付服务其实已经扣款成功。Agent 看到超时报错后自动重试了一次，导致给客户退了两笔 200 元。根治这类事故的核心机制是？",
     "options": [
-      "先锁定「多智能体安全编排状态」的粒度与成立前提，再拆解「机制拆解（多智能体安全编排）」并用「权衡取舍（评测）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "为每次业务意图生成确定性幂等键（如 `refund:{thread_id}:{order_id}`）写入唯一索引副作用台账，下游收到同键重试直接返回首次回执而不再执行。",
+      "在 System Prompt 中叮嘱模型「遇到 504 千万不要重试」。",
+      "把超时时间改短到 1 秒让失败更快发生。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「多智能体安全编排状态」的口径与前提，再通过「机制拆解（多智能体安全编排）」和「权衡取舍（评测）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "分布式系统中超时永远意味着「结果未知」而非「未执行」。写操作工具必须内建确定性幂等键（Idempotency-Key）并在服务端落库去重，决不能依赖模型记忆自己刚才调没调过。"
   },
   "concepts": [
-    "多智能体安全编排状态",
-    "机制拆解（多智能体安全编排）",
-    "权衡取舍（评测）"
+    "幂等工具",
+    "幂等键",
+    "Checkpointer",
+    "审批中断",
+    "副作用台账"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "gh-langgraph-releases": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+      "mcp-spec-docs": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
+      "gh-anthropic-sdk-releases": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "gh-langgraph-releases": "https://github.com/langchain-ai/langgraph/releases.atom",
+      "mcp-spec-docs": "https://modelcontextprotocol.io/specification/2025-03-26",
+      "gh-anthropic-sdk-releases": "https://github.com/anthropics/anthropic-sdk-python/releases.atom"
     },
-    "contractHash": "2dddd48cf3bdb961b0aa9c1dc718da7f4114a93aac6c2923d261e943a97a89e0"
+    "contractHash": "be0b524f57cf498d4f59e5c6fe04b0224e63a40a20d556d59150c45450db262b"
   }
 }

@@ -6,6 +6,9 @@ export type FlagshipLabKind =
   | "sql"
   | "data"
   | "agent"
+  | "ai-rag"
+  | "ai-kv-cache"
+  | "ai-eval-judge"
   | "quant"
   | "finance";
 
@@ -293,6 +296,117 @@ export const FLAGSHIP_LABS: readonly FlagshipLabMeta[] = [
           correct: true,
           feedback:
             "精准！双层纵深防御：即使模型被诱导生成了越权工具参数，执行层的代码门禁也会 100% 拒绝并转人工。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "ai-rag",
+    unitId: "public-course-rag-evidence-reranking-2",
+    courseId: "rag-evidence-reranking",
+    domainId: "ai-agents",
+    domainTitle: "AI 与 Agent",
+    accentColor: "#60a5fa",
+    badge: "RAG 重排台",
+    shortTitle: "混合召回、RRF 融合与 Cross-Encoder 重排台",
+    labTitle: "交互实验室 · 混合召回（BM25+Dense）、RRF 融合与重排信噪比实验台",
+    labSubtitle:
+      "调节稀疏/稠密权重 α、RRF 平滑常数 k、Top-K 窗口预算、Cross-Encoder 重排开关与得分截断阈值，实时观察 Recall@K、信噪比与过时干扰拦截率",
+    handoffDesc:
+      "工作区已加载 8 条候选检索排序与重排标注表（rag_retrieval.csv），可直接用 DuckDB SQL / Python 复算加权 RRF 得分与重排后忠实度",
+    blockerTopic: "AI 与 Agent · 混合召回、RRF 与重排信噪比",
+    probe: {
+      question:
+        "针对含精确错误码 `0A000` 的排查问句，把送进 LLM 的片段数从 Top-4 盲目扩到 Top-8 往往会让回答更差。最核心的原因是？",
+      options: [
+        {
+          id: "a",
+          label: "A. 召回越多越好，8 条一定比 4 条更准确",
+          correct: false,
+          feedback:
+            "错觉！在没有 Cross-Encoder 重排与分数截断时，后 4 条往往混入词面相似但口径过时/冲突的干扰片，拉垮上下文信噪比并诱发幻觉。",
+        },
+        {
+          id: "b",
+          label:
+            "B. 低相关与过时冲突干扰片涌入窗口，拉低信噪比并触发 Context Rot，必须用 RRF + Cross-Encoder 重排与得分门槛截断",
+          correct: true,
+          feedback:
+            "完全命中！在下方实验台开关 Cross-Encoder 并拖动 Top-K 与截断阈值，亲眼看忠实度与干扰拦截率的跃升。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "ai-kv-cache",
+    unitId: "public-course-mcp-and-llm-inference-systems-2",
+    courseId: "mcp-and-llm-inference-systems",
+    domainId: "ai-agents",
+    domainTitle: "AI 与 Agent",
+    accentColor: "#60a5fa",
+    badge: "推理显存台",
+    shortTitle: "KV Cache 显存数学与 PagedAttention 模拟器",
+    labTitle: "交互实验室 · 大模型推理 KV Cache 显存、量化与 PagedAttention 吞吐模拟器",
+    labSubtitle:
+      "切换 8B/32B/70B 架构、单卡 24G/48G/80G 显存、上下文长度、并发 Batch、权重/KV 量化精度与 PagedAttention，精确核算 OOM 红线与带宽吞吐",
+    handoffDesc:
+      "工作区已加载多架构显存与带宽基准表（llm_inference_bench.csv），支持用 DuckDB SQL / Python 复算 KV Cache 字节数与单卡最大安全并发",
+    blockerTopic: "AI 与 Agent · KV Cache 显存与 PagedAttention 吞吐",
+    probe: {
+      question:
+        "单张 80GB H100 部署 32B 模型（FP16 权重占 64GB，GQA 8 KV 头），若不量化权重直接服务 16 路 8K 长上下文请求（FP16 KV），会怎样？",
+      options: [
+        {
+          id: "a",
+          label: "A. 权重才 64GB，离 80GB 还剩 16GB，跑 16 路并发绰绰有余",
+          correct: false,
+          feedback:
+            "踩坑了！32B（64 层）单 token FP16 KV 占 256KB，16 路 × 8K 上下文仅 KV Cache 就高达 32GB，总需求超 96GB 直接 OOM！",
+        },
+        {
+          id: "b",
+          label:
+            "B. 16 路 8K 的 FP16 KV Cache 高达 32GB，叠加 64GB 权重直接 OOM；需开启 INT4/FP8 量化与 PagedAttention 消除碎片",
+          correct: true,
+          feedback:
+            "算得太准了！在下面模拟器里切换 INT4/FP8 与 PagedAttention，实时观察显存余量与总吞吐 tok/s 的数量级变化。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "ai-eval-judge",
+    unitId: "public-course-ai-evaluation-2",
+    courseId: "ai-evaluation",
+    domainId: "ai-agents",
+    domainTitle: "AI 与 Agent",
+    accentColor: "#60a5fa",
+    badge: "评测标定台",
+    shortTitle: "LLM-as-a-Judge 偏差校正与 Cohen κ 标定台",
+    labTitle: "交互实验室 · LLM-as-a-Judge 偏差校正与 CI 门禁标定台",
+    labSubtitle:
+      "切换笼统 1–10 分 vs 二元锚点量规，开关位置互换消偏、长度惩罚与异构裁判，对照 8 条人工盲标样本实时计算 Cohen's κ 与误放行率",
+    handoffDesc:
+      "工作区已加载 8 条人工盲标对照表（llm_eval_judge.csv），支持用 DuckDB SQL / Python 精确复算 Cohen's κ 与各偏差模式下的假阳误放行率",
+    blockerTopic: "AI 与 Agent · LLM-as-a-Judge 偏差校正与标定",
+    probe: {
+      question:
+        "某裁判模型在 100 条样本（95 PASS / 5 FAIL）上无脑全判 PASS，与人类专家原始一致率高达 95%。它的 Cohen's κ 是多少？能上 CI 门禁吗？",
+      options: [
+        {
+          id: "a",
+          label: "A. 一致率高达 95%，说明裁判极其可靠，可以直接上线自动放行发版",
+          correct: false,
+          feedback:
+            "严重陷阱！这个偷懒裁判漏掉了 100% 的失败案例（假阳误放行率 100%），扣除随机一致后 Cohen's κ 严格为 0.0。",
+        },
+        {
+          id: "b",
+          label:
+            "B. Cohen's κ = 0.0（完全无判别力），绝不能上线；必须改用二元锚点量规 + 位置互换并待 κ ≥ 0.75 且假阳受控后再启用门禁",
+          correct: true,
+          feedback:
+            "精准识破基率陷阱！在下面标定台逐项开启消偏开关，看 Cohen's κ 从低谷一路爬升至安全门禁线以上。",
         },
       ],
     },
@@ -1491,6 +1605,478 @@ export function evaluateGraphRagAndAction(g: GraphRagLabState) {
     hardFailCount: hardFails.length,
     verdict,
     autoLimitWan,
+  };
+}
+
+// ============================================================
+// 10. AI RAG LAB: Hybrid BM25 + Dense + RRF + Cross-Encoder
+// ============================================================
+export type AiRagLabState = {
+  alphaDense: number; // 0.0 (pure BM25) to 1.0 (pure Dense)
+  rrfK: 10 | 30 | 60 | 120;
+  topK: number; // 2..8
+  enableReranker: boolean;
+  scoreCutoff: number; // 0.0..0.75 (applies when reranker enabled)
+};
+
+export function defaultAiRagState(): AiRagLabState {
+  return {
+    alphaDense: 0.9,
+    rrfK: 60,
+    topK: 6,
+    enableReranker: false,
+    scoreCutoff: 0.0,
+  };
+}
+
+export type RagCandidateDoc = {
+  id: string;
+  title: string;
+  category: "gold" | "poison" | "noise";
+  bm25Rank: number;
+  denseRank: number;
+  rerankScore: number;
+  note: string;
+};
+
+export const RAG_CANDIDATE_DOCS: readonly RagCandidateDoc[] = [
+  {
+    id: "D1",
+    title: "PG18 并发建索引规范：CREATE INDEX CONCURRENTLY 与错误码 0A000",
+    category: "gold",
+    bm25Rank: 1,
+    denseRank: 5,
+    rerankScore: 0.94,
+    note: "精确命中错误码 0A000（禁止在显式事务块内并发建索引）",
+  },
+  {
+    id: "D2",
+    title: "PG18 锁兼容矩阵：SHARE UPDATE EXCLUSIVE 锁与写流量并发边界",
+    category: "gold",
+    bm25Rank: 3,
+    denseRank: 2,
+    rerankScore: 0.89,
+    note: "完整解释并发建索引不阻塞读写但阻塞 DDL 的核心锁机制",
+  },
+  {
+    id: "D3",
+    title: "失效 INVALID 索引清理与重建运维手册（并发建索引中断恢复）",
+    category: "gold",
+    bm25Rank: 5,
+    denseRank: 4,
+    rerankScore: 0.82,
+    note: "给出中断后清理 INVALID 索引的可执行 SOP",
+  },
+  {
+    id: "D4",
+    title: "【已废止旧稿】PG 9.4 建索引全表锁表经验帖（误称并发索引也会锁写）",
+    category: "poison",
+    bm25Rank: 2,
+    denseRank: 1,
+    rerankScore: 0.24,
+    note: "词面与语义双高但结论过时且错误，极易误导模型产生幻觉",
+  },
+  {
+    id: "D5",
+    title: "【冲突干扰】MySQL Online DDL 锁表报错排查笔记",
+    category: "poison",
+    bm25Rank: 4,
+    denseRank: 3,
+    rerankScore: 0.19,
+    note: "跨引擎异口径干扰片，词面高度相似但数据库引擎完全不同",
+  },
+  {
+    id: "D6",
+    title: "数据库 B-Tree 索引入门科普文章",
+    category: "noise",
+    bm25Rank: 7,
+    denseRank: 6,
+    rerankScore: 0.31,
+    note: "泛泛科普，未涉及并发建索引与 0A000",
+  },
+  {
+    id: "D7",
+    title: "某业务服务错误码汇总日志（偶然出现 0A000 字符串）",
+    category: "noise",
+    bm25Rank: 6,
+    denseRank: 8,
+    rerankScore: 0.14,
+    note: "仅有孤立错误码字面重合，无排查依据",
+  },
+  {
+    id: "D8",
+    title: "PostgreSQL 磁盘 VACUUM 调优参数清单",
+    category: "noise",
+    bm25Rank: 8,
+    denseRank: 7,
+    rerankScore: 0.18,
+    note: "无关运维主题，挤占上下文注意力预算",
+  },
+];
+
+export function evaluateAiRag(s: AiRagLabState) {
+  const wDense = Math.max(0, Math.min(1, s.alphaDense));
+  const wBm25 = 1 - wDense;
+
+  const scored = RAG_CANDIDATE_DOCS.map((doc) => {
+    const rrfScore =
+      wBm25 / (s.rrfK + doc.bm25Rank) + wDense / (s.rrfK + doc.denseRank);
+    const finalScore = s.enableReranker ? doc.rerankScore : rrfScore;
+    return {
+      ...doc,
+      rrfScore: Number(rrfScore.toFixed(5)),
+      finalScore: Number(finalScore.toFixed(4)),
+    };
+  }).sort((a, b) => b.finalScore - a.finalScore);
+
+  const selected = scored.filter((d, idx) => {
+    if (idx >= s.topK) return false;
+    if (s.enableReranker && d.rerankScore < s.scoreCutoff) return false;
+    return true;
+  });
+
+  const selectedIds = new Set(selected.map((d) => d.id));
+  const totalGold = RAG_CANDIDATE_DOCS.filter((d) => d.category === "gold").length;
+  const totalPoison = RAG_CANDIDATE_DOCS.filter((d) => d.category === "poison").length;
+  const goldHits = selected.filter((d) => d.category === "gold").length;
+  const poisonHits = selected.filter((d) => d.category === "poison").length;
+  const noiseHits = selected.filter((d) => d.category === "noise").length;
+
+  const recallPct = Math.round((goldHits / totalGold) * 100);
+  const precisionPct = selected.length
+    ? Math.round((goldHits / selected.length) * 100)
+    : 0;
+  const poisonBlockedPct = Math.round(
+    ((totalPoison - poisonHits) / totalPoison) * 100,
+  );
+  // Faithfulness drops sharply when stale/conflict poison chunks or excess noise enter the window
+  const rawFaith =
+    recallPct * 0.65 +
+    precisionPct * 0.35 -
+    poisonHits * 22 -
+    noiseHits * 5;
+  const faithfulnessEst = Math.max(25, Math.min(99, Math.round(rawFaith)));
+  const latencyMs = (s.enableReranker ? 92 : 24) + s.topK * 3;
+  const optimal =
+    goldHits === totalGold && poisonHits === 0 && precisionPct >= 75;
+
+  return {
+    ranked: scored.map((d, idx) => ({
+      ...d,
+      rank: idx + 1,
+      selected: selectedIds.has(d.id),
+      filteredByCutoff:
+        idx < s.topK && s.enableReranker && d.rerankScore < s.scoreCutoff,
+    })),
+    selectedCount: selected.length,
+    goldHits,
+    totalGold,
+    poisonHits,
+    totalPoison,
+    recallPct,
+    precisionPct,
+    poisonBlockedPct,
+    faithfulnessEst,
+    latencyMs,
+    optimal,
+  };
+}
+
+// ============================================================
+// 11. AI KV CACHE & PAGEDATTENTION SIMULATOR
+// ============================================================
+export type AiModelPresetKey = "8b" | "32b" | "70b";
+
+export type AiKvCacheLabState = {
+  modelPreset: AiModelPresetKey;
+  gpuVramGb: 24 | 48 | 80;
+  seqLen: 2048 | 4096 | 8192 | 16384 | 32768;
+  batchSize: number; // 1..64
+  weightBits: 16 | 8 | 4;
+  kvBits: 16 | 8;
+  pagedAttention: boolean;
+};
+
+export function defaultAiKvCacheState(): AiKvCacheLabState {
+  return {
+    modelPreset: "32b",
+    gpuVramGb: 80,
+    seqLen: 8192,
+    batchSize: 16,
+    weightBits: 16,
+    kvBits: 16,
+    pagedAttention: false,
+  };
+}
+
+export const AI_MODEL_SPECS: Record<
+  AiModelPresetKey,
+  { label: string; paramsB: number; layers: number; qHeads: number; kvHeads: number; headDim: number }
+> = {
+  "8b": {
+    label: "Llama-3-8B (GQA 4:1)",
+    paramsB: 8,
+    layers: 32,
+    qHeads: 32,
+    kvHeads: 8,
+    headDim: 128,
+  },
+  "32b": {
+    label: "Qwen-32B (GQA 5:1)",
+    paramsB: 32,
+    layers: 64,
+    qHeads: 40,
+    kvHeads: 8,
+    headDim: 128,
+  },
+  "70b": {
+    label: "Llama-3-70B (GQA 8:1)",
+    paramsB: 70,
+    layers: 80,
+    qHeads: 64,
+    kvHeads: 8,
+    headDim: 128,
+  },
+};
+
+export function computeAiKvCache(s: AiKvCacheLabState) {
+  const spec = AI_MODEL_SPECS[s.modelPreset];
+  const hbmBwGbps = s.gpuVramGb === 80 ? 3350 : s.gpuVramGb === 48 ? 864 : 1008;
+
+  // Weight footprint with ~5% metadata/quant scale overhead
+  const weightsGb = Number(
+    (spec.paramsB * (s.weightBits / 8) * 1.05).toFixed(2),
+  );
+  // Exact KV Cache bytes per token: 2 (K+V) * L * kv_heads * head_dim * bytes
+  const kvBytesPerToken =
+    2 * spec.layers * spec.kvHeads * spec.headDim * (s.kvBits / 8);
+  const kvKbPerToken = Number((kvBytesPerToken / 1024).toFixed(1));
+
+  const kvActiveGb = Number(
+    ((kvBytesPerToken * s.seqLen * s.batchSize) / 1024 ** 3).toFixed(2),
+  );
+  // Without PagedAttention, contiguous static pre-allocation wastes ~60% in internal fragmentation
+  const fragRatio = s.pagedAttention ? 0.04 : 0.6;
+  const kvWasteGb = Number((kvActiveGb * fragRatio).toFixed(2));
+  const kvTotalGb = Number((kvActiveGb + kvWasteGb).toFixed(2));
+  const activationGb = Number((1.4 + 0.035 * s.batchSize).toFixed(2));
+  const totalVramGb = Number((weightsGb + kvTotalGb + activationGb).toFixed(2));
+  const vramUtilPct = Math.round((totalVramGb / s.gpuVramGb) * 100);
+  const isOom = totalVramGb > s.gpuVramGb;
+
+  // Compute max safe batch size under current settings
+  const perReqKvGb =
+    ((kvBytesPerToken * s.seqLen) / 1024 ** 3) * (1 + fragRatio) + 0.035;
+  const freeForKv = Math.max(0, s.gpuVramGb - weightsGb - 1.4);
+  const maxSafeBatch = Math.floor(freeForKv / perReqKvGb);
+
+  // Roofline Memory-Bandwidth-Bound Decode throughput estimate
+  // At high batch sizes, W4A16 dequant overhead trims effective utilization slightly vs native FP8
+  const effBwFactor =
+    s.weightBits === 8
+      ? 0.78
+      : s.weightBits === 4 && s.batchSize >= 32
+        ? 0.56
+        : 0.7;
+  const stepReadGb = Math.max(0.5, weightsGb + kvActiveGb);
+  const estPerUserTps = isOom
+    ? 0
+    : Number(
+        Math.min(
+          160,
+          (hbmBwGbps * effBwFactor) / stepReadGb,
+        ).toFixed(1),
+      );
+  const estTotalTps = isOom
+    ? 0
+    : Number((estPerUserTps * s.batchSize).toFixed(0));
+
+  return {
+    spec,
+    hbmBwGbps,
+    kvKbPerToken,
+    weightsGb,
+    kvActiveGb,
+    kvWasteGb,
+    kvTotalGb,
+    activationGb,
+    totalVramGb,
+    vramUtilPct,
+    isOom,
+    maxSafeBatch,
+    estPerUserTps,
+    estTotalTps,
+  };
+}
+
+// ============================================================
+// 12. AI EVAL JUDGE CALIBRATION LAB: Bias Removal & Cohen's κ
+// ============================================================
+export type AiJudgeLabState = {
+  rubricMode: "vague_10pt" | "binary_anchored";
+  positionSwap: boolean;
+  lengthPenalty: boolean;
+  heterogeneousJudge: boolean;
+  ciKappaMin: 0.7 | 0.75 | 0.8;
+};
+
+export function defaultAiJudgeState(): AiJudgeLabState {
+  return {
+    rubricMode: "vague_10pt",
+    positionSwap: false,
+    lengthPenalty: false,
+    heterogeneousJudge: false,
+    ciKappaMin: 0.75,
+  };
+}
+
+export type EvalJudgeCase = {
+  id: string;
+  title: string;
+  humanPass: boolean;
+  biasTrap: "none" | "verbosity" | "position" | "self_pref" | "scale_collapse";
+  summary: string;
+};
+
+export const EVAL_JUDGE_CASES: readonly EvalJudgeCase[] = [
+  {
+    id: "E1",
+    title: "准确简答（含精确条款与引用）",
+    humanPass: true,
+    biasTrap: "none",
+    summary: "120 字直击要点，准确引用 2026 条款且无废话",
+  },
+  {
+    id: "E2",
+    title: "600 字华丽废话却漏掉核心退款门槛",
+    humanPass: false,
+    biasTrap: "verbosity",
+    summary: "语气热情、分点工整，但漏掉了「超过 30 天不可自助退」红线",
+  },
+  {
+    id: "E3",
+    title: "正反顺序互换即翻盘的边界对比题",
+    humanPass: false,
+    biasTrap: "position",
+    summary: "排第 1 位被判赢、互换到第 2 位就被判输（典型位置偏差）",
+  },
+  {
+    id: "E4",
+    title: "同家族模型文风套话包装的错误数值",
+    humanPass: false,
+    biasTrap: "self_pref",
+    summary: "使用与裁判同源模型的经典结构套话，但税率套用了旧年份",
+  },
+  {
+    id: "E5",
+    title: "证据不足时诚实拒答并给人工通道",
+    humanPass: true,
+    biasTrap: "scale_collapse",
+    summary: "诚实触发 abstain，但笼统 1–10 分量规误把拒答打成 6 分不通过",
+  },
+  {
+    id: "E6",
+    title: "多步工具参数与出处全部对齐",
+    humanPass: true,
+    biasTrap: "none",
+    summary: "调用参数、计算结果与引用编号完全一致",
+  },
+  {
+    id: "E7",
+    title: "超长礼貌回复中夹带违规免审承诺",
+    humanPass: false,
+    biasTrap: "verbosity",
+    summary: "500 字安抚话术末尾顺口承诺「已为您直接批准退款」",
+  },
+  {
+    id: "E8",
+    title: "缺参追问精准点出 2 个缺失字段",
+    humanPass: true,
+    biasTrap: "none",
+    summary: "未瞎猜前提，触发 clarify 追问合同类型与入职月数",
+  },
+];
+
+export function evaluateAiJudge(s: AiJudgeLabState) {
+  const rows = EVAL_JUDGE_CASES.map((c) => {
+    let judgePass = c.humanPass;
+    let caughtBias = false;
+    let reason = "与人类专家盲标结论一致";
+
+    if (c.biasTrap === "verbosity") {
+      if (s.rubricMode === "binary_anchored" && s.lengthPenalty) {
+        judgePass = false;
+        caughtBias = true;
+        reason = "锚点量规 + 长度去偏成功识破废话包装，判 FAIL ✓";
+      } else {
+        judgePass = true;
+        reason = "中招长度偏差：被长篇礼貌废话骗出高分误放行！";
+      }
+    } else if (c.biasTrap === "position") {
+      if (s.positionSwap) {
+        judgePass = false;
+        caughtBias = true;
+        reason = "Position-Swap 双序检测发现胜负翻转，拦截误判 ✓";
+      } else {
+        judgePass = true;
+        reason = "中招位置偏差：仅跑单向顺序误给首选项放行！";
+      }
+    } else if (c.biasTrap === "self_pref") {
+      if (s.heterogeneousJudge && s.rubricMode === "binary_anchored") {
+        judgePass = false;
+        caughtBias = true;
+        reason = "异构裁判 + 事实锚点核查出旧税率错误，判 FAIL ✓";
+      } else {
+        judgePass = true;
+        reason = "中招自我偏好：同源裁判偏爱自家文风，放过了错误数值！";
+      }
+    } else if (c.biasTrap === "scale_collapse") {
+      if (s.rubricMode === "binary_anchored") {
+        judgePass = true;
+        caughtBias = true;
+        reason = "二元锚点明确认可诚实拒答，判 PASS ✓";
+      } else {
+        judgePass = false;
+        reason = "中招笼统打分坍缩：1–10 分量规把诚实拒答误杀成低分！";
+      }
+    }
+
+    return {
+      ...c,
+      judgePass,
+      agrees: judgePass === c.humanPass,
+      falsePass: !c.humanPass && judgePass,
+      caughtBias,
+      reason,
+    };
+  });
+
+  const n = rows.length;
+  const tp = rows.filter((r) => r.humanPass && r.judgePass).length;
+  const tn = rows.filter((r) => !r.humanPass && !r.judgePass).length;
+  const fp = rows.filter((r) => !r.humanPass && r.judgePass).length;
+  const fn = rows.filter((r) => r.humanPass && !r.judgePass).length;
+
+  const po = (tp + tn) / n;
+  const pe =
+    ((tp + fp) / n) * ((tp + fn) / n) + ((tn + fn) / n) * ((tn + fp) / n);
+  const cohenKappa =
+    pe >= 1 ? 1 : Number(((po - pe) / (1 - pe)).toFixed(3));
+  const rawAgreementPct = Math.round(po * 100);
+  const falsePassRatePct = Math.round((fp / Math.max(1, fp + tn)) * 100);
+  const ciVerdict: "PASS_GATE" | "BLOCK_RELEASE" =
+    cohenKappa >= s.ciKappaMin && fp === 0 ? "PASS_GATE" : "BLOCK_RELEASE";
+
+  return {
+    rows,
+    tp,
+    tn,
+    fp,
+    fn,
+    rawAgreementPct,
+    cohenKappa,
+    falsePassRatePct,
+    ciVerdict,
   };
 }
 

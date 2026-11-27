@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-llm-engineering-2",
       "version": "2.0.0",
-      "title": "大模型与检索增强应用：检索与方案推演",
-      "subtitle": "围绕《大模型与检索增强：从核心边界到可核查实践》掌握大模型与检索增强检索、机制拆解（大模型与检索增强）与权衡取舍（推理）的关键判断与反例核验。",
+      "title": "参数高效微调（LoRA / QLoRA）数学与选型：何时微调、何时靠上下文与 RAG",
+      "subtitle": "微调绝不是往模型里「塞新知识」的捷径。掌握 LoRA 低秩分解数学、QLoRA NF4 双重量化显存账，以及 RAG vs 微调的硬核决策矩阵。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-llm-engineering-2-goal-1",
-          "statement": "围绕「大模型与检索增强应用：检索与方案推演」界定大模型与检索增强检索与机制拆解（大模型与检索增强）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能写出 LoRA 旁路更新公式 $W' = W_0 + \\frac{\\alpha}{r}BA$，准确计算秩 $r$ 与目标模块选择对可训练参数量、显存与推理合并延迟的影响。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-llm-engineering-2-goal-2",
-          "statement": "运用权衡取舍（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能根据知识时效性、输出风格一致性、推理延迟/私有部署需求，准确判断何时选用 RAG/上下文工程、何时选用 LoRA 微调，并防灾难性遗忘。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-llm-engineering-2-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「大模型与检索增强应用：检索与方案推演」时，如果跳过「大模型与检索增强检索」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《大模型工程：分词、长上下文、LoRA 微调与测试时缩放》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "法务团队每周都会更新公司最新合同模板和实时客户白名单，有人提议「把这些客户名单和最新条款拿去给 7B 模型做 LoRA 微调，这样就不用搭 RAG 了」。为什么这是典型的路线选错？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "gh-transformers-releases",
+          "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "gh-pytorch-releases",
+          "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "hf-blog-rss",
+          "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-llm-engineering-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「大模型与检索增强」提出一项看似乐观的初步结论时，请按「大模型与检索增强检索」「机制拆解（大模型与检索增强）」「权衡取舍（推理）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你要为一家医疗保险公司部署私有化的「病历结构化编码器」（输入非结构化病历，输出严格符合 ICD-10 规范的紧凑 JSON，单机仅有一张 24GB 显存 GPU，要求 P95 延迟 < 600ms，已有 15,000 条经人工质检的高质量历史样本）。\n\n请完成技术方案与算账：\n1. 说明为什么该场景适合 **LoRA / QLoRA 微调小模型（如 7B/8B）** 而非只调云端超大模型 API；\n2. 设某线性层维度为 $d_{\\text{in}} = 4096, d_{\\text{out}} = 4096$，取 LoRA 秩 $r = 16$：计算单层全量参数量与 LoRA 新增参数量（$A, B$ 矩阵）的比值；\n3. 给出防 **灾难性遗忘** 与推理零额外延迟的两项实操规范（训练数据配比 + 推理权重合并 `merge_and_unload`）。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「大模型与检索增强检索」的观测单位和分母是否一致，再看「机制拆解（大模型与检索增强）」是否存在替代解释。",
+              "text": "全量参数 = $4096 \\times 4096$；LoRA 参数 = $4096 \\times 16 + 16 \\times 4096$；推理时 $W' = W_0 + \\frac{\\alpha}{r}BA$ 可以直接合并回原权重矩阵。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「大模型与检索增强检索」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（大模型与检索增强）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（推理）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 场景契合微调的四重条件：① 医疗隐私要求本地私有部署（单卡 24GB）；② 任务边界极窄、输出格式与编码习惯高度固定；③ 延迟要求 < 600ms；④ 已具备 1.5 万条高质量专家标注样本（且可配合外部 ICD-10 词典检索做混合校验）。\n2. 参数算账：全量单层 $4096 \\times 4096 = 16,777,216$；LoRA ($r=16$) 仅 $2 \\times 4096 \\times 16 = 131,072$，压缩至原单层参数量的 **0.78%**！配合 QLoRA（4-bit NF4 冻结主权重 + BF16 计算 + 分页优化器）可在单张 24GB GPU 轻松微调 7B–8B 模型。\n3. 两项实操规范：① 在 1.5 万条领域数据中混入 10%–15% 通用高质量指令与拒答数据，并监控通用基准回归以防**灾难性遗忘**；② 上线前执行 `W_merged = W0 + (alpha/r) * (B @ A)` 合并进基座权重（`merge_and_unload()`），实现推理阶段 **0 额外延迟**。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-llm-engineering-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「大模型与检索增强应用：检索与方案推演」时，如果跳过「大模型与检索增强检索」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "法务团队每周都会更新公司最新合同模板和实时客户白名单，有人提议「把这些客户名单和最新条款拿去给 7B 模型做 LoRA 微调，这样就不用搭 RAG 了」。为什么这是典型的路线选错？",
       "transfer": {
         "id": "public-course-llm-engineering-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「大模型与检索增强检索」「机制拆解（大模型与检索增强）」「权衡取舍（推理）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "某工程师微调 LoRA 时把 $A$ 和 $B$ 两个矩阵都用高斯随机噪声初始化（`nn.init.normal_`），发现训练第 1 步模型输出就瞬间崩坏、初始 Loss 暴涨。请解释为什么 LoRA 论文严格规定「$A$ 高斯初始化、$B$ 全零初始化」。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「大模型与检索增强检索」不可突破的底线不变量，再核算「机制拆解（大模型与检索增强）」的盈亏/失效反转阈值，最后通过「权衡取舍（推理）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "LoRA 前向输出为 $h = W_0 x + \\frac{\\alpha}{r} B A x$。若 $A, B$ 同时随机初始化，训练第 0 步旁路输出 $\\frac{\\alpha}{r} B A x \\neq 0$，会直接往已经预训练好的精致主干表示里注入巨大随机噪声，破坏基座能力。规定 **$B = \\mathbf{0}$、$A \\sim \\mathcal{N}(0, \\sigma^2)$** 保证了训练初始时刻 $\\Delta W = BA = \\mathbf{0}$（模型行为 100% 等价于原基座），同时第 1 步反向传播时 $\\frac{\\partial \\mathcal{L}}{\\partial B}$ 依赖非零的 $Ax$ 而立即获得有效梯度，平滑启动更新。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "大模型与检索增强检索与机制边界界定",
+          "label": "RAG 与微调边界判断",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「大模型与检索增强检索」的对象粒度或前置假设。"
+              "description": "试图通过微调记住高频变化的业务事实、实时库存或权限隔离文档。"
             },
             {
               "level": 1,
-              "description": "能提及「大模型与检索增强检索」与「机制拆解（大模型与检索增强）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道 RAG 管知识、微托管风格，但未结合延迟/隐私/样本量条件综合权衡。"
             },
             {
               "level": 2,
-              "description": "能准确界定「大模型与检索增强检索」粒度与「机制拆解（大模型与检索增强）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "清晰运用时效性、权限隔离、标注样本规模与延迟成本四维准则界定 RAG 与微调边界。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "先问：这条知识下个月会变吗？需要按用户角色控制可见性吗？只要有一个「是」，就必须走 RAG。",
           "goalIds": [
             "public-course-llm-engineering-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（推理）与反例压力检验",
+          "label": "LoRA / QLoRA 数学与工程细节",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "不理解低秩分解参数账、$B$ 全零初始化原因或合并推理零开销。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "能背出公式，但忽略全线性层挂载（Q/K/V/O + MLP）或防灾难性遗忘配比。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（推理）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "准确计算低秩参数比、解释零初始化与 `merge_and_unload` 零延迟原理，并防范过拟合与遗忘。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "核对实操四要点：目标模块覆盖注意力与 FFN 全部投影层、$B=0$ 初始化、通用数据防遗忘、上线合并权重。",
           "goalIds": [
             "public-course-llm-engineering-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-llm-engineering-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「大模型与检索增强应用：检索与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 大模型与检索增强应用：检索与方案推演\n\n围绕《大模型与检索增强：从核心边界到可核查实践》第 2 单元（架构排错复盘（architecture_tradeoff））：先对齐「大模型与检索增强检索」与「机制拆解（大模型与检索增强）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（推理）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「大模型与检索增强应用：检索与方案推演」界定大模型与检索增强检索与机制拆解（大模型与检索增强）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（推理）在反例与干扰条件下核验「大模型与检索增强」结论是否成立，并保留可复查依据。\n\n## 大模型与检索增强检索：先界定研究对象与结果粒度\n\n在处理「大模型与检索增强」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**大模型与检索增强检索**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 大模型与检索增强检索 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 机制拆解（大模型与检索增强）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（大模型与检索增强）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 权衡取舍（推理）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（推理）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「大模型与检索增强应用：检索与方案推演」的具体例子：某团队在推进「大模型与检索增强」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **大模型与检索增强检索 → 机制拆解（大模型与检索增强） → 权衡取舍（推理）** 三步法重新盘点：\n\n1. **核对 大模型与检索增强检索**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（大模型与检索增强）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（推理）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **大模型与检索增强检索** 与 **权衡取舍（推理）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「大模型与检索增强应用：检索与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 参数高效微调（LoRA / QLoRA）数学与选型：何时微调、何时靠上下文与 RAG\n\n工业界浪费最多算力的误区之一，就是「一遇到大模型答不准，立刻拉 GPU 搞微调」。在写第一行训练脚本之前，必须先厘清 **RAG 与微调边界**，再吃透 **低秩适应 LoRA** 与 **QLoRA** 的工程数学。\n\n## 学完能做什么\n\n- 掌握 **低秩适应 LoRA** 旁路分解、零初始化与推理合并的完整数学与 PyTorch 实现。\n- 用四维工程矩阵准确决策何时靠 RAG/上下文工程、何时上 **QLoRA** 微调并防止 **灾难性遗忘**。\n\n## 一、RAG vs 微调：先选对路线再动手\n\n厘清 **RAG 与微调边界** 的核心准则是：事实与权限留在外部检索，技能与低延迟格式才进入 LoRA 权重。\n\n| 决策维度 | 优先选 RAG + 上下文工程 | 优先选 LoRA / QLoRA 微调 |\n|---|---|---|\n| **核心诉求** | 注入高频变化的最新文档、合同、政策与事实 | 固化专业风格、极简 JSON 协议、专有领域推理范式 |\n| **权限与溯源** | 天然支持租户/角色级权限过滤与原文逐段引用 | 权重无法按用户隔离，难以精准删除单条过时事实 |\n| **延迟与成本** | 无需自建 GPU 训练运维，可随时升级最新旗舰闭源模型 | 把大模型能力蒸馏进 7B/8B 小模型，私有化极低延迟 |\n| **数据门槛** | 有结构化文档库即可起步 | 需数千至数万条高信噪比质检样本 + 严谨回归集 |\n\n## 二、LoRA / QLoRA 核心数学与 PyTorch 极简实现\n\nLoRA 假设适配特定下游任务时，权重增量矩阵 $\\Delta W \\in \\mathbb{R}^{d_{\\text{out}} \\times d_{\\text{in}}}$ 具有极低的内在秩 $r \\ll \\min(d_{\\text{in}}, d_{\\text{out}})$，因此冻结原预训练权重 $W_0$，仅训练两个瘦长矩阵 $A \\in \\mathbb{R}^{r \\times d_{\\text{in}}}$ 和 $B \\in \\mathbb{R}^{d_{\\text{out}} \\times r}$：\n\n$$\nh = W_0 x + \\frac{\\alpha}{r} B A x\n$$\n\n**QLoRA** 在此基础上将冻结主干权重 $W_0$ 以 4-bit NormalFloat（NF4）+ 双重量化压缩存放（7B 模型主权重从 14GB 压至 ~4GB），前向与反向时按层实时反量化至 BF16 计算，仅更新 BF16 的极小 LoRA 旁路参数。\n\n```python\nimport math, torch\nfrom torch import nn\n\nclass LoRALinear(nn.Module):\n    def __init__(self, base: nn.Linear, r: int = 16, alpha: float = 32.0):\n        super().__init__()\n        self.base = base\n        for p in self.base.parameters():\n            p.requires_grad = False\n        self.scale = alpha / r\n        self.lora_a = nn.Parameter(torch.empty(r, base.in_features))\n        self.lora_b = nn.Parameter(torch.zeros(base.out_features, r))  # 关键：B 全零初始化\n        nn.init.kaiming_uniform_(self.lora_a, a=math.sqrt(5))\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        base_out = self.base(x)\n        delta = (x @ self.lora_a.T) @ self.lora_b.T\n        return base_out + self.scale * delta\n\n    @torch.no_grad()\n    def merge_into_base(self) -> nn.Linear:\n        # 上线前合并回 W0，实现推理阶段 0 额外矩阵乘法开销\n        self.base.weight.add_(self.scale * (self.lora_b @ self.lora_a))\n        return self.base\n```\n\n## 三、反例：只微调 Q/V 投影层 + 学习率沿用全参训练\n\n很多过时脚本沿用早期论文习惯，仅在 `q_proj, v_proj` 加 LoRA 且学习率设成全参微调的 `1e-5`。实证（QLoRA 论文）表明：把 LoRA 挂载到全部线性层（注意力 Q/K/V/O + FFN `gate/up/down_proj`）并使用比全参大 5–10 倍的 **学习率缩放**（如 `1e-4 ~ 2e-4`），往往只需 $r=16$ 就能逼近全量微调效果；同时务必在训练集中混入 10% 通用指令数据以防 **灾难性遗忘**。\n\n## 使用时注意\n\n- 若训练数据里混有未清洗的脏样本或错误 JSON，LoRA 会极其高效地把这些错误「焊死」在模型肌肉记忆里——微调的上限永远取决于数据清洗质量，而不是秩 $r$ 有多大。\n\n参考权威来源：[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-transformers-releases",
+        "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+        "title": "Hugging Face Transformers 官方版本发布流",
+        "author": "Hugging Face",
+        "url": "https://github.com/huggingface/transformers/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-pytorch-releases",
+        "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+        "title": "PyTorch 官方版本发布与演进日志",
+        "author": "PyTorch (GitHub)",
+        "url": "https://github.com/pytorch/pytorch/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪深度学习框架编译器、分布式与算子演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "hf-blog-rss",
+        "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef",
+        "title": "Hugging Face 官方技术与研究博客流",
+        "author": "Hugging Face Blog",
+        "url": "https://huggingface.co/blog/feed.xml",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2技术订阅源；追踪开源模型训练、RL/GRPO与评测工程深度文章。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《大模型与检索增强：从核心边界到可核查实践》的「大模型与检索增强应用：检索与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "法务团队每周都会更新公司最新合同模板和实时客户白名单，有人提议「把这些客户名单和最新条款拿去给 7B 模型做 LoRA 微调，这样就不用搭 RAG 了」。为什么这是典型的路线选错？",
     "options": [
-      "先锁定「大模型与检索增强检索」的粒度与成立前提，再拆解「机制拆解（大模型与检索增强）」并用「权衡取舍（推理）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "微调擅长改变输出格式、专业风格、特定推理范式与低延迟蒸馏，极不擅长高频变动的精确事实记忆（易遗忘、难撤回、无法按权限隔离且每周重训代价高）；高频事实必须走 RAG / 工具检索。",
+      "因为 LoRA 只能微调英文模型，不能微调中文条款。",
+      "只要把 LoRA 秩 $r$ 调大到 512，就能 100% 精确背诵实时客户名单且不产生幻觉。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「大模型与检索增强检索」的口径与前提，再通过「机制拆解（大模型与检索增强）」和「权衡取舍（推理）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "把知识存进权重（Parametric Memory）既无法做行级访问权限隔离，又无法精准「删除或修改某一条已过期条款」。**知识与事实用 RAG/数据库，技能、格式与小模型专精用 LoRA。**"
   },
   "concepts": [
-    "大模型与检索增强检索",
-    "机制拆解（大模型与检索增强）",
-    "权衡取舍（推理）"
+    "低秩适应 LoRA",
+    "QLoRA",
+    "灾难性遗忘",
+    "RAG 与微调边界",
+    "学习率缩放"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "gh-transformers-releases": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+      "gh-pytorch-releases": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+      "hf-blog-rss": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
+      "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom",
+      "hf-blog-rss": "https://huggingface.co/blog/feed.xml"
     },
-    "contractHash": "1c0db25cfd7e43df4112a2e0c2466c9a7997528c0ce4c798db6373c5c92176cc"
+    "contractHash": "d5bb0db4b1a7a10a610b7b95a964accd509e283f4ca53a5bf18b90fef03c6e16"
   }
 }

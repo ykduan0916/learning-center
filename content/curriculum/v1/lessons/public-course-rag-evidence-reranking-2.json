@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-rag-evidence-reranking-2",
       "version": "2.0.0",
-      "title": "RAG 证据工程应用：检索与方案推演",
-      "subtitle": "围绕《检索增强进阶：混合召回、重排信噪比与多源预算》掌握RAG 证据工程检索、机制拆解（RAG 证据工程）与权衡取舍（推理）的关键判断与反例核验。",
+      "title": "混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化",
+      "subtitle": "双路召回的分数尺度根本不在同一个宇宙，不能直接相加！掌握 RRF 无尺度融合、Cross-Encoder 交叉注意力重排与 Top-K 上下文预算的黄金配比。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-rag-evidence-reranking-2-goal-1",
-          "statement": "围绕「RAG 证据工程应用：检索与方案推演」界定RAG 证据工程检索与机制拆解（RAG 证据工程）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能写出 RRF 倒数秩次融合公式，解释为什么直接线性加权 BM25 无界分与余弦相似度会因尺度漂移失效，以及平滑常数 $k$ 的调控作用。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-rag-evidence-reranking-2-goal-2",
-          "statement": "运用权衡取舍（推理）在反例与干扰条件下核验「RAG 证据工程」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能区分 Bi-Encoder（双塔召回）与 Cross-Encoder（交叉注意力重排）的复杂度与交互精度差异，设计「宽召回 Top-50 → RRF 融合 → 重排精筛 Top-5」两阶段管道。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-rag-evidence-reranking-2-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「RAG 证据工程应用：检索与方案推演」时，如果跳过「RAG 证据工程检索」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《检索增强进阶：混合召回、RRF 融合与引用忠实度》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "为什么不能把 BM25 得分（范围可能 0~35）和稠密向量余弦相似度（范围 -1~1）直接加起来排序，而工业界普遍使用倒数秩次融合（RRF）？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "anthropic-context-engineering",
+          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "gh-transformers-releases",
+          "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "gh-graphrag-releases",
+          "version": "34529045acea17813c4378d0c8ace806ea6034b4e9be015e20aef0353959358b"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-rag-evidence-reranking-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「RAG 证据工程」提出一项看似乐观的初步结论时，请按「RAG 证据工程检索」「机制拆解（RAG 证据工程）」「权衡取舍（推理）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你正在调优一套企业技术文档 RAG 系统，现有 6 条候选文档针对用户问题「PostgreSQL 18 并发建索引锁表规则与错误码 `0A000` 排查」返回了以下双路排名：\n- `D1`（权威排错章，含 `CREATE INDEX CONCURRENTLY` 与 `0A000`）：BM25 第 1、Dense 第 3；\n- `D2`（泛谈索引原理的科普文）：BM25 第 6、Dense 第 1；\n- `D3`（某无关旧日志恰好撞中 `0A000`）：BM25 第 2、Dense 第 12；\n- `D4`（含错误冲突规则的过时草稿，与关键词高度重合）：BM25 第 3、Dense 第 2。\n\n请完成计算与架构分析：\n1. 按等权 RRF（$k=60$）手算 `D1`、`D2`、`D3` 的融合得分并排出先后；\n2. 指出为何 `D4`（高关键词重合但事实逻辑冲突/干扰片）能骗过双塔与 RRF 挤进 Top-3，以及 **Cross-Encoder 重排** 为什么能在第二阶段精准把它压下去；\n3. 结合延迟预算说明为什么不能直接拿 Cross-Encoder 去扫全库 10 万条文档。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「RAG 证据工程检索」的观测单位和分母是否一致，再看「机制拆解（RAG 证据工程）」是否存在替代解释。",
+              "text": "计算公式：$1/(60+r_{\\text{bm25}}) + 1/(60+r_{\\text{dense}})$；Bi-Encoder 离线预编码 $O(1)$ 查询，Cross-Encoder 需将 Query 与每篇文档拼接做全交叉注意力 $O(N)$。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「RAG 证据工程检索」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（RAG 证据工程）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（推理）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 等权 RRF ($k=60$) 计算：\n   - `D1`：$1/61 + 1/63 = 0.01639 + 0.01587 = \\mathbf{0.03226}$（第 1）；\n   - `D2`：$1/66 + 1/61 = 0.01515 + 0.01639 = \\mathbf{0.03154}$（第 2）；\n   - `D3`：$1/62 + 1/72 = 0.01613 + 0.01389 = \\mathbf{0.03002}$（第 3）。\n   RRF 成功把双路共识最高的 `D1` 推上榜首，压住了单腿偏科的 `D2` 和 `D3`。\n2. Bi-Encoder 把 Query 和 Doc 各自独立压成一个定长向量（**双塔瓶颈**），丢失了 token 级细粒度否定与条件交互，所以词面重合的干扰片 `D4` 能拿到高分；**Cross-Encoder** 将 `[CLS] Query [SEP] Doc [SEP]` 联合输入 Transformer，让查询的每个词与文档的每个词直接做全层交叉自注意力，精准辨别「真回答问题」还是「仅仅词面相似」。\n3. 延迟约束：全库 10 万篇跑 Cross-Encoder 需要 10 万次 Transformer 前向计算（数分钟级）；因此必须采用「双塔 + BM25 宽召回 Top-50（~20ms）→ RRF 融合去重 → Cross-Encoder 精排 Top-50 取 Top-5（~80ms）」的两阶段漏斗架构。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-rag-evidence-reranking-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「RAG 证据工程应用：检索与方案推演」时，如果跳过「RAG 证据工程检索」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "为什么不能把 BM25 得分（范围可能 0~35）和稠密向量余弦相似度（范围 -1~1）直接加起来排序，而工业界普遍使用倒数秩次融合（RRF）？",
       "transfer": {
         "id": "public-course-rag-evidence-reranking-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「RAG 证据工程检索」「机制拆解（RAG 证据工程）」「权衡取舍（推理）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在两阶段 RAG 管道里，把送给 LLM 的重排后上下文条数 `top_k` 从 4 盲目调大到 20：Context Recall（召回覆盖率）从 88% 微升到 91%，但端到端答案忠实度（Faithfulness）却从 94% 跌到了 79%。请解释背后的 **信噪比** 反转机理，并说明如何设定动态分数截断门槛（Score Cutoff）。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「RAG 证据工程检索」不可突破的底线不变量，再核算「机制拆解（RAG 证据工程）」的盈亏/失效反转阈值，最后通过「权衡取舍（推理）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "当 `top_k` 从 4 扩到 20，新增的 16 条里可能只有 1 条微弱补全了长尾信息，却同时塞进了 15 条低相关、含过时数字或相似实体干扰的噪声片段（**信噪比暴跌**），触发 Context Rot 与误引冲突数字。正确做法不是固定死 `top_k=20`，而是同时设置硬上限（如 `max_k=6`）+ **重排得分绝对门槛与相对落差截断**（例如仅保留 `rerank_score >= 0.45` 且与榜首分差在 `0.25` 以内的片段），宁缺毋滥。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "RAG 证据工程检索与机制边界界定",
+          "label": "RRF 无尺度融合计算与直觉",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「RAG 证据工程检索」的对象粒度或前置假设。"
+              "description": "直接把未归一化的 BM25 和余弦分相加，或算错 RRF 排序位次公式。"
             },
             {
               "level": 1,
-              "description": "能提及「RAG 证据工程检索」与「机制拆解（RAG 证据工程）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "能写出 RRF 公式，但说不清 $k$ 的平滑效应或加权 RRF 调节方式。"
             },
             {
               "level": 2,
-              "description": "能准确界定「RAG 证据工程检索」粒度与「机制拆解（RAG 证据工程）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "准确计算 RRF 分数，说明无尺度鲁棒性与双路共识加成，并合理结合权衡参数。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "牢记 RRF 三个直觉：不看绝对分、奖励双路共识、$k$ 越大顶部名次差距越平缓。",
           "goalIds": [
             "public-course-rag-evidence-reranking-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（推理）与反例压力检验",
+          "label": "两阶段漏斗与信噪比控制",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "拿 Cross-Encoder 扫全库，或把 Top-30 噪声全塞进 LLM 窗口。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道加 Reranker，但未解释双塔交互瓶颈或未设分数截断门禁。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（推理）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "清晰构建「宽召回 → RRF → Cross-Encoder 精排 → 动态得分截断 Top-K」高信噪比管道。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "在下方的交互实验室亲自拖动 α 权重、RRF k、Top-K 与 Reranker 开关，观察信噪比与抗投毒指标变化！",
           "goalIds": [
             "public-course-rag-evidence-reranking-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-rag-evidence-reranking-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「RAG 证据工程应用：检索与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# RAG 证据工程应用：检索与方案推演\n\n围绕《检索增强进阶：混合召回、重排信噪比与多源预算》第 2 单元（架构排错复盘（architecture_tradeoff））：先对齐「RAG 证据工程检索」与「机制拆解（RAG 证据工程）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（推理）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「RAG 证据工程应用：检索与方案推演」界定RAG 证据工程检索与机制拆解（RAG 证据工程）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（推理）在反例与干扰条件下核验「RAG 证据工程」结论是否成立，并保留可复查依据。\n\n## RAG 证据工程检索：先界定研究对象与结果粒度\n\n在处理「RAG 证据工程」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**RAG 证据工程检索**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 RAG 证据工程检索 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 机制拆解（RAG 证据工程）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（RAG 证据工程）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 权衡取舍（推理）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（推理）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「RAG 证据工程应用：检索与方案推演」的具体例子：某团队在推进「RAG 证据工程」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **RAG 证据工程检索 → 机制拆解（RAG 证据工程） → 权衡取舍（推理）** 三步法重新盘点：\n\n1. **核对 RAG 证据工程检索**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（RAG 证据工程）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（推理）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **RAG 证据工程检索** 与 **权衡取舍（推理）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「RAG 证据工程应用：检索与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化\n\n单靠稠密向量漏精确术语，单靠 BM25 漏语义同义改写；把两路合起来构成 **混合召回** 后，立刻会撞上两个核心工程问题：**异构分数怎么融合？召回的 50 条里怎么挑出最高信噪比的 5 条？** 工业界最稳健的标准答案是：**BM25 + Dense → RRF 融合 → Cross-Encoder 重排 → 分数截断**。\n\n## 学完能做什么\n\n- 掌握 **倒数秩次融合 RRF** 的数学与代码实现，解决异构检索尺度不可比难题。\n- 突破 **双塔瓶颈**，通过 **Cross-Encoder 重排** 与得分截断最大化送入 LLM 的证据 **信噪比**。\n\n## 一、为什么不能直接把 BM25 分和向量余弦分相加？\n\n通过 **混合召回** 将 BM25 的精确标识符命中能力与稠密向量的语义泛化能力无缝互补。\n\nBM25 得分没有固定上界（可从 `0` 飙到 `40+`，且随查询词数线性变化），而余弦相似度紧缩在 `[0.55, 0.92]` 的窄带里。直接相加或做单次 Min-Max 归一化都会被极端值严重扭曲。\n\n**倒数秩次融合（Reciprocal Rank Fusion, RRF）** 只利用每路检索的排序位次 $r_m(d) \\in \\{1, 2, \\dots\\}$：\n\n$$\n\\text{RRF}(d) = \\sum_{m \\in \\{\\text{BM25},\\, \\text{Dense}\\}} \\frac{w_m}{k + r_m(d)}\n$$\n\n常数 $k$（经典默认 $60$）起到平滑作用：既让两路都排前列的「共识文档」脱颖而出，又避免单路第 1 名以悬殊分数碾压一切。\n\n## 二、Bi-Encoder 双塔瓶颈 vs Cross-Encoder 交叉重排\n\n- **Bi-Encoder（双塔向量）**：预先把文档编码进向量库，线上查询 $O(\\log N)$ 毫秒级完成；但因 Query 与 Document 从未做过逐词交叉注意力（**双塔瓶颈**），极易把「词面高度相似却主语相反、条款已废止」的干扰切片排进前列。\n- **Cross-Encoder 重排**：将 `[CLS] Query [SEP] Document [SEP]` 拼接送入 Transformer，让 Query 与 Document 的每个 token 充分交互打分。虽无法扫全库，但对 RRF 产出的前 30–50 条候选精排仅需 50–100ms，却能将 Top-5 精度与抗干扰能力推上全新台阶。\n\n```python\ndef hybrid_rrf_fuse(\n    bm25_ranked_ids: list[str],\n    dense_ranked_ids: list[str],\n    alpha_dense: float = 0.55,\n    k: int = 60,\n) -> list[tuple[str, float]]:\n    \"\"\"无尺度加权 RRF：alpha_dense 控制语义权重，(1-alpha_dense) 控制词项权重\"\"\"\n    scores: dict[str, float] = {}\n    w_bm25 = 1.0 - alpha_dense\n    for rank, doc_id in enumerate(bm25_ranked_ids, start=1):\n        scores[doc_id] = scores.get(doc_id, 0.0) + w_bm25 / (k + rank)\n    for rank, doc_id in enumerate(dense_ranked_ids, start=1):\n        scores[doc_id] = scores.get(doc_id, 0.0) + alpha_dense / (k + rank)\n    return sorted(scores.items(), key=lambda x: x[1], reverse=True)\n\ndef cutoff_after_rerank(\n    reranked: list[tuple[str, float]], max_k: int = 5, min_score: float = 0.45\n) -> list[tuple[str, float]]:\n    # 严控信噪比：低于绝对相关门槛的噪声片段宁缺毋滥\n    return [(doc_id, s) for doc_id, s in reranked if s >= min_score][:max_k]\n```\n\n## 三、反例：盲目增大 Top-K 追求「100% 召回率」\n\n把送给 LLM 的片段数从 Top-4 拉到 Top-20，离线指标 Context Recall 看似涨了 3%，但多塞进去的 16 条低相关干扰文本大幅拉低了上下文 **信噪比**，甚至把一条「已废止旧规」或「同名竞品数据」混进窗口，直接导致最终生成忠实度暴跌。**召回层要宽（Top-50），重排入窗层要狠（Top-4~6 + 绝对分数门槛）。**\n\n## 使用时注意\n\n- 在本节配套的交互实验室中，你可以亲自拖动 BM25/Dense 权重 $\\alpha$、RRF $k$、Top-K 窗口预算与 Cross-Encoder 开关，实时观察 Recall@K、Precision@K 与「干扰/投毒切片拦截率」的真实变化！\n\n参考权威来源：[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[Microsoft GraphRAG 官方开源框架发布流](https://github.com/microsoft/graphrag/releases.atom)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "anthropic-context-engineering",
+        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "author": "Anthropic Research",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-transformers-releases",
+        "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+        "title": "Hugging Face Transformers 官方版本发布流",
+        "author": "Hugging Face",
+        "url": "https://github.com/huggingface/transformers/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-graphrag-releases",
+        "version": "34529045acea17813c4378d0c8ace806ea6034b4e9be015e20aef0353959358b",
+        "title": "Microsoft GraphRAG 官方开源框架发布流",
+        "author": "Microsoft Research",
+        "url": "https://github.com/microsoft/graphrag/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2知识图谱+AI融合发布流；追踪社区索引、DRIFT搜索与本体引导抽取演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《检索增强进阶：混合召回、重排信噪比与多源预算》的「RAG 证据工程应用：检索与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "为什么不能把 BM25 得分（范围可能 0~35）和稠密向量余弦相似度（范围 -1~1）直接加起来排序，而工业界普遍使用倒数秩次融合（RRF）？",
     "options": [
-      "先锁定「RAG 证据工程检索」的粒度与成立前提，再拆解「机制拆解（RAG 证据工程）」并用「权衡取舍（推理）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "两者的数值量纲与分布形态完全不同（BM25 无上界且随查询词数波动），直接相加会被 BM25 绝对值淹没；RRF 只依赖各路排序位次 $1/(k + r_i)$，天然尺度无关且对离群高分鲁棒。",
+      "因为 BM25 得分总是负数。",
+      "因为 RRF 不需要计算任何向量或词频。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「RAG 证据工程检索」的口径与前提，再通过「机制拆解（RAG 证据工程）」和「权衡取舍（推理）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "RRF 公式 $\\text{RRF}(d) = \\sum_{m} \\frac{w_m}{k + \\text{rank}_m(d)}$ 完全丢弃了异构检索引擎不兼容的原始分数尺度，只融合「排名共识」；且同时在 BM25 和 Dense 双路靠前的文档会获得明显叠加奖励。"
   },
   "concepts": [
-    "RAG 证据工程检索",
-    "机制拆解（RAG 证据工程）",
-    "权衡取舍（推理）"
+    "混合召回",
+    "倒数秩次融合 RRF",
+    "Cross-Encoder 重排",
+    "信噪比",
+    "双塔瓶颈"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
+      "gh-transformers-releases": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+      "gh-graphrag-releases": "34529045acea17813c4378d0c8ace806ea6034b4e9be015e20aef0353959358b"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
+      "gh-graphrag-releases": "https://github.com/microsoft/graphrag/releases.atom"
     },
-    "contractHash": "5f0ba8a3e7df15224d97896bbcce992b51804293432d502d7b2ed8b417520d44"
+    "contractHash": "fea2d88cb0dfe246e8157b32f193ccf91832637084fd6e05295280220af13a2d"
   }
 }

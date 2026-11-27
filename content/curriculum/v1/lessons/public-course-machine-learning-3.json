@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-machine-learning-3",
       "version": "2.0.0",
-      "title": "机器学习核验：训练与反例压测",
-      "subtitle": "围绕《机器学习：从核心边界到可核查实践》掌握机器学习训练、反例压测（机器学习）与失效边界（泛化）的关键判断与反例核验。",
+      "title": "梯度提升树（GBDT/XGBoost）与不平衡校准：二阶泰勒分裂、SHAP 归因与 Platt 校准",
+      "subtitle": "表格数据至今仍是 GBDT 的绝对主场。拆解 XGBoost 二阶梯度增益公式，解决类别极度不平衡下的 PR-AUC 选型与输出概率失真校准。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-machine-learning-3-goal-1",
-          "statement": "围绕「机器学习核验：训练与反例压测」界定机器学习训练与反例压测（机器学习）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能写出 XGBoost 利用一阶梯度 $g_i$ 与二阶海森 $h_i$ 计算叶子最优权重与分裂增益的公式，并理解 $\\gamma / \\lambda / \\text{min\\_child\\_weight}$ 的正则化含义。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-machine-learning-3-goal-2",
-          "statement": "运用失效边界（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能在 1% 正例极度不平衡场景中区分 ROC-AUC 与 PR-AUC 的敏感度差异，并运用 Platt Scaling / Isotonic Calibration 修复重采样导致的概率漂移。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-machine-learning-3-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「机器学习核验：训练与反例压测」时，如果跳过「机器学习训练」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《统计机器学习：泛化理论、正则化与树模型工程》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "在欺诈交易检测（真实欺诈率 0.5%）中，团队为了「让模型多看正样本」把负样本下采样了 20 倍训练 XGBoost，然后直接把模型输出的 `predict_proba` 当成「真实欺诈概率」去乘以交易金额算期望损失。会出现什么后果？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
+          "id": "stanford-cs229",
+          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
         },
         {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
+          "id": "arxiv-cs-lg",
+          "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
         },
         {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "id": "arxiv-stat-ml",
+          "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-machine-learning-3-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「机器学习」提出一项看似乐观的初步结论时，请按「机器学习训练」「反例压测（机器学习）」「失效边界（泛化）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你负责一个线上广告点击/欺诈联合风控二分类模型（正例占比 0.8%，特征为 45 列混合数值/类别表格数据）。现有两种方案：\n- 方案 A：训练集中对负样本做 10:1 下采样，输出概率直接和阈值 0.5 比较；\n- 方案 B：保持原始分布训练 XGBoost（通过 `learning_rate=0.03`、`max_depth=5`、`min_child_weight=20`、`reg_lambda=5` 控过拟合），在独立时间外校准集上做校准，再根据误杀成本 $C_{\\text{FP}}=10$ 与漏放成本 $C_{\\text{FN}}=400$ 推导最优决策阈值。\n\n请完成：\n1. 写出根据 $C_{\\text{FP}}$ 与 $C_{\\text{FN}}$ 推导出最优贝叶斯概率阈值 $p^*$ 的公式及具体数值；\n2. 如果必须使用下采样（采样比 $r=0.1$）加速训练，写出将模型输出概率 $q$ 还原为真实校准概率 $p$ 的对数几率（Log-Odds）修正公式；\n3. 解释为何该任务应以 **PR-AUC + Brier Score** 而非准确率（Accuracy）作为主指标。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「机器学习训练」的观测单位和分母是否一致，再看「反例压测（机器学习）」是否存在替代解释。",
+              "text": "期望误判成本相等时：$p^* C_{\\text{FN}} = (1 - p^*) C_{\\text{FP}}$；下采样修正公式可通过贝叶斯定理导出。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「机器学习训练」的精确粒度与适用时间窗，排除口径混用；2. 拆解「反例压测（机器学习）」的主因果链条，分离结构权重变化与真实效应；3. 用「失效边界（泛化）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 最优决策阈值：$p^* = \\frac{C_{\\text{FP}}}{C_{\\text{FP}} + C_{\\text{FN}}} = \\frac{10}{10 + 400} \\approx 0.0244$（2.44%，绝不是拍脑袋的 0.5！）。\n2. 贝叶斯先验几率还原：设负样本保留比例为 $r$，则校准后真实概率为 $p = \\frac{r \\cdot q}{r \\cdot q + (1 - q)}$（等价于在 logit 空间减去 $\\ln(1/r)$）。例如 $r=0.1, q=0.5$ 时，真实概率 $p = 0.05 / 0.55 \\approx 0.0909$。\n3. 0.8% 正例下全部猜 0 的准确率就高达 99.2%（毫无意义）；PR-AUC 聚焦少数正例的查准率-查全率权衡，Brier Score 量化概率校准精度。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-machine-learning-3-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「机器学习核验：训练与反例压测」时，如果跳过「机器学习训练」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在欺诈交易检测（真实欺诈率 0.5%）中，团队为了「让模型多看正样本」把负样本下采样了 20 倍训练 XGBoost，然后直接把模型输出的 `predict_proba` 当成「真实欺诈概率」去乘以交易金额算期望损失。会出现什么后果？",
       "transfer": {
         "id": "public-course-machine-learning-3-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「机器学习训练」「反例压测（机器学习）」「失效边界（泛化）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "业务方看到你用 XGBoost 算出的某特征 SHAP 值为 `+0.42`，立刻提出「那我们直接人工把这个特征值拉高 30%，就能把转化率大幅提升」。请说明 SHAP 归因的严格数学语义与为什么不能直接把它当成因果干预杠杆。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「机器学习训练」不可突破的底线不变量，再核算「反例压测（机器学习）」的盈亏/失效反转阈值，最后通过「失效边界（泛化）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "TreeSHAP 计算的是在观测特征分布下，该特征对**当前模型预测对数几率（Log-Odds）的边际合作博弈贡献**（关联归因），它反映的是「模型怎么利用这个变量做预测」，而不是「现实世界中强行改变这个变量会不会引发目标变化」。例如「高客单用户在结账前点击客服图标次数多」可能带来正 SHAP，但强制给所有用户弹窗客服并不会创造购买力。要把特征变成业务动作，必须经过 A/B 实验或因果识别验证。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "机器学习训练与机制边界界定",
+          "label": "GBDT 原理与正则参数映射",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「机器学习训练」的对象粒度或前置假设。"
+              "description": "盲目调深 `max_depth=15` 且不理解二阶梯度与叶子权重正则。"
             },
             {
               "level": 1,
-              "description": "能提及「机器学习训练」与「反例压测（机器学习）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "能列举常用超参，但未说明二阶泰勒展开与分裂增益约束的关系。"
             },
             {
               "level": 2,
-              "description": "能准确界定「机器学习训练」粒度与「反例压测（机器学习）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "准确说明一阶/二阶导数在分裂增益和 `min_child_weight` 中的数学含义，合理控制树复杂度。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "对照 XGBoost 增益公式，明确每个超参（$\\gamma, \\lambda, \\text{min\\_child\\_weight}$）各自压制什么过拟合模式。",
           "goalIds": [
             "public-course-machine-learning-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "失效边界（泛化）与反例压力检验",
+          "label": "不平衡度量与概率校准闭环",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "用准确率评估 1% 稀缺事件，或把下采样概率直接用于风控金额定价。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "选用 PR-AUC 评估排序，但忽略校准集与不对称成本阈值推导。"
             },
             {
               "level": 2,
-              "description": "能运用「失效边界（泛化）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "联合 PR-AUC / Brier Score 评估、贝叶斯先验/Platt 校准与不对称成本最优阈值 $p^*$ 形成决策闭环。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "牢记：排序模型（AUC）解决「谁更风险」，概率校准解决「概率有多准」，业务成本矩阵解决「在哪一刀切下去」。",
           "goalIds": [
             "public-course-machine-learning-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-machine-learning-3-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「机器学习核验：训练与反例压测」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 机器学习核验：训练与反例压测\n\n围绕《机器学习：从核心边界到可核查实践》第 3 单元（架构排错复盘（architecture_tradeoff））：先对齐「机器学习训练」与「反例压测（机器学习）」的对象粒度与前置假设，再通过正反例对比与「失效边界（泛化）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「机器学习核验：训练与反例压测」界定机器学习训练与反例压测（机器学习）的边界，识别常见口径或前提失误。\n- 运用失效边界（泛化）在反例与干扰条件下核验「机器学习」结论是否成立，并保留可复查依据。\n\n## 机器学习训练：先界定研究对象与结果粒度\n\n在处理「机器学习」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**机器学习训练**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 机器学习训练 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 反例压测（机器学习）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**反例压测（机器学习）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 失效边界（泛化）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**失效边界（泛化）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「机器学习核验：训练与反例压测」的具体例子：某团队在推进「机器学习」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **机器学习训练 → 反例压测（机器学习） → 失效边界（泛化）** 三步法重新盘点：\n\n1. **核对 机器学习训练**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 反例压测（机器学习）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 失效边界（泛化）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **机器学习训练** 与 **失效边界（泛化）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「机器学习核验：训练与反例压测」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 梯度提升树（GBDT/XGBoost）与不平衡校准：二阶泰勒分裂、SHAP 归因与 Platt 校准\n\n在结构化表格数据（风控、信用评分、推荐精排、医疗临床特征）上，**梯度提升树**（XGBoost / LightGBM / CatBoost）凭借对非线性交互、缺失值与异构特征尺度的天然适应力，依然在精度与推理成本上领先深度神经网络。\n\n## 学完能做什么\n\n- 推导 XGBoost 基于 **二阶泰勒展开** 的叶子最优解与分裂增益公式，做到有据调参。\n- 在 **类别不平衡** 场景正确组合 **PR-AUC**、贝叶斯先验修正 / **概率校准** 与不对称成本阈值。\n\n## 一、二阶泰勒展开：XGBoost 为什么比传统一阶 GBDT 更快更稳？\n\n在异构表格数据上，**梯度提升树**凭借二阶分裂增益与天然缺失值处理保持着极强竞争力。\n\n在第 $t$ 轮迭代中，XGBoost 将目标函数在当前预测值 $\\hat{y}_i^{(t-1)}$ 处做 **二阶泰勒展开**，记一阶梯度 $g_i = \\partial_{\\hat{y}}\\ell(y_i, \\hat{y}_i^{(t-1)})$、二阶曲率 $h_i = \\partial^2_{\\hat{y}}\\ell(y_i, \\hat{y}_i^{(t-1)})$，并对叶节点数 $T$ 与叶子权重 $w_j$ 施加正则 $\\Omega(f_t) = \\gamma T + \\frac{1}{2}\\lambda\\sum_{j=1}^T w_j^2$。令导数为 0，直接得到叶节点 $j$ 的闭式最优权重与分裂增益：\n\n$$\nw_j^* = -\\frac{\\sum_{i \\in I_j} g_i}{\\sum_{i \\in I_j} h_i + \\lambda}, \\qquad \\text{Gain} = \\frac{1}{2}\\left[\\frac{G_L^2}{H_L + \\lambda} + \\frac{G_R^2}{H_R + \\lambda} - \\frac{(G_L + G_R)^2}{H_L + H_R + \\lambda}\\right] - \\gamma\n$$\n\n这直接赋予三个核心超参清晰的物理意义：\n- `reg_lambda`（$\\lambda$）：防止样本少的小叶子输出极端权重；\n- `gamma`（$\\gamma$）：增益必须严格超过 $\\gamma$ 才允许分裂（预剪枝门槛）；\n- `min_child_weight`：限制叶子内二阶导数之和 $H_j = \\sum_{i \\in I_j} h_i$ 的下界（在逻辑回归损失下 $h_i = p_i(1-p_i)$，相当于要求叶子内包含足够的「高不确定性有效样本」）。\n\n## 二、极度不平衡校准与不对称成本决策（Python 实算）\n\n```python\nimport numpy as np\n\ndef bayes_recalibrate_downsampled(q: np.ndarray, neg_keep_rate: float) -> np.ndarray:\n    \"\"\"将负样本按 neg_keep_rate 下采样后得到的概率 q 还原为真实总体先验概率\"\"\"\n    q = np.clip(q, 1e-6, 1 - 1e-6)\n    return (neg_keep_rate * q) / (neg_keep_rate * q + (1.0 - q))\n\ndef optimal_bayes_threshold(cost_fp: float, cost_fn: float) -> float:\n    \"\"\"最小化期望业务损失的最优概率阈值 p*\"\"\"\n    return cost_fp / (cost_fp + cost_fn)\n\n# 示例：正例率 0.8%，训练时负样本 10:1 下采样 (neg_keep_rate = 0.1)\nraw_scores = np.array([0.10, 0.25, 0.50, 0.80])\ntrue_probs = bayes_recalibrate_downsampled(raw_scores, neg_keep_rate=0.1)\np_star = optimal_bayes_threshold(cost_fp=10.0, cost_fn=400.0)\nfor q, p in zip(raw_scores, true_probs):\n    print(f\"下采样输出 q={q:.2f} -> 校准真实概率 p={p:.4f} -> 拦截={p >= p_star} (p*={p_star:.4f})\")\n```\n\n## 三、反例：用 ROC-AUC 掩盖 1% 正例场景的误报灾难\n\n在 100 万笔交易（仅 1,000 笔欺诈）中，模型把 2 万笔正常交易误判为欺诈、抓到 900 笔真欺诈：此时假阳性率 FPR 仅为 $20000/999000 \\approx 2\\%$，ROC-AUC 看着高达 **0.94**；但查准率 Precision 只有 $900/20900 \\approx 4.3\\%$（每拦 23 个客户就有 22 个是误杀！）。**类别不平衡** 任务必须把 **PR-AUC**、固定误报率下的 Recall@FPR 与 **概率校准**（Brier Score / Reliability Diagram）放进主看板。\n\n## 使用时注意\n\n- 校准器（Platt Scaling / Isotonic Regression）必须在**模型从未见过的独立时间外校准集**上拟合，绝不可用训练集本身拟合校准曲线。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-        "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs229",
+        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "title": "Stanford CS229: Machine Learning 官方讲义与课程",
+        "author": "Stanford University",
+        "url": "https://cs229.stanford.edu/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-lg",
+        "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
+        "title": "arXiv cs.LG 机器学习与训练缩放前沿论文流",
+        "author": "arXiv cs.LG",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1增量论文源；追踪优化、对齐、微调与泛化理论前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-stat-ml",
+        "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+        "title": "arXiv stat.ML 统计机器学习前沿论文流",
+        "author": "arXiv stat.ML",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S1统计学习论文源；追踪不确定性量化、共形预测与高维推断前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《机器学习：从核心边界到可核查实践》的「机器学习核验：训练与反例压测」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在欺诈交易检测（真实欺诈率 0.5%）中，团队为了「让模型多看正样本」把负样本下采样了 20 倍训练 XGBoost，然后直接把模型输出的 `predict_proba` 当成「真实欺诈概率」去乘以交易金额算期望损失。会出现什么后果？",
     "options": [
-      "先锁定「机器学习训练」的粒度与成立前提，再拆解「反例压测（机器学习）」并用「失效边界（泛化）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "模型输出概率被系统性严重高估（后验几率放大了 20 倍），必须通过先验几率修正公式或独立校准集（Platt / Isotonic）校准回真实基础率。",
+      "下采样只影响准确率，不影响预测概率的绝对数值。",
+      "只要 ROC-AUC 高于 0.95，输出概率就一定严格校准。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「机器学习训练」的口径与前提，再通过「反例压测（机器学习）」和「失效边界（泛化）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "ROC-AUC 只衡量排序能力，对单调变换完全不变；而下采样改变了训练集先验几率 $P(y=1)/P(y=0)$，会直接抬高输出的概率绝对值。凡要用于期望收益/风控定价的概率，必须做先验校正或独立校准。"
   },
   "concepts": [
-    "机器学习训练",
-    "反例压测（机器学习）",
-    "失效边界（泛化）"
+    "梯度提升树",
+    "二阶泰勒展开",
+    "类别不平衡",
+    "PR-AUC",
+    "概率校准"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+      "arxiv-cs-lg": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
+      "arxiv-stat-ml": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "stanford-cs229": "https://cs229.stanford.edu/",
+      "arxiv-cs-lg": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "arxiv-stat-ml": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "42888929d057de35382212d1f09e6623f0e7cab18810cea1dcae6645dac9c571"
+    "contractHash": "8bb0a6b3c189f06d0924b574d4bd111c0735a34c71e7de627c2ce7507b2c3eef"
   }
 }

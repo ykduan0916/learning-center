@@ -734,6 +734,123 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
       },
     ],
   },
+  "public-course-rag-evidence-reranking-2": {
+    unitId: "public-course-rag-evidence-reranking-2",
+    shapeLabel: "检索调优实战",
+    headline: "精准文档明明就在库里，为什么 Top-6 却把两条过时干扰片喂给了大模型？",
+    lede: "BM25 和稠密向量各有盲区，把两路原始分数硬相加只会互相淹没；只有「宽召回 + RRF 无尺度融合 + Cross-Encoder 重排 + 绝对门槛截断」才能同时拿满召回与信噪比。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "双路盲区现场：错误码 `0A000` 撞上过时帖",
+        bodyMarkdown:
+          "排查「PostgreSQL 18 并发建索引锁表与错误码 `0A000`」时，纯稠密向量把一篇词面极像的 **PG 9.4 已废止旧帖**（误称并发索引也会锁写）排到第 1，把真正含 `0A000` 的权威规范挤到第 5！而单靠 BM25 又会把孤立撞中 `0A000` 的无关日志捞进前排。",
+      },
+      {
+        id: "chapter-2",
+        title: "RRF 倒数秩次融合：丢掉不兼容量纲，奖励双路共识",
+        bodyMarkdown:
+          "BM25 得分无上界、余弦相似度挤在窄区间，绝不能直接相加。**RRF** 只取排序位次计算 `w_bm25 / (k + r_bm25) + w_dense / (k + r_dense)`，天然尺度无关，让双路都靠前的共识文档稳步上浮。",
+      },
+      {
+        id: "chapter-3",
+        title: "打破双塔瓶颈：Cross-Encoder 交叉注意力精排",
+        bodyMarkdown:
+          "Bi-Encoder 离线把 Query 和 Doc 拆开编码，看不出「MySQL DDL」和「PostgreSQL 18」的引擎冲突。第二阶段把前 30–50 条候选拼成 `[CLS] Query [SEP] Doc` 送入 **Cross-Encoder** 做全层交叉注意力，过时旧帖和 MySQL 干扰片得分瞬间跌穿 `0.25`。",
+      },
+      {
+        id: "chapter-4",
+        title: "宁缺毋滥：用得分门槛截断守住上下文信噪比",
+        bodyMarkdown:
+          "不要迷信固定死 `top_k=10`！加一道绝对重排得分门槛（如 `rerank_score >= 0.45`）并收紧至 Top-4，既保持 100% 黄金证据召回，又把两条冲突干扰片 100% 挡在 LLM 窗口之外。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**召回层要宽（BM25 + Dense 互补），融合层要无尺度（RRF），入窗层要狠（Cross-Encoder 重排 + 绝对分数截断），这才是零幻觉 RAG 的黄金漏斗。**",
+      },
+    ],
+  },
+  "public-course-mcp-and-llm-inference-systems-2": {
+    unitId: "public-course-mcp-and-llm-inference-systems-2",
+    shapeLabel: "系统算账实战",
+    headline: "32B 权重只占 64GB，为什么在 80GB H100 上跑 16 路并发瞬间 OOM？",
+    lede: "部署大模型最常见的翻车，是只算模型权重却忘了按序列长度和并发线性膨胀的 KV Cache 与碎片浪费；亲手算透显存与带宽两笔账，才能把单卡吞吐榨出 3–5 倍。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "看不见的显存杀手：KV Cache 精确字节公式",
+        bodyMarkdown:
+          "每个 token 的 KV Cache 占 `2 × L × n_kv × d_h × b` 字节（K 与 V 两份 × 层数 × KV 头数 × 头维 × 精度字节数）。对 64 层 GQA 8 头的 32B 模型，单 token FP16 KV 占 **256 KB**——单条 8K 上下文就是 2GB，16 路并发直接吃掉 **32GB**，叠加 64GB 权重瞬间击穿 80GB 显存墙！",
+      },
+      {
+        id: "chapter-2",
+        title: "60% 显存被谁偷走了？PagedAttention 虚拟分页",
+        bodyMarkdown:
+          "传统框架按最大长度预先划死连续显存，导致约 60% 空间沦为内部碎片。vLLM 的 **PagedAttention** 按 16-token 物理块动态按需分页分配，把碎片浪费压到 4% 以下，还支持 System Prompt 前缀零拷贝共享。",
+      },
+      {
+        id: "chapter-3",
+        title: "Prefill 算力受限 vs Decode 显存带宽受限",
+        bodyMarkdown:
+          "首字延迟（TTFT）拼的是 GPU 矩阵乘算力；但逐词输出（TPOT）每生成 1 个字都要把整份权重从 HBM 搬进 SRAM，受制于 **显存带宽**。提升 Batch 并发与量化权重（FP8/INT4）能让多个用户搭同一趟带宽顺风车。",
+      },
+      {
+        id: "chapter-4",
+        title: "连续批处理与 Chunked Prefill 稳住尾延迟",
+        bodyMarkdown:
+          "Iteration-level **连续批处理** 让短请求写完立刻让座，配合 **Chunked Prefill** 把长文档预填充切块与 Decode 交错执行，彻底消除「一人发长文、全卡跟着卡顿」的毛刺。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**上线大模型前先算清「权重 + KV Cache + 碎片」三笔显存账和 HBM 带宽上限：GQA + FP8/INT4 量化 + PagedAttention + 连续批处理，决定你的真实并发成本。**",
+      },
+    ],
+  },
+  "public-course-ai-evaluation-2": {
+    unitId: "public-course-ai-evaluation-2",
+    shapeLabel: "裁判标定实战",
+    headline: "裁判给新版本打了 8.8 分自动放行，上线后却漏放了 4 条高危错误",
+    lede: "未经标定的 LLM-as-a-Judge 深受位置偏差、长度废话偏好和自我偏好污染；先拿人工盲标集算清 Cohen's κ 与假阳误放行率，裁判本身合格了，才能把关 CI 门禁。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "三大隐形偏见如何骗过「1–10 分笼统裁判」",
+        bodyMarkdown:
+          "让同款模型打 1–10 分时，写满 600 字热情废话却漏掉退款红线的回答轻松拿 9 分（**长度偏差**），诚实拒答反被误杀（**分数坍缩**），成对对比换个顺序胜负就翻转（**位置偏差**）。",
+      },
+      {
+        id: "chapter-2",
+        title: "为什么「95% 原始一致率」仍可能是彻底废柴的裁判？",
+        bodyMarkdown:
+          "当 95% 样本本身都是 PASS 时，一个无脑全判 PASS 的傻瓜裁判也能拿 95% 原始一致率，但漏网率 100%！**Cohen's κ** = `(p_o − p_e) / (1 − p_e)` 扣除随机一致后直接给出 `0.0`，瞬间戳穿假高分。",
+      },
+      {
+        id: "chapter-3",
+        title: "四步校正：二元锚点量规 + Position-Swap + 长度去偏 + 异构裁判",
+        bodyMarkdown:
+          "废除模糊 1–10 分，拆成证据前置的 `PASS/FAIL` 事实检查项；成对比较强制正反双序一致；引入与被测模型不同家族的异构裁判，彻底斩断自我偏好与废话加分。",
+      },
+      {
+        id: "chapter-4",
+        title: "CI 发版双红线：Cohen's κ 达标 + 零高危误放行",
+        bodyMarkdown:
+          "只有当裁判在人工盲标锚点集上达到 **κ ≥ 0.75** 且高危错答的假阳误放行率压到红线以内，才允许它进入 Eval-Driven CI 自动放行链路。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**先验秤，再称重：用人类盲标集和 Cohen's κ 校准好你的 LLM-as-a-Judge，永远别把发版闸门交给一台偏爱长篇废话的歪秤。**",
+      },
+    ],
+  },
 };
 
 export function getCuratedLessonRewrite(

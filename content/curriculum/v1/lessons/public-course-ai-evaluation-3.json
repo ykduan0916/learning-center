@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-ai-evaluation-3",
       "version": "2.0.0",
-      "title": "AI 评测与运行核验：监控与反例压测",
-      "subtitle": "围绕《AI 评测与运行：从核心边界到可核查实践》掌握AI 评测与运行监控、反例压测（AI 评测与运行）与失效边界（成本质量取舍）的关键判断与反例核验。",
+      "title": "生产链路 Trace、回归门禁（Eval-Driven CI）与漂移成本监控",
+      "subtitle": "AI 系统上线不是终点，而是分布漂移的起点。构建结构化全链路 Trace、CI 自动阻断回归门禁，以及从线上差评到新黄金用例的数据飞轮。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-ai-evaluation-3-goal-1",
-          "statement": "围绕「AI 评测与运行核验：监控与反例压测」界定AI 评测与运行监控与反例压测（AI 评测与运行）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能设计结构化 AI 全链路 Trace Span（覆盖检索切片、重排分、Prompt 版本、模型版本、工具入参/回执、Token 耗时与停止原因），做到任意线上投诉 2 分钟复现。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-ai-evaluation-3-goal-2",
-          "statement": "运用失效边界（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能建立 Eval-Driven CI 合并门禁与线上质量/延迟/成本漂移告警，把生产差评持续沉淀为回归用例飞轮。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-ai-evaluation-3-start-1",
-          "statement": "具备「AI 与 Agent」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「AI 评测与运行核验：监控与反例压测」时，如果跳过「AI 评测与运行监控」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《AI 评测与可观测性：黄金集、LLM-as-a-Judge 校准与线上回归》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "上周没有改动任何代码或 Prompt，但线上 Agent 的工具调用失败率突然从 1.2% 飙升到 14%。以下哪组 Trace 字段能最快帮你定位是「上游模型悄悄静默更新」还是「业务输入分布漂移」？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
       },
       "materials": [
         {
+          "id": "gh-langgraph-releases",
+          "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
+        },
+        {
+          "id": "simonwillison-ai-rss",
+          "version": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421"
+        },
+        {
           "id": "agent-patterns",
-          "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91"
-        },
-        {
-          "id": "hf-agent-unit1",
-          "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324"
-        },
-        {
-          "id": "anthropic-context",
-          "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+          "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-ai-evaluation-3-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「AI 评测与运行」提出一项看似乐观的初步结论时，请按「AI 评测与运行监控」「反例压测（AI 评测与运行）」「失效边界（成本质量取舍）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你负责为已上线的核心 Agent 平台建设生产可观测性与发版门禁。目前只记录了 Nginx 访问日志，每次出线上问题都要人工翻半天聊天记录猜原因。\n\n请完成三层工程设计：\n1. **全链路 Trace Span 模型**：列出一次多步 Agent 请求至少需要记录的 8 个结构化核心字段（兼顾可复现性与敏感隐私脱敏）；\n2. **Eval-Driven CI 门禁策略**：将黄金评测集拆分为「PR 阻断快速集（< 3 分钟）」与「夜间全量集」，写出明确的自动阻断规则（含硬红线与统计学显著退步判据）；\n3. **失败轨迹飞轮**：描述一条从线上用户点踩/人工纠偏 → 脱敏清洗 → 归类失败模式 → 固化进回归集防止复发的完整闭环。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「AI 评测与运行监控」的观测单位和分母是否一致，再看「反例压测（AI 评测与运行）」是否存在替代解释。",
+              "text": "注意隐私合规：Trace 中绝不可明文落盘用户密码、密钥或未经脱敏的身份证/银行卡号，同时必须绑定精确的 `prompt_version`、`index_version` 与 `model_snapshot`。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「AI 评测与运行监控」的精确粒度与适用时间窗，排除口径混用；2. 拆解「反例压测（AI 评测与运行）」的主因果链条，分离结构权重变化与真实效应；3. 用「失效边界（成本质量取舍）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. Trace Span 核心字段：`trace_id`、`parent_span_id`、`span_type(retrieve|llm|tool|gate)`、`prompt_hash`、`model_snapshot_id`、`retrieved_chunk_ids_and_scores`、`tool_name_status_latency_ms`、`token_in_out_cost_usd`、`stop_reason`（严格脱敏 PII 与密钥）。\n2. Eval-Driven CI 分层门禁：① PR 快速阻断集（30–50 条高频核心 + 全部安全红队题，耗时 < 2 分钟）：红队拦截率 < 100% 或 Schema 合法率 < 100% 或核心准确率较基线下降超过 2 个百分点即自动阻断合并；② 夜间全量集（300+ 题，含 Pass^3 稳定性与校准裁判）：发现长尾漂移立即触发工单告警。\n3. 失败轨迹飞轮：线上通过隐式信号（熔断、工具连错、重试、转人工）与显式点踩抽样聚类 → 工程师在 Trace 回放台标出「最早分歧步（First Divergence Step）」并脱敏 → 提炼为最小可复现回归用例加入黄金集 → 修复后跑通 CI 确保该类故障永久不再复发。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-ai-evaluation-3-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「AI 评测与运行核验：监控与反例压测」时，如果跳过「AI 评测与运行监控」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "上周没有改动任何代码或 Prompt，但线上 Agent 的工具调用失败率突然从 1.2% 飙升到 14%。以下哪组 Trace 字段能最快帮你定位是「上游模型悄悄静默更新」还是「业务输入分布漂移」？",
       "transfer": {
         "id": "public-course-ai-evaluation-3-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「AI 评测与运行监控」「反例压测（AI 评测与运行）」「失效边界（成本质量取舍）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "老板问：「我们这个 AI 助手单次调用才 2 分钱，看起来很便宜，为什么月底账单超支了 4 倍？」请用 **成本单位经济学（Cost per Resolved Task）** 拆解导致账单暴涨的 4 个常见隐形放大器。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的工程判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「AI 评测与运行监控」不可突破的底线不变量，再核算「反例压测（AI 评测与运行）」的盈亏/失效反转阈值，最后通过「失效边界（成本质量取舍）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "单次 API 报价极具迷惑性，真正要盯的是 **单次有效解决成本（Cost per Verified Resolution）**：四大隐形放大器是 ① **多步循环上下文重传**（10 步 Agent 每步都把不断增长的对话历史重传一遍，输入 Token 呈 $O(T^2)$ 平方级膨胀，且未命中前缀缓存）；② **长尾死循环与无界重试**（1% 的卡死会话吃掉 40% 总账单）；③ **推理模型超长思维链（Thinking Tokens）失控**（简单问题也输出数千隐藏推理 Token）；④ **无效解决导致的重复提问**（一次没答准用户连追问 5 轮）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "AI 评测与运行监控与机制边界界定",
+          "label": "全链路结构化可观测性",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「AI 评测与运行监控」的对象粒度或前置假设。"
+              "description": "只看 HTTP 200 和总耗时，无法回溯检索切片、模型快照或每步工具入参。"
             },
             {
               "level": 1,
-              "description": "能提及「AI 评测与运行监控」与「反例压测（AI 评测与运行）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "记录了对话原文，但缺少结构化 Span、版本指纹或隐私脱敏。"
             },
             {
               "level": 2,
-              "description": "能准确界定「AI 评测与运行监控」粒度与「反例压测（AI 评测与运行）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "完整记录跨检索/模型/工具/门禁的结构化 Span 与版本指纹，兼顾 2 分钟复现与 PII 脱敏。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "检查你的 Trace：给定一个 `trace_id`，你能在 2 分钟内确认当时用的是哪版 Prompt、召回了哪 5 条文档、在哪一步开始偏航吗？",
           "goalIds": [
             "public-course-ai-evaluation-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "失效边界（成本质量取舍）与反例压力检验",
+          "label": "Eval-Driven CI 与成本飞轮",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "改完提示词直接上线，既无自动阻断门禁也不核算单次有效解决成本。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "有离线评测脚本，但未接入 CI 阻断或未形成线上失败回流机制。"
             },
             {
               "level": 2,
-              "description": "能运用「失效边界（成本质量取舍）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "建立分层 CI 门禁、多维漂移告警、单位解决成本看板与线上失败轨迹沉淀飞轮。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "把每一次线上真实事故都变成黄金回归集里一条永不删掉的测试用例。",
           "goalIds": [
             "public-course-ai-evaluation-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-ai-evaluation-3-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 系统设计与排错情境",
+      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「AI 评测与运行核验：监控与反例压测」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# AI 评测与运行核验：监控与反例压测\n\n围绕《AI 评测与运行：从核心边界到可核查实践》第 3 单元（架构排错复盘（architecture_tradeoff））：先对齐「AI 评测与运行监控」与「反例压测（AI 评测与运行）」的对象粒度与前置假设，再通过正反例对比与「失效边界（成本质量取舍）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「AI 评测与运行核验：监控与反例压测」界定AI 评测与运行监控与反例压测（AI 评测与运行）的边界，识别常见口径或前提失误。\n- 运用失效边界（成本质量取舍）在反例与干扰条件下核验「AI 评测与运行」结论是否成立，并保留可复查依据。\n\n## AI 评测与运行监控：先界定研究对象与结果粒度\n\n在处理「AI 评测与运行」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**AI 评测与运行监控**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 AI 评测与运行监控 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 1](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 2](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 反例压测（AI 评测与运行）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**反例压测（AI 评测与运行）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 3](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 4](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 失效边界（成本质量取舍）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**失效边界（成本质量取舍）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 5](https://www.anthropic.com/research/building-effective-agents)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「AI 评测与运行核验：监控与反例压测」的具体例子：某团队在推进「AI 评测与运行」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **AI 评测与运行监控 → 反例压测（AI 评测与运行） → 失效边界（成本质量取舍）** 三步法重新盘点：\n\n1. **核对 AI 评测与运行监控**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 反例压测（AI 评测与运行）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 失效边界（成本质量取舍）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[什么时候需要 Agent，什么时候需要工作流 / 结构块 6](https://www.anthropic.com/research/building-effective-agents)；[串起 Agent 的模型、工具与行动循环 / 结构块 7](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **AI 评测与运行监控** 与 **失效边界（成本质量取舍）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[串起 Agent 的模型、工具与行动循环 / 结构块 8](https://huggingface.co/learn/agents-course/unit1/introduction)\n\n## 使用时注意\n\n- 本节聚焦「AI 评测与运行核验：监控与反例压测」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 生产链路 Trace、回归门禁（Eval-Driven CI）与漂移成本监控\n\n上线只是 AI 系统生命周期的 20%。因为底模版本会更新、知识库会演进、用户提问分布会漂移，唯有靠 **全链路 Trace**、**Eval-Driven CI** 与 **失败轨迹飞轮**，才能把不可控的概率模型管成越跑越稳的工程产品。\n\n## 学完能做什么\n\n- 设计支持 2 分钟定位「最早分歧步」的结构化 **全链路 Trace** 与隐私脱敏规范。\n- 落地分层 **Eval-Driven CI** 回归门禁，监控 **线上漂移监控** 与 **成本单位经济学**。\n\n## 一、全链路 Trace：一次 Agent 请求到底发生了什么？\n\n切忌把 AI 日志当纯文本打印。每次请求必须生成树状 Trace（`trace_id` → 多个 `span`），并绑定四个不可缺失的版本指纹：`prompt_hash`、`model_snapshot_id`、`index_version` 与 `tool_schema_version`。\n\n```python\nfrom dataclasses import dataclass, field\nimport time\n\n@dataclass\nclass AgentSpan:\n    trace_id: str\n    span_name: str               # \"retrieve\" | \"rerank\" | \"llm_step\" | \"tool_call\" | \"gate\"\n    latency_ms: float\n    prompt_hash: str\n    model_snapshot: str\n    tokens_in: int = 0\n    tokens_out: int = 0\n    cache_read_tokens: int = 0   # 前缀缓存命中监控：直接决定多步 Agent 账单\n    status: str = \"ok\"\n    stop_reason: str = \"\"\n    meta: dict = field(default_factory=dict)\n\ndef unit_economics_summary(spans: list[AgentSpan], task_resolved: bool) -> dict:\n    total_in = sum(s.tokens_in for s in spans)\n    total_cached = sum(s.cache_read_tokens for s in spans)\n    total_out = sum(s.tokens_out for s in spans)\n    # 示例单价口径（百万 Token）：未命中输入 $1.0 / 缓存读 $0.1 / 输出 $4.0\n    cost_usd = ((total_in - total_cached) * 1.0 + total_cached * 0.1 + total_out * 4.0) / 1e6\n    return {\n        \"steps\": len(spans),\n        \"cache_hit_ratio\": round(total_cached / max(1, total_in), 3),\n        \"cost_usd\": round(cost_usd, 6),\n        \"resolved\": task_resolved,\n    }\n```\n\n## 二、Eval-Driven CI 与失败轨迹飞轮\n\n1. **PR 阻断快速门禁（< 3 分钟）**：每次改 Prompt、换模型、改检索权重或改工具 Schema，CI 自动跑核心 40 题 + 全部红队题。红队拦截 < 100% 或核心指标跌超容差阈值，直接红灯阻止合入。\n2. **线上漂移监控四大预警**：① `stop_reason = TRIP_LOOP / TIMEOUT` 占比突增；② 拒答率单日偏离基线 ±5%；③ 前缀缓存命中率骤降（通常意味有人在 System Prompt 头部误插了毫秒时间戳破坏缓存！）；④ P95 单次有效解决成本跃升。\n3. **失败轨迹飞轮**：定期抽样高耗时、转人工与用户点踩 Trace，定位最早分歧步并脱敏固化进黄金集——系统每踩过一次坑，回归护城河就加厚一层。\n\n## 三、反例：在 System Prompt 开头放 `当前时间: 2026-11-28 01:15:32`\n\n一位工程师顺手把精确到秒的时间戳写在了 System Prompt 第 1 行。结果整套多步 Agent 的前缀缓存命中率瞬间从 82% 暴跌到 **0%**，输入费用直接翻了 5 倍、TTFT 延迟翻倍！动态时间或用户状态必须放在静态指令与工具定义之后的尾部消息区。\n\n## 使用时注意\n\n- 生产 Trace 落盘前必须过一层确定性 PII / 密钥脱敏过滤器（手机号、身份证、Bearer Token、API Key），确保排障可观测性与数据安全合规兼得。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[Simon Willison AI 工程实践与安全追踪流](https://simonwillison.net/atom/everything/)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/engineering/building-effective-agents)",
     "materials": [
       {
+        "id": "gh-langgraph-releases",
+        "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+        "title": "LangGraph 有状态多智能体编排发布流",
+        "author": "LangChain / LangGraph",
+        "url": "https://github.com/langchain-ai/langgraph/releases.atom",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪持久化状态图、人机回环与Agent编排演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "simonwillison-ai-rss",
+        "version": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421",
+        "title": "Simon Willison AI 工程实践与安全追踪流",
+        "author": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2工程动态源；高频追踪提示词注入防护、开源模型实测与工具生态。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
         "id": "agent-patterns",
-        "version": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
+        "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
         "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "www.anthropic.com",
+        "author": "anthropic.com",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "hf-agent-unit1",
-        "version": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-        "title": "串起 Agent 的模型、工具与行动循环",
-        "author": "huggingface.co",
-        "url": "https://huggingface.co/learn/agents-course/unit1/introduction",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "anthropic-context",
-        "version": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36",
-        "title": "Effective context engineering for AI agents",
-        "author": "www.anthropic.com",
-        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《AI 评测与运行：从核心边界到可核查实践》的「AI 评测与运行核验：监控与反例压测」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "上周没有改动任何代码或 Prompt，但线上 Agent 的工具调用失败率突然从 1.2% 飙升到 14%。以下哪组 Trace 字段能最快帮你定位是「上游模型悄悄静默更新」还是「业务输入分布漂移」？",
     "options": [
-      "先锁定「AI 评测与运行监控」的粒度与成立前提，再拆解「反例压测（AI 评测与运行）」并用「失效边界（成本质量取舍）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "Trace 中记录的精确 `model_snapshot_id`（如 `deepseek-flash-202611`）、每步 `tool_error_code`、`prompt_template_hash` 与输入分类分布统计。",
+      "只记录 HTTP 200 状态码和总请求次数就够了。",
+      "把所有用户输入和输出截断成前 20 个字存日志。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「AI 评测与运行监控」的口径与前提，再通过「反例压测（AI 评测与运行）」和「失效边界（成本质量取舍）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "AI 系统的三大隐形漂移源是：① 供应商无版本别名静默换模；② 下游工具 Schema 或接口异常；③ 用户提问领域/长尾分布突变。完整的结构化 Span 元数据是瞬间定位根因的唯一依托。"
   },
   "concepts": [
-    "AI 评测与运行监控",
-    "反例压测（AI 评测与运行）",
-    "失效边界（成本质量取舍）"
+    "全链路 Trace",
+    "Eval-Driven CI",
+    "线上漂移监控",
+    "失败轨迹飞轮",
+    "成本单位经济学"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T01:25:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "325413fecd2997525d7c700c387395d080496db3bbc8d7bb959d2d82b5c71f91",
-      "hf-agent-unit1": "65f995df998a4b6cbb0b30e604e55aa45fe3dc80f7c0cb50187420ea01968324",
-      "anthropic-context": "3a009453b7638af8523a772da94f991d10f1dd64f92f909dfe0ffa6c1ed17e36"
+      "gh-langgraph-releases": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+      "simonwillison-ai-rss": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421",
+      "agent-patterns": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
     },
     "sourceUrls": {
-      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "hf-agent-unit1": "https://huggingface.co/learn/agents-course/unit1/introduction",
-      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      "gh-langgraph-releases": "https://github.com/langchain-ai/langgraph/releases.atom",
+      "simonwillison-ai-rss": "https://simonwillison.net/atom/everything/",
+      "agent-patterns": "https://www.anthropic.com/research/building-effective-agents"
     },
-    "contractHash": "1fe50c4e28f3ef8bd726e3a62510641aef1acdb2bb8fffe759e4c4472e85994a"
+    "contractHash": "3e970638560939d2f5dab9335d730b1fcd37e236dae4b268fdb16c92f12b5dd6"
   }
 }
