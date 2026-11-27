@@ -14,6 +14,7 @@ import { StartLesson } from "@/components/pathways/start";
 import { CollectLesson } from "@/components/knowledge/collect-lesson";
 import { LearningLayerPanel } from "@/components/learning/learning-layer-panel";
 import { FlagshipLab } from "@/components/learning/flagship-lab";
+import { TutorBot } from "@/components/learning/tutor/tutor-bot";
 import { collectedFrom } from "@/lib/knowledge/collect";
 import { readCatalog } from "@/lib/knowledge/store";
 import { buildPublicToPrivateNoteMap } from "@/lib/knowledge/public-links";
@@ -283,6 +284,14 @@ export default async function TopicPage({
         </article>
       </div>
       <LearningLayerPanel unitId={c.unit.id} mode="reader" />
+      <TutorBot
+        mode="reader"
+        unitId={c.unit.id}
+        unitTitle={c.unit.title}
+        domainTitle={c.unit.domain}
+        userId={session.user.id}
+        sectionCount={Math.max(1, c.lesson.split(/^## /m).length - 1)}
+      />
     </main>
   );
 }

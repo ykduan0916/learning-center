@@ -18,6 +18,7 @@ import { CodeExperiment } from "./code-experiment";
 import { KnowledgeDialog } from "../knowledge/dialog";
 import { downloadJson } from "../knowledge/use-mutation";
 import { TutorPanel } from "./tutor/panel";
+import { TutorBot } from "./tutor/tutor-bot";
 import { supportsTutor } from "@/lib/learning/units";
 import { LessonReferences } from "./lesson-references";
 import { LearningLayerPanel } from "./learning-layer-panel";
@@ -1070,6 +1071,21 @@ export function LearningWorkspace({
           </button>
         </KnowledgeDialog>
       )}
+      <TutorBot
+        mode="workspace"
+        unitId={detail.unitId}
+        unitTitle={c.unit.title}
+        domainTitle={c.unit.domain}
+        userId={userId}
+        sectionCount={Math.max(1, c.lesson.split(/^## /m).length - 1)}
+        sessionId={detail.id}
+        stage={stage}
+        draftText={Object.values(draft.answers)
+          .filter(Boolean)
+          .join("\n")}
+        codeText={draft.code ? draft.code[draft.code.language] : undefined}
+        archived={detail.archived}
+      />
     </main>
   );
 }

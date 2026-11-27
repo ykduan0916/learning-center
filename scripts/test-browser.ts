@@ -28,7 +28,10 @@ const redesignOnly = process.argv.includes("--redesign-only");
 const uiPhaseAOnly = process.argv.includes("--ui-phase-a-only");
 const homeAvatarAdminOnly = process.argv.includes("--home-avatar-admin-only");
 const flagshipLabsOnly = process.argv.includes("--flagship-labs-only");
-const suites = flagshipLabsOnly
+const tutorBotOnly = process.argv.includes("--tutor-bot-only");
+const suites = tutorBotOnly
+  ? ["tutor-bot.spec.ts"]
+  : flagshipLabsOnly
   ? ["flagship-labs.spec.ts"]
   : homeAvatarAdminOnly
   ? ["home-starmap-avatar-admin.spec.ts"]
