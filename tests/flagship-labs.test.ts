@@ -13,6 +13,7 @@ import {
   defaultAiKvCacheState,
   defaultAiRagState,
   defaultDidState,
+  defaultFinanceRiskState,
   defaultFinanceState,
   defaultGraphRagState,
   defaultOntologyState,
@@ -22,6 +23,7 @@ import {
   evaluateAgent,
   evaluateAiJudge,
   evaluateAiRag,
+  evaluateFinanceRisk,
   evaluateGraphRagAndAction,
   evaluateOntology,
   evaluateShacl,
@@ -38,7 +40,7 @@ import { getCuratedLessonRewrite } from "../src/lib/learning/curated-rewrites";
 import { loadLearningContent, publicContent } from "../src/lib/learning/content";
 
 test("all flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
-  assert.ok(FLAGSHIP_LABS.length >= 12);
+  assert.ok(FLAGSHIP_LABS.length >= 13);
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "ontology").length >= 4,
     "ontology domain should have 4 flagship interactive labs",
@@ -46,6 +48,10 @@ test("all flagship labs map to real published curriculum units with curated rewr
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "ai-agents").length >= 4,
     "ai-agents domain should have 4 flagship interactive labs",
+  );
+  assert.ok(
+    FLAGSHIP_LABS.filter((l) => l.domainId === "finance").length >= 2,
+    "finance domain should have 2 flagship interactive labs",
   );
   for (const lab of FLAGSHIP_LABS) {
     assert.equal(getFlagshipLabByUnitId(lab.unitId)?.kind, lab.kind);
@@ -339,4 +345,23 @@ test("D73/M2-20 AI Lab 4 (LLM-as-a-Judge Calibration) blocks biased naive judge 
   assert.equal(calibrated.cohenKappa, 1);
   assert.equal(calibrated.fp, 0);
   assert.equal(calibrated.ciVerdict, "PASS_GATE");
+});
+
+test("D73/M2-21A Finance Risk Lab exposes SVB capital breach & VaR tail blindness and validates safe ES hedge", () => {
+  const svbCrisis = evaluateFinanceRisk(defaultFinanceRiskState());
+  assert.equal(svbCrisis.capitalBreached, true);
+  assert.equal(svbCrisis.blindSpotRisk, true);
+  assert.ok(svbCrisis.fatTailEsYi > svbCrisis.gaussianVarYi * 2.5);
+
+  const safe = evaluateFinanceRisk({
+    bondDuration: 3.5,
+    negativeConvexity: false,
+    rateShockBps: 200,
+    shortGammaOptions: false,
+    riskMetric: "fat_tail_es",
+    equityCapitalYi: 15,
+  });
+  assert.equal(safe.capitalBreached, false);
+  assert.equal(safe.blindSpotRisk, false);
+  assert.ok(safe.capitalRemainingYi > 8);
 });

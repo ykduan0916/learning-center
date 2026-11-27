@@ -851,6 +851,45 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
       },
     ],
   },
+  "public-course-financial-risk-3": {
+    unitId: "public-course-financial-risk-3",
+    shapeLabel: "风控危机复盘",
+    headline: "99% 正态 VaR 显示「最多亏 5 亿」，为什么一次加息跳空却亏光 10 亿自有资本？",
+    lede: "正态 VaR 对 1% 尾巴外面的崩盘完全失明，还低估了金融市场的尖峰肥尾、MBS 负凸性与裸卖期权的 Short Gamma 平方级暴击；巴塞尔协议 III 全面转向 Expected Shortfall 正是为了堵死这个死角。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "无违约国债怎么也会亏穿自有资本？久期与凸性二阶公式",
+        bodyMarkdown:
+          "100 亿元 10 年期国债（修正久期 `8.5`）在加息 `+200bps` 冲击下，仅债券市值变动就高达 `-8.5 × 2% + 0.5 × 88 × 0.02² = -15.24%`（浮亏 **15.24 亿**），直接击穿 10 亿核心资本！若是含提前还贷权的 **负凸性 MBS**，同一加息冲击浮亏会进一步恶化到近 18 亿。",
+      },
+      {
+        id: "chapter-2",
+        title: "在压路机前捡硬币：Short Gamma 的非线性尾部炸弹",
+        bodyMarkdown:
+          "裸卖深度虚值看跌期权在 99% 的平静日子里稳收 Theta 权利金，99% 正态 VaR 几乎纹丝不动；可一旦市场跳空波动，负 Gamma 亏损按 `(ΔS)²` 平方级爆发叠加 Vega 恐慌暴击，单次危机就能吐光数年的权利金。",
+      },
+      {
+        id: "chapter-3",
+        title: "为什么巴塞尔协议 III 用预期亏空（ES / CVaR）取代 VaR？",
+        bodyMarkdown:
+          "**VaR** 只报告第 99% 门槛线的位置，完全不管门槛之外亏 6 亿还是亏 60 亿，而且在某些离散违约组合上违背分散化次可加性；**Expected Shortfall（ES）** 计算越过分位点后整个尾部的条件平均亏损，严格满足一致性公理。",
+      },
+      {
+        id: "chapter-4",
+        title: "最后一道防线：跨周期压力测试与流动性缓冲",
+        bodyMarkdown:
+          "再好的历史 ES 如果只取过去 2 年低波动牛市数据依然会失忆。机构必须把「加息 +200~300bps」「相关性趋同至 1」「50 倍杠杆 Haircut 翻倍」写进常态压力测试，反推资本安全垫红线。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**正态 VaR 只适合测量风平浪静的常规波动；凡涉及长久期杠杆、负凸性或 Short Gamma 衍生品，必须用肥尾 Expected Shortfall + 资本击穿压力测试守住生死线。**",
+      },
+    ],
+  },
 };
 
 export function getCuratedLessonRewrite(

@@ -528,6 +528,41 @@ print("校准后裁判 (一致率, κ, 误放行数):", kappa("calibrated_judge_
 `,
     },
   },
+  {
+    unitId: "public-course-financial-risk-3",
+    id: "flagship-finance-bond-option-risk",
+    version: "1.0.0",
+    filename: "bond_option_risk.csv",
+    tableName: "bond_option_risk",
+    description:
+      "6 组 100 亿组合压力情景与尾部损失记录表（bond_option_risk，含久期、凸性、加息基点、Short Gamma 冲击与经验尾损），用于复算二阶价格冲击与 Expected Shortfall。",
+    csv: `scenario_id,duration,convexity,shock_bps,short_gamma,gaussian_var_yi,realized_tail_loss_yi
+S1_calm_treasury,4.0,20,50,0,2.42,1.95
+S2_svb_200bps,8.5,88,200,0,5.14,15.24
+S3_mbs_neg_conv,8.5,-45,200,0,5.14,17.90
+S4_short_gamma_jump,6.0,44,200,1,3.78,22.21
+S5_rate_rally_mbs,8.5,-45,-150,0,5.14,-11.64
+S6_crisis_300bps,10.0,-62,300,1,6.29,52.79
+`,
+    examples: {
+      sql: `SELECT scenario_id, duration, convexity, shock_bps,
+       ROUND((-duration * (shock_bps / 10000.0) + 0.5 * convexity * POWER(shock_bps / 10000.0, 2)) * 100.0, 2) AS bond_ret_pct,
+       gaussian_var_yi, realized_tail_loss_yi
+FROM bond_option_risk
+ORDER BY realized_tail_loss_yi DESC;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/bond_option_risk.csv")))
+losses = sorted([float(r["realized_tail_loss_yi"]) for r in rows if float(r["realized_tail_loss_yi"]) > 0], reverse=True)
+top3_es = sum(losses[:3]) / 3.0
+for r in rows:
+    d, c, dy = float(r["duration"]), float(r["convexity"]), float(r["shock_bps"]) / 10000.0
+    taylor_pct = (-d * dy + 0.5 * c * dy * dy) * 100.0
+    print(f"{r['scenario_id']:20s} 债券二阶变动={taylor_pct:+6.2f}% | 正态VaR={r['gaussian_var_yi']}亿 | 实际尾损={r['realized_tail_loss_yi']}亿")
+print(f"最差3个极端情景均值 (压力 ES): ¥{top3_es:.2f}亿")
+`,
+    },
+  },
 ];
 
 export function getUnitExperimentSpec(

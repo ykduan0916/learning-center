@@ -10,7 +10,8 @@ export type FlagshipLabKind =
   | "ai-kv-cache"
   | "ai-eval-judge"
   | "quant"
-  | "finance";
+  | "finance"
+  | "finance-risk";
 
 export type FlagshipProbeOption = {
   id: string;
@@ -479,6 +480,42 @@ export const FLAGSHIP_LABS: readonly FlagshipLabMeta[] = [
           correct: true,
           feedback:
             "非常专业！在下方实验室调高永续增速或拉动市值滑块，一眼看清终值占比红警与市场隐含预期。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "finance-risk",
+    unitId: "public-course-financial-risk-3",
+    courseId: "financial-risk",
+    domainId: "finance",
+    domainTitle: "金融与投资研究",
+    accentColor: "#fbbf24",
+    badge: "风控压测台",
+    shortTitle: "久期凸性、Short Gamma 与 VaR/ES 压测台",
+    labTitle: "交互实验室 · 利率久期凸性、期权 Short Gamma 与尾部 VaR/ES 压测台",
+    labSubtitle:
+      "模拟利率暴升、标的跳空与波动率飙升复合冲击，实时对比线性久期/Delta 近似与二阶凸性/Gamma 真实损益，并切换正态与肥尾 Student-t 检视 99% VaR 与 Expected Shortfall 失灵区",
+    handoffDesc:
+      "工作区已载入 bond_option_risk.csv 资产风险因子样本，支持用 SQL / Python 复算二阶泰勒展开损益与 99% 历史模拟 Expected Shortfall",
+    blockerTopic: "金融与投资研究 · 非线性风险（凸性/Gamma）与尾部 Expected Shortfall",
+    probe: {
+      question:
+        "某投资组合 Delta 近似中性（Delta ≈ 0），但持有大量 Short Gamma 期权头寸（Gamma = -1.6）。当市场单日暴跌 -12% 时，为何传统线性 Delta-Normal 99% VaR 会严重低估真实亏损？",
+      options: [
+        {
+          id: "a",
+          label: "A. Delta 为 0 说明对价格涨跌免疫，只要不触发平仓就不会发生显著亏损",
+          correct: false,
+          feedback:
+            "致命误区！Delta 中性只在极小价格变动下成立。标的暴跌 -12% 时，二阶项 ½·Gamma·(ΔS)² 呈平方级向下加速亏损，Short Gamma 会让组合越跌越被动做多！",
+        },
+        {
+          id: "b",
+          label: "B. 一阶 Delta 忽略了二阶负凸性 ½·Gamma·(ΔS)² 的平方级亏损加速，且正态假设严重低估肥尾跳空下的 Expected Shortfall",
+          correct: true,
+          feedback:
+            "一针见血！拉大下方利率与标的跳空滑块，并把肥尾自由度 ν 调低至 3，亲眼对比线性估算与真实尾部 ES 缺口。",
         },
       ],
     },
@@ -2077,6 +2114,100 @@ export function evaluateAiJudge(s: AiJudgeLabState) {
     cohenKappa,
     falsePassRatePct,
     ciVerdict,
+  };
+}
+
+// ============================================================
+// 13. FINANCE RISK LAB: Duration/Convexity, Short Gamma & VaR/ES
+// ============================================================
+export type FinanceRiskLabState = {
+  bondDuration: number; // 2..15 years
+  negativeConvexity: boolean; // MBS -45 vs Treasury +88
+  rateShockBps: number; // -200..+300 bps
+  shortGammaOptions: boolean; // naked OTM put writing tail bomb
+  riskMetric: "gaussian_var" | "fat_tail_es";
+  equityCapitalYi: number; // 5..30 (out of 100 Yi portfolio)
+};
+
+export function defaultFinanceRiskState(): FinanceRiskLabState {
+  return {
+    bondDuration: 8.5,
+    negativeConvexity: false,
+    rateShockBps: 200,
+    shortGammaOptions: true,
+    riskMetric: "gaussian_var",
+    equityCapitalYi: 10,
+  };
+}
+
+export function evaluateFinanceRisk(s: FinanceRiskLabState) {
+  const portfolioYi = 100.0;
+  const dy = s.rateShockBps / 10000;
+  // Approximate convexity scales with duration^2; MBS negative convexity flips sign
+  const convexity = s.negativeConvexity
+    ? -Math.round(s.bondDuration * s.bondDuration * 0.62)
+    : Math.round(s.bondDuration * s.bondDuration * 1.22);
+
+  const linearPct = -s.bondDuration * dy;
+  const convexityPct = 0.5 * convexity * dy * dy;
+  const bondReturnPct = linearPct + convexityPct;
+  const bondShockLossYi = Number(
+    Math.max(0, -bondReturnPct * portfolioYi).toFixed(2),
+  );
+  const bondPnlYi = Number((bondReturnPct * portfolioYi).toFixed(2));
+
+  // Short Gamma naked OTM put: small calm-day theta, severe convex jump loss under shock >= 150bps
+  const optionJumpLossYi =
+    s.shortGammaOptions && Math.abs(s.rateShockBps) >= 150
+      ? Number((3.8 + 0.00018 * s.rateShockBps * s.rateShockBps).toFixed(2))
+      : s.shortGammaOptions
+        ? Number((0.45 * (Math.abs(s.rateShockBps) / 100)).toFixed(2))
+        : 0;
+
+  const totalStressLossYi = Number(
+    (bondShockLossYi + optionJumpLossYi).toFixed(2),
+  );
+  const capitalRemainingYi = Number(
+    (s.equityCapitalYi - totalStressLossYi).toFixed(2),
+  );
+  const capitalBreached = capitalRemainingYi <= 0;
+
+  // Daily/10-day normal Gaussian 99% VaR vs 97.5% Fat-Tail Expected Shortfall (10-day Basel horizon, Yi)
+  const baseVol10d = 0.0065 * s.bondDuration;
+  const gaussianVarYi = Number(
+    (portfolioYi * 2.326 * baseVol10d * (s.shortGammaOptions ? 1.04 : 1.0)).toFixed(2),
+  );
+  // Fat-tail Student-t (df=4) + negative convexity + short gamma tail explosion
+  const fatTailMult =
+    1.58 + (s.negativeConvexity ? 0.28 : 0) + (s.shortGammaOptions ? 1.35 : 0);
+  const fatTailEsYi = Number((gaussianVarYi * fatTailMult).toFixed(2));
+  const underestimationRatio = Number(
+    (fatTailEsYi / Math.max(0.1, gaussianVarYi)).toFixed(2),
+  );
+
+  const reportedRiskYi =
+    s.riskMetric === "gaussian_var" ? gaussianVarYi : fatTailEsYi;
+  const blindSpotRisk =
+    s.riskMetric === "gaussian_var" &&
+    (s.shortGammaOptions || underestimationRatio >= 1.7 || capitalBreached);
+
+  return {
+    portfolioYi,
+    convexity,
+    linearPct: Number((linearPct * 100).toFixed(2)),
+    convexityPct: Number((convexityPct * 100).toFixed(2)),
+    bondReturnPct: Number((bondReturnPct * 100).toFixed(2)),
+    bondPnlYi,
+    bondShockLossYi,
+    optionJumpLossYi,
+    totalStressLossYi,
+    capitalRemainingYi,
+    capitalBreached,
+    gaussianVarYi,
+    fatTailEsYi,
+    reportedRiskYi,
+    underestimationRatio,
+    blindSpotRisk,
   };
 }
 

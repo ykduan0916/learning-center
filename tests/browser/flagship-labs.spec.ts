@@ -101,9 +101,23 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   await expect(page.getByTestId("flagship-entry-ai-rag")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ai-kv-cache")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ai-eval-judge")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-finance-risk")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/01-courses-flagship-strip.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  await page.goto("/courses?domain=finance");
+  await expect(page.locator("body")).toContainText("财报排雷进阶：自由现金流含金量、营运资本与表外承诺");
+  await expect(page.locator("body")).toContainText("估值实战进阶：多阶段折现、终值约束与市场隐含预期反推");
+  await expect(page.locator("body")).toContainText("资产配置：现代组合前沿、多因子风险平价与动态再平衡");
+  await expect(page.locator("body")).toContainText("风险管理与衍生品：债券久期凸性、期权 Greeks 与 VaR/ES 尾部风控");
+  await expect(page.locator("body")).toContainText("金融市场与制度：央行传导、银行流动性与危机传染机制");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/M2-21A-金融课程矩阵.png`,
     fullPage: true,
     animations: "disabled",
   });
@@ -371,6 +385,23 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
       async () => {
         await page.locator('[data-fin-mode="matched"]').click();
         await expect(page.getByTestId("fin-diag")).toContainText("9.3%");
+      },
+    ],
+    [
+      "public-course-financial-risk-3",
+      "finance-risk",
+      async () => {
+        await expect(page.getByTestId("finrisk-diag")).toContainText("资本击穿警报");
+        await page.locator('[data-finrisk-metric="fat_tail_es"]').click();
+        await page.locator('[data-finrisk-toggle="shortGammaOptions"]').uncheck();
+        await page.getByLabel("债券修正久期").fill("3.5");
+        await expect(page.getByTestId("finrisk-diag")).toContainText("风险防线健康");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M2-21A-金融风控压测台.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
       },
     ],
   ];

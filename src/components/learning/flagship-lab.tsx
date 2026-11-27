@@ -15,6 +15,7 @@ import {
   defaultAiKvCacheState,
   defaultAiRagState,
   defaultDidState,
+  defaultFinanceRiskState,
   defaultFinanceState,
   defaultGraphRagState,
   defaultOntologyState,
@@ -24,6 +25,7 @@ import {
   evaluateAgent,
   evaluateAiJudge,
   evaluateAiRag,
+  evaluateFinanceRisk,
   evaluateGraphRagAndAction,
   evaluateOntology,
   evaluateShacl,
@@ -40,6 +42,7 @@ import {
   type DidLabState,
   type DidScenario,
   type FinanceLabState,
+  type FinanceRiskLabState,
   type FlagshipLabMeta,
   type GraphRagLabState,
   type LabHandoffPayload,
@@ -119,6 +122,9 @@ function FlagshipLabInner({
   const [aiJudge, setAiJudge] = useState<AiJudgeLabState>(defaultAiJudgeState);
   const [quant, setQuant] = useState<QuantLabState>(defaultQuantState);
   const [finance, setFinance] = useState<FinanceLabState>(defaultFinanceState);
+  const [finRisk, setFinRisk] = useState<FinanceRiskLabState>(
+    defaultFinanceRiskState,
+  );
 
   // Real DB persistence states (memory blocker & workspace start)
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -217,6 +223,13 @@ function FlagshipLabInner({
         !quant.pitAligned || !quant.walkForward || r.netTotal <= 0
           ? `量化回测卡点：样本外净收益 ${r.netTotal >= 0 ? "+" : ""}${r.netTotal}%（年化成本吞噬 -${r.annualCostPct}%，需严格公告日 PIT 对齐、滚动时间窗并控制换手）。`
           : `已验证 PIT + 滚动时间窗下 24 月扣费净收益稳健为正（+${r.netTotal}%），待在工作区复算策略表。`;
+    } else if (meta.kind === "finance-risk") {
+      const r = evaluateFinanceRisk(finRisk);
+      summary = `金融风控压测快照：久期=${finRisk.bondDuration}年（${finRisk.negativeConvexity ? "负凸性MBS" : "正凸性国债"}），利率冲击=${finRisk.rateShockBps >= 0 ? "+" : ""}${finRisk.rateShockBps}bps，裸卖期权=${finRisk.shortGammaOptions ? "含Short Gamma" : "无"}，口径=${finRisk.riskMetric === "gaussian_var" ? "正态99% VaR" : "肥尾97.5% ES"}；压力损失 ¥${r.totalStressLossYi}亿 vs 资本 ¥${finRisk.equityCapitalYi}亿（正态VaR ¥${r.gaussianVarYi}亿 vs 肥尾ES ¥${r.fatTailEsYi}亿）。`;
+      blockerNote =
+        r.capitalBreached || r.blindSpotRisk
+          ? `尾部风控卡点：极端压力损失 ¥${r.totalStressLossYi}亿（肥尾ES为正态VaR的 ${r.underestimationRatio} 倍，${r.capitalBreached ? "已击穿核心资本" : "正态VaR存在显著尾部低估"}），需降久期/禁用裸卖期权并改用 Expected Shortfall。`
+          : `已验证肥尾 Expected Shortfall（¥${r.fatTailEsYi}亿）与压力损失（¥${r.totalStressLossYi}亿）均在 ¥${finRisk.equityCapitalYi}亿资本安全垫内，待在工作区复算 bond_option_risk.csv。`;
     } else {
       const r = computeDcf(finance);
       summary = `DCF 估值快照：口径=${finance.mismatchMode ? "错配(扣利息÷WACC)" : "正确(FCFF÷WACC)"}，前5年增速=${finance.growth}%，WACC=${finance.wacc.toFixed(1)}%，永续g=${finance.termG.toFixed(1)}%；算出 EV=¥${r.activeModel.ev}亿（终值占比 ${r.activeModel.tvShare}%），市值 ¥${finance.marketCap}亿 隐含5年增速 ${r.impliedGrowth}%。`;
@@ -416,6 +429,9 @@ function FlagshipLabInner({
       )}
       {meta.kind === "finance" && (
         <FinanceLabPanel meta={meta} state={finance} onChange={setFinance} />
+      )}
+      {meta.kind === "finance-risk" && (
+        <FinanceRiskLabPanel meta={meta} state={finRisk} onChange={setFinRisk} />
       )}
 
       {/* 3. Real DB Handoff Bar */}
@@ -3119,6 +3135,220 @@ function AiEvalJudgeLabPanel({
               </span>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   13. FINANCE RISK LAB: Duration/Convexity, Short Gamma & VaR/ES
+   ============================================================ */
+function FinanceRiskLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: FinanceRiskLabState;
+  onChange: (next: FinanceRiskLabState) => void;
+}) {
+  const r = evaluateFinanceRisk(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultFinanceRiskState())}
+        >
+          恢复默认（SVB + Short Gamma 危机）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>债券修正久期（100 亿组合）</span>
+              <span className="flab-ctrl-val">{s.bondDuration.toFixed(1)} 年</span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={15}
+              step={0.5}
+              aria-label="债券修正久期"
+              value={s.bondDuration}
+              onChange={(e) =>
+                onChange({ ...s, bondDuration: Number(e.target.value) })
+              }
+            />
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.negativeConvexity}
+                data-finrisk-toggle="negativeConvexity"
+                onChange={(e) =>
+                  onChange({ ...s, negativeConvexity: e.target.checked })
+                }
+              />
+              <span>切换负凸性 MBS（当前凸性 C = {r.convexity}）</span>
+            </label>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>利率情景冲击（Δy）</span>
+              <span className="flab-ctrl-val">
+                {s.rateShockBps >= 0 ? "+" : ""}
+                {s.rateShockBps} bps
+              </span>
+            </div>
+            <input
+              type="range"
+              min={-200}
+              max={300}
+              step={25}
+              aria-label="利率情景冲击"
+              value={s.rateShockBps}
+              onChange={(e) =>
+                onChange({ ...s, rateShockBps: Number(e.target.value) })
+              }
+            />
+            <div className="flab-ctrl-label">
+              <span>自有核心资本（CET1 缓冲）</span>
+              <span className="flab-ctrl-val">¥{s.equityCapitalYi} 亿</span>
+            </div>
+            <input
+              type="range"
+              min={5}
+              max={30}
+              step={1}
+              aria-label="自有核心资本"
+              value={s.equityCapitalYi}
+              onChange={(e) =>
+                onChange({ ...s, equityCapitalYi: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>风险度量口径与衍生品敞口</span>
+            </div>
+            <div className="flab-seg">
+              <button
+                type="button"
+                aria-pressed={s.riskMetric === "gaussian_var"}
+                data-finrisk-metric="gaussian_var"
+                onClick={() => onChange({ ...s, riskMetric: "gaussian_var" })}
+              >
+                正态 99% VaR
+              </button>
+              <button
+                type="button"
+                aria-pressed={s.riskMetric === "fat_tail_es"}
+                data-finrisk-metric="fat_tail_es"
+                onClick={() => onChange({ ...s, riskMetric: "fat_tail_es" })}
+              >
+                肥尾 97.5% ES
+              </button>
+            </div>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.shortGammaOptions}
+                data-finrisk-toggle="shortGammaOptions"
+                onChange={(e) =>
+                  onChange({ ...s, shortGammaOptions: e.target.checked })
+                }
+              />
+              <span>含裸卖虚值看跌期权（Short Gamma 尾部炸弹）</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${
+              r.blindSpotRisk ? "is-danger" : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">
+              {s.riskMetric === "gaussian_var"
+                ? "账面 99% 正态 VaR"
+                : "真实 97.5% 肥尾 ES"}
+            </span>
+            <span className="flab-kpi-val">¥{r.reportedRiskYi} 亿</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.capitalBreached ? "is-danger" : r.totalStressLossYi > s.equityCapitalYi * 0.7 ? "is-warn" : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">极端压力总损失</span>
+            <span className="flab-kpi-val">¥{r.totalStressLossYi} 亿</span>
+          </div>
+          <div
+            className={`flab-kpi ${r.capitalBreached ? "is-danger" : "is-ok"}`}
+          >
+            <span className="flab-kpi-label">冲击后剩余核心资本</span>
+            <span className="flab-kpi-val">
+              {r.capitalBreached
+                ? `击穿 (${r.capitalRemainingYi} 亿)`
+                : `¥${r.capitalRemainingYi} 亿 ✓`}
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.capitalBreached || r.blindSpotRisk ? "is-danger" : "is-ok"
+          }`}
+          data-testid="finrisk-diag"
+        >
+          <strong>
+            {r.capitalBreached
+              ? `资本击穿警报：极端压力损失 ¥${r.totalStressLossYi} 亿已完全砸穿 ¥${s.equityCapitalYi} 亿核心资本！真实肥尾 ES（¥${r.fatTailEsYi} 亿）是正态 VaR（¥${r.gaussianVarYi} 亿）的 ${r.underestimationRatio} 倍！`
+              : r.blindSpotRisk
+                ? `VaR 尾部盲区警告：正态 VaR 仅报 ¥${r.gaussianVarYi} 亿，但真实肥尾 Expected Shortfall 高达 ¥${r.fatTailEsYi} 亿（低估 ${r.underestimationRatio}×），请切换「肥尾 97.5% ES」并移除裸卖期权。`
+                : `风险防线健康 ✓：改用肥尾 Expected Shortfall（¥${r.fatTailEsYi} 亿）度量且压降久期/剔除裸卖期权后，极端压力损失 ¥${r.totalStressLossYi} 亿严格处于 ¥${s.equityCapitalYi} 亿核心资本安全垫内。`}
+          </strong>
+          <span>
+            债券一阶久期变动 {r.linearPct >= 0 ? "+" : ""}
+            {r.linearPct}% · 二阶凸性项 {r.convexityPct >= 0 ? "+" : ""}
+            {r.convexityPct}% · 合计债券变动 {r.bondReturnPct >= 0 ? "+" : ""}
+            {r.bondReturnPct}%
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>100 亿元组合压力损失与度量口径拆解</span>
+          </div>
+          <div className="flab-case-row">
+            <strong>债券组合二阶利率冲击盈亏（久期 {s.bondDuration} + 凸性 {r.convexity}）</strong>
+            <span style={{ color: r.bondPnlYi < 0 ? "#dc2626" : "#047857" }}>
+              {r.bondPnlYi >= 0 ? "+" : ""}¥{r.bondPnlYi} 亿
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>Short Gamma 期权跳空非线性亏损</strong>
+            <span style={{ color: r.optionJumpLossYi > 0 ? "#dc2626" : "var(--accent)" }}>
+              {r.optionJumpLossYi > 0 ? `-¥${r.optionJumpLossYi} 亿` : "¥0 亿（无裸卖敞口）"}
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>正态参数 99% VaR vs 肥尾 97.5% Expected Shortfall 裂口</strong>
+            <span>
+              ¥{r.gaussianVarYi} 亿 vs <strong>¥{r.fatTailEsYi} 亿</strong>（{r.underestimationRatio}×）
+            </span>
+          </div>
         </div>
       </div>
     </section>
