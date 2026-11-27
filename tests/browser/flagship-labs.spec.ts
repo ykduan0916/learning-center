@@ -101,11 +101,24 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   await expect(page.getByTestId("flagship-entry-ai-rag")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ai-kv-cache")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ai-eval-judge")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-data-ab-power")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-quant-factor")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-finance-risk")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/01-courses-flagship-strip.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  await page.goto("/courses?domain=data-analysis");
+  await expect(page.locator("body")).toContainText("指标体系进阶：北极星指标树、辛普森悖论与结构/效应异动归因");
+  await expect(page.locator("body")).toContainText("统计推断与在线 A/B 实验：功效/MDE 样本量、CUPED 方差缩减与多重检验 FDR");
+  await expect(page.locator("body")).toContainText("因果推断实战：潜在结果框架、因果图 DAG 碰撞偏误与工具变量/断点回归");
+  await expect(page.locator("body")).toContainText("现代分析数据工程：列式 Parquet/DuckDB/Polars、dbt 增量分层与数据质量契约");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/M2-21C-数据分析课程矩阵.png`,
     fullPage: true,
     animations: "disabled",
   });
@@ -375,6 +388,22 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({
           path: `${evidence}/M2-20-AI-裁判标定台.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
+    [
+      "public-course-statistical-inference-2",
+      "data-ab-power",
+      async () => {
+        await expect(page.getByTestId("abpower-diag")).toContainText("假阳性膨胀与长周期警告");
+        await page.locator('[data-abpower-toggle="cupedEnabled"]').check();
+        await page.locator('[data-abpower-corr="bh_fdr"]').click();
+        await expect(page.getByTestId("abpower-diag")).toContainText("实验设计与假阳性门禁达标");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M2-21C-AB实验功效与CUPED实验台.png`,
           fullPage: true,
           animations: "disabled",
         });

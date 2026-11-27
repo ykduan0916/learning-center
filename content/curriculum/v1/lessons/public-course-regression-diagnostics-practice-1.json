@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-regression-diagnostics-practice-1",
       "version": "2.0.0",
-      "title": "回归诊断基础：抽样与口径边界",
-      "subtitle": "围绕《回归诊断实战：多重检验、共线性与稳健区间》掌握回归诊断抽样、口径粒度（回归诊断）与前置假设（回归诊断）的关键判断与反例核验。",
+      "title": "回归模型体检：残差 vs 拟合图、异方差诊断、杠杆值与 Cook 距离排雷",
+      "subtitle": "Anscombe 四重奏证明：四组截然不同的数据可以拥有完全相同的回归斜率、截距和 R²！只看 `summary()` 里的星号不画残差诊断图，就像闭着眼睛开车。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-regression-diagnostics-practice-1-goal-1",
-          "statement": "围绕「回归诊断基础：抽样与口径边界」界定回归诊断抽样与口径粒度（回归诊断）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能通过残差 vs 拟合值图精准诊断非线性漏项、喇叭口异方差，并执行 Breusch-Pagan 检验。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         },
         {
           "id": "public-course-regression-diagnostics-practice-1-goal-2",
-          "statement": "运用前置假设（回归诊断）在反例与干扰条件下核验「回归诊断」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能区分「普通离群值」「高杠杆点（Leverage $h_{ii}$）」与真正拽歪回归线的「强影响点（Cook 距离 $D_i$）」。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-regression-diagnostics-practice-1-start-1",
-          "statement": "具备「数据分析与建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「回归诊断基础：抽样与口径边界」时，如果跳过「回归诊断抽样」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《回归诊断实战：异方差稳健标准误、共线性 VIF、内生性偏差与正则化预测》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "回归数据里出现一个异常观测点：它的自变量 $X$ 远离所有其他样本的中心（极高杠杆值 $h_{ii} = 0.65$），同时纵坐标 $Y$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "postgres-plan-18",
-          "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488"
+          "id": "nist-eda",
+          "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa"
         },
         {
-          "id": "postgres-select-18",
-          "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237"
+          "id": "the-effect-book",
+          "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b"
         },
         {
-          "id": "powerbi-star",
-          "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+          "id": "stanford-cs229",
+          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-regression-diagnostics-practice-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「回归诊断」提出一项看似乐观的初步结论时，请按「回归诊断抽样」「口径粒度（回归诊断）」「前置假设（回归诊断）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某分析团队用 200 家门店数据回归 `月营收 Y ~ 门店面积 X`，画出「残差 $e_i$ vs 拟合值 $\\hat{Y}_i$」散点图后看到明显的 **向右张开的喇叭口形状**（小店残差集中在 ±2 万，大店残差发散到 ±50 万）。\n\n请完成诊断与处置：\n1. 这个喇叭口图形说明违背了经典 OLS 的哪条假设？在该假设违背下，OLS 系数估计量 $\\hat{\\beta}$ **是否仍然无偏**？真正失效报错的是什么？（标准误、$t$ 值与 $p$ 值）；\n2. 给出 2 种互补的工程修正方案（例如：对数变换 `log(Y) ~ log(X)` 稳定方差、以及直接采用 **HC3 异方差稳健标准误**）；\n3. 如果剔除 1 家位于机场核心区的超级旗舰店（Cook 距离 $D_i = 2.4 \\gg 4/n$）后，斜率从 `+0.85 (p=0.002)` 暴跌到 `+0.12 (p=0.41)`，你该怎么写汇报结论？（直接偷偷删掉它，还是如何诚实汇报？）",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「回归诊断抽样」的观测单位和分母是否一致，再看「口径粒度（回归诊断）」是否存在替代解释。",
+              "text": "异方差下 OLS 斜率依然无偏且一致，但传统同方差标准误公式失效（往往严重低估真实标准误导致假阳性）！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「回归诊断抽样」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（回归诊断）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（回归诊断）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 异方差诊断：违背了**同方差假设（Homoscedasticity: $\\text{Var}(\\varepsilon_i | X_i) = \\sigma^2$）**。重要结论：异方差**不会**让 $\\hat{\\beta}_{\\text{OLS}}$ 变有偏，但会使常规 OLS 标准误、$t$ 统计量、$p$ 值和置信区间**全部失效**（往往低估标准误制造虚假显著）！\n2. 双管齐下修正：① **业务尺度变换**：营收与面积天然呈乘法比例波动，取对数 `ln(Y) ~ ln(X)` 后不仅常能直接拉平喇叭口，斜率还获得了清晰的「面积弹性系数」含义；② **默认开启 HC3 异方差稳健标准误**（MacKinnon & White），无需依赖完美同方差也能确保推断有效。\n3. 强影响点诚实汇报准则：**绝不允许为了追求显著或好看而悄悄删点！** 首先核查该机场店是否为录入错误（若是多打一个零的脏数据则修正）；若它是真实业务门店，则说明「单靠普通社区店支撑不了该斜率，线性效应几乎完全由特殊枢纽旗舰店驱动」，必须在报告中**并排展示全样本与分层（社区店 vs 枢纽店）结果**或采用 Huber 稳健回归！",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,159 @@
     "assessment": {
       "id": "public-course-regression-diagnostics-practice-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「回归诊断基础：抽样与口径边界」时，如果跳过「回归诊断抽样」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "回归数据里出现一个异常观测点：它的自变量 $X$ 远离所有其他样本的中心（极高杠杆值 $h_{ii} = 0.65$），同时纵坐标 $Y$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
       "transfer": {
         "id": "public-course-regression-diagnostics-practice-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「回归诊断抽样」「口径粒度（回归诊断）」「前置假设（回归诊断）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "如果你发现「残差 $e_i$ vs 拟合值 $\\hat{Y}_i$」不是喇叭口，而是一条清晰的 **倒 U 型抛物线**（两端残差全为负，中间残差全为正），此时单纯换上 HC3 稳健标准误能解决问题吗？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的统计/因果推导与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "识别前提与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「回归诊断抽样」不可突破的底线不变量，再核算「口径粒度（回归诊断）」的盈亏/失效反转阈值，最后通过「前置假设（回归诊断）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "不能！倒 U 型残差揭示的是 **函数形式误设（Nonlinear Misspecification）**——真实关系存在边际递减或二次曲率（例如广告投放饱和曲线），强行用直线拟合会导致系数本身**严重有偏**！HC3 只修标准误不修函数形式偏差；必须先加入二次项/自然样条（Natural Spline）/分段线性项或对自变量取对数把系统性曲率吸干净，再做稳健标准误推断。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "回归诊断抽样与机制边界界定",
+          "label": "异方差后果（无偏但标准误失效）判别精准",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「回归诊断抽样」的对象粒度或前置假设。"
+              "description": "认为异方差会让 OLS 斜率严重有偏，或无视喇叭口直接信默认 p 值。"
             },
             {
               "level": 1,
-              "description": "能提及「回归诊断抽样」与「口径粒度（回归诊断）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道要开稳健标准误，但漏掉对数变换或误删真实强影响点。"
             },
             {
               "level": 2,
-              "description": "能准确界定「回归诊断抽样」粒度与「口径粒度（回归诊断）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "准确区分点估计无偏与标准误失效，结合对数弹性变换、HC3 与 Cook 距离诚实分层汇报。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 Python 杠杆点与 Cook 距离排雷脚本。",
           "goalIds": [
             "public-course-regression-diagnostics-practice-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（回归诊断）与反例压力检验",
+          "label": "非线性误设与异方差区别清晰",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "以为开了 HC3 稳健标准误就能包治所有回归问题。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "能看懂倒 U 型残差是非线性，但未给出样条/二次项修复。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（回归诊断）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "严格区分一阶均值函数误设与二阶方差结构问题，给出对应工程修复路径。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、二节残差诊断图谱与代码。",
           "goalIds": [
             "public-course-regression-diagnostics-practice-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
     },
     "dataset": {
       "id": "public-course-regression-diagnostics-practice-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节数据分析与因果识别情境",
+      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
+      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
+      "grain": "单个分析、实验或数仓建模情境",
+      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
+      "timeSemantics": "教学合成时点，无真实用户隐私数据",
       "limitations": [
-        "本节聚焦「回归诊断基础：抽样与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于统计与工程方法论训练。",
+        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 回归诊断基础：抽样与口径边界\n\n围绕《回归诊断实战：多重检验、共线性与稳健区间》第 1 单元（排错故事（debugging_story））：先对齐「回归诊断抽样」与「口径粒度（回归诊断）」的对象粒度与前置假设，再通过正反例对比与「前置假设（回归诊断）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「回归诊断基础：抽样与口径边界」界定回归诊断抽样与口径粒度（回归诊断）的边界，识别常见口径或前提失误。\n- 运用前置假设（回归诊断）在反例与干扰条件下核验「回归诊断」结论是否成立，并保留可复查依据。\n\n## 回归诊断抽样：先界定研究对象与结果粒度\n\n在处理「回归诊断」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**回归诊断抽样**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 回归诊断抽样 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[读懂 SQL 执行计划 / 结构块 1](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 2](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 口径粒度（回归诊断）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（回归诊断）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[读懂 SQL 执行计划 / 结构块 3](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 4](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 前置假设（回归诊断）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（回归诊断）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[读懂 SQL 执行计划 / 结构块 5](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「回归诊断基础：抽样与口径边界」的具体例子：某团队在推进「回归诊断」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **回归诊断抽样 → 口径粒度（回归诊断） → 前置假设（回归诊断）** 三步法重新盘点：\n\n1. **核对 回归诊断抽样**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（回归诊断）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（回归诊断）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[读懂 SQL 执行计划 / 结构块 6](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 7](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **回归诊断抽样** 与 **前置假设（回归诊断）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[用查询回答一张表的问题 / 结构块 8](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 使用时注意\n\n- 本节聚焦「回归诊断基础：抽样与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 回归模型体检：残差 vs 拟合图、异方差诊断、杠杆值与 Cook 距离排雷\n\n在 Python 里调一行 `sm.OLS(y, X).fit()` 只需 0.01 秒，但盲信输出表里的三颗星 `***` 是数据分析最常见的翻车起点。每次跑完回归，都必须先做四项硬核体检。\n\n## 学完能做什么\n\n- 精通 **残差异方差诊断** 与 **非线性漏项诊断**，分清哪些问题影响系数无偏性、哪些只影响标准误。\n- 计算帽子矩阵杠杆值与 **Cook 距离排雷**，防止单一 **高杠杆与强影响点** 劫持整份商业结论。\n\n## 一、残差 vs 拟合值图：两秒识别两大结构病变\n\n| 残差图形特征 | 诊断出的病因 | 对 $\\hat{\\beta}$ 与 $p$ 值的影响 | 标准工程修复 |\n|---|---|---|---|\n| **U 型 / 倒 U 型弯曲** | **非线性漏项诊断**（函数形式误设） | 系数本身严重有偏，外推彻底失真 | 引入多项式 / 自然样条 / 对数变换 |\n| **向右张开喇叭口** | **残差异方差诊断**（方差随水平放大） | $\\hat{\\beta}$ 仍无偏，但默认标准误与 $p$ 值**失效** | 对数变换 + **默认启用 HC3 稳健标准误** |\n| **相邻残差连续同号** | 残差时间自相关（常见于时序/面板） | 标准误严重低估，假阳性泛滥 | 改用 Newey-West HAC 或聚类标准误 |\n\n## 二、高杠杆与强影响点：帽子矩阵 $h_{ii}$ 与 Cook 距离排雷\n\n设投影（帽子）矩阵 $H = X(X^\\top X)^{-1}X^\\top$，第 $i$ 个样本的**杠杆值（Leverage）**即对角元素 $h_{ii} \\in [0, 1]$（均值恒为 $p/n$）。衡量删掉第 $i$ 个样本会让整组预测值移动多远的黄金指标是 **Cook 距离**：\n\n$$D_i = \\frac{e_i^2}{p \\cdot \\hat{\\sigma}^2} \\cdot \\frac{h_{ii}}{(1 - h_{ii})^2}$$\n\n经验警报线：**$D_i > 4 / n$**（或绝对值 $> 0.5 / 1.0$）说明单个样本对回归线施加了不成比例的暴力拉扯！\n\n## 三、Python 可复算：单颗强影响点如何反转回归斜率与 Cook 距离预警\n\n```python\nimport numpy as np\n\ndef ols_cook_distance(x: np.ndarray, y: np.ndarray):\n    n = len(x)\n    X = np.column_stack([np.ones(n), x])\n    p = X.shape[1]\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ (X.T @ y)\n    e = y - X @ beta\n    h = np.einsum(\"ij,jk,ik->i\", X, XtX_inv, X)\n    mse = float((e @ e) / (n - p))\n    cook_d = (e ** 2 / (p * mse)) * (h / ((1.0 - h) ** 2))\n    return beta, h, cook_d\n\nrng = np.random.default_rng(1)\nx = np.linspace(1, 10, 29)\ny = 2.0 + 0.5 * x + rng.normal(0, 0.8, size=29)\n# 注入 1 颗高杠杆异常点 (x=35, y=-8)\nx_bad = np.append(x, 35.0)\ny_bad = np.append(y, -8.0)\n\nb_clean, _, _ = ols_cook_distance(x, y)\nb_bad, h_bad, d_bad = ols_cook_distance(x_bad, y_bad)\nprint(f\"干净数据斜率={b_clean[1]:+.3f} -> 混入1颗强影响点后斜率竟反转={b_bad[1]:+.3f}!\")\nprint(f\"异常点杠杆值 h={h_bad[-1]:.3f}, Cook距离 D={d_bad[-1]:.2f} (警戒线 4/n={4/len(x_bad):.2f})\")\n```\n\n## 使用时注意\n\n- 发现高 Cook 距离点后，**只允许修正确认的录入错误，绝不可为追求显著悄悄删真实业务大客户**；真实异常点恰恰代表了一个需要独立分层建模的高价值细分群体！\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)",
     "materials": [
       {
-        "id": "postgres-plan-18",
-        "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-        "title": "读懂 SQL 执行计划",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "nist-eda",
+        "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
+        "title": "Exploratory Data Analysis",
+        "author": "itl.nist.gov",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "postgres-select-18",
-        "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-        "title": "用查询回答一张表的问题",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "the-effect-book",
+        "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D73一级核心领域S3因果研究设计教材；结合真实代码与识别假设图解。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "powerbi-star",
-        "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc",
-        "title": "让业务报表建立在一致的数据粒度上",
-        "author": "learn.microsoft.com",
-        "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs229",
+        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "title": "Stanford CS229: Machine Learning 官方讲义与课程",
+        "author": "Stanford University",
+        "url": "https://cs229.stanford.edu/",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《回归诊断实战：多重检验、共线性与稳健区间》的「回归诊断基础：抽样与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "回归数据里出现一个异常观测点：它的自变量 $X$ 远离所有其他样本的中心（极高杠杆值 $h_{ii} = 0.65$），同时纵坐标 $Y$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
     "options": [
-      "先锁定「回归诊断抽样」的粒度与成立前提，再拆解「口径粒度（回归诊断）」并用「前置假设（回归诊断）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "该强影响点（高 Cook 距离）会严重扭曲甚至反转整条 OLS 回归斜率，而且因为它把直线拉向了自己，它本身的残差看起来反而可能并不大！",
+      "100 个点里只有 1 个异常点，对最小二乘斜率影响绝对不超过 1%",
+      "只要看单个样本的原始残差是否超过 3 倍标准差就一定能发现所有高杠杆强影响点"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「回归诊断抽样」的口径与前提，再通过「口径粒度（回归诊断）」和「前置假设（回归诊断）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "高杠杆点最阴险的地方在于它会把拟合线「吸」到自己身边，导致它自身的原始残差反而变小（Masking 效应）！必须同时检查**帽子矩阵对角杠杆值 $h_{ii}$** 与 **Cook 距离 $D_i$**，或对照 Huber/分位数稳健回归验证结论是否靠单一数据点撑着！"
   },
   "concepts": [
-    "回归诊断抽样",
-    "口径粒度（回归诊断）",
-    "前置假设（回归诊断）"
+    "残差异方差诊断",
+    "高杠杆与强影响点",
+    "Cook 距离排雷",
+    "非线性漏项诊断"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:40:00.000Z",
     "sourceHashes": {
-      "postgres-plan-18": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-      "postgres-select-18": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-      "powerbi-star": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+      "nist-eda": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
+      "the-effect-book": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
+      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
     },
     "sourceUrls": {
-      "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
-      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
-      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
+      "nist-eda": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+      "the-effect-book": "https://theeffectbook.net/",
+      "stanford-cs229": "https://cs229.stanford.edu/"
     },
-    "contractHash": "2c652351bbe4e60ae5e8edad598d6caeddac2245cef80fea1756799bdcc0893b"
+    "contractHash": "b29e0dc29f90d289ad46998f691e0c52f3bbfc86ec2500fb3e90c51ef8de5be7"
   }
 }

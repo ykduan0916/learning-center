@@ -611,6 +611,75 @@ for sec, grp in by_sec.items():
 `,
     },
   },
+  {
+    unitId: "public-course-statistical-inference-2",
+    id: "flagship-data-ab-cuped",
+    version: "1.0.0",
+    filename: "ab_experiment_cuped.csv",
+    tableName: "ab_experiment_cuped",
+    description:
+      "12 名 A/B 实验用户的实验前 14 天历史消费（pre_spend）与实验期消费（exp_spend）配对样本（ab_experiment_cuped），用于复算 CUPED 最优 θ、方差缩减率与两样本 t 值跃升。",
+    csv: `user_id,variant,pre_spend,exp_spend
+U01,control,20.0,18.5
+U02,control,45.0,42.0
+U03,control,80.0,76.5
+U04,control,110.0,104.0
+U05,control,60.0,57.5
+U06,control,35.0,33.0
+U07,treatment,22.0,24.8
+U08,treatment,48.0,49.5
+U09,treatment,78.0,79.0
+U10,treatment,112.0,111.5
+U11,treatment,58.0,60.2
+U12,treatment,33.0,36.0
+`,
+    examples: {
+      sql: `WITH stats AS (
+  SELECT AVG(pre_spend) AS mean_x,
+         COVAR_SAMP(exp_spend, pre_spend) / NULLIF(VAR_SAMP(pre_spend), 0) AS theta
+  FROM ab_experiment_cuped
+),
+adj AS (
+  SELECT a.user_id, a.variant, a.exp_spend,
+         a.exp_spend - s.theta * (a.pre_spend - s.mean_x) AS y_cuped
+  FROM ab_experiment_cuped a CROSS JOIN stats s
+)
+SELECT variant,
+       ROUND(AVG(exp_spend), 2) AS raw_mean,
+       ROUND(STDDEV_SAMP(exp_spend), 2) AS raw_sd,
+       ROUND(AVG(y_cuped), 2) AS cuped_mean,
+       ROUND(STDDEV_SAMP(y_cuped), 2) AS cuped_sd
+FROM adj
+GROUP BY variant
+ORDER BY variant;`,
+      python: `import csv, math
+
+rows = list(csv.DictReader(open("/ab_experiment_cuped.csv")))
+xs = [float(r["pre_spend"]) for r in rows]
+ys = [float(r["exp_spend"]) for r in rows]
+mx, my = sum(xs)/len(xs), sum(ys)/len(ys)
+cov_xy = sum((x - mx)*(y - my) for x, y in zip(xs, ys)) / (len(rows) - 1)
+var_x = sum((x - mx)**2 for x in xs) / (len(rows) - 1)
+theta = cov_xy / var_x
+
+for r in rows:
+    r["y_cuped"] = float(r["exp_spend"]) - theta * (float(r["pre_spend"]) - mx)
+
+def group_sd(key, v):
+    arr = [float(r[key]) for r in rows if r["variant"] == v]
+    m = sum(arr)/len(arr)
+    return m, math.sqrt(sum((a - m)**2 for a in arr)/(len(arr)-1))
+
+mc, sdc = group_sd("exp_spend", "control")
+mt, sdt = group_sd("exp_spend", "treatment")
+mc2, sdc2 = group_sd("y_cuped", "control")
+mt2, sdt2 = group_sd("y_cuped", "treatment")
+print(f"CUPED theta={theta:.3f}")
+print(f"原始组差={mt-mc:+.2f} (控制SD={sdc:.2f}, 实验SD={sdt:.2f})")
+print(f"CUPED组差={mt2-mc2:+.2f} (控制SD={sdc2:.2f}, 实验SD={sdt2:.2f}, 方差大幅压缩!)")
+`,
+    },
+  },
 ];
 
 export function getUnitExperimentSpec(

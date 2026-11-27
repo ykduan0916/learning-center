@@ -5,6 +5,7 @@ export type FlagshipLabKind =
   | "ontology-graphrag"
   | "sql"
   | "data"
+  | "data-ab-power"
   | "agent"
   | "ai-rag"
   | "ai-kv-cache"
@@ -261,6 +262,42 @@ export const FLAGSHIP_LABS: readonly FlagshipLabMeta[] = [
           correct: true,
           feedback:
             "完全正确！切换下方「事前趋势漂移」场景，你会亲眼看到真实收益只有 +3.2%，DID 却虚报成 +7.4%！",
+        },
+      ],
+    },
+  },
+  {
+    kind: "data-ab-power",
+    unitId: "public-course-statistical-inference-2",
+    courseId: "statistical-inference",
+    domainId: "data-analysis",
+    domainTitle: "数据分析与建模",
+    accentColor: "#10b981",
+    badge: "A/B 功效台",
+    shortTitle: "A/B 实验功效/MDE、CUPED 减方差与 BH-FDR 实验台",
+    labTitle: "交互实验室 · A/B 实验功效（MDE）、CUPED 协方差减方差与多重检验 FDR 标定台",
+    labSubtitle:
+      "调节目标 MDE 与日活流量，切换实验前协变量 CUPED 减方差（1 − ρ²）与 Benjamini-Hochberg FDR 校正，实时观察样本量腰斩与假阳性膨胀拦截",
+    handoffDesc:
+      "工作区已载入 ab_experiment_cuped.csv 配对样本，支持用 SQL / Python 复算最优 θ、CUPED 减方差率与 t 统计量跃升",
+    blockerTopic: "数据分析与建模 · A/B 实验 MDE 样本量、CUPED 与多重检验 FDR",
+    probe: {
+      question:
+        "一项 50/50 实验同时检验了 12 个相互独立的业务指标，且产品经理每天偷看一次固定样本 p 值、只要任何 1 个指标触及 p < 0.05 就立刻宣布胜出。即使新版本完全零效果（A/A 空跑），误报至少 1 次“显著胜出”的概率大约是多少？",
+      options: [
+        {
+          id: "a",
+          label: "A. 依然严格控制在 5% 以内，因为每次都遵守了 p < 0.05 门禁",
+          correct: false,
+          feedback:
+            "严重低估！光是一次性同时看 12 个独立指标，族错误率就已经暴涨到 1 − 0.95¹² = 46%，叠加天天偷看更是轻松冲破 60%！",
+        },
+        {
+          id: "b",
+          label: "B. 超过 50%！必须锁死固定样本终点（或序贯边界）并启用 Benjamini-Hochberg FDR 校正，同时用 CUPED 降方差缩短实验等待",
+          correct: true,
+          feedback:
+            "完全命中！在下方实验台开启 CUPED（ρ=0.72）并切换 BH-FDR 门禁，亲眼见证等待天数腰斩与假阳性率锁回 5% 以内。",
         },
       ],
     },
@@ -2335,6 +2372,78 @@ export function evaluateQuantFactor(s: QuantFactorLabState) {
     netAnnReturnPct,
     annVolPct,
     netSharpe,
+    healthy,
+  };
+}
+
+// ============================================================
+// 15. DATA A/B POWER LAB: MDE Sample Size, CUPED Variance Reduction & BH-FDR
+// ============================================================
+export type DataAbPowerLabState = {
+  relMdePct: number; // 2..15 (% relative lift over 10% baseline CVR)
+  dailyTraffic: number; // 10000..100000 total eligible users/day
+  cupedEnabled: boolean;
+  prePostCorr: number; // 0.20..0.85
+  metricsTested: number; // 1..20 simultaneous metrics
+  multiCorrection: "none" | "bh_fdr";
+};
+
+export function defaultDataAbPowerState(): DataAbPowerLabState {
+  return {
+    relMdePct: 3,
+    dailyTraffic: 15000,
+    cupedEnabled: false,
+    prePostCorr: 0.72,
+    metricsTested: 12,
+    multiCorrection: "none",
+  };
+}
+
+export function evaluateDataAbPower(s: DataAbPowerLabState) {
+  const baselineCvr = 0.1;
+  const baseVar = baselineCvr * (1 - baselineCvr); // 0.09
+  const absDelta = baselineCvr * (s.relMdePct / 100);
+  // Two-sided alpha=0.05 (1.96), power=80% (0.84) => (z_a + z_b)^2 = 7.84
+  const rawPerGroup = Math.ceil((2 * 7.84 * baseVar) / (absDelta * absDelta));
+  const rawTotalSample = rawPerGroup * 2;
+  const rawDays = Math.max(1, Math.ceil(rawTotalSample / s.dailyTraffic));
+
+  const varianceReductionPct = s.cupedEnabled
+    ? Number((s.prePostCorr * s.prePostCorr * 100).toFixed(1))
+    : 0;
+  const effectiveFactor = s.cupedEnabled ? 1 - s.prePostCorr * s.prePostCorr : 1;
+  const effectiveTotalSample = Math.ceil(rawTotalSample * effectiveFactor);
+  const effectiveDays = Math.max(1, Math.ceil(effectiveTotalSample / s.dailyTraffic));
+  const daysSaved = Math.max(0, rawDays - effectiveDays);
+
+  // False positive inflation under daily peeking (3x multiplier) + M uncorrected simultaneous metrics
+  const rawFwerNoPeek = 1 - Math.pow(0.95, s.metricsTested);
+  const rawFprWithPeekingPct = Math.min(
+    98,
+    Math.round((1 - Math.pow(1 - Math.min(0.22, 0.05 * 3.2), Math.max(1, s.metricsTested * 0.55))) * 100),
+  );
+  const effectiveFdrPct =
+    s.multiCorrection === "bh_fdr" ? 5.0 : Math.max(Math.round(rawFwerNoPeek * 100), rawFprWithPeekingPct);
+
+  // BH-FDR threshold for rank k=1 and k=3 out of M
+  const bhTopThreshold = Number((0.05 / s.metricsTested).toFixed(4));
+  const healthy =
+    s.multiCorrection === "bh_fdr" &&
+    effectiveFdrPct <= 5.0 &&
+    effectiveDays <= 14;
+
+  return {
+    baselineCvrPct: 10,
+    absDeltaPct: Number((absDelta * 100).toFixed(2)),
+    rawTotalSample,
+    effectiveTotalSample,
+    rawDays,
+    effectiveDays,
+    daysSaved,
+    varianceReductionPct,
+    rawFwerNoPeekPct: Math.round(rawFwerNoPeek * 100),
+    effectiveFdrPct,
+    bhTopThreshold,
     healthy,
   };
 }

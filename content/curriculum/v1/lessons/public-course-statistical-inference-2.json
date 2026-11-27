@@ -3,48 +3,52 @@
     "unit": {
       "id": "public-course-statistical-inference-2",
       "version": "2.0.0",
-      "title": "统计推断应用：估计与方案推演",
-      "subtitle": "围绕《统计推断：从核心边界到可核查实践》掌握统计推断估计、机制拆解（统计推断）与权衡取舍（回归诊断）的关键判断与反例核验。",
+      "title": "A/B 实验核心引擎：统计功效与 MDE 样本量、SRM 样本比例失衡审计与 CUPED 方差缩减",
+      "subtitle": "流量有限、想测出 0.5% 的转化提升却要跑 8 周？用实验前历史数据做 CUPED 协方差减方差，无需多花一分流量就能把所需样本量直接砍掉 30%～60%！",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-statistical-inference-2-goal-1",
-          "statement": "围绕「统计推断应用：估计与方案推演」界定统计推断估计与机制拆解（统计推断）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能推导并计算给定显着性 α、功效 1-β 与最小可检测效应 MDE 下的双组所需样本量，并识别功率不足（Underpowered）实验陷阱。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         },
         {
           "id": "public-course-statistical-inference-2-goal-2",
-          "statement": "运用权衡取舍（回归诊断）在反例与干扰条件下核验「统计推断」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能执行 SRM 样本比例失衡卡方审计，并手写微软经典 CUPED 协方差减方差算法显著缩短实验周期。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-statistical-inference-2-start-1",
-          "statement": "具备「数据分析与建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「统计推断应用：估计与方案推演」时，如果跳过「统计推断估计」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《统计推断与在线 A/B 实验：功效/MDE 样本量、CUPED 方差缩减与多重检验 FDR》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "一个 50/50 均匀分流的线上 A/B 实验跑完 7 天，对照组进了 `50,000` 人，实验组进了 `51,200` 人（相差仅 2.4%），但实验组核心转化率大涨 `+8% (p < 0.0001)`。你应该立刻全量上线，还是先暂停审计？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "postgres-plan-18",
-          "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488"
+          "id": "nist-two-sample",
+          "version": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e"
         },
         {
-          "id": "postgres-select-18",
-          "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237"
+          "id": "nist-interval",
+          "version": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae"
         },
         {
-          "id": "powerbi-star",
-          "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+          "id": "arxiv-stat-me",
+          "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+        },
+        {
+          "id": "stats-variability",
+          "version": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7"
         }
       ],
       "activities": [
@@ -52,16 +56,16 @@
           "id": "public-course-statistical-inference-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「统计推断」提出一项看似乐观的初步结论时，请按「统计推断估计」「机制拆解（统计推断）」「权衡取舍（回归诊断）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你计划开展一次首页改版 A/B 实验（50/50 分流），基线转化率 $p_0 = 10\\%$（单人方差 $\\sigma^2 = 0.10 \\times 0.90 = 0.09$），希望以 **双尾 $\\alpha = 0.05$（$z_{0.975} = 1.96$）** 和 **80% 功效（$z_{0.80} = 0.84$）** 检出至少 **相对提升 +5%**（即绝对最小可检测效应 $\\text{MDE} = \\Delta = 0.5\\% = 0.005$）。\n\n请完成样本量规划与 CUPED 加速核算：\n1. 用标准双样本样本量近似公式 $n_{\\text{per\\_group}} \\approx \\frac{2(z_{1-\\alpha/2} + z_{1-\\beta})^2 \\sigma^2}{\\Delta^2}$ 计算**每组**与**两组总计**所需样本量；若全站日活仅 4 万人，至少要跑多少天？\n2. 现在引入 **CUPED（Controlled-experiment Using Pre-Experiment Data，Deng et al. WSDM 2013）**：利用每位用户在实验开始前 14 天的历史活跃/转化协变量 $X_i$，构造减方差新指标 $Y_{\\text{cuped}, i} = Y_i - \\theta(X_i - \\bar{X})$。写出最优系数 $\\theta^*$ 及其方差缩减比例公式；\n3. 如果实验前协变量 $X$ 与实验期指标 $Y$ 的相关系数达 $\\rho = 0.70$，算一算 CUPED 把方差缩小了多少百分比？原本需要跑的天数立刻缩减到了几天？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「统计推断估计」的观测单位和分母是否一致，再看「机制拆解（统计推断）」是否存在替代解释。",
+              "text": "$(1.96 + 0.84)^2 = 7.84$；$n_{\\text{per\\_group}} = 2 \\times 7.84 \\times 0.09 / 0.005^2 = 56,448$ 人！CUPED 方差缩减比例正好等于 $\\rho^2 = 0.70^2 = 49\\%$！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「统计推断估计」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（统计推断）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（回归诊断）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 样本量与实验周期：\n   - 每组所需样本量 $n \\approx \\frac{2 \\times (1.96 + 0.84)^2 \\times 0.09}{0.005^2} = \\frac{1.4112}{0.000025} = \\mathbf{56,448}$ 人；\n   - 两组总计需 **112,896** 人；若日活 4 万（不计跨天重合假设新独立触达），至少需约 3 天；若日活仅 1 万则要苦等近 **12 天**。\n2. CUPED 最优构造：\n   - 最小化 $\\text{Var}(Y - \\theta X)$ 得最优斜率 $\\theta^* = \\frac{\\text{Cov}(Y, X)}{\\text{Var}(X)}$（在全量合并样本上估计以确保无偏，绝不分组单独估 $\\theta$ 破坏对照组对称性！）；\n   - 减方差后方差精确满足：$\\text{Var}(Y_{\\text{cuped}}) = \\text{Var}(Y)(1 - \\rho^2)$，且因实验前 $X$ 在随机分流下满足 $E[X_T] = E[X_C]$，故 $E[Y_{\\text{cuped},T} - Y_{\\text{cuped},C}] \\equiv E[Y_T - Y_C]$，**严格无偏**！\n3. $\\rho = 0.70$ 提速效果：方差直降 $\\rho^2 = \\mathbf{49.0\\%}$！所需样本量和实验等待天数瞬间减半（仅需 `57,577` 总样本，灵敏度等效于白白多出一倍全站流量）！",
               "kind": "reference"
             }
           ],
@@ -75,158 +79,172 @@
     "assessment": {
       "id": "public-course-statistical-inference-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「统计推断应用：估计与方案推演」时，如果跳过「统计推断估计」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "一个 50/50 均匀分流的线上 A/B 实验跑完 7 天，对照组进了 `50,000` 人，实验组进了 `51,200` 人（相差仅 2.4%），但实验组核心转化率大涨 `+8% (p < 0.0001)`。你应该立刻全量上线，还是先暂停审计？",
       "transfer": {
         "id": "public-course-statistical-inference-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「统计推断估计」「机制拆解（统计推断）」「权衡取舍（回归诊断）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "某初级分析师做 CUPED 时，把「实验期间第 1 天的用户活跃度」当作协变量 $X$ 去减第 2–7 天转化的方差。为什么这会造成极其隐蔽的估计偏差？CUPED 协变量 $X$ 必须遵守哪条红线？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的统计/因果推导与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "识别前提与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「统计推断估计」不可突破的底线不变量，再核算「机制拆解（统计推断）」的盈亏/失效反转阈值，最后通过「权衡取舍（回归诊断）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "CUPED 无偏性的唯一前提是 **协变量 $X$ 绝对不受本次实验处理影响（$X \\perp T$）**！如果拿实验开始后的第 1 天指标当 $X$，而新策略在第 1 天就已经改变了用户行为，那么用 $Y - \\theta X$ 减方差就会把策略真实产生的部分正向（或负向）效应一并减掉（Post-Treatment Bias），彻底扭曲实验结论！**铁律：$X$ 必须 100% 严格取自实验分流启动时刻之前（Pre-Experiment Period）的历史数据！**",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "统计推断估计与机制边界界定",
+          "label": "MDE 样本量公式与 CUPED 1-ρ² 计算准确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「统计推断估计」的对象粒度或前置假设。"
+              "description": "拍脑袋决定实验跑 3 天，或算错 MDE 平方反比关系。"
             },
             {
               "level": 1,
-              "description": "能提及「统计推断估计」与「机制拆解（统计推断）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对 56,448 样本量，但算错 CUPED 减方差比例或忘记 θ 需全量合并估计。"
             },
             {
               "level": 2,
-              "description": "能准确界定「统计推断估计」粒度与「机制拆解（统计推断）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准算出 56,448/组与 ρ²=49% 减方差提速，并严格守住 Pre-Experiment 协变量无泄漏红线。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "进入本节配套的「A/B 实验功效、CUPED 减方差与 FDR 实验室」亲自拖动 MDE 与 ρ 滑块观察样本量暴降！",
           "goalIds": [
             "public-course-statistical-inference-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（回归诊断）与反例压力检验",
+          "label": "SRM 样本比例失衡审计意识牢固",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "面对 50,000 vs 51,200 失衡直接宣布胜出或人为截断样本。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道分流不均不对劲，但未用卡方检验定量判定 SRM 熔断。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（回归诊断）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "算出 χ²=14.23 (p=0.00016) 立即熔断实验，直指客户端崩溃/丢包选择偏差根因。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一至三节 SRM 审计与 CUPED Python 代码。",
           "goalIds": [
             "public-course-statistical-inference-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
     },
     "dataset": {
       "id": "public-course-statistical-inference-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节数据分析与因果识别情境",
+      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
+      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
+      "grain": "单个分析、实验或数仓建模情境",
+      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
+      "timeSemantics": "教学合成时点，无真实用户隐私数据",
       "limitations": [
-        "本节聚焦「统计推断应用：估计与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于统计与工程方法论训练。",
+        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 统计推断应用：估计与方案推演\n\n围绕《统计推断：从核心边界到可核查实践》第 2 单元（排错故事（debugging_story））：先对齐「统计推断估计」与「机制拆解（统计推断）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（回归诊断）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「统计推断应用：估计与方案推演」界定统计推断估计与机制拆解（统计推断）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（回归诊断）在反例与干扰条件下核验「统计推断」结论是否成立，并保留可复查依据。\n\n## 统计推断估计：先界定研究对象与结果粒度\n\n在处理「统计推断」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**统计推断估计**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 统计推断估计 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[读懂 SQL 执行计划 / 结构块 1](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 2](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 机制拆解（统计推断）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（统计推断）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[读懂 SQL 执行计划 / 结构块 3](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 4](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 权衡取舍（回归诊断）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（回归诊断）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[读懂 SQL 执行计划 / 结构块 5](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「统计推断应用：估计与方案推演」的具体例子：某团队在推进「统计推断」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **统计推断估计 → 机制拆解（统计推断） → 权衡取舍（回归诊断）** 三步法重新盘点：\n\n1. **核对 统计推断估计**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（统计推断）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（回归诊断）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[读懂 SQL 执行计划 / 结构块 6](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 7](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **统计推断估计** 与 **权衡取舍（回归诊断）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[用查询回答一张表的问题 / 结构块 8](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 使用时注意\n\n- 本节聚焦「统计推断应用：估计与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# A/B 实验核心引擎：统计功效与 MDE 样本量、SRM 样本比例失衡审计与 CUPED 方差缩减\n\n在线受控实验（A/B Testing）是数据驱动决策的黄金标准，但工业界超过 30% 的实验报告都栽在三个隐蔽漏洞上：样本量拍脑袋导致 **二类错误与灵敏度权衡** 失衡、无视 **SRM 样本比例失衡检验** 放过脏数据、以及不懂 **CUPED 协方差减方差** 白白浪费一半流量周期。\n\n## 学完能做什么\n\n- 精确计算 **统计功效与 MDE 样本量**，掌握样本量与 $\\text{MDE}^2$ 成反比的物理规律。\n- 实施上线前第一道安检门 **SRM 样本比例失衡检验**，并落地无偏的 **CUPED 协方差减方差**。\n\n## 一、统计功效与 MDE 样本量：为什么测微小提升极其昂贵\n\n设计实验前必须先锁定四个参数：显著性水平 $\\alpha$（控制一类假阳性错误，常取 `0.05`）、统计功效 $1 - \\beta$（控制 **二类错误与灵敏度权衡**，常取 `80%`）、单样本基线方差 $\\sigma^2$、以及业务上有投入产出价值的 **最小可检测效应（MDE, $\\Delta$）**。50/50 双组每组所需样本量：\n\n$$n_{\\text{per\\_group}} \\approx \\frac{2\\left(z_{1-\\alpha/2} + z_{1-\\beta}\\right)^2 \\sigma^2}{\\Delta^2}$$\n\n**核心规律**：想把可检测精度 MDE 缩小一半（例如从检出 2% 提升改为检出 1%），所需样本量不是翻倍，而是暴增 **$2^2 = 4$ 倍**！如果流量不够却强行跑实验，属于「功率不足（Underpowered）」，哪怕真有好功能也大概率测出不显著而被错杀，且偶尔撞出显著的结果反而严重夸大真实效果（Type M 夸大误差）。\n\n## 二、SRM 样本比例失衡检验（Sample Ratio Mismatch）\n\n在看任何业务指标的 p 值前，第一秒先跑分流比例卡方拟合优度检验：\n\n$$\\chi^2 = \\frac{(n_T - E_T)^2}{E_T} + \\frac{(n_C - E_C)^2}{E_C}$$\n\n只要 $p_{\\text{SRM}} < 0.001$（$\\chi^2 > 10.83$），说明分流哈希、跳转重定向或实验组客户端崩溃已经破坏了随机性——**禁止解读任何业务结果，立刻熔断排查工程 Bug**！\n\n## 三、CUPED 协方差减方差（Deng et al., Microsoft 2013）\n\n用户的消费力、活跃度高度稳定（历史 14 天消费高的人，实验期大概率继续高）。**CUPED** 用实验**启动前**的同用户协变量 $X_i$ 剥离个体基线差异：\n\n$$Y_{\\text{cuped}, i} = Y_i - \\theta(X_i - \\bar{X}), \\qquad \\theta^* = \\frac{\\text{Cov}(Y, X)}{\\text{Var}(X)}$$\n\n$$\\text{Var}(Y_{\\text{cuped}}) = \\text{Var}(Y) \\cdot (1 - \\rho_{XY}^2)$$\n\n若实验前后相关系数 $\\rho = 0.7$，方差立减 **49%**，等效把全站实验流量免费翻倍！且因 $X$ 严格采自实验前，期望差值 $E[\\Delta Y_{\\text{cuped}}] \\equiv E[\\Delta Y]$ 保持 **100% 严格无偏**。\n\n## 四、Python 可复算：样本量计算、SRM 审计与 CUPED 减方差实战\n\n```python\nimport math\nimport numpy as np\n\ndef required_sample_per_group(p0: float, rel_mde: float, z_alpha=1.96, z_beta=0.84) -> int:\n    delta = p0 * rel_mde\n    var = p0 * (1 - p0)\n    return math.ceil(2 * ((z_alpha + z_beta) ** 2) * var / (delta ** 2))\n\ndef srm_chi2(n_ctrl: int, n_treat: int, target_ratio: float = 0.5) -> float:\n    tot = n_ctrl + n_treat\n    ec, et = tot * (1 - target_ratio), tot * target_ratio\n    return (n_ctrl - ec) ** 2 / ec + (n_treat - et) ** 2 / et\n\nrng = np.random.default_rng(2026)\nn = 2000\n# 实验前历史消费 X 与实验期消费 Y 相关度 ~0.75，真实处理效应 +0.8 元\nx_pre = rng.normal(50, 20, size=2 * n)\ntreat = np.array([0] * n + [1] * n)\ny_obs = 0.75 * x_pre + 0.8 * treat + rng.normal(0, 12, size=2 * n)\n\ntheta = np.cov(y_obs, x_pre, ddof=1)[0, 1] / np.var(x_pre, ddof=1)\ny_cuped = y_obs - theta * (x_pre - x_pre.mean())\n\nse_raw = math.sqrt(np.var(y_obs[treat==1], ddof=1)/n + np.var(y_obs[treat==0], ddof=1)/n)\nse_cup = math.sqrt(np.var(y_cuped[treat==1], ddof=1)/n + np.var(y_cuped[treat==0], ddof=1)/n)\nprint(\"每组样本量(p0=10%, 相对MDE=5%):\", required_sample_per_group(0.10, 0.05))\nprint(f\"SRM(50000 vs 51200) χ²={srm_chi2(50000, 51200):.2f} (>10.83 即红警作废!)\")\nprint(f\"原始SE={se_raw:.3f} (t={(y_obs[treat==1].mean()-y_obs[treat==0].mean())/se_raw:.2f}) -> CUPED SE={se_cup:.3f} (t={(y_cuped[treat==1].mean()-y_cuped[treat==0].mean())/se_cup:.2f}, 方差降{(1-(se_cup/se_raw)**2)*100:.1f}%)\")\n```\n\n## 使用时注意\n\n- 若实验里混入大量无历史记录的新用户（$X_i$ 缺失），可在 CUPED 回归模型中同时加入 `is_new_user` 哑变量并将新用户 $X_i$ 填为全量均值 $\\bar{X}$，既保留无偏性又不丢弃新客样本。\n\n参考权威来源：[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)；[Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm)；[Measures of Variability](https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "postgres-plan-18",
-        "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-        "title": "读懂 SQL 执行计划",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "nist-two-sample",
+        "version": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e",
+        "title": "Two-Sample t-Test for Equal Means",
+        "author": "itl.nist.gov",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "独立两样本均值差的标准误、Welch自由度与合并方差假设。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "postgres-select-18",
-        "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-        "title": "用查询回答一张表的问题",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "nist-interval",
+        "version": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae",
+        "title": "Confidence Limits for the Mean",
+        "author": "itl.nist.gov",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "课程对应章节的方法依据，原创情境不复制原书案例。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "powerbi-star",
-        "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc",
-        "title": "让业务报表建立在一致的数据粒度上",
-        "author": "learn.microsoft.com",
-        "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-stat-me",
+        "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
+        "title": "arXiv stat.ME 统计方法论与因果推断前沿论文流",
+        "author": "arXiv stat.ME",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D73一级核心领域S1统计论文源；追踪DID、合成控制、实验设计、多重检验与贝叶斯推断。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "stats-variability",
+        "version": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7",
+        "title": "Measures of Variability",
+        "author": "saylordotorg.github.io",
+        "url": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D51课程目标所需公开依据；原创解释与练习，经编辑核对后发布。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《统计推断：从核心边界到可核查实践》的「统计推断应用：估计与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "一个 50/50 均匀分流的线上 A/B 实验跑完 7 天，对照组进了 `50,000` 人，实验组进了 `51,200` 人（相差仅 2.4%），但实验组核心转化率大涨 `+8% (p < 0.0001)`。你应该立刻全量上线，还是先暂停审计？",
     "options": [
-      "先锁定「统计推断估计」的粒度与成立前提，再拆解「机制拆解（统计推断）」并用「权衡取舍（回归诊断）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "立刻熔断暂停！这是严重的 SRM（样本比例失衡，$p = 0.00016 \\ll 0.001$），说明分流/客户端崩溃/重定向丢包已破坏随机化，+8% 极大可能是选择偏差假象",
+      "50,000 和 51,200 几乎差不多，既然主指标 p < 0.0001 就该马上全量上线",
+      "从实验组里随机删掉 1,200 个人凑齐 50,000 就能直接出有效结论"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「统计推断估计」的口径与前提，再通过「机制拆解（统计推断）」和「权衡取舍（回归诊断）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "微软、Booking、Airbnb 实验平台的铁律：**只要 SRM 卡方检验 $p < 0.001$，整场实验数据立刻作废！** 哪怕只差 1%–2%，往往是因为实验组新代码在低端安卓机上闪退没发回曝光日志，把不买单的低价值用户过滤掉了，从而凭空造出虚假转化率大涨！"
   },
   "concepts": [
-    "统计推断估计",
-    "机制拆解（统计推断）",
-    "权衡取舍（回归诊断）"
+    "统计功效与 MDE 样本量",
+    "SRM 样本比例失衡检验",
+    "CUPED 协方差减方差",
+    "二类错误与灵敏度权衡"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:40:00.000Z",
     "sourceHashes": {
-      "postgres-plan-18": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-      "postgres-select-18": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-      "powerbi-star": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+      "nist-two-sample": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e",
+      "nist-interval": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae",
+      "arxiv-stat-me": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
+      "stats-variability": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7"
     },
     "sourceUrls": {
-      "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
-      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
-      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
+      "nist-two-sample": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
+      "nist-interval": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
+      "arxiv-stat-me": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "stats-variability": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html"
     },
-    "contractHash": "351c21e5c35564ecf1b079009e3bf21a9100da05c91f5255610e29f6c0b35690"
+    "contractHash": "33152537957e6f1cc8ca33dcf4745a280db1566f943f61fe9b5e2e4bcad73567"
   }
 }

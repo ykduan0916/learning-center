@@ -3,48 +3,52 @@
     "unit": {
       "id": "public-course-data-engineering-2",
       "version": "2.0.0",
-      "title": "分析数据工程应用：清洗与方案推演",
-      "subtitle": "围绕《分析数据工程：从核心边界到可核查实践》掌握分析数据工程清洗、机制拆解（分析数据工程）与权衡取舍（指标流水线）的关键判断与反例核验。",
+      "title": "分析转换工程（dbt）：Staging→Marts 分层、SCD Type 2 历史保真与幂等增量回刷",
+      "subtitle": "如果昨天把「上海区」划给了「华东大区」，直接覆盖更新维度表会瞬间篡改过去 3 年全部历史财报！掌握 SCD Type 2 与幂等增量，让数仓随时敢重跑、历史永不篡改。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-data-engineering-2-goal-1",
-          "statement": "围绕「分析数据工程应用：清洗与方案推演」界定分析数据工程清洗与机制拆解（分析数据工程）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能按 dbt 最佳实践组织 Staging（1:1 清洗改名）-> Intermediate（业务复用逻辑）-> Marts（星型事实/维度宽表）清晰血缘分层。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         },
         {
           "id": "public-course-data-engineering-2-goal-2",
-          "statement": "运用权衡取舍（指标流水线）在反例与干扰条件下核验「分析数据工程」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能设计 SCD Type 2 缓慢变化维留存历史真相，并写出支持失败重跑 0 重复行的幂等增量回刷 SQL（Delete+Insert / Merge + 迟到回看窗）。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-data-engineering-2-start-1",
-          "statement": "具备「数据分析与建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「分析数据工程应用：清洗与方案推演」时，如果跳过「分析数据工程清洗」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《现代分析数据工程：列式 Parquet/DuckDB/Polars、dbt 增量分层与数据质量契约》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "某每日定时跑的增量 ETL 任务写成 `INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1`。某天凌晨调度异常重跑了 2 次，或者有一笔 3 天前下单、今天才完成支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "postgres-plan-18",
-          "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488"
-        },
-        {
-          "id": "postgres-select-18",
-          "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237"
+          "id": "gh-dbt-core-releases",
+          "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058"
         },
         {
           "id": "powerbi-star",
-          "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+          "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914"
+        },
+        {
+          "id": "postgres-plan-18",
+          "version": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3"
+        },
+        {
+          "id": "postgres-select-18",
+          "version": "2f8bb7aaee6e8f127ad7d066844d289b6a8a6987108e763af3137af35a096d21"
         }
       ],
       "activities": [
@@ -52,16 +56,16 @@
           "id": "public-course-data-engineering-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「分析数据工程」提出一项看似乐观的初步结论时，请按「分析数据工程清洗」「机制拆解（分析数据工程）」「权衡取舍（指标流水线）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某 SaaS 客户 `C001` 在 2026-01-01 至 2026-06-30 归属于「华北销售大区（经理：张三）」，2026-07-01 组织调整后划归「华东销售大区（经理：李四）」。现在财务要按大区核算 **2026 年 Q1（1–3 月）与 Q3（7–9 月）历史绩效**。\n\n请完成建模与 SQL 实现：\n1. 对比 **SCD Type 1（直接覆盖更新）** 与 **SCD Type 2（有效时间区间拉链表 `valid_from / valid_to / is_current`）** 对 Q1 历史报表的影响：为什么用 SCD Type 1 会直接把张三 Q1 的业绩错划到李四名下？\n2. 写出基于 SCD Type 2 维度表 `dim_customer_scd2` 关联事实表 `fct_invoices`（按发票开票日 `invoice_date` 精确还原当时大区归属！）的标准 SQL `JOIN` 条件（注意边界开闭区间 `[valid_from, valid_to)` 避免边界日同一订单被匹配两次翻倍！）；\n3. 针对订单状态在下单后 7 天内可能发生「待支付 -> 已支付 -> 已退款」变动的事实表，写出符合 **dbt 幂等增量模型** 要求的 `incremental` 回刷逻辑（包括 `unique_key`、`incremental_strategy='merge'` 及 `updated_at >= max(updated_at) - 7 days` 回看窗口）。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「分析数据工程清洗」的观测单位和分母是否一致，再看「机制拆解（分析数据工程）」是否存在替代解释。",
+              "text": "边界必须采用**左闭右开 `[valid_from, valid_to)`**（`invoice_date >= d.valid_from AND (invoice_date < d.valid_to OR d.valid_to IS NULL)`）——若两边都用 `<=`，刚好发生在 2026-07-01 切换日的订单会撞上两条维度记录导致金额翻倍！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「分析数据工程清洗」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（分析数据工程）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（指标流水线）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. SCD Type 1 vs Type 2：Type 1 直接 `UPDATE dim_customer SET region='华东'` 会抹去全部历史痕迹，导致昨天跑的 Q1 财报和今天重跑的 Q1 财报彻底对不上账；**SCD Type 2（dbt `snapshot`）**保留两条带代理键（Surrogate Key）的记录：`[2026-01-01, 2026-07-01) 华北/张三` 与 `[2026-07-01, NULL) 华东/李四`，历史绩效永久保真！\n2. 左闭右开无重精确关联 SQL：\n   ```sql\n   SELECT f.invoice_id, f.invoice_date, d.region, d.owner_name, f.amount\n   FROM fct_invoices f\n   LEFT JOIN dim_customer_scd2 d\n     ON f.customer_id = d.customer_id\n    AND f.invoice_date >= d.valid_from\n    AND (f.invoice_date < d.valid_to OR d.valid_to IS NULL);\n   ```\n   （左闭右开严格保证每个时点每客户至多命中 1 行，彻底杜绝边界日 JOIN 膨胀！）。\n3. dbt 幂等增量回刷：按 `unique_key = 'order_id'` 与 `incremental_strategy = 'merge'`（或按 `order_date` 做 `delete+insert`），增量过滤条件取 `updated_at >= (SELECT MAX(updated_at) - INTERVAL '7 days' FROM {{ this }})`，既实现失败重跑 100% 幂等去重，又自动吸收过去 7 天内所有退款/补单迟到变更！",
               "kind": "reference"
             }
           ],
@@ -75,158 +79,172 @@
     "assessment": {
       "id": "public-course-data-engineering-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「分析数据工程应用：清洗与方案推演」时，如果跳过「分析数据工程清洗」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "某每日定时跑的增量 ETL 任务写成 `INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1`。某天凌晨调度异常重跑了 2 次，或者有一笔 3 天前下单、今天才完成支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
       "transfer": {
         "id": "public-course-data-engineering-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「分析数据工程清洗」「机制拆解（分析数据工程）」「权衡取舍（指标流水线）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在 dbt 分层架构里，为什么要死守「绝不在 Staging 层做跨表 JOIN 或复杂业务口径计算，也绝不让 Marts 层下游报表直接绕过 Staging 去查 Raw 原始库」的纪律？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的统计/因果推导与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "识别前提与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「分析数据工程清洗」不可突破的底线不变量，再核算「机制拆解（分析数据工程）」的盈亏/失效反转阈值，最后通过「权衡取舍（指标流水线）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "这就是软件工程的**单一职责与变更隔离**：① Raw 原始库字段名混乱、时区不统一、含测试脏数据；Staging 层与 Raw 保持 1:1 映射，专注做好类型强转、UTC 时区对齐、空字符串转 NULL 和重命名，一处清洗全仓复用；② 若 20 张 Marts 报表各自直连 Raw 原始库并各自写 `WHERE status != 'test'`，一旦上游新增一个 `'sandbox'` 测试状态，20 张报表会同时漏改崩溃！分层 DAG 让口径修改只需改 1 个节点，并自动生成完整数据血缘图！",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "分析数据工程清洗与机制边界界定",
+          "label": "SCD Type 2 左闭右开关联零翻倍精确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「分析数据工程清洗」的对象粒度或前置假设。"
+              "description": "用 Type 1 覆盖维度，或用 `BETWEEN valid_from AND valid_to` 造成切换日重复膨胀。"
             },
             {
               "level": 1,
-              "description": "能提及「分析数据工程清洗」与「机制拆解（分析数据工程）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道用 SCD Type 2，但漏掉了切换日左闭右开 `[valid_from, valid_to)` 防重细节。"
             },
             {
               "level": 2,
-              "description": "能准确界定「分析数据工程清洗」粒度与「机制拆解（分析数据工程）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准写出代理键拉链表左闭右开关联与 NULL 当前行处理，确保历史财报 100% 保真不翻倍。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "复查正文第一、二节 SCD Type 2 拉链表 SQL 实现。",
           "goalIds": [
             "public-course-data-engineering-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（指标流水线）与反例压力检验",
+          "label": "幂等增量回刷与迟到回看窗规范完整",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "继续裸跑 `INSERT INTO` 追加且不处理跨天状态迟到变更。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道用 MERGE 防重，但忘记加 3–7 天迟到数据回看窗口。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（指标流水线）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "完整落地 `unique_key + merge / delete+insert + 迟到回看窗` 与 dbt 三层变更隔离架构。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第二、三节 dbt 幂等增量模板。",
           "goalIds": [
             "public-course-data-engineering-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
     },
     "dataset": {
       "id": "public-course-data-engineering-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节数据分析与因果识别情境",
+      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
+      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
+      "grain": "单个分析、实验或数仓建模情境",
+      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
+      "timeSemantics": "教学合成时点，无真实用户隐私数据",
       "limitations": [
-        "本节聚焦「分析数据工程应用：清洗与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于统计与工程方法论训练。",
+        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 分析数据工程应用：清洗与方案推演\n\n围绕《分析数据工程：从核心边界到可核查实践》第 2 单元（排错故事（debugging_story））：先对齐「分析数据工程清洗」与「机制拆解（分析数据工程）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（指标流水线）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「分析数据工程应用：清洗与方案推演」界定分析数据工程清洗与机制拆解（分析数据工程）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（指标流水线）在反例与干扰条件下核验「分析数据工程」结论是否成立，并保留可复查依据。\n\n## 分析数据工程清洗：先界定研究对象与结果粒度\n\n在处理「分析数据工程」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**分析数据工程清洗**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 分析数据工程清洗 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[读懂 SQL 执行计划 / 结构块 1](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 2](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 机制拆解（分析数据工程）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（分析数据工程）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[读懂 SQL 执行计划 / 结构块 3](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 4](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 权衡取舍（指标流水线）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（指标流水线）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[读懂 SQL 执行计划 / 结构块 5](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「分析数据工程应用：清洗与方案推演」的具体例子：某团队在推进「分析数据工程」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **分析数据工程清洗 → 机制拆解（分析数据工程） → 权衡取舍（指标流水线）** 三步法重新盘点：\n\n1. **核对 分析数据工程清洗**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（分析数据工程）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（指标流水线）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[读懂 SQL 执行计划 / 结构块 6](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 7](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **分析数据工程清洗** 与 **权衡取舍（指标流水线）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[用查询回答一张表的问题 / 结构块 8](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 使用时注意\n\n- 本节聚焦「分析数据工程应用：清洗与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 分析转换工程（dbt）：Staging→Marts 分层、SCD Type 2 历史保真与幂等增量回刷\n\n把零散的几百条裸 SQL 定时脚本升级为可测试、可追溯、可随时重跑的现代分析工程，靠的是 **dbt 三层建模规范**、**SCD Type 2 缓慢变化维** 与 **幂等增量回刷策略**。\n\n## 学完能做什么\n\n- 按 **dbt 三层建模规范**（Staging / Intermediate / Marts）构建清晰的 SQL DAG 血缘。\n- 落地防历史篡改的 **SCD Type 2 缓慢变化维** 与支持迟到更新、重跑零重复的 **幂等增量回刷策略**。\n\n## 一、dbt 三层建模规范（告别「面条式 SQL 脚本」）\n\n| 分层 | 命名约定 | 核心职责 | 严禁越界行为 |\n|---|---|---|---|\n| **Staging** | `stg_<source>__<entity>` | 与源表 1:1 对应；只做字段规范重命名、时区/数据类型强转、基础去空 | 严禁跨表 JOIN 与复杂业务口径汇总 |\n| **Intermediate** | `int_<domain>__<verb>` | 封装被多张集市复用的中间业务逻辑（如订单明细打平、归因会话切分） | 不直接暴露给 BI 终端业务用户 |\n| **Marts** | `fct_<event>` / `dim_<entity>` | 面向分析与 BI 的标准星型事实表与维度表，口径唯一、附带自动化测试 | 严禁跳过 Staging 直连 Raw 源库 |\n\n## 二、SCD Type 2 缓慢变化维与左闭右开时点关联\n\n当客户的会员等级、销售大区归属、商品类目随时间变更时，**SCD Type 2 缓慢变化维**（dbt 内置 `snapshot`）不会覆盖旧行，而是把旧行 `valid_to` 封口为变更时刻、插入新行并置 `valid_to = NULL`。关联历史事实表时**必须使用左闭右开区间 `[valid_from, valid_to)`**，严防切换日单笔订单撞上两行导致 GMV 翻倍！\n\n## 三、幂等增量回刷策略 + 迟到数据回看窗口（SQL / dbt 范例）\n\n```sql\n-- dbt 幂等增量模型 + 7天迟到数据回看窗口 (PostgreSQL / DuckDB 通用逻辑)\n-- 配置: materialized='incremental', unique_key='order_id', incremental_strategy='merge'\n\nWITH src AS (\n  SELECT\n    o.order_id,\n    o.customer_id,\n    o.order_date,\n    o.updated_at,\n    o.status,\n    o.net_amount,\n    -- 左闭右开精确关联历史归属大区 (SCD Type 2)\n    d.region AS region_at_order_time\n  FROM stg_erp__orders o\n  LEFT JOIN dim_customer_scd2 d\n    ON o.customer_id = d.customer_id\n   AND o.order_date >= d.valid_from\n   AND (o.order_date < d.valid_to OR d.valid_to IS NULL)\n  -- 增量模式回看最近 7 天变更，捕获迟到支付/退款，MERGE 保证重跑 100% 幂等!\n  WHERE o.updated_at >= (\n    SELECT COALESCE(MAX(updated_at), TIMESTAMP '1970-01-01') - INTERVAL '7 days'\n    FROM fct_orders\n  )\n)\nINSERT INTO fct_orders (order_id, customer_id, order_date, updated_at, status, net_amount, region_at_order_time)\nSELECT * FROM src\nON CONFLICT (order_id) DO UPDATE SET\n  updated_at = EXCLUDED.updated_at,\n  status = EXCLUDED.status,\n  net_amount = EXCLUDED.net_amount,\n  region_at_order_time = EXCLUDED.region_at_order_time;\n```\n\n## 使用时注意\n\n- 做全量历史重算（`dbt run --full-refresh`）前，务必确认原始表（Raw）仍完整留存全历史且未因 TTL 过期被清理，否则一次全刷可能永久丢失历史早期数据！\n\n参考权威来源：[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)",
     "materials": [
       {
-        "id": "postgres-plan-18",
-        "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-        "title": "读懂 SQL 执行计划",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-dbt-core-releases",
+        "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
+        "title": "dbt Core 现代分析工程与指标转换发布流",
+        "author": "dbt Labs",
+        "url": "https://github.com/dbt-labs/dbt/releases.atom",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D73一级核心领域S2分析工程发布流；追踪语义层、数据血缘测试与增量建模演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "postgres-select-18",
-        "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-        "title": "用查询回答一张表的问题",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
         "id": "powerbi-star",
-        "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc",
+        "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
         "title": "让业务报表建立在一致的数据粒度上",
         "author": "learn.microsoft.com",
         "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "postgres-plan-18",
+        "version": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3",
+        "title": "读懂 SQL 执行计划",
+        "author": "postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/using-explain.html",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "postgres-select-18",
+        "version": "2f8bb7aaee6e8f127ad7d066844d289b6a8a6987108e763af3137af35a096d21",
+        "title": "用查询回答一张表的问题",
+        "author": "postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《分析数据工程：从核心边界到可核查实践》的「分析数据工程应用：清洗与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "某每日定时跑的增量 ETL 任务写成 `INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1`。某天凌晨调度异常重跑了 2 次，或者有一笔 3 天前下单、今天才完成支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
     "options": [
-      "先锁定「分析数据工程清洗」的粒度与成立前提，再拆解「机制拆解（分析数据工程）」并用「权衡取舍（指标流水线）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "既违背幂等性（重跑导致数据翻倍重复），又漏掉跨天更新的迟到数据！必须改用按唯一键 MERGE（或按分区先删后插）并加 N 天迟到回看窗口（Lookback Window）",
+      "只要在数据库建一个定时任务，绝对不会出现重跑和跨天状态变更",
+      "在下游查报表时每次手动加 `SELECT DISTINCT *` 就能一劳永逸解决所有问题"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「分析数据工程清洗」的口径与前提，再通过「机制拆解（分析数据工程）」和「权衡取舍（指标流水线）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "数据工程第一工程铁律是 **幂等性（Idempotency）**：同一个批处理任务跑 1 次和连跑 10 次，目标表的结果必须逐行 100% 完全一致！切忌裸 `INSERT` 追加，必须使用按业务主键的 `MERGE` 或按分区 `DELETE + INSERT` 配合迟到数据回看窗口！"
   },
   "concepts": [
-    "分析数据工程清洗",
-    "机制拆解（分析数据工程）",
-    "权衡取舍（指标流水线）"
+    "dbt 三层建模规范",
+    "SCD Type 2 缓慢变化维",
+    "幂等增量回刷策略",
+    "迟到数据回看窗口"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:40:00.000Z",
     "sourceHashes": {
-      "postgres-plan-18": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-      "postgres-select-18": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-      "powerbi-star": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+      "gh-dbt-core-releases": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
+      "powerbi-star": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
+      "postgres-plan-18": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3",
+      "postgres-select-18": "2f8bb7aaee6e8f127ad7d066844d289b6a8a6987108e763af3137af35a096d21"
     },
     "sourceUrls": {
+      "gh-dbt-core-releases": "https://github.com/dbt-labs/dbt/releases.atom",
+      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
       "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
-      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
-      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
+      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html"
     },
-    "contractHash": "d3d84938ec74aa32a656404f98fd3b1285be210920d1487dd08a1e1066bb9a58"
+    "contractHash": "0c4664d61b74b7618f4b08543358bc72d74e408d5e25740128bcc9989055d224"
   }
 }

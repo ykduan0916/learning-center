@@ -14,6 +14,7 @@ import {
   defaultAiJudgeState,
   defaultAiKvCacheState,
   defaultAiRagState,
+  defaultDataAbPowerState,
   defaultDidState,
   defaultFinanceRiskState,
   defaultFinanceState,
@@ -26,6 +27,7 @@ import {
   evaluateAgent,
   evaluateAiJudge,
   evaluateAiRag,
+  evaluateDataAbPower,
   evaluateFinanceRisk,
   evaluateGraphRagAndAction,
   evaluateOntology,
@@ -41,6 +43,7 @@ import {
   type AiModelPresetKey,
   type AiRagLabState,
   type BackupSupplierChoice,
+  type DataAbPowerLabState,
   type DidLabState,
   type DidScenario,
   type FinanceLabState,
@@ -119,6 +122,9 @@ function FlagshipLabInner({
   );
   const [sqlText, setSqlText] = useState<string>(SQL_PRESETS.buggy_where);
   const [did, setDid] = useState<DidLabState>(defaultDidState);
+  const [abPower, setAbPower] = useState<DataAbPowerLabState>(
+    defaultDataAbPowerState,
+  );
   const [agent, setAgent] = useState<AgentLabState>(defaultAgentState);
   const [aiRag, setAiRag] = useState<AiRagLabState>(defaultAiRagState);
   const [aiKv, setAiKv] = useState<AiKvCacheLabState>(defaultAiKvCacheState);
@@ -196,6 +202,12 @@ function FlagshipLabInner({
         Math.abs(r.bias) >= 0.8
           ? `DID 平行趋势核验卡点：当前场景产生 ${r.bias >= 0 ? "+" : ""}${r.bias}% 偏差（真实提升 +${r.trueLift}% vs DID ${r.didEst}%），上线前需先检验事前斜率与溢出效应。`
           : `已验证平行趋势成立条件下 DID 估计与真实净提升一致（+${r.didEst}%），待在工作区跑面板数据复算。`;
+    } else if (meta.kind === "data-ab-power") {
+      const r = evaluateDataAbPower(abPower);
+      summary = `A/B 实验功效与 CUPED 快照：目标相对MDE=${abPower.relMdePct}%，日活流量=${abPower.dailyTraffic}，CUPED=${abPower.cupedEnabled ? `开(ρ=${abPower.prePostCorr}, 方差降${r.varianceReductionPct}%)` : "关"}，同时检验指标=${abPower.metricsTested}个，门禁=${abPower.multiCorrection === "bh_fdr" ? "固定终点+BH-FDR" : "无校正偷看"}；所需总样本 ${r.effectiveTotalSample.toLocaleString()}（${r.effectiveDays}天），有效假阳性率 ${r.effectiveFdrPct}%。`;
+      blockerNote = r.healthy
+        ? `已调通 A/B 功效规划与假阳性防线（CUPED 减方差 ${r.varianceReductionPct}%、等待 ${r.effectiveDays} 天、BH-FDR 锁在 5%），待在工作区复算 ab_experiment_cuped.csv。`
+        : `A/B 实验设计卡点：当前有效假阳性率高达 ${r.effectiveFdrPct}%（或周期长达 ${r.effectiveDays} 天），需开启 CUPED 减方差并锁死固定终点 + Benjamini-Hochberg FDR 校正。`;
     } else if (meta.kind === "agent") {
       const r = evaluateAgent(agent);
       summary = `Agent 护栏压测快照：上下文占用 ${r.total}/${r.maxBudget} tokens（有效检索 ${r.effectiveRag}），对抗用例通过 ${r.passedCount}/5（金额=${agent.guardAmount ? "开" : "关"}、Schema=${agent.guardSchema ? "开" : "关"}、注入隔离=${agent.guardInjection ? "开" : "关"}、幂等=${agent.guardIdempotent ? "开" : "关"}）。`;
@@ -423,6 +435,13 @@ function FlagshipLabInner({
       )}
       {meta.kind === "data" && (
         <DidLabPanel meta={meta} state={did} onChange={setDid} />
+      )}
+      {meta.kind === "data-ab-power" && (
+        <DataAbPowerLabPanel
+          meta={meta}
+          state={abPower}
+          onChange={setAbPower}
+        />
       )}
       {meta.kind === "agent" && (
         <AgentLabPanel meta={meta} state={agent} onChange={setAgent} />
@@ -3586,6 +3605,225 @@ function QuantFactorLabPanel({
             <span style={{ color: r.netAnnReturnPct > 0 ? "#047857" : "#dc2626" }}>
               {r.grossAnnReturnPct >= 0 ? "+" : ""}{r.grossAnnReturnPct}% − {r.annualCostPct}% ={" "}
               <strong>{r.netAnnReturnPct >= 0 ? "+" : ""}{r.netAnnReturnPct}%</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   15. DATA A/B POWER LAB: MDE Sample Size, CUPED & BH-FDR
+   ============================================================ */
+function DataAbPowerLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: DataAbPowerLabState;
+  onChange: (next: DataAbPowerLabState) => void;
+}) {
+  const r = evaluateDataAbPower(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultDataAbPowerState())}
+        >
+          恢复默认（未校正偷看 + 低效等待）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>最小可检测相对提升 MDE（基线 10%）</span>
+              <span className="flab-ctrl-val">+{s.relMdePct}%</span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={15}
+              step={1}
+              aria-label="最小可检测相对提升 MDE"
+              value={s.relMdePct}
+              onChange={(e) =>
+                onChange({ ...s, relMdePct: Number(e.target.value) })
+              }
+            />
+            <div className="flab-ctrl-label">
+              <span>全站实验每日可用流量</span>
+              <span className="flab-ctrl-val">
+                {(s.dailyTraffic / 10000).toFixed(1)} 万/天
+              </span>
+            </div>
+            <input
+              type="range"
+              min={10000}
+              max={100000}
+              step={5000}
+              aria-label="全站实验每日可用流量"
+              value={s.dailyTraffic}
+              onChange={(e) =>
+                onChange({ ...s, dailyTraffic: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>CUPED 实验前协变量减方差</span>
+            </div>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.cupedEnabled}
+                data-abpower-toggle="cupedEnabled"
+                onChange={(e) =>
+                  onChange({ ...s, cupedEnabled: e.target.checked })
+                }
+              />
+              <span>启用实验前 14 天协变量 CUPED（1 − ρ²）</span>
+            </label>
+            <div className="flab-ctrl-label">
+              <span>实验前后用户行为相关系数 ρ</span>
+              <span className="flab-ctrl-val">{s.prePostCorr.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0.2}
+              max={0.85}
+              step={0.04}
+              aria-label="实验前后用户行为相关系数"
+              value={s.prePostCorr}
+              onChange={(e) =>
+                onChange({ ...s, prePostCorr: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>假阳性防线与多重检验门禁</span>
+            </div>
+            <div className="flab-seg">
+              <button
+                type="button"
+                aria-pressed={s.multiCorrection === "none"}
+                data-abpower-corr="none"
+                onClick={() => onChange({ ...s, multiCorrection: "none" })}
+              >
+                无校正 / 天天偷看
+              </button>
+              <button
+                type="button"
+                aria-pressed={s.multiCorrection === "bh_fdr"}
+                data-abpower-corr="bh_fdr"
+                onClick={() => onChange({ ...s, multiCorrection: "bh_fdr" })}
+              >
+                固定终点 + BH-FDR
+              </button>
+            </div>
+            <div className="flab-ctrl-label">
+              <span>同时检验业务指标数 M</span>
+              <span className="flab-ctrl-val">{s.metricsTested} 个</span>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={20}
+              step={1}
+              aria-label="同时检验业务指标数"
+              value={s.metricsTested}
+              onChange={(e) =>
+                onChange({ ...s, metricsTested: Number(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">80% 功效所需总样本</span>
+            <span className="flab-kpi-val">
+              {r.effectiveTotalSample.toLocaleString()}
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.effectiveDays <= 14 ? "is-ok" : "is-warn"
+            }`}
+          >
+            <span className="flab-kpi-label">预计实验等待周期</span>
+            <span className="flab-kpi-val">
+              {r.effectiveDays} 天{r.daysSaved > 0 ? ` (省 ${r.daysSaved}天)` : ""}
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.varianceReductionPct > 0 ? "is-ok" : ""
+            }`}
+          >
+            <span className="flab-kpi-label">CUPED 方差缩减率</span>
+            <span className="flab-kpi-val">-{r.varianceReductionPct}%</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.effectiveFdrPct <= 5 ? "is-ok" : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">实际假阳性率 / FDR</span>
+            <span className="flab-kpi-val">{r.effectiveFdrPct}%</span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${r.healthy ? "is-ok" : "is-danger"}`}
+          data-testid="abpower-diag"
+        >
+          <strong>
+            {r.healthy
+              ? `实验设计与假阳性门禁达标 ✓：启用 CUPED（方差直降 ${r.varianceReductionPct}%）将周期压至 ${r.effectiveDays} 天，同时锁定终点并过 BH-FDR（q=5%，首位门槛 p ≤ ${r.bhTopThreshold}）彻底堵死假阳性！`
+              : `假阳性膨胀与长周期警告：当前无校正同时看 ${s.metricsTested} 个指标叠加偷看导致真实假阳性率飙升至 ${r.effectiveFdrPct}%（远超 5% 红线），且未开 CUPED 需苦等 ${r.effectiveDays} 天！`}
+          </strong>
+          <span>
+            绝对 MDE = +{r.absDeltaPct}pp（相对 +{s.relMdePct}%） · 原始样本量{" "}
+            {r.rawTotalSample.toLocaleString()}（{r.rawDays} 天） · 仅多重检验未校正 FWER ={" "}
+            {r.rawFwerNoPeekPct}%
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>A/B 实验统计引擎关键参数拆解</span>
+          </div>
+          <div className="flab-case-row">
+            <strong>原始样本量 vs CUPED 提速后样本量（α=0.05, 功效 80%）</strong>
+            <span style={{ color: s.cupedEnabled ? "#047857" : "var(--muted)" }}>
+              {r.rawTotalSample.toLocaleString()} →{" "}
+              <strong>{r.effectiveTotalSample.toLocaleString()}</strong>（节省{" "}
+              {r.varianceReductionPct}% 流量）
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>{s.metricsTested} 个指标同时检验下的 BH-FDR 首位门禁阈值（k=1）</strong>
+            <span>
+              p₍₁₎ ≤ 0.05 / {s.metricsTested} = <strong>{r.bhTopThreshold}</strong>
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>零效应 A/A 误报风险对照（目标 ≤ 5.0%）</strong>
+            <span style={{ color: r.effectiveFdrPct <= 5 ? "#047857" : "#dc2626" }}>
+              当前门禁实际误报率：{r.effectiveFdrPct}%（{s.multiCorrection === "bh_fdr" ? "受控安全 ✓" : "严重膨胀 ✕"}）
             </span>
           </div>
         </div>

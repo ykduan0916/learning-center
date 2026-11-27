@@ -929,6 +929,45 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
       },
     ],
   },
+  "public-course-statistical-inference-2": {
+    unitId: "public-course-statistical-inference-2",
+    shapeLabel: "A/B 实验引擎精讲",
+    headline: "想测出 3% 的微弱提升却要苦等 21 天？如何用 CUPED 把实验提速一倍且挡住多重检验假阳性？",
+    lede: "不靠拍脑袋定实验周期：精确核算样本量与 MDE² 平方反比关系、先跑 SRM 卡方安检门、用实验前协变量 CUPED 砍掉一半方差，再锁死 Benjamini-Hochberg FDR 杜绝偷看与多指标刷绿。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "样本量为何与 MDE² 成反比？别跑「注定测不出」的低功效实验",
+        bodyMarkdown:
+          "双组 50/50 所需每组样本量约为 `n ≈ 2 × (1.96 + 0.84)² × σ² / Δ²`。想把可检测门槛 MDE 缩小一半（例如从 6% 压到 3%），所需流量不是翻倍，而是暴增 **4 倍**！流量不足强行开跑只会大概率错杀好功能。",
+      },
+      {
+        id: "chapter-2",
+        title: "看业务指标前先看 SRM：相差 2% 为何整场实验立刻作废？",
+        bodyMarkdown:
+          "50/50 分流跑出 50,000 vs 51,200 时，卡方统计量 `χ² = 14.23`（`p = 0.00016 ≪ 0.001`）。哪怕差距仅 2%，背后往往是实验组在低端机型崩溃丢日志造成选择偏差——**SRM 告警必须一票否决整场实验**。",
+      },
+      {
+        id: "chapter-3",
+        title: "零成本流量翻倍引擎：CUPED 协方差减方差",
+        bodyMarkdown:
+          "利用实验启动前 14 天的用户历史行为 `X` 构造 `Y_cuped = Y − θ·(X − X̄)`（其中 `θ = Cov(Y,X)/Var(X)`），在严格保持无偏的同时将指标方差精确压降 `(1 − ρ²)`。当 `ρ = 0.72` 时，方差直降 **51.8%**，等待天数瞬间腰斩！",
+      },
+      {
+        id: "chapter-4",
+        title: "堵死两大假阳性黑洞：拒绝每天偷看 & 启用 BH-FDR 校正",
+        bodyMarkdown:
+          "同时看 12 个业务指标并天天偷看 p 值，零效应 A/A 实验误报「显著胜出」的概率会飙升至 **50%–65%**！实验前必须预注册 1 个主决策指标、锁定终点（或用序贯边界），多指标探索一律过 **Benjamini-Hochberg FDR（q = 0.05）** 门禁。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**先算清 MDE 样本量、再过 SRM 比例安检、用 CUPED 降方差提速，并用预注册 + BH-FDR 锁死假阳性——这样跑出来的 A/B 结论才经得起全量复盘。**",
+      },
+    ],
+  },
 };
 
 export function getCuratedLessonRewrite(

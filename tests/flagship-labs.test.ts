@@ -12,6 +12,7 @@ import {
   defaultAiJudgeState,
   defaultAiKvCacheState,
   defaultAiRagState,
+  defaultDataAbPowerState,
   defaultDidState,
   defaultFinanceRiskState,
   defaultFinanceState,
@@ -24,6 +25,7 @@ import {
   evaluateAgent,
   evaluateAiJudge,
   evaluateAiRag,
+  evaluateDataAbPower,
   evaluateFinanceRisk,
   evaluateGraphRagAndAction,
   evaluateOntology,
@@ -42,7 +44,7 @@ import { getCuratedLessonRewrite } from "../src/lib/learning/curated-rewrites";
 import { loadLearningContent, publicContent } from "../src/lib/learning/content";
 
 test("all flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
-  assert.ok(FLAGSHIP_LABS.length >= 14);
+  assert.ok(FLAGSHIP_LABS.length >= 15);
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "ontology").length >= 4,
     "ontology domain should have 4 flagship interactive labs",
@@ -58,6 +60,10 @@ test("all flagship labs map to real published curriculum units with curated rewr
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "quantitative").length >= 2,
     "quantitative domain should have 2 flagship interactive labs",
+  );
+  assert.ok(
+    FLAGSHIP_LABS.filter((l) => l.domainId === "data-analysis").length >= 2,
+    "data-analysis domain should have 2 flagship interactive labs",
   );
   for (const lab of FLAGSHIP_LABS) {
     assert.equal(getFlagshipLabByUnitId(lab.unitId)?.kind, lab.kind);
@@ -391,4 +397,24 @@ test("D73/M2-21B Quant Factor Lab exposes style-beta leakage & MVO turnover drag
   assert.equal(clean.effectiveIndependentFactors, 3.0);
   assert.ok(clean.netSharpe >= 1.5);
   assert.ok(clean.annualTurnover < 30);
+});
+
+test("D73/M2-21C Data A/B Power Lab quantifies peeking/multiple-testing inflation and CUPED sample-size cut", () => {
+  const naive = evaluateDataAbPower(defaultDataAbPowerState());
+  assert.equal(naive.healthy, false);
+  assert.ok(naive.rawDays >= 20);
+  assert.ok(naive.effectiveFdrPct >= 50);
+
+  const disciplined = evaluateDataAbPower({
+    relMdePct: 3,
+    dailyTraffic: 15000,
+    cupedEnabled: true,
+    prePostCorr: 0.72,
+    metricsTested: 12,
+    multiCorrection: "bh_fdr",
+  });
+  assert.equal(disciplined.healthy, true);
+  assert.ok(disciplined.varianceReductionPct > 50);
+  assert.ok(disciplined.effectiveDays <= 11);
+  assert.equal(disciplined.effectiveFdrPct, 5);
 });

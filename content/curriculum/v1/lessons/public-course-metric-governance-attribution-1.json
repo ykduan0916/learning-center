@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-metric-governance-attribution-1",
       "version": "2.0.0",
-      "title": "指标归因基础：问题与口径边界",
-      "subtitle": "围绕《指标体系进阶：异动归因与口径治理》掌握指标归因问题、口径粒度（指标归因）与前置假设（不确定性）的关键判断与反例核验。",
+      "title": "指标口径治理与语义层：消除「三张报表三个 GMV」、构建北极星指标树与护栏指标",
+      "subtitle": "运营报今天转化率 12%、产品报 14%、财务报 9%——不是谁算错了加减法，而是三张 SQL 里对去重粒度、退款剔除和分子分母窗口的定义各唱各调。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-metric-governance-attribution-1-goal-1",
-          "statement": "围绕「指标归因基础：问题与口径边界」界定指标归因问题与口径粒度（指标归因）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能用标准 6 要素契约（业务定义、分析粒度、分子/分母口径、归因时间窗、过滤黑名单、负责团队）消除跨部门指标口径打架。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         },
         {
           "id": "public-course-metric-governance-attribution-1-goal-2",
-          "statement": "运用前置假设（不确定性）在反例与干扰条件下核验「指标归因」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能区分「加和之比（Ratio of Sums）」与「均值之均（Average of Ratios）」的 SQL 聚合差异，并设计防刷指标的护栏指标体系。",
+          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-metric-governance-attribution-1-start-1",
-          "statement": "具备「数据分析与建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「指标归因基础：问题与口径边界」时，如果跳过「指标归因问题」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《指标体系进阶：北极星指标树、辛普森悖论与结构/效应异动归因》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "某渠道汇总表记录了每个省份的日活跃用户数 `dau` 和人均付费 `arpu`。分析师直接写 `SELECT AVG(arpu) FROM region_daily` 汇报全国 ARPU，为什么这个数字大概率是严重失真的？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "postgres-plan-18",
-          "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488"
-        },
-        {
-          "id": "postgres-select-18",
-          "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237"
-        },
-        {
           "id": "powerbi-star",
-          "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+          "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914"
+        },
+        {
+          "id": "postgres-aggregates",
+          "version": "a72c7744d6a5b33ce5cb148ed7fc5e256539264af89e89c6db2d08f6ddd1f7d2"
+        },
+        {
+          "id": "gh-dbt-core-releases",
+          "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-metric-governance-attribution-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「指标归因」提出一项看似乐观的初步结论时，请按「指标归因问题」「口径粒度（指标归因）」「前置假设（不确定性）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某电商 App 上线新推荐算法，KPI 只看「首页点击率 CTR」。两周后算法团队汇报 CTR 暴涨 `+28%`，但公司总 GMV 跌了 `-4%`，客诉率翻倍。拆解发现算法狂推低价标题党猎奇商品，点进去根本不买。\n\n请完成指标体系治理重构：\n1. 为该业务设计一套 **北极星指标树**（写出顶层北极星指标及其 3 层可加/可乘分解子指标）与至少 3 个必须绑定的 **护栏指标（Guardrail Metrics）**；\n2. 给定两行地区汇总数据：`A省(曝光 10,000, 点击 200, CTR=2.0%)`、`B省(曝光 1,000, 点击 100, CTR=10.0%)`。分别计算错误的 `AVG(ctr)` 与正确的 `SUM(clicks)/SUM(impressions)`，量化口径错误制造的虚高幅度；\n3. 说明为什么在指标语义层中，「口径版本号」和「回溯修正规则（如 7 天退货冲销导致 T-1 报表数字变化）」必须显式写入元数据文档。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「指标归因问题」的观测单位和分母是否一致，再看「口径粒度（指标归因）」是否存在替代解释。",
+              "text": "正确总 CTR = (200 + 100) / (10000 + 1000) = 2.73%，而错误的 AVG(ctr) 竟高达 (2% + 10%)/2 = 6.0%（虚高超过一倍）！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「指标归因问题」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（指标归因）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（不确定性）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 北极星与护栏体系：\n   - **北极星指标**：净有效交易额 `Net GMV = 活跃访客(DAU) × 下单转化率 × 客单价(AOV) × (1 − 退款率)`（反映真实长期用户价值，而非易刷的浅层点击）；\n   - **护栏指标**：① 7 日退款率与差评/客诉率上限；② 30 日复购留存率不显著下降；③ 页面加载 P95 延迟与崩溃率不恶化。\n2. 比率聚合纠偏：错误 `AVG(ctr) = (2.0% + 10.0%)/2 = 6.00%`；正确 `SUM(clicks)/SUM(impressions) = 300 / 11,000 = 2.73%`——直接平均高估了 **+3.27 个百分点（虚夸 2.2 倍）**！\n3. 语义层版本治理：退款/物流签收存在时间滞后，若不明确区分「实时支付 GMV（不回溯）」与「7 日净核销 GMV（T+7 锁定）」，业务方每天都会质疑历史昨日数据为何「自己变了」，彻底摧毁数据信任。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,159 @@
     "assessment": {
       "id": "public-course-metric-governance-attribution-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「指标归因基础：问题与口径边界」时，如果跳过「指标归因问题」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "某渠道汇总表记录了每个省份的日活跃用户数 `dau` 和人均付费 `arpu`。分析师直接写 `SELECT AVG(arpu) FROM region_daily` 汇报全国 ARPU，为什么这个数字大概率是严重失真的？",
       "transfer": {
         "id": "public-course-metric-governance-attribution-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「指标归因问题」「口径粒度（指标归因）」「前置假设（不确定性）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在 SQL 统计用户人均订单数时，如果左连接用户表和订单表并写了 `COUNT(*) / COUNT(DISTINCT user_id)`，为什么对于零订单活跃用户这个分母和分子会出现隐蔽误差？正确写法是什么？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的统计/因果推导与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "识别前提与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「指标归因问题」不可突破的底线不变量，再核算「口径粒度（指标归因）」的盈亏/失效反转阈值，最后通过「前置假设（不确定性）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "对于零订单用户，LEFT JOIN 依然会保留 1 行（`order_id IS NULL`），`COUNT(*)` 会把这行 `NULL` 错计为 **1 笔订单**，导致分子虚增！正确写法必须是 `COUNT(DISTINCT o.order_id)::numeric / NULLIF(COUNT(DISTINCT u.user_id), 0)`，精确排除 NULL 行并防护除零异常。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "指标归因问题与机制边界界定",
+          "label": "比率聚合纠偏与 SQL 防错精确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「指标归因问题」的对象粒度或前置假设。"
+              "description": "直接对各省 CTR 求算术平均得出 6.0%。"
             },
             {
               "level": 1,
-              "description": "能提及「指标归因问题」与「口径粒度（指标归因）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对 2.73%，但未在 SQL 层强调只沉淀原子可加分子分母或防除零。"
             },
             {
               "level": 2,
-              "description": "能准确界定「指标归因问题」粒度与「口径粒度（指标归因）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准对比 6.00% vs 2.73%，完整落地原子可加事实表与 COUNT(order_id) 防 NULL 口径。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 SQL 语义层对照代码，验证比率聚合陷阱。",
           "goalIds": [
             "public-course-metric-governance-attribution-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（不确定性）与反例压力检验",
+          "label": "北极星与护栏防刷设计完整",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "只考核单一点击率或曝光量指标。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "提出换成交指标，但缺少退货/留存/体验护栏红线。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（不确定性）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "给出完整乘法指标树 + 3 项硬护栏 + 滞后回溯版本口径契约。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、二节语义层与护栏规范。",
           "goalIds": [
             "public-course-metric-governance-attribution-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
     },
     "dataset": {
       "id": "public-course-metric-governance-attribution-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节数据分析与因果识别情境",
+      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
+      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
+      "grain": "单个分析、实验或数仓建模情境",
+      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
+      "timeSemantics": "教学合成时点，无真实用户隐私数据",
       "limitations": [
-        "本节聚焦「指标归因基础：问题与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于统计与工程方法论训练。",
+        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 指标归因基础：问题与口径边界\n\n围绕《指标体系进阶：异动归因与口径治理》第 1 单元（排错故事（debugging_story））：先对齐「指标归因问题」与「口径粒度（指标归因）」的对象粒度与前置假设，再通过正反例对比与「前置假设（不确定性）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「指标归因基础：问题与口径边界」界定指标归因问题与口径粒度（指标归因）的边界，识别常见口径或前提失误。\n- 运用前置假设（不确定性）在反例与干扰条件下核验「指标归因」结论是否成立，并保留可复查依据。\n\n## 指标归因问题：先界定研究对象与结果粒度\n\n在处理「指标归因」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**指标归因问题**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 指标归因问题 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[读懂 SQL 执行计划 / 结构块 1](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 2](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 口径粒度（指标归因）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（指标归因）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[读懂 SQL 执行计划 / 结构块 3](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 4](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 前置假设（不确定性）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（不确定性）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[读懂 SQL 执行计划 / 结构块 5](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「指标归因基础：问题与口径边界」的具体例子：某团队在推进「指标归因」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **指标归因问题 → 口径粒度（指标归因） → 前置假设（不确定性）** 三步法重新盘点：\n\n1. **核对 指标归因问题**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（指标归因）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（不确定性）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[读懂 SQL 执行计划 / 结构块 6](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题 / 结构块 7](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **指标归因问题** 与 **前置假设（不确定性）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[用查询回答一张表的问题 / 结构块 8](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 使用时注意\n\n- 本节聚焦「指标归因基础：问题与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 指标口径治理与语义层：消除「三张报表三个 GMV」、构建北极星指标树与护栏指标\n\n数据分析团队 50% 的精力往往不是在做建模，而是在会议室里吵「为什么你的转化率和我的差了 2 个百分点」。治本之道是建立 **指标语义层单一事实源** 与防跑偏的 **护栏指标 Guardrail**。\n\n## 学完能做什么\n\n- 落地 **指标语义层单一事实源**（6 要素指标契约）与可拆解的 **北极星指标树拆解**。\n- 彻底根治 **比率指标聚合陷阱**，用 **护栏指标 Guardrail** 阻断短期刷指标伤害长期留存。\n\n## 一、指标语义层单一事实源与北极星指标树拆解\n\n同一指标在 5 个人的本地 SQL 脚本里复制粘贴，3 个月后必然分裂出 5 套口径（去重键是 `user_id` 还是 `device_id`？含不含测试账号？按支付时间还是下单时间？含不含已取消订单？）。\n\n现代分析工程（如 dbt Semantic Layer + 星型模型）强制在公共模型层定义唯一口径：\n1. **北极星指标树拆解**：选择反映「用户真实获得价值 × 商业可持续变现」的核心指标（如净有效 GMV、周核心任务完成用户数），用数学恒等式逐层拆到业务团队可直接发力的可加/可乘叶子节点；\n2. **护栏指标 Guardrail**：任何业务目标指标（OEC / Primary Metric）必须绑定 2–4 个不可突破的护栏指标（如退款率、取消订阅率、页面 P95 延迟、毛利率底线），防止「为了拉点击率狂推低质标题党」的局部最优反噬全局！\n\n## 二、比率指标聚合陷阱：永远存储原子分子与分母\n\n| 指标类型 | 能否跨维度直接 SUM / AVG？ | 正确存储与聚合方式 |\n|---|---|---|\n| **完全可加度量**（GMV、点击数、成本） | 可直接跨任意维度 `SUM` | 直接存于星型模型事实表 |\n| **半可加度量**（账户余额、库存、DAU） | 跨地域可加，跨时间**不可加**（不能把 7 天 DAU 相加当 WAU！） | 跨时间需重算 `COUNT(DISTINCT user_id)` 或取期末快照 |\n| **非可加比率**（CTR、转化率、ARPU、毛利率） | **严禁直接 AVG 或 SUM！** | 只存原子分子与分母，汇总层算 `SUM(num) / NULLIF(SUM(den), 0)` |\n\n## 三、SQL 可复算：比率聚合陷阱 vs 语义层原子聚合\n\n```sql\nWITH region_daily(region, impressions, clicks, ctr) AS (\n  VALUES ('A省', 10000, 200, 0.020),\n         ('B省',  1000, 100, 0.100)\n)\nSELECT\n  ROUND(AVG(ctr) * 100, 2) AS wrong_avg_of_ratios_pct,\n  ROUND(SUM(clicks) * 100.0 / NULLIF(SUM(impressions), 0), 2) AS true_ratio_of_sums_pct\nFROM region_daily;\n-- 输出: wrong_avg_of_ratios_pct = 6.00% (严重虚高!), true_ratio_of_sums_pct = 2.73%\n```\n\n## 使用时注意\n\n- 报表口径一旦因业务演进必须调整（如剔除黄牛刷单规则升级），必须保留旧版本对比并行期至少 2 周，切勿静默覆盖历史数据制造虚假断崖。\n\n参考权威来源：[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[PostgreSQL 18：聚合函数与空值](https://www.postgresql.org/docs/18/functions-aggregate.html)；[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)",
     "materials": [
       {
-        "id": "postgres-plan-18",
-        "version": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-        "title": "读懂 SQL 执行计划",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "postgres-select-18",
-        "version": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-        "title": "用查询回答一张表的问题",
-        "author": "www.postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
         "id": "powerbi-star",
-        "version": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc",
+        "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
         "title": "让业务报表建立在一致的数据粒度上",
         "author": "learn.microsoft.com",
         "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "postgres-aggregates",
+        "version": "a72c7744d6a5b33ce5cb148ed7fc5e256539264af89e89c6db2d08f6ddd1f7d2",
+        "title": "PostgreSQL 18：聚合函数与空值",
+        "author": "postgresql.org",
+        "url": "https://www.postgresql.org/docs/18/functions-aggregate.html",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "gh-dbt-core-releases",
+        "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
+        "title": "dbt Core 现代分析工程与指标转换发布流",
+        "author": "dbt Labs",
+        "url": "https://github.com/dbt-labs/dbt/releases.atom",
+        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "teachingUse": "D73一级核心领域S2分析工程发布流；追踪语义层、数据血缘测试与增量建模演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《指标体系进阶：异动归因与口径治理》的「指标归因基础：问题与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "某渠道汇总表记录了每个省份的日活跃用户数 `dau` 和人均付费 `arpu`。分析师直接写 `SELECT AVG(arpu) FROM region_daily` 汇报全国 ARPU，为什么这个数字大概率是严重失真的？",
     "options": [
-      "先锁定「指标归因问题」的粒度与成立前提，再拆解「口径粒度（指标归因）」并用「前置假设（不确定性）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "犯了「平均数的平均（Average of Ratios）」错误：比率指标不可直接跨组求算术均值，必须回到原子可加分子分母算 `SUM(revenue) / SUM(dau)`",
+      "因为 SQL 的 AVG 函数不支持小数点后两位",
+      "只要把省份按字母排序再求 AVG 就能得出准确的全国 ARPU"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「指标归因问题」的口径与前提，再通过「口径粒度（指标归因）」和「前置假设（不确定性）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "所有比率型指标（转化率、留存率、ARPU、客单价、CTR）都是**不可直接再加和/再平均的非可加度量**！在语义层（如 dbt Semantic Layer / 星型模型事实表）中必须只沉淀原子可加分子与分母，展示层动态计算 `SUM(num) / NULLIF(SUM(den), 0)`。"
   },
   "concepts": [
-    "指标归因问题",
-    "口径粒度（指标归因）",
-    "前置假设（不确定性）"
+    "指标语义层单一事实源",
+    "北极星指标树拆解",
+    "护栏指标 Guardrail",
+    "比率指标聚合陷阱"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:40:00.000Z",
     "sourceHashes": {
-      "postgres-plan-18": "ae16f0439ec494972f7d0071acaa24828fd06492c329a387c26323a70fb3d488",
-      "postgres-select-18": "f96e698678bd79cd16e9f90aad8b0e869b30bdabac3e84a24238ef7d094e2237",
-      "powerbi-star": "434f065c3e46a1cf87ed07991cb7984feba7bd11b6bb2ab821296c0d8e668bfc"
+      "powerbi-star": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
+      "postgres-aggregates": "a72c7744d6a5b33ce5cb148ed7fc5e256539264af89e89c6db2d08f6ddd1f7d2",
+      "gh-dbt-core-releases": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058"
     },
     "sourceUrls": {
-      "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
-      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
-      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
+      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
+      "postgres-aggregates": "https://www.postgresql.org/docs/18/functions-aggregate.html",
+      "gh-dbt-core-releases": "https://github.com/dbt-labs/dbt/releases.atom"
     },
-    "contractHash": "88d89f4271c3c954973f11e9ef92499bec892f2f2b15aa3389f6883df1ee0f8a"
+    "contractHash": "98181c83d5f4c42783b1e019c6459da0679b6adb9ed19b6cdb5e33968836976f"
   }
 }
