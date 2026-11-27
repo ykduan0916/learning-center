@@ -362,13 +362,13 @@ export function ProfileOpenLearnerBoard({
             自评起点：
             <strong>{board.selfReportVsEmpirical.selfFamiliarityLabel}</strong>
             {" · "}
-            站内实证：已接触{" "}
+            已接触{" "}
             <strong>{board.selfReportVsEmpirical.empiricalActiveCount}</strong>{" "}
-            项 / 能独立完成{" "}
+            项 · 独立完成{" "}
             <strong>
               {board.selfReportVsEmpirical.empiricalIndependentCount}
             </strong>{" "}
-            项（最高半衰期{" "}
+            项（最长巩固周期{" "}
             <strong>{board.selfReportVsEmpirical.maxHalfLifeDays} 天</strong>）
           </p>
           <p
@@ -460,9 +460,10 @@ export function ProfileOpenLearnerBoard({
           data-testid="olm-l6-schema-list"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
             gap: "12px",
             marginBottom: "12px",
+            alignItems: "stretch",
           }}
         >
           {s2.allL6Schemas.slice(0, 4).map((schema) => (

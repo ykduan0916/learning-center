@@ -1,7 +1,6 @@
 import {
   knowledgeHref,
   graphNodeHref,
-  activeNodeTier,
   type CloudLens,
   type CloudNodeSignal,
   type KnowledgeGraph,
@@ -9,19 +8,20 @@ import {
 } from "@/lib/star-map/model";
 import { relationLabels } from "@/lib/knowledge/schema";
 
-const TIER_LABELS = {
-  1: "T1 核心焦点",
-  2: "T2 主干节点",
-  3: "T3 常规节点",
-  4: "T4 细分概念",
-} as const;
-
 const STATUS_LABELS = {
-  blocker: "卡点 / 待解问题",
+  blocker: "待解卡点",
   active: "正在学习",
-  noted: "已留笔记/记忆",
+  noted: "已做笔记",
   idle: "待探索",
 } as const;
+
+function isSameTitle(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  const norm = (s: string) => s.replace(/[\s：:·\-—（）()]/g, "").toLowerCase();
+  const na = norm(a);
+  const nb = norm(b);
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
 
 export function KnowledgeDetail({
   graph,
@@ -44,8 +44,13 @@ export function KnowledgeDetail({
     (r) => r.fromId === selected.id || r.toId === selected.id,
   );
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
-  const tier = activeNodeTier(cloudSignal, lens);
   const status = cloudSignal?.status ?? "idle";
+  const domain = graph.domains.find((d) => d.id === selected.domainId);
+  const distinctKpTitle =
+    cloudSignal?.reusableKpTitle &&
+    !isSameTitle(cloudSignal.reusableKpTitle, selected.title)
+      ? cloudSignal.reusableKpTitle
+      : null;
 
   return (
     <aside
@@ -54,9 +59,12 @@ export function KnowledgeDetail({
       aria-labelledby="sgm-detail-title"
     >
       <header>
-        <span>
-          {graph.domains.find((d) => d.id === selected.domainId)?.title ??
-            "所在领域"}
+        <span className="sgm-detail-domain">
+          <i
+            aria-hidden="true"
+            style={{ background: domain?.color ?? "#38bdf8" }}
+          />
+          {domain?.title ?? "所在领域"}
         </span>
         <button type="button" aria-label="关闭知识联系" onClick={onClose}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -68,130 +76,142 @@ export function KnowledgeDetail({
         <h2 id="sgm-detail-title" tabIndex={-1}>
           {selected.title}
         </h2>
-        {selected.summary && <p>{selected.summary}</p>}
-        <div className="sgm-facts">
-          <span>
-            {selected.kind === "course"
-              ? "课程结构"
-              : selected.publicLesson
-                ? `版本 ${selected.publicLesson.version}`
-                : selected.noteLength
-                  ? "已留笔记"
-                  : "尚无笔记"}
+        {selected.summary && (
+          <p className="sgm-detail-summary">{selected.summary}</p>
+        )}
+
+        <div className="sgm-cloud-badges">
+          <span className={`sgm-status-badge is-${status}`}>
+            {STATUS_LABELS[status]}
           </span>
-          <span>{selected.sourceCount} 份来源</span>
-        </div>
-        {cloudSignal && (
-          <div className="sgm-cloud-evidence" data-cloud-status={status}>
-            <div className="sgm-cloud-badges">
-              <span className="sgm-tier-badge">{TIER_LABELS[tier]}</span>
-              <span className={`sgm-status-badge is-${status}`}>
-                {STATUS_LABELS[status]}
+          {cloudSignal?.masteryBandLabel &&
+            cloudSignal.masteryBand !== "unseen" && (
+              <span
+                className="sgm-tier-badge"
+                data-mastery-band={cloudSignal.masteryBand}
+              >
+                {cloudSignal.masteryBandLabel}
               </span>
-              {cloudSignal.masteryBandLabel && (
-                <span className="sgm-tier-badge" data-mastery-band={cloudSignal.masteryBand}>
-                  掌握估计：{cloudSignal.masteryBandLabel}
-                </span>
+            )}
+          <span className="sgm-tier-badge sgm-facts">
+            {selected.kind === "course"
+              ? `${selected.sourceCount} 份参考来源`
+              : selected.publicLesson
+                ? `版本 ${selected.publicLesson.version} · ${selected.sourceCount} 份来源`
+                : selected.noteLength
+                  ? `已留笔记 · ${selected.sourceCount} 份来源`
+                  : `${selected.sourceCount} 份来源`}
+          </span>
+        </div>
+
+        {/* 主行动按钮置顶于首屏黄金阅读位，先给出清晰入口 */}
+        <div className="sgm-detail-actions">
+          <a
+            className="sgm-read"
+            href={graphNodeHref(selected)}
+            onClick={() => onNavigate(selected.id)}
+          >
+            {selected.kind === "course"
+              ? "查看完整课程"
+              : selected.publicLesson
+                ? "阅读站内讲解"
+                : "阅读正文与笔记"}
+          </a>
+          {selected.learning && (
+            <a
+              className="sgm-read is-secondary"
+              href={`/learn/session/${selected.learning.recordId}`}
+            >
+              继续学习记录
+            </a>
+          )}
+          {!selected.publicLesson && selected.kind !== "course" && (
+            <a
+              className="sgm-read is-secondary"
+              href={knowledgeHref(selected.id, "connections")}
+              onClick={() => onNavigate(selected.id)}
+            >
+              编辑来源与关系
+            </a>
+          )}
+        </div>
+
+        {cloudSignal &&
+          (distinctKpTitle ||
+            cloudSignal.primaryExternalMaterial ||
+            cloudSignal.cognitiveInvariantTitle ||
+            cloudSignal.causalSupportHint ||
+            cloudSignal.structureReason ||
+            cloudSignal.cognitiveReason) && (
+            <div className="sgm-cloud-evidence" data-cloud-status={status}>
+              {distinctKpTitle && (
+                <p className="sgm-cloud-subreason">
+                  <strong>核心知识点：</strong>
+                  {distinctKpTitle}
+                </p>
               )}
-              {cloudSignal.auditBadge && (
-                <span className="sgm-tier-badge">
-                  {cloudSignal.auditBadge}
-                </span>
+              {cloudSignal.cognitiveInvariantTitle && (
+                <p className="sgm-cloud-subreason">
+                  <strong>核心思维方法：</strong>
+                  {cloudSignal.cognitiveInvariantTitle}
+                </p>
               )}
-            </div>
-            {cloudSignal.reusableKpTitle && (
-              <p className="sgm-cloud-subreason">
-                跨课唯一知识点：{cloudSignal.reusableKpTitle}
+              {cloudSignal.causalSupportHint && (
+                <p className="sgm-cloud-subreason">
+                  {cloudSignal.causalSupportHint}
+                </p>
+              )}
+              <p className="sgm-cloud-reason">
+                <strong>
+                  {lens === "cognitive" ? "学习状态：" : "关联说明："}
+                </strong>
+                {lens === "cognitive"
+                  ? cloudSignal.cognitiveReason
+                  : cloudSignal.structureReason}
               </p>
-            )}
-            {cloudSignal.cognitiveInvariantTitle && (
-              <p className="sgm-cloud-subreason">
-                核心思维方法：{cloudSignal.cognitiveInvariantTitle}
-              </p>
-            )}
-            {cloudSignal.causalSupportHint && (
-              <p className="sgm-cloud-subreason">
-                {cloudSignal.causalSupportHint}
-              </p>
-            )}
-            {cloudSignal.primaryExternalMaterial && (
-              <p className="sgm-cloud-subreason">
-                公开好课带学定位：
+              {lens === "structure" && status !== "idle" && (
+                <p className="sgm-cloud-subreason">
+                  个人进展：{cloudSignal.cognitiveReason}
+                </p>
+              )}
+              {cloudSignal.primaryExternalMaterial && (
                 <a
+                  className="sgm-ext-ref-card"
                   href={cloudSignal.primaryExternalMaterial.url}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {cloudSignal.primaryExternalMaterial.title}（{cloudSignal.primaryExternalMaterial.locator}）↗
+                  <small>推荐配合阅读的公开好课 ↗</small>
+                  <strong>{cloudSignal.primaryExternalMaterial.title}</strong>
+                  <span>{cloudSignal.primaryExternalMaterial.locator}</span>
                 </a>
-              </p>
-            )}
-            <p className="sgm-cloud-reason">
-              <strong>
-                {lens === "cognitive" ? "状态依据：" : "词云权重依据："}
-              </strong>
-              {lens === "cognitive"
-                ? cloudSignal.cognitiveReason
-                : cloudSignal.structureReason}
-            </p>
-            {lens === "structure" && status !== "idle" && (
-              <p className="sgm-cloud-subreason">
-                个人状态：{cloudSignal.cognitiveReason}
-              </p>
-            )}
-            {cloudSignal.crossCourseCount > 1 &&
-              cloudSignal.sharedLessons.length > 1 && (
-                <div className="sgm-shared-lessons">
-                  <small>
-                    跨 {cloudSignal.crossCourseCount} 处课程单元复用：
-                  </small>
-                  <div className="sgm-shared-links">
-                    {cloudSignal.sharedLessons.slice(0, 4).map((ref) => {
-                      const targetNode = nodes.get(ref.nodeId);
-                      if (!targetNode) return null;
-                      return (
-                        <a
-                          key={ref.nodeId}
-                          href={graphNodeHref(targetNode)}
-                          onClick={() => onNavigate(ref.nodeId)}
-                        >
-                          {ref.title}
-                        </a>
-                      );
-                    })}
-                  </div>
-                </div>
               )}
-          </div>
-        )}
-        <a
-          className="sgm-read"
-          href={graphNodeHref(selected)}
-          onClick={() => onNavigate(selected.id)}
-        >
-          {selected.kind === "course"
-            ? "查看完整课程"
-            : selected.publicLesson
-              ? "阅读站内讲解"
-              : "阅读正文与笔记"}
-        </a>
-        {!selected.publicLesson && selected.kind !== "course" && (
-          <a
-            className="sgm-manage"
-            href={knowledgeHref(selected.id, "connections")}
-            onClick={() => onNavigate(selected.id)}
-          >
-            查看来源 / 编辑关系
-          </a>
-        )}
-        {selected.learning && (
-          <a
-            className="sgm-read is-secondary"
-            href={`/learn/session/${selected.learning.recordId}`}
-          >
-            继续我的学习记录 →
-          </a>
-        )}
+              {cloudSignal.crossCourseCount > 1 &&
+                cloudSignal.sharedLessons.length > 1 && (
+                  <div className="sgm-shared-lessons">
+                    <small>
+                      以下 {cloudSignal.crossCourseCount} 处课程单元也会用到：
+                    </small>
+                    <div className="sgm-shared-links">
+                      {cloudSignal.sharedLessons.slice(0, 4).map((ref) => {
+                        const targetNode = nodes.get(ref.nodeId);
+                        if (!targetNode) return null;
+                        return (
+                          <a
+                            key={ref.nodeId}
+                            href={graphNodeHref(targetNode)}
+                            onClick={() => onNavigate(ref.nodeId)}
+                          >
+                            {ref.title}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+            </div>
+          )}
+
         {selected.linkedNotes && selected.linkedNotes.length > 0 && (
           <div className="sgm-linked-notes">
             <h3>我关联的私人笔记（{selected.linkedNotes.length}）</h3>
@@ -209,6 +229,7 @@ export function KnowledgeDetail({
             ))}
           </div>
         )}
+
         <h3>知识联系</h3>
         {relations.map((r) => {
           const outgoing = r.fromId === selected.id,
@@ -231,17 +252,19 @@ export function KnowledgeDetail({
                   <p>{r.basis}</p>
                 </details>
               )}
-              <button onClick={() => onLocate(id)}>在图中定位</button>
+              <button type="button" onClick={() => onLocate(id)}>
+                在图中定位
+              </button>
             </div>
           );
         })}
         {!relations.length && (
-          <p>
+          <p className="sgm-empty-rel">
             {selected.kind === "course"
-              ? "课程结构"
+              ? "展开下方单元即可查看具体章节联系。"
               : selected.publicLesson
                 ? "这篇讲解还没有已登记的知识关系。"
-                : "还没有登记关系。可以在知识页补充联系与理由。"}
+                : "还没有登记关系，可在知识页补充联系与理由。"}
           </p>
         )}
       </div>

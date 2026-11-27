@@ -25,16 +25,16 @@ const BAND_ORDER: MasteryBand[] = [
 
 function shortSliceTabLabel(slice: OutcomeSliceSpec): string {
   if (slice.id === QUANT_INVEST_OUTCOME_SLICE.id) {
-    return "切片二：量化与投资研究";
+    return "量化与投资研究";
   }
   if (slice.id === COMM_SALES_OUTCOME_SLICE.id) {
-    return "切片三：商业沟通与销售需求核验";
+    return "商业沟通与销售核验";
   }
   if (slice.id === AI_AGENT_OUTCOME_SLICE.id) {
-    return "切片一：AI Agent 与上下文工程";
+    return "AI Agent 与上下文工程";
   }
-  const shortTopic = slice.customTopic ?? slice.title.split("：")[0] ?? "专属切片";
-  return `我的切片：${shortTopic.length > 14 ? `${shortTopic.slice(0, 14)}…` : shortTopic}`;
+  const shortTopic = slice.customTopic ?? slice.title.split("：")[0] ?? "专属专题";
+  return `我的专题：${shortTopic.length > 14 ? `${shortTopic.slice(0, 14)}…` : shortTopic}`;
 }
 
 function mapDomainToSliceId(domainId?: string): string | null {
@@ -205,13 +205,13 @@ export function OutcomeSliceHub({
         setCustomUrl("");
         setShowGenerator(false);
         setHubNotice(
-          `已由 learning-layer-course-engine 按需生成「${trimmed}」专属成果切片（含 3 道诊断题 + 4 步带学），并保存到当前账号。`,
+          `已按需生成「${trimmed}」专属学习专题（含 3 道起点小测与 4 步练习），并保存到当前账号。`,
         );
       } else {
-        setHubNotice("生成成果切片未成功，请检查输入长度后重试。");
+        setHubNotice("生成学习专题未成功，请检查输入长度后重试。");
       }
     } catch {
-      setHubNotice("当前网络不可用，按需成果切片未保存。");
+      setHubNotice("当前网络不可用，定制专题未保存。");
     } finally {
       setGenerating(false);
     }
@@ -233,7 +233,7 @@ export function OutcomeSliceHub({
         const next = (await res.json()) as LearningLayerView;
         setServerView(next);
         setSelectedSliceId(AI_AGENT_OUTCOME_SLICE.id);
-        setHubNotice("已从当前账号移除该按需生成的成果切片。");
+        setHubNotice("已从当前账号移除该定制专题。");
       }
     } catch {
       setHubNotice("移除未成功，请稍后重试。");
@@ -245,26 +245,26 @@ export function OutcomeSliceHub({
   return (
     <section
       className={`ll-hub ll-hub-${surface}`}
-      aria-label="跨领域成果闭环与五档掌握度总览"
+      aria-label="精选实战专题与掌握进度"
       data-testid="outcome-slice-hub"
       data-lenso-slot="group"
     >
       <div className="ll-hub-top">
         <div className="ll-hub-title-block">
           <p className="ll-eyebrow">
-            公开好课学习层总览 · 外部名课章节定位带学 + 站内补课库 + 四类真实成果检验
+            精选实战专题 · 权威公开课定位 + 站内精讲 + 动手练习
           </p>
           <h2 className="ll-hub-heading">
-            三大旗舰成果闭环与跨课知识点掌握估计
+            精选实战专题与掌握进度
           </h2>
           <p className="ll-hub-desc">
-            不重造公开课长文：先做 3 道起点诊断定位缺口，按 30–50 分钟步骤带着问题精读原课程指定章节，卡住时切换站内去模板化补课短讲，最后通过代码/复算/情境量规产出可核查成果。
+            先做 3 道起点小测摸清薄弱点，按 30–50 分钟一步步结合权威好课与站内精讲，用真实代码和案例练习检验掌握情况。
           </p>
         </div>
 
         <div
           className="ll-hub-mastery-pills"
-          aria-label="跨课可复用知识点五档掌握度统计"
+          aria-label="知识点掌握进度统计"
           data-testid="outcome-hub-mastery-summary"
         >
           {BAND_ORDER.map((band) => (
@@ -288,7 +288,7 @@ export function OutcomeSliceHub({
         <div
           className="ui-segmented ll-hub-segmented"
           role="group"
-          aria-label="选择跨领域旗舰成果切片"
+          aria-label="选择实战专题"
         >
           {availableSlices.map((slice) => {
             const isSelected = slice.id === activeSlice.id;
@@ -315,21 +315,21 @@ export function OutcomeSliceHub({
             data-testid="hub-open-custom-slice-generator"
             onClick={() => setShowGenerator((v) => !v)}
           >
-            {showGenerator ? "收起切片生成器" : "+ 按需生成专属成果切片"}
+            {showGenerator ? "收起定制表单" : "+ 按需定制专题"}
           </button>
           <span className="ll-badge is-bridge">
             当前进度：{sliceProgress.overallStatusLabel}
           </span>
           {dist.decayedCount > 0 && (
             <span className="ll-badge is-warn">
-              到期需复习：{dist.decayedCount} 个知识点
+              建议复习：{dist.decayedCount} 项
             </span>
           )}
           {dist.activeBlockerCount > 0 && (
             <span className="ll-badge is-warn">
-              已登记卡点：{dist.activeBlockerCount} 项
+              待解卡点：{dist.activeBlockerCount} 项
               {dist.resolvableBlockerCount > 0
-                ? `（${dist.resolvableBlockerCount} 项已达独立完成可消解）`
+                ? `（${dist.resolvableBlockerCount} 项可确认攻克）`
                 : ""}
             </span>
           )}
@@ -338,7 +338,7 @@ export function OutcomeSliceHub({
             className="ll-btn-ghost"
             style={{ fontSize: "12.5px", textDecoration: "none" }}
           >
-            开放学习者画像与记忆看板 →
+            查看我的学习档案 →
           </a>
         </div>
       </div>
@@ -356,11 +356,9 @@ export function OutcomeSliceHub({
           onSubmit={(e) => void handleGenerateCustomSlice(e)}
         >
           <div className="ll-hub-gen-head">
-            <h4>
-              按需生成专属成果切片（<code>learning-layer-course-engine</code>）
-            </h4>
+            <h4>按需定制专属 4 步学习专题</h4>
             <p>
-              输入任意想学的主题、目标产出或公开好课/官方文档链接，引擎将自动匹配先修知识点与站内补课库，生成「3 道起点诊断题 + 4 个 30–50 分钟带学步骤」并保存到你的账号。
+              输入想攻克的主题、期望成果或公开课链接，系统将自动匹配站内课程与参考资料，生成「3 道起点小测 + 4 步练习路线」并保存到你的账号。
             </p>
           </div>
           <div className="ll-hub-gen-fields">
@@ -378,7 +376,7 @@ export function OutcomeSliceHub({
               />
             </label>
             <label className="ll-hub-gen-field">
-              <span>期望产出的可核查成果（选填）</span>
+              <span>期望产出的具体成果（选填）</span>
               <input
                 type="text"
                 maxLength={300}
@@ -389,7 +387,7 @@ export function OutcomeSliceHub({
               />
             </label>
             <label className="ll-hub-gen-field">
-              <span>指定外部公开课 / 官方文档 URL（选填，默认自动匹配权威文档）</span>
+              <span>指定外部公开课或官方文档链接（选填，默认自动匹配）</span>
               <input
                 type="text"
                 maxLength={400}
@@ -407,7 +405,7 @@ export function OutcomeSliceHub({
               disabled={generating}
               data-testid="hub-custom-slice-submit"
             >
-              {generating ? "正在生成并落库…" : "生成 4 步成果切片并保存到账号"}
+              {generating ? "正在生成并保存…" : "生成 4 步学习专题并保存"}
             </button>
             <button
               type="button"
@@ -437,7 +435,7 @@ export function OutcomeSliceHub({
             {activeSlice.title}
           </h3>
           <p className="ll-hub-slice-outcome">
-            <strong>可核查终局成果：</strong>
+            <strong>学完可产出的成果：</strong>
             {activeSlice.outcomeEvidenceStatement}
           </p>
         </div>
@@ -447,7 +445,7 @@ export function OutcomeSliceHub({
             className="ll-ext-link ll-hub-primary-cta"
             data-testid="hub-recommended-step-cta"
           >
-            直达推荐步骤（第 {sliceProgress.nextRecommendedStep.stepNumber} 步）→
+            进入推荐步骤（第 {sliceProgress.nextRecommendedStep.stepNumber} 步）→
           </a>
           {activeSlice.isCustomGenerated && (
             <button
@@ -457,7 +455,7 @@ export function OutcomeSliceHub({
               data-testid="hub-remove-custom-slice-btn"
               onClick={() => void handleRemoveCustomSlice(activeSlice.id)}
             >
-              移除此按需切片
+              移除此专题
             </button>
           )}
         </div>
@@ -466,7 +464,7 @@ export function OutcomeSliceHub({
       <div
         className="ll-hub-steps-grid"
         role="list"
-        aria-label={`${activeSlice.title} 四步定位带学路线`}
+        aria-label={`${activeSlice.title} 四步学习路线`}
       >
         {activeSlice.steps.map((step) => {
           const kpMastery = masteryByKp.get(step.kpId);
@@ -479,20 +477,20 @@ export function OutcomeSliceHub({
             >
               <div className="ll-rec-meta">
                 <span className="ll-role-tag">
-                  步骤 {step.stepNumber} · {step.durationMinutes.min}–
+                  第 {step.stepNumber} 步 · {step.durationMinutes.min}–
                   {step.durationMinutes.max} 分钟
                 </span>
                 <span
                   className="ll-source-tag"
                   data-mastery-band={kpMastery?.band ?? "unseen"}
                 >
-                  掌握估计：{kpMastery?.bandLabel ?? "未接触"}
+                  {kpMastery?.bandLabel ?? "未接触"}
                 </span>
               </div>
               <h4 className="ll-hub-step-title">{step.title}</h4>
               <p className="ll-hub-step-guess">{step.guessQuestion}</p>
               <p className="ll-hub-step-Verify">
-                <strong>公开主课定位：</strong>
+                <strong>配合公开课：</strong>
                 {step.primaryExternal.title}（{step.primaryExternal.locator}）
               </p>
               <div className="ll-hub-step-actions">
@@ -502,19 +500,19 @@ export function OutcomeSliceHub({
                   rel="noopener noreferrer"
                   className="ll-btn-ghost"
                 >
-                  去读外部好课定位 ↗
+                  原课章节 ↗
                 </a>
                 <a
                   href={`/learn/topics/${step.bridgeLesson.lessonId}`}
                   className="ll-btn-secondary ll-hub-link-pill"
                 >
-                  补课短讲 →
+                  站内精讲
                 </a>
                 <a
                   href={`/learn/topics/${step.handsOnTask.unitId}`}
                   className="ll-rec-link"
                 >
-                  进入动手验证 →
+                  开始动手练习
                 </a>
               </div>
             </div>
@@ -524,7 +522,7 @@ export function OutcomeSliceHub({
 
       <details className="ll-details ll-hub-diag-drawer">
         <summary data-testid="hub-diagnostic-summary">
-          先做 3 道起点诊断题：测出「{shortSliceTabLabel(activeSlice)}」的先修缺口或直接跳过已会部分
+          先做 3 道起点小测：快速定位「{shortSliceTabLabel(activeSlice)}」的薄弱环节
         </summary>
         <div className="ll-diag-list">
           {activeSlice.diagnosticProbes.map((probe) => {

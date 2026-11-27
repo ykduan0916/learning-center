@@ -512,6 +512,9 @@ export function StarMapWorkspace({
       target.focus({ preventScroll: true });
     else listButton.current?.focus();
   }
+  useEffect(() => {
+    scene.current?.setDrawerOffset(Boolean(inspecting && selected));
+  }, [inspecting, selected, ready]);
   const labelFor = (id: string) =>
     graph.domains.find((d) => d.id === id)?.title ?? "所在领域";
   return (
@@ -522,16 +525,6 @@ export function StarMapWorkspace({
       className={`star-map-page${inspecting ? " is-inspecting" : ""}`}
     >
       <section className="sgm-exploration" aria-label="知识图谱">
-        <button
-          ref={listButton}
-          className="sgm-list-toggle"
-          data-scene-ui
-          onClick={openList}
-          aria-haspopup="dialog"
-          disabled={locked}
-        >
-          知识列表
-        </button>
         <div className="sgm-intro" data-scene-ui>
           <h1>知识星图</h1>
           <div className="sgm-top-switches">
@@ -596,149 +589,163 @@ export function StarMapWorkspace({
             </span>
           </div>
         </div>
-        <form
-          className="sgm-search"
-          data-scene-ui
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            openList();
-          }}
-        >
-          <label className="sr-only" htmlFor="sgm-search">
-            搜索图谱知识
-          </label>
-          <span aria-hidden="true">⌕</span>
-          <input
-            id="sgm-search"
-            name="knowledge-query"
-            type="search"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={view.query}
-            maxLength={160}
-            placeholder="寻找知识，如 SQL、现金流…"
-            disabled={locked}
-            onChange={(e) => change({ query: e.target.value, focus: null })}
-          />
-          {view.query && (
-            <button
-              type="button"
-              aria-label="清空搜索"
-              onClick={() => change({ query: "" })}
+        <div className="sgm-top-right" data-scene-ui>
+          <div className="sgm-top-right-row">
+            <form
+              className="sgm-search"
+              data-scene-ui
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                openList();
+              }}
             >
-              ×
-            </button>
-          )}
-        </form>
-        {!personal && graph.nodes.some((n) => n.kind === "course") && (
-          <div className="sgm-hierarchy" data-scene-ui>
-            <div role="group" aria-label="星图层级">
-              {(
-                [
-                  ["auto", "随缩放"],
-                  ["course", "课程"],
-                  ["lesson", "单元"],
-                  ["concept", "概念"],
-                ] as const
-              ).map(([value, label]) => (
+              <label className="sr-only" htmlFor="sgm-search">
+                搜索图谱知识
+              </label>
+              <span aria-hidden="true">⌕</span>
+              <input
+                id="sgm-search"
+                name="knowledge-query"
+                type="search"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={view.query}
+                maxLength={160}
+                placeholder="寻找知识，如 SQL、现金流…"
+                disabled={locked}
+                onChange={(e) => change({ query: e.target.value, focus: null })}
+              />
+              {view.query && (
                 <button
                   type="button"
-                  key={value}
-                  aria-pressed={view.detail === value}
-                  onClick={() => change({ detail: value })}
+                  aria-label="清空搜索"
+                  onClick={() => change({ query: "" })}
                 >
-                  {label}
+                  ×
                 </button>
-              ))}
-            </div>
-            {directionChoices.length > 0 && (
+              )}
+            </form>
+            <button
+              ref={listButton}
+              className="sgm-list-toggle"
+              data-scene-ui
+              onClick={openList}
+              aria-haspopup="dialog"
+              disabled={locked}
+            >
+              知识列表
+            </button>
+          </div>
+          {!personal && graph.nodes.some((n) => n.kind === "course") && (
+            <div className="sgm-hierarchy" data-scene-ui>
+              <div role="group" aria-label="星图层级">
+                {(
+                  [
+                    ["auto", "随缩放"],
+                    ["course", "课程"],
+                    ["lesson", "单元"],
+                    ["concept", "概念"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={view.detail === value}
+                    onClick={() => change({ detail: value })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {directionChoices.length > 0 && (
+                <label className="sgm-course-select">
+                  <span className="sr-only">学习方向</span>
+                  <select
+                    aria-label="学习方向"
+                    value={view.track}
+                    onChange={(e) => {
+                      change({
+                        track: e.target.value,
+                        course: "",
+                        focus: null,
+                        query: "",
+                        detail: "course",
+                      });
+                      scene.current?.focusDomain(view.domain);
+                    }}
+                  >
+                    <option value="">全部学习方向</option>
+                    {directionChoices.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                  </select>
+                  <a
+                    className="sgm-track-courses"
+                    href={`/courses?domain=${view.domain.replace(/^domain:/, "")}&track=${view.track}`}
+                  >
+                    浏览这一领域的课程 ↗
+                  </a>
+                </label>
+              )}
               <label className="sgm-course-select">
-                <span className="sr-only">学习方向</span>
+                <span className="sr-only">聚焦课程</span>
                 <select
-                  aria-label="学习方向"
-                  value={view.track}
+                  aria-label="聚焦课程"
+                  value={view.course}
                   onChange={(e) => {
+                    const id = e.target.value;
                     change({
-                      track: e.target.value,
-                      course: "",
-                      focus: null,
+                      track: "",
+                      course: id,
+                      focus: id ? `course:${id}` : null,
+                      detail: id ? "concept" : "auto",
                       query: "",
-                      detail: "course",
+                      domain: "",
                     });
-                    scene.current?.focusDomain(view.domain);
+                    if (id) scene.current?.focusNode(`course:${id}`);
+                    else scene.current?.home();
                   }}
                 >
-                  <option value="">全部学习方向</option>
-                  {directionChoices.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
+                  <option value="">全部课程</option>
+                  {graph.nodes
+                    .filter((n) => n.kind === "course")
+                    .map((n) => (
+                      <option key={n.id} value={n.courseId}>
+                        {n.title}
+                      </option>
+                    ))}
                 </select>
-                <a
-                  className="sgm-track-courses"
-                  href={`/courses?domain=${view.domain.replace(/^domain:/, "")}&track=${view.track}`}
-                >
-                  浏览这一领域的课程 ↗
-                </a>
               </label>
-            )}
-            <label className="sgm-course-select">
-              <span className="sr-only">聚焦课程</span>
-              <select
-                aria-label="聚焦课程"
-                value={view.course}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  change({
-                    track: "",
-                    course: id,
-                    focus: id ? `course:${id}` : null,
-                    detail: id ? "concept" : "auto",
-                    query: "",
-                    domain: "",
-                  });
-                  if (id) scene.current?.focusNode(`course:${id}`);
-                  else scene.current?.home();
-                }}
-              >
-                <option value="">全部课程</option>
-                {graph.nodes
-                  .filter((n) => n.kind === "course")
-                  .map((n) => (
-                    <option key={n.id} value={n.courseId}>
-                      {n.title}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {graph.nodes.some((n) => n.learning) && (
-              <button
-                className="sgm-location"
-                onClick={() => {
-                  const n =
-                    graph.nodes.find(
-                      (n) => n.kind === "lesson" && n.learning,
-                    ) ?? graph.nodes.find((n) => n.learning)!;
-                  change({
-                    track: "",
-                    course: n.courseId ?? "",
-                    detail: "concept",
-                    focus: n.id,
-                    mode: "inspect",
-                    domain: "",
-                    query: "",
-                  });
-                  scene.current?.focusNode(n.id);
-                }}
-              >
-                定位我正在学的内容 ↗
-              </button>
-            )}
-          </div>
-        )}
+              {graph.nodes.some((n) => n.learning) && (
+                <button
+                  className="sgm-location"
+                  onClick={() => {
+                    const n =
+                      graph.nodes.find(
+                        (n) => n.kind === "lesson" && n.learning,
+                      ) ?? graph.nodes.find((n) => n.learning)!;
+                    change({
+                      track: "",
+                      course: n.courseId ?? "",
+                      detail: "concept",
+                      focus: n.id,
+                      mode: "inspect",
+                      domain: "",
+                      query: "",
+                    });
+                    scene.current?.focusNode(n.id);
+                  }}
+                >
+                  定位我正在学的内容 ↗
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         <nav className="sgm-domains" aria-label="探索领域" data-scene-ui>
           <button
             className={!view.domain ? "active" : ""}
@@ -869,87 +876,86 @@ export function StarMapWorkspace({
             </div>
           )}
         </div>
-        <div className="sgm-legend" data-scene-ui aria-label="知识关系图例">
-          <span className="prior">⟶ 先修</span>
-          <span className="application">⟶ 应用</span>
-          <span>┄ 相关</span>
-          {!personal && <span>— 包含</span>}
-          {personal && <small>外圈：已留笔记，不代表掌握</small>}
-        </div>
-        <div
-          className="sgm-mode"
-          role="group"
-          aria-label="节点操作"
-          data-scene-ui
-        >
-          <button
-            aria-pressed={view.mode === "read"}
-            onClick={() => change({ mode: "read" })}
+        <div className="sgm-bottom-dock" data-scene-ui>
+          <div
+            className="sgm-mode"
+            role="group"
+            aria-label="节点操作"
+            data-scene-ui
           >
-            点击阅读
-          </button>
-          <button
-            aria-pressed={view.mode === "inspect"}
-            onClick={() => change({ mode: "inspect" })}
-          >
-            查看关系
-          </button>
-        </div>
-        <div className="sgm-tools" data-scene-ui>
-          {personal && (
             <button
-              aria-pressed={view.notesOnly}
-              onClick={() =>
-                change({ notesOnly: !view.notesOnly, focus: null })
-              }
+              aria-pressed={view.mode === "read"}
+              onClick={() => change({ mode: "read" })}
             >
-              有笔记 {graph.nodes.filter((n) => n.noteLength > 0).length}
+              点击阅读
             </button>
-          )}
-          <button
-            disabled={reduced || !ready || unavailable || locked}
-            aria-pressed={view.paused || reduced}
-            onClick={() => change({ paused: !view.paused })}
-          >
-            {reduced ? "已减少动画" : view.paused ? "开启漂移" : "暂停漂移"}
-          </button>
-          <div className="sgm-zoom">
             <button
-              aria-label="缩小图谱"
-              disabled={!ready || unavailable || locked}
-              onClick={() => scene.current?.zoom(1 / 1.2)}
+              aria-pressed={view.mode === "inspect"}
+              onClick={() => change({ mode: "inspect" })}
             >
-              −
-            </button>
-            <span ref={zoomText}>100%</span>
-            <button
-              aria-label="放大图谱"
-              disabled={!ready || unavailable || locked}
-              onClick={() => scene.current?.zoom(1.2)}
-            >
-              ＋
+              查看关系
             </button>
           </div>
-          <button aria-label="回到全景" title="回到全景" onClick={reset}>
-            ↺
-          </button>
-        </div>
-        <p className="sgm-hint" data-scene-ui>
-          {view.mode === "read"
-            ? "点击星核或名称，进入知识正文"
-            : "点击知识，查看有依据的联系"}
-          <span>拖动旋转 · 滚动靠近</span>
-        </p>
-        <div className="sgm-refresh" data-scene-ui>
-          <button
-            disabled={refreshing || locked}
-            onClick={() => void refresh()}
-          >
-            {refreshing ? "正在读取…" : "刷新知识"}
-          </button>
-          <a href={personal ? "/knowledge" : "/updates"}>
-            {personal ? "整理知识与关系" : "知识更新"}
-          </a>
+          <span className="sgm-dock-sep" aria-hidden="true" />
+          <div className="sgm-tools" data-scene-ui>
+            {personal && (
+              <button
+                aria-pressed={view.notesOnly}
+                onClick={() =>
+                  change({ notesOnly: !view.notesOnly, focus: null })
+                }
+              >
+                有笔记 {graph.nodes.filter((n) => n.noteLength > 0).length}
+              </button>
+            )}
+            <button
+              disabled={reduced || !ready || unavailable || locked}
+              aria-pressed={view.paused || reduced}
+              onClick={() => change({ paused: !view.paused })}
+            >
+              {reduced ? "已减少动画" : view.paused ? "开启漂移" : "暂停漂移"}
+            </button>
+            <div className="sgm-zoom">
+              <button
+                aria-label="缩小图谱"
+                disabled={!ready || unavailable || locked}
+                onClick={() => scene.current?.zoom(1 / 1.2)}
+              >
+                −
+              </button>
+              <span ref={zoomText}>100%</span>
+              <button
+                aria-label="放大图谱"
+                disabled={!ready || unavailable || locked}
+                onClick={() => scene.current?.zoom(1.2)}
+              >
+                ＋
+              </button>
+            </div>
+            <button aria-label="回到全景" title="回到全景" onClick={reset}>
+              ↺
+            </button>
+          </div>
+          <span className="sgm-dock-sep sgm-dock-sep-legend" aria-hidden="true" />
+          <div className="sgm-legend" data-scene-ui aria-label="知识关系图例">
+            <span className="prior">⟶ 先修</span>
+            <span className="application">⟶ 应用</span>
+            <span>┄ 相关</span>
+            {!personal && <span>— 包含</span>}
+            {personal && <small>外圈：已留笔记，不代表掌握</small>}
+          </div>
+          <span className="sgm-dock-sep sgm-dock-sep-refresh" aria-hidden="true" />
+          <div className="sgm-refresh" data-scene-ui>
+            <button
+              disabled={refreshing || locked}
+              onClick={() => void refresh()}
+            >
+              {refreshing ? "正在读取…" : "刷新知识"}
+            </button>
+            <a href={personal ? "/knowledge" : "/updates"}>
+              {personal ? "整理知识与关系" : "知识更新"}
+            </a>
+          </div>
         </div>
         {error && (
           <div className="sgm-alert" role="alert" data-scene-ui>

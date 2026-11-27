@@ -99,6 +99,8 @@ export class KnowledgeScene {
     brightness: number;
   }[] = [];
   private warpBurst = 0;
+  private drawerOpen = false;
+  private drawerShiftPx = 0;
   private visibleIds: string[] = [];
   private textures: T.Texture[] = [];
   private raycaster = new T.Raycaster();
@@ -518,14 +520,15 @@ export class KnowledgeScene {
           float nebulaMask = smoothstep(0.28, 0.78, flow) * (0.28 + 0.95 * band) * (1.0 - dust * 0.72);
 
           vec3 voidCol = vec3(0.005, 0.011, 0.024);
-          vec3 deepIndigo = vec3(0.022, 0.052, 0.132);
-          vec3 abyssTeal = vec3(0.014, 0.092, 0.132);
-          vec3 subtleViolet = vec3(0.064, 0.03, 0.12);
+          vec3 deepIndigo = vec3(0.016, 0.038, 0.098);
+          vec3 abyssTeal = vec3(0.010, 0.062, 0.092);
+          vec3 subtleViolet = vec3(0.044, 0.022, 0.088);
 
           vec3 nebCol = mix(deepIndigo, abyssTeal, smoothstep(0.32, 0.68, q.x));
-          nebCol = mix(nebCol, subtleViolet, smoothstep(0.55, 0.85, q.y) * 0.52);
+          nebCol = mix(nebCol, subtleViolet, smoothstep(0.55, 0.85, q.y) * 0.48);
 
-          gl_FragColor = vec4(voidCol + nebCol * nebulaMask * 0.9, 1.0);
+          vec3 finalCol = min(voidCol + nebCol * nebulaMask * 0.82, vec3(0.115, 0.145, 0.19));
+          gl_FragColor = vec4(finalCol, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
@@ -962,6 +965,34 @@ export class KnowledgeScene {
     }
     return closest?.id ?? null;
   }
+  private applyCameraViewOffset() {
+    if (this.width <= 0 || this.height <= 0) return;
+    const shift = this.width >= 1024 ? Math.round(this.drawerShiftPx) : 0;
+    if (shift > 0) {
+      this.camera.setViewOffset(
+        this.width,
+        this.height,
+        shift,
+        0,
+        this.width,
+        this.height,
+      );
+    } else {
+      this.camera.clearViewOffset();
+    }
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+  }
+  setDrawerOffset(open: boolean) {
+    if (this.drawerOpen === open) return;
+    this.drawerOpen = open;
+    if (this.state.reduced) {
+      this.drawerShiftPx = open && this.width >= 1024 ? 176 : 0;
+      this.applyCameraViewOffset();
+    }
+    this.projectionDirty = true;
+    this.invalidate();
+  }
   private resize() {
     const prior = this.baseDistance;
     const bounds = this.canvas.parentElement!.getBoundingClientRect();
@@ -969,8 +1000,8 @@ export class KnowledgeScene {
     this.width = bounds.width;
     this.height = bounds.height;
     this.renderer.setSize(this.width, this.height, false);
-    this.camera.aspect = this.width / this.height;
-    this.camera.updateProjectionMatrix();
+    if (this.width < 1024) this.drawerShiftPx = 0;
+    this.applyCameraViewOffset();
     this.baseDistance = Math.max(320, 260 / this.camera.aspect);
     this.controls.minDistance = Math.max(45, this.baseDistance / 8);
     this.controls.maxDistance = Math.min(1400, this.baseDistance / 0.2);
@@ -1261,6 +1292,22 @@ export class KnowledgeScene {
       );
       if (Math.abs(next - this.zoomTarget) < 0.03) this.zoomTarget = null;
     }
+    const targetShift = this.drawerOpen && this.width >= 1024 ? 176 : 0;
+    let shifting = false;
+    if (Math.abs(this.drawerShiftPx - targetShift) > 0.4) {
+      this.drawerShiftPx = this.state.reduced
+        ? targetShift
+        : T.MathUtils.lerp(
+            this.drawerShiftPx,
+            targetShift,
+            1 - Math.exp(-dt / 95),
+          );
+      if (Math.abs(this.drawerShiftPx - targetShift) <= 0.4)
+        this.drawerShiftPx = targetShift;
+      else shifting = true;
+      this.applyCameraViewOffset();
+      this.projectionDirty = true;
+    }
     const damping = this.controls.update();
     if (!this.state.paused && !this.state.reduced) {
       this.clock += dt;
@@ -1305,6 +1352,7 @@ export class KnowledgeScene {
       this.motion ||
       this.zoomTarget !== null ||
       damping ||
+      shifting ||
       (!this.state.paused && !this.state.reduced)
     )
       this.invalidate();

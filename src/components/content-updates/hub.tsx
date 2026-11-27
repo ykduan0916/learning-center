@@ -305,9 +305,11 @@ export function ContentUpdates({
       <StudyNavigation />
       <header className="updates-heading">
         <div>
-          <h1>让知识继续生长</h1>
+          <h1>知识更新</h1>
         </div>
-        <a href="/">回到我的学习</a>
+        <a href="/" className="updates-back-link">
+          返回首页
+        </a>
       </header>
       {locked && (
         <p role="alert">

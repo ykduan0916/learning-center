@@ -1011,27 +1011,23 @@ export function LearningLayerPanel({
       {sliceContext && (
         <details className="ll-details">
           <summary>
-            {activeSlice.id === QUANT_INVEST_OUTCOME_SLICE.id
-              ? "切片二闭环："
-              : activeSlice.id === COMM_SALES_OUTCOME_SLICE.id
-                ? "切片三闭环："
-                : "切片一闭环："}
-            {activeSlice.title}（3 道起点诊断题 + 跨课知识点人工审核记录）
+            实战专题：
+            {activeSlice.title}（3 道起点小测与知识点复核记录）
           </summary>
           <div className="ll-slice-drawer">
             <div
               className="ui-segmented"
               role="group"
-              aria-label="切换跨领域验证切片"
+              aria-label="切换实战专题"
             >
               {OUTCOME_SLICES.map((s) => {
                 const isSelected = s.id === activeSlice.id;
                 const label =
                   s.id === QUANT_INVEST_OUTCOME_SLICE.id
-                    ? "切片二：量化与投资研究"
+                    ? "量化与投资研究"
                     : s.id === COMM_SALES_OUTCOME_SLICE.id
-                      ? "切片三：商业沟通与销售需求核验"
-                      : "切片一：AI Agent 与上下文工程";
+                      ? "商业沟通与销售核验"
+                      : "AI Agent 与上下文工程";
                 return (
                   <button
                     key={s.id}

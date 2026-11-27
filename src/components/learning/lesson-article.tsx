@@ -25,7 +25,7 @@ export function LessonArticle({
           className="nl-banner nl-engine-guide"
           data-testid="engine-archetype-banner"
         >
-          <span className="nl-shape-badge">课型：{engineGuide.shapeLabel}</span>
+          <span className="nl-shape-badge">{engineGuide.shapeLabel}</span>
           <p className="nl-lede">{engineGuide.lede}</p>
           <details
             className="nl-guess"

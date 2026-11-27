@@ -195,8 +195,26 @@ test("关系详情保持类型方向与理由，来源入口和键盘列表能�
   );
   await expect(page.locator(".sgm-facts")).toContainText("1 份来源");
   await expect(page.locator(".sgm-cloud-evidence")).toContainText(
-    "词云权重依据：",
+    "关联说明：",
   );
+  // D68 回归防线：详情抽屉打开时 WebGL2 画布必须永远铺满视口宽度（绝不允许右侧出现黑墙）
+  const canvasVsViewport = await page.evaluate(() => {
+    const canvasRect = document
+      .querySelector(".sgm-universe canvas")!
+      .getBoundingClientRect();
+    const detailRect = document
+      .querySelector(".sgm-detail")!
+      .getBoundingClientRect();
+    return {
+      canvasWidth: canvasRect.width,
+      viewportWidth: window.innerWidth,
+      detailOverlapCanvas: detailRect.left < canvasRect.right,
+    };
+  });
+  expect(canvasVsViewport.canvasWidth).toBeGreaterThanOrEqual(
+    canvasVsViewport.viewportWidth - 2,
+  );
+  expect(canvasVsViewport.detailOverlapCanvas).toBe(true);
   const lensGroup = page.getByRole("group", { name: "词云权重" });
   await expect(
     lensGroup.getByRole("button", { name: "知识骨干", exact: true }),
@@ -205,14 +223,14 @@ test("关系详情保持类型方向与理由，来源入口和键盘列表能�
   await expect(
     lensGroup.getByRole("button", { name: "我的状态", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".sgm-cloud-evidence")).toContainText("状态依据：");
+  await expect(page.locator(".sgm-cloud-evidence")).toContainText("学习状态：");
   await expect(page.locator(".sgm-label:visible").first()).toHaveAttribute(
     "data-cloud-tier",
     /^[1-4]$/,
   );
   await lensGroup.getByRole("button", { name: "知识骨干", exact: true }).click();
   await shot(page, "关系理由与正文入口");
-  await page.getByRole("link", { name: "查看来源 / 编辑关系" }).click();
+  await page.getByRole("link", { name: "编辑来源与关系" }).click();
   await expect(
     page.getByRole("button", { name: "来源与关系", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");

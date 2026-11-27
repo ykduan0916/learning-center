@@ -317,8 +317,9 @@ export function HyCognitiveExplorer() {
           data-testid="hy-panel-dynamics"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-            gap: "12px",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+            gap: "14px",
+            alignItems: "stretch",
           }}
         >
           {hy.dynamicsScores.slice(0, 8).map((dyn) => (
@@ -326,68 +327,86 @@ export function HyCognitiveExplorer() {
               key={dyn.targetId}
               data-testid={`hy-dynamics-card-${dyn.targetId}`}
               style={{
-                padding: "12px 14px",
+                padding: "16px",
                 borderRadius: "12px",
-                border: "1px solid var(--line, rgba(15, 23, 42, 0.08))",
-                fontSize: "12.5px",
+                border: "1px solid var(--line, rgba(15, 23, 42, 0.09))",
+                background: "var(--surface, #fff)",
+                fontSize: "13px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
               }}
             >
               <div
                 style={{
                   display: "flex",
+                  alignItems: "flex-start",
                   justifyContent: "space-between",
-                  gap: "6px",
-                  marginBottom: "6px",
+                  gap: "10px",
                 }}
               >
-                <strong>
-                  {dyn.domainLabel ? `[${dyn.domainLabel}] ` : ""}
+                <strong style={{ lineHeight: 1.4 }}>
+                  {dyn.domainLabel ? `${dyn.domainLabel} · ` : ""}
                   {dyn.title ?? "学习记录"}
                 </strong>
                 <span
                   style={{
+                    flexShrink: 0,
+                    whiteSpace: "nowrap",
+                    padding: "2px 9px",
+                    borderRadius: "999px",
+                    fontSize: "11.5px",
                     fontWeight: 600,
+                    background: dyn.exemptFromDecay
+                      ? "rgba(29, 78, 216, 0.1)"
+                      : "var(--accent-soft, rgba(15, 118, 110, 0.1))",
                     color: dyn.exemptFromDecay
-                      ? "#1d4ed8"
+                      ? "var(--structure, #1d4ed8)"
                       : "var(--accent, #0f766e)",
                   }}
                 >
                   {dyn.exemptFromDecay
-                    ? "长期思维习惯（不随时间遗忘）"
-                    : `记忆保持度 ${dyn.retentionPercent}%`}
+                    ? "长期有效"
+                    : `保持度 ${dyn.retentionPercent}%`}
                 </span>
               </div>
-              <p style={{ margin: "0 0 8px", color: "var(--ink-soft, #334155)" }}>
+              <p
+                style={{
+                  margin: 0,
+                  color: "var(--ink-soft, #334155)",
+                  lineHeight: 1.6,
+                  flex: 1,
+                }}
+              >
                 {dyn.exemptFromDecay ? (
                   <>
-                    已沉淀为你的长期跨领域学习习惯（累计印证与调用{" "}
-                    <strong>{dyn.accessCount}</strong> 次，长期有效、不随时间遗忘）
+                    跨领域长期思维习惯，已累计印证{" "}
+                    <strong>{dyn.accessCount}</strong> 次，不随时间遗忘。
                   </>
                 ) : (
                   <>
-                    初始巩固周期 <strong>{dyn.baseHalfLifeDays} 天</strong> →
-                    经 <strong>{dyn.accessCount}</strong> 次复习/调用后，当前巩固周期已延长至{" "}
-                    <strong>{dyn.effectiveHalfLifeDays} 天</strong>（距上次调用{" "}
-                    {dyn.idleDays} 天）
+                    已复习 <strong>{dyn.accessCount}</strong> 次 · 当前巩固周期{" "}
+                    <strong>{dyn.effectiveHalfLifeDays} 天</strong>（基准{" "}
+                    {dyn.baseHalfLifeDays} 天，距上次复习 {dyn.idleDays} 天）
                   </>
                 )}
               </p>
               {!dyn.exemptFromDecay && (
-                <button
-                  type="button"
-                  className="small-button"
-                  disabled={busyId === dyn.targetId}
-                  onClick={() =>
-                    void handleBumpAccess(
-                      dyn.targetId,
-                      dyn.title ?? "该知识点",
-                    )
-                  }
-                >
-                  {busyId === dyn.targetId
-                    ? "记录中…"
-                    : "标记已复习一次（延长巩固周期）"}
-                </button>
+                <div>
+                  <button
+                    type="button"
+                    className="small-button"
+                    disabled={busyId === dyn.targetId}
+                    onClick={() =>
+                      void handleBumpAccess(
+                        dyn.targetId,
+                        dyn.title ?? "该知识点",
+                      )
+                    }
+                  >
+                    {busyId === dyn.targetId ? "记录中…" : "标记已复习"}
+                  </button>
+                </div>
               )}
             </article>
           ))}

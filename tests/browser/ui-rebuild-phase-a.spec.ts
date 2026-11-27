@@ -453,7 +453,7 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
     page.getByTestId("sanitized-profile-summary-json"),
   ).toContainText("learning-layer/derived-summary-v1");
 
-  await panel.getByText(/切片一闭环：AI Agent 与上下文工程实战/).click();
+  await panel.getByText(/实战专题：AI Agent 与上下文工程实战/).click();
   await panel
     .getByRole("button", {
       name: /用确定性代码工作流（Workflow）串联流程/,
@@ -479,7 +479,7 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(quantPanel).toContainText(
     "Perold (1988) / Market Microstructure: Implementation Shortfall & Turnover Cost",
   );
-  await quantPanel.getByText(/切片二闭环：量化与投资研究实战/).click();
+  await quantPanel.getByText(/实战专题：量化与投资研究实战/).click();
   await expect(quantPanel).toContainText(
     "第 1 步：对齐表粒度（跨领域复用）——防止行情与财报 JOIN 放大分子",
   );
@@ -496,11 +496,11 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await quantPanel.scrollIntoViewIfNeeded();
   await shot(page, "14-learning-layer-quant-mobile", false);
 
-  // D60 / M2-14 核心补课短讲去模板化升级（排错故事 / 会谈复盘 / 逐句拆解）
+  // D60 / M2-14 & D68 核心补课短讲去模板化升级（排错故事 / 会谈复盘 / 逐句拆解）
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/learn/topics/public-course-sql-foundations-2");
   await expect(page.getByTestId("narrative-lesson-view")).toBeVisible();
-  await expect(page.locator(".nl-shape-badge")).toHaveText("课型：排错故事");
+  await expect(page.locator(".nl-shape-badge")).toHaveText("排错故事");
   // 验证顶部 SegmentedControl 按钮文字垂直正中且无上下内边距错位
   const segMetrics = await page
     .locator(".nl-mode-bar .ui-segmented-item")
@@ -525,15 +525,15 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(page.getByTestId("lesson-guess-sql-guess-1")).toContainText(
     "不是在 JOIN 那一步，而是在 WHERE 那一步",
   );
-  // 验证可一键切换到原始核对稿并切回精编讲法
-  await page.getByRole("button", { name: "原始核对稿" }).click();
+  // 验证可一键切换到提纲对照稿并切回案例精讲
+  await page.getByRole("button", { name: "提纲对照稿" }).click();
   await expect(page.getByTestId("narrative-lesson-view")).toHaveCount(0);
-  await page.getByRole("button", { name: /精编讲法（排错故事）/ }).click();
+  await page.getByRole("button", { name: "案例精讲" }).click();
   await expect(page.getByTestId("narrative-lesson-view")).toBeVisible();
   await shot(page, "15-narrative-sql-desktop", false);
 
   await page.goto("/learn/topics/public-course-critical-reading-1");
-  await expect(page.locator(".nl-shape-badge")).toHaveText("课型：逐句拆解");
+  await expect(page.locator(".nl-shape-badge")).toHaveText("逐句拆解");
   const paintBtn = page.getByTestId("reading-paint-btn");
   await expect(paintBtn).toHaveAttribute("aria-pressed", "false");
   await paintBtn.click();
@@ -614,7 +614,7 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await page.getByTestId("hub-custom-slice-submit").click();
 
   await expect(page.getByTestId("hub-engine-notice")).toContainText(
-    "已由 learning-layer-course-engine 按需生成",
+    "已按需生成",
   );
   await expect(page.getByTestId("hub-active-slice-title")).toContainText(
     "Rust 异步并发与 Tokio 任务取消边界",
@@ -622,6 +622,18 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await expect(page.getByTestId("hub-custom-slice-audit-badge")).toHaveText(
     "动态生成 · 待人工复核",
   );
+  // D68 去黑话验证：课程目录精选专题区不露出内部工程黑话
+  const coursesHubText = await coursesHub.innerText();
+  for (const banned of [
+    "三大旗舰成果闭环",
+    "切片一：",
+    "切片二：",
+    "切片三：",
+    "不重造公开课长文",
+    "learning-layer-course-engine",
+  ]) {
+    expect(coursesHubText).not.toContain(banned);
+  }
   await coursesHub.evaluate((el) =>
     window.scrollTo({
       top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76),
@@ -650,7 +662,7 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByTestId("hub-remove-custom-slice-btn").click();
   await expect(page.getByTestId("hub-engine-notice")).toContainText(
-    "已从当前账号移除该按需生成的成果切片",
+    "已从当前账号移除该定制专题",
   );
   await expect(
     page.locator('[data-testid^="hub-slice-tab-outcome:custom-"]'),
@@ -661,9 +673,7 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await settle(page);
   const engineBanner = page.getByTestId("engine-archetype-banner");
   await expect(engineBanner).toBeVisible();
-  await expect(engineBanner.locator(".nl-shape-badge")).toHaveText(
-    "课型：排错故事",
-  );
+  await expect(engineBanner.locator(".nl-shape-badge")).toHaveText("排错故事");
   const engineGuess = page.getByTestId(
     "lesson-guess-engine-guess-public-course-backend-services-1",
   );
@@ -894,10 +904,15 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   await settle(page);
   await shot(page, "29-profile-open-learner-board-mobile", false);
 
-  // 跳转到 /memory 验证学习成长轨迹与解题方法库（卡点攻克时间轴、可复用解题方法卡、记忆巩固与复习状态）
+  // 跳转到 /memory 验证学习成长轨迹与解题方法库（且 D68 修正：/memory 不再误高亮主导航「我的知识」）
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/memory");
   await settle(page);
+  await expect(
+    page
+      .getByRole("navigation", { name: "主导航" })
+      .getByRole("link", { name: "我的知识", exact: true }),
+  ).not.toHaveAttribute("aria-current", "page");
   await expect(page.locator(".memory-list")).not.toContainText(
     "动态成果切片：",
   );
@@ -922,7 +937,10 @@ test("D58 切片一：AI Agent 公开好课定位带学、五档掌握估计手�
   );
   await hyExplorer.getByTestId("hy-tab-dynamics").click();
   await expect(hyExplorer.getByTestId("hy-panel-dynamics")).toContainText(
-    "当前巩固周期已延长至",
+    "当前巩固周期 ",
+  );
+  await expect(hyExplorer.getByTestId("hy-panel-dynamics")).toContainText(
+    "长期有效",
   );
   await expect(hyExplorer.getByTestId("hy-panel-dynamics")).not.toContainText(
     "l2:mastery:",

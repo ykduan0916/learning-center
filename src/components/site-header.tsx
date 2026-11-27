@@ -15,7 +15,7 @@ const primary = [
   {
     href: "/knowledge",
     label: "我的知识",
-    match: (p: string) => /^\/(knowledge|memory)/.test(p),
+    match: (p: string) => /^\/knowledge(?:\/|$)/.test(p),
   },
   { href: "/star-map", label: "星图", match: (p: string) => p.startsWith("/star-map") },
   {

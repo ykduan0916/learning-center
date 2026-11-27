@@ -616,7 +616,7 @@ export function NarrativeLessonView({
   return (
     <div className="nl-container" data-testid="narrative-lesson-view">
       <div className="nl-banner">
-        <span className="nl-shape-badge">课型：{rewrite.shapeLabel}</span>
+        <span className="nl-shape-badge">{rewrite.shapeLabel}</span>
         <p className="nl-lede">{rewrite.lede}</p>
       </div>
       {rewrite.chapters.map((chapter, index) => (
@@ -670,7 +670,7 @@ export function NarrativeLessonContainer({
             aria-pressed={mode === "narrative"}
             onClick={() => setMode("narrative")}
           >
-            精编讲法（{rewrite.shapeLabel}）
+            案例精讲
           </button>
           <button
             type="button"
@@ -678,14 +678,9 @@ export function NarrativeLessonContainer({
             aria-pressed={mode === "raw"}
             onClick={() => setMode("raw")}
           >
-            原始核对稿
+            提纲对照稿
           </button>
         </div>
-        <span className="nl-mode-hint">
-          {mode === "narrative"
-            ? "当前为去模板化场景带学版（含先猜再看、图示与进阶补充）"
-            : "当前为逐段绑定来源结构块的原始核对稿"}
-        </span>
       </div>
       {mode === "narrative" ? (
         <NarrativeLessonView rewrite={rewrite} />
