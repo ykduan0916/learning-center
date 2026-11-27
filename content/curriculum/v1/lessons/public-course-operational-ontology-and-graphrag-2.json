@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-operational-ontology-and-graphrag-2",
+      "version": "2.0.0",
+      "title": "本体驱动 GraphRAG vs 纯向量 RAG：解决全局汇总与多跳推理失明",
+      "subtitle": "为什么把文档切块塞进向量库后，一问「跨 3 份合同的隐性连带风险」或「全库共性主题汇总」大模型就开始胡说八道？拆解 Microsoft GraphRAG 与本体约束检索的工程原理。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-operational-ontology-and-graphrag-2-goal-1",
+          "statement": "能诊断纯向量 Top-K 切片检索在「多跳跨文档关联」与「全库全局汇总（Global Sensemaking）」两类问题上的结构性盲区。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-operational-ontology-and-graphrag-2-goal-2",
+          "statement": "能对比并组合局部本体子图检索（Local Ontology Subgraph）、全局社区摘要（Microsoft GraphRAG Global Search）与向量检索，设计带证据引用的混合检索路由。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-operational-ontology-and-graphrag-2-start-1",
+          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
+          "checkPrompt": "用户提问：「如果南湾冷链因暴雨停运，我司哪些华东在售 SKU 的交付承诺会受间接影响？」已知「停运公告」「原料供货表」「成品 BOM 配方」分散在 3 份不同文档中，且停运公告里根本没出现最终 SKU 的名字。为什么纯向量 RAG 极易漏答？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "microsoft-graphrag",
+          "version": "e149b4c5a6fefd27009f7a09299a433d595630cfd9b8db24f7640fe90c371184"
+        },
+        {
+          "id": "stanford-cs520",
+          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+        },
+        {
+          "id": "sparql-query",
+          "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-operational-ontology-and-graphrag-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某投资研究机构拥有 2,000 份上市公司年报（PDF）、一套结构化股权穿透表与一套行业分类词表（SKOS）。现有 3 个高频投研问题：\n- Q1：「某公司 2025 年年报中关于研发费用资本化的会计政策原话是什么？」\n- Q2：「若锂矿供应商 M 停产，沿产业链上下游 3 跳会波及哪些持股比例超过 20% 的关联上市公司？」\n- Q3：「过去三年新能源板块全部 200 家企业的年报风险提示中，新浮现的 5 大行业共性风险趋势是什么？」\n\n请设计一份混合检索引擎路由方案，为 Q1/Q2/Q3 分别指派最合理的检索路径、证据组装格式，并说明如何防止 Q2 中的超级节点把大模型上下文撑爆。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "分别匹配：BM25/向量检索、本体 SPARQL 多跳子图 + 数值过滤、GraphRAG 社区摘要 Map-Reduce；注意超级节点裁剪手段。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "- **Q1（单文档原话定位）**：路由至 BM25 + 向量切片检索（按公司+年份元数据预过滤），直接返回带页码的原文片段，延迟最低、成本最优；\n- **Q2（跨实体多跳 + 数值门槛）**：路由至本体图谱 SPARQL 引擎，锚定 `ex:Supplier_M`，沿供应与股权关系走 1–3 跳并带硬条件 `FILTER(?ratio > 0.20)`，用 `CONSTRUCT` 返回精确证据路径与持股凭证，再附带相关节点摘要交 LLM 解读；\n- **Q3（全库宏观归纳）**：路由至 Microsoft GraphRAG 全局搜索，基于离线构建的 Leiden 社区层级摘要执行 Map-Reduce 归并，附带具体代表公司与年报出处。\n- **防上下文撑爆**：对 Q2 严格限制关系白名单（只走供应与持股边，不走「同省份」「同行业」等高扇出边）、设最大跳数 ≤ 3、按敞口/持股比例降序截断至 Top-30 核心证据路径并分配固定 Token 预算。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-operational-ontology-and-graphrag-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-operational-ontology-and-graphrag-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "用户提问：「如果南湾冷链因暴雨停运，我司哪些华东在售 SKU 的交付承诺会受间接影响？」已知「停运公告」「原料供货表」「成品 BOM 配方」分散在 3 份不同文档中，且停运公告里根本没出现最终 SKU 的名字。为什么纯向量 RAG 极易漏答？",
+      "transfer": {
+        "id": "public-course-operational-ontology-and-graphrag-2-transfer",
+        "version": "2.0.0",
+        "prompt": "团队用无 Schema 的 GraphRAG 跑了一批合同，发现查询「违约总额」时模型依然频繁算错数字。请分析原因，并说明本体 + 确定性工具（SPARQL / SQL）该如何与 GraphRAG 配合解决这个问题。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "原因：GraphRAG 即使召回了所有违约节点摘要，让 LLM 直接在自然语言文本里做几十笔金额累加依然容易算错且可能重复计算同一合同的多份修订件。正确配合：凡涉及计数、求和、排序、口径过滤的问题，绝不交给 LLM 在文本里心算，而是由本体层确保合同唯一标识与有效版本，调用确定性 SPARQL / SQL 聚合查询算出精确数值与明细清单，LLM 只负责将确定性结果转化为自然语言报告并附上核对出处。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "三类检索路径路由精准度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把所有问题一律扔给纯向量或一律扔给重型 GraphRAG。"
+            },
+            {
+              "level": 1,
+              "description": "路由基本合理，但未说明 Q2 的数值过滤与 Q3 的社区摘要机制。"
+            },
+            {
+              "level": 2,
+              "description": "精准为三类问题匹配最优检索路径，兼顾准确率、可解释性与成本。"
+            }
+          ],
+          "remediation": "单跳查原话用向量，多跳/硬口径用本体 SPARQL，全库宏观归纳用 GraphRAG 社区摘要。",
+          "goalIds": [
+            "public-course-operational-ontology-and-graphrag-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "子图裁剪与防 LLM 心算意识",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把全量邻居塞进 Prompt，或依赖 LLM 直接做汇总算术。"
+            },
+            {
+              "level": 1,
+              "description": "提到限制条数，但未过滤高扇出边或未把算术交给确定性查询。"
+            },
+            {
+              "level": 2,
+              "description": "完整落实关系白名单、跳数/配额剪枝与「确定性计算 + LLM 叙事」职责分离。"
+            }
+          ],
+          "remediation": "LLM 是语言推理器，不是计算器，也不是无界图遍历器。",
+          "goalIds": [
+            "public-course-operational-ontology-and-graphrag-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-operational-ontology-and-graphrag-2-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 本体驱动 GraphRAG vs 纯向量 RAG：解决全局汇总与多跳推理失明\n\n向量数据库 + 文本切片（Naive Vector RAG）让大模型读懂私人文档变得极其容易，但在企业核心业务（供应链风控、金融投研、法律尽调、研发排错）上线后，大家很快撞上了两堵硬墙：**多跳关联断链**与**全局汇总失明**。\n\n## 学完能做什么\n\n- 精准定位纯向量 RAG 的两类结构性失败模式，不做盲目堆 Top-K 的无效调参。\n- 掌握 **本体引导局部子图检索（Ontology-Grounded Local Search）** 与 **Microsoft GraphRAG 全局社区摘要（Global Community Search）** 的适用边界与混合路由设计。\n\n## 纯向量 RAG vs 本体 GraphRAG 能力对比\n\n| 问题类型 | 典型提问 | 纯向量 Top-K RAG 表现 | 本体 + GraphRAG 表现 |\n|---|---|---|---|\n| **单跳事实查找** | 「晨湾公司退货条款第 4 条怎么写的？」 | **极佳**（低延迟、低成本，首选！） | 过度杀鸡用牛刀，可直接走向量/BM25 |\n| **多跳跨实体穿透** | 「A 原料召回通过两级加工会波及哪些客户订单？」 | **频繁漏召回**（首尾文档无字面重叠，桥接块排不进 Top-K） | **100% 确定性召回**：沿本体关系 `usedIn+ / deliveredTo` 精确提取证据子图 |\n| **全局宏观汇总** | 「过去一年所有供应商违约事件中，最核心的 3 类系统性根因是什么？」 | **彻底失明**（Top-5 切片只是冰山一角，以偏概全） | **强（Microsoft GraphRAG）**：预先用 Leiden 社区聚类生成层级社区摘要，Map-Reduce 汇总全库 |\n| **带硬口径计数/比较** | 「华东区有多少家独立法人供应商存在资质过期？」 | **极易算错**（LLM 数切片 + 混同母子公司） | **精准**：先用本体消歧与 SPARQL 算准确定性数字，再交由 LLM 解释 |\n\n## 混合检索架构（Query Router）：把合适的问题交给合适的引擎\n\n不要用 GraphRAG 暴力取代向量检索（GraphRAG 索引构建与全局 Map-Reduce 成本高出数倍！）。生产级最佳实践是**查询路由 + 混合证据融合**：\n\n```text\n[用户提问]\n   │\n   ▼\n[轻量意图与实体识别 Router]\n   ├─ 类型 1：单文档细节查寻 ──▶ BM25 + 向量检索（毫秒级、低成本）\n   ├─ 类型 2：明确实体 + 多跳/口径聚合 ──▶ 本体实体链接 + SPARQL 证据子图（精确、零幻觉）\n   └─ 类型 3：全库宏观归纳/趋势总结 ──▶ Microsoft GraphRAG 层级社区摘要（Map-Reduce）\n   │\n   ▼\n[统一证据包组装] ── 每条事实强制附带 source_uri / span_quote / hop_path\n   │\n   ▼\n[LLM 生成回答] ── 严格约束「仅依据证据包作答，缺证显式声明未知」\n```\n\n## 示范：为什么「有本体的 GraphRAG」比「无 Schema 开放 GraphRAG」便宜且稳得多\n\n早期无 Schema 的自动 GraphRAG 靠 LLM 对每段文本自由抽点抽边，有两个痛点：**Token 消耗极大**，且抽出的图里混杂了大量噪声同义边。引入**轻量领域本体 Schema** 后：\n1. 实体与核心关系直接由 R2RML 从企业结构化库确定性灌入（零 LLM 抽取成本、100% 精准）；\n2. 非结构化文档只按受控本体词表补抽关键补充关系并锚定到同一批主实体 IRI；\n3. 检索时先沿确定性本体关系拿准 2–3 跳证据子图，再把关联节点的原文切片一并交给模型——**精准率、可解释性与成本三赢**。\n\n## 反例：把 100 条子图三元组不加裁剪全塞进 Prompt，反而淹没关键证据\n\n图谱检索也有自己的陷阱——**超级节点爆炸**（例如查「上海市」关联的企业，1 跳拉出 5 万条边）。进入 LLM 上下文前，必须按**目标关系白名单 + 跳数上限（通常 ≤ 3 跳）+ 相关性重排 + Token 预算配额**对子图严格剪枝，保留最精炼的 Top 证据路径。\n\n## 使用时注意\n\n- 任何 GraphRAG 系统的验收，都不能只看「回答听起来是否流畅」，必须分项评测：**① 关键跳步证据召回率（Hop Recall）；② 数值与实体归属准确率；③ 幻觉率（是否编造证据包里不存在的边）**。\n\n参考标准与权威来源：[Microsoft GraphRAG 官方架构文档](https://microsoft.github.io/graphrag/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "microsoft-graphrag",
+        "version": "e149b4c5a6fefd27009f7a09299a433d595630cfd9b8db24f7640fe90c371184",
+        "title": "Microsoft GraphRAG 官方架构文档",
+        "author": "microsoft.github.io",
+        "url": "https://microsoft.github.io/graphrag/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "stanford-cs520",
+        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "title": "Stanford CS520 Knowledge Graphs 公开课",
+        "author": "web.stanford.edu",
+        "url": "https://web.stanford.edu/class/cs520/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "sparql-query",
+        "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+        "title": "W3C SPARQL 1.1 Query Language",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/sparql11-query/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "用户提问：「如果南湾冷链因暴雨停运，我司哪些华东在售 SKU 的交付承诺会受间接影响？」已知「停运公告」「原料供货表」「成品 BOM 配方」分散在 3 份不同文档中，且停运公告里根本没出现最终 SKU 的名字。为什么纯向量 RAG 极易漏答？",
+    "options": [
+      "向量相似度只匹配语义字面相近的单个文本块；当中间桥接实体跨越 2–3 跳文档且首尾文档零词面重叠时，Top-K 向量检索召回不了完整推理链，而本体图谱沿 `suppliesTo / usedIn` 多跳可 100% 精准定位全部受影响节点。",
+      "因为向量数据库不支持中文分词。",
+      "只要把 Top-K 从 5 调大到 10 就一定能召回全部跨文档关系。"
+    ],
+    "correctIndex": 0,
+    "explanation": "向量 RAG 擅长「局部单跳语义相似查找」，但面对「首尾无词面重叠的多跳因果/供应链穿透」以及「全库宏观归纳」存在结构性盲区——这正是本体图谱 + GraphRAG 不可替代的价值！"
+  },
+  "concepts": [
+    "纯向量 RAG",
+    "GraphRAG",
+    "社区摘要",
+    "查询路由",
+    "超级节点"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "sourceHashes": {
+      "microsoft-graphrag": "e149b4c5a6fefd27009f7a09299a433d595630cfd9b8db24f7640fe90c371184",
+      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+      "sparql-query": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+    },
+    "sourceUrls": {
+      "microsoft-graphrag": "https://microsoft.github.io/graphrag/",
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/",
+      "sparql-query": "https://www.w3.org/TR/sparql11-query/"
+    },
+    "contractHash": "78ab174d54423930afc7ec73323509dded8aef05e4dd5e468770bb5aa028b64a"
+  }
+}

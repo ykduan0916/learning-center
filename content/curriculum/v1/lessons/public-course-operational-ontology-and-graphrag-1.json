@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-operational-ontology-and-graphrag-1",
+      "version": "2.0.0",
+      "title": "操作型本体（Operational Ontology）：从静态概念图升级为 Object-Link-Action 决策底座",
+      "subtitle": "为什么很多企业的静态 OWL 知识图谱最后沦为「挂在墙上展示的只读 PPT」？深入剖析 Palantir Foundry 风格的操作型本体：把数据对象、关系链路与带前置校验的业务动作（Action）熔铸成真实业务闭环。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-operational-ontology-and-graphrag-1-goal-1",
+          "statement": "能清晰区分「静态语义本体（描述世界）」与「操作型本体（Object-Link-Action 驱动业务写回与状态演进）」的核心差异。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-operational-ontology-and-graphrag-1-goal-2",
+          "statement": "能设计一个包含前置校验（Submission Criteria / SHACL）、受控副作用（Writeback）与审计日志的完整 Action Type 契约。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-operational-ontology-and-graphrag-1-start-1",
+          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
+          "checkPrompt": "与传统只读的静态 OWL 知识图谱相比，Palantir Foundry 倡导的「操作型本体（Operational Ontology）」最核心的新增支柱是什么？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "foundry-ontology",
+          "version": "a7c7af3d5f7ea16b7a32a27aeb76bc27029adaf14cfb046a3399a631eb479597"
+        },
+        {
+          "id": "shacl",
+          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+        },
+        {
+          "id": "prov-primer",
+          "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-operational-ontology-and-graphrag-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某冷链仓库温度传感器触发超温告警（`Batch_09` 所在车厢温度持续超过 8°C 达 40 分钟）。请为「批量冻结高风险批次并通知下游门店（`QuarantineAffectedBatch`）」设计一份操作型本体 Action 契约，必须包含：\n1. 目标 Object 与沿 Link 穿透查找的受波及对象；\n2. 至少 3 条确定性前置校验（Preconditions）；\n3. 原子状态变更（Effects）、外部写回幂等键与审计日志字段；\n4. 说明什么情况下该动作可自动执行、什么情况下必须升级人工确认。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "穿透链路：Batch -> usedIn+ -> ProductSKU -> deliveredTo -> Store；前置校验含批次当前状态、温控超标证据确认、操作者权限；考虑涉及门店数量或货值阈值。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 目标 Object：`ex:RawBatch`，沿 `ex:usedIn+ / ex:deliveredTo` 穿透锁定所有受波及的 `ProductSKU` 与 `RetailStore`。\n2. 前置校验：① 存在有效且经传感器校准确认的超温告警记录（防单点故障误触发）；② 批次当前状态为 `IN_CIRCULATION`（未重复冻结）；③ 调用者具备质量安全执行权限。\n3. 原子副作用：将批次及衍生 SKU 状态置为 `QUARANTINED`、向门店 POS 下发带幂等键 `actionRunId` 的停售拦截指令、记录包含操作人/证据引用/前后状态快照的不可变 `AuditEvent`。\n4. 分级门禁：涉及货值 < ¥10 万且受波及门店 ≤ 5 家时允许自动先停售（宁错杀不放过食安风险），超过该阈值或触发全区域下架时同步冻结并拉起质量总监紧急确认。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-operational-ontology-and-graphrag-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-operational-ontology-and-graphrag-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "与传统只读的静态 OWL 知识图谱相比，Palantir Foundry 倡导的「操作型本体（Operational Ontology）」最核心的新增支柱是什么？",
+      "transfer": {
+        "id": "public-course-operational-ontology-and-graphrag-1-transfer",
+        "version": "2.0.0",
+        "prompt": "如果企业里已有 5 套老旧 ERP/WMS 系统，无法立刻替换掉它们的底层数据库。操作型本体如何通过「写回适配器（Writeback Connector）」与旧系统和平共处，并避免双写不一致？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "采用「本体层先落 Action 决策意图 + 事务 Outbox / 幂等写回适配器 + 源系统回流确认」模式：Action 通过前置校验后，先在本体层记录 `PENDING_WRITEBACK` 决策事件（带唯一幂等键），由异步连接器调用旧 ERP/WMS 官方 API 执行业务写入；待旧系统返回确认（或通过 CDC 变更流回流）后，再将本体对象状态推进至 `CONFIRMED`，失败则走补偿重试或人工告警，绝不假设外部写回必然成功。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Object-Link-Action 闭环契约完整度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只做了查询展示，没有状态变更、前置条件与写回设计。"
+            },
+            {
+              "level": 1,
+              "description": "写出动作名称与状态修改，但缺少前置校验、幂等键或分级人工门禁。"
+            },
+            {
+              "level": 2,
+              "description": "完整定义对象链路穿透、确定性前置校验、原子副作用、外部幂等写回与审计快照。"
+            }
+          ],
+          "remediation": "一个合格的 Action 契约必含四件套：目标与参数、前置校验、分级门禁、原子副作用与审计。",
+          "goalIds": [
+            "public-course-operational-ontology-and-graphrag-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "异构旧系统写回一致性意识",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "假设跨系统双写一定同时成功，无幂等与失败补偿。"
+            },
+            {
+              "level": 1,
+              "description": "提到异步同步，但未说明幂等键与状态确认闭环。"
+            },
+            {
+              "level": 2,
+              "description": "使用 Outbox 意图状态 + 幂等键 + CDC 回流确认保障最终一致。"
+            }
+          ],
+          "remediation": "永远把外部旧系统写回当成可能超时或重试的网络调用来设计。",
+          "goalIds": [
+            "public-course-operational-ontology-and-graphrag-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-operational-ontology-and-graphrag-1-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 操作型本体（Operational Ontology）：从静态概念图升级为 Object-Link-Action 决策底座\n\n过去十年里，无数企业花重金建了庞大的静态知识图谱，最后却落灰吃土。复盘根因往往惊人一致：**图谱是只读的**——业务员在图谱里查出「华东仓即将断货、B 供应商有富余产能」，然后还得切回三个旧 ERP 窗口手工填单调拨，图谱既不能执行决策，也沉淀不下决策反馈！\n\n**操作型本体（Operational Ontology）**（以 Palantir Foundry Ontology 为代表）正是破局之道：它把静态语义层升级为实时运转的「企业数字孪生操作系统」。\n\n## 学完能做什么\n\n- 透彻对比「静态语义本体」与「操作型本体」的三层架构差异。\n- 学会设计一个安全、可审计、自带前置门禁的 **Action Type**（并在下方交互实验室亲自演练 Action 校验与 GraphRAG 对照）。\n\n## 操作型本体三大支柱：Semantic + Kinetic + Dynamic\n\n| 架构层次 | 核心构件 | 回答什么问题 | 供应链实战举例 |\n|---|---|---|---|\n| **语义层（Semantic）** | `Object Type`（对象）、`Property`（属性）、`Link Type`（关系） | 业务里有哪些稳定实体，彼此怎样相连？ | `Warehouse`、`Supplier`、`PurchaseOrder`、`Shipment` 及其连接 |\n| **动力学层（Kinetic）** | **`Action Type`（动作）**、`Function`（确定性计算函数） | 业务员或 AI Agent **可以对对象做什么合法操作**？需要满足什么前置校验？ | `ReassignOrderToBackupSupplier`（切换备选供应商并原子重算交期） |\n| **动态决策层（Dynamic）** | 权限策略、自动化触发器、模拟推演（What-If）与决策审计日志 | 动作执行后产生什么链式影响？能否一键回滚与复盘？ | 切单前先模拟成本增量；超 ¥50 万强制转人工审批；全程留 PROV-O 审计链 |\n\n## 拆解一个生产级 `Action Type` 契约（JSON / SHACL 风格）\n\n绝不要把业务写回写成「随便调个 REST API 改字段」。在操作型本体里，每个 `Action` 都是一份严谨的事务契约：\n\n```json\n{\n  \"actionType\": \"ReassignPurchaseOrder\",\n  \"targetObject\": \"PurchaseOrder\",\n  \"parameters\": {\n    \"orderId\": \"ex:PO_2026_088\",\n    \"backupSupplierId\": \"ex:Supplier_B\"\n  },\n  \"preconditions\": [\n    \"order.status IN ['OPEN', 'DELAY_ALERT']\",\n    \"backupSupplier.complianceStatus == 'ACTIVE'\",\n    \"backupSupplier.availableCapacity >= order.quantity\",\n    \"NOT EXISTS (backupSupplier owl:differentFrom / conflictWith order.auditor)\"\n  ],\n  \"approvalGate\": {\n    \"autoExecuteMaxAmount\": 200000,\n    \"aboveThreshold\": \"REQUIRE_DIRECTOR_APPROVAL\"\n  },\n  \"effects\": [\n    \"UPDATE order.assignedSupplier = backupSupplierId\",\n    \"DECREMENT backupSupplier.availableCapacity BY order.quantity\",\n    \"EMIT webhook -> ERP.syncOrderTransfer(idempotencyKey = actionRunId)\",\n    \"APPEND AuditEvent(actor, timestamp, rationale, beforeSnapshot, afterSnapshot)\"\n  ]\n}\n```\n\n## 示范：为什么 Action 层同时拯救了「人工操作」与「AI Agent」\n\n一旦企业把所有核心业务动作都封装成了带前置校验（Preconditions）与权限门禁的 `Action Type`：\n1. **给一线员工用**：前端直接生成标准审批与执行面板，所有业务规则统一在本体层生效，不会出现「A 页面拦住了、B 页面漏改了」的割裂；\n2. **给 AI Agent 用**：每个 `Action Type` 天然就是一份**自带强类型参数、前置 SHACL 守卫、金额阈值门禁和审计回滚的 Tool Schema**！Agent 只能按本体允许的轨道行动，绝不会越权篡改底层库表。\n\n## 反例：绕过 Action 层直接把 SQL `UPDATE` 权限交给前端或大模型\n\n某团队为了图快，让运营后台和 AI 助手直接拼接 SQL 去改订单状态表。结果一次操作只改了订单的供应商 ID，忘了扣减备选供应商的可用产能，也忘了检查该供应商的食品证照已于上周过期，直接导致线上超卖和合规违约。**对象状态变更必须且只能通过本体注册的 Action Type 原子完成。**\n\n## 使用时注意\n\n- **静态本体（OWL / SHACL）与操作型本体（Object-Link-Action）不是替代关系，而是互补分层**：用 OWL/SHACL 保证概念定义纯净与数据口径可信，用 Object-Link-Action 让这套可信语义真正驱动业务执行与状态演进。\n- 请在下方**「操作型本体 Action 编排与 GraphRAG 检索对照台」**中亲自触发切单动作并对比纯向量 RAG 与本体 GraphRAG 的多跳检索差距！\n\n参考标准与权威来源：[Palantir Foundry Operational Ontology 官方文档](https://www.palantir.com/docs/foundry/ontology/overview/)；[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "foundry-ontology",
+        "version": "a7c7af3d5f7ea16b7a32a27aeb76bc27029adaf14cfb046a3399a631eb479597",
+        "title": "Palantir Foundry Operational Ontology 官方文档",
+        "author": "www.palantir.com",
+        "url": "https://www.palantir.com/docs/foundry/ontology/overview/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "shacl",
+        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "title": "Shapes Constraint Language",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/shacl/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "prov-primer",
+        "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
+        "title": "W3C PROV-O 溯源本体指南",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/prov-primer/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "与传统只读的静态 OWL 知识图谱相比，Palantir Foundry 倡导的「操作型本体（Operational Ontology）」最核心的新增支柱是什么？",
+    "options": [
+      "引入了一等公民 **Action Type（受控业务动作）**——把「能对哪些对象执行什么操作、执行前必须满足什么校验、执行后原子修改哪些状态与写回外部系统」全部沉淀在本体层，让图谱从只读查询变成可执行决策闭环。",
+      "取消了实体与关系，只剩下纯文本对话。",
+      "允许任意用户绕过权限直接修改底层数据库表。"
+    ],
+    "correctIndex": 0,
+    "explanation": "传统静态本体只回答「世界是什么（Object + Link）」，因此常与一线业务脱节；操作型本体把 **Action（能做什么、前置条件、权限与写回副作用）** 纳入本体一等公民，真正接通人机协同决策闭环！"
+  },
+  "concepts": [
+    "操作型本体",
+    "Object Type",
+    "Action Type",
+    "前置校验",
+    "写回"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "sourceHashes": {
+      "foundry-ontology": "a7c7af3d5f7ea16b7a32a27aeb76bc27029adaf14cfb046a3399a631eb479597",
+      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+      "prov-primer": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+    },
+    "sourceUrls": {
+      "foundry-ontology": "https://www.palantir.com/docs/foundry/ontology/overview/",
+      "shacl": "https://www.w3.org/TR/shacl/",
+      "prov-primer": "https://www.w3.org/TR/prov-primer/"
+    },
+    "contractHash": "806e43d2bae899e6bbb803ea5e92436ed5d53f4028bf195ea58848505430a28a"
+  }
+}

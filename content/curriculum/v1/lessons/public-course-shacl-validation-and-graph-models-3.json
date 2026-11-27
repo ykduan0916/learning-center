@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-shacl-validation-and-graph-models-3",
+      "version": "2.0.0",
+      "title": "RDF 三元组图 vs 属性图（LPG / Cypher / ISO GQL）：工程选型与互通",
+      "subtitle": "面试与架构评审最常被问到的灵魂拷问：什么时候该用 Neo4j / NebulaGraph 这类属性图（LPG），什么时候该用 RDF / OWL / SPARQL 三元组库？用可量化的架构矩阵讲透两者差异与双向映射。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-3-goal-1",
+          "statement": "能从数据模型、边属性表达、全局 IRI 身份、逻辑推理与标准生态五个维度客观比较 RDF（含 RDF-Star）与带标签属性图（LPG / Cypher / ISO GQL）。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-shacl-validation-and-graph-models-3-goal-2",
+          "statement": "能针对具体业务场景（跨组织主数据与法规本体 vs 实时交易反欺诈路径分析）做出无偏见的选型，并说明二者如何通过 RDF-Star / Neosemantics 互通。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-3-start-1",
+          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
+          "checkPrompt": "某支付风控团队需要毫秒级执行实时 4 跳资金环路检测、PageRank 与社区发现算法，所有数据都在公司内部封闭交易库中，几乎不需要跨组织 W3C 标准对齐或 OWL 自动推理。最契合的底层图引擎范式通常是？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "rdf-primer",
+          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+        },
+        {
+          "id": "json-ld-11",
+          "version": "a128e428b4b4e34beb6c139e3ed5b3dbef5a7ccd62e52302ada32921884d53f6"
+        },
+        {
+          "id": "stanford-cs520",
+          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-3-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "现有两个独立项目请你做图数据选型评审：\n- **项目甲（跨国药企法规与研发知识库）**：需整合内部临床试验、外部公开基因/疾病本体（OBO/BFO）与各国药监术语（SKOS），强调可溯源、声明式数据质检与概念层级推理。\n- **项目乙（实时跨境支付反洗钱系统）**：需在 30ms 内检测从发起账户出发的 4 跳资金回流环路，并对千万账户每晚跑 Louvain 社区发现与 PageRank 风险扩散。\n\n请分别为项目甲、乙给出选型结论与 3 条量化技术依据，并说明在项目乙中为什么仍然需要轻量本体约束。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "结合标准生态/推理/SHACL vs 边属性/实时环路遍历/图算法库；记得提醒项目乙防范 Schemaless 标签腐化。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "- **项目甲选 RDF + OWL + SHACL**：① 原生复用 OBO/BFO/SKOS 全球标准 IRI 与外部公开生物医学知识图谱；② 支持 RDFS/OWL 类层级推理与跨词表映射；③ 支持 W3C SHACL 声明式合规质检与 PROV-O 细粒度溯源。\n- **项目乙选 LPG（支持 Cypher / ISO GQL）**：① 每笔转账边天然携带金额、币种、时间戳等高密度边属性；② 免索引邻接遍历对 30ms 级 4 跳环路检测优势显著；③ 原生支持 Louvain、PageRank 等大规模图算法。\n- **项目乙仍需轻量本体约束**：必须用受控点边类型契约与写入前校验管住账户、设备、商户、交易边的定义与互斥规则，避免多研发团队各自造标签导致反欺诈规则漏网。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-shacl-validation-and-graph-models-3-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-shacl-validation-and-graph-models-3-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "某支付风控团队需要毫秒级执行实时 4 跳资金环路检测、PageRank 与社区发现算法，所有数据都在公司内部封闭交易库中，几乎不需要跨组织 W3C 标准对齐或 OWL 自动推理。最契合的底层图引擎范式通常是？",
+      "transfer": {
+        "id": "public-course-shacl-validation-and-graph-models-3-transfer",
+        "version": "2.0.0",
+        "prompt": "公司已经用 Neo4j（LPG）存了 500 万条交易数据，现在合规部门要求对外按 W3C JSON-LD / FIBO 语义标准导出部分监管报送子图，并用 SHACL 做合规质检。如何设计低成本的互通桥接方案而不用推倒重写 Neo4j？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "保留 Neo4j 作为核心交易图库，在导出层建立「LPG-to-RDF 声明式映射层」（如借助 Neosemantics/n10s 映射规则或轻量映射脚本）：将内部点标签（如 `:CorporateAccount`）映射为 FIBO 标准类 IRI，将内部关系与边属性（如 `[:TRANSFERRED {amount, date}]`）映射为标准 RDF-Star 或 N-ary 事件节点，导出为 JSON-LD 1.1 后立即过一遍 SHACL 合规 Shapes 校验，校验通过后再打包报送。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "双范式技术选型客观度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "盲目认为某一种图模型包打天下。"
+            },
+            {
+              "level": 1,
+              "description": "选对了引擎，但理由笼统，未触及标准生态、边属性、推理与图算法等核心差异。"
+            },
+            {
+              "level": 2,
+              "description": "针对两项目给出精准选型与充分技术依据，并强调 LPG 同样需要本体治理。"
+            }
+          ],
+          "remediation": "选型口诀：跨源标准/推理/质检看 RDF，实时多跳/边属性/图算法看 LPG。",
+          "goalIds": [
+            "public-course-shacl-validation-and-graph-models-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "双模互通桥接方案",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "要求把整个 Neo4j 推倒重构成三元组库。"
+            },
+            {
+              "level": 1,
+              "description": "提到数据导出，但未解决边属性映射或 SHACL 质检衔接。"
+            },
+            {
+              "level": 2,
+              "description": "提出无侵入声明式映射（边属性转 RDF-Star/N-ary）+ JSON-LD + SHACL 质检闭环。"
+            }
+          ],
+          "remediation": "RDF 与 LPG 不是敌人，用语义映射层做互通能兼得两者所长。",
+          "goalIds": [
+            "public-course-shacl-validation-and-graph-models-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-shacl-validation-and-graph-models-3-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# RDF 三元组图 vs 属性图（LPG / Cypher / ISO GQL）：工程选型与互通\n\n图数据世界长期存在两大主流阵营：**W3C 语义网标准体系的 RDF 三元组图**，以及以 Neo4j、NebulaGraph、Amazon Neptune（双模）为代表、并已形成 **ISO/IEC 39075（GQL）国际标准**的**带标签属性图（Labeled Property Graph, LPG）**。优秀的架构师绝不盲目站队，而是按业务约束精准选型。\n\n## 学完能做什么\n\n- 从五个核心工程维度透彻对比 RDF（含 RDF-Star）与 LPG（Cypher / ISO GQL）。\n- 针对不同企业需求给出客观选型方案，并掌握两套体系之间的双向映射方法。\n\n## 五维架构选型对照矩阵\n\n| 维度 | RDF / OWL / SPARQL（含 RDF-Star） | 带标签属性图 LPG（Cypher / ISO GQL） |\n|---|---|---|\n| **底层数据模型** | 一切皆三元组 `(S, P, O)`；节点与边统一用全局唯一 IRI 标识 | 节点带标签与键值属性 `(:Company {name})`，**边原生自带键值属性** `[:PAID {amt: 500}]` |\n| **边属性表达** | 传统 RDF 需 Reification 较繁琐；**RDF-Star 已大幅补齐** | **天生一等公民**，写带权重、时间戳、金额的交易边极其自然 |\n| **语义标准与跨组织融合** | **压倒性优势**：全球统一 IRI、原生复用 BFO/FIBO/SKOS/PROV-O/JSON-LD | 依赖内部约定，跨公司/跨部门融合时需自行设计全局键规范 |\n| **推理与声明式质检** | **原生完备**：RDFS/OWL 2 自动推理 + W3C SHACL 标准质检 | 默认无形式逻辑推理（需靠应用代码或插件模拟） |\n| **图遍历与图计算性能** | 擅长语义检索与联邦查询；超大规模实时图算法生态相对较弱 | **压倒性优势**：免索引邻接（Index-Free Adjacency）+ 丰富图算法（PageRank/Louvain/最短路径） |\n\n## 同一业务事实的两种写法对照\n\n表达「晨湾食品于 2026-04-01 向南湾冷链支付了 120 万运费」：\n\n```cypher\n// LPG (Cypher / ISO GQL 风格)：边上直接挂属性，直观紧凑\nMATCH (a:Company {id: 'C1'})-[t:TRANSFERRED {amount: 1200000, date: date('2026-04-01')}]->(b:Company {id: 'C2'})\nWHERE t.amount > 1000000\nRETURN a.name, b.name, t.amount\n```\n\n```turtle\n# RDF-Star (Turtle 风格)：全局 IRI + 标准化溯源与跨系统语义\n<< ex:Org_C1 ex:transferredTo ex:Org_C2 >>\n    ex:amount \"1200000\"^^xsd:decimal ;\n    ex:date   \"2026-04-01\"^^xsd:date .\n```\n\n## 示范：何时选 RDF？何时选 LPG？何时双模协同？\n\n1. **优先选 RDF / OWL / SHACL**：\n   - 行业知识库、生物医药/金融合规本体、多源异构主数据融合（需大量复用 FIBO / SKOS / PROV-O）；\n   - 需要强声明式质检（SHACL）和复杂类层级推理；\n   - 需要对外发布开放链接数据（JSON-LD / Linked Data）。\n2. **优先选 LPG（Cypher / GQL）**：\n   - 实时交易反欺诈、洗钱环路检测、社交/推荐网络、微服务调用链与供应链实时路径仿真；\n   - 高度依赖边权重算法（最短路、中心性、社区发现）与毫秒级多跳查询。\n3. **企业级双模协同架构**：\n   - 用 **OWL / SHACL / SKOS** 管理企业级语义模型、词表和合规契约（做「语义大脑」）；\n   - 通过 **Neosemantics (n10s)** 或 **OneGraph / RDF-Star 映射桥**，把经 SHACL 质检清洗干净的黄金子图投射到 LPG（或双模图库）跑高频实时图计算与前端可视化！\n\n## 反例：为了省事在 LPG 里硬塞 50 个随意拼写的标签，一年后变成「无 Schema 泥潭」\n\n很多团队选中 LPG 后沉迷于「无模式（Schemaless）写入真爽」，A 组写入 `(:Supplier)`、B 组写入 `(:Vendor)`、C 组把关系写成 `[:SUPPLIES]` 而非 `[:SUPPLIED_BY]`。半年后图库里充斥着拼写各异的标签，没人敢删也不敢改。**选了 LPG 不等于放弃本体建模！仍然需要一套受控的本体契约（TBox + 校验规则）管住 LPG 的点边类型。**\n\n## 使用时注意\n\n- **ISO/IEC 39075（GQL）** 已于 2024 年正式成为首个属性图国际查询语言标准（融合了 Cypher、GSQL 与 PGQL 的精髓），新项目选型 LPG 时建议优先关注对 ISO GQL 的长期兼容路线。\n\n参考标准与权威来源：[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[W3C JSON-LD 1.1 语义数据与上下文](https://www.w3.org/TR/json-ld11/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "rdf-primer",
+        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+        "title": "RDF 1.1 Primer",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/rdf11-primer/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "json-ld-11",
+        "version": "a128e428b4b4e34beb6c139e3ed5b3dbef5a7ccd62e52302ada32921884d53f6",
+        "title": "W3C JSON-LD 1.1 语义数据与上下文",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/json-ld11/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "stanford-cs520",
+        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "title": "Stanford CS520 Knowledge Graphs 公开课",
+        "author": "web.stanford.edu",
+        "url": "https://web.stanford.edu/class/cs520/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某支付风控团队需要毫秒级执行实时 4 跳资金环路检测、PageRank 与社区发现算法，所有数据都在公司内部封闭交易库中，几乎不需要跨组织 W3C 标准对齐或 OWL 自动推理。最契合的底层图引擎范式通常是？",
+    "options": [
+      "带标签属性图（LPG，如 Neo4j / NebulaGraph / 支持 ISO GQL 的引擎），因为其原生邻接表存储、边权重属性与内置图算法库对高并发局部遍历与资金流分析最友好。",
+      "必须强行使用纯 OWL 2 Full 推理机，哪怕延迟 10 秒。",
+      "LPG 和 RDF 完全是同一种东西，随便抓阄选一个即可。"
+    ],
+    "correctIndex": 0,
+    "explanation": "技术选型看负载与目标，不看宗教信仰！内部高并发实时多跳遍历与图算法偏向 LPG；跨系统开放语义对齐、标准复用（BFO/FIBO/SKOS）、SHACL 声明式质检与形式推理偏向 RDF。"
+  },
+  "concepts": [
+    "属性图",
+    "Cypher",
+    "GQL",
+    "免索引邻接",
+    "Neosemantics"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "sourceHashes": {
+      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+      "json-ld-11": "a128e428b4b4e34beb6c139e3ed5b3dbef5a7ccd62e52302ada32921884d53f6",
+      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+    },
+    "sourceUrls": {
+      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
+      "json-ld-11": "https://www.w3.org/TR/json-ld11/",
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/"
+    },
+    "contractHash": "fe8645d4de157b337621a83ed847e9c8934d2e3ae1144245e0b6f4340f205c9b"
+  }
+}

@@ -10,10 +10,16 @@ import {
   defaultAgentState,
   defaultDidState,
   defaultFinanceState,
+  defaultGraphRagState,
   defaultOntologyState,
   defaultQuantState,
+  defaultShaclState,
+  defaultSparqlState,
   evaluateAgent,
+  evaluateGraphRagAndAction,
   evaluateOntology,
+  evaluateShacl,
+  evaluateSparql,
   getFlagshipLabByUnitId,
   runMiniSql,
 } from "../src/lib/learning/flagship-labs";
@@ -25,8 +31,12 @@ import { codeExamplesForUnit } from "../src/lib/experiment/examples";
 import { getCuratedLessonRewrite } from "../src/lib/learning/curated-rewrites";
 import { loadLearningContent, publicContent } from "../src/lib/learning/content";
 
-test("all 6 flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
-  assert.equal(FLAGSHIP_LABS.length, 6);
+test("all flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
+  assert.ok(FLAGSHIP_LABS.length >= 9);
+  assert.ok(
+    FLAGSHIP_LABS.filter((l) => l.domainId === "ontology").length >= 4,
+    "ontology domain should have 4 flagship interactive labs",
+  );
   for (const lab of FLAGSHIP_LABS) {
     assert.equal(getFlagshipLabByUnitId(lab.unitId)?.kind, lab.kind);
     const rewrite = getCuratedLessonRewrite(lab.unitId);
@@ -167,4 +177,99 @@ test("Quant PIT + Walk-Forward and Finance DCF binary search produce mathematica
   const matched = computeDcf({ ...defaultFinanceState(), mismatchMode: false });
   assert.equal(matched.gapPct, 0);
   assert.equal(matched.activeModel.ev, matched.trueModel.ev);
+});
+
+test("D72 Ontology Lab 2 (SPARQL) distinguishes explicit triples, RDFS/property-path inference, and OWA unknown risk", () => {
+  const explicitOnly = evaluateSparql(defaultSparqlState());
+  assert.equal(explicitOnly.matchCount, 1);
+  assert.equal(explicitOnly.missedExpected, 2);
+
+  const inferred = evaluateSparql({
+    ...defaultSparqlState(),
+    rdfsInference: true,
+  });
+  assert.equal(inferred.matchCount, 3);
+  assert.equal(inferred.inferredEdges, 2);
+  assert.equal(inferred.missedExpected, 0);
+
+  const pathPlus = evaluateSparql({
+    preset: "path_plus",
+    rdfsInference: false,
+    strictOwaCheck: false,
+  });
+  assert.equal(pathPlus.matchCount, 2);
+  assert.equal(pathPlus.missedExpected, 0);
+
+  const owaTrap = evaluateSparql({
+    preset: "owa_audit",
+    rdfsInference: false,
+    strictOwaCheck: false,
+  });
+  assert.equal(owaTrap.owaUnknownCount, 1);
+
+  const owaStrict = evaluateSparql({
+    preset: "owa_audit",
+    rdfsInference: false,
+    strictOwaCheck: true,
+  });
+  assert.equal(owaStrict.owaUnknownCount, 0);
+  assert.equal(owaStrict.exactClean, true);
+});
+
+test("D72 Ontology Lab 3 (SHACL) proves OWL OWA lets bad nodes pass while SHACL + TBox + Quarantine guards cleanly", () => {
+  const owlOnly = evaluateShacl(defaultShaclState());
+  assert.equal(owlOnly.conforms, true);
+  assert.equal(owlOnly.slippedCount, 4);
+
+  const noTbox = evaluateShacl({
+    ...defaultShaclState(),
+    mode: "shacl_cwa",
+    includeTboxSubclasses: false,
+  });
+  assert.equal(noTbox.conforms, false);
+  assert.equal(noTbox.violations, 3);
+  assert.equal(noTbox.slippedCount, 1);
+
+  const fullGuard = evaluateShacl({
+    ...defaultShaclState(),
+    mode: "shacl_cwa",
+    includeTboxSubclasses: true,
+    quarantineMode: true,
+  });
+  assert.equal(fullGuard.slippedCount, 0);
+  assert.equal(fullGuard.violations, 3);
+  assert.equal(fullGuard.warnings, 1);
+  assert.equal(fullGuard.quarantinedCount, 3);
+  assert.equal(fullGuard.healthyPassed, 2);
+  assert.equal(fullGuard.allCleanlyGuarded, true);
+});
+
+test("D72 Ontology Lab 4 (Operational Action & GraphRAG) compares multi-hop recall and deterministic SHACL action guardrails", () => {
+  const initial = evaluateGraphRagAndAction(defaultGraphRagState());
+  assert.equal(initial.retrieval.hopRecallPct, 33);
+  assert.equal(initial.verdict, "REJECT_WITH_SHACL_FEEDBACK");
+
+  const unsafe = evaluateGraphRagAndAction({
+    ...defaultGraphRagState(),
+    shaclGuardEnabled: false,
+  });
+  assert.equal(unsafe.verdict, "UNSAFE_BYPASS");
+
+  const escalate = evaluateGraphRagAndAction({
+    retrievalMode: "ontology_graphrag",
+    backupSupplier: "sup_b",
+    orderAmountWan: 35,
+    shaclGuardEnabled: true,
+  });
+  assert.equal(escalate.retrieval.hopRecallPct, 100);
+  assert.equal(escalate.retrieval.affectedSkus.length, 2);
+  assert.equal(escalate.verdict, "REQUIRE_HUMAN_APPROVAL");
+
+  const allow = evaluateGraphRagAndAction({
+    retrievalMode: "ontology_graphrag",
+    backupSupplier: "sup_b",
+    orderAmountWan: 15,
+    shaclGuardEnabled: true,
+  });
+  assert.equal(allow.verdict, "ALLOW_EXECUTE");
 });

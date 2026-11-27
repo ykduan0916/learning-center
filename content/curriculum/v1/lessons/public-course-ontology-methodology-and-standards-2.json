@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-ontology-methodology-and-standards-2",
+      "version": "2.0.0",
+      "title": "OntoClean 元属性与本体反模式：用刚性（Rigidity）根治错误继承",
+      "subtitle": "为什么『学生 rdfs:subClassOf 人』没问题，但『人 rdfs:subClassOf 乘客』或『苹果 rdfs:subClassOf 食物』会让推理机崩溃？用 Guarino & Welty 的 OntoClean 形式化元属性诊断类层级。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-ontology-methodology-and-standards-2-goal-1",
+          "statement": "能用 OntoClean 的刚性（+R / ~R）、同一性（+I / +O）与整体性（+U / ~U）元属性检查 rdfs:subClassOf 继承是否合法。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-ontology-methodology-and-standards-2-goal-2",
+          "statement": "能识别并修复 4 种常见本体反模式：混淆角色与刚性类、混淆组成（part-of）与继承（is-a）、错用 owl:unionOf 与 owl:intersectionOf、隐式闭合假设。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-ontology-methodology-and-standards-2-start-1",
+          "statement": "建议先修完成「本体：语义、约束与推理」，或直接作答起点短题自测。",
+          "checkPrompt": "某物流本体中写了 `ex:Package rdfs:subClassOf ex:Container` 且 `ex:Wheel rdfs:subClassOf ex:Truck`，还写了 `ex:Person rdfs:subClassOf ex:Passenger`。这三条继承关系分别犯了什么错？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "bfo-2020",
+          "version": "c8d92f8020a49c79c9db71ff8f3c0a76783746016932c470efc87f1b51192ec2"
+        },
+        {
+          "id": "ontology-101",
+          "version": "b7c7acbbfe8a39a5b5a9bd26b614f723d4ad84dc0387ed0a0689a415de9dbe1f"
+        },
+        {
+          "id": "owl2-identity",
+          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-ontology-methodology-and-standards-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某企业供应链本体包含以下 5 条公理，请用 OntoClean 元属性与 OWL 语义逐条诊断问题并给出修复方案：\n1. `ex:BatteryCell rdfs:subClassOf ex:ElectricVehicle .`\n2. `ex:NaturalPerson rdfs:subClassOf ex:ApprovedVendor .`\n3. `ex:SteelPipe rdfs:subClassOf ex:Steel .`\n4. `ex:hasTaxId rdfs:domain ex:Company ; rdfs:domain ex:SoleProprietor .`（已知 Company 与 SoleProprietor 互斥）\n5. `ex:Order rdfs:subClassOf ex:Contract .`（假设未付款草稿订单不具备法律合同效力）",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "逐条对应检查：part-of、刚性继承反刚性、物体继承物质、多条 rdfs:domain 的隐式交集语义、以及状态前置条件。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 错误（part-of 误写为 is-a）：电芯是电动车的部件，应改为对象属性 ex:partOf。\n2. 错误（刚性类 +R 继承反刚性角色 ~R）：自然人终生是人，但准入供应商是可撤销角色；应将 ApprovedVendor 定义为依赖准入关系的角色/定义类。\n3. 错误（+U 物体继承 ~U 物质）：钢管是有边界整体，钢材是物质；应改为 ex:madeOf 关系。\n4. 错误（多条 rdfs:domain 构成交集）：触发与 owl:disjointWith 的逻辑矛盾；应抽公共父类 ex:TaxableEntity 或用 owl:unionOf。\n5. 错误（草稿订单不满足合同必然条件）：只有经确认生效的订单才蕴涵合同效力，应建 ex:ConfirmedOrder 或用关系 ex:governedByContract 关联。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-ontology-methodology-and-standards-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-ontology-methodology-and-standards-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "某物流本体中写了 `ex:Package rdfs:subClassOf ex:Container` 且 `ex:Wheel rdfs:subClassOf ex:Truck`，还写了 `ex:Person rdfs:subClassOf ex:Passenger`。这三条继承关系分别犯了什么错？",
+      "transfer": {
+        "id": "public-course-ontology-methodology-and-standards-2-transfer",
+        "version": "2.0.0",
+        "prompt": "在设计「医院临床本体」时，团队提出把 `ex:Patient`（患者）设为 `ex:Doctor`（医生）的互斥类（`owl:disjointWith`）。请结合 OntoClean 的刚性（+R）与反刚性（~R）分析：这条互斥公理在真实医院里会引发什么数据灾难？应该如何重新建模？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "医生和患者都是挂载在刚性自然类 ex:Person (+R) 上的反刚性角色（~R）。现实中医生生病挂号时，同一位自然人完全可能同时拥有 Doctor 与 Patient 两个角色！若声明两者 owl:disjointWith，一旦本院医生挂号就诊，OWL 推理机就会立即报告全局逻辑不一致（Unsatisfiable）。正确建模：保持 ex:Person 为刚性类，将就诊事件与执业资格建模为角色（ex:ClinicalRole）或通过 ex:treats / ex:enrolledInEncounter 关系表达，绝不在两个反刚性角色之间随意写互斥公理。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "OntoClean 元属性诊断准确度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "未能识别刚性/反刚性或 part-of 混淆问题。"
+            },
+            {
+              "level": 1,
+              "description": "指出了部分错误，但未说明底层推理后果或漏掉多 domain 交集陷阱。"
+            },
+            {
+              "level": 2,
+              "description": "准确识别全部 5 类反模式，明确指出刚性约束、物质/整体区分与 OWL 交集语义。"
+            }
+          ],
+          "remediation": "对照 OntoClean 检查表，给每个类标出 (+R/~R) 和 (+U/~U) 后再检视每条边。",
+          "goalIds": [
+            "public-course-ontology-methodology-and-standards-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "重构方案的工程可落地性",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只说「不对」，未给出替代的关系或父类建模方案。"
+            },
+            {
+              "level": 1,
+              "description": "给出修复方向但未区分角色类、公共父类与对象属性。"
+            },
+            {
+              "level": 2,
+              "description": "针对每条问题给出清晰可执行的 Turtle/OWL 替代建模并避免破坏下游查询。"
+            }
+          ],
+          "remediation": "用 partOf、madeOf、Role 与公共父类替代脆弱的强继承。",
+          "goalIds": [
+            "public-course-ontology-methodology-and-standards-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-ontology-methodology-and-standards-2-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# OntoClean 元属性与本体反模式：用刚性（Rigidity）根治错误继承\n\n很多知识图谱一开始只有 20 个类，看起来一切正常；等扩充到 200 个类并打开 OWL 推理机后，突然出现「卡车零件被推成卡车」「公司客户被推成自然人」的离奇结论。Nicola Guarino 与 Chris Welty 提出的 **OntoClean** 方法论，用四组哲学与逻辑元属性，为 `rdfs:subClassOf` 建立了严格的体检标准。\n\n## 学完能做什么\n\n- 能用 OntoClean 的刚性（+R / ~R）、同一性（+I / +O）与整体性（+U / ~U）元属性检查 `rdfs:subClassOf` 继承是否合法。\n- 能识别并修复 4 种常见本体反模式：混淆角色与刚性类、混淆组成（part-of）与继承（is-a）、错用交集与并集、以及把互斥类硬合并。\n\n## OntoClean 核心元属性与硬约束\n\n在 OntoClean 中，每个类都必须诚实回答四个问题：\n\n| 元属性 | 符号 | 核心判断问题 | 典型例子 |\n|---|---|---|---|\n| **刚性（Rigidity）** | `+R`（刚性） / `~R`（反刚性） | 一个实例脱离该类后，它还是原来的那个实体吗？ | `Person (+R)` 终生是人；`Student (~R)` / `Supplier (~R)` 毕业或解约后仍是同一个人或同一公司 |\n| **同一性准则（Identity）** | `+O`（自带）/ `+I`（继承）/ `-I`（无） | 这个类是否规定了「如何判断两个实例是同一个」？ | `LegalEntity (+O)` 凭信用代码定同一性；`AmountOfWater (-I)` 两杯水倒在一起无法区分身份 |\n| **整体性（Unity）** | `+U`（整体）/ `~U`（反整体） | 实例的各个部分是否构成一个有边界的整体？ | `Car (+U)` 有明确边界；`Clay (~U)` 泥土切一半还是泥土 |\n| **依赖性（Dependence）** | `+D`（依赖）/ `-D`（独立） | 实例的存在是否必然依赖另一个外部实体？ | `Employee (+D)` 必然依赖某个雇主 `Organization` |\n\n**OntoClean 第一黄金法则（刚性约束）**：**反刚性类（`~R`）绝不能作为刚性类（`+R`）的父类**。\n\n```turtle\n# ❌ 错误示范：反刚性类 ~R 成了刚性类 +R 的父类\nex:Food a owl:Class .              # ~R（反刚性：食物是相对食用者而言的角色）\nex:Apple rdfs:subClassOf ex:Food . # +R（刚性：苹果烂掉或用作画静物时，它仍然是苹果，不再是食物）\n\n# ✅ 正确修复：把「作为食物被消费」建模为角色/能力或关系，保持自然类纯净\nex:Fruit a owl:Class .             # +R\nex:Apple rdfs:subClassOf ex:Fruit .\nex:FoodItem a owl:Class .          # ~R（角色类）\nex:EdibleRole a owl:Class .        # BFO 风格 Role，挂接在具体批次实例上\n```\n\n## 四大高频本体反模式与修复对照\n\n| 反模式名称 | 错误写法（Turtle / OWL） | 推理灾难后果 | 正确修复方式 |\n|---|---|---|---|\n| **1. Part-of 伪装成 Is-a** | `ex:Engine rdfs:subClassOf ex:Car .` | 推理出「发动机有四个轮子且需要上牌照」 | 用对象属性 `ex:partOf`（传递属性）连接组件与整机 |\n| **2. 刚性类继承反刚性角色** | `ex:Company rdfs:subClassOf ex:Customer .` | 尚未签约的潜在企业无法录入，或解约后被迫删除企业主体 | `ex:Customer` 设为角色或由 `ex:buysFrom` 推导的 `owl:equivalentClass` |\n| **3. 错把并集（OR）写成交集（AND）** | 定义域同时写两行 `rdfs:domain ex:Person; rdfs:domain ex:Org` | RDFS/OWL 中多条 `rdfs:domain` 是**交集**！导致主体同时被推成「既是人又是公司」，若两类互斥则全库矛盾 | 使用 `owl:unionOf ( ex:Person ex:Org )` 或建公共父类 `ex:Agent` |\n| **4. 物质（Amount）与物体（Object）混继承** | `ex:GoldRing rdfs:subClassOf ex:Gold .` | 金戒指（`+U` 整体）融化后戒指没了但黄金（`~U` 物质）还在，同一性准则冲突 | 用 `ex:madeOf` 关系把 `ex:GoldRing` 指向 `ex:Gold` |\n\n## 示范：排查多条 `rdfs:domain` 导致的静默不一致\n\n来看一段真实企业图谱里频繁踩坑的 OWL 片段：\n\n```turtle\nex:NaturalPerson a owl:Class .\nex:CorporateEntity a owl:Class .\nex:NaturalPerson owl:disjointWith ex:CorporateEntity .\n\n# ❌ 隐藏炸弹：工程师以为「账号持有人可以是自然人，也可以是公司」\nex:holdsAccount a owl:ObjectProperty ;\n  rdfs:domain ex:NaturalPerson ;\n  rdfs:domain ex:CorporateEntity .\n\n# 一旦写入任何一条事实：\nex:acct_001 ex:holdsAccount ex:bank_99 .\n# 推理机立即推出：ex:acct_001 既是 NaturalPerson 又是 CorporateEntity -> 触发 owl:Nothing 不一致！\n\n# ✅ 正确修复：显式声明共同父类或 owl:unionOf\nex:LegalAgent a owl:Class .\nex:NaturalPerson rdfs:subClassOf ex:LegalAgent .\nex:CorporateEntity rdfs:subClassOf ex:LegalAgent .\nex:holdsAccount rdfs:domain ex:LegalAgent .\n```\n\n## 反例：为什么「业务觉得差不多」不能作为继承依据\n\n某电商本体把 `ex:GiftCard`（礼品卡）建成了 `ex:PhysicalProduct` 的子类，只是因为它们都在同一个购物车接口里结账。结果所有绑定在 `PhysicalProduct` 上的物流规则（必须有重量 `weightKg > 0`、必须分配仓库发货单）全部报错，迫使研发在 12 个下游服务里写满 `if (sku.type !== 'GiftCard')` 补丁。继承表达的是**必然的语义蕴涵**，不是接口字段碰巧相似。\n\n## 使用时注意\n\n- OntoClean 检查的是**概念层（TBox）类层级健康度**，只需在类评审阶段跑一遍元属性标注表，就能在上线前挡住 80% 的推理异常。\n- 并非所有小项目都需要写完四个元属性，但至少对每一条新增的 `rdfs:subClassOf` 问两句：「它是 is-a 还是 part-of？」「子类是刚性类而父类是临时角色吗？」\n\n参考标准与权威来源：[Basic Formal Ontology (BFO 2020 / ISO 21838-2)](https://basic-formal-ontology.org/)；[Stanford Ontology Development 101 方法论](https://protege.stanford.edu/publications/ontology_development/ontology101.pdf)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "bfo-2020",
+        "version": "c8d92f8020a49c79c9db71ff8f3c0a76783746016932c470efc87f1b51192ec2",
+        "title": "Basic Formal Ontology (BFO 2020 / ISO 21838-2)",
+        "author": "basic-formal-ontology.org",
+        "url": "https://basic-formal-ontology.org/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "ontology-101",
+        "version": "b7c7acbbfe8a39a5b5a9bd26b614f723d4ad84dc0387ed0a0689a415de9dbe1f",
+        "title": "Stanford Ontology Development 101 方法论",
+        "author": "protege.stanford.edu",
+        "url": "https://protege.stanford.edu/publications/ontology_development/ontology101.pdf",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "owl2-identity",
+        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "title": "本体中的类、实体与同一性",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某物流本体中写了 `ex:Package rdfs:subClassOf ex:Container` 且 `ex:Wheel rdfs:subClassOf ex:Truck`，还写了 `ex:Person rdfs:subClassOf ex:Passenger`。这三条继承关系分别犯了什么错？",
+    "options": [
+      "第二条把组成关系（part-of）错写成继承（is-a）；第三条让刚性类（+R）继承了反刚性角色类（~R），违反 OntoClean 刚性约束。",
+      "三条都是完全合法的面向对象继承，只要画图好看就行。",
+      "只需要把所有 rdfs:subClassOf 都改成 owl:sameAs 即可解决。"
+    ],
+    "correctIndex": 0,
+    "explanation": "车轮是卡车的组成部分（part-of），不是一种卡车（is-a）；人是刚性自然类（+R，终生为人），而乘客是反刚性角色（~R，下车就不再是乘客），刚性类绝不能作为反刚性类的子类！"
+  },
+  "concepts": [
+    "OntoClean",
+    "刚性",
+    "反刚性",
+    "同一性准则",
+    "本体反模式"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "sourceHashes": {
+      "bfo-2020": "c8d92f8020a49c79c9db71ff8f3c0a76783746016932c470efc87f1b51192ec2",
+      "ontology-101": "b7c7acbbfe8a39a5b5a9bd26b614f723d4ad84dc0387ed0a0689a415de9dbe1f",
+      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+    },
+    "sourceUrls": {
+      "bfo-2020": "https://basic-formal-ontology.org/",
+      "ontology-101": "https://protege.stanford.edu/publications/ontology_development/ontology101.pdf",
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
+    },
+    "contractHash": "b7f5b9a77df04ad57897e3438f1f0149e425e9276939e27a04994a28671ba7dd"
+  }
+}

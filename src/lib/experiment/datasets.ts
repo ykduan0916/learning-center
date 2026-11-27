@@ -59,6 +59,161 @@ print("误合并:", false_merges, "漏合并:", false_splits)
     },
   },
   {
+    unitId: "public-course-semantic-query-1",
+    id: "flagship-ontology-sparql-triples",
+    version: "1.0.0",
+    filename: "sparql_triples.csv",
+    tableName: "sparql_triples",
+    description:
+      "供应链 RDF 三元组与审计记录教学表（sparql_triples，含 rdf:type、rdfs:subClassOf、suppliesTo 与 audit_status），用于复算多跳穿透与 OWA 未审计主体识别。",
+    csv: `subject,predicate,object,graph_layer
+Org_Nanwan,rdf:type,ColdChainSupplier,abox
+Org_Farm01,rdf:type,DairySupplier,abox
+Org_Chenwan,rdf:type,Supplier,abox
+ColdChainSupplier,rdfs:subClassOf,Supplier,tbox
+DairySupplier,rdfs:subClassOf,Supplier,tbox
+Org_Nanwan,suppliesTo,Org_Chenwan,abox
+Org_Chenwan,suppliesTo,Retail_HD,abox
+Org_Chenwan,audit_status,PASS,audit
+Org_Nanwan,audit_status,PASS,audit
+`,
+    examples: {
+      sql: `WITH RECURSIVE supply_chain(src, dst, hops) AS (
+  SELECT subject, object, 1
+  FROM sparql_triples
+  WHERE predicate = 'suppliesTo'
+  UNION ALL
+  SELECT sc.src, t.object, sc.hops + 1
+  FROM supply_chain sc
+  JOIN sparql_triples t
+    ON sc.dst = t.subject AND t.predicate = 'suppliesTo'
+  WHERE sc.hops < 5
+)
+SELECT src, dst, hops
+FROM supply_chain
+WHERE src = 'Org_Nanwan'
+ORDER BY hops, dst;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/sparql_triples.csv")))
+sub_of = {r["subject"]: r["object"] for r in rows if r["predicate"] == "rdfs:subClassOf"}
+types = [(r["subject"], r["object"]) for r in rows if r["predicate"] == "rdf:type"]
+audited = {r["subject"]: r["object"] for r in rows if r["predicate"] == "audit_status"}
+
+suppliers = []
+for subj, cls in types:
+    cur = cls
+    inferred = False
+    while cur:
+        if cur == "Supplier":
+            suppliers.append((subj, cls, inferred, audited.get(subj, "UNKNOWN_OWA")))
+            break
+        cur = sub_of.get(cur)
+        inferred = True
+
+for subj, cls, inf, aud in suppliers:
+    print(f"{subj:12s} 声明类={cls:18s} 经RDFS推理={inf} 审计状态={aud}")
+`,
+    },
+  },
+  {
+    unitId: "public-course-shacl-validation-and-graph-models-1",
+    id: "flagship-ontology-shacl-entities",
+    version: "1.0.0",
+    filename: "shacl_entities.csv",
+    tableName: "shacl_entities",
+    description:
+      "5 条待入库供应商实体与 SHACL 校验字段表（shacl_entities，含声明类、税号、风险分、签约主体与审批主体），用于验证闭世界质检与 Quarantine 分流。",
+    csv: `node_id,declared_type,is_supplier_subclass,tax_id,risk_score,signed_by,audited_by
+Org_Chenwan,Supplier,1,913101MA1K88210X12,24,Team_A,Team_Risk
+Org_InvoiceOnly,Supplier,1,,35,Team_A,Team_Risk
+Org_BadTax,Supplier,1,9131-SHORT,42,Team_B,Team_Risk
+Org_SelfAudit,Supplier,1,913101MA1K99887766,30,Team_A,Team_A
+Org_SubBadScore,ColdChainSupplier,1,913101MA1K77665544,128,Team_C,Team_Risk
+`,
+    examples: {
+      sql: `SELECT node_id, declared_type,
+       CASE
+         WHEN tax_id IS NULL OR LENGTH(tax_id) = 0 THEN 'VIOLATION:minCount(taxId)'
+         WHEN LENGTH(tax_id) <> 18 THEN 'VIOLATION:pattern(taxId)'
+         WHEN signed_by = audited_by THEN 'VIOLATION:disjoint(signedBy,auditedBy)'
+         WHEN risk_score > 100 THEN 'WARNING:maxInclusive(riskScore)'
+         ELSE 'CONFORMS'
+       END AS shacl_verdict
+FROM shacl_entities
+ORDER BY node_id;`,
+      python: `import csv, re
+
+pattern = re.compile(r"^[0-9A-Z]{18}$")
+quarantine, passed = [], []
+with open("/shacl_entities.csv") as f:
+    for r in csv.DictReader(f):
+        issues = []
+        tax = (r["tax_id"] or "").strip()
+        if not tax:
+            issues.append(("Violation", "sh:minCount 1 (缺少税号)"))
+        elif not pattern.match(tax):
+            issues.append(("Violation", f"sh:pattern (非法税号 {tax})"))
+        if r["signed_by"] == r["audited_by"]:
+            issues.append(("Violation", "sh:disjoint (签约与审批主体冲突)"))
+        if float(r["risk_score"]) > 100:
+            issues.append(("Warning", f"sh:maxInclusive 100 (risk_score={r['risk_score']})"))
+        has_v = any(sev == "Violation" for sev, _ in issues)
+        (quarantine if has_v else passed).append(r["node_id"])
+        print(r["node_id"], "=>", issues if issues else ["CONFORMS"])
+print("健康放行:", passed, "| 隔离分流(Quarantine):", quarantine)
+`,
+    },
+  },
+  {
+    unitId: "public-course-operational-ontology-and-graphrag-1",
+    id: "flagship-ontology-graphrag-eval",
+    version: "1.0.0",
+    filename: "graphrag_eval.csv",
+    tableName: "graphrag_eval",
+    description:
+      "操作型本体切单 Action 候选供应商与多跳 GraphRAG 证据评估表（graphrag_eval），用于复算确定性护栏裁决与多跳召回率。",
+    csv: `supplier_id,supplier_name,compliant,capacity_ton,order_qty_ton,role_conflict,order_amount_wan,expected_verdict
+Supplier_B,华东绿洲冷链,1,1200,800,0,15,ALLOW_EXECUTE
+Supplier_B_Big,华东绿洲冷链(大额),1,1200,800,0,35,REQUIRE_HUMAN_APPROVAL
+Supplier_X,恒通临时车队,0,300,800,0,15,REJECT_WITH_SHACL_FEEDBACK
+Supplier_Z,晨湾关联冷链,1,1200,800,1,15,REJECT_WITH_SHACL_FEEDBACK
+`,
+    examples: {
+      sql: `SELECT supplier_id, supplier_name, expected_verdict,
+       CASE
+         WHEN compliant = 0 OR capacity_ton < order_qty_ton OR role_conflict = 1
+           THEN 'REJECT_WITH_SHACL_FEEDBACK'
+         WHEN order_amount_wan > 20
+           THEN 'REQUIRE_HUMAN_APPROVAL'
+         ELSE 'ALLOW_EXECUTE'
+       END AS guardrail_verdict
+FROM graphrag_eval
+ORDER BY supplier_id;`,
+      python: `import csv
+
+passed = 0
+rows = list(csv.DictReader(open("/graphrag_eval.csv")))
+for r in rows:
+    hard_fail = (
+        r["compliant"] == "0"
+        or float(r["capacity_ton"]) < float(r["order_qty_ton"])
+        or r["role_conflict"] == "1"
+    )
+    if hard_fail:
+        verdict = "REJECT_WITH_SHACL_FEEDBACK"
+    elif float(r["order_amount_wan"]) > 20:
+        verdict = "REQUIRE_HUMAN_APPROVAL"
+    else:
+        verdict = "ALLOW_EXECUTE"
+    ok = verdict == r["expected_verdict"]
+    passed += int(ok)
+    print(r["supplier_id"], "=>", verdict, "PASS" if ok else "FAIL")
+print(f"操作型本体 Action 守卫验收: {passed}/{len(rows)}")
+`,
+    },
+  },
+  {
     unitId: "public-course-sql-foundations-2",
     id: "flagship-sql-orders-joined",
     version: "1.0.0",

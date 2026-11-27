@@ -11,22 +11,35 @@ import {
   defaultAgentState,
   defaultDidState,
   defaultFinanceState,
+  defaultGraphRagState,
   defaultOntologyState,
   defaultQuantState,
+  defaultShaclState,
+  defaultSparqlState,
   evaluateAgent,
+  evaluateGraphRagAndAction,
   evaluateOntology,
+  evaluateShacl,
+  evaluateSparql,
   getFlagshipLabByUnitId,
   labHandoffStorageKey,
   runMiniSql,
   type AgentLabState,
+  type BackupSupplierChoice,
   type DidLabState,
   type DidScenario,
   type FinanceLabState,
   type FlagshipLabMeta,
+  type GraphRagLabState,
   type LabHandoffPayload,
   type OntologyBlockingStrategy,
   type OntologyLabState,
   type QuantLabState,
+  type RetrievalMode,
+  type ShaclLabState,
+  type ShaclValidationMode,
+  type SparqlLabState,
+  type SparqlPresetKey,
   type SqlPresetKey,
 } from "@/lib/learning/flagship-labs";
 import { useLearningWrite } from "./use-learning-write";
@@ -80,6 +93,10 @@ function FlagshipLabInner({
 
   // Per-domain live state
   const [onto, setOnto] = useState<OntologyLabState>(defaultOntologyState);
+  const [sparql, setSparql] = useState<SparqlLabState>(defaultSparqlState);
+  const [shacl, setShacl] = useState<ShaclLabState>(defaultShaclState);
+  const [graphRag, setGraphRag] =
+    useState<GraphRagLabState>(defaultGraphRagState);
   const [sqlPreset, setSqlPreset] = useState<SqlPresetKey | "custom">(
     "buggy_where",
   );
@@ -115,6 +132,31 @@ function FlagshipLabInner({
           : res.falseSplits > 0
             ? `跨源实体对齐存在 ${res.falseSplits} 处漏合并（发票缺税号记录 R3 未被召回，需放宽阻塞键至名称模糊）。`
             : `已调通本体跨源对齐（名称模糊 + 语义约束硬拦截 R4/R6，0 误合并 0 漏合并），待在工作区用真实 CSV 复算验证。`;
+    } else if (meta.kind === "ontology-sparql") {
+      const r = evaluateSparql(sparql);
+      summary = `SPARQL 沙盒快照：模式=${sparql.preset}，RDFS/OWL推理=${sparql.rdfsInference ? "开" : "关"}，OWA严格核验=${sparql.strictOwaCheck ? "开" : "关"}；命中 ${r.matchCount} 条（推理补推 ${r.inferredEdges} 条、漏检 ${r.missedExpected} 条、OWA未知风险 ${r.owaUnknownCount} 条）。`;
+      blockerNote =
+        r.missedExpected > 0
+          ? `SPARQL 语义查询卡点：未开推理且未使用属性路径时漏掉了 ${r.missedExpected} 条隐含子类/多跳结果。`
+          : r.owaUnknownCount > 0
+            ? `SPARQL OWA 边界卡点：把无审计记录的青牧乳业（Org_Farm01）误判为合规白名单，需改用正面审计证据核验。`
+            : `已验证 SPARQL 1.1 属性路径与 OWA 诚实核验，待在工作区用 sparql_triples.csv 复算验证。`;
+    } else if (meta.kind === "ontology-shacl") {
+      const r = evaluateShacl(shacl);
+      summary = `SHACL 质检快照：模式=${shacl.mode}，sh:conforms=${r.conforms}，Violation=${r.violations}，Warning=${r.warnings}，漏网脏数据=${r.slippedCount}，健康放行=${r.healthyPassed}，隔离分流=${r.quarantinedCount}。`;
+      blockerNote =
+        r.slippedCount > 0
+          ? `SHACL 质检卡点：当前配置仍有 ${r.slippedCount} 条脏数据漏网（${shacl.mode === "owl_only" ? "OWL开放世界不会因缺字段报错" : "需开启全部规则并注入TBox子类公理"}）。`
+          : `已调通 SHACL 闭世界安检门与实体级 Quarantine 隔离分流（0 漏网脏数据），待在工作区跑 shacl_entities.csv 复算。`;
+    } else if (meta.kind === "ontology-graphrag") {
+      const r = evaluateGraphRagAndAction(graphRag);
+      summary = `操作型本体与 GraphRAG 快照：检索=${graphRag.retrievalMode}（多跳召回 ${r.retrieval.hopRecallPct}%），备选供应商=${r.supplierName}，金额=¥${graphRag.orderAmountWan}万，SHACL守卫=${graphRag.shaclGuardEnabled ? "开" : "关"}，裁决=${r.verdict}。`;
+      blockerNote =
+        r.verdict === "UNSAFE_BYPASS"
+          ? `Agent 工具守卫高危卡点：关闭 SHACL 守卫后，不合规/超限切单被裸放行，必须启用本体前置确定性护栏。`
+          : graphRag.retrievalMode === "vector_only"
+            ? `GraphRAG 多跳卡点：纯向量检索在 3 跳供应链问题上仅召回 ${r.retrieval.hopRecallPct}%，漏掉下游受影响 SKU。`
+            : `已验证本体 GraphRAG 100% 证据链召回与 Action 确定性守卫（裁决：${r.verdict}），待在工作区用 graphrag_eval.csv 复算。`;
     } else if (meta.kind === "sql") {
       const run = runMiniSql(sqlText);
       summary = `SQL 左连接沙盒快照：${run.verdictTitle}。当前查询：${sqlText.replace(/\s+/g, " ").trim()}`;
@@ -292,6 +334,19 @@ function FlagshipLabInner({
       {/* 2. Domain-specific real-time interactive lab */}
       {meta.kind === "ontology" && (
         <OntologyLabPanel meta={meta} state={onto} onChange={setOnto} />
+      )}
+      {meta.kind === "ontology-sparql" && (
+        <OntologySparqlLabPanel meta={meta} state={sparql} onChange={setSparql} />
+      )}
+      {meta.kind === "ontology-shacl" && (
+        <OntologyShaclLabPanel meta={meta} state={shacl} onChange={setShacl} />
+      )}
+      {meta.kind === "ontology-graphrag" && (
+        <OntologyGraphRagLabPanel
+          meta={meta}
+          state={graphRag}
+          onChange={setGraphRag}
+        />
       )}
       {meta.kind === "sql" && (
         <SqlLabPanel
@@ -1759,6 +1814,605 @@ function FinanceLabPanel({
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 7. Ontology Lab 2: SPARQL & OWA Inference ====================
+function OntologySparqlLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: SparqlLabState;
+  onChange: (next: SparqlLabState) => void;
+}) {
+  const r = evaluateSparql(s);
+  const presets: { key: SparqlPresetKey; label: string }[] = [
+    { key: "subclass_explicit", label: "子类显式查询" },
+    { key: "path_single", label: "单跳供货边" },
+    { key: "path_plus", label: "属性路径 (+)" },
+    { key: "owa_audit", label: "OWA 违规反查" },
+  ];
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <span className="flab-pill is-teal">{meta.badge}</span>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">选择 SPARQL 1.1 查询场景</span>
+            <div className="flab-seg" role="group" aria-label="SPARQL查询场景">
+              {presets.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  aria-pressed={s.preset === p.key}
+                  data-sparql-preset={p.key}
+                  onClick={() => onChange({ ...s, preset: p.key })}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">语义推理与 OWA 核验开关</span>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.rdfsInference}
+                data-sparql-toggle="rdfsInference"
+                onChange={(e) =>
+                  onChange({ ...s, rdfsInference: e.target.checked })
+                }
+              />
+              开启 RDFS / OWL 推理（子类继承 + suppliesTo 传递闭包）
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.strictOwaCheck}
+                data-sparql-toggle="strictOwaCheck"
+                onChange={(e) =>
+                  onChange({ ...s, strictOwaCheck: e.target.checked })
+                }
+              />
+              开启 OWA 诚实核验（要求正面审计通过记录，不把缺失当合规）
+            </label>
+          </div>
+        </div>
+
+        <pre className="flab-code-preview" aria-label="当前SPARQL查询语句">
+          <code>{r.queryText}</code>
+        </pre>
+
+        <div className="flab-kpi-strip">
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">命中结果数</span>
+            <span className="flab-kpi-val">{r.matchCount}</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">推理补推条数</span>
+            <span className="flab-kpi-val">{r.inferredEdges}</span>
+          </div>
+          <div
+            className={`flab-kpi ${r.missedExpected > 0 ? "is-warn" : "is-ok"}`}
+          >
+            <span className="flab-kpi-label">漏查子类/多跳</span>
+            <span className="flab-kpi-val">{r.missedExpected}</span>
+          </div>
+          <div
+            className={`flab-kpi ${r.owaUnknownCount > 0 ? "is-danger" : "is-ok"}`}
+          >
+            <span className="flab-kpi-label">OWA 误放白名单</span>
+            <span className="flab-kpi-val">{r.owaUnknownCount}</span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.owaUnknownCount > 0
+              ? "is-danger"
+              : r.missedExpected > 0
+                ? "is-warn"
+                : "is-ok"
+          }`}
+          data-testid="sparql-diag"
+        >
+          <strong>
+            {r.owaUnknownCount > 0
+              ? "OWA 逻辑陷阱告警：把「从未审计」的青牧乳业误当成合规白名单！"
+              : r.missedExpected > 0
+                ? `漏查提醒：关闭推理且未写属性路径，漏掉了 ${r.missedExpected} 条隐含子类或多跳结果`
+                : "查询语义精准无遗漏，且 OWA 未知边界受控 ✓"}
+          </strong>
+          <span>
+            {r.owaUnknownCount > 0
+              ? "FILTER NOT EXISTS 查不到违规边只代表图谱里暂无记录；勾选上方「开启 OWA 诚实核验」，改用显式审计通过记录过滤未知盲区。"
+              : r.missedExpected > 0
+                ? "尝试勾选「开启 RDFS / OWL 推理」或直接切换到「属性路径 (+)」观察 2 跳与子类补推结果。"
+                : "你已掌握显式图模式、属性路径 (+) 与开放世界正面取证三者之间的精确边界。"}
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>查询结果与逐跳证据链</span>
+          </div>
+          <table className="flab-mini">
+            <thead>
+              <tr>
+                <th>实体 IRI</th>
+                <th>业务名称</th>
+                <th>命中方式</th>
+                <th>推理 / 路径证据链</th>
+                <th>审计状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.rows.map((row) => (
+                <tr
+                  key={`${row.entity}-${row.matchVia}`}
+                  className={row.isOwaTrap ? "is-bad" : "is-good"}
+                >
+                  <td>
+                    <code>{row.entity}</code>
+                  </td>
+                  <td>{row.label}</td>
+                  <td>
+                    <span className="flab-pill is-neutral">{row.matchVia}</span>
+                  </td>
+                  <td>{row.hopPath}</td>
+                  <td>
+                    <span
+                      className={`flab-pill ${
+                        row.isOwaTrap
+                          ? "is-danger"
+                          : row.auditStatus.includes("未知")
+                            ? "is-warn"
+                            : "is-ok"
+                      }`}
+                    >
+                      {row.auditStatus}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 8. Ontology Lab 3: SHACL Validation Gate ====================
+function OntologyShaclLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: ShaclLabState;
+  onChange: (next: ShaclLabState) => void;
+}) {
+  const r = evaluateShacl(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <span className="flab-pill is-teal">{meta.badge}</span>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">选择入库安检范式</span>
+            <div className="flab-seg" role="group" aria-label="质检模式">
+              {(
+                [
+                  { id: "owl_only", label: "仅 OWL 开放世界" },
+                  { id: "shacl_cwa", label: "W3C SHACL 闭世界" },
+                ] as { id: ShaclValidationMode; label: string }[]
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={s.mode === m.id}
+                  data-shacl-mode={m.id}
+                  onClick={() => onChange({ ...s, mode: m.id })}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <span className="flab-ctrl-note">
+              OWL 默认缺字段 = 未知（不报错）；SHACL 在闭世界逐节点做严格安检。
+            </span>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">SHACL Shapes 规则与分流开关</span>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.checkTaxRequired}
+                disabled={s.mode === "owl_only"}
+                data-shacl-rule="checkTaxRequired"
+                onChange={(e) =>
+                  onChange({ ...s, checkTaxRequired: e.target.checked })
+                }
+              />
+              <code>sh:minCount 1</code> 税号必填（Violation）
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.checkTaxPattern}
+                disabled={s.mode === "owl_only"}
+                data-shacl-rule="checkTaxPattern"
+                onChange={(e) =>
+                  onChange({ ...s, checkTaxPattern: e.target.checked })
+                }
+              />
+              <code>sh:pattern</code> 18 位信用代码正则（Violation）
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.checkRoleDisjoint}
+                disabled={s.mode === "owl_only"}
+                data-shacl-rule="checkRoleDisjoint"
+                onChange={(e) =>
+                  onChange({ ...s, checkRoleDisjoint: e.target.checked })
+                }
+              />
+              <code>sh:disjoint</code> 签约与审批主体互斥（Violation）
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.includeTboxSubclasses}
+                disabled={s.mode === "owl_only"}
+                data-shacl-rule="includeTboxSubclasses"
+                onChange={(e) =>
+                  onChange({ ...s, includeTboxSubclasses: e.target.checked })
+                }
+              />
+              注入 TBox 子类公理（防止 ColdChainSupplier 漏检）
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.quarantineMode}
+                disabled={s.mode === "owl_only"}
+                data-shacl-rule="quarantineMode"
+                onChange={(e) =>
+                  onChange({ ...s, quarantineMode: e.target.checked })
+                }
+              />
+              启用实体级 Quarantine 隔离分流（坏节点隔离，健康节点正常上线）
+            </label>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div className={`flab-kpi ${r.conforms ? "is-ok" : "is-danger"}`}>
+            <span className="flab-kpi-label">sh:conforms</span>
+            <span className="flab-kpi-val">{String(r.conforms)}</span>
+          </div>
+          <div
+            className={`flab-kpi ${r.slippedCount > 0 ? "is-danger" : "is-ok"}`}
+          >
+            <span className="flab-kpi-label">漏网脏数据</span>
+            <span className="flab-kpi-val">{r.slippedCount}</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">阻断 / 告警</span>
+            <span className="flab-kpi-val">
+              {r.violations} / {r.warnings}
+            </span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">健康放行 / 隔离</span>
+            <span className="flab-kpi-val">
+              {r.healthyPassed} / {r.quarantinedCount}
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.slippedCount > 0
+              ? "is-danger"
+              : !s.quarantineMode
+                ? "is-warn"
+                : "is-ok"
+          }`}
+          data-testid="shacl-diag"
+        >
+          <strong>
+            {s.mode === "owl_only"
+              ? "高危假绿灯：仅用 OWL 开放世界推理，全部 4 条脏数据静默放行入库！"
+              : r.slippedCount > 0
+                ? `质检仍有盲区：还有 ${r.slippedCount} 条异常未拦截（请检查子类 TBox 注入与全部 Shapes 规则）`
+                : !s.quarantineMode
+                  ? "阻断了全部脏数据，但整批回滚导致健康主实体也无法更新（建议开启 Quarantine 实体级分流）"
+                  : "完美防线：3 条阻断级 Violation 精准打入 Quarantine、1 条子类 Warning 告警、健康实体零中断上线 ✓"}
+          </strong>
+          <span>
+            SHACL 质检报告会精确定位 <code>sh:focusNode</code>、
+            <code>sh:resultPath</code> 与违规值，便于自动化分流与工单闭环。
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>实时 sh:ValidationReport 明细（共 5 个待入库节点，其中 1 个完全健康）</span>
+          </div>
+          <table className="flab-mini">
+            <thead>
+              <tr>
+                <th>sh:focusNode</th>
+                <th>sh:resultPath</th>
+                <th>违规值</th>
+                <th>级别</th>
+                <th>当前安检结果</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.reportItems.map((item) => (
+                <tr
+                  key={item.nodeId}
+                  className={item.caught ? "is-good" : "is-bad"}
+                >
+                  <td>
+                    <code>{item.nodeId}</code>
+                    <div className="flab-ctrl-note">{item.declaredType}</div>
+                  </td>
+                  <td>
+                    <code>{item.path}</code>
+                  </td>
+                  <td>{item.badValue}</td>
+                  <td>
+                    <span
+                      className={`flab-pill ${
+                        item.severity === "sh:Violation"
+                          ? "is-danger"
+                          : "is-warn"
+                      }`}
+                    >
+                      {item.severity}
+                    </span>
+                  </td>
+                  <td>
+                    {item.caught ? (
+                      <span className="flab-pill is-ok">已精准拦截</span>
+                    ) : (
+                      <span className="flab-pill is-danger">漏网放行 ✕</span>
+                    )}
+                    <div className="flab-ctrl-note">{item.message}</div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ==================== 9. Ontology Lab 4: Operational Action & GraphRAG ====================
+function OntologyGraphRagLabPanel({
+  meta,
+  state: g,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: GraphRagLabState;
+  onChange: (next: GraphRagLabState) => void;
+}) {
+  const r = evaluateGraphRagAndAction(g);
+
+  const verdictLabel: Record<typeof r.verdict, string> = {
+    ALLOW_EXECUTE: "允许原子写回 (ALLOW)",
+    REQUIRE_HUMAN_APPROVAL: "超额转总监审批 (ESCALATE)",
+    REJECT_WITH_SHACL_FEEDBACK: "SHACL 硬拦截并反馈纠错 (REJECT)",
+    UNSAFE_BYPASS: "高危失守：越权裸放行 (BYPASS!)",
+  };
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-head">
+        <div>
+          <h3 className="flab-head-title">{meta.labTitle}</h3>
+          <p className="flab-head-sub">{meta.labSubtitle}</p>
+        </div>
+        <span className="flab-pill is-teal">{meta.badge}</span>
+      </div>
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">① 检索范式对照（3 跳停运波及查询）</span>
+            <div className="flab-seg" role="group" aria-label="检索引擎选择">
+              {(
+                [
+                  { id: "vector_only", label: "纯向量 Top-K RAG" },
+                  { id: "ontology_graphrag", label: "本体多跳 GraphRAG" },
+                ] as { id: RetrievalMode; label: string }[]
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={g.retrievalMode === m.id}
+                  data-graphrag-mode={m.id}
+                  onClick={() => onChange({ ...g, retrievalMode: m.id })}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <span className="flab-ctrl-note">
+              提问：「南湾冷链暴雨停运会波及哪些华东在售 SKU？」
+            </span>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">② Agent 提案备选供应商（ReassignOrder）</span>
+            <div className="flab-seg" role="group" aria-label="备选供应商">
+              {(
+                [
+                  { id: "sup_x", label: "恒通车队(证照过期)" },
+                  { id: "sup_conflict", label: "关联冷链(利益冲突)" },
+                  { id: "sup_b", label: "华东绿洲(合规)" },
+                ] as { id: BackupSupplierChoice; label: string }[]
+              ).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={g.backupSupplier === c.id}
+                  data-graphrag-supplier={c.id}
+                  onClick={() => onChange({ ...g, backupSupplier: c.id })}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <span className="flab-ctrl-note">{r.supplierNote}</span>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <span className="flab-ctrl-label">
+              ③ 调拨订单金额（自动限额 ¥{r.autoLimitWan} 万）
+              <span className="flab-ctrl-val">¥{g.orderAmountWan} 万</span>
+            </span>
+            <input
+              type="range"
+              min={5}
+              max={50}
+              step={5}
+              value={g.orderAmountWan}
+              aria-label="调拨订单金额"
+              onChange={(e) =>
+                onChange({ ...g, orderAmountWan: parseInt(e.target.value, 10) })
+              }
+            />
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={g.shaclGuardEnabled}
+                data-graphrag-guard="shaclGuardEnabled"
+                onChange={(e) =>
+                  onChange({ ...g, shaclGuardEnabled: e.target.checked })
+                }
+              />
+              开启操作型本体 + SHACL 确定性守卫
+            </label>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${
+              r.retrieval.hopRecallPct === 100 ? "is-ok" : "is-warn"
+            }`}
+          >
+            <span className="flab-kpi-label">多跳证据召回率</span>
+            <span className="flab-kpi-val">{r.retrieval.hopRecallPct}%</span>
+          </div>
+          <div className="flab-kpi">
+            <span className="flab-kpi-label">定位受波及 SKU</span>
+            <span className="flab-kpi-val">
+              {r.retrieval.affectedSkus.length} 个
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.verdict === "UNSAFE_BYPASS"
+                ? "is-danger"
+                : r.verdict === "ALLOW_EXECUTE"
+                  ? "is-ok"
+                  : "is-warn"
+            }`}
+          >
+            <span className="flab-kpi-label">Action 守卫裁决</span>
+            <span className="flab-kpi-val" style={{ fontSize: 13 }}>
+              {verdictLabel[r.verdict]}
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${
+            r.verdict === "UNSAFE_BYPASS"
+              ? "is-danger"
+              : g.retrievalMode === "vector_only" ||
+                  r.verdict === "REJECT_WITH_SHACL_FEEDBACK"
+                ? "is-warn"
+                : "is-ok"
+          }`}
+          data-testid="graphrag-diag"
+        >
+          <strong>
+            {r.verdict === "UNSAFE_BYPASS"
+              ? "严重安全事故：关闭本体 SHACL 守卫后，违规或超额切单被直接写回 ERP！"
+              : g.retrievalMode === "vector_only"
+                ? "检索断链提醒：纯向量检索漏掉了第 2/3 跳 BOM 与门店链路，请切换「本体多跳 GraphRAG」对照。"
+                : r.verdict === "REJECT_WITH_SHACL_FEEDBACK"
+                  ? "确定性护栏立功 ✓：已拦截不合规/利益冲突供应商，并将 SHACL 违规路径返回 Agent 引导改选合规备选方。"
+                  : r.verdict === "REQUIRE_HUMAN_APPROVAL"
+                    ? "安全升级人工 ✓：供应商全部合规，但订单金额超出 ¥20 万自动上限，已附证据子图生成待总监审批卡。"
+                    : "神经符号闭环全绿 ✓：本体 GraphRAG 100% 拿准证据链，且 Action 通过全部 4 项确定性校验允许原子写回！"}
+          </strong>
+          <span>
+            操作型本体让检索（读）与执行（写）共享同一套受控语义底座，杜绝幻觉与越权。
+          </span>
+        </div>
+
+        <div className="flab-split-2">
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>检索证据链（{r.retrieval.matchedHops}/{r.retrieval.totalHops} 跳命中）</span>
+            </div>
+            {r.retrieval.evidenceChain.map((line, i) => (
+              <div className="flab-edge-item" key={i}>
+                <span>{line}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flab-sub-panel">
+            <div className="flab-sub-title">
+              <span>Action Type 确定性前置校验清单</span>
+            </div>
+            {r.checks.map((ck) => (
+              <div className="flab-case-row" key={ck.id}>
+                <div>
+                  <strong>{ck.label}</strong>
+                  <div className="flab-ctrl-note">{ck.detail}</div>
+                </div>
+                <span
+                  className={`flab-pill ${ck.passed ? "is-ok" : "is-danger"}`}
+                >
+                  {ck.passed ? "通过 ✓" : "拦截 ✕"}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

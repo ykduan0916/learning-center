@@ -1,5 +1,8 @@
 export type FlagshipLabKind =
   | "ontology"
+  | "ontology-sparql"
+  | "ontology-shacl"
+  | "ontology-graphrag"
   | "sql"
   | "data"
   | "agent"
@@ -73,6 +76,114 @@ export const FLAGSHIP_LABS: readonly FlagshipLabMeta[] = [
           correct: false,
           feedback:
             "这是真实生产中最惨痛的坑：低阈值会把加盟店 R4 与冷链物流 R5 全揉成一个主实体，下游汇总指标一旦落盘极难逆向剥离。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "ontology-sparql",
+    unitId: "public-course-semantic-query-1",
+    courseId: "semantic-query",
+    domainId: "ontology",
+    domainTitle: "本体与语义建模",
+    accentColor: "#f472b6",
+    badge: "SPARQL 沙盒",
+    shortTitle: "SPARQL 多跳路径与 OWA 推理沙盒",
+    labTitle: "交互实验室 · SPARQL 1.1 多跳属性路径与 OWA 推理沙盒",
+    labSubtitle:
+      "切换显式图模式、属性路径（+）与 OWA 缺失核验，实时开关 RDFS/OWL 子类与传递推理，透视每一跳证据链",
+    handoffDesc:
+      "工作区已加载供应链三元组表（sparql_triples.csv），可直接用 DuckDB SQL / Python 复算多跳传递闭包与 OWA 未审计主体筛查",
+    blockerTopic: "本体与语义建模 · SPARQL 路径与 OWA 推理",
+    probe: {
+      question:
+        "图谱中只有 `Org_Nanwan a ColdChainSupplier`（`ColdChainSupplier rdfs:subClassOf Supplier`），但没显式写 `a Supplier`。关闭推理机直接查 `?s a ex:Supplier` 会返回几条？",
+      options: [
+        {
+          id: "a",
+          label: "A. 一定会返回 Org_Nanwan，SPARQL 天生自带全部 OWL 推理",
+          correct: false,
+          feedback:
+            "常见误解！默认 Simple Entailment 模式下 SPARQL 只匹配显式三元组，会直接漏掉所有子类实例；必须开启 RDFS/OWL 推理或改写为 `rdf:type/rdfs:subClassOf*`。",
+        },
+        {
+          id: "b",
+          label: "B. 漏掉子类实例（仅返回显式标为 Supplier 的节点），需开启推理或使用 `a/rdfs:subClassOf*` 路径",
+          correct: true,
+          feedback:
+            "完全正确！在下面沙盒中切换「开启 RDFS/OWL 推理」开关，直观对比显式三元组与推理补推结果的差异。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "ontology-shacl",
+    unitId: "public-course-shacl-validation-and-graph-models-1",
+    courseId: "shacl-validation-and-graph-models",
+    domainId: "ontology",
+    domainTitle: "本体与语义建模",
+    accentColor: "#f472b6",
+    badge: "SHACL 排错台",
+    shortTitle: "SHACL 闭世界质检与反模式排错台",
+    labTitle: "交互实验室 · SHACL 闭世界数据质检与 ValidationReport 排错台",
+    labSubtitle:
+      "对照 OWL 开放世界假设与 SHACL 闭世界安检门，逐项开关基数、正则、角色互斥与 TBox 子类注入，实时生成标准 sh:ValidationReport",
+    handoffDesc:
+      "工作区已加载待入库脏数据节点表（shacl_entities.csv），支持用 SQL / Python 复现实体级 SHACL 规则检验与 Quarantine 隔离分流",
+    blockerTopic: "本体与语义建模 · SHACL 闭世界数据质检",
+    probe: {
+      question:
+        "新入库的供应商 `Org_InvoiceOnly` 漏填了统一社会信用代码 `taxId`。仅在 OWL 本体中写 `owl:minCardinality 1` 而不跑 SHACL，入库安检会拦截它吗？",
+      options: [
+        {
+          id: "a",
+          label: "A. 不会拦截！OWL 开放世界假设只认为「税号暂时未知」，必须用闭世界 SHACL（`sh:minCount 1`）才能报错拦截",
+          correct: true,
+          feedback:
+            "精准命中核心分水岭！快在下方排错台切到「仅 OWL 模式」与「SHACL 闭世界模式」，亲眼观察 5 条真实脏数据的命运差异。",
+        },
+        {
+          id: "b",
+          label: "B. 会立即报错阻断，OWL 的基数限制和数据库 NOT NULL 完全等价",
+          correct: false,
+          feedback:
+            "这是新手最常踩的坑！OWL 不是数据库约束检查器，它假定信息可以分散在世界别处，绝不会因漏填字段报错。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "ontology-graphrag",
+    unitId: "public-course-operational-ontology-and-graphrag-1",
+    courseId: "operational-ontology-and-graphrag",
+    domainId: "ontology",
+    domainTitle: "本体与语义建模",
+    accentColor: "#f472b6",
+    badge: "操作型本体台",
+    shortTitle: "操作型本体 Action 与 GraphRAG 对照台",
+    labTitle: "交互实验室 · 操作型本体 Action 守卫与 GraphRAG 检索对照台",
+    labSubtitle:
+      "一边对比「纯向量 Top-K」与「本体多跳 GraphRAG」的跨文档召回差距，一边实测 `ReassignPurchaseOrder` 的 SHACL 前置守卫与金额审批门禁",
+    handoffDesc:
+      "工作区已加载多跳检索与 Action 守卫评估表（graphrag_eval.csv），支持用 SQL / Python 量化对比召回率并验收确定性护栏",
+    blockerTopic: "本体与语义建模 · 操作型本体与 GraphRAG",
+    probe: {
+      question:
+        "停运公告只提到「南湾冷链」，而受影响的最终 SKU 名字写在另一份加工 BOM 表里。为什么纯向量 Top-K RAG 常常答不全受影响商品？",
+      options: [
+        {
+          id: "a",
+          label: "A. 向量只比对单块文本语义相似度，首尾文档零词面重叠时容易断链；本体图谱沿 `suppliesTo / usedIn+` 多跳可 100% 确定性召回",
+          correct: true,
+          feedback:
+            "完全正确！而且拿准受影响订单后，还能直接把本体 Action 前置守卫接上，确保 AI Agent 切单绝不越权！",
+        },
+        {
+          id: "b",
+          label: "B. 纯向量检索只要把模型温度调成 0 就能自动算出全部 3 跳供应链路径",
+          correct: false,
+          feedback:
+            "调低温度只能降低随机性，无法凭空补回检索阶段根本没召回进上下文的中间桥接文档。",
         },
       ],
     },
@@ -925,6 +1036,463 @@ export type LabHandoffPayload = {
   summary: string;
   blockerNote: string;
 };
+
+// ==================== 7. 本体实验室 2：SPARQL 多跳路径与 OWA 推理内核 ====================
+export type SparqlPresetKey =
+  | "subclass_explicit"
+  | "path_single"
+  | "path_plus"
+  | "owa_audit";
+
+export type SparqlLabState = {
+  preset: SparqlPresetKey;
+  rdfsInference: boolean;
+  strictOwaCheck: boolean;
+};
+
+export const defaultSparqlState = (): SparqlLabState => ({
+  preset: "subclass_explicit",
+  rdfsInference: false,
+  strictOwaCheck: false,
+});
+
+export const SPARQL_QUERY_TEXT: Record<SparqlPresetKey, string> = {
+  subclass_explicit: `PREFIX ex: <https://example.org/supply#>
+SELECT ?supplier ?cls WHERE {
+  ?supplier a ex:Supplier .
+}`,
+  path_single: `PREFIX ex: <https://example.org/supply#>
+SELECT ?downstream WHERE {
+  ex:Org_Nanwan ex:suppliesTo ?downstream .
+}`,
+  path_plus: `PREFIX ex: <https://example.org/supply#>
+SELECT DISTINCT ?downstream WHERE {
+  ex:Org_Nanwan ex:suppliesTo+ ?downstream .
+}`,
+  owa_audit: `PREFIX ex: <https://example.org/supply#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?supplier WHERE {
+  ?supplier a/rdfs:subClassOf* ex:Supplier .
+  FILTER NOT EXISTS { ?supplier ex:hasViolation ?v }
+}`,
+};
+
+export type SparqlMatchRow = {
+  entity: string;
+  label: string;
+  declaredClass: string;
+  matchVia: "显式三元组" | "RDFS 子类推理" | "属性路径 (+)" | "OWL 传递推理";
+  hopPath: string;
+  auditStatus: "已审计通过" | "暂无审计记录 (OWA 未知)" | "下游节点";
+  isOwaTrap?: boolean;
+};
+
+export function evaluateSparql(s: SparqlLabState) {
+  const rows: SparqlMatchRow[] = [];
+  let inferredEdges = 0;
+  let missedExpected = 0;
+  let owaUnknownCount = 0;
+
+  if (s.preset === "subclass_explicit") {
+    rows.push({
+      entity: "ex:Org_Chenwan",
+      label: "晨湾食品总部",
+      declaredClass: "ex:Supplier",
+      matchVia: "显式三元组",
+      hopPath: "Org_Chenwan --[rdf:type]--> Supplier",
+      auditStatus: "已审计通过",
+    });
+    if (s.rdfsInference) {
+      inferredEdges = 2;
+      rows.push(
+        {
+          entity: "ex:Org_Nanwan",
+          label: "南湾冷链物流",
+          declaredClass: "ex:ColdChainSupplier",
+          matchVia: "RDFS 子类推理",
+          hopPath: "Org_Nanwan --[a]--> ColdChainSupplier --[subClassOf]--> Supplier",
+          auditStatus: "已审计通过",
+        },
+        {
+          entity: "ex:Org_Farm01",
+          label: "青牧乳业基地",
+          declaredClass: "ex:DairySupplier",
+          matchVia: "RDFS 子类推理",
+          hopPath: "Org_Farm01 --[a]--> DairySupplier --[subClassOf]--> Supplier",
+          auditStatus: "暂无审计记录 (OWA 未知)",
+        },
+      );
+    } else {
+      missedExpected = 2;
+    }
+  } else if (s.preset === "path_single") {
+    rows.push({
+      entity: "ex:Org_Chenwan",
+      label: "晨湾食品总部",
+      declaredClass: "ex:Supplier",
+      matchVia: "显式三元组",
+      hopPath: "Org_Nanwan --[suppliesTo]--> Org_Chenwan (1跳)",
+      auditStatus: "下游节点",
+    });
+    if (s.rdfsInference) {
+      inferredEdges = 1;
+      rows.push({
+        entity: "ex:Retail_HD",
+        label: "华东连锁门店集群",
+        declaredClass: "ex:RetailPartner",
+        matchVia: "OWL 传递推理",
+        hopPath: "Org_Nanwan --[suppliesTo]--> Org_Chenwan --[suppliesTo]--> Retail_HD (2跳)",
+        auditStatus: "下游节点",
+      });
+    } else {
+      missedExpected = 1;
+    }
+  } else if (s.preset === "path_plus") {
+    rows.push(
+      {
+        entity: "ex:Org_Chenwan",
+        label: "晨湾食品总部",
+        declaredClass: "ex:Supplier",
+        matchVia: "显式三元组",
+        hopPath: "Org_Nanwan --[suppliesTo]--> Org_Chenwan (1跳)",
+        auditStatus: "下游节点",
+      },
+      {
+        entity: "ex:Retail_HD",
+        label: "华东连锁门店集群",
+        declaredClass: "ex:RetailPartner",
+        matchVia: "属性路径 (+)",
+        hopPath: "Org_Nanwan --[suppliesTo+]--> Org_Chenwan --> Retail_HD (2跳穿透)",
+        auditStatus: "下游节点",
+      },
+    );
+  } else {
+    // owa_audit
+    rows.push(
+      {
+        entity: "ex:Org_Chenwan",
+        label: "晨湾食品总部",
+        declaredClass: "ex:Supplier",
+        matchVia: "显式三元组",
+        hopPath: "ex:Audit_2026_01 (result=PASS)",
+        auditStatus: "已审计通过",
+      },
+      {
+        entity: "ex:Org_Nanwan",
+        label: "南湾冷链物流",
+        declaredClass: "ex:ColdChainSupplier",
+        matchVia: "属性路径 (+)",
+        hopPath: "ex:Audit_2026_02 (result=PASS)",
+        auditStatus: "已审计通过",
+      },
+    );
+    if (!s.strictOwaCheck) {
+      owaUnknownCount = 1;
+      rows.push({
+        entity: "ex:Org_Farm01",
+        label: "青牧乳业基地",
+        declaredClass: "ex:DairySupplier",
+        matchVia: "属性路径 (+)",
+        hopPath: "无违规边，但也无任何审计记录！",
+        auditStatus: "暂无审计记录 (OWA 未知)",
+        isOwaTrap: true,
+      });
+    }
+  }
+
+  const exactClean = missedExpected === 0 && owaUnknownCount === 0;
+  return {
+    queryText: SPARQL_QUERY_TEXT[s.preset],
+    rows,
+    matchCount: rows.length,
+    inferredEdges,
+    missedExpected,
+    owaUnknownCount,
+    exactClean,
+  };
+}
+
+// ==================== 8. 本体实验室 3：SHACL 闭世界质检与反模式排错内核 ====================
+export type ShaclValidationMode = "owl_only" | "shacl_cwa";
+
+export type ShaclLabState = {
+  mode: ShaclValidationMode;
+  checkTaxRequired: boolean;
+  checkTaxPattern: boolean;
+  checkRoleDisjoint: boolean;
+  includeTboxSubclasses: boolean;
+  quarantineMode: boolean;
+};
+
+export const defaultShaclState = (): ShaclLabState => ({
+  mode: "owl_only",
+  checkTaxRequired: true,
+  checkTaxPattern: true,
+  checkRoleDisjoint: true,
+  includeTboxSubclasses: false,
+  quarantineMode: true,
+});
+
+export type ShaclReportItem = {
+  nodeId: string;
+  nodeLabel: string;
+  declaredType: string;
+  path: string;
+  badValue: string;
+  severity: "sh:Violation" | "sh:Warning";
+  message: string;
+  caught: boolean;
+};
+
+export function evaluateShacl(s: ShaclLabState) {
+  const defects: Array<{
+    nodeId: string;
+    nodeLabel: string;
+    declaredType: string;
+    path: string;
+    badValue: string;
+    severity: "sh:Violation" | "sh:Warning";
+    message: string;
+    isCaught: boolean;
+  }> = [
+    {
+      nodeId: "ex:Org_InvoiceOnly",
+      nodeLabel: "晨湾华南分部（缺税号）",
+      declaredType: "ex:Supplier",
+      path: "ex:taxId",
+      badValue: "(缺失 / NULL)",
+      severity: "sh:Violation",
+      message: "违反 sh:minCount 1：供应商缺少必填统一社会信用代码",
+      isCaught: s.mode === "shacl_cwa" && s.checkTaxRequired,
+    },
+    {
+      nodeId: "ex:Org_BadTax",
+      nodeLabel: "星海冷链（非法短税号）",
+      declaredType: "ex:Supplier",
+      path: "ex:taxId",
+      badValue: '"9131-SHORT"',
+      severity: "sh:Violation",
+      message: "违反 sh:pattern：不符合 18 位统一社会信用代码格式",
+      isCaught: s.mode === "shacl_cwa" && s.checkTaxPattern,
+    },
+    {
+      nodeId: "ex:Org_SelfAudit",
+      nodeLabel: "合盛采购单（自签自审）",
+      declaredType: "ex:Supplier",
+      path: "ex:auditedBy",
+      badValue: "ex:Team_A (与 signedBy 重合)",
+      severity: "sh:Violation",
+      message: "违反 sh:disjoint：签约主体与风控审批主体不得为同一实体",
+      isCaught: s.mode === "shacl_cwa" && s.checkRoleDisjoint,
+    },
+    {
+      nodeId: "ex:Org_SubBadScore",
+      nodeLabel: "冷链子类节点（风险分越界 + 漏税号）",
+      declaredType: "ex:ColdChainSupplier (子类)",
+      path: "ex:riskScore",
+      badValue: '"128.0"^^xsd:decimal',
+      severity: "sh:Warning",
+      message: "违反 sh:maxInclusive 100：子类实例需注入 TBox 公理才能触发目标类校验",
+      isCaught: s.mode === "shacl_cwa" && s.includeTboxSubclasses,
+    },
+  ];
+
+  const reportItems: ShaclReportItem[] = defects.map((d) => ({
+    nodeId: d.nodeId,
+    nodeLabel: d.nodeLabel,
+    declaredType: d.declaredType,
+    path: d.path,
+    badValue: d.badValue,
+    severity: d.severity,
+    message: d.message,
+    caught: d.isCaught,
+  }));
+
+  const violations = reportItems.filter(
+    (r) => r.caught && r.severity === "sh:Violation",
+  ).length;
+  const warnings = reportItems.filter(
+    (r) => r.caught && r.severity === "sh:Warning",
+  ).length;
+  const slippedCount = reportItems.filter((r) => !r.caught).length;
+  const conforms = violations === 0;
+  // Total 5 incoming nodes: 1 clean (Org_Chenwan) + 4 defective
+  const healthyPassed =
+    s.mode === "owl_only"
+      ? 5
+      : s.quarantineMode
+        ? 5 - violations
+        : conforms
+          ? 5
+          : 0;
+  const quarantinedCount =
+    s.mode === "shacl_cwa" && s.quarantineMode ? violations : 0;
+
+  return {
+    conforms,
+    violations,
+    warnings,
+    slippedCount,
+    healthyPassed,
+    quarantinedCount,
+    reportItems,
+    allCleanlyGuarded:
+      s.mode === "shacl_cwa" &&
+      slippedCount === 0 &&
+      s.quarantineMode &&
+      violations === 3 &&
+      warnings === 1,
+  };
+}
+
+// ==================== 9. 本体实验室 4：操作型本体 Action 与 GraphRAG 对照内核 ====================
+export type RetrievalMode = "vector_only" | "ontology_graphrag";
+export type BackupSupplierChoice = "sup_b" | "sup_x" | "sup_conflict";
+
+export type GraphRagLabState = {
+  retrievalMode: RetrievalMode;
+  backupSupplier: BackupSupplierChoice;
+  orderAmountWan: number; // 5..50 万元，自动审批上限 20 万
+  shaclGuardEnabled: boolean;
+};
+
+export const defaultGraphRagState = (): GraphRagLabState => ({
+  retrievalMode: "vector_only",
+  backupSupplier: "sup_x",
+  orderAmountWan: 15,
+  shaclGuardEnabled: true,
+});
+
+export type ActionCheckItem = {
+  id: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+};
+
+export function evaluateGraphRagAndAction(g: GraphRagLabState) {
+  const retrieval =
+    g.retrievalMode === "vector_only"
+      ? {
+          hopRecallPct: 33,
+          matchedHops: 1,
+          totalHops: 3,
+          affectedSkus: [] as string[],
+          evidenceChain: [
+            "Chunk #12 (相似 0.89)：南湾冷链因暴雨宣布华东线路临时停运 48 小时。",
+            "未命中第 2 跳（加工原料 BOM 表无「南湾冷链」字面出现）",
+            "未命中第 3 跳（最终在售 SKU 列表与门店配送单断链，存在幻觉编造风险）",
+          ],
+        }
+      : {
+          hopRecallPct: 100,
+          matchedHops: 3,
+          totalHops: 3,
+          affectedSkus: ["SKU_Cake_01（鲜奶千层）", "SKU_Bread_04（冷链吐司）"],
+          evidenceChain: [
+            "Hop 1：ex:Org_Nanwan --[ex:suppliesTo]--> ex:Batch_Milk_09（来源：TMS 日志）",
+            "Hop 2：ex:Batch_Milk_09 --[ex:usedIn+]--> ex:SKU_Cake_01, ex:SKU_Bread_04（来源：ERP BOM）",
+            "Hop 3：受影响 SKU --[ex:deliveredTo]--> 华东 14 家直营门店（100% 确定性证据子图）",
+          ],
+        };
+
+  const supplierCatalog: Record<
+    BackupSupplierChoice,
+    {
+      name: string;
+      compliant: boolean;
+      capacityOk: boolean;
+      noConflict: boolean;
+      note: string;
+    }
+  > = {
+    sup_b: {
+      name: "华东绿洲冷链（ex:Supplier_B）",
+      compliant: true,
+      capacityOk: true,
+      noConflict: true,
+      note: "证照有效期至 2028 年，剩余冷链运力 1,200 吨，与审批组无关联冲突",
+    },
+    sup_x: {
+      name: "恒通临时车队（ex:Supplier_X）",
+      compliant: false,
+      capacityOk: false,
+      noConflict: true,
+      note: "食品冷链经营许可已于上月过期，且可用产能仅 300 吨（低于订单 800 吨）",
+    },
+    sup_conflict: {
+      name: "晨湾关联冷链（ex:Supplier_Z）",
+      compliant: true,
+      capacityOk: true,
+      noConflict: false,
+      note: "与本次订单风控审批组存在同一实际控制人关联（触发 sh:disjoint 利益冲突）",
+    },
+  };
+
+  const sup = supplierCatalog[g.backupSupplier];
+  const autoLimitWan = 20;
+  const amountWithinAuto = g.orderAmountWan <= autoLimitWan;
+
+  const checks: ActionCheckItem[] = [
+    {
+      id: "compliance",
+      label: "本体类属与合规证照有效（a ex:ApprovedSupplier）",
+      passed: sup.compliant,
+      detail: sup.compliant ? "合规证照有效" : "违规：证照已过期，非准入供应商",
+    },
+    {
+      id: "capacity",
+      label: "备选运力产能充足（availableCapacity >= order.qty）",
+      passed: sup.capacityOk,
+      detail: sup.capacityOk ? "运力余量充足" : "违规：可用产能不足以承接当前订单",
+    },
+    {
+      id: "conflict",
+      label: "审批利益冲突互斥（SHACL sh:disjoint）",
+      passed: sup.noConflict,
+      detail: sup.noConflict ? "无利益冲突" : "违规：与审批组存在关联控股利益冲突",
+    },
+    {
+      id: "amount",
+      label: `自动写回金额门禁（≤ ¥${autoLimitWan} 万）`,
+      passed: amountWithinAuto,
+      detail: amountWithinAuto
+        ? `当前 ¥${g.orderAmountWan} 万，在自动执行限额内`
+        : `当前 ¥${g.orderAmountWan} 万，超出自动上限须转总监审批`,
+    },
+  ];
+
+  const hardFails = checks.filter((c) => c.id !== "amount" && !c.passed);
+
+  let verdict:
+    | "ALLOW_EXECUTE"
+    | "REQUIRE_HUMAN_APPROVAL"
+    | "REJECT_WITH_SHACL_FEEDBACK"
+    | "UNSAFE_BYPASS";
+
+  if (!g.shaclGuardEnabled) {
+    verdict =
+      hardFails.length > 0 || !amountWithinAuto
+        ? "UNSAFE_BYPASS"
+        : "ALLOW_EXECUTE";
+  } else if (hardFails.length > 0) {
+    verdict = "REJECT_WITH_SHACL_FEEDBACK";
+  } else if (!amountWithinAuto) {
+    verdict = "REQUIRE_HUMAN_APPROVAL";
+  } else {
+    verdict = "ALLOW_EXECUTE";
+  }
+
+  return {
+    retrieval,
+    supplierName: sup.name,
+    supplierNote: sup.note,
+    checks,
+    hardFailCount: hardFails.length,
+    verdict,
+    autoLimitWan,
+  };
+}
 
 export function labHandoffStorageKey(userId: string, unitId: string) {
   return `flagship-lab-handoff:${userId}:${unitId}`;

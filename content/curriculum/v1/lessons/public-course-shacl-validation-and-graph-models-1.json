@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-shacl-validation-and-graph-models-1",
+      "version": "2.0.0",
+      "title": "SHACL 闭世界数据质检：用 NodeShape 把脏数据挡在图谱门外",
+      "subtitle": "OWL 擅长开放世界推理，却不会因为「供应商漏填税号」报错！掌握 W3C SHACL（Shapes Constraint Language）核心语法，学会编写 NodeShape / PropertyShape 并读懂标准 sh:ValidationReport。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-1-goal-1",
+          "statement": "能解释为什么 OWL 的开放世界假设（OWA）无法替代数据质检，并说明 OWL（推理语义）与 SHACL（闭世界校验）的分工协同。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-shacl-validation-and-graph-models-1-goal-2",
+          "statement": "能编写包含 sh:targetClass、sh:minCount/maxCount、sh:datatype、sh:pattern、sh:class 与 sh:severity 的 SHACL Shapes 图并解析 sh:ValidationReport。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-1-start-1",
+          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
+          "checkPrompt": "某供应商节点 `ex:Org_3` 在数据图中漏填了 `ex:taxId`。如果我们只在 OWL 本体中写了「每个供应商至少有 1 个税号（`owl:minCardinality 1`）」，而没有写 SHACL，OWL 推理机会报错拒绝这条数据吗？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "shacl",
+          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+        },
+        {
+          "id": "validating-rdf-book",
+          "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8"
+        },
+        {
+          "id": "owl2-identity",
+          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-1-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为「采购合同（`ex:Contract`）」编写一份 SHACL `NodeShape`，满足以下 4 条质检要求：\n1. 必须有且仅有 1 个合同编号 `ex:contractNo`（字符串，符合正则 `^CT-[0-9]{6}$`），违规级别 `sh:Violation`；\n2. 合同金额 `ex:amount` 必须为 `xsd:decimal` 且严格大于 0（`sh:minExclusive 0`），违规级别 `sh:Violation`；\n3. 必须至少关联 1 个签约方 `ex:signedBy`，且目标节点必须是 `ex:LegalEntity` 类的 IRI；\n4. 备注 `ex:remark` 最多 1 条（不强制必填），超长 500 字时触发 `sh:Warning`。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "注意严格大于 0 用 `sh:minExclusive 0`（而不是 minInclusive）；关联节点类型用 `sh:class` + `sh:nodeKind sh:IRI`。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "ex:ContractShape a sh:NodeShape ;\n  sh:targetClass ex:Contract ;\n  sh:property [\n    sh:path ex:contractNo ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:string ; sh:pattern \"^CT-[0-9]{6}$\" ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:amount ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:decimal ; sh:minExclusive 0 ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:signedBy ; sh:minCount 1 ;\n    sh:class ex:LegalEntity ; sh:nodeKind sh:IRI ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:remark ; sh:maxCount 1 ; sh:maxLength 500 ; sh:severity sh:Warning\n  ] .",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-shacl-validation-and-graph-models-1-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-shacl-validation-and-graph-models-1-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "某供应商节点 `ex:Org_3` 在数据图中漏填了 `ex:taxId`。如果我们只在 OWL 本体中写了「每个供应商至少有 1 个税号（`owl:minCardinality 1`）」，而没有写 SHACL，OWL 推理机会报错拒绝这条数据吗？",
+      "transfer": {
+        "id": "public-course-shacl-validation-and-graph-models-1-transfer",
+        "version": "2.0.0",
+        "prompt": "公司的数据图里写着 `ex:Org_7 a ex:FranchiseStore`（已知 `ex:FranchiseStore rdfs:subClassOf ex:Supplier`），但未显式写 `ex:Org_7 a ex:Supplier`。如果直接把针对 `sh:targetClass ex:Supplier` 的 SHACL 校验器跑在原始数据图上，`ex:Org_7` 漏填税号会被检出来吗？该如何确保不漏检？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "取决于校验器是否加载了包含 rdfs:subClassOf 的本体图：按 W3C SHACL 规范，sh:targetClass 匹配的是数据图中显式存在 `rdf:type / rdfs:subClassOf*` 链的节点；但如果把本体 TBox 文件和数据 ABox 分开存放、校验时忘了把 TBox 一起传给 SHACL 引擎，就会彻底漏检所有子类实例！生产中必须把 TBox（至少包含类层级公理）作为 Shapes/Data 联合输入传给 SHACL 校验器，并在 CI 中加一条子类实例必检的回归用例。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "SHACL Core 语法与约束准确度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆 OWL 与 SHACL 语法，或漏掉关键基数与类型约束。"
+            },
+            {
+              "level": 1,
+              "description": "写出大部分约束，但混淆 minExclusive 与 minInclusive 或遗漏 severity 分层。"
+            },
+            {
+              "level": 2,
+              "description": "完整规范写出 4 组 PropertyShape、正则、数值边界、目标类与严重级别分层。"
+            }
+          ],
+          "remediation": "对照核对：minCount/maxCount、datatype、pattern、minExclusive、class/nodeKind、severity。",
+          "goalIds": [
+            "public-course-shacl-validation-and-graph-models-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "OWA/CWA 边界与子类目标覆盖",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为 OWL 就能替代闭世界质检。"
+            },
+            {
+              "level": 1,
+              "description": "知道需要 SHACL，但未注意到分离 TBox 时子类漏检风险。"
+            },
+            {
+              "level": 2,
+              "description": "清晰解释 OWL 与 SHACL 分工，并掌握校验时注入 TBox 类层级以防止子类漏检。"
+            }
+          ],
+          "remediation": "做 SHACL 校验前问一句：我的子类定义（TBox）一起传进引擎了吗？",
+          "goalIds": [
+            "public-course-shacl-validation-and-graph-models-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-shacl-validation-and-graph-models-1-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# SHACL 闭世界数据质检：用 NodeShape 把脏数据挡在图谱门外\n\n很多团队学会 OWL 之后满怀期待地写了 `owl:minCardinality 1`，结果往图库里灌入一堆缺税号、缺名称的残缺供应商记录，OWL 推理机居然亮起了绿灯「Consistent」！这并不是推理机的 Bug，而是 **OWL 与 SHACL 根本是两把不同用途的锤子**。\n\n## 学完能做什么\n\n- 彻底分清 OWL（开放世界推理）与 SHACL（闭世界数据质检）的职责分工。\n- 能手写规范的 W3C SHACL `NodeShape` 与 `PropertyShape`，并看懂每一条 `sh:ValidationReport` 违规明细（配合下方交互排错台实测）。\n\n## OWL vs SHACL：同一张图上的「推理引擎」与「安检门」\n\n| 维度 | OWL 2（Web Ontology Language） | W3C SHACL（Shapes Constraint Language） |\n|---|---|---|\n| **世界观** | **开放世界假设（OWA）**：没写出来的事实 = 未知 | **闭世界假设（CWA）**：检查当前数据图里**此时此刻是否齐全合法** |\n| **遇到缺失必填字段** | 不报错，假定它存在于图谱之外 | **立即报 `sh:Violation`**（`sh:conforms false`） |\n| **遇到类型不符（如字符串当日期）** | 可能静默推导该节点同时属于另一个类 | **立即定位具体节点、路径与违规值并报错** |\n| **生产分工** | 定义概念层级、等价推导、同义/传递语义 | 入库前安检门、API 载荷校验、跨源融合质量体检 |\n\n## 编写标准 SHACL Shapes 图（Turtle 实操）\n\nSHACL 规则本身也用标准 RDF Turtle 编写，与数据图彻底分离。一份典型的供应商质检 Shape 如下：\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://example.org/supply#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\nex:SupplierShape a sh:NodeShape ;\n  sh:targetClass ex:Supplier ;           # 锁定目标类：质检所有 ex:Supplier 实例\n  sh:property [\n    sh:path ex:legalName ;\n    sh:minCount 1 ;                      # 必填：至少 1 个法定名称\n    sh:maxCount 1 ;                      # 唯一：不得出现 2 个冲突法定名\n    sh:datatype xsd:string ;\n    sh:minLength 2 ;\n    sh:message \"供应商必须有且仅有 1 个长度不少于 2 的法定名称\"@zh ;\n  ] ;\n  sh:property [\n    sh:path ex:taxId ;\n    sh:minCount 1 ;\n    sh:maxCount 1 ;\n    sh:pattern \"^[0-9A-HJ-NPQRTUWXY]{18}$\" ; # 18位统一社会信用代码正则校验\n    sh:severity sh:Violation ;\n    sh:message \"缺少合法 18 位统一社会信用代码\"@zh ;\n  ] ;\n  sh:property [\n    sh:path ex:riskScore ;\n    sh:datatype xsd:decimal ;\n    sh:minInclusive 0.0 ;\n    sh:maxInclusive 100.0 ;\n    sh:severity sh:Warning ;             # 严重级别分层：越界先告警不直接拒单\n    sh:message \"风险分应在 0–100 之间\"@zh ;\n  ] ;\n  sh:property [\n    sh:path ex:primaryContact ;\n    sh:class ex:Person ;                 # 对象节点类型校验（防止误指到公司或字符串）\n    sh:nodeKind sh:IRI ;\n  ] .\n```\n\n## 读懂标准 `sh:ValidationReport`\n\n将上面的 Shapes 图作用于待入库数据图后，SHACL 校验器会吐出一份同样是 RDF 的标准质检报告：\n- `sh:conforms`：布尔总结论（只要存在任意 `sh:Violation` 即为 `false`）；\n- 每条 `sh:ValidationResult` 精确指出五个排错坐标：\n  1. `sh:focusNode`（哪个具体实体出问题，如 `ex:Org_Bad_04`）\n  2. `sh:resultPath`（哪条属性出问题，如 `ex:taxId`）\n  3. `sh:value`（具体错值是什么，如 `\"12345\"`）\n  4. `sh:resultSeverity`（`sh:Violation` / `sh:Warning` / `sh:Info`）\n  5. `sh:resultMessage`（面向业务/研发的中文修复指引）\n\n## 示范：三档严重级别（Severity）如何避免质检瘫痪业务\n\n并不是每条数据瑕疵都要阻断入库：\n- **`sh:Violation`（阻断级）**：缺主键、非法税号格式、主实体类型互斥冲突——直接拦截入库，打回源头修复；\n- **`sh:Warning`（告警级）**：缺少选填 ESG 评分、联系人电话格式老旧——允许入库，同时写入质量看板工单；\n- **`sh:Info`（提示级）**：缺少英文别名、待补充行业细分标签——仅作数据完整度统计。\n\n## 反例：滥用 `sh:closed true` 把合法扩展属性全挡在门外\n\nSHACL 提供 `sh:closed true`（禁止节点出现 Shape 列表之外的任何属性）。某团队在共享主实体 `ex:Organization` 上开了 `sh:closed true`，结果当财务部合法地给公司挂载了 `fin:creditRating` 属性时，供应链的 SHACL 校验全线红灯报错！**多部门共享知识图谱中默认保持开放扩展（不乱开 `sh:closed true`），仅在严格封闭的外部 API 入口 DTO 上使用 `sh:closed true`。**\n\n## 使用时注意\n\n- SHACL 校验默认只检查数据图中的显式三元组；如果 `ex:ColdChainSupplier` 是 `ex:Supplier` 的子类，需先运行轻量子类推理（或配置 `sh:targetClass` 支持 RDFS 推理），否则子类的实例可能漏检！\n- 快到下方**「SHACL 闭世界数据质检与本体反模式排错台」**亲手勾选约束规则，观察 5 个真实脏数据节点如何触发精准 `sh:ValidationReport`！\n\n参考标准与权威来源：[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[Validating RDF Data（SHACL 与 ShEx 开源教材）](https://book.validatingrdf.com/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "shacl",
+        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "title": "Shapes Constraint Language",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/shacl/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "validating-rdf-book",
+        "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
+        "title": "Validating RDF Data（SHACL 与 ShEx 开源教材）",
+        "author": "book.validatingrdf.com",
+        "url": "https://book.validatingrdf.com/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "owl2-identity",
+        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "title": "本体中的类、实体与同一性",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某供应商节点 `ex:Org_3` 在数据图中漏填了 `ex:taxId`。如果我们只在 OWL 本体中写了「每个供应商至少有 1 个税号（`owl:minCardinality 1`）」，而没有写 SHACL，OWL 推理机会报错拒绝这条数据吗？",
+    "options": [
+      "不会！在 OWL 的开放世界假设（OWA）下，推理机只会温和地假设「它其实有税号，只是目前没录入」；必须使用闭世界的 W3C SHACL（`sh:minCount 1`）才能产出明确的缺失违规报告。",
+      "会立刻抛出数据库主键冲突异常并中止事务。",
+      "OWL 会自动随机生成一个假税号填进去。"
+    ],
+    "correctIndex": 0,
+    "explanation": "这是语义建模中最重要的认知分水岭之一：OWL 是开放世界推理引擎（缺信息 = 未知），SHACL 是闭世界数据质检引擎（缺信息 = 违规报错 `sh:conforms false`）！"
+  },
+  "concepts": [
+    "W3C SHACL",
+    "NodeShape",
+    "PropertyShape",
+    "sh:ValidationReport",
+    "严重级别"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "sourceHashes": {
+      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+      "validating-rdf-book": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
+      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+    },
+    "sourceUrls": {
+      "shacl": "https://www.w3.org/TR/shacl/",
+      "validating-rdf-book": "https://book.validatingrdf.com/",
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
+    },
+    "contractHash": "bb01739070eca5a2872978d7cbaaa6186b9f8a8a1b912408a921137482590ae5"
+  }
+}

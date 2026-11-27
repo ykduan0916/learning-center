@@ -617,6 +617,123 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
       },
     ],
   },
+  "public-course-semantic-query-1": {
+    unitId: "public-course-semantic-query-1",
+    shapeLabel: "原理对照与排错",
+    headline: "明明写了 `?s a ex:Supplier`，为什么图谱漏掉了 2 家冷链与乳业子公司？",
+    lede: "一条看起来完全正确的 SPARQL 查询，在关闭推理机时悄悄漏掉子类与 2 跳下游；而随手加上 `FILTER NOT EXISTS` 查「无违规供应商」，又把从未审计过的盲区主体误判成了白名单。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "第一重陷阱：SPARQL 默认只看「显式三元组」",
+        bodyMarkdown:
+          "图谱里存着 `ex:Org_Nanwan a ex:ColdChainSupplier` 和本体公理 `ex:ColdChainSupplier rdfs:subClassOf ex:Supplier`，但并没有多存一条显式的 `ex:Org_Nanwan a ex:Supplier`。\n\n在默认关闭推理（Simple Entailment）时，运行 `SELECT ?s WHERE { ?s a ex:Supplier }` 只会查出显式标注的 `Org_Chenwan`，**悄悄漏掉全部子类供应商**。要么在三元组库开启 RDFS/OWL 推理，要么在查询里改写为属性路径 `rdf:type / rdfs:subClassOf*`。",
+      },
+      {
+        id: "chapter-2",
+        title: "第二重利器：用 `+`、`*`、`^` 一行穿透多跳供应链",
+        bodyMarkdown:
+          "关系库查不定跳数需要写冗长的递归 CTE，而在 **W3C SPARQL 1.1** 中只需一个属性路径符号：\n\n- **`ex:suppliesTo+`**：沿供货边走 1 跳或多跳，一行穿透「南湾冷链 → 晨湾总部 → 华东连锁门店」；\n- **`a / rdfs:subClassOf*`**：从实例沿类继承链向上走 0 跳或多跳，不依赖推理机也能捞全全部子类；\n- **`(^ex:suppliesTo)+`**：把有向边倒过来走，从门店一键逆向溯源上游原料源头。",
+      },
+      {
+        id: "chapter-3",
+        title: "第三重陷阱：开放世界假设（OWA）下，「查不到违规」≠「证明合规」",
+        bodyMarkdown:
+          "在风控图谱里运行 `FILTER NOT EXISTS { ?s ex:hasViolation ?v }`，把青牧乳业基地（`Org_Farm01`）也捞了出来。可翻开底账才发现：**它不是审计合格，而是根本还没来得及做审计！**\n\n在开放世界假设下，缺失边只代表「当前未知（Unknown）」。诚实的合规查询必须正面验证显式通过记录 `ex:hasAuditResult \"PASS\"`，把无记录主体单独标为「待核验」。",
+      },
+      {
+        id: "chapter-4",
+        title: "写生产 SPARQL 前，花 30 秒自查",
+        bodyMarkdown:
+          "1. **查推理开关状态**：当前端点开了 RDFS/OWL 推理吗？没开就用 `a/rdfs:subClassOf*` 和 `p+` 显式穿透。\n2. **查变长路径起点锚定**：千万别写双向全变量 `?a ex:link+ ?b`，先锚定起点防组合爆炸。\n3. **查否定过滤语义**：业务问「未违规」时，是否把「根本没采集」的主体混进了白名单？",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**用 `a/rdfs:subClassOf*` 与 `p+` 掌控多跳显式穿透，用正面证据而非「查不到」来下合规结论——No Record 永远不等于 Proven False。**",
+      },
+    ],
+  },
+  "public-course-shacl-validation-and-graph-models-1": {
+    unitId: "public-course-shacl-validation-and-graph-models-1",
+    shapeLabel: "架构排错复盘",
+    headline: "我们在 OWL 里写了「税号必填」，为什么 4 条脏数据还是绿灯入库了？",
+    lede: "OWL 推理机和 W3C SHACL 校验器是两把完全不同的锤子：前者在开放世界里温和补推，后者才是把缺税号、错格式、自签自审挡在图谱门外的闭世界安检门。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "为什么 `owl:minCardinality 1` 拦不住缺税号的脏数据？",
+        bodyMarkdown:
+          "工程团队在 OWL 本体里认真写了「每个 `ex:Supplier` 至少拥有 1 个 `ex:taxId`」，结果把漏填税号的 `Org_InvoiceOnly` 灌进图库后，推理机依然亮绿灯 `Consistent`。\n\n原因很简单：OWL 遵循**开放世界假设（OWA）**——你没填税号，它就友善地假设「税号肯定存在，只是你还没告诉我」。想在入库时当场拦截残缺数据，必须动用**闭世界（CWA）的 W3C SHACL**。",
+      },
+      {
+        id: "chapter-2",
+        title: "SHACL Core 四件套：把业务口径写成可执行的 NodeShape",
+        bodyMarkdown:
+          "一份标准 SHACL Shapes 图就能锁死四类最高频脏数据：\n\n1. **基数校验（`sh:minCount 1` / `sh:maxCount 1`）**：拦住必填缺失与双值冲突；\n2. **格式正则（`sh:pattern`）**：拦住 `\"9131-SHORT\"` 这类残缺税号；\n3. **属性互斥（`sh:disjoint`）**：直接拦住 `signedBy == auditedBy` 的自签自审内控事故；\n4. **严重级别分层（`sh:Violation` vs `sh:Warning`）**：区分硬阻断与软告警。",
+      },
+      {
+        id: "chapter-3",
+        title: "最隐蔽的漏检坑：忘了把 TBox 子类公理一起喂给 SHACL",
+        bodyMarkdown:
+          "如果 `Org_SubBadScore` 声明的是子类 `a ex:ColdChainSupplier`，而你的 `SupplierShape` 瞄准的是父类 `sh:targetClass ex:Supplier`：一旦校验时只传了数据图而没加载本体 TBox 的 `rdfs:subClassOf` 公理，**所有子类实例都会静默逃过安检！**",
+      },
+      {
+        id: "chapter-4",
+        title: "生产流水线守则：实体级 Quarantine 分流，别让 1 条脏数据拖垮全批",
+        bodyMarkdown:
+          "全量 50 万条数据里哪怕只有 1 条缺税号，如果把流水线设成「一报错就整批回滚」，业务看板就会连续几天停更。正确做法是**实体级分流隔离（Quarantine）**：违规节点精准打入隔离图并附带标准 `sh:ValidationReport` 修复工单，其余健康节点照常原子上线。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**OWL 负责在开放世界里推理概念，SHACL 负责在闭世界里守住数据安检门；别忘了注入 TBox 子类公理，并用实体级隔离分流保护线上稳定性。**",
+      },
+    ],
+  },
+  "public-course-operational-ontology-and-graphrag-1": {
+    unitId: "public-course-operational-ontology-and-graphrag-1",
+    shapeLabel: "架构演进实战",
+    headline: "从「挂墙上的静态图谱」到「能执行切单的 AI 决策底座」：缺了哪一块拼图？",
+    lede: "只读知识图谱和纯向量 RAG 都会在真实业务闭环里撞墙：向量检索在 3 跳供应链里断链，而没有本体 Action 守卫的 AI Agent 一被提示词注入就敢把订单切给证照过期的黑户车队。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "为什么纯向量 Top-K 检索在多跳供应链问题上频频「失明」？",
+        bodyMarkdown:
+          "问「南湾冷链停运会影响哪些华东在售 SKU？」时，停运公告里只有「南湾冷链」，BOM 配方表里只有原料批次号和 SKU 编号——**首尾文档零词面重叠**。\n\n纯向量 RAG 靠文本相似度最多捞到第 1 跳公告（33% 跳步召回），后面两跳直接断链；而**本体驱动 GraphRAG** 锚定主实体 IRI 后沿 `suppliesTo -> usedIn+ -> deliveredTo` 确定性穿透，100% 拿准全部受影响 SKU 与证据路径。",
+      },
+      {
+        id: "chapter-2",
+        title: "操作型本体（Object-Link-Action）：让图谱不止会看，还能安全干活",
+        bodyMarkdown:
+          "Palantir Foundry 风格的操作型本体在静态 `Object + Link` 之上增加了最关键的一等公民——**`Action Type`（受控业务动作）**：\n\n每个动作都显式绑定四件套：**输入对象与参数、确定性前置校验（Preconditions）、金额/风险分级人工门禁、原子状态变更与带幂等键的外部写回审计**。",
+      },
+      {
+        id: "chapter-3",
+        title: "用本体 + SHACL 给 AI Agent 装上 100% 确定性安全护栏",
+        bodyMarkdown:
+          "永远不要指望在 System Prompt 里写三遍「请不要越权」来守住资金与合规红线！把工具调用放进**神经符号闭环**：\n\n- **LLM 负责规划**：理解故障、生成切单提案；\n- **SHACL + 本体守卫负责否决**：实时校验备选供应商证照有效、运力足够、无审批利益冲突；超 ¥20 万强制转人工一键审批；\n- **结构化自纠错**：把明确违规原因返还 Agent，引导它在 1 步内改选合规供应商。",
+      },
+      {
+        id: "chapter-4",
+        title: "上线操作型本体与 GraphRAG 前，花 30 秒自查",
+        bodyMarkdown:
+          "1. **查检索路由**：单跳查原话用向量，多跳与硬口径走本体 SPARQL，全库总结走社区摘要。\n2. **查写回通道**：AI Agent 是否只能调用本体白名单 Action，绝无直连数据库写权限？\n3. **查防拆单与审计**：是否有累计金额门禁与 `before/after` 不可变审计快照？",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**本体多跳子图给大模型提供确定性眼睛（GraphRAG），操作型 Action + SHACL 守卫给 AI Agent 戴上确定性安全手铐——神经规划与符号约束各司其职。**",
+      },
+    ],
+  },
 };
 
 export function getCuratedLessonRewrite(

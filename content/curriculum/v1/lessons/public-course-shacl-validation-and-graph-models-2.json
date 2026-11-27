@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-shacl-validation-and-graph-models-2",
+      "version": "2.0.0",
+      "title": "SHACL-SPARQL 跨节点业务规则与数据图 CI/CD 质量门禁",
+      "subtitle": "基础 SHACL 只能检查单字段格式；当业务要求「合同到期日必须晚于签署日」「签约方与审批组不得为同一部门」「股权合计不能超过 100%」时，用 SHACL-SPARQL 与逻辑组合打造滴水不漏的数据安检流水线。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-2-goal-1",
+          "statement": "能使用 SHACL 属性对比较（sh:lessThan / sh:disjoint）与 SHACL-SPARQL（sh:sparql）编写跨属性、跨节点的复杂业务规则约束。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-shacl-validation-and-graph-models-2-goal-2",
+          "statement": "能将 SHACL 集成进数据管道与 Git CI/CD 门禁，区分构建期阻断与运行期隔离暂存。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-2-start-1",
+          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
+          "checkPrompt": "要校验「采购合同的生效日（`ex:startDate`）必须早于到期日（`ex:endDate`）」，以及「同一家公司所有股东的持股比例之和不得超过 100%」，分别应选用 SHACL 的什么能力？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "shacl",
+          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+        },
+        {
+          "id": "validating-rdf-book",
+          "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8"
+        },
+        {
+          "id": "sparql-query",
+          "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-shacl-validation-and-graph-models-2-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "请为企业招投标图谱编写两条进阶 SHACL 约束（Turtle）：\n1. 用 SHACL Core 内置原语保证 `ex:BidProject` 的招标截止日 `ex:closeDate` 晚于发布日 `ex:openDate`，且中标供应商 `ex:winner` 与评标专家 `ex:reviewer` 绝不重合；\n2. 用 `SHACL-SPARQL` 检测：如果某中标供应商 `ex:winner` 是评标专家所属机构的子公司（存在 `ex:affiliatedWith` 或 `ex:subsidiaryOf` 关联），触发 `sh:Violation` 利益冲突告警。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第一题用 sh:lessThan 与 sh:disjoint；第二题在 sh:select 中使用 $this 绑定当前招标项目，找出满足关联路径的违规行。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. SHACL Core：\nex:BidProjectShape a sh:NodeShape ;\n  sh:targetClass ex:BidProject ;\n  sh:property [ sh:path ex:openDate ; sh:lessThan ex:closeDate ] ;\n  sh:property [ sh:path ex:winner ; sh:disjoint ex:reviewer ] .\n2. SHACL-SPARQL：\nex:BidConflictShape a sh:NodeShape ;\n  sh:targetClass ex:BidProject ;\n  sh:sparql [\n    sh:severity sh:Violation ;\n    sh:message \"项目 {$this} 存在利益冲突：中标方 {?w} 与评标人 {?r} 所属机构存在关联\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://example.org/bid#>\n      SELECT $this ?w ?r WHERE {\n        $this ex:winner ?w ; ex:reviewer ?r .\n        ?r ex:affiliatedWith ?org .\n        ?w ex:subsidiaryOf* ?org .\n      }\n    \"\"\"\n  ] .",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-shacl-validation-and-graph-models-2-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-shacl-validation-and-graph-models-2-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "要校验「采购合同的生效日（`ex:startDate`）必须早于到期日（`ex:endDate`）」，以及「同一家公司所有股东的持股比例之和不得超过 100%」，分别应选用 SHACL 的什么能力？",
+      "transfer": {
+        "id": "public-course-shacl-validation-and-graph-models-2-transfer",
+        "version": "2.0.0",
+        "prompt": "公司的数据集里既有「企业客户（必填 18 位税号，不得填个人身份证号）」，也有「个人消费者（必填身份证号，不得填税号）」。如果把两者都放到 `ex:Customer` 下，如何用 `sh:xone` 表达这一互斥条件校验？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "在 `ex:CustomerShape` 上声明 `sh:xone ( ex:CorporateCustomerBranch ex:IndividualCustomerBranch )`：分支 1 要求 `ex:taxId` minCount 1 且 `ex:personalId` maxCount 0；分支 2 要求 `ex:personalId` minCount 1 且 `ex:taxId` maxCount 0。这样任何客户节点必须精确满足且仅满足其中一套分支，既拦住两者全空，也拦住把税号和身份证号混填在同一实体的脏数据。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Core 属性对原语与 SHACL-SPARQL 混用",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "全用自然语言描述，不会写出合规的 sh:lessThan/disjoint 或 sh:sparql。"
+            },
+            {
+              "level": 1,
+              "description": "写出其中一条，但 SPARQL 中漏绑 $this 或逻辑方向写反。"
+            },
+            {
+              "level": 2,
+              "description": "准确使用 Core 原语处理属性对，并用 $this 写出精准的利益冲突 SHACL-SPARQL 规则。"
+            }
+          ],
+          "remediation": "在 SHACL-SPARQL 中，SELECT 返回行 = 检测到违规！务必包含 $this。",
+          "goalIds": [
+            "public-course-shacl-validation-and-graph-models-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "流水线分流隔离工程意识",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "遇到单条违规就阻断全量数据更新。"
+            },
+            {
+              "level": 1,
+              "description": "知道做告警，但未区分 Staging 与 Quarantine 隔离图。"
+            },
+            {
+              "level": 2,
+              "description": "完整设计实体级 Quarantine 分流与规则正反例单测。"
+            }
+          ],
+          "remediation": "好的质检门禁既不放过坏数据，也不让一颗老鼠屎拖垮整批健康数据。",
+          "goalIds": [
+            "public-course-shacl-validation-and-graph-models-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-shacl-validation-and-graph-models-2-scenario",
+      "version": "2.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# SHACL-SPARQL 跨节点业务规则与数据图 CI/CD 质量门禁\n\n单字段正则校验只挡住了最浅层的格式错误。真实企业里代价最高的数据事故，往往是**单看每个字段都完全合法，拼到一起却违背业务逻辑**：比如「合同结束日期早于开始日期」「股东持股比例加起来等于 135%」「风控审批人与供应商是同一实际控制人」。\n\n## 学完能做什么\n\n- 能用 SHACL 属性对比较（`sh:lessThan` / `sh:disjoint`）与逻辑组合（`sh:xone` / `sh:or`）处理条件必填。\n- 能编写 `SHACL-SPARQL` 跨节点聚合与利益冲突检测规则，并落地为数据管道的自动化门禁。\n\n## 进阶招式一：属性对比较与条件必填（SHACL Core）\n\n在动用 SPARQL 之前，先看 SHACL Core 内置的优雅原语：\n- **`sh:lessThan` / `sh:lessThanOrEquals`**：比较同一节点两个属性的大小（如 `startDate < endDate`）；\n- **`sh:disjoint`**：两个属性的值集合必须完全不相交（如 `ex:signedBy` 与 `ex:auditedBy` 不得出现同一主体——直接落地「审批角色互斥」硬约束！）；\n- **`sh:xone`（异或）**：满足且仅满足多个 Shape 之一（如企业客户必填统一信用代码，个人客户必填身份证号，不可两者兼缺或混淆）。\n\n## 进阶招式二：SHACL-SPARQL 跨节点聚合与利益冲突校验\n\n当规则需要跨越多个节点或做数学聚合（如股权之和 $\\le 100\\%$）时，嵌入 `sh:sparql` 约束（查询返回任何命中行即视为**一条违规**，其中 `$this` 自动绑定当前被检节点）：\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://example.org/supply#> .\n\nex:EquitySumShape a sh:NodeShape ;\n  sh:targetClass ex:LegalEntity ;\n  sh:sparql [\n    a sh:SPARQLConstraint ;\n    sh:severity sh:Violation ;\n    sh:message \"主体 {$this} 的穿透股权登记总和为 {?totalRatio}，超过 100% 上限！\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://example.org/supply#>\n      SELECT $this (SUM(?ratio) AS ?totalRatio)\n      WHERE {\n        ?holding ex:targetEntity $this ;\n                 ex:equityRatio ?ratio .\n      }\n      GROUP BY $this\n      HAVING (SUM(?ratio) > 1.0001)\n    \"\"\" ;\n  ] .\n```\n\n注意两点工程细节：① 浮点比较留微小容差 `1.0001` 避免 `0.3333 + 0.3333 + 0.3334` 浮点误差误报；② 报错模板可直接插值 `{?totalRatio}`，让数据工程师一眼看到违规总额。\n\n## 示范：把 SHACL 嵌入 ETL 与 Git CI/CD 双门禁\n\n```text\n[本地 / PR 提交本体或静态主数据] ──▶ Git CI 运行 pySHACL / Jena SHACL ──▶ 有 Violation 直接阻止合并\n[每日多源 ETL 批量入图] ──▶ 先写入 Staging 图 ──▶ 跑 SHACL 质检：\n      ├─ 通过节点 ──▶ 原子提升至 Production 黄金图\n      └─ 违规节点 ──▶ 分流至 Quarantine 隔离图 + 生成修复工单（不阻塞 99% 健康数据上线！）\n```\n\n## 反例：全量批次只要有 1 条脏数据就让整晚 ETL 全部失败\n\n某团队在凌晨跑批时把 50 万条供应商数据整体做 SHACL 校验，配置成「只要 `sh:conforms == false` 就整体回滚中断」。结果某个偏远门店漏填了一个邮编，导致全集团 50 万条最新合同与价格连续三天没更新。正确架构是**实体级分流（Record-Level Quarantine）**：`sh:Violation` 精准隔离那 1 条坏节点进隔离图并发告警，其余 499,999 条健康实体正常上线！\n\n## 使用时注意\n\n- `SHACL-SPARQL` 的执行开销远高于基础 `SHACL Core`；凡能用 `sh:lessThan`、`sh:disjoint`、`sh:class` 表达的约束，优先用 Core 原语。\n- 校验规则本身必须配单元测试：每写一条 SHACL Shape，至少配 **1 个合法正例 + 1 个必报错反例** 放进 Git 仓库自动化测试。\n\n参考标准与权威来源：[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[Validating RDF Data（SHACL 与 ShEx 开源教材）](https://book.validatingrdf.com/)；[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "shacl",
+        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "title": "Shapes Constraint Language",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/shacl/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "validating-rdf-book",
+        "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
+        "title": "Validating RDF Data（SHACL 与 ShEx 开源教材）",
+        "author": "book.validatingrdf.com",
+        "url": "https://book.validatingrdf.com/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "sparql-query",
+        "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+        "title": "W3C SPARQL 1.1 Query Language",
+        "author": "www.w3.org",
+        "url": "https://www.w3.org/TR/sparql11-query/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "要校验「采购合同的生效日（`ex:startDate`）必须早于到期日（`ex:endDate`）」，以及「同一家公司所有股东的持股比例之和不得超过 100%」，分别应选用 SHACL 的什么能力？",
+    "options": [
+      "前者可直接用 SHACL Core 内置的属性对比较 `sh:lessThan ex:endDate`；后者涉及多节点聚合求和，应使用 `SHACL-SPARQL`（`sh:sparql` + `SUM` + `HAVING`）。",
+      "两者都只能写进前端 JavaScript 表单里，图谱层无法校验。",
+      "用 `sh:minCount 1` 就能校验股权合计不超过 100%。"
+    ],
+    "correctIndex": 0,
+    "explanation": "SHACL Core 内置了 `sh:lessThan` / `sh:equals` / `sh:disjoint` 等轻量属性对比较；而跨节点聚合（求和、计数、多跳环路检测）则是 SHACL-SPARQL 的主场！"
+  },
+  "concepts": [
+    "sh:lessThan",
+    "sh:disjoint",
+    "sh:xone",
+    "SHACL-SPARQL",
+    "Quarantine"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "sourceHashes": {
+      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+      "validating-rdf-book": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
+      "sparql-query": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+    },
+    "sourceUrls": {
+      "shacl": "https://www.w3.org/TR/shacl/",
+      "validating-rdf-book": "https://book.validatingrdf.com/",
+      "sparql-query": "https://www.w3.org/TR/sparql11-query/"
+    },
+    "contractHash": "87c5047d0c50c3d1b1f2d20b4690b535c265f9aa0ce3f4c38e83ad417a4b36dd"
+  }
+}

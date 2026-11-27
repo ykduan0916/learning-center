@@ -346,7 +346,7 @@ export function CourseLibrary({
           <div className="course-flagship-head">
             <div>
               <h2 id="course-flagship-labs-title">
-                六大核心领域 · 交互实战实验室
+                核心领域 · 交互实战实验室（{FLAGSHIP_LABS.length} 套）
               </h2>
               <p>
                 边读边调参验证直觉，探索完一键带入练习工作区运行 SQL / Python

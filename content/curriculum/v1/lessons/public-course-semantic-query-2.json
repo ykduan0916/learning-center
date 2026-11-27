@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-semantic-query-2",
       "version": "2.0.0",
-      "title": "语义查询与应用应用：语义检索与方案推演",
-      "subtitle": "围绕《语义查询与应用：从核心边界到可核查实践》掌握语义查询与应用语义检索、机制拆解（语义查询与应用）与权衡取舍（应用评测）的关键判断与反例核验。",
+      "title": "SPARQL 进阶陷阱：OPTIONAL、MINUS、NOT EXISTS 与跨图联邦查询",
+      "subtitle": "为什么 `MINUS` 和 `FILTER NOT EXISTS` 经常算出截然不同的行数？掌握 SPARQL 1.1 聚合分组、外连接顺序陷阱、`GRAPH ?g` 多源溯源与 `SERVICE` 联邦查询边界。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-semantic-query-2-goal-1",
-          "statement": "围绕「语义查询与应用应用：语义检索与方案推演」界定语义查询与应用语义检索与机制拆解（语义查询与应用）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能精准区分 SPARQL 中 MINUS（集合差，依赖共享变量）与 FILTER NOT EXISTS（逐行代换检验）的语义差异，避免写出静默失效的否定过滤。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-semantic-query-2-goal-2",
-          "statement": "运用权衡取舍（应用评测）在反例与干扰条件下核验「语义查询与应用」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能熟练使用 OPTIONAL、GROUP BY / HAVING、GRAPH ?g 命名图溯源与受控 SERVICE 联邦查询。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-semantic-query-2-start-1",
-          "statement": "具备「本体与语义建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「语义查询与应用应用：语义检索与方案推演」时，如果跳过「语义查询与应用语义检索」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
+          "checkPrompt": "在 SPARQL 中执行 `{ ?s a ex:Supplier . MINUS { ?x ex:blacklisted true . } }`（注意主模式用 `?s`，MINUS 块里误写成了 `?x`，两者没有共享变量）。这条 MINUS 会删掉多少行？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "owl2-identity",
-          "version": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47"
+          "id": "sparql-query",
+          "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
         },
         {
-          "id": "rdf-primer",
-          "version": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a"
+          "id": "wikidata-model",
+          "version": "707d03cd21314e94fee44fc60bc4da834d64e7ca06624e0c5028fe83ea89e21a"
         },
         {
-          "id": "shacl",
-          "version": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779"
+          "id": "openhpi-kg",
+          "version": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-semantic-query-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「语义查询与应用」提出一项看似乐观的初步结论时，请按「语义查询与应用语义检索」「机制拆解（语义查询与应用）」「权衡取舍（应用评测）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "排查下面这段有 3 处典型漏洞的 SPARQL 查询（业务需求：列出所有供应商及 2026 年以后签的合同金额总和，没签合同的显示 0，并排除在黑名单中的供应商）：\n```sparql\nSELECT ?s ?name (SUM(?amt) AS ?total)\nWHERE {\n  ?s a ex:Supplier ; ex:legalName ?name .\n  OPTIONAL { ?c ex:contractWith ?s ; ex:signedYear ?y ; ex:amount ?amt . }\n  FILTER(?y >= 2026)\n  MINUS { ?other ex:inBlacklist true . }\n}\nGROUP BY ?s\n```\n请逐一指出全部 3 处错误，并写出修复后的正确 SPARQL。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「语义查询与应用语义检索」的观测单位和分母是否一致，再看「机制拆解（语义查询与应用）」是否存在替代解释。",
+              "text": "检查：① FILTER(?y >= 2026) 的位置；② MINUS 的变量名；③ GROUP BY 漏掉的投影变量（以及空值 COALESCE）。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「语义查询与应用语义检索」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（语义查询与应用）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（应用评测）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "三处错误：\n1. `FILTER(?y >= 2026)` 放在了 OPTIONAL 外部，会把没有合同（?y 未绑定）的供应商全部滤掉，应移入 OPTIONAL 花括号内部；\n2. `MINUS { ?other ex:inBlacklist true . }` 使用了与外部不共享的变量 `?other`，导致 MINUS 静默失效（0 行被排除），应改为 `FILTER NOT EXISTS { ?s ex:inBlacklist true . }`；\n3. `SELECT` 投影了非聚合变量 `?name`，但 `GROUP BY ?s` 漏写了 `?name`（语法错误），且建议用 `COALESCE(SUM(?amt), 0)` 避免无合同时返回空值。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-semantic-query-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「语义查询与应用应用：语义检索与方案推演」时，如果跳过「语义查询与应用语义检索」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在 SPARQL 中执行 `{ ?s a ex:Supplier . MINUS { ?x ex:blacklisted true . } }`（注意主模式用 `?s`，MINUS 块里误写成了 `?x`，两者没有共享变量）。这条 MINUS 会删掉多少行？",
       "transfer": {
         "id": "public-course-semantic-query-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「语义查询与应用语义检索」「机制拆解（语义查询与应用）」「权衡取舍（应用评测）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "你的团队把生产数据按月存在不同的 Named Graph（`ex:g_2026_04`, `ex:g_2026_05`）里，同时还有一个合并视图图 `ex:g_golden`。请写出一条 SPARQL 查询，找出那些「在 `g_2026_05` 中有变更、但尚未同步进 `g_golden` 的供应商名称差异」。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的架构方案与语义依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「语义查询与应用语义检索」不可突破的底线不变量，再核算「机制拆解（语义查询与应用）」的盈亏/失效反转阈值，最后通过「权衡取舍（应用评测）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "SELECT ?s ?mayName ?goldenName WHERE {\n  GRAPH ex:g_2026_05 { ?s ex:legalName ?mayName . }\n  OPTIONAL { GRAPH ex:g_golden { ?s ex:legalName ?goldenName . } }\n  FILTER(!BOUND(?goldenName) || ?mayName != ?goldenName)\n}",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "语义查询与应用语义检索与机制边界界定",
+          "label": "SPARQL 代数陷阱诊断完整度",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「语义查询与应用语义检索」的对象粒度或前置假设。"
+              "description": "未能识别 OPTIONAL 外部过滤或 MINUS 无共享变量陷阱。"
             },
             {
               "level": 1,
-              "description": "能提及「语义查询与应用语义检索」与「机制拆解（语义查询与应用）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "找出 2 处错误，遗漏 GROUP BY 投影规则或 COALESCE。"
             },
             {
               "level": 2,
-              "description": "能准确界定「语义查询与应用语义检索」粒度与「机制拆解（语义查询与应用）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "完整揪出全部 3 处漏洞，清晰解释底层求值机制并写出完全合规的修正查询。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "检查三件套：OPTIONAL 内放过滤、排除优先 FILTER NOT EXISTS、非聚合列全进 GROUP BY。",
           "goalIds": [
             "public-course-semantic-query-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（应用评测）与反例压力检验",
+          "label": "Named Graph 跨图比对写法",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "不会使用 GRAPH 关键字隔离不同来源图。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "用了 GRAPH 但未处理黄金图中完全缺失该实体的情况（漏了 !BOUND）。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（应用评测）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "准确使用 GRAPH + OPTIONAL + !BOUND 捕获新增与名称变更两类差异。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "做双图 Diff 时，永远同时检查「一边缺失 (!BOUND)」与「两边取值不等 (!=)」。",
           "goalIds": [
             "public-course-semantic-query-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
     },
     "dataset": {
       "id": "public-course-semantic-query-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「语义查询与应用应用：语义检索与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 语义查询与应用应用：语义检索与方案推演\n\n围绕《语义查询与应用：从核心边界到可核查实践》第 2 单元（架构排错复盘（architecture_tradeoff））：先对齐「语义查询与应用语义检索」与「机制拆解（语义查询与应用）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（应用评测）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「语义查询与应用应用：语义检索与方案推演」界定语义查询与应用语义检索与机制拆解（语义查询与应用）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（应用评测）在反例与干扰条件下核验「语义查询与应用」结论是否成立，并保留可复查依据。\n\n## 语义查询与应用语义检索：先界定研究对象与结果粒度\n\n在处理「语义查询与应用」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**语义查询与应用语义检索**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 语义查询与应用语义检索 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[本体中的类、实体与同一性 / 结构块 1](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 2](https://www.w3.org/TR/rdf11-primer/)\n\n## 机制拆解（语义查询与应用）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（语义查询与应用）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[本体中的类、实体与同一性 / 结构块 3](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 4](https://www.w3.org/TR/rdf11-primer/)\n\n## 权衡取舍（应用评测）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（应用评测）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[本体中的类、实体与同一性 / 结构块 5](https://www.w3.org/TR/owl2-primer/)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「语义查询与应用应用：语义检索与方案推演」的具体例子：某团队在推进「语义查询与应用」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **语义查询与应用语义检索 → 机制拆解（语义查询与应用） → 权衡取舍（应用评测）** 三步法重新盘点：\n\n1. **核对 语义查询与应用语义检索**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（语义查询与应用）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（应用评测）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[本体中的类、实体与同一性 / 结构块 6](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 7](https://www.w3.org/TR/rdf11-primer/)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **语义查询与应用语义检索** 与 **权衡取舍（应用评测）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[RDF 1.1 Primer / 结构块 8](https://www.w3.org/TR/rdf11-primer/)\n\n## 使用时注意\n\n- 本节聚焦「语义查询与应用应用：语义检索与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# SPARQL 进阶陷阱：OPTIONAL、MINUS、NOT EXISTS 与跨图联邦查询\n\n写通了基础图模式之后，真正的生产 SPARQL 故障 80% 出在三件事上：**外连接 `OPTIONAL` 放错过滤位置、分不清 `MINUS` 与 `FILTER NOT EXISTS`、以及在跨源命名图里把聚合计数翻了倍。**\n\n## 学完能做什么\n\n- 能彻底分清 `MINUS` 与 `FILTER NOT EXISTS` 的底层代数语义，不再写出静默失效的排除条件。\n- 能写出安全的 `OPTIONAL`、`GROUP BY` 聚合、`GRAPH ?g` 溯源查询与限流 `SERVICE` 联邦查询。\n\n## SPARQL 第一大坑：`MINUS` vs `FILTER NOT EXISTS`\n\n两者看起来都像「排除满足某条件的行」，但底层逻辑截然不同：\n- **`FILTER NOT EXISTS { P }`**：把当前已绑定的变量值代入模式 `P`，只要 `P` 在图里找不到任何匹配，就保留当前行（语义直观，类似 SQL `NOT EXISTS`）。\n- **`MINUS { P }`**：先独立计算左侧结果集 $A$ 与右侧结果集 $B$，再剔除 $A$ 中「与 $B$ 中某行**共享至少一个绑定变量且取值全一致**」的行。\n\n| 场景 | `FILTER NOT EXISTS { ... }` | `MINUS { ... }` |\n|---|---|---|\n| 左右有共享变量 `?s` 且无内部 `FILTER` 依赖外部变量 | 排除匹配项 | 排除匹配项（结果一致） |\n| **左右无共享变量**（如写错变量名或做全局存在性检查） | 若右侧有任意解，**剔除全部行** | **剔除 0 行**（静默失效！） |\n| 右侧含 `FILTER(?a > ?b)`，其中 `?a` 来自左侧外部 | 正常读取外部 `?a` 并过滤 | `?a` 在右侧未绑定，`FILTER` 报错/恒假，**排除失效！** |\n\n**工程经验法则**：在 95% 的业务排除场景（尤其是带数值比较 `FILTER` 时），优先使用 **`FILTER NOT EXISTS`**，仅在明确需要集合差代数语义时才用 `MINUS`。\n\n## `OPTIONAL` 位置陷阱与 `GRAPH ?g` 命名图聚合\n\n和 SQL 的 `LEFT JOIN` 一样，如果在 `OPTIONAL` 外面直接写 `FILTER(?status = \"active\")`，会把原本被 `OPTIONAL` 保留下来的空绑定行（未绑定 `?status` 导致求值 TypeError）全部踢掉！**针对可选字段的过滤必须放在 `OPTIONAL` 花括号内部，或用 `!BOUND(?status) || ...` 保护。**\n\n下面是一条规范的跨命名图聚合查询：统计每个供应商在**权威来源图**中的有效合同数与总额，并把无合同的供应商保留为 `0`：\n\n```sparql\nPREFIX ex: <https://example.org/supply#>\n\nSELECT ?supplier ?name (COUNT(DISTINCT ?contract) AS ?contractCount) (COALESCE(SUM(?amt), 0) AS ?totalAmt)\nWHERE {\n  GRAPH ex:g_golden {\n    ?supplier a ex:Supplier ;\n              ex:legalName ?name .\n  }\n  OPTIONAL {\n    GRAPH ex:g_erp {\n      ?contract ex:contractWith ?supplier ;\n                ex:status \"ACTIVE\" ;\n                ex:signedAmount ?amt .\n    }\n  }\n}\nGROUP BY ?supplier ?name\nORDER BY DESC(?totalAmt)\n```\n\n注意两点细节：\n1. 用 `COUNT(DISTINCT ?contract)` 防止多值属性（如多个别名）造成笛卡尔积计数翻倍；\n2. 用 `COALESCE(SUM(?amt), 0)` 处理无合同供应商的未绑定聚合值。\n\n## 示范：受控 `SERVICE` 联邦查询（联合外部 Wikidata / 企业子图）\n\nSPARQL 1.1 支持通过 `SERVICE <endpoint>` 在同一条查询里联合外部公开端点（例如用企业统一标识符去 Wikidata 补查行业或总部经纬度）：\n\n```sparql\nSELECT ?company ?lei ?wikiLabel\nWHERE {\n  ?company ex:hasLEI ?lei .\n  SERVICE SILENT <https://query.wikidata.org/sparql> {\n    ?item wdt:P1278 ?lei ;\n          rdfs:label ?wikiLabel .\n    FILTER(LANG(?wikiLabel) = \"zh\")\n  }\n}\nLIMIT 50\n```\n\n**生产守则**：联邦查询一定要加 `SILENT`（外部端点超时不拖垮主业务），且**先在本地把输入集合缩到几十条以内**，绝不可把几十万行全量推送到外部公共端点做嵌套循环连接！\n\n## 反例：查询多源图忘了指定 `GRAPH` 导致合同金额翻倍\n\n某分析师在启用了 Named Graphs（`ex:g_erp` 与 `ex:g_backup_2025`）的图库中开启了默认图联合视图（Union Default Graph），运行 `SUM(?amt)` 时没有限定 `GRAPH ex:g_erp`，结果同一笔合同在两张图里各被算了一次，季度采购额直接翻倍。**多源图库中凡涉及 `COUNT / SUM` 聚合，必须显式锁定目标 `GRAPH`！**\n\n## 使用时注意\n\n- `SELECT` 投影中出现聚合函数时，所有未聚合的变量都必须出现在 `GROUP BY` 中（或用 `SAMPLE(?x)` 包裹），这是 SPARQL 1.1 强制语法规则。\n\n参考标准与权威来源：[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)；[Wikidata 数据模型与限定符陈述（Qualifiers & Statements）](https://www.wikidata.org/wiki/Wikidata:Introduction)；[OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）](https://open.hpi.de/courses/knowledgegraphs2023)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "owl2-identity",
-        "version": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47",
-        "title": "本体中的类、实体与同一性",
+        "id": "sparql-query",
+        "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+        "title": "W3C SPARQL 1.1 Query Language",
         "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "url": "https://www.w3.org/TR/sparql11-query/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       },
       {
-        "id": "rdf-primer",
-        "version": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a",
-        "title": "RDF 1.1 Primer",
-        "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "wikidata-model",
+        "version": "707d03cd21314e94fee44fc60bc4da834d64e7ca06624e0c5028fe83ea89e21a",
+        "title": "Wikidata 数据模型与限定符陈述（Qualifiers & Statements）",
+        "author": "www.wikidata.org",
+        "url": "https://www.wikidata.org/wiki/Wikidata:Introduction",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       },
       {
-        "id": "shacl",
-        "version": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779",
-        "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/shacl/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "openhpi-kg",
+        "version": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf",
+        "title": "OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）",
+        "author": "open.hpi.de",
+        "url": "https://open.hpi.de/courses/knowledgegraphs2023",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《语义查询与应用：从核心边界到可核查实践》的「语义查询与应用应用：语义检索与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在 SPARQL 中执行 `{ ?s a ex:Supplier . MINUS { ?x ex:blacklisted true . } }`（注意主模式用 `?s`，MINUS 块里误写成了 `?x`，两者没有共享变量）。这条 MINUS 会删掉多少行？",
     "options": [
-      "先锁定「语义查询与应用语义检索」的粒度与成立前提，再拆解「机制拆解（语义查询与应用）」并用「权衡取舍（应用评测）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "0 行（完全不生效）！因为 MINUS 基于共享变量做集合减法，没有共享变量时两个结果集域不相交，不会减掉任何一行。",
+      "会删掉全部供应商，因为黑名单非空。",
+      "引擎会自动猜测 `?x` 就是 `?s`。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「语义查询与应用语义检索」的口径与前提，再通过「机制拆解（语义查询与应用）」和「权衡取舍（应用评测）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "这是 W3C SPARQL 1.1 规范中最经典的陷阱！MINUS 要求左右两侧至少有一个绑定值相同的共享变量才会相减；而 FILTER NOT EXISTS 会按当前行替换变量再检验存在性（无共享变量且子模式有解时反而会滤掉全部行！）。"
   },
   "concepts": [
-    "语义查询与应用语义检索",
-    "机制拆解（语义查询与应用）",
-    "权衡取舍（应用评测）"
+    "MINUS",
+    "FILTER NOT EXISTS",
+    "OPTIONAL",
+    "GROUP BY",
+    "SERVICE"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
     "sourceHashes": {
-      "owl2-identity": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47",
-      "rdf-primer": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a",
-      "shacl": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779"
+      "sparql-query": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+      "wikidata-model": "707d03cd21314e94fee44fc60bc4da834d64e7ca06624e0c5028fe83ea89e21a",
+      "openhpi-kg": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf"
     },
     "sourceUrls": {
-      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
-      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
-      "shacl": "https://www.w3.org/TR/shacl/"
+      "sparql-query": "https://www.w3.org/TR/sparql11-query/",
+      "wikidata-model": "https://www.wikidata.org/wiki/Wikidata:Introduction",
+      "openhpi-kg": "https://open.hpi.de/courses/knowledgegraphs2023"
     },
-    "contractHash": "17d3ba535c10ab8cad967ef597a9adc744d730ca24d36d680105e814e8c5b0ce"
+    "contractHash": "6ded4dd087d0b59e1c39bbfc3841cdd9bcdb40200e2ac47af202fc4c2918599c"
   }
 }

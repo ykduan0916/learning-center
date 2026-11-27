@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-graph-construction-1",
       "version": "2.0.0",
-      "title": "知识图谱构建基础：提取与口径边界",
-      "subtitle": "围绕《知识图谱构建：从核心边界到可核查实践》掌握知识图谱构建提取、口径粒度（知识图谱构建）与前置假设（版本治理）的关键判断与反例核验。",
+      "title": "R2RML 与虚拟知识图谱（VKG）：把关系数据库无痛映射成标准 RDF",
+      "subtitle": "企业 80% 的核心事实原本就躺在 PostgreSQL / MySQL 业务表里。学习 W3C R2RML 映射语言与 OBDA（虚拟知识图谱）架构，比较「物化 ETL」与「虚拟改写查询」的取舍。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-graph-construction-1-goal-1",
-          "statement": "围绕「知识图谱构建基础：提取与口径边界」界定知识图谱构建提取与口径粒度（知识图谱构建）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能编写标准的 W3C R2RML TriplesMap（LogicalTable、SubjectMap、PredicateObjectMap、RefObjectMap），把多张关系表映射为规范 RDF 图。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-graph-construction-1-goal-2",
-          "statement": "运用前置假设（版本治理）在反例与干扰条件下核验「知识图谱构建」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能比较「物化三元组库（Materialized ETL）」与「虚拟知识图谱（VKG / OBDA 实时改写 SQL）」的延迟、成本与适用边界。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-graph-construction-1-start-1",
-          "statement": "具备「本体与语义建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「知识图谱构建基础：提取与口径边界」时，如果跳过「知识图谱构建提取」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
+          "checkPrompt": "在 R2RML 中，要把订单表 `orders(order_id, customer_id, amount)` 的外键 `customer_id` 映射为指向客户实体的对象属性（而不是纯字符串），应当使用什么机制？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
       },
       "materials": [
         {
-          "id": "owl2-identity",
-          "version": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47"
+          "id": "r2rml-spec",
+          "version": "1350861e6e12a6b8ccd5766793fbe9d2073a79d0aefe1de39da41136163542ee"
         },
         {
           "id": "rdf-primer",
-          "version": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a"
+          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
         },
         {
-          "id": "shacl",
-          "version": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779"
+          "id": "stanford-cs520",
+          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-graph-construction-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「知识图谱构建」提出一项看似乐观的初步结论时，请按「知识图谱构建提取」「口径粒度（知识图谱构建）」「前置假设（版本治理）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "现有两张关系表：\n- `suppliers(supplier_code, legal_name, credit_code)`\n- `contracts(contract_id, supplier_code, signed_amount, status)`\n\n请完成：\n1. 写出 R2RML Turtle 片段，将 `suppliers` 映射为 `ex:Supplier`，并只把 `status = 'ACTIVE'` 的合同映射为 `ex:ActiveContract`，同时通过外键把合同连到对应供应商（`ex:contractWith`）；\n2. 如果风控团队既要查实时合同余额，又要做 4 跳股权穿透与新闻文本抽取融合，你会推荐纯 VKG、纯物化还是混合架构？写出依据。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「知识图谱构建提取」的观测单位和分母是否一致，再看「口径粒度（知识图谱构建）」是否存在替代解释。",
+              "text": "在 contracts 的 logicalTable 用 rr:sqlQuery 过滤 status = 'ACTIVE'；外键用 rr:parentTriplesMap + rr:joinCondition；注意 IRI 模板使用稳定主键 supplier_code。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「知识图谱构建提取」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（知识图谱构建）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（版本治理）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. <#SupplierMap> 使用 tableName \"suppliers\"、subjectMap template \"https://example.org/supplier/{supplier_code}\" (class ex:Supplier) 及 legal_name/credit_code 列映射；<#ContractMap> 使用 sqlQuery \"SELECT contract_id, supplier_code, signed_amount FROM contracts WHERE status = 'ACTIVE'\"、subjectMap template \"https://example.org/contract/{contract_id}\" (class ex:ActiveContract)、signed_amount(xsd:decimal)，并用 rr:parentTriplesMap <#SupplierMap> + rr:joinCondition (child/parent = supplier_code) 生成 ex:contractWith 边。\n2. 推荐混合架构：实时合同余额用 VKG 直查交易库避免同步延迟；4 跳股权穿透与非结构化新闻抽取结果物化到图库中，满足深跳性能与多源融合需要。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-graph-construction-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「知识图谱构建基础：提取与口径边界」时，如果跳过「知识图谱构建提取」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在 R2RML 中，要把订单表 `orders(order_id, customer_id, amount)` 的外键 `customer_id` 映射为指向客户实体的对象属性（而不是纯字符串），应当使用什么机制？",
       "transfer": {
         "id": "public-course-graph-construction-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「知识图谱构建提取」「口径粒度（知识图谱构建）」「前置假设（版本治理）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "公司旧 ERP 里 `suppliers.supplier_code` 在 2023 年曾因系统重建复用过旧编号，而 `credit_code`（统一社会信用代码）部分境外供应商为空。设计 `rr:subjectMap` 的 IRI 模板时该如何避免 IRI 冲突？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的架构方案与语义依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「知识图谱构建提取」不可突破的底线不变量，再核算「口径粒度（知识图谱构建）」的盈亏/失效反转阈值，最后通过「前置假设（版本治理）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "绝对不能单独用可复用的 supplier_code，也不能单独用可能为空的 credit_code（NULL 会导致主体无法生成）。应采用带命名空间与有效周期的复合稳定键（如先在 SQL 视图里生成带来源批次/代际前缀的代理主数据键 `https://example.org/erp-v2/supplier/{generation}_{supplier_code}`），并将 credit_code 作为可核对属性保留，再交由下游实体解析层按规则对齐，绝不在 R2RML 层直接强行合并。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "知识图谱构建提取与机制边界界定",
+          "label": "R2RML 语法与确定性 IRI 设计",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「知识图谱构建提取」的对象粒度或前置假设。"
+              "description": "把外键输出为字符串字面量，或使用不稳定随机键。"
             },
             {
               "level": 1,
-              "description": "能提及「知识图谱构建提取」与「口径粒度（知识图谱构建）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "写出基本 TriplesMap，但漏掉状态过滤或外键 joinCondition。"
             },
             {
               "level": 2,
-              "description": "能准确界定「知识图谱构建提取」粒度与「口径粒度（知识图谱构建）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "完整规范写出两张 TriplesMap、SQL 过滤、数据类型与外键 RefObjectMap，保证 IRI 确定性。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "检查每个实体主体是否可重跑幂等，外键是否指向 parentTriplesMap。",
           "goalIds": [
             "public-course-graph-construction-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（版本治理）与反例压力检验",
+          "label": "物化与 VKG 架构取舍依据",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "一概推荐全部物化或全部虚拟化，未考虑时效与多跳约束。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "提到两者区别，但未结合实时余额与多跳融合两种冲突诉求。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（版本治理）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "结合数据时效、多跳推理性能与非结构化来源清晰论证混合架构。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "按「数据变动频率 × 多跳深度 × 来源异构度」三维度做决策。",
           "goalIds": [
             "public-course-graph-construction-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
     },
     "dataset": {
       "id": "public-course-graph-construction-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「知识图谱构建基础：提取与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 知识图谱构建基础：提取与口径边界\n\n围绕《知识图谱构建：从核心边界到可核查实践》第 1 单元（架构排错复盘（architecture_tradeoff））：先对齐「知识图谱构建提取」与「口径粒度（知识图谱构建）」的对象粒度与前置假设，再通过正反例对比与「前置假设（版本治理）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「知识图谱构建基础：提取与口径边界」界定知识图谱构建提取与口径粒度（知识图谱构建）的边界，识别常见口径或前提失误。\n- 运用前置假设（版本治理）在反例与干扰条件下核验「知识图谱构建」结论是否成立，并保留可复查依据。\n\n## 知识图谱构建提取：先界定研究对象与结果粒度\n\n在处理「知识图谱构建」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**知识图谱构建提取**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 知识图谱构建提取 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[本体中的类、实体与同一性 / 结构块 1](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 2](https://www.w3.org/TR/rdf11-primer/)\n\n## 口径粒度（知识图谱构建）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（知识图谱构建）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[本体中的类、实体与同一性 / 结构块 3](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 4](https://www.w3.org/TR/rdf11-primer/)\n\n## 前置假设（版本治理）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（版本治理）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[本体中的类、实体与同一性 / 结构块 5](https://www.w3.org/TR/owl2-primer/)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「知识图谱构建基础：提取与口径边界」的具体例子：某团队在推进「知识图谱构建」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **知识图谱构建提取 → 口径粒度（知识图谱构建） → 前置假设（版本治理）** 三步法重新盘点：\n\n1. **核对 知识图谱构建提取**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（知识图谱构建）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（版本治理）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[本体中的类、实体与同一性 / 结构块 6](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 7](https://www.w3.org/TR/rdf11-primer/)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **知识图谱构建提取** 与 **前置假设（版本治理）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[RDF 1.1 Primer / 结构块 8](https://www.w3.org/TR/rdf11-primer/)\n\n## 使用时注意\n\n- 本节聚焦「知识图谱构建基础：提取与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# R2RML 与虚拟知识图谱（VKG）：把关系数据库无痛映射成标准 RDF\n\n谈到「构建知识图谱」，初学者常以为必须先拿大模型去抽网页文本。实际上，企业价值最高、准确率最高的数据源，90% 都在现有的关系数据库（ERP、CRM、交易库、主数据表）里。**W3C R2RML（RDB to RDF Mapping Language）** 就是把关系表声明式地变成 RDF 图的国际标准。\n\n## 学完能做什么\n\n- 能编写标准的 W3C R2RML `TriplesMap`，把关系表的主键、列和外键精准映射为 IRI、字面量与对象边。\n- 能在「物化三元组库」与「虚拟知识图谱（VKG / Ontop）」两种工程架构间做出正确选型。\n\n## R2RML 的四大核心积木\n\n一张 R2RML 映射文件本身就是标准 Turtle 文档，由若干 `rr:TriplesMap` 组成：\n1. **`rr:logicalTable`**：指定源表（`rr:tableName`）或清洗用 SQL 视图（`rr:sqlQuery`）。\n2. **`rr:subjectMap`**：定义怎么把主键拼成**确定性、可复现的 IRI**（`rr:template`）并赋予 `rr:class`。\n3. **`rr:predicateObjectMap`**：把普通列映射成属性与带类型字面量（`rr:datatype`）。\n4. **`rr:parentTriplesMap` + `rr:joinCondition`**：把 SQL 外键翻译成指向另一张表主体的图边。\n\n```turtle\n@prefix rr:  <http://www.w3.org/ns/r2rml#> .\n@prefix ex:  <https://example.org/commerce#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n<#CustomerMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:tableName \"customers\" ] ;\n  rr:subjectMap [\n    rr:template \"https://example.org/customer/{customer_id}\" ;\n    rr:class ex:Customer\n  ] ;\n  rr:predicateObjectMap [\n    rr:predicate ex:city ;\n    rr:objectMap [ rr:column \"city\" ; rr:datatype xsd:string ]\n  ] .\n\n<#OrderMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:sqlQuery \"SELECT order_id, customer_id, amount FROM orders WHERE status = 'paid'\" ] ;\n  rr:subjectMap [\n    rr:template \"https://example.org/order/{order_id}\" ;\n    rr:class ex:PaidOrder\n  ] ;\n  rr:predicateObjectMap [\n    rr:predicate ex:amount ;\n    rr:objectMap [ rr:column \"amount\" ; rr:datatype xsd:decimal ]\n  ] ;\n  rr:predicateObjectMap [\n    rr:predicate ex:placedBy ;\n    rr:objectMap [\n      rr:parentTriplesMap <#CustomerMap> ;\n      rr:joinCondition [ rr:child \"customer_id\" ; rr:parent \"customer_id\" ]\n    ]\n  ] .\n```\n\n## 架构选型：物化图谱（Materialized） vs 虚拟知识图谱（VKG / OBDA）\n\n同一份 R2RML 映射文件，支持两种完全不同的运行模式：\n\n| 维度 | 物化知识图谱（ETL 落盘到三元组库） | 虚拟知识图谱（VKG / 如 Ontop） |\n|---|---|---|\n| **执行原理** | 离线批量跑 R2RML 生成 N-Triples/Turtle，导入 GraphDB / Jena / Neptune | 数据**留在原 PostgreSQL 不搬家**，查询时实时把 SPARQL + 本体公理改写为 SQL 下推执行 |\n| **数据时效** | 存在 T+1 或分钟级同步延迟 | **强实时**，永远读到业务库最新事务状态 |\n| **存储与运维** | 需维护双份存储与增量同步删除（Tombstone） | 零数据冗余，复用原库权限与备份 |\n| **复杂图推理/多跳** | **强**（适合深跳路径、全库图算法、混合非结构化抽取结果） | 较弱（受限于底层关系库多表 JOIN 性能与递归深度） |\n\n## 示范：如何避免 R2RML 中的空值与特殊字符坑\n\n- **SQL NULL 处理**：R2RML 规范保证，如果某列为 `NULL`，对应的三元组会**自动跳过不生成**（不会产生垃圾字面量 `\"null\"`）。\n- **URL 百分号编码**：`rr:template` 会自动对占位符中的空格、斜杠、中文进行百分号编码（RFC 3986）；若主键本身已是完整 IRI，应使用 `rr:column` + `rr:termType rr:IRI` 而非 `rr:template`。\n\n## 反例：在 R2RML 里用 `UUID()` 生成主体 IRI 导致全图去重失效\n\n某团队把 SQL 查询写成 `SELECT gen_random_uuid() AS uid, * FROM suppliers` 来当主体模板。结果每天凌晨重跑 ETL 时，同一家供应商生成了全新的 IRI，历史图谱里迅速堆积出 30 份重复节点，下游基于 IRI 的关联笔记与审计链全部断开。**主体 IRI 必须由稳定的业务自然键或主数据代理键确定性生成。**\n\n## 使用时注意\n\n- 若要同时映射 JSON、CSV、XML 等非关系源，可使用 R2RML 的社区超集 **RML（RDF Mapping Language）**，其语法与 R2RML 高度兼容。\n- 生产中常用「**混合架构**」：高频变动的交易余额走 VKG 实时改写，跨系统融合后的主实体与文本抽取事实落盘到物化图谱。\n\n参考标准与权威来源：[W3C R2RML 关系数据库到 RDF 映射规范](https://www.w3.org/TR/r2rml/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "owl2-identity",
-        "version": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47",
-        "title": "本体中的类、实体与同一性",
+        "id": "r2rml-spec",
+        "version": "1350861e6e12a6b8ccd5766793fbe9d2073a79d0aefe1de39da41136163542ee",
+        "title": "W3C R2RML 关系数据库到 RDF 映射规范",
         "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "url": "https://www.w3.org/TR/r2rml/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       },
       {
         "id": "rdf-primer",
-        "version": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a",
+        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
         "title": "RDF 1.1 Primer",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       },
       {
-        "id": "shacl",
-        "version": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779",
-        "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/shacl/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "stanford-cs520",
+        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "title": "Stanford CS520 Knowledge Graphs 公开课",
+        "author": "web.stanford.edu",
+        "url": "https://web.stanford.edu/class/cs520/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《知识图谱构建：从核心边界到可核查实践》的「知识图谱构建基础：提取与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在 R2RML 中，要把订单表 `orders(order_id, customer_id, amount)` 的外键 `customer_id` 映射为指向客户实体的对象属性（而不是纯字符串），应当使用什么机制？",
     "options": [
-      "先锁定「知识图谱构建提取」的粒度与成立前提，再拆解「口径粒度（知识图谱构建）」并用「前置假设（版本治理）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "使用 rr:parentTriplesMap + rr:joinCondition（或复用与客户表完全一致的确定性 rr:template IRI 模板），生成指向同一客户 IRI 的对象边。",
+      "直接把 customer_id 输出为带双引号的 xsd:string 字面量，图谱会自动连起来。",
+      "用随机 UUID 在每次 ETL 运行时重新生成客户 IRI。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「知识图谱构建提取」的口径与前提，再通过「口径粒度（知识图谱构建）」和「前置假设（版本治理）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "字面量无法形成图上的节点连接，随机 UUID 会导致每次跑数图谱彻底断裂！必须用确定性 IRI 模板或 rr:parentTriplesMap 外键连接生成稳定 IRI。"
   },
   "concepts": [
-    "知识图谱构建提取",
-    "口径粒度（知识图谱构建）",
-    "前置假设（版本治理）"
+    "W3C R2RML",
+    "TriplesMap",
+    "parentTriplesMap",
+    "虚拟知识图谱",
+    "物化知识图谱"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
     "sourceHashes": {
-      "owl2-identity": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47",
-      "rdf-primer": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a",
-      "shacl": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779"
+      "r2rml-spec": "1350861e6e12a6b8ccd5766793fbe9d2073a79d0aefe1de39da41136163542ee",
+      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
     },
     "sourceUrls": {
-      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "r2rml-spec": "https://www.w3.org/TR/r2rml/",
       "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
-      "shacl": "https://www.w3.org/TR/shacl/"
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/"
     },
-    "contractHash": "8df9c11f209ac1a845c6c1ff4f66bcb25daae91af6102dfabd11cab83f6c4a28"
+    "contractHash": "06b74cd942937c3342913334b89aa5891fa7f9b1504abaacce60efae80b3117e"
   }
 }

@@ -88,17 +88,33 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
     return;
   }
 
-  // 1. /courses flagship showcase strip
+  // 1. /courses flagship showcase strip + /courses?domain=ontology 6-track 10-course matrix
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/courses");
   await expect(page.getByTestId("courses-flagship-labs")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ontology")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-ontology-sparql")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-ontology-shacl")).toBeVisible();
+  await expect(
+    page.getByTestId("flagship-entry-ontology-graphrag"),
+  ).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/01-courses-flagship-strip.png`,
     fullPage: true,
     animations: "disabled",
   });
+
+  await page.goto("/courses?domain=ontology");
+  await expect(page.locator("body")).toContainText("操作型本体与 AI 融合");
+  await expect(page.locator("body")).toContainText("Ontology 101");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/01b-courses-ontology-domain.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.goto("/courses");
 
   // 2. Ontology flagship unit (priority): SVG zero overlap + interactive rules + real DB blocker save + workspace handoff
   await page.getByTestId("flagship-entry-ontology").click();
@@ -194,8 +210,60 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
     animations: "disabled",
   });
 
-  // 3. Verify the other 5 flagship units render & interact cleanly
+  // 3. Verify the 3 new D72 Ontology labs + other 5 domain flagship units render & interact cleanly
   const others: [string, string, () => Promise<void>][] = [
+    [
+      "public-course-semantic-query-1",
+      "ontology-sparql",
+      async () => {
+        await expect(page.getByTestId("sparql-diag")).toContainText("漏查提醒");
+        await page.locator('[data-sparql-toggle="rdfsInference"]').check();
+        await expect(page.getByTestId("sparql-diag")).toContainText("查询语义精准无遗漏");
+        await page.locator('[data-sparql-preset="owa_audit"]').click();
+        await expect(page.getByTestId("sparql-diag")).toContainText("OWA 逻辑陷阱告警");
+        await page.locator('[data-sparql-toggle="strictOwaCheck"]').check();
+        await expect(page.getByTestId("sparql-diag")).toContainText("查询语义精准无遗漏");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/03b-ontology-sparql-desktop.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
+    [
+      "public-course-shacl-validation-and-graph-models-1",
+      "ontology-shacl",
+      async () => {
+        await expect(page.getByTestId("shacl-diag")).toContainText("高危假绿灯");
+        await page.locator('[data-shacl-mode="shacl_cwa"]').click();
+        await page.locator('[data-shacl-rule="includeTboxSubclasses"]').check();
+        await expect(page.getByTestId("shacl-diag")).toContainText("完美防线");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/03c-ontology-shacl-desktop.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
+    [
+      "public-course-operational-ontology-and-graphrag-1",
+      "ontology-graphrag",
+      async () => {
+        await expect(page.getByTestId("graphrag-diag")).toContainText("检索断链提醒");
+        await page.locator('[data-graphrag-mode="ontology_graphrag"]').click();
+        await expect(page.getByTestId("graphrag-diag")).toContainText("确定性护栏立功");
+        await page.locator('[data-graphrag-supplier="sup_b"]').click();
+        await expect(page.getByTestId("graphrag-diag")).toContainText("神经符号闭环全绿");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/03d-ontology-graphrag-desktop.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
     [
       "public-course-sql-foundations-2",
       "sql",

@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-entity-resolution-2",
       "version": "2.0.0",
-      "title": "实体解析与对齐应用：匹配与方案推演",
-      "subtitle": "围绕《实体解析与对齐：从核心边界到可核查实践》掌握实体解析与对齐匹配、机制拆解（实体解析与对齐）与权衡取舍（人工核验）的关键判断与反例核验。",
+      "title": "Fellegi-Sunter 概率实体匹配：从拍脑袋加权到三区决策",
+      "subtitle": "为什么「姓名占 0.5、地址占 0.3、电话占 0.2」的拍脑袋打分总在上线后失灵？深入经典的 Fellegi-Sunter 概率记录链接模型，理解 m/u 概率、对数似然比权重与「自动合并 / 人工复核 / 自动拒绝」三区决策。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D72 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-entity-resolution-2-goal-1",
-          "statement": "围绕「实体解析与对齐应用：匹配与方案推演」界定实体解析与对齐匹配与机制拆解（实体解析与对齐）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能用 Fellegi-Sunter 模型的 m 概率与 u 概率计算单字段匹配/不匹配的对数似然比权重，解释为什么「罕见姓氏相同」比「常见姓氏相同」权重高得多。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-entity-resolution-2-goal-2",
-          "statement": "运用权衡取舍（人工核验）在反例与干扰条件下核验「实体解析与对齐」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能结合字符串/语义特征与双阈值（上阈值自动合并、下阈值自动拒绝、中间灰度区人工复核）制定受控决策策略。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-entity-resolution-2-start-1",
-          "statement": "具备「本体与语义建模」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「实体解析与对齐应用：匹配与方案推演」时，如果跳过「实体解析与对齐匹配」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
+          "checkPrompt": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $\\log_2(m_f / u_f)$ 决定。其中 $m_f$ 和 $u_f$ 分别代表什么？",
+          "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
       },
       "materials": [
         {
+          "id": "stanford-cs520",
+          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+        },
+        {
+          "id": "openhpi-kg",
+          "version": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf"
+        },
+        {
           "id": "owl2-identity",
-          "version": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47"
-        },
-        {
-          "id": "rdf-primer",
-          "version": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a"
-        },
-        {
-          "id": "shacl",
-          "version": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779"
+          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-entity-resolution-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「实体解析与对齐」提出一项看似乐观的初步结论时，请按「实体解析与对齐匹配」「机制拆解（实体解析与对齐）」「权衡取舍（人工核验）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "给定某供应商对齐模型的参数表（先验对数几率 $\\text{prior} = -10.0$）：\n- 税号：一致 +16.0，不一致 -6.0，缺失 0\n- 规范化商号高相似：一致 +8.5，不一致 -3.0，缺失 0\n- 同城：一致 +3.5，不一致 -3.0，缺失 0\n设定阈值：$T_{\\text{low}} = -1.0$，$T_{\\text{high}} = +5.0$。\n\n请计算以下 3 对候选记录的总分 $W$ 并给出三区决策结论：\n- 对 A：税号缺失，商号高相似，同城；\n- 对 B：税号不一致，商号高相似，同城；\n- 对 C：税号一致，商号高相似，不同城。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「实体解析与对齐匹配」的观测单位和分母是否一致，再看「机制拆解（实体解析与对齐）」是否存在替代解释。",
+              "text": "总分 W = prior + w(税号) + w(商号) + w(城市)。注意缺失记 0，不一致要扣分！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「实体解析与对齐匹配」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（实体解析与对齐）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（人工核验）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "- 对 A：W = -10.0 + 0 + 8.5 + 3.5 = +2.0，落在 (-1.0, +5.0) 灰度区 → 进入人工复核（因为缺税号，不能仅靠商号和同城盲目自动合并）；\n- 对 B：W = -10.0 - 6.0 + 8.5 + 3.5 = -4.0 ≤ -1.0 → 自动拒绝（税号明确不同，哪怕名字很像且同城也不合并）；\n- 对 C：W = -10.0 + 16.0 + 8.5 - 3.0 = +11.5 ≥ +5.0 → 自动合并（税号与商号双重强证，不同城很可能是总仓/异地注册地址差异，仍需配合本体角色约束复核）。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,160 @@
     "assessment": {
       "id": "public-course-entity-resolution-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「实体解析与对齐应用：匹配与方案推演」时，如果跳过「实体解析与对齐匹配」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $\\log_2(m_f / u_f)$ 决定。其中 $m_f$ 和 $u_f$ 分别代表什么？",
       "transfer": {
         "id": "public-course-entity-resolution-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「实体解析与对齐匹配」「机制拆解（实体解析与对齐）」「权衡取舍（人工核验）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "工程团队在比较器里同时加入了「省份相同」「城市相同」「区县相同」「邮编前 4 位相同」四个独立字段。按 Fellegi-Sunter 独立性假设分析，这会给系统带来什么偏差？应该怎么改造？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的架构方案与语义依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「实体解析与对齐匹配」不可突破的底线不变量，再核算「机制拆解（实体解析与对齐）」的盈亏/失效反转阈值，最后通过「权衡取舍（人工核验）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "这四个字段高度强相关（同区县必然同城市、同省份且大概率同邮编前缀），直接独立相加会导致单条地理线索被重复计分 4 次（严重高估总分，压倒名称和税号的反向证据）。正确做法：将其合并为一个**多层级复合比较特征（Comparison Level）**——按从细到粗的互斥档位（同区县 > 同城市不同区 > 同省不同市 > 不同省）只命中唯一一档并赋予单一权重。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "实体解析与对齐匹配与机制边界界定",
+          "label": "Fellegi-Sunter 权重与三区计算准确度",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「实体解析与对齐匹配」的对象粒度或前置假设。"
+              "description": "把缺失值当成不一致扣分，或计算出错。"
             },
             {
               "level": 1,
-              "description": "能提及「实体解析与对齐匹配」与「机制拆解（实体解析与对齐）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对总分但未能结合业务含义解释灰度复核区的作用。"
             },
             {
               "level": 2,
-              "description": "能准确界定「实体解析与对齐匹配」粒度与「机制拆解（实体解析与对齐）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "全部三对总分与决策准确，清楚说明缺失计零与税号否决的机制。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "逐项核对：总分 = 先验 + 各字段命中权重，切记缺失权重为 0。",
           "goalIds": [
             "public-course-entity-resolution-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（人工核验）与反例压力检验",
+          "label": "特征独立性与词频陷阱洞察",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "认为特征越多越准，未发现重复计分问题。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "看出特征相关，但未给出互斥多档复合特征的改造方法。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（人工核验）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "准确指出条件独立性违背导致的重复计分偏差，并提出互斥层级复合特征方案。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "任何存在包含关系的字段组，都应折叠为互斥的多档位单一特征。",
           "goalIds": [
             "public-course-entity-resolution-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
     },
     "dataset": {
       "id": "public-course-entity-resolution-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
+      "grain": "单个业务架构与语义排错情境",
+      "coverage": "聚焦本节目标对应的标准子集与核心边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "本节聚焦「实体解析与对齐应用：匹配与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
+        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 实体解析与对齐应用：匹配与方案推演\n\n围绕《实体解析与对齐：从核心边界到可核查实践》第 2 单元（架构排错复盘（architecture_tradeoff））：先对齐「实体解析与对齐匹配」与「机制拆解（实体解析与对齐）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（人工核验）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「实体解析与对齐应用：匹配与方案推演」界定实体解析与对齐匹配与机制拆解（实体解析与对齐）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（人工核验）在反例与干扰条件下核验「实体解析与对齐」结论是否成立，并保留可复查依据。\n\n## 实体解析与对齐匹配：先界定研究对象与结果粒度\n\n在处理「实体解析与对齐」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**实体解析与对齐匹配**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 实体解析与对齐匹配 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[本体中的类、实体与同一性 / 结构块 1](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 2](https://www.w3.org/TR/rdf11-primer/)\n\n## 机制拆解（实体解析与对齐）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（实体解析与对齐）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[本体中的类、实体与同一性 / 结构块 3](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 4](https://www.w3.org/TR/rdf11-primer/)\n\n## 权衡取舍（人工核验）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（人工核验）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[本体中的类、实体与同一性 / 结构块 5](https://www.w3.org/TR/owl2-primer/)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「实体解析与对齐应用：匹配与方案推演」的具体例子：某团队在推进「实体解析与对齐」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **实体解析与对齐匹配 → 机制拆解（实体解析与对齐） → 权衡取舍（人工核验）** 三步法重新盘点：\n\n1. **核对 实体解析与对齐匹配**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（实体解析与对齐）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（人工核验）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[本体中的类、实体与同一性 / 结构块 6](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer / 结构块 7](https://www.w3.org/TR/rdf11-primer/)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **实体解析与对齐匹配** 与 **权衡取舍（人工核验）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[RDF 1.1 Primer / 结构块 8](https://www.w3.org/TR/rdf11-primer/)\n\n## 使用时注意\n\n- 本节聚焦「实体解析与对齐应用：匹配与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# Fellegi-Sunter 概率实体匹配：从拍脑袋加权到三区决策\n\n写实体对齐代码时，最常见的土办法是拍脑袋定公式：`score = 0.5 * name_sim + 0.3 * addr_sim + 0.2 * phone_sim`。这种线性加权有三个致命硬伤：**① 没有区分字段的巧合率（同城 vs 同税号）；② 缺失字段被误当成「0 分不匹配」；③ 只有一个硬阈值，逼着系统对模糊案例瞎猜。**\n\n1969 年提出的 **Fellegi-Sunter 概率记录链接模型**（至今仍是开源引擎 Splink、Zingg 与国家级人口/金融主数据系统的数学内核）优雅地解决了全部三个问题。\n\n## 学完能做什么\n\n- 能手算 Fellegi-Sunter 匹配与不匹配的对数似然比权重（Log-Likelihood Ratio）。\n- 能针对不同字段选择恰当的相似度函数，并落地「自动合并 / 灰度人工复核 / 自动拒绝」三区决策。\n\n## 核心数学直觉：$m$ 概率、$u$ 概率与贝叶斯更新\n\n对候选对 $(r_1, r_2)$ 的每个比较字段 $f$，定义两个核心概率：\n- **$m_f = P(\\text{字段 } f \\text{ 一致} \\mid \\text{真实匹配 } M)$**：同一实体在两系统该字段一致的概率（例如税号录错率 2%，则 $m = 0.98$）。\n- **$u_f = P(\\text{字段 } f \\text{ 一致} \\mid \\text{真实不匹配 } U)$**：两个不同实体该字段碰巧撞车的概率（例如税号 $u \\approx 10^{-6}$，而「所在省份」$u \\approx 0.08$）。\n\n据此，每个字段的证据权重直接由**对数似然比**给出（单位：bit）：\n\n$$w_{\\text{agree}}(f) = \\log_2\\!\\left(\\frac{m_f}{u_f}\\right), \\qquad w_{\\text{disagree}}(f) = \\log_2\\!\\left(\\frac{1 - m_f}{1 - u_f}\\right)$$\n\n**缺失值（NULL）的处理极其优雅**：当任一侧该字段缺失时，该字段既不加分也不扣分，**证据权重严格为 `0`**（不会把缺税号的发票记录冤枉扣分！）。\n\n| 比较字段 | $m_f$（真匹配一致率） | $u_f$（非匹配巧合率） | 一致权重 $\\log_2(m/u)$ | 不一致权重 $\\log_2((1-m)/(1-u))$ | 缺失权重 |\n|---|---|---|---|---|---|\n| 统一社会信用代码 | 0.98 | 0.00001 | **+16.58**（极强正向证据） | **-5.64**（极强反向否决） | **0.00** |\n| 规范化商号（Jaro-Winkler ≥ 0.92） | 0.88 | 0.002 | **+8.78**（强正向证据） | **-3.06** | **0.00** |\n| 所在城市 | 0.90 | 0.06 | **+3.91**（辅助佐证） | **-3.23** | **0.00** |\n\n用 10 行 Python 即可复现 Fellegi-Sunter 单对候选打分与三区决策：\n\n```python\nimport math\n\ndef fellegi_sunter_score(prior_logit: float, comparisons: list[tuple[str, float, float]]) -> tuple[float, str]:\n    total = prior_logit\n    for state, m, u in comparisons:  # state in {\"agree\", \"disagree\", \"missing\"}\n        if state == \"agree\":\n            total += math.log2(m / u)\n        elif state == \"disagree\":\n            total += math.log2((1 - m) / (1 - u))\n    decision = \"AUTO_MERGE\" if total >= 5.0 else (\"CLERICAL_REVIEW\" if total > -1.0 else \"AUTO_REJECT\")\n    return round(total, 2), decision\n```\n\n把先验对数几率 $\\log_2\\frac{P(M)}{1-P(M)}$ 与各字段权重相加，即得总匹配分 $W$，再通过两道阈值 $(T_{\\text{low}}, T_{\\text{high}})$ 划分为**三区决策**：\n1. **$W \\ge T_{\\text{high}}$**（且通过本体硬约束）：自动合并；\n2. **$T_{\\text{low}} < W < T_{\\text{high}}$**：送入**人工复核队列（Clerical Review）**，绝不强行二选一；\n3. **$W \\le T_{\\text{low}}$**：自动保持分开。\n\n## 示范：不同字段如何选配相似度函数\n\n| 字段类型 | 推荐相似度指标 | 原因 |\n|---|---|---|\n| 短人名 / 商号 | **Jaro-Winkler** | 对前缀匹配给予加权，且对相邻字符换位（打字笔误）宽容 |\n| 长地址 / 机构全称 | **Token Jaccard / TF-IDF Cosine** | 对词序调换不敏感（「上海晨湾食品」vs「晨湾食品上海」） |\n| 编号 / 税号 | **精确匹配 + Levenshtein 距离 ≤ 1** | 捕捉单字符 OCR 识别误差（如 `0` 与 `O`、`1` 与 `I`） |\n| 跨语言名称 | **双语词典 + 字符/语义 Embedding** | 仅用于辅助证据，不可单独越过本体硬约束 |\n\n## 反例：忽略「词频调整（Term Frequency Adjustment）」\n\n在姓名匹配中，「张伟」的巧合率 $u$ 比「欧阳靖宇」高出 1,000 倍。如果给所有「姓名完全相同」统一加 +9 分，系统就会把大量同名同城的「张伟」误合并。现代 Fellegi-Sunter 实现（如 Splink）会对高频值动态替换为其真实的局部词频 $u_{\\text{val}}$，让「同名张伟」只加少量分，而「同名罕见商号」加足高分。\n\n## 使用时注意\n\n- Fellegi-Sunter 默认假设各字段条件独立；若同时放入「邮编」和「区县」两个高度相关字段，同一份地理信息会被重复加两次分（Double Counting），应合并为单一复合比较级别。\n- 生产中可以用 EM（期望最大化）算法在无标注候选对上自动估计 $m_f$ 与 $u_f$，但仍需抽样人工校准上下阈值 $(T_{\\text{low}}, T_{\\text{high}})$。\n\n参考标准与权威来源：[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）](https://open.hpi.de/courses/knowledgegraphs2023)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "stanford-cs520",
+        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "title": "Stanford CS520 Knowledge Graphs 公开课",
+        "author": "web.stanford.edu",
+        "url": "https://web.stanford.edu/class/cs520/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
+        "id": "openhpi-kg",
+        "version": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf",
+        "title": "OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）",
+        "author": "open.hpi.de",
+        "url": "https://open.hpi.de/courses/knowledgegraphs2023",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-11-27"
+      },
+      {
         "id": "owl2-identity",
-        "version": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47",
+        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
         "title": "本体中的类、实体与同一性",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "rdf-primer",
-        "version": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a",
-        "title": "RDF 1.1 Primer",
-        "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "shacl",
-        "version": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779",
-        "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
-        "url": "https://www.w3.org/TR/shacl/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-27"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《实体解析与对齐：从核心边界到可核查实践》的「实体解析与对齐应用：匹配与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $\\log_2(m_f / u_f)$ 决定。其中 $m_f$ 和 $u_f$ 分别代表什么？",
     "options": [
-      "先锁定「实体解析与对齐匹配」的粒度与成立前提，再拆解「机制拆解（实体解析与对齐）」并用「权衡取舍（人工核验）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "$m_f$ 是「两条确实是同一实体」时字段一致的概率（反映数据录入准确率）；$u_f$ 是「两条不是同一实体」时字段碰巧相同的概率（反映巧合率，越稀缺越低）。",
+      "$m_f$ 是手工设定的主观分，$u_f$ 是记录总数。",
+      "两者都固定等于 0.5，用来做平均值。"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「实体解析与对齐匹配」的口径与前提，再通过「机制拆解（实体解析与对齐）」和「权衡取舍（人工核验）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "因为 u 概率在分母上：税号巧合相同的概率 u 极小（约 10^-9），因此一旦相同权重极高；而性别或省份碰巧相同的概率 u 很大（如 0.5），相同也几乎不加分！"
   },
   "concepts": [
-    "实体解析与对齐匹配",
-    "机制拆解（实体解析与对齐）",
-    "权衡取舍（人工核验）"
+    "Fellegi-Sunter",
+    "对数似然比",
+    "三区决策",
+    "Jaro-Winkler",
+    "词频调整"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-27T16:10:00.000Z",
     "sourceHashes": {
-      "owl2-identity": "cc0a772ee061e11c20f48c938e8f846a9911c8b4d9b5c42a39da2f001bc4df47",
-      "rdf-primer": "acf8cea6fdf6a3ee34e253c28dd7d0d9f0113a2f4669b5f452d797456d8c322a",
-      "shacl": "5b1631274a76133b4936e1bf76a2005e9ec4f17670f9f48549bb0ae1eacd1779"
+      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+      "openhpi-kg": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf",
+      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
     },
     "sourceUrls": {
-      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
-      "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
-      "shacl": "https://www.w3.org/TR/shacl/"
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/",
+      "openhpi-kg": "https://open.hpi.de/courses/knowledgegraphs2023",
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
     },
-    "contractHash": "835a9fdf4f5e7ee021c63e6d15371c7ab3ece8ecd8ec81f96d2b8d3006c051e3"
+    "contractHash": "05016c741166aefd16823eb6c0afc467e313e93134ebe556fdf9bf96c6b6c381"
   }
 }
