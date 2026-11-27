@@ -101,10 +101,23 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   await expect(page.getByTestId("flagship-entry-ai-rag")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ai-kv-cache")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-ai-eval-judge")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-quant-factor")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-finance-risk")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/01-courses-flagship-strip.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+
+  await page.goto("/courses?domain=quantitative");
+  await expect(page.locator("body")).toContainText("因子研究进阶：横截面预处理、行业市值中性化与正交检验");
+  await expect(page.locator("body")).toContainText("回测压测进阶：清除幸存者偏差、滚动步进（Walk-Forward）与体制切换压力测试");
+  await expect(page.locator("body")).toContainText("市场微观结构与算法执行：限价订单簿、平方根冲击律与 Almgren-Chriss 最优拆单");
+  await expect(page.locator("body")).toContainText("机器学习量化：低信噪比金融特征工程、三障标签元标注与防泄漏可解释门禁");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/M2-21B-量化课程矩阵.png`,
     fullPage: true,
     animations: "disabled",
   });
@@ -377,6 +390,25 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
         await expect(page.getByTestId("quant-status-badge")).toContainText(
           "样本外稳健为正",
         );
+      },
+    ],
+    [
+      "public-course-alpha-factor-orthogonality-2",
+      "quant-factor",
+      async () => {
+        await expect(page.getByTestId("qfactor-diag")).toContainText("风格偏科与共线警告");
+        await page.locator('[data-qfactor-toggle="madWinsorize"]').check();
+        await page.locator('[data-qfactor-toggle="industryCapNeutral"]').check();
+        await page.locator('[data-qfactor-ortho="symmetric_lowdin"]').click();
+        await page.locator('[data-qfactor-opt="shrunk_rp"]').click();
+        await page.getByLabel("L1 换手成本惩罚").fill("25");
+        await expect(page.getByTestId("qfactor-diag")).toContainText("纯净多因子组合达标");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M2-21B-多因子中性化实验台.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
       },
     ],
     [

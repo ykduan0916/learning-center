@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-forecasting-1",
       "version": "2.0.0",
-      "title": "时间序列与预测基础：平稳性与口径边界",
-      "subtitle": "围绕《时间序列与预测：从核心边界到可核查实践》掌握时间序列与预测平稳性、口径粒度（时间序列与预测）与前置假设（滚动检验）的关键判断与反例核验。",
+      "title": "时间序列地基：弱平稳性、ADF/KPSS 双检验、对数收益率差分与伪回归陷阱",
+      "subtitle": "把两条完全独立的股票价格曲线丢进线性回归，往往能得到极高的 R² 和显著的 t 值——这就是 Granger 诺奖揭示的「伪回归」。预测之前先解决平稳性！",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
       "goals": [
         {
           "id": "public-course-forecasting-1-goal-1",
-          "statement": "围绕「时间序列与预测基础：平稳性与口径边界」界定时间序列与预测平稳性与口径粒度（时间序列与预测）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能准确阐明弱平稳性的三大统计条件，并运用 ADF 与 KPSS 联合判定时间序列是否含单位根。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         },
         {
           "id": "public-course-forecasting-1-goal-2",
-          "statement": "运用前置假设（滚动检验）在反例与干扰条件下核验「时间序列与预测」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能用对数收益率差分消除价格非平稳伪回归，并理解一阶整数差分过度抹除长期记忆时的分数阶差分权衡。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-forecasting-1-start-1",
-          "statement": "具备「量化与预测」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「时间序列与预测基础：平稳性与口径边界」时，如果跳过「时间序列与预测平稳性」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《时间序列与波动率预测：平稳性检验、ARIMA/ETS 基线与 GARCH 条件异方差》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "研究员把某只消费股价格序列 $P_t$ 与全国人均 GDP 序列 $G_t$ 直接做 OLS 回归，得到 $R^2 = 0.94, p < 0.0001$，据此宣称建立了精准定价模型。为什么这极大概率是个无效的统计假象？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
+          "id": "hyndman-fpp3",
+          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
+        },
+        {
           "id": "forecast-validation",
-          "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8"
+          "version": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49"
         },
         {
-          "id": "qc-fees",
-          "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b"
-        },
-        {
-          "id": "qc-slippage",
-          "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+          "id": "arxiv-qfin-st",
+          "version": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-forecasting-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「时间序列与预测」提出一项看似乐观的初步结论时，请按「时间序列与预测平稳性」「口径粒度（时间序列与预测）」「前置假设（滚动检验）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你拿到一条长达 1,000 天的资产价格序列 $P_t$，做了两次统计检验：\n- 对原始价格 $P_t$：ADF 检验 $p = 0.84$，KPSS 检验 $p = 0.01$；\n- 对对数一阶差分（对数收益率）$r_t = \\ln P_t - \\ln P_{t-1}$：ADF 检验 $p = 0.0001$，KPSS 检验 $p = 0.35$。\n\n请完成诊断与推导：\n1. 分别解读 ADF（原假设：存在单位根/非平稳）与 KPSS（原假设：序列平稳）两次检验结果，给出对 $P_t$ 和 $r_t$ 的明确平稳性判定；\n2. 为什么在金融中优先取**对数收益率** $r_t = \\ln(P_t/P_{t-1})$ 而非原始价格一阶差分 $\\Delta P_t = P_t - P_{t-1}$？（提示：从方差稳定性与多期时间可加性说明）；\n3. 说明为什么在机器学习特征工程中，直接把价格做一阶整数差分（$d=1$）有时会丢失重要估值水位记忆，而 **分数阶差分（Fractional Differentiation, $0 < d < 1$）** 如何折中？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「时间序列与预测平稳性」的观测单位和分母是否一致，再看「口径粒度（时间序列与预测）」是否存在替代解释。",
+              "text": "ADF 拒绝原假设 ($p<0.05$) 支持平稳；KPSS 不拒绝原假设 ($p>0.05$) 支持平稳！双检验同向印证最可靠。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「时间序列与预测平稳性」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（时间序列与预测）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（滚动检验）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 双检验判定：\n   - 原始价格 $P_t$：ADF $p=0.84$（无法拒绝单位根）且 KPSS $p=0.01$（强拒绝平稳），双证据确认 **$P_t$ 是典型的 $I(1)$ 非平稳序列**，严禁直接回归；\n   - 对数收益率 $r_t$：ADF $p=0.0001$（强拒绝单位根）且 KPSS $p=0.35$（无法拒绝平稳），双证据确认 **$r_t$ 为弱平稳序列**。\n2. 对数收益率优势：① 原始价格从 10 元涨到 100 元时，绝对价格波动 $\\Delta P_t$ 方差会放大 100 倍（严重异方差），而对数差分 $\\Delta \\ln P_t$ 实现方差近似稳定化；② 多期对数收益严格满足时间可加性 $r_{t \\to t+k} = \\sum_{j=1}^k r_{t+j}$。\n3. 分数阶差分权衡：整数一阶差分（$d=1$）虽然立刻平稳，但彻底抹掉了资产价格距离历史均值/支撑位的全部记忆（与原价格相关性近乎 0）；分数阶差分通过二项式级数 $(1-B)^d$ 选取恰好令 ADF 通过平稳检验的最小阶数 $d^* \\in (0.2, 0.5)$，在实现统计平稳的同时保留高相关记忆。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,159 @@
     "assessment": {
       "id": "public-course-forecasting-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「时间序列与预测基础：平稳性与口径边界」时，如果跳过「时间序列与预测平稳性」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "研究员把某只消费股价格序列 $P_t$ 与全国人均 GDP 序列 $G_t$ 直接做 OLS 回归，得到 $R^2 = 0.94, p < 0.0001$，据此宣称建立了精准定价模型。为什么这极大概率是个无效的统计假象？",
       "transfer": {
         "id": "public-course-forecasting-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「时间序列与预测平稳性」「口径粒度（时间序列与预测）」「前置假设（滚动检验）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "如果两只高度相关的同行业龙头股价格 $P_{A,t}$ 与 $P_{B,t}$ 各自都是 $I(1)$ 非平稳序列，为什么统计套利（Pairs Trading）团队却可以直接对 $P_{A,t} - \\beta P_{B,t}$ 建模而不构成伪回归？其成立的前提检验是什么？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化推导与实证依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "统计假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「时间序列与预测平稳性」不可突破的底线不变量，再核算「口径粒度（时间序列与预测）」的盈亏/失效反转阈值，最后通过「前置假设（滚动检验）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "这就是 **协整（Cointegration, Engle-Granger 诺奖理论）**！虽然 $P_A$ 和 $P_B$ 各自都是非平稳随机游走，但如果存在某个非零线性组合（价差 $s_t = P_{A,t} - \\beta P_{B,t}$）经 ADF/Johansen 检验严格为 **$I(0)$ 平稳均值回归序列**，说明两只股票被共同的基本面均衡锚定，价差偏离后会回复均衡。但必须警惕：**历史协整关系会在企业基本面分化或并购重塑后永久破裂**，实盘必须设滚动协整监测与止损红线。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "时间序列与预测平稳性与机制边界界定",
+          "label": "ADF 与 KPSS 原假设反向解读准确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「时间序列与预测平稳性」的对象粒度或前置假设。"
+              "description": "把 ADF 与 KPSS 的 p 值含义搞反，误判平稳性。"
             },
             {
               "level": 1,
-              "description": "能提及「时间序列与预测平稳性」与「口径粒度（时间序列与预测）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "能看懂 ADF，但漏掉 KPSS 的互补验证或对数方差稳定化理由。"
             },
             {
               "level": 2,
-              "description": "能准确界定「时间序列与预测平稳性」粒度与「口径粒度（时间序列与预测）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "准确联合解读 ADF/KPSS 双检验，并清楚阐述对数收益率与分数阶差分权衡。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 Python 伪回归蒙特卡洛实验，亲眼观察独立随机游走制造的虚假 R²。",
           "goalIds": [
             "public-course-forecasting-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（滚动检验）与反例压力检验",
+          "label": "协整与伪回归边界清晰",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "认为高相关性就等于可做配对套利。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道需要价差平稳，但未强调协整破裂的体制风险。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（滚动检验）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "严格区分伪回归与协整 I(0) 残差条件，并给出协整破裂的滚动止损机制。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、三节伪回归实验与平稳性边界。",
           "goalIds": [
             "public-course-forecasting-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
     },
     "dataset": {
       "id": "public-course-forecasting-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节量化建模与验证情境",
+      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
+      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
+      "grain": "单个量化研究或组合执行情境",
+      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
+      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
       "limitations": [
-        "本节聚焦「时间序列与预测基础：平稳性与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
+        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 时间序列与预测基础：平稳性与口径边界\n\n围绕《时间序列与预测：从核心边界到可核查实践》第 1 单元（回测与算例拆解（experiment_derivation））：先对齐「时间序列与预测平稳性」与「口径粒度（时间序列与预测）」的对象粒度与前置假设，再通过正反例对比与「前置假设（滚动检验）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「时间序列与预测基础：平稳性与口径边界」界定时间序列与预测平稳性与口径粒度（时间序列与预测）的边界，识别常见口径或前提失误。\n- 运用前置假设（滚动检验）在反例与干扰条件下核验「时间序列与预测」结论是否成立，并保留可复查依据。\n\n## 时间序列与预测平稳性：先界定研究对象与结果粒度\n\n在处理「时间序列与预测」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**时间序列与预测平稳性**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 时间序列与预测平稳性 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 1](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 2](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 口径粒度（时间序列与预测）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（时间序列与预测）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 前置假设（滚动检验）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（滚动检验）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 5](https://otexts.com/fpp3/toolbox.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「时间序列与预测基础：平稳性与口径边界」的具体例子：某团队在推进「时间序列与预测」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **时间序列与预测平稳性 → 口径粒度（时间序列与预测） → 前置假设（滚动检验）** 三步法重新盘点：\n\n1. **核对 时间序列与预测平稳性**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（时间序列与预测）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（滚动检验）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 6](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 7](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **时间序列与预测平稳性** 与 **前置假设（滚动检验）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[交易手续费建模 / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 本节聚焦「时间序列与预测基础：平稳性与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 时间序列地基：弱平稳性、ADF/KPSS 双检验、对数收益率差分与伪回归陷阱\n\n时间序列预测的第一铁律：**永远不要直接拿非平稳的价格水平去做常规回归或直接喂进假设平稳的统计模型**。否则，两串毫无关系的随机数也能给你跑出 $R^2 > 0.85$ 的「惊世大发现」。\n\n## 学完能做什么\n\n- 掌握 **弱平稳性条件** 与 **ADF 与 KPSS 双检验** 的互补判据。\n- 用代码亲手复现 **伪回归陷阱**，并掌握对数差分与 **分数阶差分保留记忆** 的工程折中。\n\n## 一、弱平稳性条件与 ADF 与 KPSS 双检验\n\n一个时间序列 $\\{y_t\\}$ 称为**弱平稳（Weakly Stationary）**，须同时满足三条：\n1. 均值恒定不随时间漂移：$E[y_t] = \\mu$；\n2. 方差有限且恒定：$\\text{Var}(y_t) = \\sigma^2 < \\infty$；\n3. 自协方差仅取决于时间间隔 $k$ 而与时刻 $t$ 无关：$\\text{Cov}(y_t, y_{t-k}) = \\gamma_k$。\n\n实务中单靠一个检验容易误判，须执行 **ADF 与 KPSS 双检验**：\n- **ADF（Augmented Dickey-Fuller）**：原假设 $H_0$ 为「存在单位根（非平稳）」；$p < 0.05$ 才拒绝单位根、支持平稳；\n- **KPSS**：原假设 $H_0$ 恰好相反，为「序列趋势/水平平稳」；$p > 0.05$ 支持平稳。\n- 只有 **ADF 拒绝（$p<0.05$）且 KPSS 不拒绝（$p>0.05$）** 时，才可放心认定平稳；若两者冲突，往往意味着序列处于慢衰减近单位根区（可用 **分数阶差分保留记忆**，寻找最小平稳阶数 $d^* \\in (0, 1)$）。\n\n## 二、Python 亲手复现：两条独立随机游走的「伪回归陷阱」\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(101)\ntrials, T = 500, 300\nfake_sig_level, fake_sig_diff = 0, 0\nr2_levels = []\n\nfor _ in range(trials):\n    # 两条完全独立的随机游走\n    x = np.cumsum(rng.normal(size=T))\n    y = np.cumsum(rng.normal(size=T))\n    r_lvl = np.corrcoef(x, y)[0, 1]\n    t_lvl = abs(r_lvl) * np.sqrt((T - 2) / max(1e-12, 1 - r_lvl ** 2))\n    r2_levels.append(r_lvl ** 2)\n    if t_lvl > 1.96:\n        fake_sig_level += 1\n    # 一阶差分后再测\n    dx, dy = np.diff(x), np.diff(y)\n    r_dif = np.corrcoef(dx, dy)[0, 1]\n    t_dif = abs(r_dif) * np.sqrt((T - 3) / max(1e-12, 1 - r_dif ** 2))\n    if t_dif > 1.96:\n        fake_sig_diff += 1\n\nprint(f\"原始非平稳水平误报显著率: {fake_sig_level/trials*100:.1f}% (中位 R²={np.median(r2_levels):.3f})\")\nprint(f\"一阶平稳差分误报显著率:   {fake_sig_diff/trials*100:.1f}% (理论名义水平 5.0%)\")\n```\n\n运行结果触目惊心：两条毫无关系的随机游走直接回归，**超过 80% 的概率会错报“统计显著”**！而做完平稳一阶差分后，假阳性立刻回到正确的 `~5%` 水平。\n\n## 三、反例：把滞后特征做成非平稳价格喂进树模型\n\n决策树和梯度提升树（GBDT）**无法外推（Extrapolate）**。如果直接拿股票原始价格（过去在 20～50 元波动）训练树模型，实盘中股价一旦突破历史新高涨到 80 元，所有高于 50 元的样本都会落进同一个边缘叶子节点，模型彻底失明。把输入特征转为相对比值、对数收益率或平稳分数阶差分是树模型外推存活的底线。\n\n## 使用时注意\n\n- 差分会放大高频观测噪声；做特征工程时务必结合业务周期先检查季节性（例如零售销售的周/年周期、电力负荷的日周期），必要时做季节差分 $(1 - B^s)$。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[用时间顺序检验预测是否可靠](https://otexts.com/fpp3/toolbox.html)；[arXiv q-fin.ST 统计金融与实证规律论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
+        "id": "hyndman-fpp3",
+        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+        "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
+        "author": "OTexts · Rob Hyndman",
+        "url": "https://otexts.com/fpp3/",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
         "id": "forecast-validation",
-        "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
+        "version": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49",
         "title": "用时间顺序检验预测是否可靠",
         "author": "otexts.com",
         "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-fees",
-        "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-        "title": "交易手续费建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-qfin-st",
+        "version": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042",
+        "title": "arXiv q-fin.ST 统计金融与实证规律论文流",
+        "author": "arXiv q-fin.ST",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1量化论文源；追踪厚尾分布、波动率聚类、体制转换与实证回测统计。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "qc-slippage",
-        "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55",
-        "title": "成交滑点建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《时间序列与预测：从核心边界到可核查实践》的「时间序列与预测基础：平稳性与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "研究员把某只消费股价格序列 $P_t$ 与全国人均 GDP 序列 $G_t$ 直接做 OLS 回归，得到 $R^2 = 0.94, p < 0.0001$，据此宣称建立了精准定价模型。为什么这极大概率是个无效的统计假象？",
     "options": [
-      "先锁定「时间序列与预测平稳性」的粒度与成立前提，再拆解「口径粒度（时间序列与预测）」并用「前置假设（滚动检验）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "这是典型的非平稳序列伪回归（Spurious Regression）：两者都含单位根/时间趋势，必须先检验协整或转为平稳差分收益率后再检验真实相关性",
+      "因为 $R^2 = 0.94$ 还不够高，必须超过 0.99 才算有效",
+      "只要把样本频率从月度改成日度就能解决该问题"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「时间序列与预测平稳性」的口径与前提，再通过「口径粒度（时间序列与预测）」和「前置假设（滚动检验）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "Granger & Newbold（1974）证明：两条完全独立的随机游走 $I(1)$ 序列直接回归，常规 $t$ 检验会随着样本量 $T$ 增大而发散，制造极高的虚假 $R^2$！必须先做单位根检验，对非平稳序列差分（或严格验证协整关系）。"
   },
   "concepts": [
-    "时间序列与预测平稳性",
-    "口径粒度（时间序列与预测）",
-    "前置假设（滚动检验）"
+    "弱平稳性条件",
+    "ADF 与 KPSS 双检验",
+    "伪回归陷阱",
+    "分数阶差分保留记忆"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:20:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-      "qc-fees": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-      "qc-slippage": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+      "forecast-validation": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49",
+      "arxiv-qfin-st": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042"
     },
     "sourceUrls": {
+      "hyndman-fpp3": "https://otexts.com/fpp3/",
       "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
-      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+      "arxiv-qfin-st": "https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "9dd8ab4c9bc29cf9e38799568a0ec69b679c9438e346764c301bd7dba5cfa2ef"
+    "contractHash": "84161a50f440f33ba965155aaba4de1a7ac7360496b61f69e67f2b95c673a267"
   }
 }

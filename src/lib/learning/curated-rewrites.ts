@@ -890,6 +890,45 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
       },
     ],
   },
+  "public-course-alpha-factor-orthogonality-2": {
+    unitId: "public-course-alpha-factor-orthogonality-2",
+    shapeLabel: "多因子排雷精讲",
+    headline: "回测全市场 IC 高达 0.07，为什么一做行业市值中性化就打回原形？",
+    lede: "剥开「高 IC 因子」里的隐藏小盘股与行业 Beta 幻觉：用 MAD 鲁棒清洗、行业市值 WLS 中性化、对称正交 Löwdin 与 Ledoit-Wolf 收缩 + L1 换手缓冲打造真 Alpha 流水线。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "为什么很多「神级因子」一做行业市值中性化就现原形？",
+        bodyMarkdown:
+          "银行股天然低 PE、科技股天然高研发，小微盘股天然高换手。如果不做横截面 **行业哑变量 + 对数市值回归取残差**（`f_neut = ZScore(f − X·β)`），你的选股信号里往往藏着 60%–80% 的隐藏行业与小盘 Beta；一旦市场风格反转，净值就会断崖式回撤。",
+      },
+      {
+        id: "chapter-2",
+        title: "共线冗余陷阱：4 个高度相关的好因子等权相加为何更差？",
+        bodyMarkdown:
+          "`ROE`、`ROIC`、`毛利率` 往往两两相关超过 `0.85`。把它们直接等权相加，等价于在合成总分里给盈利风格偷偷赋予了 3–4 倍杠杆！相比依赖输入顺序的施密特正交，**对称正交 Löwdin**（`F_sym = F · (FᵀF)^(−1/2)`）完全顺序无关，且使正交前后偏移最小。",
+      },
+      {
+        id: "chapter-3",
+        title: "异常值先拦在门外：MAD 鲁棒去极值替代 3-Sigma",
+        bodyMarkdown:
+          "截面样本均值与标准差的崩溃点为 0%——单只 PE 飙到 50,000 倍的亏损股就能撑爆 `3σ` 阈值，把正常股票全压扁在零附近。必须先对可交易池执行 `median ± 3 × 1.4826 × MAD` 缩尾，再做行业市值中性化。",
+      },
+      {
+        id: "chapter-4",
+        title: "从纯 Alpha 到实盘仓位：协方差收缩 + L1 无交易缓冲区",
+        bodyMarkdown:
+          "高维样本协方差矩阵条件数极大，直接进 Markowitz 求逆会把噪声放大成极端换手。改用 **Ledoit-Wolf 收缩 / 风险平价** 并叠加 **L1 换手成本惩罚**（`−c·‖w − w₀‖₁`），自动形成无交易缓冲区，把年化换手压降 60% 以上。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**先 MAD 清洗、再行业市值中性化与对称正交剥离冗余，最后用协方差收缩与 L1 换手缓冲落地持仓——这才是扛得住风格切换与实盘滑点的多因子流水线。**",
+      },
+    ],
+  },
 };
 
 export function getCuratedLessonRewrite(

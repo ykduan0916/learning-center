@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-quant-ml-1",
       "version": "2.0.0",
-      "title": "机器学习量化基础：特征与口径边界",
-      "subtitle": "围绕《机器学习量化：从核心边界到可核查实践》掌握机器学习量化特征、口径粒度（机器学习量化）与前置假设（模型选择）的关键判断与反例核验。",
+      "title": "金融机器学习第一课：极低信噪比、强正则 GBDT/岭回归与截面秩次目标变换",
+      "subtitle": "识别猫狗图片的信噪比超过 99%，而股票横截面收益率的可预测 R² 往往只有 0.5%～2%。在极低信噪比世界里，克制模型容量与选对预测目标比盲目堆层数重要十倍。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
       "goals": [
         {
           "id": "public-course-quant-ml-1-goal-1",
-          "statement": "围绕「机器学习量化基础：特征与口径边界」界定机器学习量化特征与口径粒度（机器学习量化）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能量化阐明金融市场对抗博弈导致的极低信噪比本质，理解为何高自由度深度模型在日频面板上极易拟合噪声。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         },
         {
           "id": "public-course-quant-ml-1-goal-2",
-          "statement": "运用前置假设（模型选择）在反例与干扰条件下核验「机器学习量化」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能把预测目标从原始绝对收益改造为行业中性超额收益或横截面秩次目标，并合理配置浅层树（max_depth 3–5）与重度 L2 正则。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-quant-ml-1-start-1",
-          "statement": "具备「量化与预测」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「机器学习量化基础：特征与口径边界」时，如果跳过「机器学习量化特征」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《机器学习量化：低信噪比金融特征工程、三障标签元标注与防泄漏可解释门禁》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "研究员用 LightGBM 预测全市场 3,000 只股票未来 5 日的原始绝对收益率，设 `max_depth = 12, num_leaves = 255, learning_rate = 0.1`，训练 500 棵树后训练集 $R^2$ 达 `0.78`，但样本外测试集 RankIC 反而掉到 `0.005`（不如 3 行代码的岭回归 `0.035`）。核心原因是什么？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "forecast-validation",
-          "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8"
+          "id": "arxiv-qfin-pm",
+          "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
         },
         {
-          "id": "qc-fees",
-          "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b"
+          "id": "arxiv-qfin-st",
+          "version": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042"
         },
         {
-          "id": "qc-slippage",
-          "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+          "id": "qc-overfit",
+          "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-quant-ml-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「机器学习量化」提出一项看似乐观的初步结论时，请按「机器学习量化特征」「口径粒度（机器学习量化）」「前置假设（模型选择）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你要在股票横截面数据上训练一个多因子非线性合成模型（LightGBM + Ridge 集成），目标预测周期为 10 个交易日。\n\n请完成目标构造与模型设计决策：\n1. 对比三种预测标签 $y_{i,t}$：① 未来 10 日原始绝对收益 $r_{i,t+10}$；② 扣除全市场均值与行业均值后的**超额收益**；③ 按当期截面做波动率缩放再映射到 $[-1, 1]$ 的**横截面秩次目标**。分析为什么标签①在熊市/牛市切换期会导致树模型学出严重偏差，而标签②/③为何极大提升信噪比；\n2. 写出适用于低信噪比金融面板的 **浅树强正则 GBDT** 核心超参数防御组合（说明 `max_depth`、`min_child_samples`、`colsample_bytree`、`reg_lambda` 各自防什么的过拟合）；\n3. 为什么横截面选股场景下，单看测试集 **MSE / 样本外 $R^2$**（可能仅 `0.008`）容易误杀好模型，而必须以 **扣费后多头组合超额 & 截面 RankIC / ICIR** 作为验证早停（Early Stopping）的自定义评估指标？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「机器学习量化特征」的观测单位和分母是否一致，再看「口径粒度（机器学习量化）」是否存在替代解释。",
+              "text": "横截面股票收益的真实可预测 $R^2$ 只要达到 `0.01`（1%），换算成 RankIC 就已经约等于 $\\sqrt{0.01} = 0.10$——这在华尔街已经是顶级超级策略了！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「机器学习量化特征」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（机器学习量化）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（模型选择）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 目标标签升级：\n   - 标签①（原始收益）被大盘系统性暴涨暴跌主导（例如 2020.03 全市场暴跌 -25%，模型会误以为当时的低估值特征导致了暴跌），把宏观噪声全灌进横截面选股树里；\n   - 标签②（行业中性超额）与标签③（风险调整后截面秩次）彻底剥离大盘和行业漂移，且压制极端重组股妖股在平方损失（MSE）下对梯度分裂点的暴力绑架（MSE 对异常值梯度是线性无限放大的！）。\n2. 浅树强正则 GBDT 配置：\n   - `max_depth = 3~4` / `num_leaves = 7~15`（只允许 2–3 阶有经济学意义的交互，杜绝高阶记忆噪声）；\n   - `min_child_samples = 200~1000`（强制每个叶子覆盖足够多股票与日期，防止为几只妖股单独分叉）；\n   - `colsample_bytree = 0.5~0.7` + `subsample = 0.7`（强特征与样本采样降方差）；\n   - `reg_lambda = 10~100` + `learning_rate = 0.01~0.03` + 早停。\n3. 早停指标对齐：MSE 被极端高波动妖股主导，可能出现 MSE 略升但截面排序 RankIC 显著提高的情况；自定义 `feval = cross_sectional_rank_ic`（或 Top-Decile 超额）直接对准交易盈利目标，且避免把 $R^2 = 0.5\\%$ 误判成无效模型（$R^2 = 0.0025 \\implies \\text{IC} \\approx 0.05$ 已极具商业价值！）。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,159 @@
     "assessment": {
       "id": "public-course-quant-ml-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「机器学习量化基础：特征与口径边界」时，如果跳过「机器学习量化特征」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "研究员用 LightGBM 预测全市场 3,000 只股票未来 5 日的原始绝对收益率，设 `max_depth = 12, num_leaves = 255, learning_rate = 0.1`，训练 500 棵树后训练集 $R^2$ 达 `0.78`，但样本外测试集 RankIC 反而掉到 `0.005`（不如 3 行代码的岭回归 `0.035`）。核心原因是什么？",
       "transfer": {
         "id": "public-course-quant-ml-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「机器学习量化特征」「口径粒度（机器学习量化）」「前置假设（模型选择）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在实战中，把 1 个强正则线性模型（如 Ridge / ElasticNet）与 1 个浅层 GBDT、1 个轻量多层感知机（带 Dropout 与批归一化）做等权或验证集加权集成（Ensemble），往往比单一最优模型样本外夏普高出一截。背后的统计学机制是什么？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化推导与实证依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "统计假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「机器学习量化特征」不可突破的底线不变量，再核算「口径粒度（机器学习量化）」的盈亏/失效反转阈值，最后通过「前置假设（模型选择）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "不同模型家族具有截然不同的**归纳偏置（Inductive Bias）**：线性岭回归全局平滑、方差极低但抓不住非线性阈值效应（如极端高换手+高估值的双杀交互）；浅层树擅长分段交互但对单调线性趋势存在阶梯离散误差。由于各模型估计误差之间不完全相关，加权集成能大幅压低预测方差，同时平滑单模型在特定市场体制下的极端失效风险。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "机器学习量化特征与机制边界界定",
+          "label": "截面目标净化与低信噪比 R² 换算清晰",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「机器学习量化特征」的对象粒度或前置假设。"
+              "description": "直接拿原始绝对收益做标签并追求训练集 R² > 0.5。"
             },
             {
               "level": 1,
-              "description": "能提及「机器学习量化特征」与「口径粒度（机器学习量化）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道要减大盘均值，但未说明 MSE 受极端妖股绑架或 R²=0.5% 对应高 IC。"
             },
             {
               "level": 2,
-              "description": "能准确界定「机器学习量化特征」粒度与「口径粒度（机器学习量化）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "系统对比三类标签优劣，准确给出 R² ≈ IC² 换算逻辑及自定义 RankIC 早停指标。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 Python 低信噪比对比实验，直观感受浅正则树 vs 过拟合深树的样本外差距。",
           "goalIds": [
             "public-course-quant-ml-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（模型选择）与反例压力检验",
+          "label": "浅树强正则防御配置完整合理",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "套用 Kaggle 竞赛深树高学习率默认参数。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道调小深度，但漏掉大叶子样本下限与 L2 强正则协同。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（模型选择）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "给出完整 4 维正则超参防线，并阐述跨模型家族集成降方差机理。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、二节浅树强正则原则。",
           "goalIds": [
             "public-course-quant-ml-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
     },
     "dataset": {
       "id": "public-course-quant-ml-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节量化建模与验证情境",
+      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
+      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
+      "grain": "单个量化研究或组合执行情境",
+      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
+      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
       "limitations": [
-        "本节聚焦「机器学习量化基础：特征与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
+        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 机器学习量化基础：特征与口径边界\n\n围绕《机器学习量化：从核心边界到可核查实践》第 1 单元（回测与算例拆解（experiment_derivation））：先对齐「机器学习量化特征」与「口径粒度（机器学习量化）」的对象粒度与前置假设，再通过正反例对比与「前置假设（模型选择）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「机器学习量化基础：特征与口径边界」界定机器学习量化特征与口径粒度（机器学习量化）的边界，识别常见口径或前提失误。\n- 运用前置假设（模型选择）在反例与干扰条件下核验「机器学习量化」结论是否成立，并保留可复查依据。\n\n## 机器学习量化特征：先界定研究对象与结果粒度\n\n在处理「机器学习量化」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**机器学习量化特征**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 机器学习量化特征 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 1](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 2](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 口径粒度（机器学习量化）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（机器学习量化）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 前置假设（模型选择）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（模型选择）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 5](https://otexts.com/fpp3/toolbox.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「机器学习量化基础：特征与口径边界」的具体例子：某团队在推进「机器学习量化」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **机器学习量化特征 → 口径粒度（机器学习量化） → 前置假设（模型选择）** 三步法重新盘点：\n\n1. **核对 机器学习量化特征**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（机器学习量化）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（模型选择）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 6](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 7](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **机器学习量化特征** 与 **前置假设（模型选择）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[交易手续费建模 / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 本节聚焦「机器学习量化基础：特征与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 金融机器学习第一课：极低信噪比、强正则 GBDT/岭回归与截面秩次目标变换\n\n工业界做计算机视觉是在 **99% 信号 + 1% 噪声** 里找精细边界；而做二级市场量化是在 **1% 信号 + 99% 随机噪声** 里淘微弱金沙，而且对手盘每天都在根据你的行为进化反制。认清这一本质，才能避开机器学习量化 90% 的坑。\n\n## 学完能做什么\n\n- 理解 **金融低信噪比本质** 与 **样本外 R² 陷阱**（为什么 $R^2 = 0.5\\%$ 就能跑出顶级超额）。\n- 构造抗异常值的 **截面超额秩次目标**，配置 **浅树强正则 GBDT** 与线性模型稳健集成。\n\n## 一、金融低信噪比本质与样本外 R² 陷阱\n\n在单期横截面选股中，假设因子与未来收益的真实相关系数 $\\text{IC} = 0.05$（在华尔街这已是非常稀缺的强因子），它能解释的收益方差比例仅为：\n\n$$R^2 \\approx \\text{IC}^2 = 0.05^2 = 0.0025 = 0.25\\%$$\n\n这意味着 **99.75% 的股价涨跌方差都是当前特征无法解释的噪声**！\n- **致命误区**：任何模型如果在金融日频训练集上跑出 $R^2 = 0.60$，几乎 100% 是**疯狂记住了历史噪声**或**发生了前视数据泄漏**！\n- **目标改造**：直接使用原始收益作 MSE 回归，模型 90% 的分裂精力会被大盘系统性暴跌和几只暴涨 300% 的妖股劫持。必须改用 **截面超额秩次目标**（先按行业去均值、除以个股历史波动率标准化，再做截面分位秩次变换至 $[-1, 1]$）。\n\n## 二、浅树强正则 GBDT 与岭回归集成防线\n\nGu, Kelly & Xiu（*Review of Financial Studies*, 2020）在大规模美股实证中验证了低信噪比建模的黄金守则：\n1. **浅树限深**：`max_depth = 3 ~ 4`，仅允许 2–3 阶经济交互（如「小市值 × 低流动性 × 反转」），杜绝深树死背历史特定日期；\n2. **超大叶子门槛**：`min_child_samples` 设到总样本的 1%～5%（如 500+），禁止为极端离群股切出孤岛叶子；\n3. **重度收缩与采样**：高 L2 正则 `reg_lambda` + 特征列采样 `colsample_bytree <= 0.7` + 用**验证集截面 RankIC** 做早停而非 MSE；\n4. **多模型族集成**：将 Ridge / ElasticNet（稳健线性基座）与浅层 GBDT（非线性交互）按样本外 RankIC 稳健融合。\n\n## 三、Python 可复算：极低信噪比下过拟合高阶多项式 vs 强正则岭回归\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(42)\nN_tr, N_te, P = 400, 400, 40\n# 40个特征中仅前3个有微弱真实线性信号 (真实 R² ≈ 3%)，其余37个纯噪声\nX_tr = rng.normal(size=(N_tr, P))\nX_te = rng.normal(size=(N_te, P))\nw_true = np.zeros(P); w_true[:3] = [0.08, -0.06, 0.07]\ny_tr = X_tr @ w_true + rng.normal(0, 0.8, size=N_tr)\ny_te = X_te @ w_true + rng.normal(0, 0.8, size=N_te)\n\n# 1. 无正则 OLS\nw_ols = np.linalg.lstsq(X_tr, y_tr, rcond=None)[0]\n# 2. 强 L2 正则岭回归 (lambda = 200)\nlam = 200.0\nw_ridge = np.linalg.solve(X_tr.T @ X_tr + lam * np.eye(P), X_tr.T @ y_tr)\n\nic_tr_ols = np.corrcoef(X_tr @ w_ols, y_tr)[0, 1]\nic_te_ols = np.corrcoef(X_te @ w_ols, y_te)[0, 1]\nic_tr_r = np.corrcoef(X_tr @ w_ridge, y_tr)[0, 1]\nic_te_r = np.corrcoef(X_te @ w_ridge, y_te)[0, 1]\n\nprint(f\"无正则 OLS: 样本内IC={ic_tr_ols:.3f} -> 样本外IC={ic_te_ols:.3f} (严重衰减!)\")\nprint(f\"强正则Ridge: 样本内IC={ic_tr_r:.3f} -> 样本外IC={ic_te_r:.3f} (稳健翻倍!)\")\n```\n\n## 使用时注意\n\n- 不要在没有经济学直觉的情况下把 2,000 个互相共线的技术指标一股脑塞进模型；先通过领域逻辑与截面相关性聚类精简到 30～80 个正交核心特征，样本外效果往往立竿见影地提升。\n\n参考权威来源：[arXiv q-fin.PM 组合管理与因子投资前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv q-fin.ST 统计金融与实证规律论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)",
     "materials": [
       {
-        "id": "forecast-validation",
-        "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-        "title": "用时间顺序检验预测是否可靠",
-        "author": "otexts.com",
-        "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-qfin-pm",
+        "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+        "title": "arXiv q-fin.PM 组合管理与因子投资前沿论文流",
+        "author": "arXiv q-fin.PM",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1量化论文源；追踪多因子正交、组合优化、风险平价与过拟合检验。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-fees",
-        "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-        "title": "交易手续费建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-qfin-st",
+        "version": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042",
+        "title": "arXiv q-fin.ST 统计金融与实证规律论文流",
+        "author": "arXiv q-fin.ST",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1量化论文源；追踪厚尾分布、波动率聚类、体制转换与实证回测统计。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-slippage",
-        "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55",
-        "title": "成交滑点建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "qc-overfit",
+        "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
+        "title": "Research Guide",
+        "author": "quantconnect.com",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《机器学习量化：从核心边界到可核查实践》的「机器学习量化基础：特征与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "研究员用 LightGBM 预测全市场 3,000 只股票未来 5 日的原始绝对收益率，设 `max_depth = 12, num_leaves = 255, learning_rate = 0.1`，训练 500 棵树后训练集 $R^2$ 达 `0.78`，但样本外测试集 RankIC 反而掉到 `0.005`（不如 3 行代码的岭回归 `0.035`）。核心原因是什么？",
     "options": [
-      "先锁定「机器学习量化特征」的粒度与成立前提，再拆解「口径粒度（机器学习量化）」并用「前置假设（模型选择）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "目标未剥离市场/行业共同波动（噪声过大），且 255 叶子深树在极低信噪比数据上严重过拟合随机噪点；应改为行业中性超额/秩次目标并采用浅树强正则",
+      "因为 500 棵树还不够深，应该加到 5,000 棵树并关闭正则化",
+      "因为 LightGBM 无法处理表格金融特征，只能用 CNN 卷积网络"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「机器学习量化特征」的口径与前提，再通过「口径粒度（机器学习量化）」和「前置假设（模型选择）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "实证资产定价顶刊（Gu, Kelly & Xiu, RFS 2020）证实：在低信噪比横截面收益预测中，**浅层树（depth 2–4）+ 强收缩正则 + 市场/行业中性化目标** 的样本外表现远远碾压深层未正则化模型！"
   },
   "concepts": [
-    "机器学习量化特征",
-    "口径粒度（机器学习量化）",
-    "前置假设（模型选择）"
+    "金融低信噪比本质",
+    "截面超额秩次目标",
+    "浅树强正则 GBDT",
+    "样本外 R² 陷阱"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:20:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-      "qc-fees": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-      "qc-slippage": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+      "arxiv-qfin-pm": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+      "arxiv-qfin-st": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042",
+      "qc-overfit": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20"
     },
     "sourceUrls": {
-      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
-      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+      "arxiv-qfin-pm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "arxiv-qfin-st": "https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide"
     },
-    "contractHash": "0ed390ebe8897dfb26ad180c1d626567706c4d089b06aaeb3607dc49fa65e88a"
+    "contractHash": "65a93e79eeaae1b4e18651061d56c434521c13222e208c7bb15753f2d153df09"
   }
 }

@@ -10,6 +10,7 @@ export type FlagshipLabKind =
   | "ai-kv-cache"
   | "ai-eval-judge"
   | "quant"
+  | "quant-factor"
   | "finance"
   | "finance-risk";
 
@@ -444,6 +445,42 @@ export const FLAGSHIP_LABS: readonly FlagshipLabMeta[] = [
           correct: true,
           feedback:
             "完全正确！总成本占本金比例 = 换手倍数 × 单次综合费率。拉动下方换手和滑点滑块看净值曲线如何下坠。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "quant-factor",
+    unitId: "public-course-alpha-factor-orthogonality-2",
+    courseId: "alpha-factor-orthogonality",
+    domainId: "quantitative",
+    domainTitle: "量化与预测",
+    accentColor: "#14b8a6",
+    badge: "多因子优化台",
+    shortTitle: "多因子 IC 中性化、对称正交与风险平价优化台",
+    labTitle: "交互实验室 · 多因子横截面中性化、对称正交（Löwdin）与组合优化台",
+    labSubtitle:
+      "对比「原始共线等权」与「MAD 去极值 + 行业市值中性化 + 对称正交 + Ledoit-Wolf 收缩与 L1 换手缓冲」，实时检视隐藏风格 Beta 剥离、有效因子数与样本外净夏普",
+    handoffDesc:
+      "工作区已载入 factor_panel.csv 跨行业横截面样本，支持用 SQL / Python 复算行业中性化残差与 RankIC",
+    blockerTopic: "量化与预测 · 行业市值中性化与对称正交剥离",
+    probe: {
+      question:
+        "你手里有 3 个单因子 IC 都是 0.05 的盈利因子（ROE、ROIC、毛利率），但彼此相关系数高达 0.88。如果不做正交化直接等权相加，再叠加 1 个动量因子，会发生什么？",
+      options: [
+        {
+          id: "a",
+          label: "A. 3 个好因子互相印证，合成 ICIR 自动翻倍，完全不需要做共线性剥离",
+          correct: false,
+          feedback:
+            "典型陷阱！3 个相关 0.88 的因子本质上只是同一个盈利信号的 3 份复印件，直接等权相加会偷偷给盈利风格赋予近 3 倍超额权重。",
+        },
+        {
+          id: "b",
+          label: "B. 独立信号几乎没有增加，反而隐性放大了同一风格赌注；必须先做行业市值中性化 + 对称正交 Löwdin 再用收缩协方差优化仓位",
+          correct: true,
+          feedback:
+            "精准抓住核心！在下方实验台逐项开启 MAD、行业市值中性化、对称正交与 Ledoit-Wolf 收缩+L1 缓冲，观察风格泄漏归零与净夏普跃升。",
         },
       ],
     },
@@ -2208,6 +2245,97 @@ export function evaluateFinanceRisk(s: FinanceRiskLabState) {
     reportedRiskYi,
     underestimationRatio,
     blindSpotRisk,
+  };
+}
+
+// ============================================================
+// 14. QUANT FACTOR LAB: Neutralization, Symmetric Orthogonalization & Shrinkage/L1 Optimizer
+// ============================================================
+export type QuantFactorLabState = {
+  madWinsorize: boolean;
+  industryCapNeutral: boolean;
+  orthoMode: "naive_sum" | "symmetric_lowdin";
+  factorCollinearity: number; // 0.30..0.95
+  optimizer: "raw_mvo" | "shrunk_rp";
+  l1TurnoverPenaltyBps: number; // 0..50 bps
+};
+
+export function defaultQuantFactorState(): QuantFactorLabState {
+  return {
+    madWinsorize: false,
+    industryCapNeutral: false,
+    orthoMode: "naive_sum",
+    factorCollinearity: 0.85,
+    optimizer: "raw_mvo",
+    l1TurnoverPenaltyBps: 0,
+  };
+}
+
+export function evaluateQuantFactor(s: QuantFactorLabState) {
+  // Raw unneutralized IC looks deceptively high when riding small-cap/sector Beta
+  const styleBetaLeakPct = s.industryCapNeutral ? 3 : Math.round(58 + s.factorCollinearity * 20);
+  // Effective independent factors out of 3 (Valuation, Quality, Momentum): collinearity compresses naive sum
+  const effectiveIndependentFactors =
+    s.orthoMode === "symmetric_lowdin"
+      ? 3.0
+      : Number((1.0 + 2.0 * (1 - s.factorCollinearity * 0.88)).toFixed(2));
+
+  // Pure neutralized RankIC (stripped of style beta & outliers)
+  let pureRankIc = 0.018;
+  if (s.madWinsorize) pureRankIc += 0.011;
+  if (s.industryCapNeutral) pureRankIc += 0.014;
+  if (s.orthoMode === "symmetric_lowdin") {
+    pureRankIc += 0.008 + 0.01 * s.factorCollinearity;
+  } else {
+    pureRankIc -= 0.007 * s.factorCollinearity;
+  }
+  pureRankIc = Number(Math.max(0.006, pureRankIc).toFixed(4));
+
+  // Covariance condition number & annual two-way turnover
+  const covCondNumber = s.optimizer === "raw_mvo" ? 420 : 18;
+  const baseTurnover = s.optimizer === "raw_mvo" ? 96 : 44;
+  const l1Relief = Math.min(0.62, s.l1TurnoverPenaltyBps * 0.016);
+  const annualTurnover = Number((baseTurnover * (1 - l1Relief)).toFixed(1));
+
+  // Friction cost (assume 12 bps per one-way => 24 bps round-trip => 0.12% per 1x two-way)
+  const annualCostPct = Number((annualTurnover * 0.14).toFixed(2));
+
+  // Gross & net out-of-sample annual Sharpe (style reversal stress period)
+  let grossAnnReturnPct = pureRankIc * 340;
+  if (!s.industryCapNeutral) {
+    // Style reversal hurts unneutralized small-cap/sector heavy portfolio
+    grossAnnReturnPct -= 6.5;
+  }
+  if (s.optimizer === "raw_mvo") {
+    grossAnnReturnPct -= 2.8; // MVO estimation-error drag
+  }
+  const netAnnReturnPct = Number((grossAnnReturnPct - annualCostPct).toFixed(2));
+  const annVolPct = Number(
+    (
+      (s.industryCapNeutral ? 6.2 : 14.8) *
+      (s.optimizer === "raw_mvo" ? 1.28 : 0.92)
+    ).toFixed(2),
+  );
+  const netSharpe = Number((netAnnReturnPct / Math.max(2.0, annVolPct)).toFixed(2));
+  const healthy =
+    s.madWinsorize &&
+    s.industryCapNeutral &&
+    s.orthoMode === "symmetric_lowdin" &&
+    s.optimizer === "shrunk_rp" &&
+    netSharpe >= 1.3;
+
+  return {
+    styleBetaLeakPct,
+    effectiveIndependentFactors,
+    pureRankIc,
+    covCondNumber,
+    annualTurnover,
+    annualCostPct,
+    grossAnnReturnPct: Number(grossAnnReturnPct.toFixed(2)),
+    netAnnReturnPct,
+    annVolPct,
+    netSharpe,
+    healthy,
   };
 }
 

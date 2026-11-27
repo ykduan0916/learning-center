@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-forecasting-2",
       "version": "2.0.0",
-      "title": "时间序列与预测应用：基线与方案推演",
-      "subtitle": "围绕《时间序列与预测：从核心边界到可核查实践》掌握时间序列与预测基线、机制拆解（时间序列与预测）与权衡取舍（滚动检验）的关键判断与反例核验。",
+      "title": "经典时序强基线：季节分解（STL）、ETS 指数平滑、ARIMA 与滚动原点评估（MASE）",
+      "subtitle": "Rob Hyndman 主持的多届 M-Competition 预测大赛一再证明：绝大多数花哨的深度学习时序模型，在严格滚动验证下甚至打不过季节朴素基线与 ETS/ARIMA 组合。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
       "goals": [
         {
           "id": "public-course-forecasting-2-goal-1",
-          "statement": "围绕「时间序列与预测应用：基线与方案推演」界定时间序列与预测基线与机制拆解（时间序列与预测）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能基于 ACF/PACF 与 AICc 准则识别 ARIMA(p,d,q) 与 ETS 状态空间模型，并先建立严格可比对的朴素/季节朴素基线。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         },
         {
           "id": "public-course-forecasting-2-goal-2",
-          "statement": "运用权衡取舍（滚动检验）在反例与干扰条件下核验「时间序列与预测」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能区分 MAPE 在近零值下的爆炸陷阱，改用尺度无关的 MASE 与滚动原点时间交叉验证客观评判预测精度。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-forecasting-2-start-1",
-          "statement": "具备「量化与预测」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「时间序列与预测应用：基线与方案推演」时，如果跳过「时间序列与预测基线」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《时间序列与波动率预测：平稳性检验、ARIMA/ETS 基线与 GARCH 条件异方差》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "某电商需求预测项目上了一套复杂 Transformer 模型，报告称测试集 MAPE（平均绝对百分比误差）只有 18%。但你一查，同期的「季节朴素基线（直接用上周同一天销量当预测值）」MAPE 居然只有 15%。这说明了什么？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
+          "id": "hyndman-fpp3",
+          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
+        },
+        {
           "id": "forecast-validation",
-          "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8"
+          "version": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49"
         },
         {
-          "id": "qc-fees",
-          "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b"
-        },
-        {
-          "id": "qc-slippage",
-          "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+          "id": "forecast-accuracy",
+          "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-forecasting-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「时间序列与预测」提出一项看似乐观的初步结论时，请按「时间序列与预测基线」「机制拆解（时间序列与预测）」「权衡取舍（滚动检验）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某周频商品销量在过去 5 周的真实值为 `[100, 120, 0, 5, 110]`，模型 A 预测 `[105, 115, 2, 10, 108]`，而一阶朴素基线（用上一期真实值预测本期）在最后 4 周（索引 1..4）的平均绝对误差 $|y_t - y_{t-1}|$ 为 `65.0`。\n\n请完成计算与选型判断：\n1. 为什么直接计算 **MAPE**（$\\frac{1}{n}\\sum |y_t - \\hat{y}_t|/|y_t|$）会在第 3 周（$y_3=0$）直接**除以零报错**，并在第 4 周（$y_4=5, \\hat{y}_4=10$）产生畸高的 100% 惩罚，从而诱导模型系统性**低估预测值**？\n2. 改算模型 A 在这 5 周的 **MAE** 与 **MASE**（以训练集朴素误差 `65.0` 缩放），判断模型 A 是否具备正预测技能；\n3. 说明面对「既有长期趋势、又有强年度乘法季节性（旺季波动振幅随基数放大）」的业务序列时，**ETS(M,A,M)** 或 **STL + ARIMA** 为何比纯加法模型更准确。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「时间序列与预测基线」的观测单位和分母是否一致，再看「机制拆解（时间序列与预测）」是否存在替代解释。",
+              "text": "MASE = MAE / MAE_naive_in_sample。MAPE 对高估的惩罚无上限（可超过 1000%），对低估最多只罚 100%（预测为 0 时）！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「时间序列与预测基线」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（时间序列与预测）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（滚动检验）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. MAPE 两大硬伤：① 遇到零销量直接分母为 0 无定义；② **严重非对称惩罚**：真实值为 5 时，高估到 15 罚 200%，但低估到 0 最多只罚 100%！因此以最小化 MAPE 训练的模型会系统性故意报低预测值。\n2. MAE 与 MASE 核算：\n   - 绝对误差 $= [5, 5, 2, 5, 2]$，故 $\\text{MAE} = 19 / 5 = 3.8$；\n   - $\\text{MASE} = 3.8 / 65.0 = 0.058 \\ll 1.0$，证明模型 A 相比朴素基线具备极强预测技能（且跨不同量纲 SKU 可直接横向汇总比较）。\n3. 乘法季节性优势：当业务体量增长 3 倍、双十一峰谷振幅也跟着放大 3 倍时，加法季节项会严重低估旺季峰值；采用 **ETS(M,A,M)**（乘法误差、加法趋势、乘法季节）或先对数据取对数再做 STL 分解 + ARIMA，能精准匹配随基数扩张的波动振幅。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,159 @@
     "assessment": {
       "id": "public-course-forecasting-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「时间序列与预测应用：基线与方案推演」时，如果跳过「时间序列与预测基线」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "某电商需求预测项目上了一套复杂 Transformer 模型，报告称测试集 MAPE（平均绝对百分比误差）只有 18%。但你一查，同期的「季节朴素基线（直接用上周同一天销量当预测值）」MAPE 居然只有 15%。这说明了什么？",
       "transfer": {
         "id": "public-course-forecasting-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「时间序列与预测基线」「机制拆解（时间序列与预测）」「权衡取舍（滚动检验）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "在滚动原点评估（Time Series Cross-Validation）中，你需要做 **未来 4 步（$h = 1, 2, 3, 4$）多步预测**。若模型需要一个外部协变量（如未来 4 周的促销折扣或利率），为什么在离线回测时直接把「历史真实的未来 4 周促销/宏观实际值」塞进预测函数会造成严重高估？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化推导与实证依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "统计假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「时间序列与预测基线」不可突破的底线不变量，再核算「机制拆解（时间序列与预测）」的盈亏/失效反转阈值，最后通过「权衡取舍（滚动检验）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "真实生产环境在 $t$ 时刻做 $t+4$ 预测时，**如果是可控计划变量**（如提前已拍板锁定、不可更改的排期促销折扣），可以使用已知未来计划值；**如果是未知外生随机变量**（如未来 4 周真实气温、宏观 CPI 或竞品价格），离线直接用历史真实未来值等于偷看答案（Ex-post 伪预测）！必须采用 **Ex-ante（事前）评估**：连同外生变量也用 $t$ 时刻可得的天气预报/市场一致预期替代，或改用只依赖 $t$ 时刻历史滞后信息的直接多步预测。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "时间序列与预测基线与机制边界界定",
+          "label": "MAPE 偏差诊断与 MASE 计算正确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「时间序列与预测基线」的对象粒度或前置假设。"
+              "description": "继续用 MAPE 考核含零或低基数 SKU 的预测精度。"
             },
             {
               "level": 1,
-              "description": "能提及「时间序列与预测基线」与「机制拆解（时间序列与预测）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道 MAPE 怕零值，但未点出其非对称低估偏置或算错 MASE。"
             },
             {
               "level": 2,
-              "description": "能准确界定「时间序列与预测基线」粒度与「机制拆解（时间序列与预测）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "完整指出零值崩溃与不对称偏置，准确算出 MAE=3.8 / MASE=0.058 并解释跨品类可比性。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "复查正文第一、二节 MASE 与 ETS 选型对照。",
           "goalIds": [
             "public-course-forecasting-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（滚动检验）与反例压力检验",
+          "label": "Ex-ante 事前评估边界清晰",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "在离线回测中随意使用未来真实宏观/天气变量作特征。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "意识到外生变量问题，但未区分可控排期计划与不可控随机外生变量。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（滚动检验）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "严格区分 Ex-ante 与 Ex-post 评测口径，杜绝未来外生信息泄漏。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查 FPP3 第 5 章时间序列交叉验证规范。",
           "goalIds": [
             "public-course-forecasting-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
     },
     "dataset": {
       "id": "public-course-forecasting-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节量化建模与验证情境",
+      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
+      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
+      "grain": "单个量化研究或组合执行情境",
+      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
+      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
       "limitations": [
-        "本节聚焦「时间序列与预测应用：基线与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
+        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 时间序列与预测应用：基线与方案推演\n\n围绕《时间序列与预测：从核心边界到可核查实践》第 2 单元（回测与算例拆解（experiment_derivation））：先对齐「时间序列与预测基线」与「机制拆解（时间序列与预测）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（滚动检验）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「时间序列与预测应用：基线与方案推演」界定时间序列与预测基线与机制拆解（时间序列与预测）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（滚动检验）在反例与干扰条件下核验「时间序列与预测」结论是否成立，并保留可复查依据。\n\n## 时间序列与预测基线：先界定研究对象与结果粒度\n\n在处理「时间序列与预测」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**时间序列与预测基线**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 时间序列与预测基线 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 1](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 2](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 机制拆解（时间序列与预测）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（时间序列与预测）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 权衡取舍（滚动检验）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（滚动检验）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 5](https://otexts.com/fpp3/toolbox.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「时间序列与预测应用：基线与方案推演」的具体例子：某团队在推进「时间序列与预测」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **时间序列与预测基线 → 机制拆解（时间序列与预测） → 权衡取舍（滚动检验）** 三步法重新盘点：\n\n1. **核对 时间序列与预测基线**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（时间序列与预测）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（滚动检验）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 6](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 7](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **时间序列与预测基线** 与 **权衡取舍（滚动检验）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[交易手续费建模 / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 本节聚焦「时间序列与预测应用：基线与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 经典时序强基线：季节分解（STL）、ETS 指数平滑、ARIMA 与滚动原点评估（MASE）\n\n在预测领域，模型复杂度与真实预测精度之间绝不是线性正比。Rob Hyndman 在《Forecasting: Principles and Practice (FPP3)》中立下铁规：**凡是没打赢季节朴素基线和 ETS/ARIMA 强基线的复杂模型，一律不准上生产。**\n\n## 学完能做什么\n\n- 建立 **季节朴素基线**、**ETS 状态空间平滑** 与 **ARIMA 阶数诊断** 三层标准基线体系。\n- 用 **MASE 尺度无关误差** 替代有缺陷的 MAPE，执行严格的滚动原点（Rolling-Origin）多步预测评测。\n\n## 一、从 STL 分解到两大经典基石：ETS 与 ARIMA\n\n先把序列拆成 $y_t = T_t + S_t + R_t$（趋势 + 季节 + 残差，若振幅随水平放大则先取对数或用乘法分解）：\n\n1. **ETS 状态空间平滑（Error, Trend, Seasonal）**：\n   - 把指数平滑纳入严谨的概率状态空间框架，显式刻画水平 $\\ell_t$、阻尼趋势 $b_t$（Damped Trend 防止长步预测发散冲上天）与周期季节项 $s_t$；\n   - 极大似然估计参数并用 **AICc**（小样本校正赤池信息准则）自动选型，天然产出解析预测区间。\n2. **ARIMA 阶数诊断**（AutoRegressive Integrated Moving Average, $\\text{ARIMA}(p,d,q)$）：\n   - 先做 $d$ 阶差分达到平稳，再用自回归 $p$（看 PACF 截尾）与移动平均 $q$（看 ACF 截尾）拟合残差自相关结构：\n   $$(1 - \\phi_1 B - \\dots - \\phi_p B^p)(1 - B)^d y_t = c + (1 + \\theta_1 B + \\dots + \\theta_q B^q)\\varepsilon_t$$\n   - 重要提醒：**绝不能用不同差分阶数 $d$ 的 AICc 直接比较大小**（差分改变了似然函数对应的目标数据集合），必须先确定 $d$ 再比 $(p,q)$，或改用滚动样本外误差比较！\n\n## 二、为什么放弃 MAPE，改用 MASE 尺度无关误差\n\n- **MAPE 陷阱**：遇到 $y_t = 0$ 直接爆 `Inf`；且严重偏袒低估（猜 0 最多罚 100%，猜高了罚无上限）。\n- **MASE（Mean Absolute Scaled Error, Hyndman & Koehler 2006）**：用训练集**季节朴素基线**（$m$ 为季节周期，非季节取 $m=1$）的一步绝对误差作为标尺：\n\n$$\\text{MASE} = \\frac{\\text{mean}(|y_t - \\hat{y}_t|)}{\\frac{1}{T-m}\\sum_{i=m+1}^T |y_i - y_{i-m}|}$$\n\n解释极其直观：**$\\text{MASE} < 1$ 表示你打赢了季节朴素基线，$\\text{MASE} > 1$ 说明你的复杂模型反而不如直接抄上一周期的历史值！**\n\n## 三、Python 可复算：滚动原点评估（Holt 阻尼指数平滑 vs 季节朴素基线）\n\n```python\nimport numpy as np\n\ndef damped_holt_forecast(y: np.ndarray, h: int = 1, alpha: float = 0.4, beta: float = 0.1, phi: float = 0.9) -> float:\n    level = y[0]\n    trend = y[1] - y[0]\n    for val in y[1:]:\n        prev_level = level\n        level = alpha * val + (1 - alpha) * (level + phi * trend)\n        trend = beta * (level - prev_level) + (1 - beta) * phi * trend\n    phi_sum = sum(phi ** j for j in range(1, h + 1))\n    return float(level + phi_sum * trend)\n\nrng = np.random.default_rng(12)\nt = np.arange(80)\n# 含微弱阻尼趋势 + 噪声的序列\ny = 50 + 0.4 * t - 0.002 * (t ** 2) + rng.normal(0, 2.5, size=len(t))\n\nerrs_naive, errs_holt = [], []\nfor origin in range(40, len(y) - 1):\n    train = y[:origin]\n    actual = y[origin]\n    errs_naive.append(abs(actual - train[-1]))\n    errs_holt.append(abs(actual - damped_holt_forecast(train, h=1)))\n\nscale = np.mean(np.abs(np.diff(y[:40])))\nprint(f\"Naive 滚动 MAE={np.mean(errs_naive):.3f}, MASE={np.mean(errs_naive)/scale:.3f}\")\nprint(f\"Holt  滚动 MAE={np.mean(errs_holt):.3f}, MASE={np.mean(errs_holt)/scale:.3f}\")\n```\n\n## 使用时注意\n\n- 预测残差必须通过 **Ljung-Box 白噪声检验**——若残差里还残留显著自相关，说明模型尚未榨干可预测结构；若残差本身已接近白噪声，继续堆叠深层神经网络只会过拟合随机噪点。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[用时间顺序检验预测是否可靠](https://otexts.com/fpp3/toolbox.html)；[Time series cross-validation](https://otexts.com/fpp3/tscv.html)",
     "materials": [
       {
+        "id": "hyndman-fpp3",
+        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+        "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
+        "author": "OTexts · Rob Hyndman",
+        "url": "https://otexts.com/fpp3/",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
         "id": "forecast-validation",
-        "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
+        "version": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49",
         "title": "用时间顺序检验预测是否可靠",
         "author": "otexts.com",
         "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-fees",
-        "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-        "title": "交易手续费建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "forecast-accuracy",
+        "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1",
+        "title": "Time series cross-validation",
+        "author": "otexts.com",
+        "url": "https://otexts.com/fpp3/tscv.html",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "qc-slippage",
-        "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55",
-        "title": "成交滑点建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《时间序列与预测：从核心边界到可核查实践》的「时间序列与预测应用：基线与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "某电商需求预测项目上了一套复杂 Transformer 模型，报告称测试集 MAPE（平均绝对百分比误差）只有 18%。但你一查，同期的「季节朴素基线（直接用上周同一天销量当预测值）」MAPE 居然只有 15%。这说明了什么？",
     "options": [
-      "先锁定「时间序列与预测基线」的粒度与成立前提，再拆解「机制拆解（时间序列与预测）」并用「权衡取舍（滚动检验）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "该复杂模型实际表现为负技能（MASE > 1，不如直接抄上周同日销量），必须立刻以季节朴素和 ETS/ARIMA 为基准重新评估特征与正则化",
+      "18% 的误差已经很小了，深度学习模型以后一定比朴素模型强，可以直接上线",
+      "应该把测试集里销量接近 0 的日子删掉，把 MAPE 压到 12% 就能通过验收"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「时间序列与预测基线」的口径与前提，再通过「机制拆解（时间序列与预测）」和「权衡取舍（滚动检验）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "Rob Hyndman（FPP3）强调：任何预测系统都必须先建 **Naive / Seasonal Naive / ETS** 基线并用 **MASE（Mean Absolute Scaled Error）** 衡量相对技能——`MASE < 1` 才说明你的模型真的比傻瓜基线提供了信息增量！"
   },
   "concepts": [
-    "时间序列与预测基线",
-    "机制拆解（时间序列与预测）",
-    "权衡取舍（滚动检验）"
+    "季节朴素基线",
+    "ETS 状态空间平滑",
+    "ARIMA 阶数诊断",
+    "MASE 尺度无关误差"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:20:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-      "qc-fees": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-      "qc-slippage": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+      "forecast-validation": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49",
+      "forecast-accuracy": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1"
     },
     "sourceUrls": {
+      "hyndman-fpp3": "https://otexts.com/fpp3/",
       "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
-      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html"
     },
-    "contractHash": "698b592ad7e03daa86893567c5076f41c290691fe34bfa03ef862008f1a8edca"
+    "contractHash": "d4965b11a4f65c05b30c16ebecd972d31c27f60001c7215db4b45534c8e4a074"
   }
 }

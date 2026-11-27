@@ -17,6 +17,7 @@ import {
   defaultFinanceState,
   defaultGraphRagState,
   defaultOntologyState,
+  defaultQuantFactorState,
   defaultQuantState,
   defaultShaclState,
   defaultSparqlState,
@@ -26,6 +27,7 @@ import {
   evaluateFinanceRisk,
   evaluateGraphRagAndAction,
   evaluateOntology,
+  evaluateQuantFactor,
   evaluateShacl,
   evaluateSparql,
   getFlagshipLabByUnitId,
@@ -40,7 +42,7 @@ import { getCuratedLessonRewrite } from "../src/lib/learning/curated-rewrites";
 import { loadLearningContent, publicContent } from "../src/lib/learning/content";
 
 test("all flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
-  assert.ok(FLAGSHIP_LABS.length >= 13);
+  assert.ok(FLAGSHIP_LABS.length >= 14);
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "ontology").length >= 4,
     "ontology domain should have 4 flagship interactive labs",
@@ -52,6 +54,10 @@ test("all flagship labs map to real published curriculum units with curated rewr
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "finance").length >= 2,
     "finance domain should have 2 flagship interactive labs",
+  );
+  assert.ok(
+    FLAGSHIP_LABS.filter((l) => l.domainId === "quantitative").length >= 2,
+    "quantitative domain should have 2 flagship interactive labs",
   );
   for (const lab of FLAGSHIP_LABS) {
     assert.equal(getFlagshipLabByUnitId(lab.unitId)?.kind, lab.kind);
@@ -364,4 +370,25 @@ test("D73/M2-21A Finance Risk Lab exposes SVB capital breach & VaR tail blindnes
   assert.equal(safe.capitalBreached, false);
   assert.equal(safe.blindSpotRisk, false);
   assert.ok(safe.capitalRemainingYi > 8);
+});
+
+test("D73/M2-21B Quant Factor Lab exposes style-beta leakage & MVO turnover drag and reaches clean positive net Sharpe", () => {
+  const leaky = evaluateQuantFactor(defaultQuantFactorState());
+  assert.equal(leaky.healthy, false);
+  assert.ok(leaky.styleBetaLeakPct > 60);
+  assert.ok(leaky.netSharpe < 0.2);
+
+  const clean = evaluateQuantFactor({
+    madWinsorize: true,
+    industryCapNeutral: true,
+    orthoMode: "symmetric_lowdin",
+    factorCollinearity: 0.85,
+    optimizer: "shrunk_rp",
+    l1TurnoverPenaltyBps: 25,
+  });
+  assert.equal(clean.healthy, true);
+  assert.equal(clean.styleBetaLeakPct, 3);
+  assert.equal(clean.effectiveIndependentFactors, 3.0);
+  assert.ok(clean.netSharpe >= 1.5);
+  assert.ok(clean.annualTurnover < 30);
 });

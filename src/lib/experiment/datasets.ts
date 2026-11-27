@@ -563,6 +563,54 @@ print(f"最差3个极端情景均值 (压力 ES): ¥{top3_es:.2f}亿")
 `,
     },
   },
+  {
+    unitId: "public-course-alpha-factor-orthogonality-2",
+    id: "flagship-quant-factor-panel",
+    version: "1.0.0",
+    filename: "factor_panel.csv",
+    tableName: "factor_panel",
+    description:
+      "8 只跨行业股票的原始估值/盈利因子、对数市值与下期超额收益横截面样本（factor_panel），用于复算行业市值中性化残差与 RankIC。",
+    csv: `stock_id,sector,log_mcap,raw_ep,raw_roe,next_ret_pct
+S01,tech,2.1,0.09,0.22,3.4
+S02,tech,4.2,0.05,0.18,1.2
+S03,tech,1.8,0.12,0.26,4.1
+S04,tech,3.6,0.06,0.19,0.8
+S05,bank,5.1,0.16,0.14,-0.9
+S06,bank,4.8,0.15,0.13,-1.2
+S07,bank,3.2,0.18,0.16,0.4
+S08,bank,5.5,0.14,0.12,-1.6
+`,
+    examples: {
+      sql: `WITH sec_avg AS (
+  SELECT sector, AVG(raw_ep) AS avg_ep, AVG(next_ret_pct) AS avg_ret
+  FROM factor_panel
+  GROUP BY sector
+)
+SELECT f.stock_id, f.sector, f.log_mcap,
+       ROUND(f.raw_ep - s.avg_ep, 4) AS ep_sector_neutral,
+       ROUND(f.next_ret_pct - s.avg_ret, 2) AS ret_sector_excess
+FROM factor_panel f
+JOIN sec_avg s ON f.sector = s.sector
+ORDER BY ep_sector_neutral DESC;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/factor_panel.csv")))
+by_sec = {}
+for r in rows:
+    by_sec.setdefault(r["sector"], []).append(r)
+
+print("行业中性化前后 EP 与未来收益同向检验:")
+for sec, grp in by_sec.items():
+    avg_ep = sum(float(x["raw_ep"]) for x in grp) / len(grp)
+    avg_ret = sum(float(x["next_ret_pct"]) for x in grp) / len(grp)
+    for x in grp:
+        nep = float(x["raw_ep"]) - avg_ep
+        nret = float(x["next_ret_pct"]) - avg_ret
+        print(f"  {x['stock_id']} ({sec:4s}) neutral_ep={nep:+.4f} -> sector_excess_ret={nret:+.2f}%")
+`,
+    },
+  },
 ];
 
 export function getUnitExperimentSpec(

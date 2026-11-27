@@ -3,48 +3,52 @@
     "unit": {
       "id": "public-course-portfolio-research-3",
       "version": "2.0.0",
-      "title": "组合与风险研究核验：约束与反例压测",
-      "subtitle": "围绕《组合与风险研究：从核心边界到可核查实践》掌握组合与风险研究约束、反例压测（组合与风险研究）与失效边界（风险归因）的关键判断与反例核验。",
+      "title": "从信号到实盘持仓：带 L1 换手成本惩罚、风格偏离红线与流动性上限的凸组合优化",
+      "subtitle": "单因子 IC 很高，但直接按信号每日重排满仓换手会把利润全交给券商和滑点。把交易成本、冲击非线性项与风格约束写进同一个凸优化目标，才是量化组合的终点。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
       "goals": [
         {
           "id": "public-course-portfolio-research-3-goal-1",
-          "statement": "围绕「组合与风险研究核验：约束与反例压测」界定组合与风险研究约束与反例压测（组合与风险研究）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能写出融合预期 Alpha、风险厌恶二次项、线性 L1 费率成本与非线性 L3/2 市场冲击项的现代多期凸组合优化目标函数。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         },
         {
           "id": "public-course-portfolio-research-3-goal-2",
-          "statement": "运用失效边界（风险归因）在反例与干扰条件下核验「组合与风险研究」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能设置行业/风格暴露偏离上限、单票权重/成交额流动性约束，并用无交易缓冲区（No-Trade Zone）大幅压降无效高频换手。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-portfolio-research-3-start-1",
-          "statement": "具备「量化与预测」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「组合与风险研究核验：约束与反例压测」时，如果跳过「组合与风险研究约束」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《组合优化与风险归因：Ledoit-Wolf 协方差收缩、风险预算与带成本约束凸优化》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "在组合优化目标函数 $\\max_w\\; \\alpha^\\top w - \\frac{\\lambda}{2} w^\\top \\Sigma w - c \\|w - w_0\\|_1$ 中，加入线性交易成本惩罚项 $-c \\|w - w_0\\|_1$ 会在最优解上产生什么独特的几何行为？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "forecast-validation",
-          "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8"
+          "id": "arxiv-qfin-pm",
+          "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
         },
         {
           "id": "qc-fees",
-          "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b"
+          "version": "589c42d813f9c576401e1185dd8845c7218d027ad06be2e5eb0fa95b352e0904"
         },
         {
           "id": "qc-slippage",
-          "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+          "version": "85ea9d5f230e8434d5f3ab7c5ea1a8079b493fc77caabd8d2858c29b86a1327b"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226"
         }
       ],
       "activities": [
@@ -52,16 +56,16 @@
           "id": "public-course-portfolio-research-3-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「组合与风险研究」提出一项看似乐观的初步结论时，请按「组合与风险研究约束」「反例压测（组合与风险研究）」「失效边界（风险归因）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你管理一只规模 `5 亿元` 的沪深 300 指数增强基金，当前组合在某股票上的权重 $w_{0,i} = 1.0\\%$，该股票日均成交额（ADV）为 `2,000 万元`，假设单边综合费率+滑点成本 $c = 25\\text{ bps}$（0.25%），模型最新预测该股未来 1 周预期超额 $\\alpha_i$ 仅微降了 `10 bps`。\n\n请完成组合构建约束核验：\n1. 若优化器**不加** L1 换手惩罚（$c = 0$），模型会立刻把它卖出换到新信号略高 10 bps 的股票上——算一算这一卖一买（双边 `50 bps` 摩擦）的净盈亏；说明 **无交易缓冲区** 如何阻止这笔负期望交易；\n2. 设风控规定「单只股票持仓不得超过该股过去 20 日日均成交额（ADV）的 15%（以保证 1 天内可低调平仓不砸盘）」，计算该股在这只 5 亿基金中的**最大允许权重上限**；\n3. 列出 4 类标准指数增强（Index Enhancement）凸优化硬约束（包括预算、单票偏离、行业/风格暴露偏离、跟踪误差上限），并说明当硬约束互不相容（Infeasible）时的工程软化降级方案。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「组合与风险研究约束」的观测单位和分母是否一致，再看「反例压测（组合与风险研究）」是否存在替代解释。",
+              "text": "ADV = 2,000 万，其 15% = 300 万；占 5 亿元基金总规模的权重上限 = 300万 / 50,000万 = 0.60%！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「组合与风险研究约束」的精确粒度与适用时间窗，排除口径混用；2. 拆解「反例压测（组合与风险研究）」的主因果链条，分离结构权重变化与真实效应；3. 用「失效边界（风险归因）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 负期望换仓核算：卖出旧股 + 买入新股双边摩擦消耗 `2 × 25 = 50 bps`，而新信号超额增量仅 `10 bps`，每换一次**净亏 40 bps**！加入 $-c\\|w - w_0\\|_1$ 后，只有当 $\\Delta\\alpha_i - \\lambda (\\Sigma(w - w_0))_i > 2c = 50\\text{ bps}$ 时才会触发真实调仓。\n2. 流动性容量上限：`2,000 万 × 15% = 300 万元`，占 `5 亿元` 基金规模的权重上限仅为 **`0.60%`**！当前 `1.0%`（500 万）持仓已超过流动性安全线，须在调仓窗口内分批减仓至 `≤ 0.60%`。\n3. 四大标准硬约束 + 不可行降级：\n   - 满仓非负约束：$\\mathbf{1}^\\top w = 1,\\; 0 \\le w_i \\le \\min(w_{B,i} + 1\\%,\\; 0.15 \\cdot \\text{ADV}_i / \\text{AUM})$；\n   - 行业暴露中性：$|I^\\top (w - w_B)| \\le 1\\%$；\n   - 风格暴露控制（市值/Beta/波动率等）：$|B_{\\text{style}}^\\top (w - w_B)| \\le 0.3\\sigma$；\n   - 事前年化跟踪误差（TE）：$\\sqrt{(w - w_B)^\\top \\Sigma (w - w_B)} \\le 5\\%$。\n   - 不可行（Infeasible）工程兜底：绝不能让实盘定时调仓任务崩溃！为行业/风格/换手边界引入**带高额罚金的松弛变量（Slack Variables）**，保证凸优化求解器 100% 收敛并告警提示哪条边界发生了最小幅度松弛。",
               "kind": "reference"
             }
           ],
@@ -75,158 +79,172 @@
     "assessment": {
       "id": "public-course-portfolio-research-3-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「组合与风险研究核验：约束与反例压测」时，如果跳过「组合与风险研究约束」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在组合优化目标函数 $\\max_w\\; \\alpha^\\top w - \\frac{\\lambda}{2} w^\\top \\Sigma w - c \\|w - w_0\\|_1$ 中，加入线性交易成本惩罚项 $-c \\|w - w_0\\|_1$ 会在最优解上产生什么独特的几何行为？",
       "transfer": {
         "id": "public-course-portfolio-research-3-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「组合与风险研究约束」「反例压测（组合与风险研究）」「失效边界（风险归因）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "随着资金管理规模（AUM）从 5,000 万增长到 50 亿元，为什么单靠线性 L1 交易成本项 $-c\\|w-w_0\\|_1$ 已经不够，必须在优化目标中引入 **3/2 次方市场冲击成本项** $-\\kappa \\sum_i \\sigma_i \\frac{|\\Delta w_i|^{3/2}}{(\\text{ADV}_i / \\text{AUM})^{1/2}}$？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化推导与实证依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "统计假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「组合与风险研究约束」不可突破的底线不变量，再核算「反例压测（组合与风险研究）」的盈亏/失效反转阈值，最后通过「失效边界（风险归因）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "因为大资金调仓面对的是**非线性市场冲击（Square-Root Impact Law）**：单票冲击价格滑点与成交占 ADV 比例的平方根成正比，总冲击金额因此与 $|\\Delta w_i|^{3/2}$ 成正比（严格凸函数！）。线性 L1 惩罚允许优化器把 5 亿资金猛砸进 1 只高信号小盘股，而引入 $L_{3/2}$ 凸冲击惩罚后，优化器会自动把交易平滑分散到多只高流动性标的并在多个交易日间渐进建仓，显著保护大资金实盘容量。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "组合与风险研究约束与机制边界界定",
+          "label": "L1 无交易缓冲区与流动性上限算清",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「组合与风险研究约束」的对象粒度或前置假设。"
+              "description": "忽略双边交易成本与 ADV 流动性限制，任由信号驱动满仓高频换手。"
             },
             {
               "level": 1,
-              "description": "能提及「组合与风险研究约束」与「反例压测（组合与风险研究）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对 50bps 摩擦亏损，但算错 0.60% 流动性上限或未说明 L1 次梯度机理。"
             },
             {
               "level": 2,
-              "description": "能准确界定「组合与风险研究约束」粒度与「反例压测（组合与风险研究）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准算出净亏 40bps 与 0.60% 持仓上限，并清楚给出四大指增约束与 Slack 不可行兜底。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 Python 坐标下降/软阈值算例，观察成本参数 c 如何把微小调仓压缩为 0。",
           "goalIds": [
             "public-course-portfolio-research-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "失效边界（风险归因）与反例压力检验",
+          "label": "大资金非线性 3/2 次方冲击认知清晰",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "认为 50 亿资金的滑点比例和 5,000 万资金一样是固定常数。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道大资金冲击更大，但未将其建模为凸优化惩罚项。"
             },
             {
               "level": 2,
-              "description": "能运用「失效边界（风险归因）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "准确引入 $L_{3/2}$ 凸冲击惩罚并阐明其对大资金渐进分批建仓的自动驱动作用。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、二节凸优化目标与软阈值代码。",
           "goalIds": [
             "public-course-portfolio-research-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
     },
     "dataset": {
       "id": "public-course-portfolio-research-3-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节量化建模与验证情境",
+      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
+      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
+      "grain": "单个量化研究或组合执行情境",
+      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
+      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
       "limitations": [
-        "本节聚焦「组合与风险研究核验：约束与反例压测」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
+        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 组合与风险研究核验：约束与反例压测\n\n围绕《组合与风险研究：从核心边界到可核查实践》第 3 单元（回测与算例拆解（experiment_derivation））：先对齐「组合与风险研究约束」与「反例压测（组合与风险研究）」的对象粒度与前置假设，再通过正反例对比与「失效边界（风险归因）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「组合与风险研究核验：约束与反例压测」界定组合与风险研究约束与反例压测（组合与风险研究）的边界，识别常见口径或前提失误。\n- 运用失效边界（风险归因）在反例与干扰条件下核验「组合与风险研究」结论是否成立，并保留可复查依据。\n\n## 组合与风险研究约束：先界定研究对象与结果粒度\n\n在处理「组合与风险研究」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**组合与风险研究约束**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 组合与风险研究约束 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 1](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 2](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 反例压测（组合与风险研究）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**反例压测（组合与风险研究）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 失效边界（风险归因）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**失效边界（风险归因）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 5](https://otexts.com/fpp3/toolbox.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「组合与风险研究核验：约束与反例压测」的具体例子：某团队在推进「组合与风险研究」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **组合与风险研究约束 → 反例压测（组合与风险研究） → 失效边界（风险归因）** 三步法重新盘点：\n\n1. **核对 组合与风险研究约束**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 反例压测（组合与风险研究）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 失效边界（风险归因）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 6](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 7](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **组合与风险研究约束** 与 **失效边界（风险归因）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[交易手续费建模 / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 本节聚焦「组合与风险研究核验：约束与反例压测」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 从信号到实盘持仓：带 L1 换手成本惩罚、风格偏离红线与流动性上限的凸组合优化\n\nAlpha 因子打分只是原料，把预测信号翻译成扣费后赚钱、风控不越线的实盘持仓，靠的是现代凸组合优化（Convex Portfolio Optimization，如 Markowitz + Boyd 多期优化框架）。\n\n## 学完能做什么\n\n- 构建融合 **L1 换手成本惩罚**、**风格与行业偏离约束** 与 **个股流动性容量约束** 的标准凸优化器。\n- 理解 **交易缓冲区 No-Trade Zone** 如何自动滤除负期望高频微调。\n\n## 一、实盘标准凸组合优化目标函数\n\n设当前持仓权重为 $w_0$、基准权重为 $w_B$、主动偏离 $w_A = w - w_B$，标准单期/多期实盘优化问题为：\n\n$$\\max_{w} \\;\\; \\underbrace{\\alpha^\\top w}_{\\text{预期 Alpha}} - \\underbrace{\\frac{\\lambda}{2} w_A^\\top \\Sigma w_A}_{\\text{主动风险/跟踪误差惩罚}} - \\underbrace{c \\|w - w_0\\|_1}_{\\text{L1 费率与价差成本}} - \\underbrace{\\sum_i \\kappa_i |w_i - w_{0,i}|^{3/2}}_{\\text{非线性市场冲击惩罚}}$$\n\n满足四大硬约束集合：\n1. **预算与做空约束**：$\\sum_i w_i = 1$，$w_i \\ge 0$（纯多头）；\n2. **风格与行业偏离约束**：$|I^\\top (w - w_B)| \\le \\delta_{\\text{ind}}$，$|B_{\\text{style}}^\\top (w - w_B)| \\le \\delta_{\\text{style}}$；\n3. **个股流动性容量约束**：$w_i \\le \\min(w_{B,i} + \\Delta_{\\max},\\; \\eta \\cdot \\text{ADV}_i / \\text{AUM})$，确保高流动性可退出；\n4. **单期换手上限**：$\\frac{1}{2}\\|w - w_0\\|_1 \\le \\text{Turnover}_{\\max}$。\n\n所有目标项均为凹函数（最大化凹函数 = 最小化凸函数）、约束全为线性或二阶锥凸集，保证**全局唯一最优解**且毫秒级求解！\n\n## 二、L1 换手成本惩罚与交易缓冲区（No-Trade Zone）\n\n对角近似下，单只股票最优调整量 $\\Delta w_i = w_i - w_{0,i}$ 满足精确的 **软阈值算子（Soft-Thresholding）**：\n\n$$\\Delta w_i^* = \\frac{\\text{sign}(g_i) \\cdot \\max(|g_i| - c,\\; 0)}{\\lambda \\sigma_i^2}, \\qquad g_i = \\alpha_i - \\lambda (\\Sigma w_0)_i$$\n\n只要边际净吸引力 $|g_i| \\le c$，最优调仓量精确为 **0**——自动形成 **交易缓冲区 No-Trade Zone**！\n\n## 三、Python 可复算：有无 L1 换手惩罚的换手率与扣费净收益对比\n\n```python\nimport numpy as np\n\ndef soft_threshold_rebalance(w0: np.ndarray, alpha: np.ndarray, var: np.ndarray, lam: float, cost: float):\n    # 对角近似下带 L1 交易成本惩罚的最优权重迭代\n    grad = alpha - lam * var * w0\n    delta = np.sign(grad) * np.maximum(np.abs(grad) - cost, 0.0) / (lam * var)\n    w_new = np.clip(w0 + delta, 0.0, 0.25)\n    return w_new / w_new.sum()\n\nrng = np.random.default_rng(9)\nN = 20\nw_no_cost = np.ones(N) / N\nw_with_l1 = np.ones(N) / N\nvar = np.full(N, 0.04 ** 2)\ntrue_alpha = rng.normal(0, 0.004, size=N)\n\nto_free, to_l1, net_free, net_l1 = 0.0, 0.0, 0.0, 0.0\nfor _ in range(52):\n    # 每周预测信号包含真实慢 Alpha + 高频观测噪声\n    noisy_signal = true_alpha + rng.normal(0, 0.0025, size=N)\n    realized = true_alpha + rng.normal(0, 0.03, size=N)\n    w1 = soft_threshold_rebalance(w_no_cost, noisy_signal, var, lam=50.0, cost=0.0)\n    w2 = soft_threshold_rebalance(w_with_l1, noisy_signal, var, lam=50.0, cost=0.003)\n    t1 = 0.5 * np.abs(w1 - w_no_cost).sum()\n    t2 = 0.5 * np.abs(w2 - w_with_l1).sum()\n    to_free += t1; to_l1 += t2\n    net_free += float(w1 @ realized) - 2 * t1 * 0.0025\n    net_l1 += float(w2 @ realized) - 2 * t2 * 0.0025\n    w_no_cost, w_with_l1 = w1, w2\n\nprint(f\"无L1惩罚: 年单边换手={to_free:.1f}倍, 扣费净收益={net_free*100:.2f}%\")\nprint(f\"加L1缓冲: 年单边换手={to_l1:.1f}倍, 扣费净收益={net_l1*100:.2f}%\")\n```\n\n## 使用时注意\n\n- 生产环境务必为每类软约束预留松弛变量（Slack Penalty），防止某天个股突然停牌或暴涨超限导致求解器直接报错 `Infeasible` 中断自动交易。\n\n参考权威来源：[arXiv q-fin.PM 组合管理与因子投资前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10)；[交易手续费建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[成交滑点建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)",
     "materials": [
       {
-        "id": "forecast-validation",
-        "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-        "title": "用时间顺序检验预测是否可靠",
-        "author": "otexts.com",
-        "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-qfin-pm",
+        "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+        "title": "arXiv q-fin.PM 组合管理与因子投资前沿论文流",
+        "author": "arXiv q-fin.PM",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1量化论文源；追踪多因子正交、组合优化、风险平价与过拟合检验。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
         "id": "qc-fees",
-        "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
+        "version": "589c42d813f9c576401e1185dd8845c7218d027ad06be2e5eb0fa95b352e0904",
         "title": "交易手续费建模",
-        "author": "www.quantconnect.com",
+        "author": "quantconnect.com",
         "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
         "id": "qc-slippage",
-        "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55",
+        "version": "85ea9d5f230e8434d5f3ab7c5ea1a8079b493fc77caabd8d2858c29b86a1327b",
         "title": "成交滑点建模",
-        "author": "www.quantconnect.com",
+        "author": "quantconnect.com",
         "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S3顶级大学量化公开课；覆盖随机微积分、线性代数、时序建模与组合数学。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《组合与风险研究：从核心边界到可核查实践》的「组合与风险研究核验：约束与反例压测」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在组合优化目标函数 $\\max_w\\; \\alpha^\\top w - \\frac{\\lambda}{2} w^\\top \\Sigma w - c \\|w - w_0\\|_1$ 中，加入线性交易成本惩罚项 $-c \\|w - w_0\\|_1$ 会在最优解上产生什么独特的几何行为？",
     "options": [
-      "先锁定「组合与风险研究约束」的粒度与成立前提，再拆解「反例压测（组合与风险研究）」并用「失效边界（风险归因）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "会在当前持仓 $w_0$ 周围自然形成一个「无交易缓冲区（No-Trade Zone）」：只有当新信号的边际收益增量严格超过换仓成本 $c$ 时才触发调仓，彻底过滤微小噪声抖动",
+      "会迫使组合每天把所有持仓全部卖光再重新等权买入",
+      "只影响组合最终净值展示，不会改变最优权重向量 $w^*$"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「组合与风险研究约束」的口径与前提，再通过「反例压测（组合与风险研究）」和「失效边界（风险归因）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "L1 惩罚项 $-c\\sum |w_i - w_{0,i}|$ 在 $w_i = w_{0,i}$ 处产生次梯度区间 $[-c, +c]$，只要个股边际 Alpha 变动落在该区间内，最优解精确保持 $w_i^* = w_{0,i}$（零交易）！这就是实盘把年化换手率砍半而不损净收益的核心数学武器。"
   },
   "concepts": [
-    "组合与风险研究约束",
-    "反例压测（组合与风险研究）",
-    "失效边界（风险归因）"
+    "L1 换手成本惩罚",
+    "风格与行业偏离约束",
+    "个股流动性容量约束",
+    "交易缓冲区 No-Trade Zone"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:20:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-      "qc-fees": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-      "qc-slippage": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+      "arxiv-qfin-pm": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+      "qc-fees": "589c42d813f9c576401e1185dd8845c7218d027ad06be2e5eb0fa95b352e0904",
+      "qc-slippage": "85ea9d5f230e8434d5f3ab7c5ea1a8079b493fc77caabd8d2858c29b86a1327b",
+      "mit-18s096-quant": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226"
     },
     "sourceUrls": {
-      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
+      "arxiv-qfin-pm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
     },
-    "contractHash": "f59a8a553d5c2e045c25db36605fd47b1f3766b113e6d2893350d0ce4bc2c7e3"
+    "contractHash": "1aa26641632ab0e1dd89a05600e70f6d747468956315ccd133b8928087beeb60"
   }
 }

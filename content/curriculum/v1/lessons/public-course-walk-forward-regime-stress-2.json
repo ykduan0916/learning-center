@@ -3,48 +3,52 @@
     "unit": {
       "id": "public-course-walk-forward-regime-stress-2",
       "version": "2.0.0",
-      "title": "滚动验证与跨周期压测应用：验证分割与方案推演",
-      "subtitle": "围绕《回测压测进阶：滚动时间窗、市场状态切换与幸存者偏差》掌握滚动验证与跨周期压测验证分割、机制拆解（滚动验证与跨周期压测）与权衡取舍（敏感性）的关键判断与反例核验。",
+      "title": "无泄漏时间切分：Walk-Forward 滚动步进、净化交叉验证（Purged K-Fold）与 Embargo 隔离带",
+      "subtitle": "对金融时间序列调用普通随机 K-Fold 交叉验证，相当于用周二和周四的价格去预测周三的收益——验证集分数飙到 99%，一上实盘立刻失血。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
       "goals": [
         {
           "id": "public-course-walk-forward-regime-stress-2-goal-1",
-          "statement": "围绕「滚动验证与跨周期压测应用：验证分割与方案推演」界定滚动验证与跨周期压测验证分割与机制拆解（滚动验证与跨周期压测）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能辨析标准 K-Fold 在重叠多日收益标签下的致命时间泄漏，并手写带净化（Purging）与隔离带（Embargo）的切分器。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         },
         {
           "id": "public-course-walk-forward-regime-stress-2-goal-2",
-          "statement": "运用权衡取舍（敏感性）在反例与干扰条件下核验「滚动验证与跨周期压测」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能比较扩张窗口（Expanding）与固定长度滚动步进（Rolling Walk-Forward）在非平稳金融市场中的偏差-方差权衡。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-walk-forward-regime-stress-2-start-1",
-          "statement": "具备「量化与预测」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「滚动验证与跨周期压测应用：验证分割与方案推演」时，如果跳过「滚动验证与跨周期压测验证分割」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《回测压测进阶：清除幸存者偏差、滚动步进（Walk-Forward）与体制切换压力测试》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "预测未来 20 个交易日累计收益的模型，若按时间顺序把第 1–500 天作训练集、第 501–600 天作测试集，且第 495 天的训练样本标签覆盖了第 495–515 天的价格走势。即使严格按时间切分，为什么依然存在信息泄漏？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "forecast-validation",
-          "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8"
+          "id": "forecast-accuracy",
+          "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1"
         },
         {
-          "id": "qc-fees",
-          "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b"
+          "id": "hyndman-fpp3",
+          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
         },
         {
-          "id": "qc-slippage",
-          "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+          "id": "qc-overfit",
+          "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20"
+        },
+        {
+          "id": "arxiv-qfin-pm",
+          "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
         }
       ],
       "activities": [
@@ -52,16 +56,16 @@
           "id": "public-course-walk-forward-regime-stress-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「滚动验证与跨周期压测」提出一项看似乐观的初步结论时，请按「滚动验证与跨周期压测验证分割」「机制拆解（滚动验证与跨周期压测）」「权衡取舍（敏感性）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "你正在开发一个持有期 $H = 10$ 个交易日的股票打分模型，数据跨度共 1,000 个交易日（索引 `0..999`），特征包含 20 日移动均线与波动率。\n\n请设计严格的防泄漏验证切分方案：\n1. 若采用 **Purged K-Fold**（5 折），当第 3 折测试集为交易日 `[400, 599]` 时，写出必须从训练集中**净化剔除（Purge）**的左侧区间，以及测试集右侧需要额外设置的 **Embargo 隔离缓冲带**（例如取总样本 1% = 10 天）的精确索引范围；\n2. 对比 **扩张窗口 Walk-Forward**（始终从第 0 天开始训练）与 **固定滑动窗口 Walk-Forward**（只用最近 250 天训练）：市场结构发生剧烈变化（如从低利率牛市切换为加息熊市）时，两者各有什么利弊？\n3. 为什么「在全部 1,000 天上先跑完超参数网格搜索选出最佳参数，再报告 Walk-Forward 样本外曲线」依然是一种**隐蔽过拟合**？如何用嵌套验证（Nested Walk-Forward）根治？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「滚动验证与跨周期压测验证分割」的观测单位和分母是否一致，再看「机制拆解（滚动验证与跨周期压测）」是否存在替代解释。",
+              "text": "左侧训练样本的标签区间是 `[i, i+10]`，只要 `i + 10 >= 400`（即 `i >= 390`）就踩进了测试集 `[400, 599]`！右侧测试集结束后 `600..609` 须设 Embargo！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「滚动验证与跨周期压测验证分割」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（滚动验证与跨周期压测）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（敏感性）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 精确 Purged + Embargo 边界（测试集 `[400, 599]`）：\n   - **左侧 Purge**：样本 `i` 的标签跨度 `[i, i + 10]` 与 `[400, 599]` 重叠当且仅当 `i >= 390`，故必须剔除训练索引 `[390, 399]`（共 10 天）；\n   - **右侧 Embargo**：测试集末尾 `599` 的标签及序列自相关波及至 `609`，加上 1%（10 天）安全隔离缓冲，应剔除紧随测试集之后的训练索引 `[600, 619]`（至少覆盖 $H + \\text{embargo}$）；\n   - 最终干净训练集为 `[0, 389] ∪ [620, 999]`。\n2. 扩张 vs 滑动 Walk-Forward：扩张窗口样本量大、参数估计方差低，但体制切换后会被过时的旧时代规律拖慢适应速度；固定滑动窗口对新体制敏感、偏差小，但样本少导致方差飙升、容易追涨杀跌。实盘常用**指数衰减样本加权（EWMA Sample Weights）的扩张窗口**折中。\n3. 嵌套验证：如果用测试折成绩反复调参，测试折其实变成了训练集！必须采用 **Nested Walk-Forward**（内层训练/验证选超参，外层从未碰过的盲测窗口只跑 1 次记分）。",
               "kind": "reference"
             }
           ],
@@ -75,158 +79,172 @@
     "assessment": {
       "id": "public-course-walk-forward-regime-stress-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「滚动验证与跨周期压测应用：验证分割与方案推演」时，如果跳过「滚动验证与跨周期压测验证分割」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "预测未来 20 个交易日累计收益的模型，若按时间顺序把第 1–500 天作训练集、第 501–600 天作测试集，且第 495 天的训练样本标签覆盖了第 495–515 天的价格走势。即使严格按时间切分，为什么依然存在信息泄漏？",
       "transfer": {
         "id": "public-course-walk-forward-regime-stress-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「滚动验证与跨周期压测验证分割」「机制拆解（滚动验证与跨周期压测）」「权衡取舍（敏感性）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "Marcos López de Prado 提出的 **Combinatorial Purged Cross-Validation（CPCV）** 相比单一历史路径 Walk-Forward 解决了什么核心痛点？为什么仅有一条真实历史路径容易让人误判策略稳健性？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化推导与实证依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "统计假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「滚动验证与跨周期压测验证分割」不可突破的底线不变量，再核算「机制拆解（滚动验证与跨周期压测）」的盈亏/失效反转阈值，最后通过「权衡取舍（敏感性）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "传统 Walk-Forward 只在唯一一条历史时间轴上产出 1 条样本外净值曲线，统计检验力很弱（万一测试期恰好碰上一轮风格顺风车，烂策略也会看起来很稳）。CPCV 将时间切为 $N$ 组、每次选 $k$ 组作测试并严格执行 Purge + Embargo，组合成 $\\binom{N}{k}$ 条不同的历史拼装路径，直接产出**样本外夏普比率的完整经验分布**，从而精准计算回测过拟合概率（PBO）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "滚动验证与跨周期压测验证分割与机制边界界定",
+          "label": "Purge 与 Embargo 边界推导无误",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「滚动验证与跨周期压测验证分割」的对象粒度或前置假设。"
+              "description": "使用随机 shuffle K-Fold 或仅按起点切分无视多日标签重叠。"
             },
             {
               "level": 1,
-              "description": "能提及「滚动验证与跨周期压测验证分割」与「机制拆解（滚动验证与跨周期压测）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道要剔除左侧重叠，但漏算了右侧 Embargo 隔离带或索引边界算错 10 天。"
             },
             {
               "level": 2,
-              "description": "能准确界定「滚动验证与跨周期压测验证分割」粒度与「机制拆解（滚动验证与跨周期压测）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "准确给出左侧 `[390, 399]` 净化与右侧 Embargo 区间，并解释序列自相关传播机理。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 Python PurgedKFold 切分器，打印每折的训练/测试/隔离索引检查零交集。",
           "goalIds": [
             "public-course-walk-forward-regime-stress-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（敏感性）与反例压力检验",
+          "label": "防止超参泄露与嵌套验证清晰",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "用测试集曲线反复调参后仍宣称是样本外成绩。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道滚动窗口和扩张窗口区别，但未提出嵌套验证阻断超参泄漏。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（敏感性）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "系统对比扩张/滑动权衡，并落实内层调参、外层一次性盲测的 Nested Walk-Forward。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、二节嵌套步进与 Purged CV 流程。",
           "goalIds": [
             "public-course-walk-forward-regime-stress-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
     },
     "dataset": {
       "id": "public-course-walk-forward-regime-stress-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节量化建模与验证情境",
+      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
+      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
+      "grain": "单个量化研究或组合执行情境",
+      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
+      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
       "limitations": [
-        "本节聚焦「滚动验证与跨周期压测应用：验证分割与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
+        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 滚动验证与跨周期压测应用：验证分割与方案推演\n\n围绕《回测压测进阶：滚动时间窗、市场状态切换与幸存者偏差》第 2 单元（回测与算例拆解（experiment_derivation））：先对齐「滚动验证与跨周期压测验证分割」与「机制拆解（滚动验证与跨周期压测）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（敏感性）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「滚动验证与跨周期压测应用：验证分割与方案推演」界定滚动验证与跨周期压测验证分割与机制拆解（滚动验证与跨周期压测）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（敏感性）在反例与干扰条件下核验「滚动验证与跨周期压测」结论是否成立，并保留可复查依据。\n\n## 滚动验证与跨周期压测验证分割：先界定研究对象与结果粒度\n\n在处理「滚动验证与跨周期压测」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**滚动验证与跨周期压测验证分割**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 滚动验证与跨周期压测验证分割 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 1](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 2](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 机制拆解（滚动验证与跨周期压测）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（滚动验证与跨周期压测）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 权衡取舍（敏感性）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（敏感性）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 5](https://otexts.com/fpp3/toolbox.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「滚动验证与跨周期压测应用：验证分割与方案推演」的具体例子：某团队在推进「滚动验证与跨周期压测」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **滚动验证与跨周期压测验证分割 → 机制拆解（滚动验证与跨周期压测） → 权衡取舍（敏感性）** 三步法重新盘点：\n\n1. **核对 滚动验证与跨周期压测验证分割**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（滚动验证与跨周期压测）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（敏感性）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 6](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 7](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **滚动验证与跨周期压测验证分割** 与 **权衡取舍（敏感性）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[交易手续费建模 / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 本节聚焦「滚动验证与跨周期压测应用：验证分割与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 无泄漏时间切分：Walk-Forward 滚动步进、净化交叉验证（Purged K-Fold）与 Embargo 隔离带\n\n金融时间序列不是独立同分布（i.i.d.）的掷骰子——相邻两天的特征高度自相关，多日收益标签彼此重叠。用机器学习教科书里的随机 `train_test_split` 切金融数据，等同于把明天的考题答案偷偷夹进今天的练习册。\n\n## 学完能做什么\n\n- 实现无泄漏的 **Walk-Forward 滚动步进**、**Purged K-Fold 净化切分** 与 **Embargo 隔离缓冲带**。\n- 彻底堵死 **标签重叠泄漏** 与超参数选择泄露两类隐蔽回测作弊。\n\n## 一、为什么多日标签会触发「标签重叠泄漏」\n\n假设策略在交易日 $t$ 发出预测，标签 $y_t = (P_{t+H} - P_t)/P_t$ 跨越未来 $H=20$ 个交易日。即便按时间顺序严格切分，只要训练样本的评价终点 $t_{\\text{end}} = t + H$ 跨过了测试集起点 $t_{\\text{test,start}}$，训练模型就已偷看了测试集前 $H$ 天的真实市场涨跌！\n\n更隐蔽的是测试集**紧后面**的训练样本（在 K-Fold 场景下）：因为波动率聚集和宏观趋势具有强序列相关性，紧跟在测试集后几天的样本走势与测试集高度同构。\n\n## 二、Walk-Forward 滚动步进 vs Purged K-Fold + Embargo\n\n1. **Walk-Forward 滚动步进（严格因果单向推进）**：\n   - 切分为多段滚动 `[训练窗口 -> 验证调参 -> 严格冻结的样本外测试段]`，每前进一步都在训练与测试之间留出长度 $\\ge H$ 的隔离空窗；\n   - **扩张窗口（Expanding）**：保留全部历史，方差低但对市场结构突变反应慢；\n   - **滑动窗口（Rolling）**：丢弃陈旧样本，适应快但估计方差大，易在短周期里追高杀低。\n2. **Purged K-Fold 净化切分 + Embargo 隔离缓冲带**（López de Prado, 2018）：\n   - **Purging（净化）**：剔除所有标签时间区间 $[t_i^{\\text{start}}, t_i^{\\text{end}}]$ 与测试集区间有任意交集的训练样本；\n   - **Embargo（隔离带）**：在每个测试折结束后，额外剔除紧随其后的 $e$ 个交易日（通常取总样本的 1%～2% 或 $\\ge H$）不进入训练集，切断序列自相关回流。\n\n## 三、Python 可复算：带 Purge 与 Embargo 的时序切分器\n\n```python\ndef purged_kfold_splits(n_samples: int, n_splits: int = 5, horizon: int = 10, embargo: int = 10):\n    fold_size = n_samples // n_splits\n    splits = []\n    for k in range(n_splits):\n        test_start = k * fold_size\n        test_end = n_samples if k == n_splits - 1 else (k + 1) * fold_size\n        # 左侧净化: 剔除 [test_start - horizon, test_start)\n        left_end = max(0, test_start - horizon)\n        # 右侧净化 + Embargo: 剔除 [test_end, test_end + horizon + embargo)\n        right_start = min(n_samples, test_end + horizon + embargo)\n        train_idx = list(range(0, left_end)) + list(range(right_start, n_samples))\n        test_idx = list(range(test_start, test_end))\n        splits.append((train_idx, test_idx))\n    return splits\n\nfor i, (tr, te) in enumerate(purged_kfold_splits(1000, n_splits=5, horizon=10, embargo=10), 1):\n    # 断言：训练样本末尾标签绝对不会触碰测试集起点\n    left_tr = [x for x in tr if x < te[0]]\n    right_tr = [x for x in tr if x > te[-1]]\n    assert not left_tr or left_tr[-1] + 10 < te[0]\n    gap_r = (right_tr[0] - te[-1]) if right_tr else None\n    print(f\"Fold {i}: test=[{te[0]}..{te[-1]}], train_size={len(tr)}, right_gap={gap_r}\")\n```\n\n## 四、反例：把样本外测试集当成调参裁判\n\n即使写对了 Walk-Forward，只要研究员反复调整特征、止损比例和正则系数并盯着同一份测试集净值曲线挑最好的一版，**样本外测试集就已经退化成了训练集**。唯一防线是 **三段隔离（Train / Validation / Locked Holdout）**，最终锁定盲测集全生命周期只允许打开验收 1 次！\n\n## 使用时注意\n\n- 做特征缩放、缺失值中位数、PCA 主成分拟合时，`fit()` 只能跑在每一折的 `train_idx` 上，绝不能提前在全量数据上 `fit`！\n\n参考权威来源：[Time series cross-validation](https://otexts.com/fpp3/tscv.html)；[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[arXiv q-fin.PM 组合管理与因子投资前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "forecast-validation",
-        "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-        "title": "用时间顺序检验预测是否可靠",
+        "id": "forecast-accuracy",
+        "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1",
+        "title": "Time series cross-validation",
         "author": "otexts.com",
-        "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "url": "https://otexts.com/fpp3/tscv.html",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-fees",
-        "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-        "title": "交易手续费建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "hyndman-fpp3",
+        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+        "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
+        "author": "OTexts · Rob Hyndman",
+        "url": "https://otexts.com/fpp3/",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-slippage",
-        "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55",
-        "title": "成交滑点建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "qc-overfit",
+        "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
+        "title": "Research Guide",
+        "author": "quantconnect.com",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "arxiv-qfin-pm",
+        "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+        "title": "arXiv q-fin.PM 组合管理与因子投资前沿论文流",
+        "author": "arXiv q-fin.PM",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1量化论文源；追踪多因子正交、组合优化、风险平价与过拟合检验。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《回测压测进阶：滚动时间窗、市场状态切换与幸存者偏差》的「滚动验证与跨周期压测应用：验证分割与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "预测未来 20 个交易日累计收益的模型，若按时间顺序把第 1–500 天作训练集、第 501–600 天作测试集，且第 495 天的训练样本标签覆盖了第 495–515 天的价格走势。即使严格按时间切分，为什么依然存在信息泄漏？",
     "options": [
-      "先锁定「滚动验证与跨周期压测验证分割」的粒度与成立前提，再拆解「机制拆解（滚动验证与跨周期压测）」并用「权衡取舍（敏感性）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "存在边界标签重叠泄漏：训练集末尾 19 天的标签横跨了切分点并窥见了测试集前期的未来走势，必须 Purge 剔除所有评估终点越过测试集起点的训练样本",
+      "只要训练样本起始日 495 早于测试起点 501，就绝对不会有信息泄漏",
+      "只要把训练集随机打乱再切分就能消除这个边界泄漏"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「滚动验证与跨周期压测验证分割」的口径与前提，再通过「机制拆解（滚动验证与跨周期压测）」和「权衡取舍（敏感性）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "金融多期标签（如未来 20 日收益或 Triple-Barrier 止盈止损标签）具有时间跨度 $[t_{\\text{start}}, t_{\\text{end}}]$。任何与测试区间有交集的训练样本都必须净化剔除（Purge），并在测试集结束后再加一段隔离缓冲带（Embargo）以阻断序列自相关泄漏！"
   },
   "concepts": [
-    "滚动验证与跨周期压测验证分割",
-    "机制拆解（滚动验证与跨周期压测）",
-    "权衡取舍（敏感性）"
+    "Walk-Forward 滚动步进",
+    "Purged K-Fold 净化切分",
+    "Embargo 隔离缓冲带",
+    "标签重叠泄漏"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:20:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-      "qc-fees": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-      "qc-slippage": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+      "forecast-accuracy": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1",
+      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+      "qc-overfit": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
+      "arxiv-qfin-pm": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
     },
     "sourceUrls": {
-      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
-      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html",
+      "hyndman-fpp3": "https://otexts.com/fpp3/",
+      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+      "arxiv-qfin-pm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "aa56cd3a9d8110890f7bf1643fb3c7ece76b09cd4348dea4f8ec56e1b9860da8"
+    "contractHash": "0be37eaa563e04d4eda546b962b650e8e156b0d1b8d31dcfe8959a74209e7d19"
   }
 }

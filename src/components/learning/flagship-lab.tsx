@@ -19,6 +19,7 @@ import {
   defaultFinanceState,
   defaultGraphRagState,
   defaultOntologyState,
+  defaultQuantFactorState,
   defaultQuantState,
   defaultShaclState,
   defaultSparqlState,
@@ -28,6 +29,7 @@ import {
   evaluateFinanceRisk,
   evaluateGraphRagAndAction,
   evaluateOntology,
+  evaluateQuantFactor,
   evaluateShacl,
   evaluateSparql,
   getFlagshipLabByUnitId,
@@ -48,6 +50,7 @@ import {
   type LabHandoffPayload,
   type OntologyBlockingStrategy,
   type OntologyLabState,
+  type QuantFactorLabState,
   type QuantLabState,
   type RetrievalMode,
   type ShaclLabState,
@@ -121,6 +124,9 @@ function FlagshipLabInner({
   const [aiKv, setAiKv] = useState<AiKvCacheLabState>(defaultAiKvCacheState);
   const [aiJudge, setAiJudge] = useState<AiJudgeLabState>(defaultAiJudgeState);
   const [quant, setQuant] = useState<QuantLabState>(defaultQuantState);
+  const [quantFactor, setQuantFactor] = useState<QuantFactorLabState>(
+    defaultQuantFactorState,
+  );
   const [finance, setFinance] = useState<FinanceLabState>(defaultFinanceState);
   const [finRisk, setFinRisk] = useState<FinanceRiskLabState>(
     defaultFinanceRiskState,
@@ -223,6 +229,12 @@ function FlagshipLabInner({
         !quant.pitAligned || !quant.walkForward || r.netTotal <= 0
           ? `量化回测卡点：样本外净收益 ${r.netTotal >= 0 ? "+" : ""}${r.netTotal}%（年化成本吞噬 -${r.annualCostPct}%，需严格公告日 PIT 对齐、滚动时间窗并控制换手）。`
           : `已验证 PIT + 滚动时间窗下 24 月扣费净收益稳健为正（+${r.netTotal}%），待在工作区复算策略表。`;
+    } else if (meta.kind === "quant-factor") {
+      const r = evaluateQuantFactor(quantFactor);
+      summary = `多因子中性化快照：MAD=${quantFactor.madWinsorize ? "开" : "关"}，行业市值中性=${quantFactor.industryCapNeutral ? "开" : "关"}，正交=${quantFactor.orthoMode === "symmetric_lowdin" ? "对称正交Löwdin" : "原始共线相加"}，优化=${quantFactor.optimizer === "shrunk_rp" ? "Ledoit-Wolf收缩+风险平价" : "原始MVO"}，L1换手罚=${quantFactor.l1TurnoverPenaltyBps}bps；风格泄漏 ${r.styleBetaLeakPct}%，纯RankIC=${r.pureRankIc}，样本外净夏普=${r.netSharpe}。`;
+      blockerNote = r.healthy
+        ? `已调通纯净多因子流水线（风格泄漏 ${r.styleBetaLeakPct}%、有效独立因子 ${r.effectiveIndependentFactors}、扣费净夏普 ${r.netSharpe}），待在工作区复算 factor_panel.csv。`
+        : `多因子研究卡点：当前风格 Beta 泄漏 ${r.styleBetaLeakPct}%、年化换手 ${r.annualTurnover} 倍、样本外净夏普仅 ${r.netSharpe}，需开启 MAD/中性化/对称正交与收缩 L1 缓冲。`;
     } else if (meta.kind === "finance-risk") {
       const r = evaluateFinanceRisk(finRisk);
       summary = `金融风控压测快照：久期=${finRisk.bondDuration}年（${finRisk.negativeConvexity ? "负凸性MBS" : "正凸性国债"}），利率冲击=${finRisk.rateShockBps >= 0 ? "+" : ""}${finRisk.rateShockBps}bps，裸卖期权=${finRisk.shortGammaOptions ? "含Short Gamma" : "无"}，口径=${finRisk.riskMetric === "gaussian_var" ? "正态99% VaR" : "肥尾97.5% ES"}；压力损失 ¥${r.totalStressLossYi}亿 vs 资本 ¥${finRisk.equityCapitalYi}亿（正态VaR ¥${r.gaussianVarYi}亿 vs 肥尾ES ¥${r.fatTailEsYi}亿）。`;
@@ -426,6 +438,13 @@ function FlagshipLabInner({
       )}
       {meta.kind === "quant" && (
         <QuantLabPanel meta={meta} state={quant} onChange={setQuant} />
+      )}
+      {meta.kind === "quant-factor" && (
+        <QuantFactorLabPanel
+          meta={meta}
+          state={quantFactor}
+          onChange={setQuantFactor}
+        />
       )}
       {meta.kind === "finance" && (
         <FinanceLabPanel meta={meta} state={finance} onChange={setFinance} />
@@ -3347,6 +3366,226 @@ function FinanceRiskLabPanel({
             <strong>正态参数 99% VaR vs 肥尾 97.5% Expected Shortfall 裂口</strong>
             <span>
               ¥{r.gaussianVarYi} 亿 vs <strong>¥{r.fatTailEsYi} 亿</strong>（{r.underestimationRatio}×）
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   14. QUANT FACTOR LAB: Neutralization, Orthogonalization & Shrinkage/L1 Optimizer
+   ============================================================ */
+function QuantFactorLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: QuantFactorLabState;
+  onChange: (next: QuantFactorLabState) => void;
+}) {
+  const r = evaluateQuantFactor(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultQuantFactorState())}
+        >
+          恢复默认（未中性化共线陷阱）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>横截面预处理与风格中性化</span>
+            </div>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.madWinsorize}
+                data-qfactor-toggle="madWinsorize"
+                onChange={(e) =>
+                  onChange({ ...s, madWinsorize: e.target.checked })
+                }
+              />
+              <span>MAD 鲁棒去极值（替代 3-Sigma 崩溃）</span>
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.industryCapNeutral}
+                data-qfactor-toggle="industryCapNeutral"
+                onChange={(e) =>
+                  onChange({ ...s, industryCapNeutral: e.target.checked })
+                }
+              />
+              <span>行业哑变量 + 对数市值 WLS 回归中性化</span>
+            </label>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>因子多重共线性剥离</span>
+            </div>
+            <div className="flab-seg">
+              <button
+                type="button"
+                aria-pressed={s.orthoMode === "naive_sum"}
+                data-qfactor-ortho="naive_sum"
+                onClick={() => onChange({ ...s, orthoMode: "naive_sum" })}
+              >
+                原始等权相加
+              </button>
+              <button
+                type="button"
+                aria-pressed={s.orthoMode === "symmetric_lowdin"}
+                data-qfactor-ortho="symmetric_lowdin"
+                onClick={() => onChange({ ...s, orthoMode: "symmetric_lowdin" })}
+              >
+                对称正交 Löwdin
+              </button>
+            </div>
+            <div className="flab-ctrl-label">
+              <span>候选子因子初始相关系数 ρ</span>
+              <span className="flab-ctrl-val">{s.factorCollinearity.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0.3}
+              max={0.95}
+              step={0.05}
+              aria-label="候选子因子初始相关系数"
+              value={s.factorCollinearity}
+              onChange={(e) =>
+                onChange({ ...s, factorCollinearity: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>组合风险模型与换手缓冲</span>
+            </div>
+            <div className="flab-seg">
+              <button
+                type="button"
+                aria-pressed={s.optimizer === "raw_mvo"}
+                data-qfactor-opt="raw_mvo"
+                onClick={() => onChange({ ...s, optimizer: "raw_mvo" })}
+              >
+                原始样本 MVO
+              </button>
+              <button
+                type="button"
+                aria-pressed={s.optimizer === "shrunk_rp"}
+                data-qfactor-opt="shrunk_rp"
+                onClick={() => onChange({ ...s, optimizer: "shrunk_rp" })}
+              >
+                收缩协方差 + 风险平价
+              </button>
+            </div>
+            <div className="flab-ctrl-label">
+              <span>L1 换手成本惩罚（No-Trade Zone）</span>
+              <span className="flab-ctrl-val">{s.l1TurnoverPenaltyBps} bps</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={50}
+              step={5}
+              aria-label="L1 换手成本惩罚"
+              value={s.l1TurnoverPenaltyBps}
+              onChange={(e) =>
+                onChange({ ...s, l1TurnoverPenaltyBps: Number(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${
+              r.styleBetaLeakPct > 15 ? "is-danger" : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">隐藏行业/小盘 Beta 暴露</span>
+            <span className="flab-kpi-val">{r.styleBetaLeakPct}%</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.pureRankIc >= 0.045 ? "is-ok" : "is-warn"
+            }`}
+          >
+            <span className="flab-kpi-label">纯净横截面 RankIC</span>
+            <span className="flab-kpi-val">{r.pureRankIc.toFixed(4)}</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.annualTurnover > 50 ? "is-danger" : r.annualTurnover > 32 ? "is-warn" : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">年化双边换手 / 摩擦</span>
+            <span className="flab-kpi-val">
+              {r.annualTurnover}× (-{r.annualCostPct}%)
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.netSharpe >= 1.3 ? "is-ok" : r.netSharpe >= 0.5 ? "is-warn" : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">风格反转期样本外净夏普</span>
+            <span className="flab-kpi-val">{r.netSharpe.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${r.healthy ? "is-ok" : "is-danger"}`}
+          data-testid="qfactor-diag"
+        >
+          <strong>
+            {r.healthy
+              ? `纯净多因子组合达标 ✓：风格 Beta 暴露已压至 ${r.styleBetaLeakPct}%，3 个因子对称正交保持 ${r.effectiveIndependentFactors} 维独立信息，扣费净收益 ${r.netAnnReturnPct >= 0 ? "+" : ""}${r.netAnnReturnPct}%、净夏普 ${r.netSharpe}！`
+              : `风格偏科与共线警告：当前隐藏风格/行业 Beta 暴露高达 ${r.styleBetaLeakPct}%，有效独立因子仅 ${r.effectiveIndependentFactors}/3，且年化换手 ${r.annualTurnover} 倍吞噬 -${r.annualCostPct}% 收益（净夏普仅 ${r.netSharpe}）。`}
+          </strong>
+          <span>
+            协方差矩阵条件数 κ = {r.covCondNumber} · 样本外年化毛收益{" "}
+            {r.grossAnnReturnPct >= 0 ? "+" : ""}
+            {r.grossAnnReturnPct}% · 组合年化波动 {r.annVolPct}%
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>多因子流水线关键诊断指标拆解</span>
+          </div>
+          <div className="flab-case-row">
+            <strong>横截面共线性与有效独立信号维度（满分 3.0 维）</strong>
+            <span style={{ color: r.effectiveIndependentFactors >= 2.8 ? "#047857" : "#dc2626" }}>
+              {r.effectiveIndependentFactors} / 3.0 维（{s.orthoMode === "symmetric_lowdin" ? "对称正交已去冗余" : `ρ=${s.factorCollinearity.toFixed(2)} 严重重复押注`}）
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>协方差矩阵病态条件数 κ(Σ) 与优化器稳定性</strong>
+            <span style={{ color: r.covCondNumber <= 30 ? "#047857" : "#dc2626" }}>
+              κ = {r.covCondNumber}（{s.optimizer === "shrunk_rp" ? "Ledoit-Wolf 收缩稳健" : "原始 MVO 误差放大"}）
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>扣费净收益归因（毛收益 − 换手摩擦）</strong>
+            <span style={{ color: r.netAnnReturnPct > 0 ? "#047857" : "#dc2626" }}>
+              {r.grossAnnReturnPct >= 0 ? "+" : ""}{r.grossAnnReturnPct}% − {r.annualCostPct}% ={" "}
+              <strong>{r.netAnnReturnPct >= 0 ? "+" : ""}{r.netAnnReturnPct}%</strong>
             </span>
           </div>
         </div>

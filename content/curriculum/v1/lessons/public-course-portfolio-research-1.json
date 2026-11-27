@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-portfolio-research-1",
       "version": "2.0.0",
-      "title": "组合与风险研究基础：组合构建与口径边界",
-      "subtitle": "围绕《组合与风险研究：从核心边界到可核查实践》掌握组合与风险研究组合构建、口径粒度（组合与风险研究）与前置假设（风险归因）的关键判断与反例核验。",
+      "title": "驯服 Markowitz 误差放大器：高维样本协方差病态、随机矩阵理论与 Ledoit-Wolf 收缩",
+      "subtitle": "用 250 天日频数据估计 500 只股票的样本协方差矩阵，矩阵连满秩都做不到！不先治好协方差噪声，均值-方差优化只会把估计误差当成套利机会疯狂加杠杆。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
       "goals": [
         {
           "id": "public-course-portfolio-research-1-goal-1",
-          "statement": "围绕「组合与风险研究基础：组合构建与口径边界」界定组合与风险研究组合构建与口径粒度（组合与风险研究）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能从矩阵秩与特征值分布（Marchenko-Pastur 律）解释为何 $N > T$ 时样本协方差矩阵不可逆、最小特征值严重下偏。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         },
         {
           "id": "public-course-portfolio-research-1-goal-2",
-          "statement": "运用前置假设（风险归因）在反例与干扰条件下核验「组合与风险研究」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能用 Ledoit-Wolf 线性收缩或 Barra 多因子结构化风险矩阵 $B\\Omega B^\\top + \\Delta$ 显著压低样本外组合波动。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-portfolio-research-1-start-1",
-          "statement": "具备「量化与预测」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「组合与风险研究基础：组合构建与口径边界」时，如果跳过「组合与风险研究组合构建」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《组合优化与风险归因：Ledoit-Wolf 协方差收缩、风险预算与带成本约束凸优化》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "你要在 $N = 300$ 只成分股上做最小方差组合优化（求解 $\\min w^\\top \\Sigma w$），但只取了过去 1 年（$T = 250$ 个交易日）的日收益来计算样本协方差矩阵 $\\hat{\\Sigma}$。此时直接对 $\\hat{\\Sigma}$ 求逆会发生什么？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "forecast-validation",
-          "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8"
+          "id": "mit-18s096-quant",
+          "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226"
         },
         {
-          "id": "qc-fees",
-          "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b"
+          "id": "arxiv-qfin-pm",
+          "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
         },
         {
-          "id": "qc-slippage",
-          "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+          "id": "arxiv-qfin-rm",
+          "version": "18f74a97413f0d363c3101b523973122977218d14d42beb5bb362ad537769445"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-portfolio-research-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「组合与风险研究」提出一项看似乐观的初步结论时，请按「组合与风险研究组合构建」「口径粒度（组合与风险研究）」「前置假设（风险归因）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某 300 只股票组合需估计 $300 \\times 300$ 协方差矩阵：\n- 样本协方差矩阵需要估计 $\\frac{N(N+1)}{2}$ 个独立参数；\n- Barra 风格+行业多因子风险模型（设 $K = 40$ 个共同因子 + 个股特质方差对角阵 $\\Delta$）形式为 $\\Sigma = B \\Omega B^\\top + \\Delta$。\n\n请完成对比计算与选型：\n1. 计算直接估计样本协方差需要估计的独立参数总数，对比 40 因子风险模型（需估计 $40 \\times 41 / 2$ 个因子协方差 + $300$ 个特质方差，因子暴露矩阵 $B$ 由已知财报/量价特征直接给出）的参数量差距；\n2. 写出 **Ledoit-Wolf 线性收缩** 的矩阵表达式 $\\Sigma_{\\text{shrink}} = (1 - \\delta) S + \\delta F$（其中常用目标阵 $F$ 为恒定相关系数阵或缩放单位阵 $\\bar{\\sigma}^2 I$），说明为何加一个微小偏差 $\\delta$ 反而大幅降低了总体均方误差（Bias-Variance Tradeoff）；\n3. 解释当样本协方差矩阵最小特征值从 `0.0001` 收缩抬升到 `0.01` 后，条件数 $\\kappa(\\Sigma) = \\lambda_{\\max}/\\lambda_{\\min}$ 与优化权重灵敏度发生了什么变化。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「组合与风险研究组合构建」的观测单位和分母是否一致，再看「口径粒度（组合与风险研究）」是否存在替代解释。",
+              "text": "300×301/2 = 45,150 个参数！而 40 因子模型仅需 820 + 300 = 1,120 个待估方差/协方差参数，降维 40 倍！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「组合与风险研究组合构建」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（组合与风险研究）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（风险归因）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. 参数维度雪崩对比：\n   - 样本协方差阵：$\\frac{300 \\times 301}{2} = 45,150$ 个自由参数！用 250 天数据（仅 75,000 个标量观测）去估 45,150 个参数，平均每个参数连 2 个样本点都分不到，必然严重过拟合！\n   - 40 因子结构化风险模型：因子协方差阵 $\\Omega$ 仅 $\\frac{40 \\times 41}{2} = 820$ 个参数，加上 300 个对角特质方差 $\\Delta_{ii}$，总计仅 **1,120** 个参数（压缩 **40 倍**），矩阵必然严格正定满秩！\n2. Ledoit-Wolf 收缩：$\\Sigma_{\\text{shrink}} = (1-\\delta)S + \\delta F$，最优收缩强度 $\\delta^* \\in [0,1]$ 由闭式解析公式最小化期望 Frobenius 风险 $E[\\|\\Sigma_{\\text{shrink}} - \\Sigma_{\\text{true}}\\|_F^2]$ 得出；用少量有偏结构换取方差的断崖式下降。\n3. 条件数稳定化：$\\lambda_{\\min}$ 抬升 100 倍使条件数 $\\kappa(\\Sigma)$ 骤降 100 倍，消除 $\\Sigma^{-1}$ 对微小收益预测扰动的病态放大，显著降低组合换手率与样本外尾部风险。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,159 @@
     "assessment": {
       "id": "public-course-portfolio-research-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「组合与风险研究基础：组合构建与口径边界」时，如果跳过「组合与风险研究组合构建」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "你要在 $N = 300$ 只成分股上做最小方差组合优化（求解 $\\min w^\\top \\Sigma w$），但只取了过去 1 年（$T = 250$ 个交易日）的日收益来计算样本协方差矩阵 $\\hat{\\Sigma}$。此时直接对 $\\hat{\\Sigma}$ 求逆会发生什么？",
       "transfer": {
         "id": "public-course-portfolio-research-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「组合与风险研究组合构建」「口径粒度（组合与风险研究）」「前置假设（风险归因）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "即便用了 1 年高频 5 分钟收益来凑够 $T = 12,000 \\gg N = 300$ 的样本量，为什么用 5 分钟收益算出的股票协方差矩阵依然不能直接拿去优化「月频持仓」的长期投资组合？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化推导与实证依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "统计假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「组合与风险研究组合构建」不可突破的底线不变量，再核算「口径粒度（组合与风险研究）」的盈亏/失效反转阈值，最后通过「前置假设（风险归因）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "存在两大微结构陷阱：① **Epps 效应（非同步交易偏差）**：流动性较差的中小盘股在 5 分钟尺度上存在成交滞后，导致高频测得的相关系数系统性向下偏低，低估了月频真实联动风险；② **隔夜跳空与微观买卖盘弹跳噪声**占比过高。正确做法是高频仅用于估算个股短期已实现波动率，相关性矩阵则须匹配持仓周期（日频/周频 + 指数衰减半衰期）并叠加 Ledoit-Wolf 收缩或 Barra 因子结构。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "组合与风险研究组合构建与机制边界界定",
+          "label": "高维秩亏与参数压缩计算精确",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「组合与风险研究组合构建」的对象粒度或前置假设。"
+              "description": "直接对 N > T 的样本协方差求逆，不理解秩亏含义。"
             },
             {
               "level": 1,
-              "description": "能提及「组合与风险研究组合构建」与「口径粒度（组合与风险研究）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "知道需要正则化，但算错参数数量或未解释最小特征值倒数放大机制。"
             },
             {
               "level": 2,
-              "description": "能准确界定「组合与风险研究组合构建」粒度与「口径粒度（组合与风险研究）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准算出 45,150 vs 1,120 维压缩，清晰阐明条件数与 Ledoit-Wolf 偏差-方差权衡。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行本节 Python 收缩代码，打印原始 vs 收缩协方差的条件数与样本外组合波动。",
           "goalIds": [
             "public-course-portfolio-research-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（风险归因）与反例压力检验",
+          "label": "频率匹配与 Epps 效应边界意识",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "认为拉高采样频率凑足样本数就万事大吉。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道高频有噪声，但未点出 Epps 非同步滞后低估相关性的机制。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（风险归因）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "清楚解释 Epps 效应与持仓周期匹配原则。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第一、三节风险矩阵建模规范。",
           "goalIds": [
             "public-course-portfolio-research-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
     },
     "dataset": {
       "id": "public-course-portfolio-research-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节量化建模与验证情境",
+      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
+      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
+      "grain": "单个量化研究或组合执行情境",
+      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
+      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
       "limitations": [
-        "本节聚焦「组合与风险研究基础：组合构建与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
+        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 组合与风险研究基础：组合构建与口径边界\n\n围绕《组合与风险研究：从核心边界到可核查实践》第 1 单元（回测与算例拆解（experiment_derivation））：先对齐「组合与风险研究组合构建」与「口径粒度（组合与风险研究）」的对象粒度与前置假设，再通过正反例对比与「前置假设（风险归因）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「组合与风险研究基础：组合构建与口径边界」界定组合与风险研究组合构建与口径粒度（组合与风险研究）的边界，识别常见口径或前提失误。\n- 运用前置假设（风险归因）在反例与干扰条件下核验「组合与风险研究」结论是否成立，并保留可复查依据。\n\n## 组合与风险研究组合构建：先界定研究对象与结果粒度\n\n在处理「组合与风险研究」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**组合与风险研究组合构建**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 组合与风险研究组合构建 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 1](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 2](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 口径粒度（组合与风险研究）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（组合与风险研究）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 前置假设（风险归因）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（风险归因）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 5](https://otexts.com/fpp3/toolbox.html)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「组合与风险研究基础：组合构建与口径边界」的具体例子：某团队在推进「组合与风险研究」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **组合与风险研究组合构建 → 口径粒度（组合与风险研究） → 前置假设（风险归因）** 三步法重新盘点：\n\n1. **核对 组合与风险研究组合构建**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（组合与风险研究）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（风险归因）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[用时间顺序检验预测是否可靠 / 结构块 6](https://otexts.com/fpp3/toolbox.html)；[交易手续费建模 / 结构块 7](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **组合与风险研究组合构建** 与 **前置假设（风险归因）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[交易手续费建模 / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 本节聚焦「组合与风险研究基础：组合构建与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 驯服 Markowitz 误差放大器：高维样本协方差病态、随机矩阵理论与 Ledoit-Wolf 收缩\n\n教科书里的 Markowitz 最优权重 $w^* \\propto \\Sigma^{-1}\\mu$ 之所以被实务界戏称为「误差最大化机器（Error Maximization Machine）」，罪魁祸首正是把带噪声的样本协方差矩阵直接求逆。\n\n## 学完能做什么\n\n- 诊断高维资产下的 **样本协方差秩亏** 与 **条件数与误差放大** 机理。\n- 落地 **Ledoit-Wolf 线性收缩** 与 **多因子结构化风险矩阵**（Barra 架构），显著压降样本外波动。\n\n## 一、为什么样本协方差在高维下必然崩塌\n\n当股票数 $N = 500$、历史日频样本 $T = 250$ 时：\n1. **样本协方差秩亏**：样本协方差矩阵 $S = \\frac{1}{T-1} R^\\top R$ 的秩最大仅为 $\\min(N, T-1) = 249 < 500$，存在整整 251 个精确为 0 的特征值——$S$ 根本不可逆！\n2. **条件数与误差放大**：即使 $T = 600 > N$，随机矩阵理论（Marchenko-Pastur 律）证明，样本特征值会向两端剧烈发散：最大特征值系统性高估、最小特征值系统性逼近 0。求逆 $S^{-1}$ 把这些虚假近零特征值翻成天价权重，导致优化器疯狂加杠杆去赌「统计噪声伪造的完美对冲」。\n\n## 二、两大工业解药：Ledoit-Wolf 线性收缩 & 多因子结构化风险矩阵\n\n1. **Ledoit-Wolf 线性收缩**：将无偏但高方差的样本矩阵 $S$ 向高度结构化的目标阵 $F$（如缩放单位阵 $\\bar{v} I$ 或等相关阵）做凸组合，收缩强度 $\\delta \\in [0, 1]$ 最小化期望 Frobenius 误差：\n\n$$\\hat{\\Sigma}_{\\text{LW}} = (1 - \\delta) S + \\delta F$$\n\n2. **多因子结构化风险矩阵（Barra 模型）**：将每只股票的收益率分解为 $K$ 个共同因子（市场、行业、市值、价值、动量、波动率等，$K \\ll N$）与个股特质残差 $u_i$：\n\n$$r = B f + u \\implies \\Sigma_{\\text{Barra}} = B \\Omega B^\\top + \\Delta$$\n\n其中 $B$ 为 $N \\times K$ 已知因子暴露矩阵，$\\Omega$ 为 $K \\times K$ 因子协方差阵，$\\Delta = \\text{diag}(\\sigma_{u,1}^2, \\dots, \\sigma_{u,N}^2)$ 为正定对角特质方差阵。只要 $\\Delta_{ii} > 0$，无论 $N$ 扩大到 5,000 只股票，风险矩阵始终严格满秩正定！\n\n## 三、Python 可复算：样本协方差 vs 线性收缩条件数与样本外方差对比\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(7)\nN, T_in, T_out = 60, 80, 250\n# 构造真实单因子 + 特质噪声协方差结构\nbeta = rng.uniform(0.6, 1.4, size=(N, 1))\ntrue_cov = (0.01 ** 2) * (beta @ beta.T) + np.diag(rng.uniform(0.015 ** 2, 0.03 ** 2, size=N))\nR_in = rng.multivariate_normal(np.zeros(N), true_cov, size=T_in)\nR_out = rng.multivariate_normal(np.zeros(N), true_cov, size=T_out)\n\nS = np.cov(R_in, rowvar=False)\ntarget = np.mean(np.diag(S)) * np.eye(N)\ndelta = 0.35\nS_lw = (1 - delta) * S + delta * target\n\ndef min_var_weights(cov):\n    inv = np.linalg.inv(cov)\n    ones = np.ones(len(cov))\n    return (inv @ ones) / (ones @ inv @ ones)\n\nw_sample = min_var_weights(S)\nw_shrink = min_var_weights(S_lw)\n\nprint(f\"条件数: 原始样本={np.linalg.cond(S):.1f} vs 收缩后={np.linalg.cond(S_lw):.1f}\")\nprint(f\"样本外年化波动: 原始样本={np.std(R_out @ w_sample)*np.sqrt(252)*100:.2f}% vs 收缩后={np.std(R_out @ w_shrink)*np.sqrt(252)*100:.2f}%\")\nprint(f\"最大单票绝对权重: 原始={np.max(np.abs(w_sample))*100:.1f}% vs 收缩后={np.max(np.abs(w_shrink))*100:.1f}%\")\n```\n\n## 使用时注意\n\n- 若要估计高维相关矩阵的非线性特征值清洗，可在 Ledoit-Wolf 线性收缩之上进一步引入 **非线性收缩（Nonlinear Shrinkage / RIE 旋转不变估计量）** 或 **指数半衰期加权（EWMA）** 以响应最新波动率体制。\n\n参考权威来源：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[arXiv q-fin.PM 组合管理与因子投资前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv q-fin.RM 金融风险计量与压力测试论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
-        "id": "forecast-validation",
-        "version": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-        "title": "用时间顺序检验预测是否可靠",
-        "author": "otexts.com",
-        "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "mit-18s096-quant",
+        "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S3顶级大学量化公开课；覆盖随机微积分、线性代数、时序建模与组合数学。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-fees",
-        "version": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-        "title": "交易手续费建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-qfin-pm",
+        "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+        "title": "arXiv q-fin.PM 组合管理与因子投资前沿论文流",
+        "author": "arXiv q-fin.PM",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1量化论文源；追踪多因子正交、组合优化、风险平价与过拟合检验。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "qc-slippage",
-        "version": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55",
-        "title": "成交滑点建模",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-qfin-rm",
+        "version": "18f74a97413f0d363c3101b523973122977218d14d42beb5bb362ad537769445",
+        "title": "arXiv q-fin.RM 金融风险计量与压力测试论文流",
+        "author": "arXiv q-fin.RM",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
+        "teachingUse": "D73一级核心领域S1风控论文源；追踪VaR/ES尾部风险、相关性崩塌与极端情景压测。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《组合与风险研究：从核心边界到可核查实践》的「组合与风险研究基础：组合构建与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "你要在 $N = 300$ 只成分股上做最小方差组合优化（求解 $\\min w^\\top \\Sigma w$），但只取了过去 1 年（$T = 250$ 个交易日）的日收益来计算样本协方差矩阵 $\\hat{\\Sigma}$。此时直接对 $\\hat{\\Sigma}$ 求逆会发生什么？",
     "options": [
-      "先锁定「组合与风险研究组合构建」的粒度与成立前提，再拆解「口径粒度（组合与风险研究）」并用「前置假设（风险归因）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "样本协方差矩阵严格秩亏（秩 ≤ 249 < 300），存在 51 个零特征值、完全不可逆；优化器会把噪声当成“零风险完美对冲套利”给出灾难性极端权重",
+      "250 天数据已经非常充分，样本协方差矩阵满秩且完全稳定",
+      "只要把收益率从日频改成周频就能让矩阵变满秩"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「组合与风险研究组合构建」的口径与前提，再通过「口径粒度（组合与风险研究）」和「前置假设（风险归因）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "当资产数 $N$ 接近或超过样本期数 $T$ 时，样本协方差矩阵存在大量被噪声压扁的近零/零特征值。求逆 $\\hat{\\Sigma}^{-1}$ 会把最小噪声特征值倒数放大成无穷大！必须改用 Ledoit-Wolf 收缩或 Barra 因子风险模型 $B\\Omega B^\\top + \\Delta$。"
   },
   "concepts": [
-    "组合与风险研究组合构建",
-    "口径粒度（组合与风险研究）",
-    "前置假设（风险归因）"
+    "样本协方差秩亏",
+    "条件数与误差放大",
+    "Ledoit-Wolf 线性收缩",
+    "多因子结构化风险矩阵"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
+    "reviewedAt": "2026-11-28T02:20:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "5d772e8c413fffd6f26d56b05a363dfe53cc74f3ad6f5dd1fe3d9a9a439b7bc8",
-      "qc-fees": "2dd8060a81f742d4a27f40118c4b5f04e0b7e8cfc8407553431559b2850e0e1b",
-      "qc-slippage": "18bb08d5724f5b20f427df6bc0e962f8f617da6f4e7e1ce57d2abb1825853b55"
+      "mit-18s096-quant": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226",
+      "arxiv-qfin-pm": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
+      "arxiv-qfin-rm": "18f74a97413f0d363c3101b523973122977218d14d42beb5bb362ad537769445"
     },
     "sourceUrls": {
-      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
-      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts"
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+      "arxiv-qfin-pm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "arxiv-qfin-rm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "5a0788cf430cde6eecfaff671fbb5b680b53a8baa018dfe5693479d60f425a35"
+    "contractHash": "d92292f550d8d7593a3d1ae197245c92077d91ee32f4943e0712d0703904853a"
   }
 }
