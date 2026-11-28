@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-robotics-2",
       "version": "2.0.0",
-      "title": "机器人与机电应用：机构与方案推演",
-      "subtitle": "围绕《机器人与机电：从核心边界到可核查实践》掌握机器人与机电机构、机制拆解（机器人与机电）与权衡取舍（集成）的关键判断与反例核验。",
+      "title": "微分运动与力控：雅可比矩阵、奇异位形爆速与阻尼最小二乘",
+      "subtitle": "当机械臂完全伸直时，即便你只要求末端慢悠悠移动 1 毫米，解析求逆 $\\mathbf{J}^{-1}$ 也会算出趋近无穷大的关节角速度——揭秘雅可比矩阵的几何与力学双重魔力。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
       "goals": [
         {
           "id": "public-course-robotics-2-goal-1",
-          "statement": "围绕「机器人与机电应用：机构与方案推演」界定机器人与机电机构与机制拆解（机器人与机电）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能推导几何雅可比矩阵，实现关节速度到末端空间速度的映射，以及由虚功原理推导末端外力到关节力矩的转置映射。",
+          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
         },
         {
           "id": "public-course-robotics-2-goal-2",
-          "statement": "运用权衡取舍（集成）在反例与干扰条件下核验「机器人与机电」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能通过雅可比行列式与条件数识别机械臂奇异位形，并用阻尼最小二乘法（DLS）安全穿越奇异区。",
+          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-robotics-2-start-1",
-          "statement": "具备「工业与自动化」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「机器人与机电应用：机构与方案推演」时，如果跳过「机器人与机电机构」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《机器人与机电：正逆运动学、雅可比奇异点与 ROS 2 实时规划》先修脉络阅读，或先独立作答下方起点自测题。",
+          "checkPrompt": "已知机械臂末端速度与关节速度满足 $\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$。根据虚功原理（能量守恒 $\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\delta\\mathbf{x}$），当末端执行器向工件施加静态接触力 $\\mathbf{F}$ 时，各关节电机需要提供的静态力矩 $\\boldsymbol{\\tau}$ 等于什么？",
+          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "nist-measurement",
-          "version": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6"
+          "id": "modern-robotics",
+          "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9"
         },
         {
-          "id": "nist-control",
-          "version": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa"
+          "id": "arxiv-cs-ro",
+          "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
         },
         {
-          "id": "nist-capability",
-          "version": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031"
+          "id": "arxiv-eess-sy",
+          "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-robotics-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「机器人与机电」提出一项看似乐观的初步结论时，请按「机器人与机电机构」「机制拆解（机器人与机电）」「权衡取舍（集成）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "对一个 $$L_1 = 1.0\\text{ m}, \\; L_2 = 0.5\\text{ m}$$ 的 2 连杆平面机械臂，当前处于正常弯曲位姿 $$q_1 = 0^\\circ, \\; q_2 = 90^\\circ$$。\n1. 写出该位姿下的数值雅可比矩阵 $$\\mathbf{J}(0^\\circ, 90^\\circ)$$ 并计算其行列式 $$\\det(\\mathbf{J})$$（验证它是否恰好处于可操作度极值附近）；\n2. 现末端夹爪握住一个重 $$20\\text{ N}$$ 的工件（即机械臂必须对外施加竖直向上的平衡力 $$\\mathbf{F} = [0, +20]^T\\text{ N}$$），利用 $$\\boldsymbol{\\tau} = \\mathbf{J}^T \\mathbf{F}$$ 精确计算关节 1 和关节 2 电机需要输出的静态力矩 $$\\tau_1, \\tau_2$$（单位 $$\\text{N}\\cdot\\text{m}$$）；\n3. 解释当手臂伸直到 $$q_2 = 1^\\circ$$ 时，为什么把速度指令改用 DLS 公式 $$\\mathbf{J}^T(\\mathbf{J}\\mathbf{J}^T + \\lambda^2\\mathbf{I})^{-1}\\dot{\\mathbf{x}}$$ 能避免电机烧毁，代价是什么？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「机器人与机电机构」的观测单位和分母是否一致，再看「机制拆解（机器人与机电）」是否存在替代解释。",
+              "text": "q1=0°, q2=90° => s1=0, c1=1, s12=1, c12=0！所以 J = [[-0.5, -0.5], [1.0, 0.0]]，det = +0.5！J^T * [0, 20]^T = [20.0, 0.0] N·m（因为连杆2竖直向上，竖直力穿过关节2轴心，力臂为0！）。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「机器人与机电机构」的精确粒度与适用时间窗，排除口径混用；2. 拆解「机制拆解（机器人与机电）」的主因果链条，分离结构权重变化与真实效应；3. 用「权衡取舍（集成）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. **数值雅可比**：$$s_1=0, c_1=1, s_{12}=1, c_{12}=0$$，故 $$\\mathbf{J} = \\begin{pmatrix} -0.5 & -0.5 \\\\ 1.0 & 0.0 \\end{pmatrix}$$，行列式 $$\\det(\\mathbf{J}) = 0 - (-0.5) = \\mathbf{+0.5}$$（正好达到最大绝对值 $$L_1 L_2 = 0.5$$，灵活度最佳！）。\n2. **静力矩计算**：$\\boldsymbol{\\tau} = \\mathbf{J}^T \\mathbf{F} = \\begin{pmatrix} -0.5 & 1.0 \\\\ -0.5 & 0.0 \\end{pmatrix}\\begin{pmatrix} 0 \\\\ 20 \\end{pmatrix} = \\begin{pmatrix} \\mathbf{20.0} \\\\ \\mathbf{0.0} \\end{pmatrix}\\text{ N}\\cdot\\text{m}$！物理直觉完美吻合：连杆 1 水平长 1 m，扛起 20 N 重物需力矩 $20\\times 1 = 20\\text{ N}\\cdot\\text{m}$；连杆 2 竖直朝上，重力作用线直穿关节 2 轴心（力臂为 0），关节 2 静态力矩正好为 $0$！\n3. **DLS 权衡**：加入 $$\\lambda^2 \\mathbf{I}$$ 给极小奇异值 $$\\sigma_{\\min}$$ 垫高分母（变成 $$\\sigma / (\\sigma^2 + \\lambda^2)$$），严格锁死关节角速度上限绝不飞车；代价是在奇异点附近产生微小的**末端轨迹短暂偏离误差**，但在安全与精度之间是唯一正确的工程妥协。",
               "kind": "reference"
             }
           ],
@@ -75,158 +75,158 @@
     "assessment": {
       "id": "public-course-robotics-2-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「机器人与机电应用：机构与方案推演」时，如果跳过「机器人与机电机构」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "已知机械臂末端速度与关节速度满足 $\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$。根据虚功原理（能量守恒 $\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\delta\\mathbf{x}$），当末端执行器向工件施加静态接触力 $\\mathbf{F}$ 时，各关节电机需要提供的静态力矩 $\\boldsymbol{\\tau}$ 等于什么？",
       "transfer": {
         "id": "public-course-robotics-2-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「机器人与机电机构」「机制拆解（机器人与机电）」「权衡取舍（集成）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "既然机器人在奇异点处会丧失速度灵活性，为什么人类搬运极重桶装水或工厂用肘节压力机冲压钢板时，反而刻意把手臂/连杆机构接近伸直（逼近奇异位形）？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的核心推导、算例或条款依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "前置条件、失效边界与待核查项",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「机器人与机电机构」不可突破的底线不变量，再核算「机制拆解（机器人与机电）」的盈亏/失效反转阈值，最后通过「权衡取舍（集成）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "这正是 **速度与力矩的对偶放大效应（Mechanical Advantage）**！在速度雅可比奇异点上，沿伸直方向的末端速度趋近于 0（$\\delta x \\to 0$），根据能量守恒 $\\tau \\delta q = F \\delta x$，极小的关节力矩 $\\tau$ 就能在末端顶出**无穷大级别的静态支撑力/冲压力 $F$**（且外力由连杆结构骨头承担而非靠电机费电硬扛）！",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "机器人与机电机构与机制边界界定",
+          "label": "精确算对数值雅可比、静力矩 (20, 0) 并阐明 DLS 代价权衡",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「机器人与机电机构」的对象粒度或前置假设。"
+              "description": "把 J 直接乘 F 而未转置，算错关节力矩。"
             },
             {
               "level": 1,
-              "description": "能提及「机器人与机电机构」与「机制拆解（机器人与机电）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对 J 与 τ=(20, 0)，但未结合物理力臂校验或未说明 DLS 的误差代价。"
             },
             {
               "level": 2,
-              "description": "能准确界定「机器人与机电机构」粒度与「机制拆解（机器人与机电）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准算出 J、det=0.5、τ=(20, 0) 并给出物理直觉互验及 DLS 安全/精度权衡。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行正文 Python 雅可比与 DLS 脚本逐项核对。",
           "goalIds": [
             "public-course-robotics-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "权衡取舍（集成）与反例压力检验",
+          "label": "从速度-力矩对偶原理理解奇异位形的机械省力优势",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "认为奇异位形在任何工程场景都是纯粹有害的缺陷。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道伸直省力，但未联系虚功原理 δx→0 带来力放大。"
             },
             {
               "level": 2,
-              "description": "能运用「权衡取舍（集成）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "精准阐明能量守恒下速度奇异等价于静力机械增益极大化的力学对偶。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文虚功原理与力矩映射公式。",
           "goalIds": [
             "public-course-robotics-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
     },
     "dataset": {
       "id": "public-course-robotics-2-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工业质量与机电控制工程情境",
+      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
+      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
+      "grain": "单个专业决策、实证分析或工程核查情境",
+      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
+      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
       "limitations": [
-        "本节聚焦「机器人与机电应用：机构与方案推演」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 机器人与机电应用：机构与方案推演\n\n围绕《机器人与机电：从核心边界到可核查实践》第 2 单元（排错故事（debugging_story））：先对齐「机器人与机电机构」与「机制拆解（机器人与机电）」的对象粒度与前置假设，再通过正反例对比与「权衡取舍（集成）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「机器人与机电应用：机构与方案推演」界定机器人与机电机构与机制拆解（机器人与机电）的边界，识别常见口径或前提失误。\n- 运用权衡取舍（集成）在反例与干扰条件下核验「机器人与机电」结论是否成立，并保留可复查依据。\n\n## 机器人与机电机构：先界定研究对象与结果粒度\n\n在处理「机器人与机电」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**机器人与机电机构**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 机器人与机电机构 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[Measurement Process Characterization / 结构块 1](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 2](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 机制拆解（机器人与机电）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**机制拆解（机器人与机电）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[Measurement Process Characterization / 结构块 3](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 4](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 权衡取舍（集成）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**权衡取舍（集成）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[Measurement Process Characterization / 结构块 5](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「机器人与机电应用：机构与方案推演」的具体例子：某团队在推进「机器人与机电」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **机器人与机电机构 → 机制拆解（机器人与机电） → 权衡取舍（集成）** 三步法重新盘点：\n\n1. **核对 机器人与机电机构**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 机制拆解（机器人与机电）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 权衡取舍（集成）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[Measurement Process Characterization / 结构块 6](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 7](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **机器人与机电机构** 与 **权衡取舍（集成）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[Control Charts / 结构块 8](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 本节聚焦「机器人与机电应用：机构与方案推演」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 微分运动与力控：雅可比矩阵、奇异位形爆速与阻尼最小二乘\n\n如果说齐次矩阵是机械臂的“静态照片”，那么**雅可比矩阵 $$\\mathbf{J}(\\mathbf{q})$$** 就是它的“高速摄像机与测力计”——同时支配速度映射、静力矩映射与奇异点边界。\n\n## 学完能做什么\n\n- 推导并计算 **几何雅可比与速度映射** 及 **虚功原理与关节力矩映射**。\n- 诊断 **奇异位形与可操作度椭球**，亲手编写 **阻尼最小二乘法防奇异爆速** 保护器。\n\n## 一、几何雅可比与速度映射、奇异位形与可操作度椭球\n\n对 2-DOF 平面臂 $$x = L_1 c_1 + L_2 c_{12}, \\; y = L_1 s_1 + L_2 s_{12}$$，求偏导即得雅可比矩阵：\n\n$$\n\\mathbf{J}(\\mathbf{q}) = \\begin{pmatrix} -L_1 s_1 - L_2 s_{12} & -L_2 s_{12} \\\\ L_1 c_1 + L_2 c_{12} & L_2 c_{12} \\end{pmatrix}, \\quad \\det(\\mathbf{J}) = L_1 L_2 \\sin(q_2)\n$$\n\n- **奇异位形（Singularity）**：当 $$q_2 = 0^\\circ$$（完全伸直）或 $$q_2 = 180^\\circ$$（完全折回）时，$$\\det(\\mathbf{J}) = 0$$，**矩阵秩亏失去沿径向的瞬时移动自由度**！\n- **可操作度椭球（Manipulability）**：吉川可操作度指标 $$w(\\mathbf{q}) = \\sqrt{\\det(\\mathbf{J}\\mathbf{J}^T)}$$ 量化当前姿势在各方向灵活移动的均匀能力；在奇异点附近 $$w \\to 0$$，直接求逆 $$\\dot{\\mathbf{q}} = \\mathbf{J}^{-1}\\dot{\\mathbf{x}}$$ 会产出**天文数字般的关节飙车指令**！\n\n> **核心概念核对**：「虚功原理与关节力矩映射」。\n\n## 二、阻尼最小二乘法防奇异爆速（DLS / Levenberg-Marquardt）\n\n工业控制器绝不在实时速度环裸用 $$\\mathbf{J}^{-1}$$，而是加入阻尼项 $$\\lambda > 0$$ 升级为 **阻尼最小二乘法（Damped Least Squares）**：\n\n$$\n\\dot{\\mathbf{q}} = \\mathbf{J}^T (\\mathbf{J}\\mathbf{J}^T + \\lambda^2 \\mathbf{I})^{-1} \\dot{\\mathbf{x}}\n$$\n\n- 远离奇异点时 $$\\lambda$$ 取极小值（甚至动态设为 0），追踪精度分毫不差；\n- 一旦最小奇异值 $$\\sigma_{\\min}(\\mathbf{J})$$ 跌破阈值，自动启用阻尼 $$\\lambda$$，用**微小的瞬时跟踪误差换取绝对有界的关节角速度**，彻底消灭过流飞车事故！\n\n## 三、Python 可复算：接近奇异点时裸伪逆爆速 vs DLS 安全穿越对照\n\n```python\nimport math\nimport numpy as np\n\ndef jacobian_2dof(q1: float, q2: float, L1: float = 1.0, L2: float = 0.6) -> np.ndarray:\n    s1, c1 = math.sin(q1), math.cos(q1)\n    s12, c12 = math.sin(q1 + q2), math.cos(q1 + q2)\n    return np.array([[-L1 * s1 - L2 * s12, -L2 * s12], [L1 * c1 + L2 * c12, L2 * c12]])\n\n# 手臂几乎完全伸直 (q2 = 0.01 rad ≈ 0.57°)，要求末端以仅 0.1 m/s 沿 X 轴移动\nJ = jacobian_2dof(0.0, 0.01)\nxdot = np.array([0.1, 0.0])\n\nqdot_inv = np.linalg.solve(J, xdot)  # 裸求逆：爆速!\nlam = 0.08\nqdot_dls = J.T @ np.linalg.solve(J @ J.T + (lam ** 2) * np.eye(2), xdot)  # DLS 安全有界!\n\n# 静力矩映射：末端施加垂直向上的 10N 力，求关节静力矩\ntau = J.T @ np.array([0.0, 10.0])\nprint(f\"接近奇异(q2=0.57°): det(J)={np.linalg.det(J):.5f}\")\nprint(f\"裸求逆关节角速度(rad/s) = {np.round(qdot_inv, 2)} (瞬间飞车触发过流!)\")\nprint(f\"DLS阻尼关节角速度(rad/s) = {np.round(qdot_dls, 2)} (安全平滑穿越!)\")\nprint(f\"末端受 10N 垂向力时的关节力矩(N·m) = {np.round(tau, 2)}\")\n```\n\n## 使用时注意\n\n- 6 轴常见工业臂（如 UR / KUKA）存在三类经典奇异点：**腕部奇异（第 5 轴为 0，4/6 轴共线）、肘部奇异（手臂完全伸直）、肩部奇异（腕心正交落入底座第 1 轴旋转线上）**——离线示教规划轨迹时应主动避开这三片雷区！\n\n参考权威来源：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)；[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)",
     "materials": [
       {
-        "id": "nist-measurement",
-        "version": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6",
-        "title": "Measurement Process Characterization",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "modern-robotics",
+        "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+        "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
+        "author": "Northwestern University",
+        "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S3顶级大学机器人学经典开源教材；支撑正逆运动学、雅可比矩阵与轨迹规划。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "nist-control",
-        "version": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa",
-        "title": "Control Charts",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-cs-ro",
+        "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
+        "title": "arXiv cs.RO 机器人学、运动规划与具身感知论文流",
+        "author": "arXiv cs.RO",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S1机器人前沿论文流；追踪运动学控制、SLAM与工业机械臂学习控制。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "nist-capability",
-        "version": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031",
-        "title": "Process Capability",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "arxiv-eess-sy",
+        "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f",
+        "title": "arXiv eess.SY 自动控制、系统辨识与工业优化论文流",
+        "author": "arXiv eess.SY",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S1系统与控制前沿论文流；追踪PID/MPC状态空间控制与鲁棒稳定性研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《机器人与机电：从核心边界到可核查实践》的「机器人与机电应用：机构与方案推演」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "已知机械臂末端速度与关节速度满足 $$\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$$。根据虚功原理（能量守恒 $$\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\delta\\mathbf{x}$$），当末端执行器向工件施加静态接触力 $$\\mathbf{F}$$ 时，各关节电机需要提供的静态力矩 $$\\boldsymbol{\\tau}$$ 等于什么？",
     "options": [
-      "先锁定「机器人与机电机构」的粒度与成立前提，再拆解「机制拆解（机器人与机电）」并用「权衡取舍（集成）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "τ = J(q)^T · F（雅可比转置乘以末端力！无需矩阵求逆，连在奇异位形下也完全有定义）",
+      "τ = J(q)^(-1) · F（必须对雅可比求逆）",
+      "τ = J(q) · F（直接正乘雅可比矩阵）"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「机器人与机电机构」的口径与前提，再通过「机制拆解（机器人与机电）」和「权衡取舍（集成）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "这就是机器人力学最美妙的对偶定理——**虚功原理与关节力矩映射**！由 $$\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\mathbf{J}\\delta\\mathbf{q}$$ 立刻得 **$$\\boldsymbol{\\tau} = \\mathbf{J}(\\mathbf{q})^T \\mathbf{F}$$**！当手臂伸直处于奇异点时，沿伸直方向的推力全部由连杆骨骼硬扛，关节电机只需极小力矩（$$\\mathbf{J}^T \\mathbf{F}$$ 甚至为 0），这正是重力补偿与柔顺阻抗力控的基石！"
   },
   "concepts": [
-    "机器人与机电机构",
-    "机制拆解（机器人与机电）",
-    "权衡取舍（集成）"
+    "几何雅可比与速度映射",
+    "奇异位形与可操作度椭球",
+    "虚功原理与关节力矩映射",
+    "阻尼最小二乘法防奇异爆速"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
+    "reviewedAt": "2026-11-28T05:00:00.000Z",
     "sourceHashes": {
-      "nist-measurement": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6",
-      "nist-control": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa",
-      "nist-capability": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031"
+      "modern-robotics": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+      "arxiv-cs-ro": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
+      "arxiv-eess-sy": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f"
     },
     "sourceUrls": {
-      "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-      "nist-capability": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm"
+      "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+      "arxiv-cs-ro": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
+      "arxiv-eess-sy": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5"
     },
-    "contractHash": "1d03c4f75e814baf53641f92b8dc81d9620d2f209689eabfeb0e0fd68374befb"
+    "contractHash": "ebb66c4bcfb3ea06c1ad5d80e5c337839807e2eea30aad54fef918b13d9ee2c5"
   }
 }

@@ -3,48 +3,52 @@
     "unit": {
       "id": "public-course-robotics-3",
       "version": "2.0.0",
-      "title": "机器人与机电核验：感知与反例压测",
-      "subtitle": "围绕《机器人与机电：从核心边界到可核查实践》掌握机器人与机电感知、反例压测（机器人与机电）与失效边界（集成）的关键判断与反例核验。",
+      "title": "系统集成引擎：ROS 2 TF2 坐标树、DDS QoS 与五次平滑轨迹规划",
+      "subtitle": "单看运动学公式全对，一上实车却频繁出现“相机看到的障碍物和激光雷达错开半米”“启停瞬间齿轮咔咔猛震”——根源全在时间同步、TF2 坐标树与加速度突变（Jerk）！",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
       "goals": [
         {
           "id": "public-course-robotics-3-goal-1",
-          "statement": "围绕「机器人与机电核验：感知与反例压测」界定机器人与机电感知与反例压测（机器人与机电）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能设计无环、单父节点的 ROS 2 TF2 坐标变换树，并合理配置传感器流与控制指令的 DDS QoS（可靠性/历史深度）策略。",
+          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
         },
         {
           "id": "public-course-robotics-3-goal-2",
-          "statement": "运用失效边界（集成）在反例与干扰条件下核验「机器人与机电」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能推导并生成满足起止位置、速度、加速度全连续的五次多项式最小冲击（Minimum-Jerk）轨迹，保护机电减速机寿命。",
+          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-robotics-3-start-1",
-          "statement": "具备「工业与自动化」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「机器人与机电核验：感知与反例压测」时，如果跳过「机器人与机电感知」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《机器人与机电：正逆运动学、雅可比奇异点与 ROS 2 实时规划》先修脉络阅读，或先独立作答下方起点自测题。",
+          "checkPrompt": "在 ROS 2 移动机器人系统中，激光雷达以 `20 Hz` 高频广播实时点云用于紧急避障，同时任务调度器偶尔下发一次「目标任务点」指令。这两类 Topic 应分别配置哪种 DDS Reliability QoS 策略？",
+          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
       },
       "materials": [
         {
-          "id": "nist-measurement",
-          "version": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6"
+          "id": "ros2-docs",
+          "version": "a674fbd1b1ce1e7b68714422ca87a56bb5d6a97ae7b87511dd969ce9c148c8e7"
         },
         {
-          "id": "nist-control",
-          "version": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa"
+          "id": "ros2-rclcpp-releases",
+          "version": "7989c0a1bb9e73b9f6fa38f1936d25ad6892a426fca378eef99955ab485a803f"
         },
         {
-          "id": "nist-capability",
-          "version": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031"
+          "id": "modern-robotics",
+          "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9"
+        },
+        {
+          "id": "arxiv-cs-ro",
+          "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
         }
       ],
       "activities": [
@@ -52,16 +56,16 @@
           "id": "public-course-robotics-3-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「机器人与机电」提出一项看似乐观的初步结论时，请按「机器人与机电感知」「反例压测（机器人与机电）」「失效边界（集成）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某 AMR 仓储搬运机器人要求机械臂关节在 $$T = 2.0\\text{ s}$$ 内从 $$q_0 = 0\\text{ rad}$$ 平滑转到 $$q_1 = 2.0\\text{ rad}$$，采用标准五次最小冲击归一化曲线 $$s(\\tau) = 10\\tau^3 - 15\\tau^4 + 6\\tau^5$$（$$\\tau = t/T$$）。\n1. 手算中点时刻 $$t = 1.0\\text{ s}$$（即 $$\\tau = 0.5$$）时的**位置 $$q(1.0)$$**、**最大峰值速度 $$\\dot{q}(1.0)$$** 与 **加速度 $$\\ddot{q}(1.0)$$**（提示：中点处 $$s'(0.5) = 1.875$$）；\n2. 对比匀速运动平均速度 $$1.0\\text{ rad/s}$$，算出五次轨迹峰值速度比平均速度高出多少倍，说明如果电机额定最大转速只有 `1.6 rad/s`，这段 2 秒轨迹能否安全执行，最短需要放宽到多少秒？\n3. 为什么 ROS 2 必须把 `map → odom` 和 `odom → base_link` 拆成两级坐标变换，而不是直接让 SLAM 算法一帧帧发布 `map → base_link`？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「机器人与机电感知」的观测单位和分母是否一致，再看「反例压测（机器人与机电）」是否存在替代解释。",
+              "text": "中点 τ=0.5：s(0.5)=0.5 => q=1.0 rad；最大速度 q_dot = (dq/T)*1.875 = (2.0/2.0)*1.875 = 1.875 rad/s (> 1.6 rad/s 电机超速！)；故最短时间 T_min = 2.0 * 1.875 / 1.6 = 2.344 秒！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「机器人与机电感知」的精确粒度与适用时间窗，排除口径混用；2. 拆解「反例压测（机器人与机电）」的主因果链条，分离结构权重变化与真实效应；3. 用「失效边界（集成）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. **中点（$$t=1.0\\text{ s}, \\tau=0.5$$）参数**：\n   - 位置 $$q(1.0) = 2.0 \\times (10/8 - 15/16 + 6/32) = 2.0 \\times 0.5 = \\mathbf{1.0\\text{ rad}}$$；\n   - 峰值速度 $$\\dot{q}_{\\max} = \\frac{\\Delta q}{T} \\times 1.875 = 1.0 \\times 1.875 = \\mathbf{1.875\\text{ rad/s}}$$；\n   - 加速度 $$\\ddot{q}(1.0) = \\frac{2.0}{4}(30 - 45 + 15) = \\mathbf{0.0\\text{ rad/s}^2}$$（恰好从加速切换到减速拐点）。\n2. **电机限速校核**：五次曲线峰值速度是平均速度的 **1.875 倍**！当前 `1.875 > 1.6 rad/s` 超出电机极限无法执行；必须放宽时间至 $$T_{\\min} = \\frac{2.0 \\times 1.875}{1.6} = \\mathbf{2.344\\text{ s}}$$（同理须复核峰值加速度 $$\\ddot{q}_{\\max} = 5.77 \\Delta q / T^2$$ 不超力矩上限！）。\n3. **REP-105 两级 TF2 分离理由**：SLAM 全局闭环校正存在突发离散跳变；若直接驱动底层速度闭环，一次 10 cm 位置跳变会让控制器误判车体飞出而猛打方向撞货架！分离后局部避障永远吃连续平滑的 `odom`，而全球导航吃 `map`，两全其美。",
               "kind": "reference"
             }
           ],
@@ -75,158 +79,171 @@
     "assessment": {
       "id": "public-course-robotics-3-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「机器人与机电核验：感知与反例压测」时，如果跳过「机器人与机电感知」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "在 ROS 2 移动机器人系统中，激光雷达以 `20 Hz` 高频广播实时点云用于紧急避障，同时任务调度器偶尔下发一次「目标任务点」指令。这两类 Topic 应分别配置哪种 DDS Reliability QoS 策略？",
       "transfer": {
         "id": "public-course-robotics-3-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「机器人与机电感知」「反例压测（机器人与机电）」「失效边界（集成）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "现场调试 ROS 2 视觉抓取时，工程师写了一个发布的相机节点（`BEST_EFFORT`）和一个识别订阅节点（默认 `RELIABLE`），终端运行零报错但识别节点永远收不到图像。该如何快速定位与修正？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的核心推导、算例或条款依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "前置条件、失效边界与待核查项",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「机器人与机电感知」不可突破的底线不变量，再核算「反例压测（机器人与机电）」的盈亏/失效反转阈值，最后通过「失效边界（集成）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "这是经典的 **DDS QoS Request vs Offered 不兼容**（发布者提供的尽力传输 `BEST_EFFORT` 满足不了订阅者要求的可靠传输 `RELIABLE`）。定位命令：`ros2 topic info -v /camera/image_raw` 立刻看到发布/订阅 QoS 冲突告警；修正方案：在订阅端改用 `rclcpp::SensorDataQoS()`（对应 `BEST_EFFORT` + 浅队列）匹配高频图像流！",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "机器人与机电感知与机制边界界定",
+          "label": "精确算对五次轨迹中点峰值速度与最小安全执行时间 T_min",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「机器人与机电感知」的对象粒度或前置假设。"
+              "description": "误用平均速度 1.0 rad/s 校核电机极限，错判 2 秒安全可执行。"
             },
             {
               "level": 1,
-              "description": "能提及「机器人与机电感知」与「反例压测（机器人与机电）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对峰值速度 1.875 rad/s，但漏算最小安全时长 2.344 秒。"
             },
             {
               "level": 2,
-              "description": "能准确界定「机器人与机电感知」粒度与「反例压测（机器人与机电）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准算出中点位置/速度/加速度，求出 T_min = 2.344 s 并阐明两级 TF2 分离价值。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行正文 Python `quintic_trajectory` 函数核对速度与加速度曲线。",
           "goalIds": [
             "public-course-robotics-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "失效边界（集成）与反例压力检验",
+          "label": "快速定位并修复 ROS 2 DDS QoS 静默断流故障",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "怀疑网线故障或重装 ROS 2，未核查 QoS 策略兼容性。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "知道是 QoS 不匹配，但未给出 `ros2 topic info -v` 排查与 SensorDataQoS 修正。"
             },
             {
               "level": 2,
-              "description": "能运用「失效边界（集成）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "精准指出 Offered(BEST_EFFORT) vs Requested(RELIABLE) 规则及排查修正方案。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文 YAML QoS 配置与注意事项。",
           "goalIds": [
             "public-course-robotics-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
     },
     "dataset": {
       "id": "public-course-robotics-3-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工业质量与机电控制工程情境",
+      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
+      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
+      "grain": "单个专业决策、实证分析或工程核查情境",
+      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
+      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
       "limitations": [
-        "本节聚焦「机器人与机电核验：感知与反例压测」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 机器人与机电核验：感知与反例压测\n\n围绕《机器人与机电：从核心边界到可核查实践》第 3 单元（排错故事（debugging_story））：先对齐「机器人与机电感知」与「反例压测（机器人与机电）」的对象粒度与前置假设，再通过正反例对比与「失效边界（集成）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「机器人与机电核验：感知与反例压测」界定机器人与机电感知与反例压测（机器人与机电）的边界，识别常见口径或前提失误。\n- 运用失效边界（集成）在反例与干扰条件下核验「机器人与机电」结论是否成立，并保留可复查依据。\n\n## 机器人与机电感知：先界定研究对象与结果粒度\n\n在处理「机器人与机电」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**机器人与机电感知**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 机器人与机电感知 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[Measurement Process Characterization / 结构块 1](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 2](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 反例压测（机器人与机电）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**反例压测（机器人与机电）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[Measurement Process Characterization / 结构块 3](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 4](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 失效边界（集成）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**失效边界（集成）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[Measurement Process Characterization / 结构块 5](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「机器人与机电核验：感知与反例压测」的具体例子：某团队在推进「机器人与机电」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **机器人与机电感知 → 反例压测（机器人与机电） → 失效边界（集成）** 三步法重新盘点：\n\n1. **核对 机器人与机电感知**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 反例压测（机器人与机电）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 失效边界（集成）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[Measurement Process Characterization / 结构块 6](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 7](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **机器人与机电感知** 与 **失效边界（集成）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[Control Charts / 结构块 8](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 本节聚焦「机器人与机电核验：感知与反例压测」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 系统集成引擎：ROS 2 TF2 坐标树、DDS QoS 与五次平滑轨迹规划\n\n一台真正在车间跑起来的机器人，不是把几个独立脚本拼在一起，而是一张**时空严格对齐的坐标树 + 实时通信总线 + 物理平滑轨迹生成器**。\n\n## 学完能做什么\n\n- 规范搭建 **TF2 坐标树与时间同步外推** 及 **ROS 2 DDS QoS 实时通信策略**，解决 **多传感器融合与里程计漂移**。\n- 亲手实现 **三次与五次多项式平滑轨迹**，彻底消除减速机启停加速度阶跃冲击。\n\n## 一、TF2 坐标树、多传感器融合与里程计漂移\n\n1. **TF2 坐标树与时间同步外推**：遵循 REP-105 标准树形层级 `map → odom → base_link → laser/camera`（严格单父无环）：\n   - `odom → base_link` 由轮式编码器/IMU 局部推算，特点是**高频平滑但会随时间缓慢累积漂移（Odometry Drift）**，专供局部避障控制；\n   - `map → odom` 由全局 SLAM/AMCL 定期闭环校正，允许偶发微小离散跳变以修正全局漂移——两层分离既保证了局部控制绝不因全局跳变飞车，又保证全局定位永不跑偏！\n   - 跨传感器查变换时必须按**精确采样时间戳（Stamp）插值查询**，严禁盲目用最新时间 `Time(0)` 混拼高速运动下的相机帧与雷达帧！\n\n## 二、三次与五次多项式平滑轨迹（保护减速机与电机）\n\n- 梯形速度规划在加速切匀速瞬间存在**加速度阶跃（加加速度 Jerk $$= \\dddot{q} = \\infty$$）**，会激发机械臂柔性共振并剧烈磨损谐波减速机！\n- **三次多项式**保证位置与速度连续（$$C^1$$），但在起止点仍有加速度突变；\n- **五次多项式平滑轨迹（Minimum-Jerk）** $$s(\\tau) = 10\\tau^3 - 15\\tau^4 + 6\\tau^5$$（$$\\tau = t/T \\in [0, 1]$$）同时锁定起止**位置、速度与加速度全部为 0**（$$C^2$$ 连续），让电机力矩从零丝滑爬坡并优雅收尾！\n\n## 三、Python 可复算：五次最小冲击轨迹与 ROS 2 QoS 配置规范\n\n```python\ndef quintic_trajectory(q0: float, q1: float, T: float, steps: int = 10):\n    dq = q1 - q0\n    rows = []\n    for i in range(steps + 1):\n        t = T * i / steps\n        tau = t / T\n        s = 10 * tau**3 - 15 * tau**4 + 6 * tau**5\n        sd = (30 * tau**2 - 60 * tau**3 + 30 * tau**4) / T\n        sdd = (60 * tau - 180 * tau**2 + 120 * tau**3) / (T ** 2)\n        rows.append((round(t, 2), round(q0 + dq * s, 3), round(dq * sd, 3), round(dq * sdd, 3)))\n    return rows\n\ntraj = quintic_trajectory(0.0, 1.5, T=2.0, steps=8)\nprint(\"t(s) | 位置(rad) | 速度(rad/s) | 加速度(rad/s^2)\")\nfor row in traj:\n    print(f\"{row[0]:4.2f} | {row[1]:9.3f} | {row[2]:11.3f} | {row[3]:15.3f}\")\n# 验证：t=0 和 t=2.0 时速度与加速度严格均为 0，无任何阶跃冲击!\n```\n\n```yaml\n# ROS 2 典型生产节点 QoS 分层配置策略\nqos_profiles:\n  lidar_scan_20hz:   { reliability: BEST_EFFORT, durability: VOLATILE, history: KEEP_LAST, depth: 1 }\n  static_costmap:    { reliability: RELIABLE, durability: TRANSIENT_LOCAL, history: KEEP_LAST, depth: 1 }\n  cmd_vel_control:   { reliability: RELIABLE, durability: VOLATILE, history: KEEP_LAST, depth: 1, deadline_ms: 50 }\n```\n\n> **核心概念核对**：「ROS 2 DDS QoS 实时通信策略」。\n\n## 使用时注意\n\n- **ROS 2 QoS 兼容性坑**：若发布者设为 `BEST_EFFORT`，订阅者却设成 `RELIABLE`，双方会静默握手失败**一条消息都收不到**（`ros2 topic info -v` 是排查此类“无报错静默断流”的第一诊断命令）！\n\n参考权威来源：[ROS 2 (Jazzy) 机器人中间件官方架构与开发手册](https://docs.ros.org/en/jazzy/index.html)；[ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流](https://github.com/ros2/rclcpp/releases.atom)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)",
     "materials": [
       {
-        "id": "nist-measurement",
-        "version": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6",
-        "title": "Measurement Process Characterization",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "ros2-docs",
+        "version": "a674fbd1b1ce1e7b68714422ca87a56bb5d6a97ae7b87511dd969ce9c148c8e7",
+        "title": "ROS 2 (Jazzy) 机器人中间件官方架构与开发手册",
+        "author": "Open Robotics / ROS 2",
+        "url": "https://docs.ros.org/en/jazzy/index.html",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S2工业与科研机器人标准中间件文档；支撑节点通信、TF2坐标树与实时控制。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "nist-control",
-        "version": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa",
-        "title": "Control Charts",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "ros2-rclcpp-releases",
+        "version": "7989c0a1bb9e73b9f6fa38f1936d25ad6892a426fca378eef99955ab485a803f",
+        "title": "ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流",
+        "author": "ROS 2",
+        "url": "https://github.com/ros2/rclcpp/releases.atom",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S2机器人核心执行器发布流；追踪实时回调组与DDS QoS演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       },
       {
-        "id": "nist-capability",
-        "version": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031",
-        "title": "Process Capability",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "modern-robotics",
+        "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+        "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
+        "author": "Northwestern University",
+        "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S3顶级大学机器人学经典开源教材；支撑正逆运动学、雅可比矩阵与轨迹规划。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
+      },
+      {
+        "id": "arxiv-cs-ro",
+        "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
+        "title": "arXiv cs.RO 机器人学、运动规划与具身感知论文流",
+        "author": "arXiv cs.RO",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S1机器人前沿论文流；追踪运动学控制、SLAM与工业机械臂学习控制。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《机器人与机电：从核心边界到可核查实践》的「机器人与机电核验：感知与反例压测」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "在 ROS 2 移动机器人系统中，激光雷达以 `20 Hz` 高频广播实时点云用于紧急避障，同时任务调度器偶尔下发一次「目标任务点」指令。这两类 Topic 应分别配置哪种 DDS Reliability QoS 策略？",
     "options": [
-      "先锁定「机器人与机电感知」的粒度与成立前提，再拆解「反例压测（机器人与机电）」并用「失效边界（集成）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "激光雷达点云用 BEST_EFFORT + KEEP_LAST(1)（丢一帧旧点云绝不重传阻塞，只吃最新帧）；任务目标指令用 RELIABLE（确保关键命令必达不丢包）",
+      "两者全部用 RELIABLE + KEEP_ALL，确保 5 秒前的旧雷达点云也要一个不落地补传回来",
+      "两者全部用 BEST_EFFORT，任务目标丢了也没关系"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「机器人与机电感知」的口径与前提，再通过「反例压测（机器人与机电）」和「失效边界（集成）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "这就是 **ROS 2 DDS QoS 实时通信策略** 的经典实战！高速传感器流里「500 ms 前的过时重传点云」比丢帧更危险——它会造成严重队头阻塞让避障拿到过时障碍物坐标！因此高频传感器选 `BEST_EFFORT + depth=1`，关键控制状态/地图选 `RELIABLE + TRANSIENT_LOCAL`（迟到订阅者也能拿到最新地图）！"
   },
   "concepts": [
-    "机器人与机电感知",
-    "反例压测（机器人与机电）",
-    "失效边界（集成）"
+    "TF2 坐标树与时间同步外推",
+    "多传感器融合与里程计漂移",
+    "三次与五次多项式平滑轨迹",
+    "ROS 2 DDS QoS 实时通信策略"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
+    "reviewedAt": "2026-11-28T05:00:00.000Z",
     "sourceHashes": {
-      "nist-measurement": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6",
-      "nist-control": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa",
-      "nist-capability": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031"
+      "ros2-docs": "a674fbd1b1ce1e7b68714422ca87a56bb5d6a97ae7b87511dd969ce9c148c8e7",
+      "ros2-rclcpp-releases": "7989c0a1bb9e73b9f6fa38f1936d25ad6892a426fca378eef99955ab485a803f",
+      "modern-robotics": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+      "arxiv-cs-ro": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
     },
     "sourceUrls": {
-      "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-      "nist-capability": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm"
+      "ros2-docs": "https://docs.ros.org/en/jazzy/index.html",
+      "ros2-rclcpp-releases": "https://github.com/ros2/rclcpp/releases.atom",
+      "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+      "arxiv-cs-ro": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5"
     },
-    "contractHash": "d9326a9b5c611e5ce8dde5195b2aba75a0fa460af09e58a84f68f06bbab22c56"
+    "contractHash": "1109e340b78020cc61ee4c7ef2caab91ac9306f47863e268ef186fd97ce2a199"
   }
 }

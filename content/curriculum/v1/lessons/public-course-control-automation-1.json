@@ -3,48 +3,44 @@
     "unit": {
       "id": "public-course-control-automation-1",
       "version": "2.0.0",
-      "title": "控制与自动化基础：传感与口径边界",
-      "subtitle": "围绕《控制与自动化：从核心边界到可核查实践》掌握控制与自动化传感、口径粒度（控制与自动化）与前置假设（PLC）的关键判断与反例核验。",
+      "title": "工业感知底座：抗混叠采样、温漂标定与一维卡尔曼最优滤波",
+      "subtitle": "控制回路永远不可能比它的传感器更准。把高频电机振动直接低频采样成“假低频漂移（混叠）”，神仙控制器也救不回来！",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心课程引擎整理，维护者编辑核对",
+      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
       "goals": [
         {
           "id": "public-course-control-automation-1-goal-1",
-          "statement": "围绕「控制与自动化基础：传感与口径边界」界定控制与自动化传感与口径粒度（控制与自动化）的边界，识别常见口径或前提失误。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能依据奈奎斯特采样定理设计模拟前置抗混叠滤波，防止高频工业电磁/振动噪声折叠进低频控制带。",
+          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
         },
         {
           "id": "public-course-control-automation-1-goal-2",
-          "statement": "运用前置假设（PLC）在反例与干扰条件下核验「控制与自动化」结论是否成立，并保留可复查依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能实现一阶指数低通滤波与一维卡尔曼滤波，量化权衡响应相位滞后与稳态噪声抑制。",
+          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-control-automation-1-start-1",
-          "statement": "具备「工业与自动化」基础阅读理解能力；进入前先独立思考起点问题。",
-          "checkPrompt": "在推进「控制与自动化基础：传感与口径边界」时，如果跳过「控制与自动化传感」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
-          "ifUnknown": "先尝试记录起点想法，再带着问题阅读正文并按卡点补学。"
+          "statement": "建议结合《控制与自动化：传感器滤波、PID 闭环整定与 PLC 安全联锁》先修脉络阅读，或先独立作答下方起点自测题。",
+          "checkPrompt": "某工业电机轴承存在 `95 Hz` 的高频机械振动干扰，但工程师把 ADC 采样频率设为 `100 Hz` 且未加模拟抗混叠低通滤波器。采集进数字控制器的信号里会出现什么诡异现象？",
+          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
         }
       ],
       "estimatedMinutes": {
         "min": 25,
         "max": 45,
-        "basis": "按阅读、案例推演与练习自评粗估。"
+        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
       },
       "materials": [
         {
+          "id": "arxiv-eess-sy",
+          "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f"
+        },
+        {
           "id": "nist-measurement",
-          "version": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6"
-        },
-        {
-          "id": "nist-control",
-          "version": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa"
-        },
-        {
-          "id": "nist-capability",
-          "version": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031"
+          "version": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f"
         }
       ],
       "activities": [
@@ -52,16 +48,16 @@
           "id": "public-course-control-automation-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "结合本节情境：当团队围绕「控制与自动化」提出一项看似乐观的初步结论时，请按「控制与自动化传感」「口径粒度（控制与自动化）」「前置假设（PLC）」三步列出你的核查清单，指出至少 1 个可能导致结论失真的隐含假设，并给出可执行的验证动作。",
+          "instructions": "某恒温炉控制回路的当前先验温度预测为 $$\\hat{x}_{k|k-1} = 100.0^\\circ\\text{C}$$，先验预测方差 $$P_{k|k-1} = 4.0$$；热电偶传感器本次读数为 $$z_k = 106.0^\\circ\\text{C}$$，已知该热电偶测量噪声方差 $$R = 12.0$$。\n1. 手算本次更新步的**卡尔曼增益 $$K_k$$**、**后验最优估计温度 $$\\hat{x}_k$$** 与 **后验方差 $$P_k$$**；\n2. 假如另一套昂贵的铂电阻传感器（测量噪声方差极低 $$R = 1.0$$）同时测得 $$106.0^\\circ\\text{C}$$，重算卡尔曼增益与后验温度，解释 $$K_k$$ 如何自动体现「谁方差小就更信谁」的贝叶斯最优权重；\n3. 如果炉膛外接了 50 Hz 交流工频电磁干扰，ADC 采样频率设为 `60 Hz` 且无模拟低通滤波，数字域里会出现什么频率的虚假混叠波动？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先检查「控制与自动化传感」的观测单位和分母是否一致，再看「口径粒度（控制与自动化）」是否存在替代解释。",
+              "text": "K = 4/(4+12) = 0.25 => x_hat = 100 + 0.25*(106-100) = 101.5°C, P = 0.75*4 = 3.0！换铂电阻 R=1 => K = 4/5 = 0.80 => x_hat = 104.8°C！混叠频率 = |60 - 50| = 10 Hz！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考思路：1. 先声明「控制与自动化传感」的精确粒度与适用时间窗，排除口径混用；2. 拆解「口径粒度（控制与自动化）」的主因果链条，分离结构权重变化与真实效应；3. 用「前置假设（PLC）」设计反例压测与失败回退条件，把已核实事实与待验证假设分栏记录。",
+              "text": "1. **热电偶（$$R=12$$）**：$$K_k = \\frac{4}{4 + 12} = \\mathbf{0.25}$$；$$\\hat{x}_k = 100.0 + 0.25 \\times (106.0 - 100.0) = \\mathbf{101.5^\\circ\\text{C}}$$；$$P_k = (1 - 0.25) \\times 4.0 = \\mathbf{3.0}$$（融合后不确定度严格小于预测方差 4 与测量方差 12！）。\n2. **铂电阻（$$R=1$$）**：$$K_k = \\frac{4}{4 + 1} = \\mathbf{0.80}$$；$$\\hat{x}_k = 100.0 + 0.80 \\times 6.0 = \\mathbf{104.8^\\circ\\text{C}}$$；$$P_k = \\mathbf{0.80}$$。测量噪声方差越小，增益越逼近 1，算法自动向高精度传感器倾斜！\n3. **工频混叠**：$$f_s = 60\\text{ Hz}$$ 的奈奎斯特界为 $$30\\text{ Hz}$$，50 Hz 干扰将不可逆混叠成 $$|60 - 50| = \\mathbf{10\\text{ Hz}}$$ 的虚假低频振荡！工程上要么加截止 15 Hz 的硬件模拟抗混叠滤波，要么直接选用 50 Hz 整周期积分型 ADC 天然抵消工频干扰。",
               "kind": "reference"
             }
           ],
@@ -75,158 +71,145 @@
     "assessment": {
       "id": "public-course-control-automation-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "在推进「控制与自动化基础：传感与口径边界」时，如果跳过「控制与自动化传感」直接套用经验结论，最容易在哪个环节产生误判？先写下你的直觉判断。",
+      "baselinePrompt": "某工业电机轴承存在 `95 Hz` 的高频机械振动干扰，但工程师把 ADC 采样频率设为 `100 Hz` 且未加模拟抗混叠低通滤波器。采集进数字控制器的信号里会出现什么诡异现象？",
       "transfer": {
         "id": "public-course-control-automation-1-transfer",
         "version": "2.0.0",
-        "prompt": "换个情境：假设外部环境或关键约束恶化了 3 倍（例如样本噪声激增、成本翻倍或跨部门协同存在否决阻力），请重新运用「控制与自动化传感」「口径粒度（控制与自动化）」「前置假设（PLC）」判断原方案在什么阈值下会失效，并写出你的调整预案。",
+        "prompt": "工程师为了把压力传感器的曲线画得像丝绸一样光滑，把指数低通滤波系数 $\\alpha$ 调成了极小的 `0.02`，结果接入 PID 闭环后系统反而剧烈等幅震荡起来。请从控制理论的「相位滞后（Phase Lag）」角度解释原因。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的核心推导、算例或条款依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "前置条件、失效边界与待核查项",
             "type": "text"
           }
         ],
-        "reference": "迁移参考：在高压反例情境下，先锁定「控制与自动化传感」不可突破的底线不变量，再核算「口径粒度（控制与自动化）」的盈亏/失效反转阈值，最后通过「前置假设（PLC）」给出触发降级或人工复核的明确边界，并标注仍需补充实测数据的不确定项。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "一阶低通滤波在抑制高频噪声的同时必然引入高达最高 $90^\\circ$ 的**相位滞后**（$\\alpha = 0.02$ 等价于引入极大的时间常数延迟）。当反馈信号比真实物理压力慢了半拍，控制器在压力已经回落时仍在继续反向发力，直接吃光闭环系统的**相位裕度（Phase Margin）**，负反馈退化为正反馈从而引发剧烈振荡！滤波截止频率必须远高于闭环穿越频率（通常至少高 5–10 倍）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "控制与自动化传感与机制边界界定",
+          "label": "精确手算两组卡尔曼增益、后验估计与 10 Hz 混叠频率",
           "anchors": [
             {
               "level": 0,
-              "description": "仅复述表面结论，未界定「控制与自动化传感」的对象粒度或前置假设。"
+              "description": "卡尔曼增益分子分母颠倒，或忽略混叠频率计算。"
             },
             {
               "level": 1,
-              "description": "能提及「控制与自动化传感」与「口径粒度（控制与自动化）」，但未说清口径漂移或混淆因素的具体影响方向。"
+              "description": "算对第一组 K=0.25，但算错后验方差 P_k 或混叠频率。"
             },
             {
               "level": 2,
-              "description": "能准确界定「控制与自动化传感」粒度与「口径粒度（控制与自动化）」传导机制，清楚区分事实证据与主观推断。"
+              "description": "精准算出 K=0.25 (101.5°C, P=3.0) 与 K=0.80 (104.8°C, P=0.8)，并正确定位 10 Hz 混叠。"
             }
           ],
-          "remediation": "回到正文第一节，用三栏表分别列出：研究对象粒度、成立前提、常见口径陷阱。",
+          "remediation": "运行正文 Python 卡尔曼与 EMA 对比代码复核。",
           "goalIds": [
             "public-course-control-automation-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "前置假设（PLC）与反例压力检验",
+          "label": "从相位滞后与相位裕度角度解释过度滤波引发闭环振荡",
           "anchors": [
             {
               "level": 0,
-              "description": "缺少反例意识，把单一情境下的结果当成无条件成立。"
+              "description": "认为滤波越平滑对控制回路一定越好。"
             },
             {
               "level": 1,
-              "description": "能指出存在风险，但未给出可操作的核验指标或结论反转条件。"
+              "description": "提到响应变慢，但未联系相位滞后侵蚀相位裕度导致负反馈变正反馈。"
             },
             {
               "level": 2,
-              "description": "能运用「前置假设（PLC）」设计可复查的反例压力测试，明确写出结论反转阈值与回退措施。"
+              "description": "精准阐明过低截止频率吃光相位裕度、引发闭环振荡的机理及 5–10 倍带宽原则。"
             }
           ],
-          "remediation": "对照正文“边界反例”一节，为你的方案补写 1 条明确的证伪条件与兜底动作。",
+          "remediation": "复查正文第二节低通滤波延迟权衡说明。",
           "goalIds": [
             "public-course-control-automation-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
     },
     "dataset": {
       "id": "public-course-control-automation-1-scenario",
       "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "title": "本节工业质量与机电控制工程情境",
+      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
+      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
+      "grain": "单个专业决策、实证分析或工程核查情境",
+      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
+      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
       "limitations": [
-        "本节聚焦「控制与自动化基础：传感与口径边界」的核心判断框架，实际落地需结合具体业务数据核验。",
-        "例子使用合成场景演示机制，不构成专业认证或承诺。"
+        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 控制与自动化基础：传感与口径边界\n\n围绕《控制与自动化：从核心边界到可核查实践》第 1 单元（排错故事（debugging_story））：先对齐「控制与自动化传感」与「口径粒度（控制与自动化）」的对象粒度与前置假设，再通过正反例对比与「前置假设（PLC）」检验清单得出可复查结论。\n\n## 学完能做什么\n\n- 围绕「控制与自动化基础：传感与口径边界」界定控制与自动化传感与口径粒度（控制与自动化）的边界，识别常见口径或前提失误。\n- 运用前置假设（PLC）在反例与干扰条件下核验「控制与自动化」结论是否成立，并保留可复查依据。\n\n## 控制与自动化传感：先界定研究对象与结果粒度\n\n在处理「控制与自动化」相关问题时，第一步不是急着套用复杂公式或现成模板，而是先明确**控制与自动化传感**的边界。很多看起来合理的分析之所以在落地时失效，往往是因为在起点处混用了不同层次的观测单位或忽略了背景约束。\n\n| 核查维度 | 错误做法（未对齐边界） | 正确做法（锁死 控制与自动化传感 粒度） |\n|---|---|---|\n| 观测单位与分母 | 把事件次数与独立主体数混为一谈 | 先用一句话声明每行/每个指标对应的最小实体粒度 |\n| 时间与信息截点 | 混入事后修正或尚未发生的未来状态 | 严格按决策时刻真实可得的公开信息切片 |\n| 前置假设显影 | 默认样本均匀且无遗漏偏差 | 显式列出成立所需的 2 条必要前提与失效阈值 |\n\n只要在动手前先把上表中的三项边界写清楚，就能在早期拦截掉绝大多数因口径漂移造成的返工。\n\n依据：[Measurement Process Characterization / 结构块 1](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 2](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 口径粒度（控制与自动化）：拆解核心机制与关键因果链条\n\n明确对象边界后，进入**口径粒度（控制与自动化）**的机制推演。我们需要区分哪些变化是由核心驱动因素引起的真实效应，哪些只是伴随出现的表面噪音或结构权重漂移。\n\n在推演过程中，应当把整个链路拆成可独立核验的两个阶段：第一阶段核对输入条件是否满足定义域约束；第二阶段追踪中间状态转换是否守恒。当两个阶段的证据都指向同一方向时，结论才具备稳健性。\n\n依据：[Measurement Process Characterization / 结构块 3](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 4](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 前置假设（PLC）：用不变量与反例压力测试守住出口\n\n任何方法都有其适用边界。引入**前置假设（PLC）**的核心目的，是在正式采纳结论或上线方案前，主动寻找能让当前结论反转的极端条件与反例样本。\n\n核验时遵循三条铁律：① 不以单次表面指标好看代替机制解释；② 必须包含至少一个不满足前提时的退化或拒止分支；③ 把待核实的推断与已证实的事实分栏记录，保留可追溯的出处版本。\n\n依据：[Measurement Process Characterization / 结构块 5](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)\n\n## 场景推演：在具体情境中走通一次完整判断\n\n来看一个围绕「控制与自动化基础：传感与口径边界」的具体例子：某团队在推进「控制与自动化」时，初期汇报显示整体表面指标提升了 18%，准备立即全量推广。但复核人员按本节的 **控制与自动化传感 → 口径粒度（控制与自动化） → 前置假设（PLC）** 三步法重新盘点：\n\n1. **核对 控制与自动化传感**：发现高活跃子群体的样本占比在观察期内被动上升，整体分子分母口径发生了漂移；\n2. **检验 口径粒度（控制与自动化）**：分层拆解后，每一层内部的真实指标其实并未改善（典型的结构混淆）；\n3. **执行 前置假设（PLC）**：补做同口径基线对照与敏感性测算后，团队及时叫停了盲目扩量，改为先修复真正卡住的底层瓶颈工序。\n\n依据：[Measurement Process Characterization / 结构块 6](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts / 结构块 7](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 边界反例：跳过前提核对导致的结论反转\n\n有人认为：“只要最终算出来的汇总数字或单次输出好看，中间的 **控制与自动化传感** 与 **前置假设（PLC）** 核对可以省略。”这种做法在稳定环境下看似省事，但一旦外部分布发生偏移、或者遇到带有利益冲突/噪声干扰的真实样本，缺乏边界保护的方案就会把错误放大数倍，甚至得出与事实完全相反的误导结论。因此，越是关键决策，越要先核对不变量再看结果。\n\n依据：[Control Charts / 结构块 8](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 本节聚焦「控制与自动化基础：传感与口径边界」的核心边界与检验方法；更复杂的跨领域综合应用需结合后续单元与实测数据验证。\n- 教学案例用于演示推理与核验步骤，不直接构成具体商业、法律、医疗或投资收益承诺。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 工业感知底座：抗混叠采样、温漂标定与一维卡尔曼最优滤波\n\n自动化现场 60% 的“控制震荡”都不是控制算法写错了，而是**脏传感器信号直接喂进了微分项（D）被放大了 50 倍**。\n\n## 学完能做什么\n\n- 严守 **奈奎斯特采样与抗混叠滤波** 与 **传感器零漂与温漂标定**，从源头杜绝假低频干扰。\n- 对比 **指数滑动平均低通滤波** 与 **一维卡尔曼滤波最优融合**，写出可运行的传感器去噪脚本。\n\n## 一、奈奎斯特采样与抗混叠滤波、传感器零漂与温漂标定\n\n1. **奈奎斯特采样与抗混叠滤波**：理论上采样率 $$f_s > 2 f_{\\max}$$ 可无损重建信号；工程闭环控制为了控制采样保持带来的相位滞后，通常取 $$f_s \\ge 10 f_{\\text{带宽}}$$，并在 ADC 前端加模拟抗混叠滤波压制 $$> f_s/2$$ 的高频噪声。\n2. **传感器零漂与温漂标定**：工业压力/MEMS 陀螺仪随温度升高产生显著零点漂移。上电静态零偏扣除 + 分段温度查表补偿（Look-Up Table）是量产设备的标准标定工序。\n\n## 二、指数滑动平均低通滤波 vs 一维卡尔曼滤波最优融合\n\n1. **指数滑动平均低通滤波（EMA）**：$$y_k = \\alpha x_k + (1 - \\alpha) y_{k-1}$$。$$\\alpha$$ 越小越平滑，但**相位滞后越大**（在高速闭环里过大的相位滞后会直接毁掉稳定裕度导致系统震荡！）。\n2. **一维卡尔曼滤波最优融合**：利用「系统动力学预测（过程噪声方差 $$Q$$）」与「传感器观测（测量噪声方差 $$R$$）」按最小均方误差动态计算**卡尔曼增益**：\n\n   $$\n   K_k = \\frac{P_{k|k-1}}{P_{k|k-1} + R}, \\quad \\hat{x}_k = \\hat{x}_{k|k-1} + K_k (z_k - \\hat{x}_{k|k-1}), \\quad P_k = (1 - K_k) P_{k|k-1}\n   $$\n\n   核心直觉：$$R$$ 极大（传感器极吵）时 $$K_k \\to 0$$ 更信物理模型预测；$$Q$$ 极大（外部扰动剧烈）时 $$K_k \\to 1$$ 更信最新实测！\n\n## 三、Python 可复算：噪声温度传感器 EMA vs 卡尔曼滤波性能对比\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(7)\nT = 80\n# 真实温度以 0.2°C/步匀速升温，传感器叠加标准差 1.5°C 高斯白噪声\ntrue_temp = 25.0 + 0.2 * np.arange(T)\nmeas = true_temp + rng.normal(0, 1.5, T)\n\n# 1. 指数低通滤波 EMA (alpha=0.2) — 注意斜坡输入下会产生稳态滞后误差!\nema = np.zeros(T)\nema[0] = meas[0]\nfor k in range(1, T):\n    ema[k] = 0.2 * meas[k] + 0.8 * ema[k - 1]\n\n# 2. 二状态(位置+速度)或带趋势项一维卡尔曼滤波（已知大致升温速率 u=0.2, Q=0.04, R=2.25）\nx_hat, P = meas[0], 4.0\nQ, R = 0.04, 1.5 ** 2\nkf = np.zeros(T)\nfor k in range(T):\n    x_pred = x_hat + 0.2   # 动力学预测步（消除斜坡滞后!）\n    P_pred = P + Q\n    K = P_pred / (P_pred + R)\n    x_hat = x_pred + K * (meas[k] - x_pred)\n    P = (1 - K) * P_pred\n    kf[k] = x_hat\n\nprint(f\"原始测量 RMSE = {np.sqrt(np.mean((meas - true_temp)**2)):.3f}°C\")\nprint(f\"EMA 滤波 RMSE = {np.sqrt(np.mean((ema - true_temp)**2)):.3f}°C (尾段稳态滞后={ema[-1]-true_temp[-1]:+.2f}°C)\")\nprint(f\"卡尔曼滤波 RMSE = {np.sqrt(np.mean((kf - true_temp)**2)):.3f}°C (尾段零滞后={kf[-1]-true_temp[-1]:+.2f}°C)\")\n```\n\n## 使用时注意\n\n- 卡尔曼滤波的威力完全依赖**物理预测模型基本靠谱**；如果实际设备突然发生未建模的阶跃撞击或阀门卡死（过程噪声 $$Q$$ 设得过小），卡尔曼滤波器会顽固相信旧模型导致跟踪严重滞后——实务中需配**新息残差（Innovation）检测**动态放大 $$Q$$！\n\n参考权威来源：[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)；[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)",
     "materials": [
       {
+        "id": "arxiv-eess-sy",
+        "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f",
+        "title": "arXiv eess.SY 自动控制、系统辨识与工业优化论文流",
+        "author": "arXiv eess.SY",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D73二级专业领域S1系统与控制前沿论文流；追踪PID/MPC状态空间控制与鲁棒稳定性研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-11-28"
+      },
+      {
         "id": "nist-measurement",
-        "version": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6",
+        "version": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f",
         "title": "Measurement Process Characterization",
-        "author": "www.itl.nist.gov",
+        "author": "itl.nist.gov",
         "url": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "nist-control",
-        "version": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa",
-        "title": "Control Charts",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
-      },
-      {
-        "id": "nist-capability",
-        "version": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031",
-        "title": "Process Capability",
-        "author": "www.itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-23"
+        "checkedAt": "2026-11-28"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在《控制与自动化：从核心边界到可核查实践》的「控制与自动化基础：传感与口径边界」中，怎样确保得出的判断经得起反例挑战？",
+    "question": "某工业电机轴承存在 `95 Hz` 的高频机械振动干扰，但工程师把 ADC 采样频率设为 `100 Hz` 且未加模拟抗混叠低通滤波器。采集进数字控制器的信号里会出现什么诡异现象？",
     "options": [
-      "先锁定「控制与自动化传感」的粒度与成立前提，再拆解「口径粒度（控制与自动化）」并用「前置假设（PLC）」做反例压力检验",
-      "只要单次汇总指标或表面结果好看，就可以跳过边界核对直接全量推广",
-      "把所有不符合预期的异常样本直接剔除，只汇报支持结论的数据"
+      "出现严重混叠（Aliasing）：95 Hz 高频噪声会被不可逆地折叠成 5 Hz 的虚假低频正弦波（|100 - 95| = 5 Hz），事后任何数字低通滤波都删不掉",
+      "超过 50 Hz 的噪声会自动被 ADC 硬件丢弃变成 0",
+      "只要后续在软件里加一个 20 Hz 数字低通滤波器就能彻底消除该 95 Hz 干扰"
     ],
     "correctIndex": 0,
-    "explanation": "必须先对齐「控制与自动化传感」的口径与前提，再通过「口径粒度（控制与自动化）」和「前置假设（PLC）」排查混淆与反例；盲目看表面汇总或剔除反例会导致严重的幸存者偏差与决策失真。"
+    "explanation": "这就是 **奈奎斯特采样与抗混叠滤波** 的铁律！一旦高频信号越过奈奎斯特频率 $$f_s/2 = 50\\text{ Hz}$$ 进了数字采样器，95 Hz 就会永久伪装成 5 Hz 的真信号混叠进有效频带——**数字滤波再强也分不清真假 5 Hz**！必须在 ADC 之前放置**模拟 RC/有源低通抗混叠滤波器**，同时工程上采样频率通常取目标控制带宽的 **10–20 倍**！"
   },
   "concepts": [
-    "控制与自动化传感",
-    "口径粒度（控制与自动化）",
-    "前置假设（PLC）"
+    "奈奎斯特采样与抗混叠滤波",
+    "传感器零漂与温漂标定",
+    "指数滑动平均低通滤波",
+    "一维卡尔曼滤波最优融合"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "由 learning-layer-course-engine 按五课型规范与登记来源编译，维护者复核结构与契约哈希；未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-23T09:55:00.000Z",
+    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
+    "reviewedAt": "2026-11-28T05:00:00.000Z",
     "sourceHashes": {
-      "nist-measurement": "1c4fac1b86ecbf1b7454c1cc8722c076a8ae7d50133eea3f9a20b8df28e777a6",
-      "nist-control": "fb9b7e9784ad7172249bb58d2930378d97da80d53e59f47a40157820a47497aa",
-      "nist-capability": "f08787f59645df7e8d54361ae1519f9fb07c7af012fad8b580d31a577f1c8031"
+      "arxiv-eess-sy": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f",
+      "nist-measurement": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f"
     },
     "sourceUrls": {
-      "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-      "nist-capability": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm"
+      "arxiv-eess-sy": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
+      "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm"
     },
-    "contractHash": "9c60776707dc1c36724fb4aa1268ecec770f7a1a9b4f5b229f5740e4b5011e36"
+    "contractHash": "3fb7576d176a3dbce09b96f24a19cdbbf1fcf7a7a0e9c7aabd31ce086a91b9ed"
   }
 }

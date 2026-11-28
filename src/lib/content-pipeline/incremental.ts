@@ -218,7 +218,7 @@ async function synthesizeDelta(
   try {
     const res = await fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(15000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -487,6 +487,71 @@ export async function syncIncrementalSources(
         let sourceNewItems = 0;
         let sourcePatches = 0;
 
+        // Pre-check which entries are new/changed and run LLM synthesis OUTSIDE the DB transaction
+        // so PostgreSQL row locks are never held across external HTTP calls.
+        type PreparedEntry = {
+          entry: FeedEntry;
+          feedItemId: string;
+          changeKind: DeltaChangeKind;
+          targetCourseIds: string[];
+          targetLessonIds: string[];
+          delta: Awaited<ReturnType<typeof synthesizeDelta>>;
+          patchId: string;
+        };
+        const unchangedIds: string[] = [];
+        const pendingEntries: Array<{ entry: FeedEntry; feedItemId: string }> =
+          [];
+        for (const entry of entries) {
+          const feedItemId = digest([source.id, entry.itemKey]);
+          const existingItem = (
+            await db.query(
+              `SELECT content_hash FROM content_feed_items WHERE id = $1`,
+              [feedItemId],
+            )
+          ).rows[0] as { content_hash: string } | undefined;
+          if (existingItem && existingItem.content_hash === entry.contentHash) {
+            unchangedIds.push(feedItemId);
+          } else {
+            pendingEntries.push({ entry, feedItemId });
+          }
+        }
+
+        // Parallelize synthesis (concurrency 3) for responsive manual & scheduled sync
+        const prepared: PreparedEntry[] = [];
+        for (let i = 0; i < pendingEntries.length; i += 3) {
+          const batch = pendingEntries.slice(i, i + 3);
+          const batchResults = await Promise.all(
+            batch.map(async ({ entry, feedItemId }) => {
+              const changeKind = inferChangeKind(source, entry.title);
+              const { targetCourseIds, targetLessonIds } =
+                matchAffectedCurriculum(source, entry.title, entry.summary);
+              const delta = await synthesizeDelta(
+                source,
+                entry,
+                changeKind,
+                targetCourseIds.map((id) => courseTitleById.get(id) || id),
+                enableLlm,
+              );
+              const patchId = digest([
+                "delta-v1",
+                source.id,
+                entry.itemKey,
+                entry.contentHash,
+              ]);
+              return {
+                entry,
+                feedItemId,
+                changeKind,
+                targetCourseIds,
+                targetLessonIds,
+                delta,
+                patchId,
+              };
+            }),
+          );
+          prepared.push(...batchResults);
+        }
+
         await db.query("BEGIN");
         try {
           await db.query(
@@ -523,23 +588,14 @@ export async function syncIncrementalSources(
             ],
           );
 
-          for (const entry of entries) {
-            const feedItemId = digest([source.id, entry.itemKey]);
-            const existingItem = (
-              await db.query(
-                `SELECT content_hash FROM content_feed_items WHERE id = $1`,
-                [feedItemId],
-              )
-            ).rows[0] as { content_hash: string } | undefined;
+          if (unchangedIds.length > 0) {
+            await db.query(
+              `UPDATE content_feed_items SET last_seen_at = now() WHERE id = ANY($1::text[])`,
+              [unchangedIds],
+            );
+          }
 
-            if (existingItem && existingItem.content_hash === entry.contentHash) {
-              await db.query(
-                `UPDATE content_feed_items SET last_seen_at = now() WHERE id = $1`,
-                [feedItemId],
-              );
-              continue;
-            }
-
+          for (const item of prepared) {
             sourceNewItems++;
             await db.query(
               `INSERT INTO content_feed_items(id, source_id, item_key, title, url, published_at, summary, authors, content_hash)
@@ -553,32 +609,18 @@ export async function syncIncrementalSources(
                  content_hash = EXCLUDED.content_hash,
                  last_seen_at = now()`,
               [
-                feedItemId,
+                item.feedItemId,
                 source.id,
-                entry.itemKey,
-                entry.title,
-                entry.url,
-                entry.publishedAt,
-                entry.summary,
-                JSON.stringify(entry.authors),
-                entry.contentHash,
+                item.entry.itemKey,
+                item.entry.title,
+                item.entry.url,
+                item.entry.publishedAt,
+                item.entry.summary,
+                JSON.stringify(item.entry.authors),
+                item.entry.contentHash,
               ],
             );
 
-            const changeKind = inferChangeKind(source, entry.title);
-            const { targetCourseIds, targetLessonIds } = matchAffectedCurriculum(
-              source,
-              entry.title,
-              entry.summary,
-            );
-            const delta = await synthesizeDelta(
-              source,
-              entry,
-              changeKind,
-              targetCourseIds.map((id) => courseTitleById.get(id) || id),
-              enableLlm,
-            );
-            const patchId = digest(["delta-v1", source.id, entry.itemKey, entry.contentHash]);
             const inserted = await db.query(
               `INSERT INTO content_delta_patches(
                  id, source_id, feed_item_id, domain_ids, target_course_ids, target_lesson_ids,
@@ -588,21 +630,21 @@ export async function syncIncrementalSources(
                ON CONFLICT(id) DO NOTHING
                RETURNING id`,
               [
-                patchId,
+                item.patchId,
                 source.id,
-                feedItemId,
+                item.feedItemId,
                 JSON.stringify(source.domainIds),
-                JSON.stringify(targetCourseIds),
-                JSON.stringify(targetLessonIds),
+                JSON.stringify(item.targetCourseIds),
+                JSON.stringify(item.targetLessonIds),
                 effectiveAuthorityTier(source),
-                changeKind,
-                delta.title,
-                entry.url,
-                entry.publishedAt,
-                JSON.stringify(delta.keyChanges),
-                delta.priorDelta,
-                delta.studyTakeaway,
-                delta.synthesizer,
+                item.changeKind,
+                item.delta.title,
+                item.entry.url,
+                item.entry.publishedAt,
+                JSON.stringify(item.delta.keyChanges),
+                item.delta.priorDelta,
+                item.delta.studyTakeaway,
+                item.delta.synthesizer,
               ],
             );
             if (inserted.rowCount) sourcePatches++;

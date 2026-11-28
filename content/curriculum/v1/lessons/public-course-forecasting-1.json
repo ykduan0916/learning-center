@@ -52,16 +52,16 @@
           "id": "public-course-forecasting-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "你拿到一条长达 1,000 天的资产价格序列 $P_t$，做了两次统计检验：\n- 对原始价格 $P_t$：ADF 检验 $p = 0.84$，KPSS 检验 $p = 0.01$；\n- 对对数一阶差分（对数收益率）$r_t = \\ln P_t - \\ln P_{t-1}$：ADF 检验 $p = 0.0001$，KPSS 检验 $p = 0.35$。\n\n请完成诊断与推导：\n1. 分别解读 ADF（原假设：存在单位根/非平稳）与 KPSS（原假设：序列平稳）两次检验结果，给出对 $P_t$ 和 $r_t$ 的明确平稳性判定；\n2. 为什么在金融中优先取**对数收益率** $r_t = \\ln(P_t/P_{t-1})$ 而非原始价格一阶差分 $\\Delta P_t = P_t - P_{t-1}$？（提示：从方差稳定性与多期时间可加性说明）；\n3. 说明为什么在机器学习特征工程中，直接把价格做一阶整数差分（$d=1$）有时会丢失重要估值水位记忆，而 **分数阶差分（Fractional Differentiation, $0 < d < 1$）** 如何折中？",
+          "instructions": "你拿到一条长达 1,000 天的资产价格序列 $$P_t$$，做了两次统计检验：\n- 对原始价格 $$P_t$$：ADF 检验 $$p = 0.84$$，KPSS 检验 $$p = 0.01$$；\n- 对对数一阶差分（对数收益率）$$r_t = \\ln P_t - \\ln P_{t-1}$$：ADF 检验 $$p = 0.0001$$，KPSS 检验 $$p = 0.35$$。\n\n请完成诊断与推导：\n1. 分别解读 ADF（原假设：存在单位根/非平稳）与 KPSS（原假设：序列平稳）两次检验结果，给出对 $$P_t$$ 和 $$r_t$$ 的明确平稳性判定；\n2. 为什么在金融中优先取**对数收益率** $$r_t = \\ln(P_t/P_{t-1})$$ 而非原始价格一阶差分 $$\\Delta P_t = P_t - P_{t-1}$$？（提示：从方差稳定性与多期时间可加性说明）；\n3. 说明为什么在机器学习特征工程中，直接把价格做一阶整数差分（$$d=1$$）有时会丢失重要估值水位记忆，而 **分数阶差分（Fractional Differentiation, $$0 < d < 1$$）** 如何折中？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "ADF 拒绝原假设 ($p<0.05$) 支持平稳；KPSS 不拒绝原假设 ($p>0.05$) 支持平稳！双检验同向印证最可靠。",
+              "text": "ADF 拒绝原假设 ($$p<0.05$$) 支持平稳；KPSS 不拒绝原假设 ($$p>0.05$$) 支持平稳！双检验同向印证最可靠。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 双检验判定：\n   - 原始价格 $P_t$：ADF $p=0.84$（无法拒绝单位根）且 KPSS $p=0.01$（强拒绝平稳），双证据确认 **$P_t$ 是典型的 $I(1)$ 非平稳序列**，严禁直接回归；\n   - 对数收益率 $r_t$：ADF $p=0.0001$（强拒绝单位根）且 KPSS $p=0.35$（无法拒绝平稳），双证据确认 **$r_t$ 为弱平稳序列**。\n2. 对数收益率优势：① 原始价格从 10 元涨到 100 元时，绝对价格波动 $\\Delta P_t$ 方差会放大 100 倍（严重异方差），而对数差分 $\\Delta \\ln P_t$ 实现方差近似稳定化；② 多期对数收益严格满足时间可加性 $r_{t \\to t+k} = \\sum_{j=1}^k r_{t+j}$。\n3. 分数阶差分权衡：整数一阶差分（$d=1$）虽然立刻平稳，但彻底抹掉了资产价格距离历史均值/支撑位的全部记忆（与原价格相关性近乎 0）；分数阶差分通过二项式级数 $(1-B)^d$ 选取恰好令 ADF 通过平稳检验的最小阶数 $d^* \\in (0.2, 0.5)$，在实现统计平稳的同时保留高相关记忆。",
+              "text": "1. 双检验判定：\n   - 原始价格 $$P_t$$：ADF $$p=0.84$$（无法拒绝单位根）且 KPSS $$p=0.01$$（强拒绝平稳），双证据确认 **$$P_t$$ 是典型的 $$I(1)$$ 非平稳序列**，严禁直接回归；\n   - 对数收益率 $$r_t$$：ADF $$p=0.0001$$（强拒绝单位根）且 KPSS $$p=0.35$$（无法拒绝平稳），双证据确认 **$$r_t$$ 为弱平稳序列**。\n2. 对数收益率优势：① 原始价格从 10 元涨到 100 元时，绝对价格波动 $$\\Delta P_t$$ 方差会放大 100 倍（严重异方差），而对数差分 $$\\Delta \\ln P_t$$ 实现方差近似稳定化；② 多期对数收益严格满足时间可加性 $$r_{t \\to t+k} = \\sum_{j=1}^k r_{t+j}$$。\n3. 分数阶差分权衡：整数一阶差分（$$d=1$$）虽然立刻平稳，但彻底抹掉了资产价格距离历史均值/支撑位的全部记忆（与原价格相关性近乎 0）；分数阶差分通过二项式级数 $$(1-B)^d$$ 选取恰好令 ADF 通过平稳检验的最小阶数 $$d^* \\in (0.2, 0.5)$$，在实现统计平稳的同时保留高相关记忆。",
               "kind": "reference"
             }
           ],
@@ -159,7 +159,7 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 时间序列地基：弱平稳性、ADF/KPSS 双检验、对数收益率差分与伪回归陷阱\n\n时间序列预测的第一铁律：**永远不要直接拿非平稳的价格水平去做常规回归或直接喂进假设平稳的统计模型**。否则，两串毫无关系的随机数也能给你跑出 $R^2 > 0.85$ 的「惊世大发现」。\n\n## 学完能做什么\n\n- 掌握 **弱平稳性条件** 与 **ADF 与 KPSS 双检验** 的互补判据。\n- 用代码亲手复现 **伪回归陷阱**，并掌握对数差分与 **分数阶差分保留记忆** 的工程折中。\n\n## 一、弱平稳性条件与 ADF 与 KPSS 双检验\n\n一个时间序列 $\\{y_t\\}$ 称为**弱平稳（Weakly Stationary）**，须同时满足三条：\n1. 均值恒定不随时间漂移：$E[y_t] = \\mu$；\n2. 方差有限且恒定：$\\text{Var}(y_t) = \\sigma^2 < \\infty$；\n3. 自协方差仅取决于时间间隔 $k$ 而与时刻 $t$ 无关：$\\text{Cov}(y_t, y_{t-k}) = \\gamma_k$。\n\n实务中单靠一个检验容易误判，须执行 **ADF 与 KPSS 双检验**：\n- **ADF（Augmented Dickey-Fuller）**：原假设 $H_0$ 为「存在单位根（非平稳）」；$p < 0.05$ 才拒绝单位根、支持平稳；\n- **KPSS**：原假设 $H_0$ 恰好相反，为「序列趋势/水平平稳」；$p > 0.05$ 支持平稳。\n- 只有 **ADF 拒绝（$p<0.05$）且 KPSS 不拒绝（$p>0.05$）** 时，才可放心认定平稳；若两者冲突，往往意味着序列处于慢衰减近单位根区（可用 **分数阶差分保留记忆**，寻找最小平稳阶数 $d^* \\in (0, 1)$）。\n\n## 二、Python 亲手复现：两条独立随机游走的「伪回归陷阱」\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(101)\ntrials, T = 500, 300\nfake_sig_level, fake_sig_diff = 0, 0\nr2_levels = []\n\nfor _ in range(trials):\n    # 两条完全独立的随机游走\n    x = np.cumsum(rng.normal(size=T))\n    y = np.cumsum(rng.normal(size=T))\n    r_lvl = np.corrcoef(x, y)[0, 1]\n    t_lvl = abs(r_lvl) * np.sqrt((T - 2) / max(1e-12, 1 - r_lvl ** 2))\n    r2_levels.append(r_lvl ** 2)\n    if t_lvl > 1.96:\n        fake_sig_level += 1\n    # 一阶差分后再测\n    dx, dy = np.diff(x), np.diff(y)\n    r_dif = np.corrcoef(dx, dy)[0, 1]\n    t_dif = abs(r_dif) * np.sqrt((T - 3) / max(1e-12, 1 - r_dif ** 2))\n    if t_dif > 1.96:\n        fake_sig_diff += 1\n\nprint(f\"原始非平稳水平误报显著率: {fake_sig_level/trials*100:.1f}% (中位 R²={np.median(r2_levels):.3f})\")\nprint(f\"一阶平稳差分误报显著率:   {fake_sig_diff/trials*100:.1f}% (理论名义水平 5.0%)\")\n```\n\n运行结果触目惊心：两条毫无关系的随机游走直接回归，**超过 80% 的概率会错报“统计显著”**！而做完平稳一阶差分后，假阳性立刻回到正确的 `~5%` 水平。\n\n## 三、反例：把滞后特征做成非平稳价格喂进树模型\n\n决策树和梯度提升树（GBDT）**无法外推（Extrapolate）**。如果直接拿股票原始价格（过去在 20～50 元波动）训练树模型，实盘中股价一旦突破历史新高涨到 80 元，所有高于 50 元的样本都会落进同一个边缘叶子节点，模型彻底失明。把输入特征转为相对比值、对数收益率或平稳分数阶差分是树模型外推存活的底线。\n\n## 使用时注意\n\n- 差分会放大高频观测噪声；做特征工程时务必结合业务周期先检查季节性（例如零售销售的周/年周期、电力负荷的日周期），必要时做季节差分 $(1 - B^s)$。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[用时间顺序检验预测是否可靠](https://otexts.com/fpp3/toolbox.html)；[arXiv q-fin.ST 统计金融与实证规律论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 时间序列地基：弱平稳性、ADF/KPSS 双检验、对数收益率差分与伪回归陷阱\n\n时间序列预测的第一铁律：**永远不要直接拿非平稳的价格水平去做常规回归或直接喂进假设平稳的统计模型**。否则，两串毫无关系的随机数也能给你跑出 $$R^2 > 0.85$$ 的「惊世大发现」。\n\n## 学完能做什么\n\n- 掌握 **弱平稳性条件** 与 **ADF 与 KPSS 双检验** 的互补判据。\n- 用代码亲手复现 **伪回归陷阱**，并掌握对数差分与 **分数阶差分保留记忆** 的工程折中。\n\n## 一、弱平稳性条件与 ADF 与 KPSS 双检验\n\n一个时间序列 $$\\{y_t\\}$$ 称为**弱平稳（Weakly Stationary）**，须同时满足三条：\n1. 均值恒定不随时间漂移：$$E[y_t] = \\mu$$；\n2. 方差有限且恒定：$$\\text{Var}(y_t) = \\sigma^2 < \\infty$$；\n3. 自协方差仅取决于时间间隔 $$k$$ 而与时刻 $$t$$ 无关：$$\\text{Cov}(y_t, y_{t-k}) = \\gamma_k$$。\n\n实务中单靠一个检验容易误判，须执行 **ADF 与 KPSS 双检验**：\n- **ADF（Augmented Dickey-Fuller）**：原假设 $$H_0$$ 为「存在单位根（非平稳）」；$$p < 0.05$$ 才拒绝单位根、支持平稳；\n- **KPSS**：原假设 $$H_0$$ 恰好相反，为「序列趋势/水平平稳」；$$p > 0.05$$ 支持平稳。\n- 只有 **ADF 拒绝（$$p<0.05$$）且 KPSS 不拒绝（$$p>0.05$$）** 时，才可放心认定平稳；若两者冲突，往往意味着序列处于慢衰减近单位根区（可用 **分数阶差分保留记忆**，寻找最小平稳阶数 $$d^* \\in (0, 1)$$）。\n\n## 二、Python 亲手复现：两条独立随机游走的「伪回归陷阱」\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(101)\ntrials, T = 500, 300\nfake_sig_level, fake_sig_diff = 0, 0\nr2_levels = []\n\nfor _ in range(trials):\n    # 两条完全独立的随机游走\n    x = np.cumsum(rng.normal(size=T))\n    y = np.cumsum(rng.normal(size=T))\n    r_lvl = np.corrcoef(x, y)[0, 1]\n    t_lvl = abs(r_lvl) * np.sqrt((T - 2) / max(1e-12, 1 - r_lvl ** 2))\n    r2_levels.append(r_lvl ** 2)\n    if t_lvl > 1.96:\n        fake_sig_level += 1\n    # 一阶差分后再测\n    dx, dy = np.diff(x), np.diff(y)\n    r_dif = np.corrcoef(dx, dy)[0, 1]\n    t_dif = abs(r_dif) * np.sqrt((T - 3) / max(1e-12, 1 - r_dif ** 2))\n    if t_dif > 1.96:\n        fake_sig_diff += 1\n\nprint(f\"原始非平稳水平误报显著率: {fake_sig_level/trials*100:.1f}% (中位 R²={np.median(r2_levels):.3f})\")\nprint(f\"一阶平稳差分误报显著率:   {fake_sig_diff/trials*100:.1f}% (理论名义水平 5.0%)\")\n```\n\n运行结果触目惊心：两条毫无关系的随机游走直接回归，**超过 80% 的概率会错报“统计显著”**！而做完平稳一阶差分后，假阳性立刻回到正确的 `~5%` 水平。\n\n## 三、反例：把滞后特征做成非平稳价格喂进树模型\n\n决策树和梯度提升树（GBDT）**无法外推（Extrapolate）**。如果直接拿股票原始价格（过去在 20～50 元波动）训练树模型，实盘中股价一旦突破历史新高涨到 80 元，所有高于 50 元的样本都会落进同一个边缘叶子节点，模型彻底失明。把输入特征转为相对比值、对数收益率或平稳分数阶差分是树模型外推存活的底线。\n\n## 使用时注意\n\n- 差分会放大高频观测噪声；做特征工程时务必结合业务周期先检查季节性（例如零售销售的周/年周期、电力负荷的日周期），必要时做季节差分 $$(1 - B^s)$$。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[用时间顺序检验预测是否可靠](https://otexts.com/fpp3/toolbox.html)；[arXiv q-fin.ST 统计金融与实证规律论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10)",
     "materials": [
       {
         "id": "hyndman-fpp3",
@@ -199,14 +199,14 @@
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "研究员把某只消费股价格序列 $P_t$ 与全国人均 GDP 序列 $G_t$ 直接做 OLS 回归，得到 $R^2 = 0.94, p < 0.0001$，据此宣称建立了精准定价模型。为什么这极大概率是个无效的统计假象？",
+    "question": "研究员把某只消费股价格序列 $$P_t$$ 与全国人均 GDP 序列 $$G_t$$ 直接做 OLS 回归，得到 $$R^2 = 0.94, p < 0.0001$$，据此宣称建立了精准定价模型。为什么这极大概率是个无效的统计假象？",
     "options": [
       "这是典型的非平稳序列伪回归（Spurious Regression）：两者都含单位根/时间趋势，必须先检验协整或转为平稳差分收益率后再检验真实相关性",
-      "因为 $R^2 = 0.94$ 还不够高，必须超过 0.99 才算有效",
+      "因为 $$R^2 = 0.94$$ 还不够高，必须超过 0.99 才算有效",
       "只要把样本频率从月度改成日度就能解决该问题"
     ],
     "correctIndex": 0,
-    "explanation": "Granger & Newbold（1974）证明：两条完全独立的随机游走 $I(1)$ 序列直接回归，常规 $t$ 检验会随着样本量 $T$ 增大而发散，制造极高的虚假 $R^2$！必须先做单位根检验，对非平稳序列差分（或严格验证协整关系）。"
+    "explanation": "Granger & Newbold（1974）证明：两条完全独立的随机游走 $$I(1)$$ 序列直接回归，常规 $$t$$ 检验会随着样本量 $$T$$ 增大而发散，制造极高的虚假 $$R^2$$！必须先做单位根检验，对非平稳序列差分（或严格验证协整关系）。"
   },
   "concepts": [
     "弱平稳性条件",

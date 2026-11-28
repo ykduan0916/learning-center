@@ -52,16 +52,16 @@
           "id": "public-course-machine-learning-2-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "你正在用带正则化的逻辑回归做营销响应归因（共 120 个特征，其中 `age` 范围 18–70，`annual_income` 范围 30,000–2,000,000，且包含 `monthly_spend` 和 `annual_spend` 两个高度共线特征）。\n\n请完成三项技术判断：\n1. 如果**不做特征标准化**直接加 L2 正则化 $\\lambda \\|w\\|_2^2$，对 `age` 和 `annual_income` 的惩罚会出现什么严重不公？\n2. 在高度共线的 `monthly_spend` 与 `annual_spend` 上，纯 L1、纯 L2 和 ElasticNet 分别会表现出什么系数行为？为什么不能直接把共线模型的单列回归系数当成「因果重要性」？\n3. 为什么截距项（Bias $b$）通常**不**纳入 L1/L2 正则惩罚？",
+          "instructions": "你正在用带正则化的逻辑回归做营销响应归因（共 120 个特征，其中 `age` 范围 18–70，`annual_income` 范围 30,000–2,000,000，且包含 `monthly_spend` 和 `annual_spend` 两个高度共线特征）。\n\n请完成三项技术判断：\n1. 如果**不做特征标准化**直接加 L2 正则化 $$\\lambda \\|w\\|_2^2$$，对 `age` 和 `annual_income` 的惩罚会出现什么严重不公？\n2. 在高度共线的 `monthly_spend` 与 `annual_spend` 上，纯 L1、纯 L2 和 ElasticNet 分别会表现出什么系数行为？为什么不能直接把共线模型的单列回归系数当成「因果重要性」？\n3. 为什么截距项（Bias $$b$$）通常**不**纳入 L1/L2 正则惩罚？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "想想如果收入特征放大 1000 倍，它的真实权重 $w_{\\text{income}}$ 就会缩小 1000 倍，那么 $w^2$ 会缩小多少倍？",
+              "text": "想想如果收入特征放大 1000 倍，它的真实权重 $$w_{\\text{income}}$$ 就会缩小 1000 倍，那么 $$w^2$$ 会缩小多少倍？",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 尺度不公：`annual_income` 数值量级大 $10^4$ 倍，同等预测贡献下其权重 $w$ 只需 $10^{-4}$ 倍，$w^2$ 几乎为 0，几乎**不受 L2 惩罚**；而小尺度特征（如比例 0~1）需要更大权重，反遭重罚。因此在加 L1/L2 正则前必须对数值特征做 Z-score 标准化（且仅用训练集统计量）。\n2. 共线性行为：纯 L1 会在两个高度相关特征间任意选一个归零、另一个扛全量，系数极不稳定；纯 L2 会把权重近似平分给两者并大幅压低方差；ElasticNet（L1+L2 混合）既能剔除无关噪声又能成组保留相关特征。因共线性下特征可互相替代，单列系数符号甚至可能翻转，绝不可直接解读为单因素因果效应。\n3. 截距项 $b$ 代表基准先验均值/对数几率，只平移整体预测而不增加斜率复杂度；惩罚 $b$ 会让模型输出系统性偏离真实基准率。",
+              "text": "1. 尺度不公：`annual_income` 数值量级大 $$10^4$$ 倍，同等预测贡献下其权重 $$w$$ 只需 $$10^{-4}$$ 倍，$$w^2$$ 几乎为 0，几乎**不受 L2 惩罚**；而小尺度特征（如比例 0~1）需要更大权重，反遭重罚。因此在加 L1/L2 正则前必须对数值特征做 Z-score 标准化（且仅用训练集统计量）。\n2. 共线性行为：纯 L1 会在两个高度相关特征间任意选一个归零、另一个扛全量，系数极不稳定；纯 L2 会把权重近似平分给两者并大幅压低方差；ElasticNet（L1+L2 混合）既能剔除无关噪声又能成组保留相关特征。因共线性下特征可互相替代，单列系数符号甚至可能翻转，绝不可直接解读为单因素因果效应。\n3. 截距项 $$b$$ 代表基准先验均值/对数几率，只平移整体预测而不增加斜率复杂度；惩罚 $$b$$ 会让模型输出系统性偏离真实基准率。",
               "kind": "reference"
             }
           ],
@@ -159,7 +159,7 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化\n\n无论大模型发展到多复杂，广义线性模型与正则化始终是理解机器学习优化的基石——甚至现代 Transformer 里的 AdamW 权重衰减，本质上就是 **L2 权重衰减** 的直接延续。\n\n## 学完能做什么\n\n- 从 **最大似然估计（MLE）** 与 **最大后验估计（MAP）** 推导出 MSE、交叉熵、Ridge（L2）与 Lasso（L1）的统一概率框架。\n- 识别特征尺度不公、病态条件数与 **多重共线性** 陷阱，在代码中实现规范的正则化训练。\n\n## 一、MLE 与 MAP 的统一推导\n\n在 **最大似然估计** 下，假设目标在给定特征后服从高斯噪声 $y_i \\sim \\mathcal{N}(w^\\top x_i, \\sigma^2)$，最小化负对数似然即导出均方误差；若目标为伯努利分布 $y_i \\sim \\text{Bernoulli}(\\sigma(w^\\top x_i))$，则导出二元交叉熵（Logistic Loss）。\n\n进一步对权重 $w$ 施加先验分布 $p(w)$，执行 **最大后验估计（MAP）**：\n\n$$\n\\hat{w}_{\\text{MAP}} = \\arg\\min_w \\left[ -\\sum_{i=1}^n \\log p(y_i \\mid x_i, w) - \\log p(w) \\right]\n$$\n\n- **零均值高斯先验** $w_j \\sim \\mathcal{N}(0, \\tau^2)$ $\\implies -\\log p(w) = \\frac{1}{2\\tau^2}\\|w\\|_2^2 + C$，导出 **L2 权重衰减（Ridge）**；\n- **零均值拉普拉斯先验** $w_j \\sim \\text{Laplace}(0, b)$ $\\implies -\\log p(w) = \\frac{1}{b}\\|w\\|_1 + C$，导出 **L1 稀疏性（Lasso）**。\n\n## 二、为什么 L1 归零而 L2 只收缩？（PyTorch 近端对比算例）\n\n```python\nimport torch\n\ntorch.manual_seed(42)\nn, d = 300, 10\nX = torch.randn(n, d)\n# 真实规律只依赖前 2 个特征，后 8 个全是纯噪声\ntrue_w = torch.tensor([2.5, -1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])\ny = X @ true_w + 0.3 * torch.randn(n)\n\ndef fit_linear(reg: str, lam: float = 0.2, lr: float = 0.05, steps: int = 400):\n    w = torch.zeros(d, requires_grad=True)\n    for _ in range(steps):\n        loss = 0.5 * ((X @ w - y) ** 2).mean()\n        if reg == \"l2\":\n            loss = loss + 0.5 * lam * (w ** 2).sum()\n        loss.backward()\n        with torch.no_grad():\n            w -= lr * w.grad\n            if reg == \"l1\":\n                # 近端算子（Soft-Thresholding）：把弱噪声权重精确压到 0\n                w.copy_(torch.sign(w) * torch.clamp(w.abs() - lr * lam, min=0.0))\n            w.grad.zero_()\n    return w.detach().round(decimals=3)\n\nprint(\"L2 Ridge:\", fit_linear(\"l2\").tolist())\nprint(\"L1 Lasso:\", fit_linear(\"l1\").tolist())\n```\n\n运行结果清晰可见：`L1 Lasso` 会把后 8 个噪声特征精确压成 `0.0`，而 `L2 Ridge` 仍保留 `0.02 / -0.04` 之类的非零微弱权重；但如果前两个特征存在强烈 **多重共线性**（如 `x1 ≈ x2`），纯 L1 会在两者间随机二选一造成模型不稳定，此时应改用结合两者优点的 ElasticNet（$\\alpha \\|w\\|_1 + \\frac{1-\\alpha}{2}\\|w\\|_2^2$）。\n\n## 三、反例：把未标准化特征送入带正则化的梯度下降\n\n如果 `feature_A` 取值在 `[0, 1]` 而 `feature_B`（如年营收元）取值在 `[0, 1e7]`，损失函数等高线会被拉成极度扁平的狭长峡谷（Hessian 条件数 $\\kappa \\gg 10^8$）：梯度下降在陡峭方向剧烈震荡、在平缓方向寸步难行，同时 L2 正则几乎只惩罚小尺度特征。**标准化不仅是加速收敛技巧，更是正则化语义公平的前提。**\n\n## 使用时注意\n\n- 截距项 $b$ 不参与正则化惩罚；使用 PyTorch `AdamW` 时也应对 `bias` 与 `LayerNorm` 参数显式设置 `weight_decay = 0.0`。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)",
+    "lesson": "# 线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化\n\n无论大模型发展到多复杂，广义线性模型与正则化始终是理解机器学习优化的基石——甚至现代 Transformer 里的 AdamW 权重衰减，本质上就是 **L2 权重衰减** 的直接延续。\n\n## 学完能做什么\n\n- 从 **最大似然估计（MLE）** 与 **最大后验估计（MAP）** 推导出 MSE、交叉熵、Ridge（L2）与 Lasso（L1）的统一概率框架。\n- 识别特征尺度不公、病态条件数与 **多重共线性** 陷阱，在代码中实现规范的正则化训练。\n\n## 一、MLE 与 MAP 的统一推导\n\n在 **最大似然估计** 下，假设目标在给定特征后服从高斯噪声 $$y_i \\sim \\mathcal{N}(w^\\top x_i, \\sigma^2)$$，最小化负对数似然即导出均方误差；若目标为伯努利分布 $$y_i \\sim \\text{Bernoulli}(\\sigma(w^\\top x_i))$$，则导出二元交叉熵（Logistic Loss）。\n\n进一步对权重 $$w$$ 施加先验分布 $$p(w)$$，执行 **最大后验估计（MAP）**：\n\n$$\n\\hat{w}_{\\text{MAP}} = \\arg\\min_w \\left[ -\\sum_{i=1}^n \\log p(y_i \\mid x_i, w) - \\log p(w) \\right]\n$$\n\n- **零均值高斯先验** $$w_j \\sim \\mathcal{N}(0, \\tau^2)$$ $$\\implies -\\log p(w) = \\frac{1}{2\\tau^2}\\|w\\|_2^2 + C$$，导出 **L2 权重衰减（Ridge）**；\n- **零均值拉普拉斯先验** $$w_j \\sim \\text{Laplace}(0, b)$$ $$\\implies -\\log p(w) = \\frac{1}{b}\\|w\\|_1 + C$$，导出 **L1 稀疏性（Lasso）**。\n\n## 二、为什么 L1 归零而 L2 只收缩？（PyTorch 近端对比算例）\n\n```python\nimport torch\n\ntorch.manual_seed(42)\nn, d = 300, 10\nX = torch.randn(n, d)\n# 真实规律只依赖前 2 个特征，后 8 个全是纯噪声\ntrue_w = torch.tensor([2.5, -1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])\ny = X @ true_w + 0.3 * torch.randn(n)\n\ndef fit_linear(reg: str, lam: float = 0.2, lr: float = 0.05, steps: int = 400):\n    w = torch.zeros(d, requires_grad=True)\n    for _ in range(steps):\n        loss = 0.5 * ((X @ w - y) ** 2).mean()\n        if reg == \"l2\":\n            loss = loss + 0.5 * lam * (w ** 2).sum()\n        loss.backward()\n        with torch.no_grad():\n            w -= lr * w.grad\n            if reg == \"l1\":\n                # 近端算子（Soft-Thresholding）：把弱噪声权重精确压到 0\n                w.copy_(torch.sign(w) * torch.clamp(w.abs() - lr * lam, min=0.0))\n            w.grad.zero_()\n    return w.detach().round(decimals=3)\n\nprint(\"L2 Ridge:\", fit_linear(\"l2\").tolist())\nprint(\"L1 Lasso:\", fit_linear(\"l1\").tolist())\n```\n\n运行结果清晰可见：`L1 Lasso` 会把后 8 个噪声特征精确压成 `0.0`，而 `L2 Ridge` 仍保留 `0.02 / -0.04` 之类的非零微弱权重；但如果前两个特征存在强烈 **多重共线性**（如 `x1 ≈ x2`），纯 L1 会在两者间随机二选一造成模型不稳定，此时应改用结合两者优点的 ElasticNet（$$\\alpha \\|w\\|_1 + \\frac{1-\\alpha}{2}\\|w\\|_2^2$$）。\n\n## 三、反例：把未标准化特征送入带正则化的梯度下降\n\n如果 `feature_A` 取值在 `[0, 1]` 而 `feature_B`（如年营收元）取值在 `[0, 1e7]`，损失函数等高线会被拉成极度扁平的狭长峡谷（Hessian 条件数 $$\\kappa \\gg 10^8$$）：梯度下降在陡峭方向剧烈震荡、在平缓方向寸步难行，同时 L2 正则几乎只惩罚小尺度特征。**标准化不仅是加速收敛技巧，更是正则化语义公平的前提。**\n\n## 使用时注意\n\n- 截距项 $$b$$ 不参与正则化惩罚；使用 PyTorch `AdamW` 时也应对 `bias` 与 `LayerNorm` 参数显式设置 `weight_decay = 0.0`。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)",
     "materials": [
       {
         "id": "stanford-cs229",
@@ -201,12 +201,12 @@
   "entryCheck": {
     "question": "在线性模型训练中，为什么加入 L1 正则化（Lasso）往往会把大批无关特征权重压成精确的 `0`，而加入 L2 正则化（Ridge）通常只是把权重缩得很小却几乎不为 `0`？",
     "options": [
-      "L1 约束区域是带尖角的菱形（$\\ell_1$ 球），损失等高线极易在坐标轴顶点相切，且原点的次梯度非零；L2 球光滑圆润且原点导数为 0，权重越接近 0 收缩力越弱。",
-      "因为 L1 的超参数 $\\lambda$ 默认比 L2 大 100 倍。",
+      "L1 约束区域是带尖角的菱形（$$\\ell_1$$ 球），损失等高线极易在坐标轴顶点相切，且原点的次梯度非零；L2 球光滑圆润且原点导数为 0，权重越接近 0 收缩力越弱。",
+      "因为 L1 的超参数 $$\\lambda$$ 默认比 L2 大 100 倍。",
       "因为 L2 正则化只对树模型生效，对线性模型无效。"
     ],
     "correctIndex": 0,
-    "explanation": "从优化动力学看，L2 惩罚梯度为 $2\\lambda w_j$，当 $|w_j| \\to 0$ 时惩罚梯度也趋近于 0；而 L1 在非零点始终施加恒定大小的收缩力 $\\lambda\\,\\text{sign}(w_j)$，将弱信号直接拉回坐标轴精确归零。"
+    "explanation": "从优化动力学看，L2 惩罚梯度为 $$2\\lambda w_j$$，当 $$|w_j| \\to 0$$ 时惩罚梯度也趋近于 0；而 L1 在非零点始终施加恒定大小的收缩力 $$\\lambda\\,\\text{sign}(w_j)$$，将弱信号直接拉回坐标轴精确归零。"
   },
   "concepts": [
     "最大似然估计",

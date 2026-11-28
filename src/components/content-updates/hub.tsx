@@ -126,6 +126,8 @@ const errors: Record<string, string> = {
   INSUFFICIENT_TEACHING: "讲解深度检查未通过",
   TIMEOUT: "来源响应超时",
   INTERRUPTED: "上次处理中断",
+  NON_PUBLIC_ADDRESS: "本地代理虚拟解析或非公网地址（云端抓取不受影响）",
+  SOURCE_TOO_LARGE: "来源页面超过 2 MiB 限额，未抓取全文",
 };
 const describe = (code?: string) =>
   code
@@ -182,7 +184,7 @@ export function ContentUpdates({
 }) {
   const [catalog, setCatalog] = useState(initial),
     [tab, setTab] = useState<"published" | "deltas" | "review" | "sources">(
-      "published",
+      (initial.deltas?.length ?? 0) > 0 ? "deltas" : "published",
     ),
     [domain, setDomain] = useState("all"),
     [sourceScope, setSourceScope] = useState<"core" | "feeds" | "all">("core"),
@@ -202,7 +204,11 @@ export function ContentUpdates({
   const canReview = Boolean(token || isAdmin);
   const sequence = useRef(0),
     focus = useRef<HTMLHeadingElement>(null);
-  async function api<T>(path: string, body?: unknown): Promise<T> {
+  async function api<T>(
+    path: string,
+    body?: unknown,
+    timeoutMs = 20000,
+  ): Promise<T> {
     const response = await fetch(path, {
       method: body ? "POST" : "GET",
       cache: "no-store",
@@ -212,7 +218,7 @@ export function ContentUpdates({
         ...(token ? { "X-Content-Review-Token": token } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const result = await response.json();
     if (!response.ok) {
@@ -311,15 +317,19 @@ export function ContentUpdates({
         createdPatches: number;
         failedSources: number;
         e2eSkipped?: boolean;
-      }>("/api/content-updates", {
-        action: "sync-incremental",
-        tier: "core",
-        ...(opts?.sourceId ? { sourceId: opts.sourceId } : {}),
-        ...(opts?.domainId && opts.domainId !== "all"
-          ? { domainId: opts.domainId }
-          : {}),
-        maxSources: opts?.sourceId ? 1 : 6,
-      });
+      }>(
+        "/api/content-updates",
+        {
+          action: "sync-incremental",
+          tier: "core",
+          ...(opts?.sourceId ? { sourceId: opts.sourceId } : {}),
+          ...(opts?.domainId && opts.domainId !== "all"
+            ? { domainId: opts.domainId }
+            : {}),
+          maxSources: opts?.sourceId ? 1 : 3,
+        },
+        58000,
+      );
       if (r.e2eSkipped) {
         setMessage("当前为隔离测试环境，已跳过外部网络抓取。");
       } else if (r.busy) {
@@ -328,6 +338,7 @@ export function ContentUpdates({
         setMessage(
           `增量同步完成：检查 ${r.checkedSources} 个权威来源，捕获 ${r.newItems} 条新动态，生成 ${r.createdPatches} 条待核对增量演进补丁${r.failedSources ? `（${r.failedSources} 个暂不可达）` : ""}。`,
         );
+        if (r.createdPatches > 0) setTab("deltas");
       }
       await refresh();
     } catch (e) {
@@ -435,11 +446,31 @@ export function ContentUpdates({
       ? catalog.published
       : catalog.drafts.filter((d) => d.status === "review")
   ).filter((t) => domain === "all" || t.domain_ids.includes(domain));
-  const deltas = (catalog.deltas ?? []).filter(
-    (d) =>
-      (domain === "all" || d.domain_ids.includes(domain)) &&
-      (deltaStatus === "all" || d.status === deltaStatus),
+  const domainDeltas = (catalog.deltas ?? []).filter(
+    (d) => domain === "all" || d.domain_ids.includes(domain),
   );
+  const deltas = domainDeltas.filter(
+    (d) => deltaStatus === "all" || d.status === deltaStatus,
+  );
+  const tabCounts = {
+    published: catalog.published.filter(
+      (t) => domain === "all" || t.domain_ids.includes(domain),
+    ).length,
+    deltas: domainDeltas.length,
+    review: catalog.drafts.filter(
+      (d) =>
+        d.status === "review" &&
+        (domain === "all" || d.domain_ids.includes(domain)),
+    ).length,
+    sources: catalog.sources.filter(
+      (s) => domain === "all" || s.domainIds.includes(domain),
+    ).length,
+  };
+  const deltaCounts = {
+    all: domainDeltas.length,
+    review: domainDeltas.filter((d) => d.status === "review").length,
+    published: domainDeltas.filter((d) => d.status === "published").length,
+  };
   const sources = catalog.sources.filter(
     (s) =>
       (domain === "all" || s.domainIds.includes(domain)) &&
@@ -482,8 +513,8 @@ export function ContentUpdates({
             <div className="updates-tabs" aria-label="内容类型">
               {(
                 [
-                  ["published", "可学习专题"],
                   ["deltas", "前沿增量动态"],
+                  ["published", "可学习专题"],
                   ["review", "待核对讲解"],
                   ["sources", "来源动态"],
                 ] as const
@@ -499,6 +530,11 @@ export function ContentUpdates({
                   }}
                 >
                   {label}
+                  {tabCounts[value] > 0 && (
+                    <span className="updates-tab-count" aria-hidden="true">
+                      {tabCounts[value]}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -563,9 +599,17 @@ export function ContentUpdates({
                     onClick={() => setDeltaStatus(v)}
                   >
                     {label}
+                    <span className="updates-tab-count" aria-hidden="true">
+                      {deltaCounts[v]}
+                    </span>
                   </button>
                 ))}
               </div>
+              {!canReview && deltaCounts.review > 0 && (
+                <p className="updates-reviewer-hint" role="note">
+                  当前为普通学习者视图，可浏览全部前沿动态并手动拉取最新条目；使用管理员账号或维护链接登录后，可将待核对草稿一键核验并挂载到对应课程阅读页。
+                </p>
+              )}
               {deltas.length ? (
                 <div className="updates-delta-grid">
                   {deltas.map((d) => (
