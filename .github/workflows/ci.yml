@@ -9,20 +9,6 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: learning_center
-          POSTGRES_PASSWORD: ci_test_password
-          POSTGRES_DB: learning_center
-        ports:
-          - 55432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,6 +33,15 @@ jobs:
           BETTER_AUTH_URL=http://127.0.0.1:3210
           EOF
 
+      - name: Start PostgreSQL via Docker Compose
+        run: npm run db:up
+
+      - name: Run database migrations
+        run: npm run db:migrate
+
+      - name: Build browser experiment runtime assets
+        run: npm run runtime:build
+
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
@@ -55,3 +50,7 @@ jobs:
 
       - name: Run unit & integration tests
         run: npm test
+
+      - name: Stop CI PostgreSQL container
+        if: always()
+        run: docker compose down -v
