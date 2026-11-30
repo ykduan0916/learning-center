@@ -25,6 +25,14 @@ function resolveTrustedOrigins() {
   if (process.env.VERCEL === "1") {
     origins.add("https://*.vercel.app");
     origins.add("https://*.tmp.now");
+    origins.add("https://studylab.club");
+    origins.add("https://www.studylab.club");
+  }
+  if (process.env.LEARNING_TRUSTED_ORIGINS) {
+    for (const raw of process.env.LEARNING_TRUSTED_ORIGINS.split(",")) {
+      const origin = raw.trim();
+      if (origin) origins.add(origin);
+    }
   }
   return origins.size > 0 ? Array.from(origins) : undefined;
 }
