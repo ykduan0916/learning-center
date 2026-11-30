@@ -18,11 +18,19 @@ export const metadata = {
 export default async function UpdatesPage() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
+  const admin = isAdminUser(session.user);
   return (
     <ContentUpdates
       userId={session.user.id}
-      isAdmin={isAdminUser(session.user)}
-      initial={JSON.parse(JSON.stringify(await updateCatalog()))}
+      isAdmin={admin}
+      initial={JSON.parse(
+        JSON.stringify(
+          await updateCatalog(undefined, {
+            userId: session.user.id,
+            includeReviewDeltas: admin,
+          }),
+        ),
+      )}
     />
   );
 }

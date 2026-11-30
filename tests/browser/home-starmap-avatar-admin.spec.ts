@@ -262,9 +262,21 @@ test("M5-06：普通登录隐藏 admin、独立 /admin 控制台（概览/万级
   });
   expect(selfDelRes.status()).toBe(403);
 
-  // 4. 内容更新审核与安全系统状态体检 + 手机端 390x844 零溢出
+  // 4. D74 知识来源治理与安全系统状态体检 + 手机端 390x844 零溢出
   await page.getByTestId("admin-tab-updates").click();
   await expect(page.getByTestId("admin-updates-section")).toBeVisible();
+  await expect(page.getByTestId("admin-sources-table")).toBeVisible();
+  await expect(page.getByTestId("admin-source-row-openalex-ai-llm-agents")).toBeVisible();
+  await page.getByTestId("source-toggle-gh-vllm-releases").click();
+  await expect(page.getByTestId("admin-sources-notice")).toContainText("已更新来源");
+  await expect(page.getByTestId("source-toggle-gh-vllm-releases")).toHaveText("启用");
+  await page.getByTestId("source-toggle-gh-vllm-releases").click();
+  await expect(page.getByTestId("source-toggle-gh-vllm-releases")).toHaveText("停用");
+  await page.screenshot({
+    path: `${report}/03b-admin-source-governance.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
   await page.getByTestId("admin-tab-system").click();
   await expect(page.getByTestId("admin-system-section")).toBeVisible();
   await page.screenshot({

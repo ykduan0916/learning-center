@@ -1,4 +1,4 @@
-import type { RegisteredSource } from "./registry";
+import { effectiveSourceKind, type RegisteredSource } from "./registry";
 import { digest, documentSchema, type ContentBlock } from "./schema";
 
 export type FeedEntry = {
@@ -10,6 +10,8 @@ export type FeedEntry = {
   authors: string[];
   categories: string[];
   contentHash: string;
+  citedByCount?: number;
+  venue?: string;
 };
 
 function decodeEntities(raw: string): string {
@@ -98,15 +100,127 @@ function safeHttpUrl(candidate: string, fallback: string): string {
   return fallback;
 }
 
+function reconstructOpenAlexAbstract(
+  invertedIndex: Record<string, number[]> | null | undefined,
+): string {
+  if (!invertedIndex || typeof invertedIndex !== "object") return "";
+  const pairs: Array<[number, string]> = [];
+  for (const [word, positions] of Object.entries(invertedIndex)) {
+    if (!Array.isArray(positions)) continue;
+    for (const pos of positions) {
+      if (typeof pos === "number" && Number.isFinite(pos) && pos >= 0 && pos < 2000) {
+        pairs.push([pos, word]);
+      }
+    }
+  }
+  if (!pairs.length) return "";
+  pairs.sort((a, b) => a[0] - b[0]);
+  return pairs
+    .map((p) => p[1])
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+type OpenAlexWork = {
+  id?: string;
+  doi?: string | null;
+  title?: string | null;
+  publication_date?: string | null;
+  cited_by_count?: number | null;
+  primary_location?: {
+    landing_page_url?: string | null;
+    source?: { display_name?: string | null } | null;
+  } | null;
+  authorships?: Array<{
+    author?: { display_name?: string | null } | null;
+  }> | null;
+  abstract_inverted_index?: Record<string, number[]> | null;
+};
+
+/**
+ * Pure zero-dependency parser for OpenAlex /works JSON API responses (D74).
+ */
+export function parseOpenAlexEntries(
+  rawJson: string,
+  source: RegisteredSource,
+  maxItems = 15,
+): FeedEntry[] {
+  let parsed: { results?: OpenAlexWork[] };
+  try {
+    parsed = JSON.parse(rawJson) as { results?: OpenAlexWork[] };
+  } catch {
+    return [];
+  }
+  const works = Array.isArray(parsed.results) ? parsed.results : [];
+  const entries: FeedEntry[] = [];
+  const seenKeys = new Set<string>();
+
+  for (const w of works) {
+    if (entries.length >= maxItems) break;
+    const title = (w.title || "").replace(/\s+/g, " ").trim().slice(0, 260);
+    if (!title) continue;
+    const itemKey = String(w.id || w.doi || title).slice(0, 300);
+    if (seenKeys.has(itemKey)) continue;
+    seenKeys.add(itemKey);
+
+    const candidateUrl =
+      w.doi || w.primary_location?.landing_page_url || w.id || source.url;
+    const url = safeHttpUrl(candidateUrl, source.url);
+    const publishedAt = safeIsoDate(w.publication_date || "");
+    const citedByCount =
+      typeof w.cited_by_count === "number" && Number.isFinite(w.cited_by_count)
+        ? Math.max(0, Math.floor(w.cited_by_count))
+        : 0;
+    const venue = (w.primary_location?.source?.display_name || "").trim();
+    const authors = (w.authorships || [])
+      .map((a) => (a.author?.display_name || "").trim())
+      .filter(Boolean)
+      .slice(0, 6);
+    const abstractText = reconstructOpenAlexAbstract(w.abstract_inverted_index);
+    const prefixParts = [
+      citedByCount > 0 ? `学术高引 · 被引 ${citedByCount} 次` : "学术高引",
+      venue ? `出处：${venue}` : "",
+    ].filter(Boolean);
+    const prefix = `[${prefixParts.join(" · ")}]`;
+    const summary = `${prefix} ${abstractText || title}`.trim().slice(0, 2200);
+    const contentHash = digest({
+      itemKey,
+      title,
+      url,
+      summary: abstractText.slice(0, 800) || title,
+      publishedAt,
+    });
+
+    entries.push({
+      itemKey,
+      title,
+      url,
+      publishedAt,
+      summary,
+      authors,
+      categories: venue ? [venue] : [],
+      contentHash,
+      citedByCount,
+      venue: venue || undefined,
+    });
+  }
+
+  return entries;
+}
+
 /**
  * Pure zero-dependency parser for Atom, RSS 2.0, RDF/RSS 1.0, arXiv API XML,
- * and GitHub Releases Atom feeds.
+ * GitHub Releases Atom feeds, and OpenAlex JSON feeds.
  */
 export function parseFeedEntries(
   xml: string,
   source: RegisteredSource,
   maxItems = 15,
 ): FeedEntry[] {
+  if (effectiveSourceKind(source) === "openalex") {
+    return parseOpenAlexEntries(xml, source, maxItems);
+  }
   const atomBlocks = [...xml.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)].map(
     (m) => m[1],
   );

@@ -62,7 +62,7 @@ export default async function TopicPage({
       location ? readCoursePackage(id) : null,
       location ? collectedFrom(session.user.id, id) : null,
       readCatalog(session.user.id).catch(() => null),
-      publishedDeltasForLesson(c.unit.id, location?.course.id),
+      publishedDeltasForLesson(c.unit.id, location?.course.id, undefined, session.user.id),
     ]);
   const linkedNotes = personalCatalog
     ? (buildPublicToPrivateNoteMap(personalCatalog.nodes).byUnitId.get(id) ??

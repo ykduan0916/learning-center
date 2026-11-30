@@ -1,17 +1,26 @@
-name: Incremental Authoritative Knowledge Sync (D73)
+name: Weekly High-Signal Knowledge Evolution Sync (D74)
 
 on:
   schedule:
-    # Daily at 02:00 UTC (10:00 Asia/Shanghai)
-    - cron: "0 2 * * *"
+    # Weekly on Monday at 02:00 UTC (10:00 Asia/Shanghai)
+    - cron: "0 2 * * 1"
   workflow_dispatch:
     inputs:
       tier:
         description: "Domain tier scope (core or all)"
         default: "core"
+      domain:
+        description: "Optional domain id (e.g. ai-agents)"
+        default: ""
       max_sources:
         description: "Max sources per run"
         default: "12"
+      force:
+        description: "Force check due sources immediately (true/false)"
+        default: "false"
+      purge_legacy_noise:
+        description: "Archive legacy status=review noise drafts before sync (true/false)"
+        default: "false"
 
 jobs:
   incremental-sync:
@@ -23,15 +32,28 @@ jobs:
           node-version: "24"
           cache: "npm"
       - run: npm ci
-      - name: Run incremental sync into review drafts (never auto-publishes)
+      - name: Apply additive migrations and run weekly high-signal evolution sync (2-gate filtered)
         env:
           CLOUD_DATABASE_URL: ${{ secrets.CLOUD_DATABASE_URL }}
           LEARNING_TUTOR_API_KEY: ${{ secrets.LEARNING_TUTOR_API_KEY }}
           LEARNING_TUTOR_BASE_URL: ${{ secrets.LEARNING_TUTOR_BASE_URL }}
           LEARNING_TUTOR_MODEL: ${{ secrets.LEARNING_TUTOR_MODEL }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: |
           if [ -z "$CLOUD_DATABASE_URL" ]; then
             echo "CLOUD_DATABASE_URL secret not configured; skipping remote incremental sync."
             exit 0
           fi
-          npx tsx scripts/sync-incremental-updates.ts --cloud --tier=${{ github.event.inputs.tier || 'core' }} --max-sources=${{ github.event.inputs.max_sources || '12' }}
+          node scripts/cloud-db-sync.mjs --migrate-only
+          DOMAIN_ARG=""
+          if [ -n "${{ github.event.inputs.domain }}" ]; then
+            DOMAIN_ARG="--domain=${{ github.event.inputs.domain }}"
+          fi
+          EXTRA_ARGS=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --force"
+          fi
+          if [ "${{ github.event.inputs.purge_legacy_noise }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --purge-legacy-noise"
+          fi
+          npx tsx scripts/sync-incremental-updates.ts --cloud --tier=${{ github.event.inputs.tier || 'core' }} $DOMAIN_ARG --max-sources=${{ github.event.inputs.max_sources || '12' }} $EXTRA_ARGS

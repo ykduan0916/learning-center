@@ -7,6 +7,7 @@ import {
   isAdminUser,
   listManagedUsersPage,
 } from "@/lib/account/admin";
+import { listSourcesGovernance } from "@/lib/content-pipeline/incremental";
 import { AdminConsole } from "@/components/admin/admin-console";
 import "@/components/admin/admin.css";
 
@@ -25,10 +26,11 @@ export default async function AdminConsolePage() {
     redirect("/");
   }
 
-  const [overview, usersPage, systemStatus] = await Promise.all([
+  const [overview, usersPage, systemStatus, sourcesGov] = await Promise.all([
     getAdminOverview(),
     listManagedUsersPage({ page: 1, pageSize: 20, role: "all", sort: "created_desc" }),
     getAdminSystemStatus({ testMail: false }),
+    listSourcesGovernance(undefined, { domainId: "ai-agents" }),
   ]);
 
   return (
@@ -41,6 +43,7 @@ export default async function AdminConsolePage() {
       initialOverview={overview}
       initialUsersPage={usersPage}
       initialSystemStatus={systemStatus}
+      initialSourcesGov={sourcesGov}
     />
   );
 }

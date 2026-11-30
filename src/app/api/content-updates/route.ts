@@ -14,24 +14,35 @@ import { compileLesson } from "@/lib/content-pipeline/compile";
 import { digest, teachingDraftSchema } from "@/lib/content-pipeline/schema";
 import { requireContentMaintainer } from "@/lib/content-pipeline/maintenance";
 import { sourceVersions } from "@/lib/content-pipeline/versions";
+import { isAdminUser } from "@/lib/account/admin";
 import {
+  latestActiveFeedCheckAt,
   reviewDeltaPatch,
+  setUserDeltaDecision,
   syncIncrementalSources,
 } from "@/lib/content-pipeline/incremental";
 import { pool } from "@/lib/db";
 
 export const maxDuration = 60;
+const LEARNER_SYNC_COOLDOWN_MS = 6 * 60 * 60 * 1000;
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 export async function GET(request: Request) {
   try {
-    await learningUser(request);
+    const user = await learningUser(request);
     const params = new URL(request.url).searchParams,
       id = params.get("id");
     if (params.has("source"))
       return Response.json(await sourceVersions(params.get("source")!), {
         headers,
       });
-    if (!id) return Response.json(await updateCatalog(), { headers });
+    if (!id)
+      return Response.json(
+        await updateCatalog(pool, {
+          userId: user.id,
+          includeReviewDeltas: isAdminUser(user),
+        }),
+        { headers },
+      );
     const data = await readDraft(id);
     if (!data)
       throw new ProfileError(404, "DRAFT_NOT_FOUND", "这份内容不存在。");
@@ -94,6 +105,14 @@ const command = z.discriminatedUnion("action", [
     .strict(),
   z
     .object({
+      action: z.literal("user-delta-decision"),
+      deltaId: z.string().regex(/^[a-f0-9]{64}$/),
+      decision: z.enum(["adopted", "dismissed", "clear"]),
+      saveToKnowledge: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
       action: z.literal("review-delta"),
       id: z.string().regex(/^[a-f0-9]{64}$/),
       decision: z.enum(["published", "dismissed"]),
@@ -149,6 +168,18 @@ export async function POST(request: Request) {
       return Response.json(await requestRefresh(parsed.data.sourceId), {
         headers,
       });
+    if (parsed.data.action === "user-delta-decision") {
+      return Response.json(
+        await setUserDeltaDecision(
+          user.id,
+          parsed.data.deltaId,
+          parsed.data.decision,
+          parsed.data.saveToKnowledge ?? false,
+          pool,
+        ),
+        { headers },
+      );
+    }
     if (parsed.data.action === "sync-incremental") {
       if (process.env.LEARNING_E2E === "1") {
         return Response.json(
@@ -159,11 +190,41 @@ export async function POST(request: Request) {
             failedSources: 0,
             newItems: 0,
             createdPatches: 0,
+            filteredNoise: 0,
             details: [],
             e2eSkipped: true,
           },
           { headers },
         );
+      }
+      if (!isAdminUser(user) && !parsed.data.sourceId) {
+        const lastChecked = await latestActiveFeedCheckAt(
+          pool,
+          parsed.data.domainId,
+        );
+        if (lastChecked) {
+          const elapsed = Date.now() - Date.parse(lastChecked);
+          if (elapsed >= 0 && elapsed < LEARNER_SYNC_COOLDOWN_MS) {
+            return Response.json(
+              {
+                busy: false,
+                cooldownActive: true,
+                lastCheckedAt: lastChecked,
+                nextAllowedAt: new Date(
+                  Date.parse(lastChecked) + LEARNER_SYNC_COOLDOWN_MS,
+                ).toISOString(),
+                checkedSources: 0,
+                unchangedSources: 0,
+                failedSources: 0,
+                newItems: 0,
+                createdPatches: 0,
+                filteredNoise: 0,
+                details: [],
+              },
+              { headers },
+            );
+          }
+        }
       }
       const result = await syncIncrementalSources(pool, {
         tier: parsed.data.tier ?? "core",

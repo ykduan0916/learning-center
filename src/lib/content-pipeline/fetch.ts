@@ -34,6 +34,7 @@ function publicIP(ip: string) {
 function acceptHeaderFor(source: RegisteredSource) {
   const kind = effectiveSourceKind(source);
   if (kind === "html") return "text/html, application/xhtml+xml";
+  if (kind === "openalex") return "application/json";
   return "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1";
 }
 
@@ -42,9 +43,26 @@ function isAllowedContentType(source: RegisteredSource, contentType: string) {
   if (kind === "html") {
     return /^(text\/html|application\/xhtml\+xml)\b/i.test(contentType);
   }
+  if (kind === "openalex") {
+    return /^application\/json\b/i.test(contentType);
+  }
   return /^(application\/(atom\+xml|rss\+xml|xml|rdf\+xml)|text\/xml)\b/i.test(
     contentType,
   );
+}
+
+function effectiveFetchUrl(source: RegisteredSource): string {
+  if (effectiveSourceKind(source) === "openalex") {
+    const apiKey = process.env.OPENALEX_API_KEY?.trim();
+    if (apiKey) {
+      const u = new URL(source.url);
+      if (!u.searchParams.has("api_key")) {
+        u.searchParams.set("api_key", apiKey);
+      }
+      return u.href;
+    }
+  }
+  return source.url;
 }
 
 export async function fetchSource(
@@ -56,7 +74,7 @@ export async function fetchSource(
   const base = new URL(source.url);
   if (base.protocol !== "https:" || base.username || base.password)
     throw new SourceFetchError("SOURCE_URL_INVALID");
-  let target = source.url;
+  let target = effectiveFetchUrl(source);
   for (let hop = 0; hop < 4; hop++) {
     const url = new URL(target);
     if (url.origin !== base.origin || url.username || url.password)
@@ -66,7 +84,10 @@ export async function fetchSource(
       throw new SourceFetchError("NON_PUBLIC_ADDRESS");
     const headers: Record<string, string> = {
       Accept: acceptHeaderFor(source),
-      "User-Agent": "LearningCenterSourceUpdates/2.0",
+      "User-Agent":
+        effectiveSourceKind(source) === "openalex"
+          ? "LearningCenterSourceUpdates/2.0 (mailto:admin@studylab.club)"
+          : "LearningCenterSourceUpdates/2.0",
     };
     if (previous?.etag) headers["If-None-Match"] = previous.etag;
     else if (previous?.modified)

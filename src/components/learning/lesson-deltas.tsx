@@ -1,9 +1,9 @@
 import type { DeltaPatchRow } from "@/lib/content-pipeline/incremental";
 
 const KIND_LABELS: Record<DeltaPatchRow["change_kind"], string> = {
-  new_research: "前沿论文",
-  new_release: "版本发布",
-  standard_update: "标准演进",
+  new_research: "高引前沿论文",
+  new_release: "里程碑版本",
+  standard_update: "标准协议演进",
   policy_shift: "监管/央行研究",
   correction: "口径修订",
 };
@@ -13,18 +13,17 @@ export function LessonDeltas({ deltas }: { deltas: DeltaPatchRow[] }) {
   return (
     <section
       className="lesson-deltas-panel"
-      aria-label="权威来源近期增量演进"
+      aria-label="权威来源前沿演进"
       data-testid="lesson-deltas-panel"
     >
       <div className="lesson-deltas-head">
         <div>
-          <h2>权威来源近期增量演进（已核验 · {deltas.length}）</h2>
+          <h2>权威来源前沿演进（已认证来源 · {deltas.length}）</h2>
           <p>
-            经典底稿保持稳定，以下增量动态来自已登记的 S1/S2/S3
-            持续权威源并经核验挂载。
+            经典底稿保持稳定，以下高信号进展来自已认证的权威持续源并经双闸门过滤（摘要由模型提炼，请对照原文核验）。
           </p>
         </div>
-        <a href="/updates">查看全部知识更新 →</a>
+        <a href="/updates">前往知识更新自主核验与收录 →</a>
       </div>
       <div className="lesson-deltas-list">
         {deltas.map((d) => (
@@ -37,6 +36,11 @@ export function LessonDeltas({ deltas }: { deltas: DeltaPatchRow[] }) {
                 {KIND_LABELS[d.change_kind] || d.change_kind}
               </span>
               <span className="lesson-delta-pub">{d.source_publisher}</span>
+              {d.user_decision === "adopted" && (
+                <span className="lesson-delta-kind">
+                  {d.user_note_id ? "已收进我的知识 ✓" : "我已采纳 ✓"}
+                </span>
+              )}
               {d.published_at && (
                 <time dateTime={d.published_at}>
                   {d.published_at.slice(0, 10)}

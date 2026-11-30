@@ -327,6 +327,8 @@ export type AdminOverview = {
   updates: {
     pendingDeltaReviews: number;
     pendingDraftReviews: number;
+    publishedDeltas: number;
+    activeEvolutionSources: number;
     totalSources: number;
     recentPendingDeltas: Array<{
       id: string;
@@ -403,11 +405,13 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     ),
     pool.query<{
       pending_deltas: number;
+      published_deltas: number;
       pending_drafts: number;
       total_sources: number;
     }>(
       `SELECT
          (SELECT COUNT(*)::int FROM content_delta_patches WHERE status = 'review') AS pending_deltas,
+         (SELECT COUNT(*)::int FROM content_delta_patches WHERE status = 'published') AS published_deltas,
          (SELECT COUNT(*)::int FROM content_teaching_drafts WHERE status = 'review') AS pending_drafts,
          (SELECT COUNT(*)::int FROM content_source_state) AS total_sources`,
     ),
@@ -467,6 +471,11 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   const updRow = updatesRes.rows[0];
   const ownerRow = ownerRes.rows[0];
 
+  const { listSourcesGovernance } = await import(
+    "@/lib/content-pipeline/incremental"
+  );
+  const govSummary = (await listSourcesGovernance(pool)).summary;
+
   return {
     users: {
       learnerCount: uRow?.learner_count ?? 0,
@@ -482,7 +491,9 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     updates: {
       pendingDeltaReviews: updRow?.pending_deltas ?? 0,
       pendingDraftReviews: updRow?.pending_drafts ?? 0,
-      totalSources: updRow?.total_sources ?? 0,
+      publishedDeltas: updRow?.published_deltas ?? 0,
+      activeEvolutionSources: govSummary.activeEvolutionSources,
+      totalSources: govSummary.totalSources,
       recentPendingDeltas: recentDeltasRes.rows.map((r) => ({
         id: r.id,
         title: r.title,

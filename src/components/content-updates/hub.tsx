@@ -26,11 +26,18 @@ type Source = {
   title: string;
   url: string;
   domainIds: string[];
-  kind?: "html" | "rss" | "atom" | "arxiv" | "github_release";
+  kind?: "html" | "rss" | "atom" | "arxiv" | "github_release" | "openalex";
   authorityTier?: "S1" | "S2" | "S3";
   cadence?: "daily" | "weekly" | "monthly";
   publisher?: string;
   isCore?: boolean;
+  evolutionMode?:
+    | "off"
+    | "spec_standard"
+    | "milestone_release"
+    | "curated_editorial"
+    | "academic_high_signal";
+  evolutionEnabled?: boolean;
   courses?: { id: string; title: string }[];
   status?: string;
   checked_at?: string;
@@ -64,6 +71,8 @@ type DeltaPatch = {
   status: "review" | "published" | "dismissed";
   review_note: string | null;
   created_at: string;
+  user_decision?: "adopted" | "dismissed" | null;
+  user_note_id?: string | null;
 };
 type Catalog = {
   worker?: { status: string; lastSeen: string | null };
@@ -153,6 +162,14 @@ const SOURCE_KIND_TEXT: Record<string, string> = {
   atom: "Atom 订阅流",
   arxiv: "arXiv 论文流",
   github_release: "GitHub 版本发布",
+  openalex: "OpenAlex 高引学术流",
+};
+const EVOLUTION_MODE_SHORT: Record<string, string> = {
+  off: "经典教材参考",
+  spec_standard: "协议标准演进",
+  milestone_release: "里程碑版本",
+  curated_editorial: "深度博客",
+  academic_high_signal: "学术高引流",
 };
 const CADENCE_TEXT: Record<string, string> = {
   daily: "每日增量",
@@ -160,9 +177,9 @@ const CADENCE_TEXT: Record<string, string> = {
   monthly: "每月复核",
 };
 const CHANGE_KIND_TEXT: Record<string, string> = {
-  new_research: "前沿论文",
-  new_release: "版本发布",
-  standard_update: "标准演进",
+  new_research: "高引前沿论文",
+  new_release: "里程碑版本",
+  standard_update: "标准协议演进",
   policy_shift: "监管/央行研究",
   correction: "口径修订",
 };
@@ -184,13 +201,16 @@ export function ContentUpdates({
 }) {
   const [catalog, setCatalog] = useState(initial),
     [tab, setTab] = useState<"published" | "deltas" | "review" | "sources">(
-      (initial.deltas?.length ?? 0) > 0 ? "deltas" : "published",
+      (initial.deltas ?? []).some((d) => d.status === "published")
+        ? "deltas"
+        : "published",
     ),
     [domain, setDomain] = useState("all"),
-    [sourceScope, setSourceScope] = useState<"core" | "feeds" | "all">("core"),
-    [deltaStatus, setDeltaStatus] = useState<"all" | "review" | "published">(
-      "all",
-    ),
+    [sourceScope, setSourceScope] = useState<"core" | "active" | "all">("core"),
+    [deltaView, setDeltaView] = useState<
+      "all" | "pending" | "adopted" | "dismissed"
+    >("all"),
+    [deltaBusyId, setDeltaBusyId] = useState<string | null>(null),
     [deltaNotes, setDeltaNotes] = useState<Record<string, string>>({}),
     [detail, setDetail] = useState<Detail | null>(null),
     [message, setMessage] = useState(""),
@@ -308,13 +328,16 @@ export function ContentUpdates({
     domainId?: string;
   }) {
     setBusy(true);
-    setMessage("正在从权威订阅流拉取最新增量条目（新条目先进入待核对草稿）…");
+    setMessage("正在按双闸门规则检查已认证权威源的高认知价值演进…");
     try {
       const r = await api<{
         busy: boolean;
+        cooldownActive?: boolean;
+        lastCheckedAt?: string;
         checkedSources: number;
         newItems: number;
         createdPatches: number;
+        filteredNoise?: number;
         failedSources: number;
         e2eSkipped?: boolean;
       }>(
@@ -326,25 +349,68 @@ export function ContentUpdates({
           ...(opts?.domainId && opts.domainId !== "all"
             ? { domainId: opts.domainId }
             : {}),
-          maxSources: opts?.sourceId ? 1 : 3,
+          maxSources: opts?.sourceId ? 1 : 4,
         },
         58000,
       );
       if (r.e2eSkipped) {
         setMessage("当前为隔离测试环境，已跳过外部网络抓取。");
+      } else if (r.cooldownActive) {
+        setMessage(
+          `权威源刚刚于 ${date(r.lastCheckedAt)} 检查过，当前已是最新状态（系统每周一也会自动更新）。`,
+        );
       } else if (r.busy) {
-        setMessage("另一项增量同步任务正在运行中，请稍候刷新查看。");
+        setMessage("另一项演进同步任务正在运行中，请稍候刷新查看。");
       } else {
         setMessage(
-          `增量同步完成：检查 ${r.checkedSources} 个权威来源，捕获 ${r.newItems} 条新动态，生成 ${r.createdPatches} 条待核对增量演进补丁${r.failedSources ? `（${r.failedSources} 个暂不可达）` : ""}。`,
+          `检查完成：扫描 ${r.checkedSources} 个已认证高信号源，新增 ${r.createdPatches} 条高认知价值演进${r.filteredNoise ? `，双闸门自动过滤 ${r.filteredNoise} 条低价值噪音` : ""}${r.failedSources ? `（${r.failedSources} 个暂不可达）` : ""}。`,
         );
         if (r.createdPatches > 0) setTab("deltas");
       }
       await refresh();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "增量同步未完成。");
+      setMessage(e instanceof Error ? e.message : "演进检查未完成。");
     } finally {
       setBusy(false);
+    }
+  }
+  async function decideDeltaForMe(
+    deltaId: string,
+    decision: "adopted" | "dismissed" | "clear",
+    saveToKnowledge = false,
+  ) {
+    setDeltaBusyId(deltaId);
+    setMessage("");
+    try {
+      const res = await api<{
+        deltaId: string;
+        decision: "adopted" | "dismissed" | null;
+        noteId: string | null;
+        noteCreated: boolean;
+      }>("/api/content-updates", {
+        action: "user-delta-decision",
+        deltaId,
+        decision,
+        saveToKnowledge,
+      });
+      if (decision === "adopted" && saveToKnowledge) {
+        setMessage(
+          res.noteCreated
+            ? "已核验并收进「我的知识」，保留原始权威出处链接（不影响其他学习者）。"
+            : "已标记采纳，并关联你已保存的个人知识笔记。",
+        );
+      } else if (decision === "adopted") {
+        setMessage("已标记为「我已采纳」。");
+      } else if (decision === "dismissed") {
+        setMessage("已仅对你本人隐藏，其他学习者不受影响；随时可在「我已隐藏」恢复。");
+      } else {
+        setMessage("已恢复为待我核验状态。");
+      }
+      await refresh();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "个人核验操作未完成。");
+    } finally {
+      setDeltaBusyId(null);
     }
   }
   async function reviewDelta(
@@ -447,16 +513,29 @@ export function ContentUpdates({
       : catalog.drafts.filter((d) => d.status === "review")
   ).filter((t) => domain === "all" || t.domain_ids.includes(domain));
   const domainDeltas = (catalog.deltas ?? []).filter(
-    (d) => domain === "all" || d.domain_ids.includes(domain),
+    (d) =>
+      (domain === "all" || d.domain_ids.includes(domain)) &&
+      (d.status === "published" || (canReview && d.status === "review")),
   );
-  const deltas = domainDeltas.filter(
-    (d) => deltaStatus === "all" || d.status === deltaStatus,
+  const publishedDomainDeltas = domainDeltas.filter(
+    (d) => d.status === "published",
   );
+  const legacyReviewCount = domainDeltas.filter(
+    (d) => d.status === "review",
+  ).length;
+  const deltas = domainDeltas.filter((d) => {
+    if (d.status === "review") return deltaView === "all";
+    if (deltaView === "all") return d.user_decision !== "dismissed";
+    if (deltaView === "pending") return !d.user_decision;
+    if (deltaView === "adopted") return d.user_decision === "adopted";
+    return d.user_decision === "dismissed";
+  });
   const tabCounts = {
     published: catalog.published.filter(
       (t) => domain === "all" || t.domain_ids.includes(domain),
     ).length,
-    deltas: domainDeltas.length,
+    deltas: publishedDomainDeltas.filter((d) => d.user_decision !== "dismissed")
+      .length,
     review: catalog.drafts.filter(
       (d) =>
         d.status === "review" &&
@@ -467,16 +546,23 @@ export function ContentUpdates({
     ).length,
   };
   const deltaCounts = {
-    all: domainDeltas.length,
-    review: domainDeltas.filter((d) => d.status === "review").length,
-    published: domainDeltas.filter((d) => d.status === "published").length,
+    all: publishedDomainDeltas.filter((d) => d.user_decision !== "dismissed")
+      .length,
+    pending: publishedDomainDeltas.filter((d) => !d.user_decision).length,
+    adopted: publishedDomainDeltas.filter((d) => d.user_decision === "adopted")
+      .length,
+    dismissed: publishedDomainDeltas.filter(
+      (d) => d.user_decision === "dismissed",
+    ).length,
   };
   const sources = catalog.sources.filter(
     (s) =>
       (domain === "all" || s.domainIds.includes(domain)) &&
       (sourceScope === "all" ||
         (sourceScope === "core" && s.isCore !== false) ||
-        (sourceScope === "feeds" && Boolean(s.kind && s.kind !== "html"))),
+        (sourceScope === "active" &&
+          s.evolutionEnabled !== false &&
+          Boolean(s.evolutionMode && s.evolutionMode !== "off"))),
   );
   return (
     <main className="study-main updates-page" id="main">
@@ -513,7 +599,7 @@ export function ContentUpdates({
             <div className="updates-tabs" aria-label="内容类型">
               {(
                 [
-                  ["deltas", "前沿增量动态"],
+                  ["deltas", "前沿知识演进"],
                   ["published", "可学习专题"],
                   ["review", "待核对讲解"],
                   ["sources", "来源动态"],
@@ -562,11 +648,11 @@ export function ContentUpdates({
               <div className="updates-source-summary">
                 <p>
                   <strong>
-                    多协议权威增量演进（arXiv 论文流 · GitHub 版本发布 · 央行与标准 RSS）
+                    权威前沿知识演进（OpenAlex 高引论文 · 开放协议标准 · 里程碑版本 · 深度博客）
                   </strong>
                   <br />
                   <small>
-                    每次按条目唯一游标只抓新增动态，经典教材底稿保持稳定；新条目先落草稿，核验后自动挂载到对应课程页。
+                    经已认证来源与双闸门（规则去噪 + 认知四问）筛选，不改写经典教材底稿；你可以对照原文自主核验，一键收进「我的知识」或仅对自己隐藏。
                   </small>
                 </p>
                 <div className="updates-summary-actions">
@@ -580,23 +666,30 @@ export function ContentUpdates({
                       })
                     }
                   >
-                    {busy ? "正在拉取增量…" : "拉取核心领域增量"}
+                    {busy ? "正在检查演进…" : "检查最新演进"}
                   </button>
+                  {isAdmin && (
+                    <a href="/admin" className="updates-back-link">
+                      管理权威来源 →
+                    </a>
+                  )}
                 </div>
               </div>
-              <div className="updates-subfilter" role="group" aria-label="增量状态筛选">
+              <div className="updates-subfilter" role="group" aria-label="个人核验筛选">
                 {(
                   [
-                    ["all", "全部动态"],
-                    ["review", "待核对草稿"],
-                    ["published", "已核验挂载"],
+                    ["all", "全部可见"],
+                    ["pending", "待我核验"],
+                    ["adopted", "我已采纳"],
+                    ["dismissed", "我已隐藏"],
                   ] as const
                 ).map(([v, label]) => (
                   <button
                     key={v}
                     type="button"
-                    aria-pressed={deltaStatus === v}
-                    onClick={() => setDeltaStatus(v)}
+                    aria-pressed={deltaView === v}
+                    data-delta-filter={v}
+                    onClick={() => setDeltaView(v)}
                   >
                     {label}
                     <span className="updates-tab-count" aria-hidden="true">
@@ -605,9 +698,10 @@ export function ContentUpdates({
                   </button>
                 ))}
               </div>
-              {!canReview && deltaCounts.review > 0 && (
+              {isAdmin && legacyReviewCount > 0 && (
                 <p className="updates-reviewer-hint" role="note">
-                  当前为普通学习者视图，可浏览全部前沿动态并手动拉取最新条目；使用管理员账号或维护链接登录后，可将待核对草稿一键核验并挂载到对应课程阅读页。
+                  检测到 {legacyReviewCount} 条旧版待核对草稿，可在{" "}
+                  <a href="/admin">管理控制台 → 知识来源治理</a> 一键归档清理。
                 </p>
               )}
               {deltas.length ? (
@@ -615,7 +709,7 @@ export function ContentUpdates({
                   {deltas.map((d) => (
                     <article
                       key={d.id}
-                      className={`updates-delta-card is-${d.status}`}
+                      className={`updates-delta-card is-${d.user_decision || d.status}`}
                       data-testid="delta-patch-card"
                     >
                       <div className="updates-delta-badges">
@@ -630,9 +724,19 @@ export function ContentUpdates({
                         <span className="updates-pub-label">
                           {d.source_publisher}
                         </span>
-                        <span className="updates-status-pill">
-                          {d.status === "published" ? "已核验挂载 ✓" : "待核对草稿"}
-                        </span>
+                        {d.user_decision === "adopted" ? (
+                          <span className="updates-status-pill is-adopted">
+                            {d.user_note_id ? "已收进我的知识 ✓" : "我已采纳 ✓"}
+                          </span>
+                        ) : d.user_decision === "dismissed" ? (
+                          <span className="updates-status-pill is-dismissed">
+                            仅对我隐藏
+                          </span>
+                        ) : d.status === "review" ? (
+                          <span className="updates-status-pill">旧版待清理草稿</span>
+                        ) : (
+                          <span className="updates-status-pill">待我核验</span>
+                        )}
                       </div>
                       <h2>
                         <a href={d.source_url} target="_blank" rel="noreferrer">
@@ -642,6 +746,13 @@ export function ContentUpdates({
                       <p className="updates-topic-domain">
                         {d.domain_ids.map(domainTitle).join(" / ")}
                         {d.published_at ? ` · ${d.published_at.slice(0, 10)}` : ""}
+                      </p>
+                      <p className="updates-provenance-note">
+                        来源已认证 · 模型提炼摘要，请对照
+                        <a href={d.source_url} target="_blank" rel="noreferrer">
+                          原文出处
+                        </a>
+                        核验
                       </p>
                       {d.key_changes.length > 0 && (
                         <ul className="updates-delta-bullets">
@@ -658,7 +769,7 @@ export function ContentUpdates({
                       )}
                       {d.study_takeaway && (
                         <p className="updates-delta-note">
-                          <strong>学习建议：</strong>
+                          <strong>核验建议：</strong>
                           {d.study_takeaway}
                         </p>
                       )}
@@ -666,16 +777,111 @@ export function ContentUpdates({
                         <div className="updates-courses">
                           {d.target_courses.map((c) => (
                             <a href={`/explore/${c.id}`} key={c.id}>
-                              挂载课程：{c.title} →
+                              关联课程：{c.title} →
                             </a>
                           ))}
+                        </div>
+                      )}
+                      {d.status === "published" && (
+                        <div
+                          className="updates-learner-actions"
+                          data-testid="delta-learner-actions"
+                        >
+                          {d.user_decision !== "adopted" ? (
+                            <>
+                              <button
+                                type="button"
+                                className="is-primary"
+                                disabled={deltaBusyId === d.id || locked}
+                                data-delta-adopt-note={d.id}
+                                onClick={() =>
+                                  void decideDeltaForMe(d.id, "adopted", true)
+                                }
+                              >
+                                {deltaBusyId === d.id
+                                  ? "保存中…"
+                                  : "核验并收进我的知识"}
+                              </button>
+                              <button
+                                type="button"
+                                className="is-secondary"
+                                disabled={deltaBusyId === d.id || locked}
+                                data-delta-adopt={d.id}
+                                onClick={() =>
+                                  void decideDeltaForMe(d.id, "adopted", false)
+                                }
+                              >
+                                标记已采纳
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              {d.user_note_id ? (
+                                <a
+                                  href={`/knowledge/${encodeURIComponent(d.user_note_id)}`}
+                                  className="updates-note-link"
+                                  data-delta-note-link={d.id}
+                                >
+                                  打开已收录笔记 →
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="is-primary"
+                                  disabled={deltaBusyId === d.id || locked}
+                                  data-delta-adopt-note={d.id}
+                                  onClick={() =>
+                                    void decideDeltaForMe(d.id, "adopted", true)
+                                  }
+                                >
+                                  补充收进我的知识
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="is-ghost"
+                                disabled={deltaBusyId === d.id || locked}
+                                onClick={() =>
+                                  void decideDeltaForMe(d.id, "clear", false)
+                                }
+                              >
+                                取消已采纳
+                              </button>
+                            </>
+                          )}
+                          {d.user_decision !== "dismissed" ? (
+                            <button
+                              type="button"
+                              className="is-ghost"
+                              disabled={deltaBusyId === d.id || locked}
+                              data-delta-dismiss={d.id}
+                              title="仅对你本人隐藏，不影响其他学习者"
+                              onClick={() =>
+                                void decideDeltaForMe(d.id, "dismissed", false)
+                              }
+                            >
+                              暂不关注
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="is-secondary"
+                              disabled={deltaBusyId === d.id || locked}
+                              data-delta-restore={d.id}
+                              onClick={() =>
+                                void decideDeltaForMe(d.id, "clear", false)
+                              }
+                            >
+                              恢复显示
+                            </button>
+                          )}
                         </div>
                       )}
                       {d.status === "review" && canReview && (
                         <div className="updates-delta-review">
                           <input
                             type="text"
-                            placeholder="填写简短核验意见（可选，默认记录出处已核对）"
+                            placeholder="填写简短核验意见（可选）"
                             value={deltaNotes[d.id] ?? ""}
                             onChange={(e) =>
                               setDeltaNotes((prev) => ({
@@ -691,7 +897,7 @@ export function ContentUpdates({
                               data-delta-publish={d.id}
                               onClick={() => void reviewDelta(d.id, "published")}
                             >
-                              核验并挂载到课程
+                              核验并发布
                             </button>
                             <button
                               type="button"
@@ -699,7 +905,7 @@ export function ContentUpdates({
                               disabled={busy}
                               onClick={() => void reviewDelta(d.id, "dismissed")}
                             >
-                              暂不采纳
+                              归档清理
                             </button>
                           </div>
                         </div>
@@ -709,10 +915,19 @@ export function ContentUpdates({
                 </div>
               ) : (
                 <div className="updates-empty">
-                  <h2>当前尚无待展示的前沿增量动态</h2>
+                  <h2>
+                    {deltaView === "adopted"
+                      ? "你还没有采纳过前沿演进"
+                      : deltaView === "dismissed"
+                        ? "当前没有已隐藏的演进条目"
+                        : "当前领域暂无新的高信号前沿演进"}
+                  </h2>
                   <p>
-                    点击上方「拉取核心领域增量」，系统会立刻从 arXiv、GitHub Releases
-                    与央行/标准订阅流增量抓取最新条目，生成带原始出处的待核对演进补丁。
+                    {deltaView === "adopted"
+                      ? "在「全部可见」中对照原文核验任意高信号演进，点击「核验并收进我的知识」即可沉淀为你的个人笔记。"
+                      : deltaView === "dismissed"
+                        ? "你选择「暂不关注」的条目仅对你本人隐藏，并会保留在这里供随时恢复。"
+                        : "系统每周一会自动扫描已认证的高信号源并经双闸门过滤，你也可以点击上方「检查最新演进」手动检查。"}
                   </p>
                 </div>
               )}
@@ -813,10 +1028,10 @@ export function ContentUpdates({
             <>
               <div className="updates-source-summary">
                 <p>
-                  一级核心领域支持多协议按频率自动增量追踪（arXiv / GitHub Releases / RSS / 权威标准）；无变化自动 304 跳过，失败保留上次结果。
+                  <strong>权威知识来源目录（持续演进高信号源 · 经典教材参考出处）</strong>
                   <br />
                   <small>
-                    手动拉取只抓取新增或变更条目，所有增量补丁先落待核对草稿，不读取你的私人资料。
+                    经认证的高信号源按周自动追踪并经双闸门过滤，经典教材参考源保持稳定不推日常噪音；绝不读取你的私人笔记。
                   </small>
                 </p>
                 <div className="updates-summary-actions">
@@ -829,7 +1044,7 @@ export function ContentUpdates({
                       })
                     }
                   >
-                    拉取核心增量
+                    检查高信号演进
                   </button>
                   <button
                     type="button"
@@ -845,7 +1060,7 @@ export function ContentUpdates({
                 {(
                   [
                     ["core", "一级核心工作技能"],
-                    ["feeds", "仅持续订阅流（arXiv / Release / RSS）"],
+                    ["active", "仅持续演进高信号源"],
                     ["all", "全部已登记来源"],
                   ] as const
                 ).map(([v, label]) => (
@@ -884,6 +1099,16 @@ export function ContentUpdates({
                           {s.kind && (
                             <span className="updates-kind-pill">
                               {SOURCE_KIND_TEXT[s.kind] || s.kind}
+                            </span>
+                          )}
+                          {s.evolutionMode && (
+                            <span
+                              className={`updates-mode-pill ${s.evolutionEnabled !== false && s.evolutionMode !== "off" ? "is-active" : "is-ref"}`}
+                            >
+                              {s.evolutionEnabled === false
+                                ? "已停用"
+                                : EVOLUTION_MODE_SHORT[s.evolutionMode] ||
+                                  s.evolutionMode}
                             </span>
                           )}
                           {s.cadence && (

@@ -13,6 +13,24 @@ import type {
   ManagedUserPageItem,
   ManagedUsersPageResult,
 } from "@/lib/account/admin";
+import { contentDomains, domainTitle } from "@/lib/content-pipeline/domains";
+import {
+  EVOLUTION_MODE_LABELS,
+  SOURCE_KIND_LABELS,
+  type EvolutionMode,
+} from "@/lib/content-pipeline/registry";
+import type { SourceGovernanceRow } from "@/lib/content-pipeline/incremental";
+
+type SourcesGovData = {
+  items: SourceGovernanceRow[];
+  summary: {
+    totalSources: number;
+    activeEvolutionSources: number;
+    disabledSources: number;
+    publishedDeltas: number;
+    legacyReviewDeltas: number;
+  };
+};
 
 type AdminTab = "overview" | "users" | "updates" | "system";
 
@@ -69,11 +87,13 @@ export function AdminConsole({
   initialOverview,
   initialUsersPage,
   initialSystemStatus,
+  initialSourcesGov,
 }: {
   adminUser: { id: string; name: string; image: string | null };
   initialOverview: AdminOverview;
   initialUsersPage: ManagedUsersPageResult;
   initialSystemStatus: AdminSystemStatus;
+  initialSourcesGov: SourcesGovData;
 }) {
   const [tab, setTab] = useState<AdminTab>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -83,6 +103,15 @@ export function AdminConsole({
     useState<ManagedUsersPageResult>(initialUsersPage);
   const [systemStatus, setSystemStatus] =
     useState<AdminSystemStatus>(initialSystemStatus);
+  const [sourcesGov, setSourcesGov] = useState<SourcesGovData>(initialSourcesGov);
+  const [srcDomain, setSrcDomain] = useState("ai-agents");
+  const [srcQuery, setSrcQuery] = useState("");
+  const [srcOnlyActive, setSrcOnlyActive] = useState(false);
+  const [srcLoading, setSrcLoading] = useState(false);
+  const [srcBusyId, setSrcBusyId] = useState<string | null>(null);
+  const [srcActionBusy, setSrcActionBusy] = useState(false);
+  const [srcNotice, setSrcNotice] = useState("");
+  const [srcError, setSrcError] = useState("");
 
   // 用户管理筛选与服务端分页状态
   const [searchInput, setSearchInput] = useState("");
@@ -138,6 +167,141 @@ export function AdminConsole({
       }
     } catch {}
   }, []);
+
+  const fetchSourcesGov = useCallback(
+    async (opts?: { domain?: string; q?: string; onlyActive?: boolean }) => {
+      setSrcLoading(true);
+      setSrcError("");
+      try {
+        const dVal = opts?.domain ?? srcDomain;
+        const qVal = opts?.q ?? srcQuery;
+        const aVal = opts?.onlyActive ?? srcOnlyActive;
+        const params = new URLSearchParams();
+        if (dVal && dVal !== "all") params.set("domain", dVal);
+        if (qVal.trim()) params.set("q", qVal.trim());
+        if (aVal) params.set("onlyActive", "1");
+        const res = await fetch(`/api/admin/sources?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          setSrcError("来源治理列表加载失败，请刷新重试。");
+          return;
+        }
+        setSourcesGov((await res.json()) as SourcesGovData);
+      } catch {
+        setSrcError("网络波动，无法加载来源治理列表。");
+      } finally {
+        setSrcLoading(false);
+      }
+    },
+    [srcDomain, srcQuery, srcOnlyActive],
+  );
+
+  async function handleUpdateSourcePolicy(
+    sourceId: string,
+    patch: { enabled?: boolean; evolutionMode?: EvolutionMode },
+  ) {
+    setSrcBusyId(sourceId);
+    setSrcError("");
+    setSrcNotice("");
+    try {
+      const res = await fetch("/api/admin/sources", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceId, ...patch }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        item?: SourceGovernanceRow;
+        message?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setSrcError(data.message || "更新来源策略失败。");
+        return;
+      }
+      setSrcNotice(`已更新来源「${data.item?.title || sourceId}」的治理策略。`);
+      await Promise.all([fetchSourcesGov(), fetchOverview()]);
+    } catch {
+      setSrcError("连接失败，来源策略未保存。");
+    } finally {
+      setSrcBusyId(null);
+    }
+  }
+
+  async function handlePurgeLegacyNoise() {
+    setSrcActionBusy(true);
+    setSrcError("");
+    setSrcNotice("");
+    try {
+      const res = await fetch("/api/admin/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "purge-legacy-noise" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        purgedCount?: number;
+        message?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setSrcError(data.message || "清理旧版噪音草稿失败。");
+        return;
+      }
+      setSrcNotice(`已归档清理 ${data.purgedCount ?? 0} 条旧版未过滤噪音草稿。`);
+      await Promise.all([fetchSourcesGov(), fetchOverview()]);
+    } catch {
+      setSrcError("连接失败，清理操作未执行。");
+    } finally {
+      setSrcActionBusy(false);
+    }
+  }
+
+  async function handleAdminScanDomain() {
+    setSrcActionBusy(true);
+    setSrcError("");
+    setSrcNotice("正在按双闸门规则扫描当前领域的已启用高信号源…");
+    try {
+      const res = await fetch("/api/admin/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "scan-domain",
+          ...(srcDomain !== "all" ? { domainId: srcDomain } : {}),
+          maxSources: 6,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        e2eSkipped?: boolean;
+        busy?: boolean;
+        checkedSources?: number;
+        createdPatches?: number;
+        filteredNoise?: number;
+        failedSources?: number;
+        message?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setSrcError(data.message || "高信号源扫描未完成。");
+        setSrcNotice("");
+        return;
+      }
+      if (data.e2eSkipped) {
+        setSrcNotice("当前为隔离测试环境，已跳过外部网络抓取。");
+      } else if (data.busy) {
+        setSrcNotice("另一项来源扫描任务正在运行中，请稍候。");
+      } else {
+        setSrcNotice(
+          `扫描完成：检查 ${data.checkedSources ?? 0} 个高信号源，发布 ${data.createdPatches ?? 0} 条高认知价值演进，双闸门拦截 ${data.filteredNoise ?? 0} 条低价值噪音${data.failedSources ? `（${data.failedSources} 个源暂不可达）` : ""}。`,
+        );
+      }
+      await Promise.all([fetchSourcesGov(), fetchOverview()]);
+    } catch {
+      setSrcError("连接失败，扫描未完成。");
+      setSrcNotice("");
+    } finally {
+      setSrcActionBusy(false);
+    }
+  }
 
   const fetchUsersPage = useCallback(
     async (opts?: {
@@ -319,6 +483,7 @@ export function AdminConsole({
     setMobileNavOpen(false);
     if (next === "overview") void fetchOverview();
     if (next === "users") void fetchUsersPage();
+    if (next === "updates") void fetchSourcesGov();
   }
 
   function handlePageJump(e: React.FormEvent<HTMLFormElement>) {
@@ -391,10 +556,14 @@ export function AdminConsole({
             data-testid="admin-tab-updates"
             onClick={() => selectTab("updates")}
           >
-            <span>内容更新审核</span>
-            {pendingReviewsTotal > 0 && (
+            <span>知识来源治理</span>
+            {sourcesGov.summary.legacyReviewDeltas > 0 ? (
               <span className="admin-nav-badge is-warn">
-                {pendingReviewsTotal}
+                {sourcesGov.summary.legacyReviewDeltas}
+              </span>
+            ) : (
+              <span className="admin-nav-badge">
+                {sourcesGov.summary.activeEvolutionSources}
               </span>
             )}
           </button>
@@ -483,7 +652,7 @@ export function AdminConsole({
                 <p className="admin-kicker">SYSTEM OVERVIEW</p>
                 <h1>系统运营概览</h1>
                 <p className="admin-lead">
-                  实时汇总全站学习者增长、内容沉淀与前沿更新待审队列；不展示任何用户的私密笔记正文。
+                  实时汇总全站学习者增长、内容沉淀与高信号知识来源治理状态；不展示任何用户的私密笔记正文。
                 </p>
               </div>
               <div className="admin-head-actions">
@@ -494,9 +663,13 @@ export function AdminConsole({
                 >
                   管理用户 ({overview.users.learnerCount})
                 </button>
-                <a href="/updates" className="admin-btn is-primary">
-                  前往更新审核 ({pendingReviewsTotal})
-                </a>
+                <button
+                  type="button"
+                  className="admin-btn is-primary"
+                  onClick={() => selectTab("updates")}
+                >
+                  管理权威来源 ({overview.updates.activeEvolutionSources})
+                </button>
               </div>
             </header>
 
@@ -534,14 +707,16 @@ export function AdminConsole({
               </article>
 
               <article className="admin-kpi-card">
-                <span className="admin-kpi-label">待核验前沿增量</span>
-                <strong
-                  className={`admin-kpi-value${pendingReviewsTotal > 0 ? " is-warn" : ""}`}
-                >
-                  {pendingReviewsTotal.toLocaleString("zh-CN")}
+                <span className="admin-kpi-label">高信号演进与权威源</span>
+                <strong className="admin-kpi-value">
+                  {overview.updates.publishedDeltas.toLocaleString("zh-CN")}
                 </strong>
                 <span className="admin-kpi-sub">
-                  已登记 {overview.updates.totalSources} 项权威公开来源
+                  已启用 {overview.updates.activeEvolutionSources} /{" "}
+                  {overview.updates.totalSources} 项演进源
+                  {pendingReviewsTotal > 0
+                    ? ` · 待清旧草稿 ${pendingReviewsTotal}`
+                    : ""}
                 </span>
               </article>
             </div>
@@ -581,15 +756,21 @@ export function AdminConsole({
               <article className="admin-card">
                 <div className="admin-card-head">
                   <div>
-                    <h2>待审核前沿增量速览</h2>
-                    <p>所有自动抓取条目均须人工确认后才挂载课程页</p>
+                    <h2>来源治理与演进状态</h2>
+                    <p>管源不管单篇（D74）：审核高信号源与双闸门策略，学习者自主核验采纳</p>
                   </div>
-                  <a href="/updates" className="admin-link">
-                    进入完整审核台 →
-                  </a>
+                  <button
+                    type="button"
+                    className="admin-link admin-link-btn"
+                    onClick={() => selectTab("updates")}
+                  >
+                    进入来源治理 →
+                  </button>
                 </div>
                 {overview.updates.recentPendingDeltas.length === 0 ? (
-                  <p className="admin-empty">当前没有待核验的前沿增量草稿。</p>
+                  <p className="admin-empty">
+                    当前无遗留噪音草稿 · 已向学习者提供 {overview.updates.publishedDeltas} 条高信号前沿演进。
+                  </p>
                 ) : (
                   <ul className="admin-delta-list">
                     {overview.updates.recentPendingDeltas.map((item) => (
@@ -598,7 +779,7 @@ export function AdminConsole({
                         <div className="admin-delta-meta">
                           <strong>{item.title}</strong>
                           <small>
-                            来源：{item.sourceId} · {formatDateTime(item.createdAt)}
+                            旧草稿 · 来源：{item.sourceId} · {formatDateTime(item.createdAt)}
                           </small>
                         </div>
                       </li>
@@ -939,79 +1120,272 @@ export function AdminConsole({
           </section>
         )}
 
-        {/* ==================== 3. 内容更新审核 ==================== */}
+        {/* ==================== 3. 知识来源治理（D74） ==================== */}
         {tab === "updates" && (
           <section className="admin-view" data-testid="admin-updates-section">
             <header className="admin-page-head">
               <div>
-                <p className="admin-kicker">CONTENT PIPELINE & REVIEW</p>
-                <h1>前沿内容更新审核</h1>
+                <p className="admin-kicker">SOURCE GOVERNANCE · TWO-GATE FILTER</p>
+                <h1>知识来源治理</h1>
                 <p className="admin-lead">
-                  严守人工审核后发布原则（D50 / D73）：自动抓取的增量草稿与教材修订均在此核验后再挂载课程阅读页。
+                  管源不管单篇（D74）：管理员仅审核权威来源与双闸门过滤策略；通过规则去噪与认知四问的高信号演进直接面向学习者，由每位学习者自主核验并收进个人知识库。
                 </p>
               </div>
-              <a href="/updates" className="admin-btn is-primary">
-                打开完整审核工作台 (/updates) →
-              </a>
+              <div className="admin-head-actions">
+                {sourcesGov.summary.legacyReviewDeltas > 0 && (
+                  <button
+                    type="button"
+                    className="admin-btn is-danger-outline"
+                    disabled={srcActionBusy}
+                    data-testid="admin-purge-noise-btn"
+                    onClick={() => void handlePurgeLegacyNoise()}
+                  >
+                    清理历史噪音草稿 ({sourcesGov.summary.legacyReviewDeltas})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="admin-btn is-primary"
+                  disabled={srcActionBusy}
+                  data-testid="admin-scan-domain-btn"
+                  onClick={() => void handleAdminScanDomain()}
+                >
+                  {srcActionBusy
+                    ? "正在双闸门扫描…"
+                    : srcDomain === "all"
+                      ? "扫描核心高信号源"
+                      : `扫描「${domainTitle(srcDomain)}」高信号源`}
+                </button>
+                <a href="/updates" className="admin-btn is-soft">
+                  预览学习者演进页 (/updates) →
+                </a>
+              </div>
             </header>
+
+            {srcNotice && (
+              <p className="admin-alert is-ok" role="status" data-testid="admin-sources-notice">
+                {srcNotice}
+              </p>
+            )}
+            {srcError && (
+              <p className="admin-alert is-error" role="alert">
+                {srcError}
+              </p>
+            )}
 
             <div className="admin-kpi-grid is-3">
               <article className="admin-kpi-card">
-                <span className="admin-kpi-label">待审前沿增量草稿</span>
-                <strong className="admin-kpi-value">
-                  {overview.updates.pendingDeltaReviews}
+                <span className="admin-kpi-label">已启用高信号演进源</span>
+                <strong className="admin-kpi-value" data-testid="kpi-active-sources">
+                  {sourcesGov.summary.activeEvolutionSources}
                 </strong>
-                <span className="admin-kpi-sub">arXiv / GitHub Releases / 央行与顶校 RSS</span>
+                <span className="admin-kpi-sub">
+                  全站共登记 {sourcesGov.summary.totalSources} 项（已停用{" "}
+                  {sourcesGov.summary.disabledSources} 项）
+                </span>
               </article>
               <article className="admin-kpi-card">
-                <span className="admin-kpi-label">待审教材草稿</span>
+                <span className="admin-kpi-label">已发布高信号演进</span>
                 <strong className="admin-kpi-value">
-                  {overview.updates.pendingDraftReviews}
+                  {sourcesGov.summary.publishedDeltas}
                 </strong>
-                <span className="admin-kpi-sub">来源变化触发的站内教材修订</span>
+                <span className="admin-kpi-sub">
+                  已通过规则去噪 + 认知四问，供学习者自主核验采纳
+                </span>
               </article>
               <article className="admin-kpi-card">
-                <span className="admin-kpi-label">已登记权威来源</span>
-                <strong className="admin-kpi-value">
-                  {overview.updates.totalSources}
+                <span className="admin-kpi-label">待清理旧版草稿</span>
+                <strong
+                  className={`admin-kpi-value${sourcesGov.summary.legacyReviewDeltas > 0 ? " is-warn" : ""}`}
+                >
+                  {sourcesGov.summary.legacyReviewDeltas}
                 </strong>
-                <span className="admin-kpi-sub">支持网页手动同步与每日定时增量拉取</span>
+                <span className="admin-kpi-sub">
+                  官方教材正文修订仍须管理员审核（当前 {overview.updates.pendingDraftReviews} 份）
+                </span>
               </article>
             </div>
 
             <article className="admin-card">
-              <div className="admin-card-head">
-                <div>
-                  <h2>最新待审前沿增量条目</h2>
-                  <p>点击右侧进入 `/updates` 执行查看正文对比、审核发布或驳回</p>
+              <div className="admin-toolbar">
+                <div className="admin-search-box">
+                  <input
+                    type="search"
+                    value={srcQuery}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSrcQuery(val);
+                      void fetchSourcesGov({ q: val });
+                    }}
+                    placeholder="按来源 ID、名称或机构筛选…"
+                    aria-label="筛选知识来源"
+                    data-testid="admin-sources-search"
+                  />
                 </div>
-                <a href="/updates" className="admin-btn is-soft is-sm">
-                  前往处理 →
-                </a>
+                <div className="admin-filter-row">
+                  <select
+                    className="admin-select"
+                    aria-label="按学科领域筛选来源"
+                    value={srcDomain}
+                    data-testid="admin-sources-domain"
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSrcDomain(next);
+                      void fetchSourcesGov({ domain: next });
+                    }}
+                  >
+                    <option value="all">全部学科领域</option>
+                    {contentDomains.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.tier === "core" ? "★ " : ""}
+                        {d.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className={`admin-btn is-sm ${srcOnlyActive ? "is-primary" : "is-soft"}`}
+                    data-testid="admin-sources-only-active"
+                    onClick={() => {
+                      const next = !srcOnlyActive;
+                      setSrcOnlyActive(next);
+                      void fetchSourcesGov({ onlyActive: next });
+                    }}
+                  >
+                    {srcOnlyActive ? "仅看持续演进源 ✓" : "显示全部来源"}
+                  </button>
+                </div>
               </div>
-              {overview.updates.recentPendingDeltas.length === 0 ? (
-                <p className="admin-empty">
-                  目前所有前沿增量草稿都已处理完毕，可前往 `/updates` 手动触发一次增量拉取。
-                </p>
-              ) : (
-                <ul className="admin-delta-list">
-                  {overview.updates.recentPendingDeltas.map((item) => (
-                    <li key={item.id}>
-                      <span className="admin-tier-pill">{item.authorityTier}</span>
-                      <div className="admin-delta-meta">
-                        <strong>{item.title}</strong>
-                        <small>
-                          来源：{item.sourceId} · 抓取于{" "}
-                          {formatDateTime(item.createdAt)}
-                        </small>
-                      </div>
-                      <a href="/updates" className="admin-link">
-                        审核
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
+
+              <div className="admin-table-wrap">
+                <table className="admin-table" data-testid="admin-sources-table">
+                  <thead>
+                    <tr>
+                      <th>来源与权威等级</th>
+                      <th>协议 / 周期</th>
+                      <th>演进过滤策略</th>
+                      <th>状态</th>
+                      <th className="is-right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {srcLoading && sourcesGov.items.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="admin-table-empty">
+                          正在加载来源治理列表…
+                        </td>
+                      </tr>
+                    ) : sourcesGov.items.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="admin-table-empty">
+                          当前筛选条件下没有匹配的权威来源。
+                        </td>
+                      </tr>
+                    ) : (
+                      sourcesGov.items.map((item) => {
+                        const isActive =
+                          item.enabled && item.evolutionMode !== "off";
+                        return (
+                          <tr
+                            key={item.id}
+                            data-testid={`admin-source-row-${item.id}`}
+                          >
+                            <td>
+                              <div className="admin-source-title-row">
+                                <span
+                                  className={`admin-tier-pill is-${item.authorityTier.toLowerCase()}`}
+                                >
+                                  {item.authorityTier}
+                                </span>
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="admin-source-link"
+                                >
+                                  {item.title} ↗
+                                </a>
+                              </div>
+                              <div className="admin-source-sub">
+                                <code>{item.id}</code> · {item.publisher} ·{" "}
+                                {item.domainIds.map(domainTitle).join(" / ")}
+                              </div>
+                            </td>
+                            <td className="admin-stats-cell">
+                              <div>{SOURCE_KIND_LABELS[item.kind]}</div>
+                              <small className="admin-muted">
+                                {item.cadence === "weekly"
+                                  ? "每周检查"
+                                  : item.cadence === "daily"
+                                    ? "每日检查"
+                                    : "按月复核"}
+                                {item.publishedDeltaCount > 0
+                                  ? ` · 已出 ${item.publishedDeltaCount} 条`
+                                  : ""}
+                              </small>
+                            </td>
+                            <td>
+                              <select
+                                className="admin-select admin-mode-select"
+                                aria-label={`${item.title} 演进策略`}
+                                value={item.evolutionMode}
+                                disabled={srcBusyId === item.id}
+                                data-testid={`source-mode-${item.id}`}
+                                onChange={(e) =>
+                                  void handleUpdateSourcePolicy(item.id, {
+                                    evolutionMode: e.target
+                                      .value as EvolutionMode,
+                                  })
+                                }
+                              >
+                                {(
+                                  Object.entries(EVOLUTION_MODE_LABELS) as Array<
+                                    [EvolutionMode, string]
+                                  >
+                                ).map(([mode, label]) => (
+                                  <option key={mode} value={mode}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td>
+                              <span
+                                className={`admin-role-pill ${isActive ? "is-active-src" : "is-learner"}`}
+                              >
+                                {!item.enabled
+                                  ? "已停用"
+                                  : item.evolutionMode === "off"
+                                    ? "仅经典参考"
+                                    : "持续演进中"}
+                              </span>
+                            </td>
+                            <td className="is-right">
+                              <button
+                                type="button"
+                                className={`admin-btn is-sm ${item.enabled ? "is-soft" : "is-primary"}`}
+                                disabled={srcBusyId === item.id}
+                                data-testid={`source-toggle-${item.id}`}
+                                onClick={() =>
+                                  void handleUpdateSourcePolicy(item.id, {
+                                    enabled: !item.enabled,
+                                  })
+                                }
+                              >
+                                {srcBusyId === item.id
+                                  ? "保存中…"
+                                  : item.enabled
+                                    ? "停用"
+                                    : "启用"}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </article>
           </section>
         )}

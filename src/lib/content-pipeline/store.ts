@@ -5,9 +5,11 @@ import {
   registeredSources,
   definitionHash,
   effectiveAuthorityTier,
+  effectiveEvolutionMode,
   effectivePublisher,
   effectiveSourceCadence,
   effectiveSourceKind,
+  type EvolutionMode,
 } from "./registry";
 import { isCoreDomain } from "./domains";
 import { listDeltaPatches } from "./incremental";
@@ -40,12 +42,30 @@ export async function registerSources(db: DB = pool) {
     [ids, hashes],
   );
 }
-export async function updateCatalog(db: DB = pool) {
+export async function updateCatalog(
+  db: DB = pool,
+  options?: { userId?: string; includeReviewDeltas?: boolean },
+) {
   const states = (
     await db.query(
       `SELECT source_id,status,checked_at,next_check_at,error_code,snapshot_id,updated_at FROM content_source_state`,
     )
   ).rows;
+  let govRows: Array<{
+    source_id: string;
+    enabled: boolean;
+    evolution_mode: EvolutionMode;
+  }> = [];
+  try {
+    govRows = (
+      await db.query<{
+        source_id: string;
+        enabled: boolean;
+        evolution_mode: EvolutionMode;
+      }>(`SELECT source_id, enabled, evolution_mode FROM content_source_governance`)
+    ).rows;
+  } catch {}
+  const govMap = new Map(govRows.map((r) => [r.source_id, r]));
   const jobs = (
     await db.query(
       `SELECT j.id,j.status,j.error_code,j.attempts,j.created_at,j.usage,j.context,s.source_id,st.snapshot_id=j.snapshot_id AS current FROM content_generation_jobs j JOIN content_source_snapshots s ON s.id=j.snapshot_id JOIN content_source_state st ON st.source_id=s.source_id ORDER BY j.created_at DESC LIMIT 200`,
@@ -63,24 +83,36 @@ export async function updateCatalog(db: DB = pool) {
   ).rows;
   const [sourceStates, deltas] = await Promise.all([
     readSourceStates(db),
-    listDeltaPatches(db),
+    listDeltaPatches(
+      db,
+      120,
+      options?.userId,
+      options?.includeReviewDeltas ?? false,
+    ),
   ]);
   const withState=(row:any)=>{const {context,...rest}=row;return {...rest,...(context?{source_changed:contextSourceState(context,sourceStates).changed,course:context.assignment??null}:{} )};};
   return {
     worker: await contentWorkerHealth(),
-    sources: registeredSources.map((s) => ({
-      id: s.id,
-      title: s.title,
-      url: s.url,
-      domainIds: s.domainIds,
-      kind: effectiveSourceKind(s),
-      authorityTier: effectiveAuthorityTier(s),
-      cadence: effectiveSourceCadence(s),
-      publisher: effectivePublisher(s),
-      isCore: s.domainIds.some(isCoreDomain),
-      courses:coursesForSource(s.id).map(c=>({id:c.id,title:c.title})),
-      ...states.find((r) => r.source_id === s.id),
-    })),
+    sources: registeredSources.map((s) => {
+      const gov = govMap.get(s.id);
+      const evolutionMode = gov?.evolution_mode ?? effectiveEvolutionMode(s);
+      const evolutionEnabled = gov ? gov.enabled : true;
+      return {
+        id: s.id,
+        title: s.title,
+        url: s.url,
+        domainIds: s.domainIds,
+        kind: effectiveSourceKind(s),
+        authorityTier: effectiveAuthorityTier(s),
+        cadence: effectiveSourceCadence(s),
+        publisher: effectivePublisher(s),
+        isCore: s.domainIds.some(isCoreDomain),
+        evolutionMode,
+        evolutionEnabled,
+        courses:coursesForSource(s.id).map(c=>({id:c.id,title:c.title})),
+        ...states.find((r) => r.source_id === s.id),
+      };
+    }),
     deltas,
     jobs:jobs.map(withState),
     drafts:drafts.map(withState),

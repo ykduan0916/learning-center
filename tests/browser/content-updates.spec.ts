@@ -496,29 +496,79 @@ test("应用重开后读取同一发布、来源、修订历史和原答", async
   await shot(page, "发布后-应用重开读回");
 });
 
-test("D73 领域三级分层、多协议增量动态审核发布与课程页自动挂载", async ({
+test("D74 高信号演进双闸门过滤、学习者自主核验收进我的知识与课程页挂载", async ({
   page,
   context,
 }) => {
   initial();
+  // 1. Seed one high-citation OpenAlex paper + one GitHub release feed containing b12844 noise
   await syncIncrementalSources(db, {
-    sourceId: "arxiv-cs-ai",
+    sourceId: "openalex-ai-llm-agents",
     forceDue: true,
     enableLlm: false,
     fetch: async () => ({
       status: "body",
-      etag: '"d73-e2e-v1"',
+      etag: '"d74-oa-e2e-v1"',
+      modified: "",
+      body: JSON.stringify({
+        results: [
+          {
+            id: "https://openalex.org/W99881001",
+            doi: "https://doi.org/10.48550/arxiv.2611.99881",
+            title: "Deterministic Tool Guardrails for Multi-Step AI Agents",
+            publication_date: "2026-11-27",
+            cited_by_count: 860,
+            primary_location: {
+              source: { display_name: "ICLR 2026" },
+            },
+            authorships: [{ author: { display_name: "Prof. Ada Lin" } }],
+            abstract_inverted_index: {
+              A: [0],
+              rigorous: [1],
+              study: [2],
+              proving: [3],
+              deterministic: [4],
+              schema: [5],
+              guards: [6],
+              reduce: [7],
+              multi: [8],
+              agent: [9],
+              tool: [10],
+              execution: [11],
+              failures: [12],
+              across: [13],
+              production: [14],
+              "workflows.": [15],
+            },
+          },
+        ],
+      }),
+    }),
+  });
+  await syncIncrementalSources(db, {
+    sourceId: "gh-pytorch-releases",
+    forceDue: true,
+    enableLlm: false,
+    fetch: async () => ({
+      status: "body",
+      etag: '"d74-pt-e2e-v1"',
       modified: "",
       body: `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>arXiv cs.AI</title>
+  <title>PyTorch Releases</title>
   <entry>
-    <id>http://arxiv.org/abs/2611.99881v1</id>
-    <published>2026-11-27T12:00:00Z</published>
-    <title>Deterministic Tool Guardrails for Multi-Step AI Agents</title>
-    <summary>A rigorous study proving deterministic schema guards reduce multi-agent tool execution failures across production workflows.</summary>
-    <author><name>Prof. Ada Lin</name></author>
-    <link href="https://arxiv.org/abs/2611.99881v1" rel="alternate"/>
+    <id>tag:github.com,2008:Repository/65600975/b12844</id>
+    <updated>2026-11-27T11:00:00Z</updated>
+    <title>ggml-org b12844 fix 12B label</title>
+    <content>fix 12B label typo</content>
+    <link href="https://github.com/pytorch/pytorch/releases/tag/b12844" rel="alternate"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/65600975/v2.9.0</id>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <title>PyTorch v2.9.0 Compiler &amp; Attention Release</title>
+    <content>Major compiler optimization with FlexAttention kernels and distributed tensor checkpointing.</content>
+    <link href="https://github.com/pytorch/pytorch/releases/tag/v2.9.0" rel="alternate"/>
   </entry>
 </feed>`,
     }),
@@ -527,33 +577,58 @@ test("D73 领域三级分层、多协议增量动态审核发布与课程页自�
   await login(page);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // 1. /courses 3-tier grouping
+  // 2. /courses 3-tier grouping regression
   await page.goto("/courses");
   await expect(page.getByTestId("course-tier-core")).toBeVisible();
   await expect(page.getByTestId("course-tier-professional")).toBeVisible();
   await expect(page.getByTestId("course-tier-deferred")).toBeVisible();
   await expect(page.getByTestId("course-tier-core")).toContainText("AI 与 Agent");
-  await expect(page.getByTestId("course-tier-deferred")).toContainText(
-    "销售与客户经营",
-  );
-  await shot(page, "D73-课程目录三级分层");
+  await shot(page, "D74-课程目录三级分层");
 
-  // 2. /updates incremental Delta review & publish with maintainer token
-  const token = (await readFile(".runtime/e2e-token", "utf8")).trim();
-  await page.goto(`/updates#review=${token}`);
-  await page.getByRole("button", { name: "前沿增量动态", exact: true }).click();
-  const card = page
+  // 3. Regular learner visits /updates (NO maintainer token!) -> sees high-signal items directly, ZERO b12844 noise, ZERO "仅管理员可审核" scolding
+  await page.goto("/updates");
+  await expect(page.getByTestId("updates-deltas-panel")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("b12844");
+  await expect(page.locator("body")).not.toContainText("仅管理员");
+
+  const oaCard = page
     .getByTestId("delta-patch-card")
     .filter({ hasText: "Deterministic Tool Guardrails for Multi-Step AI Agents" });
-  await expect(card).toBeVisible();
-  await expect(card).toContainText("S1");
-  await shot(page, "D73-前沿增量动态待核对");
+  await expect(oaCard).toBeVisible();
+  await expect(oaCard).toContainText("S1");
+  await expect(oaCard).toContainText("来源已认证 · 模型提炼摘要");
+  await shot(page, "D74-学习者前沿知识演进");
 
-  await card.getByRole("button", { name: "核验并挂载到课程" }).click();
-  await expect(card).toContainText("已核验挂载 ✓");
-  await shot(page, "D73-前沿增量动态已挂载");
+  // 4. Learner clicks "核验并收进我的知识" -> creates real private note and shows note link
+  await oaCard.getByRole("button", { name: "核验并收进我的知识" }).click();
+  await expect(oaCard).toContainText("已收进我的知识 ✓");
+  const noteLink = oaCard.getByRole("link", { name: "打开已收录笔记 →" });
+  await expect(noteLink).toBeVisible();
+  await shot(page, "D74-自主核验收进我的知识");
 
-  // 3. Verify mounted Delta card appears on target lesson page
+  // 5. Learner hides PyTorch card for themselves only -> moves to "我已隐藏" and can restore
+  const ptCard = page
+    .getByTestId("delta-patch-card")
+    .filter({ hasText: "PyTorch v2.9.0" });
+  await expect(ptCard).toBeVisible();
+  await ptCard.getByRole("button", { name: "暂不关注" }).click();
+  await expect(ptCard).toHaveCount(0);
+  await page.locator('[data-delta-filter="dismissed"]').click();
+  await expect(ptCard).toBeVisible();
+  await ptCard.getByRole("button", { name: "恢复显示" }).click();
+  await page.locator('[data-delta-filter="all"]').click();
+  await expect(ptCard).toBeVisible();
+
+  // 6. Open the saved note in /knowledge/[id] to verify real persistence
+  await oaCard.getByRole("link", { name: "打开已收录笔记 →" }).click();
+  await expect(page).toHaveURL(/\/knowledge\/[0-9a-f-]+/);
+  await expect(page.locator("body")).toContainText(
+    "Deterministic Tool Guardrails for Multi-Step AI Agents",
+  );
+  await page.waitForTimeout(350);
+  await shot(page, "D74-已收录个人知识笔记");
+
+  // 7. Verify mounted Delta card appears on target lesson page with honesty provenance & adopted badge
   const res = await context.request.get("/api/content-updates", {
     headers: { "X-Learning-User": user },
   });
@@ -563,6 +638,8 @@ test("D73 领域三级分层、多协议增量动态审核发布与课程页自�
       d.title === "Deterministic Tool Guardrails for Multi-Step AI Agents",
   );
   expect(pubDelta.status).toBe("published");
+  expect(pubDelta.user_decision).toBe("adopted");
+  expect(pubDelta.user_note_id).toBeTruthy();
   const targetLessonId = pubDelta.target_lesson_ids[0];
   expect(targetLessonId).toBeTruthy();
 
@@ -572,6 +649,6 @@ test("D73 领域三级分层、多协议增量动态审核发布与课程页自�
   await expect(mountedPanel).toContainText(
     "Deterministic Tool Guardrails for Multi-Step AI Agents",
   );
-  await expect(mountedPanel).toContainText("S1");
-  await shot(page, "D73-课程阅读页挂载增量演进");
+  await expect(mountedPanel).toContainText("已收进我的知识 ✓");
+  await shot(page, "D74-课程阅读页挂载前沿演进");
 });

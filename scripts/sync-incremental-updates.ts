@@ -1,5 +1,9 @@
 import { Pool } from "pg";
-import { syncIncrementalSources } from "../src/lib/content-pipeline/incremental";
+import {
+  listDeltaPatches,
+  purgeLegacyReviewNoise,
+  syncIncrementalSources,
+} from "../src/lib/content-pipeline/incremental";
 
 const args = process.argv.slice(2);
 const getArg = (prefix: string) =>
@@ -11,6 +15,7 @@ const sourceId = getArg("--source=");
 const maxSources = Number(getArg("--max-sources=") || 12);
 const maxItemsPerSource = Number(getArg("--max-items=") || 4);
 const forceDue = args.includes("--force");
+const purgeLegacyNoise = args.includes("--purge-legacy-noise");
 const enableLlm = !args.includes("--no-llm");
 const useCloud = args.includes("--cloud");
 
@@ -29,6 +34,10 @@ if (!connStr) {
 
 const pool = new Pool({ connectionString: connStr });
 try {
+  if (purgeLegacyNoise) {
+    const purged = await purgeLegacyReviewNoise("d74-scheduled-cleanup", pool);
+    console.log("Purged legacy review drafts:", JSON.stringify(purged));
+  }
   const result = await syncIncrementalSources(pool, {
     tier,
     domainId,
@@ -39,6 +48,21 @@ try {
     enableLlm,
   });
   console.log(JSON.stringify(result, null, 2));
+  const published = await listDeltaPatches(pool, 15);
+  console.log(
+    "Recent published high-signal evolutions:",
+    JSON.stringify(
+      published.map((d) => ({
+        source: d.source_id,
+        tier: d.authority_tier,
+        kind: d.change_kind,
+        title: d.title,
+        synthesizer: d.synthesizer,
+      })),
+      null,
+      2,
+    ),
+  );
 } finally {
   await pool.end();
 }
