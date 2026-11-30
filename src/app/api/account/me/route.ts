@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { checkOrigin } from "@/lib/http";
 import {
   deleteUserAccountTransactional,
   displayIdentifierForUser,
+  getAdminPersonalOwnerEmail,
   isAdminUser,
-  listManagedUsers,
 } from "@/lib/account/admin";
 
 export async function GET(request: Request) {
@@ -34,7 +35,6 @@ export async function GET(request: Request) {
   }
 
   const admin = isAdminUser(dbUser);
-  const users = admin ? await listManagedUsers() : undefined;
 
   return NextResponse.json(
     {
@@ -45,14 +45,23 @@ export async function GET(request: Request) {
         displayIdentifier: displayIdentifierForUser(dbUser),
         image: dbUser.image,
         isAdmin: admin,
+        ...(admin ? { ownerSwitchEmail: getAdminPersonalOwnerEmail() } : {}),
       },
-      ...(users ? { users } : {}),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
 export async function DELETE(request: Request) {
+  try {
+    checkOrigin(request);
+  } catch {
+    return NextResponse.json(
+      { error: "INVALID_ORIGIN", message: "请求来源不受信任。" },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) {
     return NextResponse.json(

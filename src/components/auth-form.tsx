@@ -12,32 +12,15 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
     setError("");
     setBusy(true);
     const data = new FormData(event.currentTarget);
-    const rawIdentifier = String(data.get("email") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim();
     const password = String(data.get("password") ?? "");
     try {
-      let email = rawIdentifier;
-      if (rawIdentifier.toLowerCase() === "admin") {
-        const prep = await fetch("/api/account/admin-prepare", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier: rawIdentifier }),
-        });
-        const prepData = (await prep.json().catch(() => ({}))) as {
-          ok?: boolean;
-          email?: string;
-        };
-        if (!prep.ok || !prepData.email) {
-          setError("管理员账号暂时无法准备，请稍后再试。");
-          return;
-        }
-        email = prepData.email;
-      }
       const result = await authClient.signIn.email({ email, password });
       if (result.error) {
         setError(
           result.error.status === 429
             ? "登录尝试较频繁，请稍等后再试；当前草稿仍保留。"
-            : "登录未成功，请检查账号和密码，稍后再试。",
+            : "登录未成功，请检查邮箱和密码，稍后再试。",
         );
         return;
       }
@@ -57,18 +40,15 @@ export function AuthForm({ onSuccess }: { onSuccess?: () => void }) {
         邮箱
         <input
           name="email"
-          type="text"
+          type="email"
           inputMode="email"
-          autoComplete="username"
+          autoComplete="email"
           spellCheck={false}
-          placeholder="输入注册邮箱，或管理员标识符 admin"
+          placeholder="输入注册邮箱"
           required
           maxLength={254}
         />
       </label>
-      <p className="muted" style={{ fontSize: "12.5px", margin: "-6px 0 6px" }}>
-        普通账号填注册邮箱；系统管理员可直接输入特殊标识符 <code>admin</code>。
-      </p>
       <label>
         <span id={passwordLabelId}>密码</span>
         <input

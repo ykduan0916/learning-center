@@ -3,6 +3,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { pool } from "./db";
 import { consumeRegistrationTicket } from "./registration/store";
 import { RegistrationError } from "./registration/error";
+import { isAdminIdentifier } from "./account/admin-config";
 export function resolveBaseUrl(request?: Request) {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL)
@@ -57,6 +58,19 @@ export function createAuth(allowCreation = false) {
       ? undefined
       : {
           before: createAuthMiddleware(async (ctx) => {
+            if (ctx.path === "/sign-in/email") {
+              const email =
+                typeof ctx.body?.email === "string"
+                  ? ctx.body.email.trim().toLowerCase()
+                  : "";
+              if (email && isAdminIdentifier(email)) {
+                throw new APIError("UNAUTHORIZED", {
+                  code: "INVALID_EMAIL_OR_PASSWORD",
+                  message: "Invalid email or password",
+                });
+              }
+              return;
+            }
             if (ctx.path !== "/sign-up/email") return;
             const ticket = ctx.headers?.get("x-registration-ticket") ?? "";
             if (
@@ -115,3 +129,4 @@ export function createAuth(allowCreation = false) {
   });
 }
 export const auth = createAuth();
+export const internalAuth = createAuth(true);

@@ -117,7 +117,9 @@ const PROCESS_NAV: NavItem[] = [
   },
 ];
 
-const bare = /^\/(login|register|reset-password|setup|mail-setup|samples)/;
+const bare =
+  /^\/(login|register|reset-password|setup|mail-setup|samples|admin\/login)(?:\/|$)/;
+const adminConsoleRoute = /^\/admin(?:\/|$)/;
 const SIDEBAR_STORAGE_KEY = "lc-sidebar-collapsed";
 
 export function SiteHeader() {
@@ -175,6 +177,10 @@ export function SiteHeader() {
         </div>
       </header>
     );
+  }
+
+  if (adminConsoleRoute.test(path)) {
+    return null;
   }
 
   return (

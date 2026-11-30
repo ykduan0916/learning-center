@@ -15,18 +15,7 @@ type AccountUser = {
   displayIdentifier: string;
   image: string | null;
   isAdmin: boolean;
-};
-
-type ManagedUser = {
-  id: string;
-  name: string;
-  email: string;
-  displayIdentifier: string;
-  image: string | null;
-  isAdmin: boolean;
-  learningCount: number;
-  noteCount: number;
-  createdAt: string;
+  ownerSwitchEmail?: string;
 };
 
 function AvatarGlyph({
@@ -94,14 +83,10 @@ async function compressAvatarFile(file: File): Promise<string> {
 
 export function UserAvatarMenu({ activePath }: { activePath: string }) {
   const [user, setUser] = useState<AccountUser | null>(null);
-  const [users, setUsers] = useState<ManagedUser[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(
-    null,
-  );
   const [confirmSelfDelete, setConfirmSelfDelete] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -110,16 +95,13 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
       const res = await fetch("/api/account/me", { cache: "no-store" });
       if (!res.ok) {
         setUser(null);
-        setUsers([]);
         return;
       }
       const data = (await res.json()) as {
         user?: AccountUser;
-        users?: ManagedUser[];
       };
       if (data.user) {
         setUser(data.user);
-        setUsers(Array.isArray(data.users) ? data.users : []);
       }
     } catch {
       // 网络波动时保留回退图标，不影响导航
@@ -132,7 +114,6 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
 
   useEffect(() => {
     setOpen(false);
-    setConfirmDeleteUserId(null);
     setConfirmSelfDelete(false);
   }, [activePath]);
 
@@ -174,13 +155,6 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
         return;
       }
       setUser((prev) => (prev ? { ...prev, image: data.image ?? null } : prev));
-      setUsers((prev) =>
-        prev.map((item) =>
-          user && item.id === user.id
-            ? { ...item, image: data.image ?? null }
-            : item,
-        ),
-      );
       setNotice(okMessage);
     } catch {
       setError("暂时连接不上服务，头像未保存。");
@@ -205,30 +179,27 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
     }
   }
 
-  async function handleAdminDeleteUser(targetId: string) {
+  async function handleSwitchToOwner() {
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const res = await fetch(`/api/account/users/${encodeURIComponent(targetId)}`, {
-        method: "DELETE",
+      const res = await fetch("/api/admin/switch-to-owner", {
+        method: "POST",
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
-        deletedEmail?: string;
-        users?: ManagedUser[];
         message?: string;
+        redirectTo?: string;
       };
       if (!res.ok || !data.ok) {
-        setError(data.message || "注销用户失败，请稍后重试。");
+        setError(data.message || "暂时无法切换至本人学习账号。");
+        setBusy(false);
         return;
       }
-      if (Array.isArray(data.users)) setUsers(data.users);
-      setConfirmDeleteUserId(null);
-      setNotice(`已注销用户 ${data.deletedEmail ?? targetId}。`);
+      location.assign(data.redirectTo || "/");
     } catch {
-      setError("暂时连接不上服务，注销操作未执行。");
-    } finally {
+      setError("暂时连接不上服务，请稍后重试。");
       setBusy(false);
     }
   }
@@ -258,10 +229,11 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
 
   async function handleSignOut() {
     setBusy(true);
+    const wasAdmin = Boolean(user?.isAdmin);
     try {
       await authClient.signOut();
     } finally {
-      location.assign("/login");
+      location.assign(wasAdmin ? "/admin/login" : "/login");
     }
   }
 
@@ -318,7 +290,7 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
                 <span
                   className={`uam-role-pill ${user.isAdmin ? "is-admin" : "is-user"}`}
                 >
-                  {user.isAdmin ? "管理员 · admin" : "个人学习账号"}
+                  {user.isAdmin ? "系统管理员" : "个人学习账号"}
                 </span>
               </div>
               <div className="uam-identifier">{user.displayIdentifier}</div>
@@ -334,6 +306,34 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
             <p className="uam-error" role="alert">
               {error}
             </p>
+          )}
+
+          {user.isAdmin && (
+            <div className="uam-section" data-testid="admin-popover-shortcuts">
+              <div className="uam-section-title">
+                <span>管理视角</span>
+                <span>前台预览中</span>
+              </div>
+              <div className="uam-quick-links">
+                <a
+                  href="/admin"
+                  className="uam-link-btn"
+                  data-testid="enter-admin-console-link"
+                  onClick={() => setOpen(false)}
+                >
+                  进入管理控制台
+                </a>
+                <button
+                  type="button"
+                  className="uam-link-btn"
+                  disabled={busy}
+                  data-testid="popover-switch-owner-btn"
+                  onClick={() => void handleSwitchToOwner()}
+                >
+                  切回我的学习账号
+                </button>
+              </div>
+            </div>
           )}
 
           <div className="uam-section">
@@ -366,7 +366,12 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
                     title={preset.label}
                     aria-label={`选择头像：${preset.label}`}
                     data-testid={`avatar-preset-${preset.id}`}
-                    onClick={() => void saveAvatar(preset.token, `头像已切换为「${preset.label}」。`)}
+                    onClick={() =>
+                      void saveAvatar(
+                        preset.token,
+                        `头像已切换为「${preset.label}」。`,
+                      )
+                    }
                   >
                     <AvatarGlyph image={preset.token} isAdmin={false} size={26} />
                   </button>
@@ -375,90 +380,23 @@ export function UserAvatarMenu({ activePath }: { activePath: string }) {
             </div>
           </div>
 
-          <div className="uam-section">
-            <div className="uam-quick-links">
-              <a
-                href="/profile"
-                className="uam-link-btn"
-                onClick={() => setOpen(false)}
-              >
-                画像与账号设置
-              </a>
-              <a
-                href="/memory"
-                className="uam-link-btn"
-                onClick={() => setOpen(false)}
-              >
-                学习记忆管理
-              </a>
-            </div>
-          </div>
-
-          {user.isAdmin && (
-            <div className="uam-section" data-testid="admin-user-management">
-              <div className="uam-section-title">
-                <span>用户管理</span>
-                <span>{users.length} 位用户</span>
-              </div>
-              <div className="uam-user-list">
-                {users.map((item) => {
-                  const confirming = confirmDeleteUserId === item.id;
-                  return (
-                    <div
-                      key={item.id}
-                      className="uam-user-row"
-                      data-testid={`managed-user-${item.displayIdentifier}`}
-                    >
-                      <AvatarGlyph
-                        image={item.image}
-                        isAdmin={item.isAdmin}
-                        size={26}
-                      />
-                      <div className="uam-user-meta">
-                        <div className="uam-user-title">
-                          <span>{item.name}</span>
-                          <small>({item.displayIdentifier})</small>
-                        </div>
-                        <div className="uam-user-stats">
-                          {item.isAdmin
-                            ? "独立系统管理员"
-                            : `${item.learningCount} 节记录 · ${item.noteCount} 篇笔记`}
-                        </div>
-                      </div>
-                      {item.isAdmin ? (
-                        <span className="uam-admin-tag">管理员</span>
-                      ) : confirming ? (
-                        <div className="uam-confirm-pair">
-                          <button
-                            type="button"
-                            className="uam-btn-danger-solid"
-                            disabled={busy}
-                            onClick={() => void handleAdminDeleteUser(item.id)}
-                          >
-                            确认注销
-                          </button>
-                          <button
-                            type="button"
-                            className="uam-btn-soft"
-                            disabled={busy}
-                            onClick={() => setConfirmDeleteUserId(null)}
-                          >
-                            取消
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="uam-btn-danger-outline"
-                          disabled={busy}
-                          onClick={() => setConfirmDeleteUserId(item.id)}
-                        >
-                          注销用户
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+          {!user.isAdmin && (
+            <div className="uam-section">
+              <div className="uam-quick-links">
+                <a
+                  href="/profile"
+                  className="uam-link-btn"
+                  onClick={() => setOpen(false)}
+                >
+                  画像与账号设置
+                </a>
+                <a
+                  href="/memory"
+                  className="uam-link-btn"
+                  onClick={() => setOpen(false)}
+                >
+                  学习记忆管理
+                </a>
               </div>
             </div>
           )}

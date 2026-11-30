@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { checkOrigin } from "@/lib/http";
 import {
   deleteUserAccountTransactional,
   isAdminUser,
-  listManagedUsers,
 } from "@/lib/account/admin";
 
 export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  try {
+    checkOrigin(request);
+  } catch {
+    return NextResponse.json(
+      { error: "INVALID_ORIGIN", message: "请求来源不受信任。" },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) {
     return NextResponse.json(
@@ -46,13 +55,11 @@ export async function DELETE(
     );
   }
 
-  const users = await listManagedUsers();
   return NextResponse.json(
     {
       ok: true,
       deletedUserId: result.deletedUserId,
       deletedEmail: result.deletedEmail,
-      users,
     },
     { headers: { "Cache-Control": "no-store" } },
   );

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { TutorBot } from "./tutor-bot";
 
 const BARE_ROUTE =
-  /^\/(login|register|reset-password|setup|mail-setup|samples|profile)(?:\/|$)/;
+  /^\/(login|register|reset-password|setup|mail-setup|samples|profile|admin)(?:\/|$)/;
 const DEDICATED_TUTOR_ROUTE =
   /^\/(?:learn\/(?:topics|session)\/|knowledge\/[0-9a-f-]{36}(?:\/|$))/i;
 

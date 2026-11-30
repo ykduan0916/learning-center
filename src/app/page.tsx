@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { isAdminUser } from "@/lib/account/admin";
 import { readProfile } from "@/lib/profiles";
 import { readLearningCatalog } from "@/lib/learning/store";
 import { readRoutes } from "@/lib/routes/store";
@@ -36,9 +37,17 @@ function formatRelativeDate(iso: string) {
   return iso.slice(0, 10);
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>;
+}) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
+  const sp = await searchParams;
+  if (isAdminUser(session.user) && sp?.preview !== "1") {
+    redirect("/admin");
+  }
   const record = await readProfile(session.user.id);
   if (!record.profile.onboardingCompleted) redirect("/profile");
 

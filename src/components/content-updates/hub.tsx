@@ -485,8 +485,8 @@ export function ContentUpdates({
         <div>
           <h1>知识更新</h1>
         </div>
-        <a href="/" className="updates-back-link">
-          返回首页
+        <a href={isAdmin ? "/admin" : "/"} className="updates-back-link">
+          {isAdmin ? "返回管理控制台" : "返回首页"}
         </a>
       </header>
       {locked && (
