@@ -968,6 +968,45 @@ export const CURATED_LESSON_REWRITES: Record<string, CuratedLessonRewrite> = {
       },
     ],
   },
+  "public-course-sql-engineering-3": {
+    unitId: "public-course-sql-engineering-3",
+    shapeLabel: "执行计划精讲",
+    headline: "明明建了索引、顶层返回只有 8 行，为什么 SQL 依然慢如蜗牛？",
+    lede: "看懂 PostgreSQL EXPLAIN 计划树的缩进层次：彻底分清 Index Cond 与回表 Filter、理解规划器何时从 Index Scan 切换至 Bitmap Heap Scan 甚至退回 Seq Scan，并量化覆盖索引的读写权衡。",
+    chapters: [
+      {
+        id: "chapter-1",
+        title: "从下往上读计划树：缩进最深才是数据真正的入口",
+        bodyMarkdown:
+          "很多工程师看 `EXPLAIN` 只盯着最上面那行 `rows=8`，以为数据库只读了 8 行数据。实际上计划树按缩进自底向上流动：底层 `Bitmap Index Scan` 先按索引捞出 **80 行（或 60,000 行）候选位置**，父节点 `Bitmap Heap Scan` 回表把这些数据页读进内存后，才用 `Filter` 逐行筛掉 90% 不符合条件的记录。",
+      },
+      {
+        id: "chapter-2",
+        title: "Index Cond vs Filter：一线之隔决定回表 I/O 差十倍",
+        bodyMarkdown:
+          "写在 **`Index Cond`** 上的条件在 B-Tree 索引内部直接裁剪搜索范围；写在 **`Filter`** 上的条件只能在回表取出整行后再做 CPU 过滤。因此加了一个无索引的 `AND severity = 'high'` 后，输出行数变少了，总成本却往往不降反升！",
+      },
+      {
+        id: "chapter-3",
+        title: "为什么索引建了却「不走索引」？选择率与随机 I/O 临界点",
+        bodyMarkdown:
+          "当查询命中的候选行占比过高（例如超过 20%–25%），按索引逐条随机跳页回表的成本会超过直接顺序扫一遍整张表（**`Seq Scan`**）。介于极小选择率（`Index Scan`）与过高选择率（`Seq Scan`）之间时，规划器会用 **`Bitmap Heap Scan`** 先把页号排序，把随机 I/O 整理成近似顺序 I/O。",
+      },
+      {
+        id: "chapter-4",
+        title: "覆盖索引（INCLUDE）与排序消除：免费午餐的写放大代价",
+        bodyMarkdown:
+          "把筛选列组成联合索引 `(queue_id, severity)` 并用 `INCLUDE (body)` 覆盖查询列，可触发零回表的 **`Index Only Scan`**；但每多一列宽索引，每次 `INSERT / UPDATE` 都得同步维护多棵 B-Tree 并推高页分裂。索引永远不是越多越好，必须用真实高频查询与写入比例做取舍。",
+      },
+      {
+        id: "chapter-5",
+        title: "带走一句话与实践衔接",
+        isTakeaway: true,
+        bodyMarkdown:
+          "**读 EXPLAIN 先看最底层扫描行数与 Filter 丢弃率，再按最左前缀与覆盖列压降回表页数，同时始终盯着写入放大账单。**",
+      },
+    ],
+  },
 };
 
 export function getCuratedLessonRewrite(

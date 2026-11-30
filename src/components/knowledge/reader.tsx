@@ -13,6 +13,7 @@ import { NoteEditor } from "./note-editor";
 import { UpdateSearchSource } from "../search/update-source";
 import { KnowledgeConnections } from "./connections";
 import { extractPublicLinksFromNode } from "@/lib/knowledge/public-links";
+import { TutorBot } from "../learning/tutor/tutor-bot";
 import {
   downloadJson,
   MutationFeedback,
@@ -499,6 +500,16 @@ export function KnowledgeReader({
           onStagedChange={setStagedDirty}
         />
       </section>
+      <TutorBot
+        mode="knowledge"
+        nodeId={record.id}
+        unitTitle={value.title.trim() || "未命名笔记"}
+        domainTitle={domain?.title || "我的知识"}
+        userId={user.id}
+        sectionCount={0}
+        noteBody={value.note.body}
+        linkedCourseCount={publicLinks.length}
+      />
     </main>
   );
 }

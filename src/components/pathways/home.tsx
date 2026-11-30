@@ -135,12 +135,12 @@ export function LearningHome({
               挑选一个你感兴趣的方向，按自己的节奏开始
             </h2>
             <p className="wb-focus-meta">
-              你可以按领域自由挑选系统课程，先在三维知识星图看全局脉络，或者直接搭一条自己的学习路线。
+              你可以按领域自由挑选系统课与浏览器交互实验室，先在三维知识星图看全局脉络，或者直接搭一条自己的学习路线。
             </p>
             <div className="wb-starter-grid">
               <a href="/courses" className="wb-starter-tile">
                 <strong>浏览全部课程</strong>
-                <span>按领域自由挑选，每节都可边学边练</span>
+                <span>按领域挑课，内嵌可动手调参的交互实验室</span>
               </a>
               <a href="/star-map" className="wb-starter-tile">
                 <strong>探索知识星图</strong>

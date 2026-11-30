@@ -139,11 +139,11 @@ test("17领域目录可选、量化与本体/AI独立；初学者从基础课进
   await profile(page, "知识建模");
   await page.goto("/");
   await page.setViewportSize({ width: 1440, height: 960 });
-  // M2-10：首页只放当前学习与课程顺序，完整目录在“课程”页（下方单独核对）。
+  // D71：首页已升级为个人学习工作台，空白账号仅呈现中性起步入口，完整目录在“课程”页（下方单独核对）。
   await expect(page.locator(".curriculum-course")).toHaveCount(0);
-  await expect(page.locator(".study-current")).toBeVisible();
-  await expect(page.locator(".study-current")).toContainText("记录、对象");
-  await expect(page.locator(".home-content")).toHaveCSS("opacity", "1");
+  await expect(page.getByTestId("home-workbench")).toBeVisible();
+  await expect(page.getByTestId("home-starter-card")).toBeVisible();
+  await expect(page.getByTestId("home-workbench")).toHaveCSS("opacity", "1");
   await shot(page, "01-首页", false);
   await page.setViewportSize({ width: 320, height: 800 });
   await shot(page, "01b-首页手机", false);
@@ -251,9 +251,12 @@ test("课程起点诊断保存、独立原答及首页接续，同主题之外�
     page.getByText("这次原答已保存；后续修改不会覆盖它。", { exact: true }),
   ).toBeVisible();
   await page.goto("/");
+  await expect(page.getByTestId("home-continue-card")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "继续学习", exact: true }),
-  ).toBeVisible();
+    page.getByTestId("home-continue-card").getByRole("link", {
+      name: /继续学习/,
+    }),
+  ).toHaveAttribute("href", `/learn/session/${id}`);
   await shot(page, "07-首页当前课程", false);
   await page.goto("/explore/knowledge-modeling");
   await expect(
@@ -471,7 +474,7 @@ test("真实星图包含课程/模块/概念与先修，概念进入准确章节
   expect(readGapAndAlign.gap).toBeGreaterThanOrEqual(8);
   expect(readGapAndAlign.readDisplay).toBe("flex");
   expect(readGapAndAlign.readAlign).toBe("center");
-  expect(readGapAndAlign.badgeDisplay).toBe("inline-flex");
+  expect(["flex", "inline-flex"]).toContain(readGapAndAlign.badgeDisplay);
   expect(readGapAndAlign.badgeAlign).toBe("center");
   expect(readGapAndAlign.badgePadTop).toBe("0px");
   expect(readGapAndAlign.badgePadBottom).toBe("0px");

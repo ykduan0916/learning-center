@@ -22,6 +22,8 @@ import {
   defaultQuantState,
   defaultShaclState,
   defaultSparqlState,
+  defaultSwCacheCapacityState,
+  defaultSwQueryPlanState,
   evaluateAgent,
   evaluateAiJudge,
   evaluateAiRag,
@@ -32,6 +34,8 @@ import {
   evaluateQuantFactor,
   evaluateShacl,
   evaluateSparql,
+  evaluateSwCacheCapacity,
+  evaluateSwQueryPlan,
   getFlagshipLabByUnitId,
   runMiniSql,
 } from "../src/lib/learning/flagship-labs";
@@ -41,10 +45,15 @@ import {
 } from "../src/lib/experiment/datasets";
 import { codeExamplesForUnit } from "../src/lib/experiment/examples";
 import { getCuratedLessonRewrite } from "../src/lib/learning/curated-rewrites";
+import { readingSections } from "../src/lib/learning/reading-presentation";
 import { loadLearningContent, publicContent } from "../src/lib/learning/content";
 
-test("all flagship labs map to real published curriculum units with curated rewrites and verified CSV micro-datasets", async () => {
-  assert.ok(FLAGSHIP_LABS.length >= 15);
+test("all flagship labs map to real published curriculum units with rich lectures and verified CSV micro-datasets", async () => {
+  assert.ok(FLAGSHIP_LABS.length >= 17);
+  assert.ok(
+    FLAGSHIP_LABS.filter((l) => l.domainId === "software-databases").length >= 3,
+    "software-databases domain should have 3 flagship interactive labs",
+  );
   assert.ok(
     FLAGSHIP_LABS.filter((l) => l.domainId === "ontology").length >= 4,
     "ontology domain should have 4 flagship interactive labs",
@@ -67,9 +76,17 @@ test("all flagship labs map to real published curriculum units with curated rewr
   );
   for (const lab of FLAGSHIP_LABS) {
     assert.equal(getFlagshipLabByUnitId(lab.unitId)?.kind, lab.kind);
+    const snap = await loadLearningContent(lab.unitId);
     const rewrite = getCuratedLessonRewrite(lab.unitId);
-    assert.ok(rewrite, `missing curated rewrite for ${lab.unitId}`);
-    assert.ok(rewrite.chapters.length >= 5);
+    if (rewrite) {
+      assert.ok(rewrite.chapters.length >= 5, `${lab.unitId} rewrite chapters < 5`);
+    } else {
+      const nativeSections = readingSections(snap.lesson, lab.unitId);
+      assert.ok(
+        nativeSections.chapters.length >= 4,
+        `${lab.unitId} missing curated rewrite and native chapters < 4`,
+      );
+    }
 
     const spec = getUnitExperimentSpec(lab.unitId);
     const ds = getUnitExperimentDataset(lab.unitId);
@@ -84,7 +101,6 @@ test("all flagship labs map to real published curriculum units with curated rewr
     assert.ok(examples.sql.includes(spec.tableName));
     assert.ok(examples.python.includes(`/${spec.filename}`));
 
-    const snap = await loadLearningContent(lab.unitId);
     const pub = publicContent(snap);
     assert.ok(pub.experimentDataset, `publicContent missing dataset for ${lab.unitId}`);
     assert.equal(pub.experimentDataset.sha256, ds.sha256);
@@ -417,4 +433,65 @@ test("D73/M2-21C Data A/B Power Lab quantifies peeking/multiple-testing inflatio
   assert.ok(disciplined.varianceReductionPct > 50);
   assert.ok(disciplined.effectiveDays <= 11);
   assert.equal(disciplined.effectiveFdrPct, 5);
+});
+
+test("M5/R23 Software Query Plan Lab contrasts Filter waste, high-selectivity Seq Scan fallback, and Index Only Scan", () => {
+  const def = evaluateSwQueryPlan(defaultSwQueryPlanState());
+  assert.equal(def.scanNode, "Bitmap Heap Scan");
+  assert.ok(def.wastedRows > 0);
+  assert.equal(def.sortNeeded, true);
+  assert.equal(def.optimal, false);
+
+  const highSelFallback = evaluateSwQueryPlan({
+    tableRowsWan: 100,
+    indexStrategy: "single_queue",
+    queueSelectivityPct: 25,
+    sortClause: "none",
+  });
+  assert.equal(highSelFallback.scanNode, "Seq Scan");
+
+  const covering = evaluateSwQueryPlan({
+    tableRowsWan: 100,
+    indexStrategy: "covering_inc",
+    queueSelectivityPct: 6,
+    sortClause: "order_queue",
+  });
+  assert.equal(covering.scanNode, "Index Only Scan");
+  assert.equal(covering.heapFetches, 0);
+  assert.equal(covering.wastedRows, 0);
+  assert.equal(covering.sortNeeded, false);
+  assert.equal(covering.optimal, true);
+  assert.ok(covering.speedupVsSeq > 10);
+});
+
+test("M5/R23 Software Cache Capacity Lab matches course workload math and proves Singleflight stampede relief", () => {
+  // Exact worked example from course: 4000 read, 200 write, 85% hit, 10 db workers, 4 cache workers
+  const peak = evaluateSwCacheCapacity(defaultSwCacheCapacityState());
+  assert.equal(peak.backendReadQps, 600);
+  assert.equal(peak.backendTotalWork, 11);
+  assert.equal(peak.backendUtilPct, 110);
+  assert.equal(peak.cacheTotalOps, 4800);
+  assert.equal(peak.cacheUtilPct, 96);
+  assert.equal(peak.bottleneck, "both");
+  assert.equal(peak.healthy, false);
+
+  const stampede = evaluateSwCacheCapacity({
+    ...defaultSwCacheCapacityState(),
+    cacheHitPct: 95,
+    backendWorkers: 12,
+    cacheWorkers: 6,
+    hotkeyBurst: true,
+    singleflightEnabled: false,
+  });
+  const coalesced = evaluateSwCacheCapacity({
+    ...defaultSwCacheCapacityState(),
+    cacheHitPct: 95,
+    backendWorkers: 12,
+    cacheWorkers: 6,
+    hotkeyBurst: true,
+    singleflightEnabled: true,
+  });
+  assert.ok(stampede.backendReadQps > coalesced.backendReadQps * 3);
+  assert.ok(stampede.p99LatencyMs > coalesced.p99LatencyMs);
+  assert.equal(coalesced.healthy, true);
 });

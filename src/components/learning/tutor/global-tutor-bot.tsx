@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { TutorBot } from "./tutor-bot";
 
-const BARE_ROUTE = /^\/(login|register|reset-password|setup|mail-setup|samples)/;
-const DEDICATED_TUTOR_ROUTE = /^\/learn\/(topics|session)\//;
+const BARE_ROUTE =
+  /^\/(login|register|reset-password|setup|mail-setup|samples|profile)(?:\/|$)/;
+const DEDICATED_TUTOR_ROUTE =
+  /^\/(?:learn\/(?:topics|session)\/|knowledge\/[0-9a-f-]{36}(?:\/|$))/i;
 
 export function GlobalTutorBot() {
   const path = usePathname() || "/";

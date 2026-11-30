@@ -29,6 +29,13 @@ const INTENTS: { id: BotIntent; label: string }[] = [
   { id: "demonstrate", label: "换个例子" },
 ];
 
+const KNOWLEDGE_INTENTS: { id: BotIntent; label: string }[] = [
+  { id: "explain", label: "梳理结构" },
+  { id: "hint", label: "追问盲点" },
+  { id: "review", label: "找反例漏洞" },
+  { id: "demonstrate", label: "对照公共课" },
+];
+
 const PAGE_LABELS: Record<string, string> = {
   "/": "首页工作台",
   "/courses": "全部课程",
@@ -152,6 +159,7 @@ function RobotAvatar({
 export function TutorBot({
   mode,
   unitId,
+  nodeId,
   pathname,
   unitTitle,
   domainTitle,
@@ -161,10 +169,13 @@ export function TutorBot({
   stage,
   draftText,
   codeText,
+  noteBody,
+  linkedCourseCount = 0,
   archived = false,
 }: {
-  mode: "reader" | "workspace" | "global";
+  mode: "reader" | "workspace" | "global" | "knowledge";
   unitId?: string;
+  nodeId?: string;
   pathname?: string;
   unitTitle: string;
   domainTitle: string;
@@ -174,20 +185,30 @@ export function TutorBot({
   stage?: "start" | "understand" | "practice" | "transfer" | "outcome";
   draftText?: string;
   codeText?: string;
+  noteBody?: string;
+  linkedCourseCount?: number;
   archived?: boolean;
 }) {
   const isGlobal = mode === "global";
-  const storageKey = `tutor-bot-chat:${userId}:${mode}:${unitId || "global"}`;
+  const isKnowledge = mode === "knowledge";
+  const intentOptions = isKnowledge ? KNOWLEDGE_INTENTS : INTENTS;
+  const storageKey = `tutor-bot-chat:${userId}:${mode}:${unitId || nodeId || "global"}`;
   const welcomeMsg: ChatMessage = {
     id: "welcome",
     role: "assistant",
     text:
       mode === "global"
         ? "你好！我是小星，平时安静待在右下角不打扰你。需要找某门课、问概念，或想去某个功能页时，直接告诉我就行。"
-        : mode === "reader"
-          ? `你好！我是小星，已经读完本节《${unitTitle}》了。可以直接在页面划选看不懂的句子问我，或者回车直接开聊。`
-          : `你好！我是小星，正在陪你完成《${unitTitle}》的练习。默认防剧透只给思路线索；想让我检查你的作答时，点上方「上下文」勾选附上草稿即可。`,
-    cites: isGlobal ? ["全站课程目录（不读私密笔记）"] : [`本节讲解（${sectionCount} 节）`],
+        : mode === "knowledge"
+          ? `你好！我是小星，可以在《${unitTitle}》这篇笔记旁帮你梳理结构、追问盲点或找反例。默认严守隐私不读取正文全文；你可以划选句子提问，或勾选上方「授权本次发送当前笔记正文」。`
+          : mode === "reader"
+            ? `你好！我是小星，已经读完本节《${unitTitle}》了。可以直接在页面划选看不懂的句子问我，或者回车直接开聊。`
+            : `你好！我是小星，正在陪你完成《${unitTitle}》的练习。默认防剧透只给思路线索；想让我检查你的作答时，点上方「上下文」勾选附上草稿即可。`,
+    cites: isGlobal
+      ? ["全站课程目录（不读私密笔记）"]
+      : isKnowledge
+        ? ["私人笔记元信息（默认不发全文）"]
+        : [`本节讲解（${sectionCount} 节）`],
   };
 
   const [open, setOpen] = useState(false);
@@ -197,6 +218,7 @@ export function TutorBot({
   );
   const [mood, setMood] = useState<BotMood>("idle");
   const [attachDraft, setAttachDraft] = useState(false);
+  const [attachNoteBody, setAttachNoteBody] = useState(false);
   const [attachMemory, setAttachMemory] = useState(!isGlobal);
   const [quote, setQuote] = useState("");
   const [input, setInput] = useState("");
@@ -272,7 +294,11 @@ export function TutorBot({
         sel.anchorNode instanceof HTMLElement
           ? sel.anchorNode
           : sel.anchorNode.parentElement;
-      if (!el?.closest(".study-reading, .learn-lesson, .learn-task")) {
+      if (
+        !el?.closest(
+          ".study-reading, .learn-lesson, .learn-task, .knowledge-prose",
+        )
+      ) {
         setSelPopup(null);
         return;
       }
@@ -333,6 +359,7 @@ export function TutorBot({
         body: JSON.stringify({
           mode,
           ...(unitId ? { unitId } : {}),
+          ...(nodeId ? { nodeId } : {}),
           ...(pathname ? { pathname } : {}),
           sessionId,
           stage,
@@ -342,6 +369,11 @@ export function TutorBot({
           attachDraft: mode === "workspace" ? attachDraft : false,
           draftText: mode === "workspace" && attachDraft ? draftText : undefined,
           codeText: mode === "workspace" && attachDraft ? codeText : undefined,
+          attachNoteBody: isKnowledge ? attachNoteBody : false,
+          noteDraftBody:
+            isKnowledge && attachNoteBody
+              ? (noteBody ?? "").slice(0, 12000)
+              : undefined,
           attachMemory: isGlobal ? false : attachMemory,
           stream: true,
           history: historyForApi,
@@ -531,7 +563,9 @@ export function TutorBot({
     mood === "thinking"
       ? isGlobal
         ? "小星正在为你查找站内入口…"
-        : "小星正在对照本节证据思考…"
+        : isKnowledge
+          ? "小星正在结合授权笔记线索思考…"
+          : "小星正在对照本节证据思考…"
       : mood === "listening"
         ? "正在看你的问题，回车即可发送…"
         : mood === "eureka"
@@ -540,9 +574,13 @@ export function TutorBot({
             : "找到关键依据啦！点下方可存进学习记忆"
           : isGlobal
             ? "帮你找课、解释概念或带你去任何页面"
-            : mode === "reader"
-              ? "已读完本节讲解 · 随时可以问我"
-              : "苏格拉底防剧透模式 · 帮你理清思路";
+            : isKnowledge
+              ? "私人笔记伴学 · 默认不读正文全文"
+              : mode === "reader"
+                ? "已读完本节讲解 · 随时可以问我"
+                : "苏格拉底防剧透模式 · 帮你理清思路";
+
+  const noteCharCount = (noteBody ?? "").trim().length;
 
   return (
     <>
@@ -581,7 +619,11 @@ export function TutorBot({
             <span className="tbot-fab-title">小星助教</span>
             {!isGlobal && (
               <span className="tbot-fab-sub">
-                {mode === "reader" ? "划词或随时提问" : "思路线索 · 不剧透"}
+                {isKnowledge
+                  ? "笔记伴学 · 默认护隐私"
+                  : mode === "reader"
+                    ? "划词或随时提问"
+                    : "思路线索 · 不剧透"}
               </span>
             )}
           </span>
@@ -606,9 +648,11 @@ export function TutorBot({
                   <span className="tbot-pill">
                     {isGlobal
                       ? "随行助手"
-                      : mode === "reader"
-                        ? "阅读伴学"
-                        : "工作区私教"}
+                      : isKnowledge
+                        ? "笔记伴学"
+                        : mode === "reader"
+                          ? "阅读伴学"
+                          : "工作区私教"}
                   </span>
                 </div>
                 <div className="tbot-mood">{moodLabel}</div>
@@ -649,24 +693,50 @@ export function TutorBot({
                   <span>
                     上下文：
                     <strong>
-                      {mode === "reader"
-                        ? `本节讲解（${sectionCount} 节）`
-                        : "本节任务与讲解"}
+                      {isKnowledge
+                        ? "当前笔记元信息"
+                        : mode === "reader"
+                          ? `本节讲解（${sectionCount} 节）`
+                          : "本节任务与讲解"}
                     </strong>{" "}
                     ·{" "}
-                    {attachDraft && mode === "workspace"
-                      ? "已附当前草稿"
-                      : "未附个人草稿"}
+                    {isKnowledge
+                      ? attachNoteBody
+                        ? `已授权正文（${Math.min(noteCharCount, 4500)} 字）`
+                        : "未发送私密正文"
+                      : attachDraft && mode === "workspace"
+                        ? "已附当前草稿"
+                        : "未附个人草稿"}
                   </span>
                   <span>{ctxOpen ? "收起 ▴" : "展开核对 ▾"}</span>
                 </button>
                 {ctxOpen && (
                   <div className="tbot-ctx-panel" data-testid="tutor-bot-ctx-panel">
                     <div>
-                      以下范围会随提问发给模型（绝不自动发送私人笔记正文）：
+                      {isKnowledge
+                        ? "以下范围会随提问发给模型（默认绝不发送私密笔记正文，除非你主动勾选下方授权）："
+                        : "以下范围会随提问发给模型（绝不自动发送私人笔记正文）："}
                     </div>
                     <div className="tbot-ctx-chips">
-                      <span className="tbot-ctx-chip">本节讲解正文</span>
+                      {isKnowledge ? (
+                        <>
+                          <span className="tbot-ctx-chip">笔记标题与领域</span>
+                          {linkedCourseCount > 0 && (
+                            <span className="tbot-ctx-chip">
+                              已关联公共课（{linkedCourseCount}）
+                            </span>
+                          )}
+                          {attachNoteBody ? (
+                            <span className="tbot-ctx-chip">
+                              当前笔记正文（已授权 · {Math.min(noteCharCount, 4500)} 字）
+                            </span>
+                          ) : (
+                            <span className="tbot-ctx-chip">未发送正文全文</span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="tbot-ctx-chip">本节讲解正文</span>
+                      )}
                       {mode === "workspace" && (
                         <span className="tbot-ctx-chip">练习任务说明</span>
                       )}
@@ -680,6 +750,17 @@ export function TutorBot({
                         <span className="tbot-ctx-chip">当前练习草稿/代码</span>
                       )}
                     </div>
+                    {isKnowledge && (
+                      <label className="tbot-ctx-check">
+                        <input
+                          type="checkbox"
+                          checked={attachNoteBody}
+                          data-testid="tutor-bot-attach-note"
+                          onChange={(e) => setAttachNoteBody(e.target.checked)}
+                        />
+                        授权本次发送当前笔记正文（共 {noteCharCount} 字，上限 4,500 字，默认关闭）
+                      </label>
+                    )}
                     {mode === "workspace" && (
                       <label className="tbot-ctx-check">
                         <input
@@ -707,7 +788,7 @@ export function TutorBot({
 
           {!isGlobal && (
             <div className="tbot-intent-bar" role="group" aria-label="辅导意图">
-              {INTENTS.map((item) => (
+              {intentOptions.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -868,7 +949,9 @@ export function TutorBot({
                     ? "该学习记录已归档，恢复后可继续提问"
                     : isGlobal
                       ? "问问题、找课程，或说想去哪…（回车发送）"
-                      : "问本节问题…（回车直接发送）"
+                      : isKnowledge
+                        ? "帮我梳理这篇笔记、找反例或追问盲点…（回车发送）"
+                        : "问本节问题…（回车直接发送）"
                 }
                 aria-label="向小星助教提问"
                 data-testid="tutor-bot-input"
@@ -902,9 +985,11 @@ export function TutorBot({
               <span>
                 {isGlobal
                   ? "支持找课答疑与一键直达"
-                  : mode === "workspace"
-                    ? "提示会记入帮助记录（区分独立完成）"
-                    : "阅读答疑不影响独立练习判定"}
+                  : isKnowledge
+                    ? "默认不读私密正文 · 绝不自动改写你的笔记"
+                    : mode === "workspace"
+                      ? "提示会记入帮助记录（区分独立完成）"
+                      : "阅读答疑不影响独立练习判定"}
               </span>
             </div>
           </div>

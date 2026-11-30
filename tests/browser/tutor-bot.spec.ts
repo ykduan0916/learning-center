@@ -74,8 +74,21 @@ test("D70 / M3-08 side AI Tutor Bot on reader & workspace, Enter send, transpare
     return;
   }
 
-  // 1. Reader page: open cute robot FAB, verify transparent context bar, Enter to send, save to memory
+  // 0. Day-1 new-user quick-skip on /profile onboarding -> lands directly on / workbench
   await page.setViewportSize({ width: 1440, height: 900 });
+  if (page.url().endsWith("/profile")) {
+    const quickSkip = page.getByTestId("onboarding-quick-skip");
+    await expect(quickSkip).toBeVisible();
+    await page.screenshot({
+      path: `${evidence}/00-onboarding-quick-skip.png`,
+      animations: "disabled",
+    });
+    await quickSkip.click();
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+    await expect(page.getByTestId("home-starter-card")).toBeVisible();
+  }
+
+  // 1. Reader page: open cute robot FAB, verify transparent context bar, Enter to send, save to memory
   await page.goto(
     "/learn/topics/public-course-cross-system-identity-reconciliation-1",
   );
@@ -131,7 +144,93 @@ test("D70 / M3-08 side AI Tutor Bot on reader & workspace, Enter send, transpare
   });
   await page.getByRole("button", { name: /深色|浅色|切换主题/ }).click();
 
-  // 3. Mobile 390x844 bottom-sheet zero overflow
+  // 3. Private note ("我的知识") Tutor Bot: verify single FAB (no global duplicate), default privacy protection & explicit opt-in
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const meJson = (await (await page.request.get("/api/account/me")).json()) as {
+    user: { id: string };
+  };
+  const domainId = crypto.randomUUID();
+  const saveDomain = await page.request.post("/api/knowledge", {
+    headers: {
+      Origin: "http://127.0.0.1:3211",
+      "X-Learning-User": meJson.user.id,
+    },
+    data: {
+      requestId: crypto.randomUUID(),
+      operation: {
+        type: "domain.create",
+        data: {
+          id: domainId,
+          title: "系统工程笔记",
+          description: "执行计划与高并发缓存复盘",
+        },
+      },
+    },
+  });
+  expect(saveDomain.status()).toBe(200);
+  const noteId = crypto.randomUUID();
+  const saveNote = await page.request.post("/api/knowledge", {
+    headers: {
+      Origin: "http://127.0.0.1:3211",
+      "X-Learning-User": meJson.user.id,
+    },
+    data: {
+      requestId: crypto.randomUUID(),
+      operation: {
+        type: "node.create",
+        data: {
+          id: noteId,
+          domainId,
+          title: "高并发缓存与索引复盘笔记",
+          summary: "整理执行计划与缓存击穿防护边界",
+          note: {
+            id: crypto.randomUUID(),
+            format: "markdown-math",
+            formatVersion: 1,
+            body: "绝密私有笔记正文：千万别只看平均延迟，要同时核对 P99 和回表 Filter 丢弃率。",
+          },
+          sources: [],
+        },
+      },
+    },
+  });
+  expect(saveNote.status()).toBe(200);
+
+  await page.goto(`/knowledge/${noteId}`);
+  // Ensure GlobalTutorBot suppressed — strictly 1 FAB on page
+  await expect(page.getByTestId("tutor-bot-fab")).toHaveCount(1);
+  await page.getByTestId("tutor-bot-fab").click();
+  await expect(page.getByTestId("tutor-bot-drawer")).toBeVisible();
+  await expect(page.getByTestId("tutor-bot-drawer")).toContainText("笔记伴学");
+  await expect(page.getByTestId("tutor-bot-ctx-toggle")).toContainText("未发送私密正文");
+
+  // Default privacy send (attachNoteBody=false)
+  await page.getByTestId("tutor-bot-input").fill("帮我梳理一下这篇笔记的结构要点");
+  await page.getByTestId("tutor-bot-input").press("Enter");
+  await expect(page.getByTestId("tutor-bot-messages")).toContainText(
+    "默认隐私保护态（未发送笔记全文",
+    { timeout: 15_000 },
+  );
+
+  // Explicit opt-in to attach private note body
+  await page.getByTestId("tutor-bot-ctx-toggle").click();
+  await page.getByTestId("tutor-bot-attach-note").check();
+  await expect(page.getByTestId("tutor-bot-ctx-toggle")).toContainText("已授权正文");
+  await page.getByTestId("tutor-bot-ctx-toggle").click();
+  await page.locator('[data-tbot-intent="review"]').click();
+  await page.getByTestId("tutor-bot-input").fill("帮我挑一下正文里的边界漏洞");
+  await page.getByTestId("tutor-bot-input").press("Enter");
+  await expect(page.getByTestId("tutor-bot-messages")).toContainText(
+    "已结合你本次显式授权的笔记正文",
+    { timeout: 15_000 },
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `${evidence}/04-knowledge-private-tutor-bot.png`,
+    animations: "disabled",
+  });
+
+  // 4. Mobile 390x844 bottom-sheet zero overflow
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(

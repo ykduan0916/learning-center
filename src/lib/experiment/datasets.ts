@@ -680,6 +680,82 @@ print(f"CUPED组差={mt2-mc2:+.2f} (控制SD={sdc2:.2f}, 实验SD={sdt2:.2f}, �
 `,
     },
   },
+  {
+    unitId: "public-course-sql-engineering-3",
+    id: "flagship-sw-query-plan",
+    version: "1.0.0",
+    filename: "query_plan_bench.csv",
+    tableName: "query_plan_bench",
+    description:
+      "6 组不同索引方案与选择率下的 PostgreSQL 查询计划基准记录表（query_plan_bench），涵盖候选回表行、Filter 丢弃行、读取页数、总成本与写放大开销。",
+    csv: `plan_id,index_strategy,selectivity_pct,scan_type,candidate_rows,returned_rows,pages_read,est_cost,write_overhead_pct
+P1,none,6.0,Seq Scan,1000000,6000,12500,22500.0,0
+P2,single_queue,6.0,Bitmap Heap Scan,60000,6000,1088,3293.6,18
+P3,single_queue,25.0,Seq Scan,1000000,25000,12500,22500.0,18
+P4,composite_qs,6.0,Index Scan,6000,6000,3300,7350.0,30
+P5,composite_qs,1.0,Index Scan,1000,1000,550,1225.0,30
+P6,covering_inc,6.0,Index Only Scan,6000,6000,484,592.6,48
+`,
+    examples: {
+      sql: `SELECT plan_id, index_strategy, selectivity_pct, scan_type,
+       candidate_rows - returned_rows AS filter_wasted_rows,
+       ROUND(100.0 * (candidate_rows - returned_rows) / NULLIF(candidate_rows, 0), 1) AS waste_pct,
+       pages_read, est_cost, write_overhead_pct
+FROM query_plan_bench
+ORDER BY est_cost ASC;`,
+      python: `import csv
+
+rows = list(csv.DictReader(open("/query_plan_bench.csv")))
+seq_cost = float([r for r in rows if r["plan_id"] == "P1"][0]["est_cost"])
+for r in rows:
+    cand = int(r["candidate_rows"])
+    ret = int(r["returned_rows"])
+    wasted = cand - ret
+    cost = float(r["est_cost"])
+    speedup = seq_cost / cost
+    print(f"{r['plan_id']} {r['index_strategy']:13s} {r['scan_type']:16s} 丢弃行={wasted:7d} 成本={cost:7.1f} 加速={speedup:5.1f}x 写放大=+{r['write_overhead_pct']}%")
+`,
+    },
+  },
+  {
+    unitId: "public-course-software-architecture-2",
+    id: "flagship-sw-cache-capacity",
+    version: "1.0.0",
+    filename: "cache_load_bench.csv",
+    tableName: "cache_load_bench",
+    description:
+      "6 组高并发服务窗口监控与容量参数表（cache_load_bench），含读写 QPS、缓存命中率、工作单元数、均值延迟与 P99 尾延迟，用于复算后端与缓存一阶利用率并定位真实瓶颈。",
+    csv: `window_id,scenario,read_qps,write_qps,hit_rate,db_workers,cache_workers,mean_ms,p99_ms,err_pct
+W1,baseline_peak,4000,200,0.85,10,4,45,220,1.8
+W2,tuned_hit_95,4000,200,0.95,10,4,14,68,0.1
+W3,hotkey_stampede,4000,200,0.65,10,4,180,960,12.4
+W4,singleflight_ok,4000,200,0.93,12,6,11,54,0.1
+W5,config_center,1200,20,0.98,4,2,18,420,0.2
+W6,write_heavy,2500,900,0.90,10,4,52,265,2.1
+`,
+    examples: {
+      sql: `SELECT window_id, scenario,
+       ROUND(read_qps * (1 - hit_rate), 0) AS db_read_qps,
+       ROUND((read_qps * (1 - hit_rate) * 0.015 + write_qps * 0.010) / db_workers * 100, 1) AS db_util_pct,
+       ROUND((read_qps + read_qps * (1 - hit_rate) + write_qps) * 0.0008 / cache_workers * 100, 1) AS cache_util_pct,
+       mean_ms, p99_ms, ROUND(p99_ms * 1.0 / mean_ms, 1) AS tail_ratio
+FROM cache_load_bench
+ORDER BY db_util_pct DESC;`,
+      python: `import csv
+
+for r in csv.DictReader(open("/cache_load_bench.csv")):
+    rq, wq, hr = float(r["read_qps"]), float(r["write_qps"]), float(r["hit_rate"])
+    db_w, c_w = float(r["db_workers"]), float(r["cache_workers"])
+    miss_qps = rq * (1 - hr)
+    db_util = (miss_qps * 0.015 + wq * 0.010) / db_w * 100
+    cache_ops = rq + miss_qps + wq
+    cache_util = (cache_ops * 0.0008) / c_w * 100
+    ratio = float(r["p99_ms"]) / float(r["mean_ms"])
+    flag = "过载风险" if max(db_util, cache_util) >= 85 else ("低均值高尾延迟!" if ratio >= 10 else "健康")
+    print(f"{r['window_id']} {r['scenario']:16s} DB利用率={db_util:5.1f}% 缓存利用率={cache_util:5.1f}% P99/Mean={ratio:4.1f}x [{flag}]")
+`,
+    },
+  },
 ];
 
 export function getUnitExperimentSpec(

@@ -324,9 +324,22 @@ export function OnboardingFlow({
         </div>
         <div className="flow-save">
           {status}
-          <button className="text-button" onClick={onExit}>
-            退出账号
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            {step < 3 && (
+              <button
+                type="button"
+                className="text-button"
+                data-testid="onboarding-quick-skip"
+                disabled={finishing && !blocked}
+                onClick={onFinish}
+              >
+                先直接看课，以后再填
+              </button>
+            )}
+            <button type="button" className="text-button" onClick={onExit}>
+              退出账号
+            </button>
+          </div>
         </div>
       </section>
     </main>

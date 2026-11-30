@@ -197,6 +197,7 @@ export function RegistrationForm() {
             <input
               name="name"
               autoComplete="nickname"
+              placeholder="例如：小王 / Alex，可留空"
               maxLength={80}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -226,7 +227,13 @@ export function RegistrationForm() {
                 {showPassword ? "隐藏" : "显示"}
               </button>
             </div>
-            <small id="registration-password-hint">12—128位</small>
+            <small id="registration-password-hint" data-testid="registration-password-hint">
+              {password.length === 0
+                ? "12—128位"
+                : password.length < 12
+                  ? `12—128位 · 已输入 ${password.length} 位，还差 ${12 - password.length} 位`
+                  : `12—128位 · 长度符合要求（${password.length} 位）✓`}
+            </small>
           </label>
         </>
       )}

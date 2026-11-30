@@ -104,6 +104,9 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   await expect(page.getByTestId("flagship-entry-data-ab-power")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-quant-factor")).toBeVisible();
   await expect(page.getByTestId("flagship-entry-finance-risk")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-sw-query-plan")).toBeVisible();
+  await expect(page.getByTestId("flagship-entry-sw-cache-capacity")).toBeVisible();
+  await expect(page.getByTestId("courses-flagship-labs")).toContainText("17 套");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/01-courses-flagship-strip.png`,
@@ -324,6 +327,55 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
       async () => {
         await page.locator('[data-sql-preset="perfect"]').click();
         await expect(page.getByTestId("sql-diag")).toContainText("核验通过");
+      },
+    ],
+    [
+      "public-course-sql-engineering-3",
+      "sw-query-plan",
+      async () => {
+        await expect(page.getByTestId("swplan-scan")).toContainText(
+          "Bitmap Heap Scan",
+        );
+        await page.locator('[data-swplan-idx="covering_inc"]').click();
+        await page.locator('[data-swplan-sort="order_queue"]').click();
+        await expect(page.getByTestId("swplan-scan")).toContainText(
+          "Index Only Scan",
+        );
+        await expect(page.getByTestId("swplan-diag")).toContainText(
+          "高效访问路径达标",
+        );
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M5-05-软件执行计划模拟器.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
+      },
+    ],
+    [
+      "public-course-software-architecture-2",
+      "sw-cache-capacity",
+      async () => {
+        await expect(page.getByTestId("swcache-db-util")).toContainText("110%");
+        await expect(page.getByTestId("swcache-diag")).toContainText(
+          "双层饱和雪崩告警",
+        );
+        await page.getByLabel("缓存命中率").fill("95");
+        await page.getByLabel("后端等效工作单元数").fill("12");
+        await page.getByLabel("缓存工作单元数").fill("6");
+        await page.locator('[data-swcache-toggle="hotkeyBurst"]').check();
+        await page
+          .locator('[data-swcache-toggle="singleflightEnabled"]')
+          .check();
+        await expect(page.getByTestId("swcache-diag")).toContainText(
+          "容量安全垫充足",
+        );
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: `${evidence}/M5-05-高并发缓存容量压测台.png`,
+          fullPage: true,
+          animations: "disabled",
+        });
       },
     ],
     [

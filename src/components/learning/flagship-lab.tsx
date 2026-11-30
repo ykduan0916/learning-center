@@ -24,6 +24,8 @@ import {
   defaultQuantState,
   defaultShaclState,
   defaultSparqlState,
+  defaultSwCacheCapacityState,
+  defaultSwQueryPlanState,
   evaluateAgent,
   evaluateAiJudge,
   evaluateAiRag,
@@ -34,6 +36,8 @@ import {
   evaluateQuantFactor,
   evaluateShacl,
   evaluateSparql,
+  evaluateSwCacheCapacity,
+  evaluateSwQueryPlan,
   getFlagshipLabByUnitId,
   labHandoffStorageKey,
   runMiniSql,
@@ -61,6 +65,10 @@ import {
   type SparqlLabState,
   type SparqlPresetKey,
   type SqlPresetKey,
+  type SwCacheCapacityLabState,
+  type SwIndexStrategy,
+  type SwQueryPlanLabState,
+  type SwSortClause,
 } from "@/lib/learning/flagship-labs";
 import { useLearningWrite } from "./use-learning-write";
 import "./flagship-lab.css";
@@ -121,6 +129,12 @@ function FlagshipLabInner({
     "buggy_where",
   );
   const [sqlText, setSqlText] = useState<string>(SQL_PRESETS.buggy_where);
+  const [swQueryPlan, setSwQueryPlan] = useState<SwQueryPlanLabState>(
+    defaultSwQueryPlanState,
+  );
+  const [swCacheCap, setSwCacheCap] = useState<SwCacheCapacityLabState>(
+    defaultSwCacheCapacityState,
+  );
   const [did, setDid] = useState<DidLabState>(defaultDidState);
   const [abPower, setAbPower] = useState<DataAbPowerLabState>(
     defaultDataAbPowerState,
@@ -195,6 +209,18 @@ function FlagshipLabInner({
       blockerNote = run.passed
         ? `已验证 LEFT JOIN 筛选放 ON 且使用 COUNT(o.order_id) 保留零订单客户 c3/c4 为 0，待在 DuckDB 工作区复算完整订单表。`
         : `SQL 左连接排错卡点：${run.verdictTitle}——${run.verdictDetail}`;
+    } else if (meta.kind === "sw-query-plan") {
+      const r = evaluateSwQueryPlan(swQueryPlan);
+      summary = `SQL 执行计划快照：表规模=${swQueryPlan.tableRowsWan}万行，索引=${swQueryPlan.indexStrategy}，选择率=${swQueryPlan.queueSelectivityPct}%，排序=${swQueryPlan.sortClause}；扫描节点=${r.scanNode}，回表行=${r.heapFetches.toLocaleString()}（Filter 丢弃 ${r.wastedRows.toLocaleString()} 行），总成本=${r.totalCost}（相对 Seq Scan 加速 ${r.speedupVsSeq}x），写放大=+${r.writeOverheadPct}%。`;
+      blockerNote = r.optimal
+        ? `已验证联合/覆盖索引将条件全部下推至 Index Cond 并消除多余 Sort（${r.scanNode}，加速 ${r.speedupVsSeq}x），待在工作区复算 query_plan_bench.csv。`
+        : `执行计划卡点：当前 ${r.scanNode} 仍存在 ${r.wastedRows.toLocaleString()} 行回表 Filter 浪费${r.sortNeeded ? "与额外 Sort 排序开销" : ""}，需对照选择率与联合/覆盖索引做读写权衡。`;
+    } else if (meta.kind === "sw-cache-capacity") {
+      const r = evaluateSwCacheCapacity(swCacheCap);
+      summary = `高并发容量估算快照：读=${swCacheCap.readQps}/s，写=${swCacheCap.writeQps}/s，命中率=${swCacheCap.cacheHitPct}%，热点失效=${swCacheCap.hotkeyBurst ? (swCacheCap.singleflightEnabled ? "开+Singleflight" : "开(无防护)") : "关"}；后端回源读=${r.backendReadQps}/s，后端利用率=${r.backendUtilPct}%，缓存总操作=${r.cacheTotalOps}/s（利用率 ${r.cacheUtilPct}%），均值延迟=${r.meanLatencyMs}ms vs P99=${r.p99LatencyMs}ms。`;
+      blockerNote = r.healthy
+        ? `已验证读写与缓存命中率配比稳健（后端 ${r.backendUtilPct}% / 缓存 ${r.cacheUtilPct}% / P99 ${r.p99LatencyMs}ms），待在工作区复算 cache_load_bench.csv。`
+        : `容量与尾延迟卡点：当前后端利用率 ${r.backendUtilPct}%、缓存利用率 ${r.cacheUtilPct}%、P99 飙升至 ${r.p99LatencyMs}ms（均值仅 ${r.meanLatencyMs}ms），需提升命中率/启用 Singleflight 或扩容工作单元。`;
     } else if (meta.kind === "data") {
       const r = computeDid(did);
       summary = `DID 准实验快照：场景=${did.scenario}，真实净提升=+${r.trueLift}%，事前斜率差=+${r.slopeExtra}%/周，DID 估计=${r.didEst >= 0 ? "+" : ""}${r.didEst}%，系统性偏差=${r.bias >= 0 ? "+" : ""}${r.bias}%。`;
@@ -431,6 +457,20 @@ function FlagshipLabInner({
             setSqlPreset("custom");
             setSqlText(val);
           }}
+        />
+      )}
+      {meta.kind === "sw-query-plan" && (
+        <SwQueryPlanLabPanel
+          meta={meta}
+          state={swQueryPlan}
+          onChange={setSwQueryPlan}
+        />
+      )}
+      {meta.kind === "sw-cache-capacity" && (
+        <SwCacheCapacityLabPanel
+          meta={meta}
+          state={swCacheCap}
+          onChange={setSwCacheCap}
         />
       )}
       {meta.kind === "data" && (
@@ -3824,6 +3864,455 @@ function DataAbPowerLabPanel({
             <strong>零效应 A/A 误报风险对照（目标 ≤ 5.0%）</strong>
             <span style={{ color: r.effectiveFdrPct <= 5 ? "#047857" : "#dc2626" }}>
               当前门禁实际误报率：{r.effectiveFdrPct}%（{s.multiCorrection === "bh_fdr" ? "受控安全 ✓" : "严重膨胀 ✕"}）
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   16. SOFTWARE QUERY PLAN LAB: B-Tree Indexes & EXPLAIN Tree
+   ============================================================ */
+function SwQueryPlanLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: SwQueryPlanLabState;
+  onChange: (next: SwQueryPlanLabState) => void;
+}) {
+  const r = evaluateSwQueryPlan(s);
+  const strategies: { id: SwIndexStrategy; label: string }[] = [
+    { id: "none", label: "无索引" },
+    { id: "single_queue", label: "单列 (queue_id)" },
+    { id: "composite_qs", label: "联合 (queue_id, severity)" },
+    { id: "covering_inc", label: "覆盖 INCLUDE(body)" },
+  ];
+  const sorts: { id: SwSortClause; label: string }[] = [
+    { id: "none", label: "无 ORDER BY" },
+    { id: "order_queue", label: "ORDER BY queue_id" },
+    { id: "order_ts", label: "ORDER BY created_at" },
+  ];
+
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultSwQueryPlanState())}
+        >
+          恢复默认（单列回表 + 额外排序）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>B-Tree 索引方案</span>
+            </div>
+            <div className="flab-seg">
+              {strategies.slice(0, 2).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={s.indexStrategy === opt.id}
+                  data-swplan-idx={opt.id}
+                  onClick={() => onChange({ ...s, indexStrategy: opt.id })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="flab-seg">
+              {strategies.slice(2).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={s.indexStrategy === opt.id}
+                  data-swplan-idx={opt.id}
+                  onClick={() => onChange({ ...s, indexStrategy: opt.id })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>queue_id = 3 候选行选择率</span>
+              <span className="flab-ctrl-val">{s.queueSelectivityPct}%</span>
+            </div>
+            <input
+              type="range"
+              min={0.5}
+              max={30}
+              step={0.5}
+              aria-label="候选行选择率"
+              value={s.queueSelectivityPct}
+              onChange={(e) =>
+                onChange({ ...s, queueSelectivityPct: Number(e.target.value) })
+              }
+            />
+            <div className="flab-ctrl-label">
+              <span>工单表总行数</span>
+              <span className="flab-ctrl-val">{s.tableRowsWan} 万行</span>
+            </div>
+            <input
+              type="range"
+              min={10}
+              max={200}
+              step={10}
+              aria-label="工单表总行数"
+              value={s.tableRowsWan}
+              onChange={(e) =>
+                onChange({ ...s, tableRowsWan: Number(e.target.value) })
+              }
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>附加排序（测试索引序消除 Sort）</span>
+            </div>
+            <div className="flab-seg">
+              {sorts.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={s.sortClause === opt.id}
+                  data-swplan-sort={opt.id}
+                  onClick={() => onChange({ ...s, sortClause: opt.id })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="flab-ctrl-hint">
+              当前查询：<code>WHERE queue_id = 3 AND severity = &apos;high&apos;</code>（最终仅返回约{" "}
+              {r.finalRows.toLocaleString()} 行）
+            </p>
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${
+              r.scanNode === "Index Only Scan" || r.scanNode === "Index Scan"
+                ? "is-ok"
+                : r.scanNode === "Bitmap Heap Scan"
+                  ? "is-warn"
+                  : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">规划器访问路径</span>
+            <span className="flab-kpi-val" data-testid="swplan-scan">
+              {r.scanNode}
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.wastedRows === 0 ? "is-ok" : r.wastedRows > 50000 ? "is-danger" : "is-warn"
+            }`}
+          >
+            <span className="flab-kpi-label">回表读取 / Filter 丢弃</span>
+            <span className="flab-kpi-val">
+              {r.heapFetches.toLocaleString()} / {r.wastedRows.toLocaleString()}
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.speedupVsSeq >= 5 ? "is-ok" : r.speedupVsSeq >= 2 ? "is-warn" : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">相对全表扫描加速</span>
+            <span className="flab-kpi-val">{r.speedupVsSeq}×</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.writeOverheadPct <= 20 ? "is-ok" : r.writeOverheadPct <= 35 ? "is-warn" : "is-danger"
+            }`}
+          >
+            <span className="flab-kpi-label">写入维护放大代价</span>
+            <span className="flab-kpi-val">+{r.writeOverheadPct}%</span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${r.optimal ? "is-ok" : r.scanNode === "Seq Scan" ? "is-danger" : "is-warn"}`}
+          data-testid="swplan-diag"
+        >
+          <strong>
+            {r.optimal
+              ? `高效访问路径达标 ✓：${r.scanNode} 将两个条件全部下推至 Index Cond（0 行无效过滤、无额外 Sort），相比 Seq Scan 提速 ${r.speedupVsSeq} 倍！`
+              : r.scanNode === "Seq Scan"
+                ? `全表顺序扫描警告：${s.indexStrategy === "single_queue" ? `候选比例已达 ${s.queueSelectivityPct}%（超过随机回表临界点），规划器主动放弃单列索引回退至全表扫描` : "缺少可用索引，必须扫完整个表"}，读取 ${r.pagesRead.toLocaleString()} 页。`
+                : `存在回表浪费或排序成本：底层仍须取回 ${r.heapFetches.toLocaleString()} 行后再 Filter 丢弃 ${r.wastedRows.toLocaleString()} 行${r.sortNeeded ? "，且索引序无法覆盖排序字段触发额外 Sort" : ""}。`}
+          </strong>
+          <span>
+            预估总成本 {r.totalCost.toLocaleString()}（全表基准 {r.seqBaseCost.toLocaleString()}） · 读页{" "}
+            {r.pagesRead.toLocaleString()} · 索引写放大 +{r.writeOverheadPct}%（写多读少表需谨慎加 INCLUDE 宽列）
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>模拟 PostgreSQL EXPLAIN 执行计划树（自底向上阅读）</span>
+          </div>
+          <pre
+            style={{
+              margin: 0,
+              padding: "12px 14px",
+              borderRadius: 10,
+              overflowX: "auto",
+              fontSize: 12.5,
+              lineHeight: 1.65,
+              background: "var(--lenso-fill-quaternary)",
+            }}
+            data-testid="swplan-tree"
+          >
+            <code>{r.planText}</code>
+          </pre>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   17. SOFTWARE CACHE & CAPACITY LAB: Throughput, Stampede & P99
+   ============================================================ */
+function SwCacheCapacityLabPanel({
+  meta,
+  state: s,
+  onChange,
+}: {
+  meta: FlagshipLabMeta;
+  state: SwCacheCapacityLabState;
+  onChange: (next: SwCacheCapacityLabState) => void;
+}) {
+  const r = evaluateSwCacheCapacity(s);
+  return (
+    <section className="flab-card" aria-label={meta.labTitle}>
+      <div className="flab-card-head">
+        <div>
+          <h2 className="flab-card-title">{meta.labTitle}</h2>
+          <p className="flab-card-sub">{meta.labSubtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="flab-btn"
+          onClick={() => onChange(defaultSwCacheCapacityState())}
+        >
+          恢复默认（本节高峰过载案例）
+        </button>
+      </div>
+
+      <div className="flab-body">
+        <div className="flab-ctrl-grid">
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>高峰读请求 QPS</span>
+              <span className="flab-ctrl-val">{s.readQps.toLocaleString()} /s</span>
+            </div>
+            <input
+              type="range"
+              min={500}
+              max={8000}
+              step={250}
+              aria-label="高峰读请求 QPS"
+              value={s.readQps}
+              onChange={(e) => onChange({ ...s, readQps: Number(e.target.value) })}
+            />
+            <div className="flab-ctrl-label">
+              <span>高峰写请求 QPS（同时触发写后失效）</span>
+              <span className="flab-ctrl-val">{s.writeQps} /s</span>
+            </div>
+            <input
+              type="range"
+              min={20}
+              max={600}
+              step={20}
+              aria-label="高峰写请求 QPS"
+              value={s.writeQps}
+              onChange={(e) => onChange({ ...s, writeQps: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>缓存命中率（Cache-Aside）</span>
+              <span className="flab-ctrl-val">{s.cacheHitPct}%</span>
+            </div>
+            <input
+              type="range"
+              min={50}
+              max={99}
+              step={1}
+              aria-label="缓存命中率"
+              value={s.cacheHitPct}
+              onChange={(e) =>
+                onChange({ ...s, cacheHitPct: Number(e.target.value) })
+              }
+            />
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.hotkeyBurst}
+                data-swcache-toggle="hotkeyBurst"
+                onChange={(e) =>
+                  onChange({ ...s, hotkeyBurst: e.target.checked })
+                }
+              />
+              <span>注入热点 Key 过期击穿突刺</span>
+            </label>
+            <label className="flab-check-row">
+              <input
+                type="checkbox"
+                checked={s.singleflightEnabled}
+                data-swcache-toggle="singleflightEnabled"
+                onChange={(e) =>
+                  onChange({ ...s, singleflightEnabled: e.target.checked })
+                }
+              />
+              <span>开启 Singleflight 同 Key 回源合并</span>
+            </label>
+          </div>
+
+          <div className="flab-ctrl-box">
+            <div className="flab-ctrl-label">
+              <span>后端等效工作单元数（读 15ms / 写 10ms）</span>
+              <span className="flab-ctrl-val">{s.backendWorkers} 单元</span>
+            </div>
+            <input
+              type="range"
+              min={4}
+              max={24}
+              step={1}
+              aria-label="后端等效工作单元数"
+              value={s.backendWorkers}
+              onChange={(e) =>
+                onChange({ ...s, backendWorkers: Number(e.target.value) })
+              }
+            />
+            <div className="flab-ctrl-label">
+              <span>缓存工作单元数（单操作 0.8ms）</span>
+              <span className="flab-ctrl-val">{s.cacheWorkers} 单元</span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={12}
+              step={1}
+              aria-label="缓存工作单元数"
+              value={s.cacheWorkers}
+              onChange={(e) =>
+                onChange({ ...s, cacheWorkers: Number(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="flab-kpi-strip">
+          <div
+            className={`flab-kpi ${
+              r.backendUtilPct >= 100
+                ? "is-danger"
+                : r.backendUtilPct >= 80
+                  ? "is-warn"
+                  : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">后端一阶利用率</span>
+            <span className="flab-kpi-val" data-testid="swcache-db-util">
+              {r.backendUtilPct}%
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.cacheUtilPct >= 100
+                ? "is-danger"
+                : r.cacheUtilPct >= 80
+                  ? "is-warn"
+                  : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">缓存一阶利用率</span>
+            <span className="flab-kpi-val">{r.cacheUtilPct}%</span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.p99LatencyMs > 200
+                ? "is-danger"
+                : r.p99LatencyMs > 120
+                  ? "is-warn"
+                  : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">均值 vs P99 尾延迟</span>
+            <span className="flab-kpi-val">
+              {r.meanLatencyMs} / {r.p99LatencyMs} ms
+            </span>
+          </div>
+          <div
+            className={`flab-kpi ${
+              r.estErrorPct >= 1 ? "is-danger" : "is-ok"
+            }`}
+          >
+            <span className="flab-kpi-label">预估超时/错误率</span>
+            <span className="flab-kpi-val">{r.estErrorPct}%</span>
+          </div>
+        </div>
+
+        <div
+          className={`flab-diag ${r.healthy ? "is-ok" : r.bottleneck === "healthy" ? "is-warn" : "is-danger"}`}
+          data-testid="swcache-diag"
+        >
+          <strong>
+            {r.healthy
+              ? `容量安全垫充足 ✓：后端利用率 ${r.backendUtilPct}%、缓存利用率 ${r.cacheUtilPct}%，P99 尾延迟稳在 ${r.p99LatencyMs}ms（错误率 ${r.estErrorPct}%）。`
+              : r.bottleneck === "both"
+                ? `双层饱和雪崩告警：后端利用率 ${r.backendUtilPct}% 与缓存利用率 ${r.cacheUtilPct}% 均逼近/突破 100% 红线，P99 尾延迟恶化至 ${r.p99LatencyMs}ms！`
+                : r.bottleneck === "backend"
+                  ? `后端存储瓶颈告警：未命中回源读 ${r.backendReadQps}/s 叠加写请求 ${r.backendWriteQps}/s 使后端利用率达 ${r.backendUtilPct}%（总工作量 ${r.backendTotalWork} 秒/秒 > ${s.backendWorkers} 单元）。`
+                  : `缓存层逼近饱和告警：读 + 回源填充 + 写失效合计 ${r.cacheTotalOps.toLocaleString()} ops/s，将缓存推高至 ${r.cacheUtilPct}% 利用率！`}
+          </strong>
+          <span>
+            后端读回源 {r.backendReadQps.toLocaleString()}/s{r.stampedeExtraQps > 0 ? `（含热点击穿 +${r.stampedeExtraQps}/s）` : ""} · 缓存总操作{" "}
+            {r.cacheTotalOps.toLocaleString()}/s（含填充与写失效）
+          </span>
+        </div>
+
+        <div className="flab-sub-panel">
+          <div className="flab-sub-title">
+            <span>工作量账本拆解（一阶排队估算 vs 压测复核）</span>
+          </div>
+          <div className="flab-case-row">
+            <strong>后端总工作量 = 未命中读回源 × 15ms + 写 × 10ms</strong>
+            <span style={{ color: r.backendUtilPct >= 85 ? "#dc2626" : "#047857" }}>
+              {r.backendTotalWork} 秒/秒 ÷ {s.backendWorkers} 单元 = <strong>{r.backendUtilPct}%</strong>
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>缓存总操作 = 读 + 未命中填充 + 写后失效</strong>
+            <span style={{ color: r.cacheUtilPct >= 85 ? "#dc2626" : "#047857" }}>
+              {r.cacheTotalOps.toLocaleString()} ops/s × 0.8ms = {r.cacheTotalWork} 秒/秒（<strong>{r.cacheUtilPct}%</strong>）
+            </span>
+          </div>
+          <div className="flab-case-row">
+            <strong>尾延迟与均值分叉比（P99 / Mean）</strong>
+            <span style={{ color: r.p99LatencyMs > 200 ? "#dc2626" : "var(--muted)" }}>
+              {r.p99LatencyMs}ms / {r.meanLatencyMs}ms ={" "}
+              <strong>{(r.p99LatencyMs / Math.max(1, r.meanLatencyMs)).toFixed(1)}×</strong>（高饱和区严禁只看均值！）
             </span>
           </div>
         </div>

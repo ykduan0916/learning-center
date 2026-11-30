@@ -4,6 +4,8 @@ import { pool } from "../db";
 import { ProfileError } from "../errors";
 import { loadLearningContent, publicContent } from "../learning/content";
 import { readMemories } from "../memory/store";
+import { readCatalog, readNode } from "../knowledge/store";
+import { extractPublicLinksFromNode } from "../knowledge/public-links";
 import { curriculum } from "../curriculum/catalog";
 import { contentDomains } from "../content-pipeline/domains";
 
@@ -22,10 +24,18 @@ export const botIntentLabels: Record<BotIntent, string> = {
   demonstrate: "换个例子",
 };
 
+export const knowledgeIntentLabels: Record<BotIntent, string> = {
+  explain: "梳理结构",
+  hint: "追问盲点",
+  review: "找反例漏洞",
+  demonstrate: "对照公共课",
+};
+
 export const botRequestSchema = z
   .object({
-    mode: z.enum(["reader", "workspace", "global"]),
+    mode: z.enum(["reader", "workspace", "global", "knowledge"]),
     unitId: z.string().trim().min(1).max(120).optional(),
+    nodeId: z.string().uuid().optional(),
     pathname: z.string().trim().max(200).optional(),
     sessionId: z.string().uuid().optional(),
     stage: z
@@ -37,6 +47,8 @@ export const botRequestSchema = z
     attachDraft: z.boolean().default(false),
     draftText: z.string().max(6000).optional(),
     codeText: z.string().max(6000).optional(),
+    attachNoteBody: z.boolean().default(false),
+    noteDraftBody: z.string().max(12000).optional(),
     attachMemory: z.boolean().default(true),
     stream: z.boolean().optional(),
     history: z
@@ -53,11 +65,18 @@ export const botRequestSchema = z
   })
   .strict()
   .superRefine((val, ctx) => {
-    if (val.mode !== "global" && !val.unitId) {
+    if ((val.mode === "reader" || val.mode === "workspace") && !val.unitId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "课程与练习模式必须指定 unitId。",
         path: ["unitId"],
+      });
+    }
+    if (val.mode === "knowledge" && !val.nodeId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "私人笔记伴学模式必须指定有效的 nodeId。",
+        path: ["nodeId"],
       });
     }
   });
@@ -261,18 +280,20 @@ export function matchGlobalActions(
 }
 
 function buildSystemPrompt(
-  mode: "reader" | "workspace" | "global",
+  mode: "reader" | "workspace" | "global" | "knowledge",
   intent: BotIntent,
   streamingPlainText = false,
 ) {
   const modeRule =
     mode === "global"
       ? "当前处于【全站随行学习助手模式】：帮助学习者快速理解概念、按其真实需求定位站内课程或页面入口。绝不强行推销特定领域，也绝不声称读取过其私密笔记正文。"
-      : mode === "workspace" && (intent === "hint" || intent === "review")
-        ? "当前处于【练习工作区 · 防剧透苏格拉底模式】：绝不直接代写完整标准答案或完整可执行代码；请先肯定学习者思路中合理的部分，指出 1–2 处关键反例或遗漏点，并用 1 个具体引导问题促使其自己动手修正。"
-        : mode === "workspace"
-          ? "当前处于【练习工作区】：可清晰解释概念与举例，但涉及当前作业题的最终答案时仍以启发为主，不替学习者直接完成作答。"
-          : "当前处于【课程阅读伴学模式】：请用通俗、具体、接地气的中文讲透概念，多用反例对照或实际业务场景，不要堆砌空泛套话。";
+      : mode === "knowledge"
+        ? "当前处于【我的知识 · 私人笔记伴学模式】：只依据下方明确授权提供的笔记元信息、划选引文或已授权正文进行讨论，帮助学习者梳理结构、追问隐含假设、挑出边界反例或对照已关联公共课。若用户未授权发送笔记正文，绝不假装读过全文，而是礼貌提示可勾选「授权本次发送当前笔记正文」或划选关键句。"
+        : mode === "workspace" && (intent === "hint" || intent === "review")
+          ? "当前处于【练习工作区 · 防剧透苏格拉底模式】：绝不直接代写完整标准答案或完整可执行代码；请先肯定学习者思路中合理的部分，指出 1–2 处关键反例或遗漏点，并用 1 个具体引导问题促使其自己动手修正。"
+          : mode === "workspace"
+            ? "当前处于【练习工作区】：可清晰解释概念与举例，但涉及当前作业题的最终答案时仍以启发为主，不替学习者直接完成作答。"
+            : "当前处于【课程阅读伴学模式】：请用通俗、具体、接地气的中文讲透概念，多用反例对照或实际业务场景，不要堆砌空泛套话。";
 
   const formatRule = streamingPlainText
     ? "4. 直接输出自然清晰的中文正文（不要输出 JSON、不要包裹 ``` 代码块外壳），系统会自动附加站内出处与跳转卡片。"
@@ -454,6 +475,28 @@ function buildIsolatedReply(
     };
   }
 
+  if (req.mode === "knowledge") {
+    const quotePrefix = req.quote
+      ? `针对你划选的笔记片段「${req.quote.slice(0, 48)}${req.quote.length > 48 ? "…" : ""}」，`
+      : "";
+    const bodyNotice = req.attachNoteBody
+      ? "已结合你本次显式授权的笔记正文做结构与反例体检："
+      : "当前处于默认隐私保护态（未发送笔记全文，仅依据标题/摘要与引文）：";
+    const intentLabel = knowledgeIntentLabels[req.intent];
+    return {
+      reply: `${quotePrefix}${bodyNotice}\n1. 围绕《${unitTitle}》的「${intentLabel}」，建议先写明核心结论依赖的前提条件与适用边界；\n2. 补 1 个反例检验该结论在何种边界下会失效，再与已关联的公共课程核对口径。\n${req.attachNoteBody ? "" : "\n若希望我直接通读全文帮你找漏洞，可勾选上方「授权本次发送当前笔记正文」。"}`.trim(),
+      cites: [
+        `我的笔记：《${unitTitle}》`,
+        req.attachNoteBody ? "已授权笔记正文" : "仅元信息/选区（未发正文）",
+      ],
+      memoryHint: `${unitTitle}：记录核心结论时同步写清前提边界与失效反例。`,
+      model: "isolated-test-tutor",
+      helpRecorded: false,
+      contextSummary,
+      actions,
+    };
+  }
+
   const firstSec = sections[0]?.title || unitTitle;
   const quotePrefix = req.quote
     ? `针对你划选的「${req.quote.slice(0, 48)}${req.quote.length > 48 ? "…" : ""}」，`
@@ -519,6 +562,115 @@ async function prepareTutorTurn(
       helpRecorded: false,
       contextSummary,
       actions,
+      userContextBlock,
+    };
+  }
+
+  if (req.mode === "knowledge") {
+    const node = await readNode(userId, req.nodeId!);
+    const catalog = await readCatalog(userId).catch(() => null);
+    const domainTitle =
+      catalog?.domains.find((d) => d.id === node.domainId)?.title || "我的知识";
+    const publicLinks = extractPublicLinksFromNode({
+      originLessonId: node.originLessonId,
+      sources: node.sources,
+    });
+    const noteTitle = node.title.trim() || "未命名笔记";
+
+    const contextSummary: string[] = [
+      `笔记标题与领域（${domainTitle} · 《${noteTitle}》）`,
+    ];
+    if (node.summary?.trim()) contextSummary.push("笔记摘要");
+    if (publicLinks.length > 0) {
+      contextSummary.push(`已关联公共课（${publicLinks.length} 项）`);
+    }
+    if (req.quote) contextSummary.push("你划选的笔记片段");
+
+    let noteBodyBlock = "";
+    if (req.attachNoteBody) {
+      const sourceText = (req.noteDraftBody ?? node.note.body ?? "").trim();
+      if (sourceText) {
+        const truncated = sourceText.length > 4500;
+        const bodySlice = sourceText.slice(0, 4500);
+        contextSummary.push(
+          `当前笔记正文（已授权 · ${bodySlice.length} 字${truncated ? "，已截断" : ""}）`,
+        );
+        noteBodyBlock = `【学习者显式授权发送的私人笔记正文】\n${bodySlice}${truncated ? "\n…（后续内容因长度上限未发送）" : ""}`;
+      } else {
+        contextSummary.push("当前笔记正文为空");
+      }
+    } else {
+      contextSummary.push("未发送私密笔记正文（默认隐私保护）");
+    }
+
+    let memorySnippet = "";
+    if (req.attachMemory) {
+      try {
+        const mem = await readMemories(userId);
+        const hay = `${noteTitle} ${domainTitle}`.toLowerCase();
+        const matched = mem.records
+          .filter(
+            (r) =>
+              r.lifecycle === "active" &&
+              (r.category === "blocker" || r.category === "explanation") &&
+              (hay.includes(r.topic.toLowerCase().slice(0, 6)) ||
+                r.topic.toLowerCase().includes(domainTitle.toLowerCase())),
+          )
+          .slice(0, 3);
+        if (matched.length > 0) {
+          contextSummary.push(`相关学习记忆（${matched.length} 条）`);
+          memorySnippet = matched
+            .map(
+              (m) =>
+                `- [${m.category === "blocker" ? "历史卡点" : "有效讲法"}] ${m.body.slice(0, 220)}`,
+            )
+            .join("\n");
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+
+    const actions: BotActionLink[] = publicLinks
+      .filter((l) => l.unitId)
+      .slice(0, 2)
+      .map((l) => ({
+        label: `对照公共课：${l.unitTitle || l.courseTitle || l.unitId}`,
+        href: `/learn/topics/${l.unitId}`,
+        sub: l.roleLabel || l.courseTitle || "已关联课程单元",
+      }));
+
+    const linkedDesc =
+      publicLinks.length > 0
+        ? publicLinks
+            .map(
+              (l) =>
+                `- ${l.courseTitle ? `${l.courseTitle} · ` : ""}${l.unitTitle || l.kpTitle || l.unitId}${l.roleLabel ? `（${l.roleLabel}）` : ""}`,
+            )
+            .join("\n")
+        : "";
+
+    const userContextBlock = [
+      `【私人笔记元信息】领域：${domainTitle} · 标题：《${noteTitle}》`,
+      node.summary?.trim() ? `【笔记摘要】\n${node.summary.trim()}` : "",
+      linkedDesc ? `【该笔记已显式关联的公共课/知识点】\n${linkedDesc}` : "",
+      `【伴学意图】${knowledgeIntentLabels[req.intent]}`,
+      noteBodyBlock ||
+        "【隐私边界说明】学习者未勾选发送笔记全文，请仅基于标题、摘要、关联公共课与划选引文作答，切勿编造或臆测正文细节。",
+      memorySnippet ? `【学习者历史记忆参考】\n${memorySnippet}` : "",
+      req.quote ? `【学习者划选片段】\n「${req.quote}」` : "",
+      `【学习者本次提问】\n${req.question}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    return {
+      req,
+      unitTitle: noteTitle,
+      sections: [{ index: 1, title: `我的笔记：《${noteTitle}》`, body: "" }],
+      helpRecorded: false,
+      contextSummary,
+      actions: actions.length > 0 ? actions : undefined,
       userContextBlock,
     };
   }
@@ -841,10 +993,17 @@ export async function createTutorBotStream(
         const cites =
           prepared.req.mode === "global"
             ? ["全站课程目录"]
-            : [
-                `出处：${prepared.sections[0]?.title || prepared.unitTitle}`,
-                `单元：《${prepared.unitTitle}》`,
-              ];
+            : prepared.req.mode === "knowledge"
+              ? [
+                  `我的笔记：《${prepared.unitTitle}》`,
+                  prepared.req.attachNoteBody
+                    ? "已授权笔记正文"
+                    : "仅元信息/选区（未发正文）",
+                ]
+              : [
+                  `出处：${prepared.sections[0]?.title || prepared.unitTitle}`,
+                  `单元：《${prepared.unitTitle}》`,
+                ];
         const donePayload: BotResponse = {
           reply: finalText,
           cites,

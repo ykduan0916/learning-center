@@ -4,6 +4,8 @@ export type FlagshipLabKind =
   | "ontology-shacl"
   | "ontology-graphrag"
   | "sql"
+  | "sw-query-plan"
+  | "sw-cache-capacity"
   | "data"
   | "data-ab-power"
   | "agent"
@@ -226,6 +228,78 @@ export const FLAGSHIP_LABS: readonly FlagshipLabMeta[] = [
           correct: true,
           feedback:
             "精准命中！空扩展行只是给客户占的座位，不是一笔订单；必须数右表订单键 COUNT(o.order_id) 才会正确返回 0。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "sw-query-plan",
+    unitId: "public-course-sql-engineering-3",
+    courseId: "sql-engineering",
+    domainId: "software-databases",
+    domainTitle: "软件与数据库",
+    accentColor: "#a78bfa",
+    badge: "EXPLAIN 模拟器",
+    shortTitle: "执行计划与联合索引成本模拟器",
+    labTitle: "交互实验室 · SQL 执行计划（EXPLAIN）与联合索引成本模拟器",
+    labSubtitle:
+      "切换无索引、单列索引、联合索引与覆盖索引（INCLUDE），拖动选择率与排序字段，实时透视 Seq Scan / Bitmap Heap Scan / Index Only Scan 与回表代价",
+    handoffDesc:
+      "工作区已加载索引基准表（query_plan_bench.csv），可直接用 DuckDB SQL / Python 量化对比不同选择率下的扫描页数、Filter 过滤浪费与写放大代价",
+    blockerTopic: "软件与数据库 · EXPLAIN 执行计划与索引取舍",
+    probe: {
+      question:
+        "工单表有 100 万行，只在 `queue_id` 建了单列 B-Tree 索引。执行 `WHERE queue_id = 3 AND severity = 'high'` 时，EXPLAIN 顶层估计输出只有 8 行，但为什么成本反而比不加 `severity` 条件略高？",
+      options: [
+        {
+          id: "a",
+          label: "A. 因为 `severity` 无索引只能落在父节点的 Filter 上：数据库仍要先按 `queue_id = 3` 回表取出全部候选行，再逐行丢弃不满足 `severity` 的行",
+          correct: true,
+          feedback:
+            "精准命中核心机制！顶层 `rows=8` 是 Filter 过滤后的输出估计，并非磁盘只读了 8 行；想真正砍掉回表，必须建联合索引 `(queue_id, severity)` 或覆盖索引。",
+        },
+        {
+          id: "b",
+          label: "B. 因为加了第二个 WHERE 条件后，索引一定失效并退化成全表扫描 Seq Scan",
+          correct: false,
+          feedback:
+            "常见误区！单列索引依然能通过 `Index Cond: (queue_id = 3)` 缩小候选集，只是 `severity` 条件无法下推进索引，只能回表后做 `Filter`。",
+        },
+      ],
+    },
+  },
+  {
+    kind: "sw-cache-capacity",
+    unitId: "public-course-software-architecture-2",
+    courseId: "software-architecture",
+    domainId: "software-databases",
+    domainTitle: "软件与数据库",
+    accentColor: "#a78bfa",
+    badge: "容量压测台",
+    shortTitle: "高并发容量估算、缓存雪崩与尾延迟压测台",
+    labTitle: "交互实验室 · 高并发容量估算、缓存击穿与 P99 尾延迟压测台",
+    labSubtitle:
+      "拆分读/写/未命中回源/缓存填充与写后失效工作量，模拟热点 Key 过期击穿与 Singleflight 合并，实时观测饱和度红线与平均/P99 延迟分叉",
+    handoffDesc:
+      "工作区已加载 6 组高峰监控窗口表（cache_load_bench.csv），支持用 DuckDB SQL / Python 复算一阶利用率、回源放大倍数并识别「低均值高尾延迟」假象",
+    blockerTopic: "软件与数据库 · 高并发容量估算与尾延迟",
+    probe: {
+      question:
+        "高峰期读请求 4,000 次/秒、写请求 200 次/秒、缓存命中率 85%（Cache-Aside 策略）。如果算缓存层每秒要扛的总操作次数，下面哪项最准确？",
+      options: [
+        {
+          id: "a",
+          label: "A. 约 4,000 次/秒，只需要把读请求算进缓存，写请求直接走数据库不管缓存",
+          correct: false,
+          feedback:
+            "漏算了 800 次/秒隐形开销！15% 未命中（600 次/秒）回源后要写回缓存填充，200 次/秒写请求还要执行写后失效，缓存实际总吞吐是 4,800 次/秒。",
+        },
+        {
+          id: "b",
+          label: "B. 约 4,800 次/秒 = 4,000 次读 + 600 次未命中回填 + 200 次写后失效",
+          correct: true,
+          feedback:
+            "完全正确！这就是容量估算最容易漏掉的「缓存写放大」：命中率越低，未命中回填越多，不仅压垮后端数据库，也会顺带把缓存自身推到 95%+ 饱和度！",
         },
       ],
     },
@@ -2444,6 +2518,321 @@ export function evaluateDataAbPower(s: DataAbPowerLabState) {
     rawFwerNoPeekPct: Math.round(rawFwerNoPeek * 100),
     effectiveFdrPct,
     bhTopThreshold,
+    healthy,
+  };
+}
+
+// ============================================================
+// 16. SOFTWARE QUERY PLAN LAB: B-Tree Indexes, Selectivity & EXPLAIN
+// ============================================================
+export type SwIndexStrategy =
+  | "none"
+  | "single_queue"
+  | "composite_qs"
+  | "covering_inc";
+
+export type SwSortClause = "none" | "order_queue" | "order_ts";
+
+export type SwQueryPlanLabState = {
+  tableRowsWan: number; // 10..200 (万行)
+  indexStrategy: SwIndexStrategy;
+  queueSelectivityPct: number; // 0.5..30 (% matching queue_id = 3)
+  sortClause: SwSortClause;
+};
+
+export function defaultSwQueryPlanState(): SwQueryPlanLabState {
+  return {
+    tableRowsWan: 100,
+    indexStrategy: "single_queue",
+    queueSelectivityPct: 6,
+    sortClause: "order_ts",
+  };
+}
+
+export function evaluateSwQueryPlan(s: SwQueryPlanLabState) {
+  const totalRows = Math.round(s.tableRowsWan * 10000);
+  const totalPages = Math.max(100, Math.round(totalRows / 80)); // ~80 rows/8KB heap page
+  const queueCandidates = Math.max(
+    1,
+    Math.round(totalRows * (s.queueSelectivityPct / 100)),
+  );
+  // severity = 'high' keeps ~10% of queueCandidates
+  const finalRows = Math.max(1, Math.round(queueCandidates * 0.1));
+
+  let scanNode: "Seq Scan" | "Bitmap Heap Scan" | "Index Scan" | "Index Only Scan" =
+    "Seq Scan";
+  let indexCond = "无（全表顺序扫描）";
+  let filterCond = "(queue_id = 3) AND (severity = 'high')";
+  let heapFetches = totalRows;
+  let pagesRead = totalPages;
+  let sortNeeded = s.sortClause !== "none";
+  let writeOverheadPct = 0;
+
+  if (s.indexStrategy === "none") {
+    scanNode = "Seq Scan";
+    heapFetches = totalRows;
+    pagesRead = totalPages;
+    writeOverheadPct = 0;
+  } else if (s.indexStrategy === "single_queue") {
+    writeOverheadPct = 18;
+    if (s.queueSelectivityPct >= 22) {
+      // High selectivity: planner falls back to Seq Scan
+      scanNode = "Seq Scan";
+      indexCond = "索引存在但选择率过高（≥22%），规划器放弃索引改走 Seq Scan";
+      filterCond = "(queue_id = 3) AND (severity = 'high')";
+      heapFetches = totalRows;
+      pagesRead = totalPages;
+    } else if (s.queueSelectivityPct <= 1.2) {
+      scanNode = "Index Scan";
+      indexCond = "(queue_id = 3)";
+      filterCond = "(severity = 'high')  ← 回表后逐行过滤";
+      heapFetches = queueCandidates;
+      pagesRead = Math.max(4, Math.round(queueCandidates * 0.65));
+      if (s.sortClause === "order_queue") sortNeeded = false;
+    } else {
+      scanNode = "Bitmap Heap Scan";
+      indexCond = "(queue_id = 3)  [Bitmap Index Scan + Recheck Cond]";
+      filterCond = "(severity = 'high')  ← 取出候选页后再过滤";
+      heapFetches = queueCandidates;
+      pagesRead = Math.min(
+        totalPages,
+        Math.max(12, Math.round(totalPages * (s.queueSelectivityPct / 100) * 1.45)),
+      );
+    }
+  } else if (s.indexStrategy === "composite_qs") {
+    writeOverheadPct = 30;
+    const compositeSelectivity = s.queueSelectivityPct * 0.1;
+    indexCond = "(queue_id = 3) AND (severity = 'high')";
+    filterCond = "无（两个条件全部下推至 Index Cond）";
+    if (compositeSelectivity <= 1.5) {
+      scanNode = "Index Scan";
+      heapFetches = finalRows;
+      pagesRead = Math.max(3, Math.round(finalRows * 0.55));
+      if (s.sortClause === "order_queue") sortNeeded = false;
+    } else {
+      scanNode = "Bitmap Heap Scan";
+      heapFetches = finalRows;
+      pagesRead = Math.min(
+        totalPages,
+        Math.max(8, Math.round(totalPages * (compositeSelectivity / 100) * 1.35)),
+      );
+    }
+  } else {
+    // covering_inc: (queue_id, severity) INCLUDE (body)
+    writeOverheadPct = 48;
+    scanNode = "Index Only Scan";
+    indexCond = "(queue_id = 3) AND (severity = 'high')";
+    filterCond = "无（INCLUDE 覆盖所需列，Heap Fetches = 0）";
+    heapFetches = 0;
+    pagesRead = Math.max(2, Math.round(finalRows * 0.08) + 4);
+    if (s.sortClause === "order_queue") sortNeeded = false;
+  }
+
+  const seqBaseCost = Number((totalPages * 1.0 + totalRows * 0.01).toFixed(1));
+  const ioCost =
+    scanNode === "Seq Scan"
+      ? totalPages * 1.0
+      : scanNode === "Index Only Scan"
+        ? pagesRead * 1.15
+        : pagesRead * 2.2;
+  const cpuCost =
+    scanNode === "Seq Scan"
+      ? totalRows * 0.01
+      : scanNode === "Index Only Scan"
+        ? finalRows * 0.006
+        : heapFetches * 0.015;
+  const sortCost = sortNeeded
+    ? Math.max(6, finalRows * Math.log2(Math.max(2, finalRows)) * 0.012)
+    : 0;
+  const totalCost = Number((ioCost + cpuCost + sortCost).toFixed(1));
+  const speedupVsSeq = Number(
+    Math.max(0.5, seqBaseCost / Math.max(1, totalCost)).toFixed(1),
+  );
+  const wastedRows = Math.max(0, heapFetches - finalRows);
+
+  const planLines: string[] = [];
+  if (sortNeeded) {
+    planLines.push(
+      `Sort  (cost=${(totalCost - sortCost * 0.4).toFixed(1)}..${totalCost.toFixed(1)} rows=${finalRows})`,
+    );
+    planLines.push(
+      `  Sort Key: ${s.sortClause === "order_ts" ? "created_at DESC  -- 索引未含 created_at，触发额外排序" : "queue_id"}`,
+    );
+  }
+  const indent = sortNeeded ? "  ->  " : "";
+  const subIndent = sortNeeded ? "        " : "  ";
+  if (scanNode === "Bitmap Heap Scan") {
+    planLines.push(
+      `${indent}Bitmap Heap Scan on support_tickets  (cost=4.2..${(totalCost - sortCost).toFixed(1)} rows=${finalRows})`,
+    );
+    planLines.push(`${subIndent}Recheck Cond: ${indexCond.split("  [")[0]}`);
+    if (s.indexStrategy === "single_queue") {
+      planLines.push(`${subIndent}Filter: (severity = 'high')  -- 丢弃 ${wastedRows.toLocaleString()} 行`);
+    }
+    planLines.push(
+      `${subIndent}->  Bitmap Index Scan on idx_tickets_${s.indexStrategy}  (rows=${s.indexStrategy === "single_queue" ? queueCandidates : finalRows})`,
+    );
+    planLines.push(
+      `${subIndent}      Index Cond: ${indexCond.split("  [")[0]}`,
+    );
+  } else if (scanNode === "Index Only Scan") {
+    planLines.push(
+      `${indent}Index Only Scan using idx_tickets_covering  (cost=0.4..${(totalCost - sortCost).toFixed(1)} rows=${finalRows})`,
+    );
+    planLines.push(`${subIndent}Index Cond: ${indexCond}`);
+    planLines.push(`${subIndent}Heap Fetches: 0  -- 命中 Visibility Map，零回表`);
+  } else if (scanNode === "Index Scan") {
+    planLines.push(
+      `${indent}Index Scan using idx_tickets_${s.indexStrategy}  (cost=0.4..${(totalCost - sortCost).toFixed(1)} rows=${finalRows})`,
+    );
+    planLines.push(`${subIndent}Index Cond: ${indexCond}`);
+    if (s.indexStrategy === "single_queue") {
+      planLines.push(`${subIndent}Filter: (severity = 'high')  -- 丢弃 ${wastedRows.toLocaleString()} 行`);
+    }
+  } else {
+    planLines.push(
+      `${indent}Seq Scan on support_tickets  (cost=0.0..${(totalCost - sortCost).toFixed(1)} rows=${finalRows})`,
+    );
+    planLines.push(`${subIndent}Filter: (queue_id = 3) AND (severity = 'high')`);
+  }
+
+  const optimal =
+    (s.indexStrategy === "composite_qs" || s.indexStrategy === "covering_inc") &&
+    !sortNeeded &&
+    wastedRows === 0;
+
+  return {
+    totalRows,
+    queueCandidates,
+    finalRows,
+    scanNode,
+    indexCond,
+    filterCond,
+    heapFetches,
+    wastedRows,
+    pagesRead,
+    sortNeeded,
+    totalCost,
+    seqBaseCost,
+    speedupVsSeq,
+    writeOverheadPct,
+    planText: planLines.join("\n"),
+    optimal,
+  };
+}
+
+// ============================================================
+// 17. SOFTWARE CACHE & CAPACITY LAB: Throughput, Saturation & P99 Tail Latency
+// ============================================================
+export type SwCacheCapacityLabState = {
+  readQps: number; // 500..8000
+  writeQps: number; // 20..600
+  cacheHitPct: number; // 50..99
+  backendWorkers: number; // 4..24
+  cacheWorkers: number; // 2..12
+  hotkeyBurst: boolean; // hot key expiry stampede
+  singleflightEnabled: boolean; // coalesces duplicate miss fetches
+};
+
+export function defaultSwCacheCapacityState(): SwCacheCapacityLabState {
+  return {
+    readQps: 4000,
+    writeQps: 200,
+    cacheHitPct: 85,
+    backendWorkers: 10,
+    cacheWorkers: 4,
+    hotkeyBurst: false,
+    singleflightEnabled: false,
+  };
+}
+
+export function evaluateSwCacheCapacity(s: SwCacheCapacityLabState) {
+  const hitRatio = s.cacheHitPct / 100;
+  const baseMissReadQps = s.readQps * (1 - hitRatio);
+  // Hot-key expiration stampede multiplies concurrent miss traffic unless Singleflight coalesces it
+  const stampedeExtraQps = s.hotkeyBurst
+    ? s.singleflightEnabled
+      ? Math.round(s.readQps * 0.015)
+      : Math.round(s.readQps * 0.22)
+    : 0;
+  const backendReadQps = Math.round(baseMissReadQps + stampedeExtraQps);
+  const backendWriteQps = s.writeQps;
+
+  // Aligned with course worked example: backend read 15ms, backend write 10ms, cache op 0.8ms
+  const backendReadWork = backendReadQps * 0.015;
+  const backendWriteWork = backendWriteQps * 0.01;
+  const backendTotalWork = Number((backendReadWork + backendWriteWork).toFixed(2));
+  const backendUtilPct = Math.round((backendTotalWork / s.backendWorkers) * 100);
+
+  // Cache-Aside total ops = reads + miss fills + write invalidations
+  const cacheTotalOps = Math.round(s.readQps + backendReadQps + s.writeQps);
+  const cacheTotalWork = Number((cacheTotalOps * 0.0008).toFixed(2));
+  const cacheUtilPct = Math.round((cacheTotalWork / s.cacheWorkers) * 100);
+
+  const maxUtil = Math.max(backendUtilPct, cacheUtilPct) / 100;
+  // Mean latency blends fast cache hits (~2ms) with slower backend miss path + queueing
+  const missLatencyMs =
+    backendUtilPct >= 100
+      ? 240 + (backendUtilPct - 100) * 6.5
+      : 15 / Math.max(0.08, 1 - Math.min(0.95, backendUtilPct / 100) * 0.88);
+  const cacheOpMs =
+    cacheUtilPct >= 100
+      ? 35 + (cacheUtilPct - 100) * 1.4
+      : 0.8 / Math.max(0.12, 1 - Math.min(0.95, cacheUtilPct / 100) * 0.82);
+
+  const meanLatencyMs = Math.round(
+    cacheOpMs * 1.5 + (1 - hitRatio) * missLatencyMs + (s.hotkeyBurst && !s.singleflightEnabled ? 38 : 0),
+  );
+  // P99 tail latency diverges sharply once utilization > 75% or under unguarded hotkey burst
+  const tailMultiplier =
+    maxUtil >= 1.0
+      ? 5.8
+      : maxUtil >= 0.85
+        ? 4.2
+        : maxUtil >= 0.7
+          ? 2.8
+          : 1.9;
+  const p99LatencyMs = Math.round(
+    Math.max(
+      meanLatencyMs * tailMultiplier,
+      missLatencyMs * (s.hotkeyBurst && !s.singleflightEnabled ? 3.2 : 1.8),
+    ),
+  );
+  const estErrorPct =
+    maxUtil >= 1.0
+      ? Number(Math.min(35, (maxUtil - 0.96) * 18).toFixed(1))
+      : maxUtil >= 0.9
+        ? Number(((maxUtil - 0.88) * 6).toFixed(1))
+        : 0.1;
+
+  const bottleneck: "backend" | "cache" | "both" | "healthy" =
+    backendUtilPct >= 85 && cacheUtilPct >= 85
+      ? "both"
+      : backendUtilPct >= 85
+        ? "backend"
+        : cacheUtilPct >= 85
+          ? "cache"
+          : "healthy";
+
+  const healthy =
+    backendUtilPct < 80 &&
+    cacheUtilPct < 80 &&
+    p99LatencyMs <= 120 &&
+    (!s.hotkeyBurst || s.singleflightEnabled);
+
+  return {
+    backendReadQps,
+    backendWriteQps,
+    stampedeExtraQps,
+    backendTotalWork,
+    backendUtilPct,
+    cacheTotalOps,
+    cacheTotalWork,
+    cacheUtilPct,
+    meanLatencyMs,
+    p99LatencyMs,
+    estErrorPct,
+    bottleneck,
     healthy,
   };
 }
