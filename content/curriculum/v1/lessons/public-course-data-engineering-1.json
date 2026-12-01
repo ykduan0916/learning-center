@@ -2,226 +2,256 @@
   "snapshot": {
     "unit": {
       "id": "public-course-data-engineering-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "单机吞吐百倍提速的秘密：Parquet 列式存储、谓词下推与 DuckDB / Polars 向量化执行",
-      "subtitle": "绝大多数企业的核心分析表其实不到 100GB，根本不需要动辄维护十台 Spark 集群！掌握 Parquet 列裁剪 + 谓词下推 + DuckDB/Polars 向量化引擎，笔记本就能秒级扫亿级数据。",
+      "subtitle": "基于 Apache Parquet 规范与 DuckDB/Polars 官方文档，手算 1 亿行宽表 200×~800× 物理 I/O 缩减账单，拆解列裁剪、Row Group Min-Max 谓词下推、SIMD 向量化与 LazyFrame 惰性优化。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威因果推断与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-data-engineering-1-goal-1",
           "statement": "能从磁盘 I/O 与 CPU 缓存命中率角度解释列式存储（Parquet）为何在宽表聚合分析上比行式 CSV/OLTP 表快 10–100 倍。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留存储/建模推演、可执行 SQL/YAML 代码与失效边界分析。"
         },
         {
           "id": "public-course-data-engineering-1-goal-2",
           "statement": "能写出利用 Polars LazyFrame 惰性查询优化与 DuckDB 零拷贝直读 Parquet 的高效分析流水线，避免 `SELECT *` 摧毁列裁剪。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留存储/建模推演、可执行 SQL/YAML 代码与失效边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-data-engineering-1-start-1",
-          "statement": "建议结合《现代分析数据工程：列式 Parquet/DuckDB/Polars、dbt 增量分层与数据质量契约》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "一张宽表包含 120 个字段、共 5,000 万行（CSV 体积 25GB），而你的日常 SQL 分析只需要读取其中 3 列（`dt, region, amount`）且只筛选最近 7 天（`dt >= '2026-11-20'`）。把文件转为按 `dt` 排序存储的 Parquet 后，DuckDB / Polars 为什么能把磁盘读取量暴降 99%？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成数据分析基础课程，会写基础 SQL 聚合与 Python DataFrame 筛选操作。",
+          "checkPrompt": "一张宽表包含 120 个字段、共 5,000 万行（CSV 体积 25 GB），日常 SQL 聚合只需读取其中 3 列（dt, region, amount）且仅筛选最近 7 天（dt >= '2026-11-20'）。转为按 dt 排序的 Parquet 后，DuckDB / Polars 为何能把磁盘读取量暴降 99%？",
+          "ifUnknown": "先独立作答起点自测暴露工程盲区，再按正文章节逐一拆解；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 50,
+        "basis": "含 1 亿行 40 列 I/O 逐级缩减手算表、SIMD 向量化内存模型与 DuckDB SQL + Polars LazyFrame 实战代码。"
       },
       "materials": [
         {
+          "id": "parquet-format-docs",
+          "version": "92e9852b899cdae727f06a560df30e3eccd6b04e1663aeb7dd5fe15cd2097eec"
+        },
+        {
+          "id": "duckdb-docs",
+          "version": "4a2859ad7a0b6f026cc09e893f98ace1a3b814dd7a4fde254c422ee51937065e"
+        },
+        {
+          "id": "polars-user-guide",
+          "version": "e71c35a5df28a840258cef4a747805eab002e0d7ba0e3561e37bc08ac04ba274"
+        },
+        {
           "id": "gh-duckdb-releases",
-          "version": "58d3f5c00ad0e7942c6a941d865fec6ff56038fc9341e7ea3247fad4719e1791"
+          "version": "3886f8cb165be63fa3ff348d45475786d78316955db45e543407b946d4f92d59"
         },
         {
           "id": "gh-polars-releases",
-          "version": "e9832be7f3d72ae9abd0ce8ba66f48b76425f886a99b7e6ede58aec02cb89ac5"
-        },
-        {
-          "id": "arxiv-cs-db",
-          "version": "48c24c97c14f6d6e2418c704b919f258afeb6cf185a1f7b872c59d5e742dda27"
+          "version": "411321773ebbadcbe9705338a07024ef6ddfc23cf7e83ecc00d7646c7e47c13e"
         },
         {
           "id": "postgres-plan-18",
-          "version": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3"
+          "version": "c4c5a44c1d397edaf35d8fbd43e27168c21c9df22071a6f05cc54040dea77e98"
         }
       ],
       "activities": [
         {
           "id": "public-course-data-engineering-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某团队每天用旧脚本跑一次 3,000 万行交易日志聚合，脚本写成：\n```python\ndf = pd.read_csv('orders_2026.csv')  # 18 GB, 80 列\ndf = df[df['dt'] >= '2026-11-01']\nres = df.groupby('region')['amount'].sum()\n```\n结果每天把 16GB 内存的机器跑崩（OOM 崩溃）！\n\n请完成架构升级与定量分析：\n1. 诊断旧脚本触发 OOM 的三大底层元凶（急切全量物化、行式 CSV 无列裁剪、Python 对象字符串高内存膨胀）；\n2. 分别写出 **DuckDB SQL** 与 **Polars LazyFrame（`scan_parquet`）** 两版改造代码：阐明 **惰性求值（Lazy Evaluation）** 查询优化器如何在真正触发 `.collect()` 前自动完成**投影下推（Projection Pushdown）**与**谓词下推（Predicate Pushdown）**；\n3. 解释为什么如果往 Parquet 写入数据时完全不按常用过滤键（如 `dt`）排序、且切碎成 50,000 个 20KB 的「小文件（Small Files Problem）」，反而会让 DuckDB / Spark 性能雪崩？",
+          "instructions": "某团队每天用旧脚本跑 3,000 万行订单宽表聚合（CSV 18 GB、80 列），代码写成：\n```python\ndf = pd.read_csv(\"orders_2026.csv\")\ndf = df[df[\"order_date\"] >= \"2026-11-01\"]\nres = df.groupby(\"region\")[\"amount\"].sum()\n```\n结果每天把 16 GB 内存服务器直接跑崩（OOM 崩溃）！\n\n请完成定量诊断与现代单机引擎升级：\n① 指出旧脚本引发 OOM 崩溃的三大底层元凶（急切全量物化、行式无列裁剪、无谓词下推）；\n② 假设转存为按 `order_date` 排序的 Parquet（80 列中只读 `order_date, region, amount` 3 列，且筛选命中最近 1/12 个月即 100 个 Row Group 里仅读 9 个），手算仅靠**列裁剪 × 行组裁剪**两项（不计压缩）就削减了多少倍原始扫描量；\n③ 写出等价的 **Polars LazyFrame** 或 **DuckDB SQL** 改写代码，并说明如何防止 `SELECT *` 或无序落盘破坏优化。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "50,000 个小文件会导致 50,000 次磁盘/S3 元数据寻址和 Footer 解析，把原本毫秒级的查询拖成几分钟！单文件理想大小为 100MB–512MB。",
+              "text": "列裁剪削减比例 = 80 / 3 ≈ 26.7×；行组跳过比例 = 100 / 9 ≈ 11.1×；两项叠加 26.7 × 11.1 ≈ 296×！用 pl.scan_parquet() 替代 read_parquet()。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 旧脚本 OOM 三大元凶：① CSV 必须全量 80 列 3,000 万行从头读入内存后才过滤日期；② 经典 Pandas 对字符串列存储 Python 对象指针，内存占用常常是原始 CSV 体积的 3–5 倍；③ 单线程逐元素解释执行，无法利用多核与流式外存溢写（Out-of-Core Streaming）。\n2. 现代零 OOM 改造：\n   - **DuckDB SQL**：`SELECT region, SUM(amount) FROM read_parquet('orders_2026.parquet') WHERE dt >= '2026-11-01' GROUP BY region;`（直接从 Parquet Footer 剪掉 77 列与过期 Row Group，向量化分批流式聚合，内存占用 `< 200 MB`！）；\n   - **Polars Lazy**：`pl.scan_parquet('orders_2026.parquet').filter(pl.col('dt') >= '2026-11-01').group_by('region').agg(pl.col('amount').sum()).collect()`——`scan_parquet` 构建逻辑执行计划（Logical Plan），优化器自动将 `filter` 与 `select(['dt','region','amount'])` 下推至 Parquet 扫描器层，绝不物化多余列和行！\n3. 无序与小文件雪崩：① 数据未按 `dt` 排序时，每个 Row Group 的 `[min_dt, max_dt]` 都横跨全年，导致谓词下推完全失效、被迫扫全表；② 50,000 个 20KB 小文件让对象存储 HTTP/文件打开开销和 Parquet Footer 读取开销压垮 CPU——必须按日期分区（Hive Partitioning `dt=2026-11/`）或合并压实为 `128MB–512MB` 大 Parquet 文件！",
+              "text": "① OOM 三大元凶：一是 `pd.read_csv()` 属于**急切执行（Eager）**，必须先把全部 18 GB、80 列文本解析成 Python/NumPy 对象撑爆内存才开始过滤；二是行式 CSV 无法跳过无关的 77 列；三是 CSV 无任何 Row Group 统计索引，被迫逐行扫描全部 11 个月的过期记录。\n② 物理 I/O 削减手算：列裁剪只读 $$3 / 80 = 3.75\\%$$（省 **26.7×**）；按 `order_date` 排序后 Footer Zone Map 跳过 91/100 个历史 Row Group，只读 $$9\\%$$（省 **11.1×**）；两项叠加 $$26.7 \\times 11.1 \\approx \\mathbf{296\\times}$$！若再叠字典/Zstd 4× 压缩，实际读盘量压降超 **1,000×**，内存峰值从爆掉 16 GB 跌至不足 200 MB！\n③ Polars 改写：`pl.scan_parquet(\"orders_2026.parquet\").filter(pl.col(\"order_date\") >= pl.date(2026, 11, 1)).group_by(\"region\").agg(pl.col(\"amount\").sum()).collect(engine=\"streaming\")`；落盘前务必按高频过滤时间列 `ORDER BY order_date`，严禁在查询中写 `SELECT *`。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-data-engineering-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-data-engineering-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "一张宽表包含 120 个字段、共 5,000 万行（CSV 体积 25GB），而你的日常 SQL 分析只需要读取其中 3 列（`dt, region, amount`）且只筛选最近 7 天（`dt >= '2026-11-20'`）。把文件转为按 `dt` 排序存储的 Parquet 后，DuckDB / Polars 为什么能把磁盘读取量暴降 99%？",
+      "version": "3.0.0",
+      "baselinePrompt": "一张宽表包含 120 个字段、共 5,000 万行（CSV 体积 25 GB），日常 SQL 聚合只需读取其中 3 列（dt, region, amount）且仅筛选最近 7 天（dt >= '2026-11-20'）。转为按 dt 排序的 Parquet 后，DuckDB / Polars 为何能把磁盘读取量暴降 99%？",
       "transfer": {
         "id": "public-course-data-engineering-1-transfer",
-        "version": "2.0.0",
-        "prompt": "既然列式存储（Parquet / DuckDB）在分析查询上快了 100 倍，为什么电商网站核心交易系统（每秒 5,000 笔下单、实时改单扣库存）依然必须使用 PostgreSQL 这类**行式 OLTP 数据库**，而绝不能拿 Parquet / DuckDB 当线上交易库？",
+        "version": "3.0.0",
+        "prompt": "既然列式存储（Parquet + DuckDB / Polars）在宽表聚合分析上比行式快了几十上百倍，为什么电商网站核心交易库（每秒 5,000 笔下单、实时单行扣库存与改状态）依然必须用 PostgreSQL 这类**行式 OLTP 数据库**，而绝不能拿 Parquet 当线上交易库？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的统计/因果推导与代码依据",
+            "label": "你的架构设计与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "识别前提与失效边界",
+            "label": "工程边界与故障兜底",
             "type": "text"
           }
         ],
-        "reference": "OLTP 与 OLAP 是物理存储的两种极端权衡：行式数据库把「一笔订单的全部字段」紧挨着存在同一个 8KB 数据页里，配合 B-Tree 索引和行级 MVCC 锁，单条点查、更新状态和 ACID 并发事务只需 1 次随机 I/O（亚毫秒完成）；而列式 Parquet 把同一行数据撕碎分散在 120 个独立列块里且高度压缩，**修改或删除单行记录的成本极高**（必须重写整个 Row Group）！所以标准现代数据架构永远是：**OLTP 行式数据库扛高并发事务 -> CDC/定时同步为 Parquet/Iceberg 列式湖仓 -> DuckDB/Polars/OLAP 引擎做分析**！",
-        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+        "reference": "物理存储布局决定了读写不对称的宿命：在列式不可变文件 Parquet 中，单笔订单的 40 个字段散落在 40 个不同的压缩列块里，修改 1 行状态或按主键插入 1 笔订单都需要解压重写整个百万行 Row Group（写放大极其惨烈），且 Parquet 本身缺乏行级锁、B+树主键唯一约束与 MVCC 并发事务隔离。反之，行式 OLTP 数据库（PostgreSQL）将同一订单的所有字段紧挨在同一 8 KB 页内，单行点查与原地更新只需定位 1 个数据页并顺序追加 WAL 日志。最佳实践是**OLTP 与 OLAP 物理分层**：线上交易落 PostgreSQL，近实时/离线同步为按日期排序的 Parquet 湖仓，交由 DuckDB/Polars 高速分析。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "列裁剪、谓词下推与惰性优化掌握透彻",
+          "label": "Parquet 物理结构、列裁剪与 Row Group 谓词下推定量分析",
           "anchors": [
             {
               "level": 0,
-              "description": "继续用 pd.read_csv 全量读 80 列再在内存过滤。"
+              "description": "只背“Parquet 体积小跑得快”，说不清列块、Row Group 与 Min-Max 统计如何跳盘。"
             },
             {
               "level": 1,
-              "description": "知道换 Parquet 和 DuckDB，但说不清 Row Group Min/Max 下推与 LazyFrame 优化机理。"
+              "description": "知道列裁剪只读需要的列，但忽略 Row Group 排序对 Min-Max 谓词下推跳过率的决定性影响。"
             },
             {
               "level": 2,
-              "description": "精准拆解列裁剪、谓词下推、向量化 SIMD 与小文件合并压缩边界。"
+              "description": "能手算列裁剪 × 行组裁剪 × 同列压缩的百倍 I/O 缩减账单，并解释排序键设计如何激活 Zone Map。"
             }
           ],
-          "remediation": "复查正文第一、二节 DuckDB 与 Polars 惰性查询代码。",
+          "remediation": "重看正文 1 亿行 40 列 I/O 逐级缩减表，重点对比「按日期排序写盘」与「按随机 UUID 乱序写盘」的跳过率差异。",
           "goalIds": [
             "public-course-data-engineering-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "OLTP 行式 vs OLAP 列式边界清晰",
+          "label": "SIMD 向量化、惰性查询优化与 OLTP/OLAP 边界选型",
           "anchors": [
             {
               "level": 0,
-              "description": "认为列式引擎在所有业务场景都能直接替换 PostgreSQL 交易库。"
+              "description": "把 scan_parquet 写成 read_parquet 急切全量读入，或误以为列存可以替代 PostgreSQL 扛线上事务。"
             },
             {
               "level": 1,
-              "description": "知道 Parquet 不擅长改单，但未从磁盘页局部性与行级并发事务阐明原因。"
+              "description": "会写 LazyFrame 链式查询，但说不清火山模型与 SIMD 向量化在 CPU 缓存上的差异。"
             },
             {
               "level": 2,
-              "description": "清楚对比行式点查事务 vs 列式宽表批量聚合的物理取舍，落实湖仓分层。"
+              "description": "能用 EXPLAIN 核验投影/谓词下推，讲透向量化 SIMD 与惰性流式执行，并准确划清 OLAP 与 OLTP 边界。"
             }
           ],
-          "remediation": "复查正文第一、三节存储架构边界。",
+          "remediation": "对照正文 DuckDB EXPLAIN 与 Polars LazyFrame 两段代码，理解为何 filter 放在逻辑计划末端依然会被优化器推到读盘最前端。",
           "goalIds": [
             "public-course-data-engineering-1-goal-2"
           ]
         }
       ],
-      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
+      "judgment": "分析数据工程架构、增量建模与质量契约采用分项量规自评，程序检查提交完整度；教学示例用于工程方法论训练，不替代生产安全合规审计。"
     },
     "dataset": {
       "id": "public-course-data-engineering-1-scenario",
-      "version": "2.0.0",
-      "title": "本节数据分析与因果识别情境",
-      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
-      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
-      "grain": "单个分析、实验或数仓建模情境",
-      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
-      "timeSemantics": "教学合成时点，无真实用户隐私数据",
+      "version": "3.0.0",
+      "title": "1 亿行电商订单宽表 Parquet I/O 裁剪与 DuckDB/Polars 执行计划对照情境",
+      "provenance": "基于 Apache Parquet 格式规范、DuckDB 官方文档、Polars User Guide 与 PostgreSQL EXPLAIN 文档构造的性能分析算例。",
+      "purpose": "定量检验列裁剪、Row Group Min-Max 谓词下推、SIMD 向量化执行与惰性查询优化。",
+      "grain": "100 个 Row Group（每组 100 万行）× 40 列宽表物理 I/O 账本。",
+      "coverage": "覆盖列式存储布局、字典/RLE/Zstd 编码、Zone Map 谓词下推、SIMD 批处理与 LazyFrame 优化器。",
+      "timeSemantics": "静态物理存储与分析执行计划对照。",
       "limitations": [
-        "教学合成算例仅用于统计与工程方法论训练。",
-        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
+        "真实压缩比受列基数、空值率与字符串熵值影响；低基数枚举列字典压缩可达 20×，高随机哈希字符串压缩比接近 1×。",
+        "本地单机内存极度受限时，须显式开启 DuckDB 磁盘溢出或 Polars streaming 引擎防范大基数 GROUP BY 内存膨胀。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 单机吞吐百倍提速的秘密：Parquet 列式存储、谓词下推与 DuckDB / Polars 向量化执行\n\n现代分析数据工程的一场静默革命是：**大多数百 GB 以内的分析工作负载不再需要昂贵沉重的 Hadoop/Spark 集群**。理解底层硬件与存储布局，用 Apache Parquet + DuckDB + Polars 就能在单机跑出百倍提速。\n\n## 学完能做什么\n\n- 掌握 **列式存储与列裁剪**、**Row Group 谓词下推** 的物理磁盘 I/O 加速原理。\n- 运用 **向量化 SIMD 执行** 与 **惰性求值查询优化**（DuckDB / Polars Lazy）杜绝全量读表 OOM 崩溃。\n\n## 一、为什么 Parquet + DuckDB / Polars 比传统 CSV + Pandas 快 50–100 倍\n\n1. **列式存储与列裁剪（Column Pruning）**：宽表有 120 列而你只查 3 列时，Parquet 直接按文件尾部元数据偏移量跳着读那 3 列，**省掉 97.5% 磁盘 I/O**；且同列数据类型一致，字典编码 + RLE + Zstd 压缩率往往达 5–10 倍；\n2. **Row Group 谓词下推（Predicate Pushdown）**：Parquet 将数据按每 ~12 万行切为 Row Group，并记录每组每列的 `min / max` 边界。只要写入前按日期 `dt` 排序，查询 `WHERE dt >= '2026-11-20'` 时引擎直接跳过 95% 的过期数据块连解压都省了！\n3. **向量化 SIMD 执行**：不同于传统数据库“一行一行吐数据”的函数调用开销，DuckDB 与 Polars 每次按 2,048 个连续值（恰好塞满 CPU L1/L2 缓存）做 SIMD 单指令多数据批处理计算，榨干现代 CPU 流水线；\n4. **惰性求值查询优化（Lazy Execution）**：Polars `scan_parquet()` 先把你的过滤、投影、聚合链式调用编成抽象逻辑计划，自动做下推重写后再一次性多核流式执行，彻底告别中间大表内存爆炸！\n\n## 二、可复算范例：DuckDB SQL 与 Polars Lazy 零拷贝分析\n\n```python\n# 1. DuckDB 零拷贝直读 Parquet（带列裁剪 + 谓词下推，支持 EXPLAIN 核查物理计划）\nduckdb_sql = \"\"\"\nEXPLAIN\nSELECT region,\n       COUNT(*) AS order_cnt,\n       ROUND(SUM(amount), 2) AS net_gmv\nFROM read_parquet('data/orders_2026/*.parquet', hive_partitioning = true)\nWHERE dt >= DATE '2026-11-20' AND status = 'paid'\nGROUP BY region\nORDER BY net_gmv DESC;\n\"\"\"\n\n# 2. Polars LazyFrame 惰性求值优化（仅在 .collect() 时按需流式读取目标列）\npolars_code = \"\"\"\nimport polars as pl\n\nq = (\n    pl.scan_parquet(\"data/orders_2026/*.parquet\")\n    .filter((pl.col(\"dt\") >= pl.date(2026, 11, 20)) & (pl.col(\"status\") == \"paid\"))\n    .group_by(\"region\")\n    .agg(\n        pl.len().alias(\"order_cnt\"),\n        pl.col(\"amount\").sum().round(2).alias(\"net_gmv\"),\n    )\n    .sort(\"net_gmv\", descending=True)\n)\nprint(q.explain())      # 核查 PROJECT 3/120 COLUMNS 与 SELECTION 下推!\nres = q.collect(engine=\"streaming\")\n\"\"\"\nprint(\"DuckDB & Polars 生产级惰性列裁剪模板就绪。\")\n```\n\n## 使用时注意\n\n- **警惕「小文件灾难」**：流式写入千万不要每秒吐一个 10KB 的小 Parquet 文件；定期压实（Compaction）为 `128MB–512MB` 大小并按高频过滤字段排序，才能把列裁剪与谓词下推的威力发挥到极致。\n\n参考权威来源：[DuckDB 列式分析引擎官方版本发布流](https://github.com/duckdb/duckdb/releases.atom)；[Polars 高性能 DataFrame 引擎版本发布流](https://github.com/pola-rs/polars/releases.atom)；[arXiv cs.DB 数据库系统与存储引擎前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.DB&sortBy=submittedDate&sortOrder=descending&max_results=10)；[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)",
+    "lesson": "# 单机吞吐百倍提速的秘密：Parquet 列式存储、谓词下推与 DuckDB / Polars 向量化执行\n\n一位分析师在 16 GB 内存笔记本上跑 1 亿行电商订单宽表（40 列、行式 CSV 约 32 GB），业务只需要算“最近 1 个月各销售大区的 GMV 总和”。结果写完 `pd.read_csv('orders.csv')` 回车不到 20 秒，电脑风扇狂啸、内存吃光直接 OOM 崩溃；换成把同一份数据存成按日期排序的 **Apache Parquet**，再用 **DuckDB** 或 **Polars** 查询——**1.2 秒出结果，峰值内存不到 280 MB！**\n\n吞吐暴涨百倍绝非什么黑魔法，而是 **Apache Parquet 物理存储结构** 与 **DuckDB / Polars 现代分析引擎** 四重硬件级协同的必然结果。本节依据 Apache Parquet 格式规范、DuckDB 与 Polars 官方文档及 PostgreSQL 执行计划原理，带你手算这份 **200×~800× 物理 I/O 缩减账单**。\n\n## 学完能做什么\n\n- 从字节级磁盘 I/O 手算 **列式存储与列裁剪**、**Row Group 谓词下推** 与同列压缩的叠加提速倍率。\n- 讲透 **向量化 SIMD 执行** 如何压榨 CPU 缓存与寄存器带宽，彻底碾压传统逐行解释执行。\n- 编写零浪费的 DuckDB SQL 与 Polars **惰性求值查询优化** 流水线，避开 `SELECT *` 与乱序落盘两大致命反模式。\n\n## 一、Parquet 物理解剖与手算：如何把 32,000 MB 读盘量压到 40 MB？\n\n行式 CSV/OLTP 表把同一笔订单的 40 个字段紧挨着存在一行里——哪怕你只想要 `region` 和 `amount` 两列，磁盘磁头也必须硬着头皮把其余 38 列（收货地址、长文本备注、设备指纹）全部搬进内存再扔掉！\n\n**Apache Parquet** 彻底翻转了存储布局：先把 1 亿行水平切分成 100 个 **Row Group**（每个行组默认约 10 万~100 万行）；在每个行组内部，按**列（Column Chunk → Data Page）**连续存放同一字段的所有值，并在文件末尾 Footer 记录完整 Schema 以及每个行组每一列的 **Min / Max 统计值（Zone Map）**与字典页偏移量：\n\n```text\n[PAR1] ─▶ [Row Group 1: Col(order_date) | Col(region) | Col(amount) | ...]\n       ─▶ [Row Group 2: Col(order_date) | Col(region) | Col(amount) | ...]\n       ─▶ [Footer Metadata: Schema + 各行组 Min/Max 边界统计 + 字节偏移] ─▶ [PAR1]\n```\n\n**同列压缩为什么比行存高一个数量级？** 把 100 万行同一列排在一起后，数据极度同质：比如 `region` 列全国只有 4 个大区字符串，Parquet 先用**字典编码（Dictionary Encoding）**把 `\"华东大区\"` 映射成 2-bit 整数 `0..3`，再用**游程编码（RLE）**把连续 25 万个 `0` 压缩成一对数字 `(0, 250000)`，原本占 12 MB 的文本瞬间压成不到几 KB！而数值列 `order_date` 则用差分编码（Delta Encoding）存相邻差值，再叠 Zstd 轻松拿下 4×–10× 压缩率。\n\n**慢动作手算 I/O 账单**：设 1 亿行 × 40 列（均宽 8 B，原始 32,000 MB），按 `order_date` 排序落盘为 100 个 Row Group；查询只需 `region, amount` 两列，且条件 `order_date >= '2026-11-01'` 恰好落入最后 10% 的时间段：\n\n| 物理优化阶段 | 触发底层机制 | 实际读盘字节量 | 相对全扫缩减倍率 |\n|---|---|---:|---:|\n| 0. 原始行式 CSV | 读满 40 列 × 100 行组 + 文本转数值解析 | `32,000 MB` | `1×`（基准，直接 OOM） |\n| 1. **列式存储与列裁剪** | 仅定位读取 `region, amount` 2 列（跳过 38 列） | `1,600 MB` | **`20×`** |\n| 2. **Row Group 谓词下推** | 读 Footer Zone Map，跳过 `max(dt) < 11-01` 的 90 个行组 | **`160 MB`** | **`200×`（未压缩即 200 倍！）** |\n| 3. 同列字典 / RLE / Zstd 压缩 | 同一列数据类型同质、大区枚举高重复（按 4× 压缩计） | **`40 MB`** | **`800×` 物理 I/O 削减！** |\n\n用公式一眼记住单次查询的物理扫描量上限：\n\n$$\n\\text{Bytes}_{\\text{read}} \\approx \\text{Bytes}_{\\text{raw}} \\times \\underbrace{\\frac{k_{\\text{used}}}{K_{\\text{total}}}}_{\\text{列裁剪}} \\times \\underbrace{\\frac{G_{\\text{matched}}}{G_{\\text{total}}}}_{\\text{Row Group 谓词下推}} \\times \\frac{1}{R_{\\text{compress}}}\n$$\n\n## 二、向量化 SIMD 执行与惰性求值查询优化\n\n光把读盘量砍掉 800 倍还不够——数据进内存后，为什么 DuckDB 和 Polars 的 CPU 算力仍比传统引擎快一个数量级？答案是两块核心引擎技术：\n\n1. **向量化 SIMD 执行（Vectorized Execution）**：传统行式引擎（火山模型）像收银员逐行扫码，每处理 1 行就要做 1 次虚函数跳转与指针解引用，CPU L1 缓存频繁失效。DuckDB 与 Polars 每次直接取出连续紧密排布的 **2,048 个同类数值向量**，交给 CPU 的 **SIMD（单指令多数据，AVX2 / NEON）** 指令集一条指令同时做 4–8 次浮点加法或比较，分支预测几乎零失误、缓存命中率拉满！\n2. **惰性求值查询优化（Lazy Evaluation & Query Optimizer）**：Pandas 默认急切执行（Eager），写三行代码就在内存里物化三张几十 GB 的完整中间表；而 Polars 的 `LazyFrame`（`pl.scan_parquet`）与 DuckDB 的关系代数优化器会把整条查询先编译成**逻辑计划 DAG**，自动做**投影下推（Projection Pushdown）**、**谓词下推（Predicate Pushdown）**与公共子表达式消除，直到最后调用 `.collect()` 才把精简后的最小计划一路推穿到 Parquet 磁盘扫描算子流式算完！\n\n## 三、DuckDB SQL 与 Polars LazyFrame 实战代码\n\n**① DuckDB：按日期排序写高效 Parquet + 用 `EXPLAIN` 亲眼验收列裁剪与谓词下推**\n\n```sql\n-- 1) 落盘黄金习惯：按最高频过滤时间列 ORDER BY 排序，激活 Row Group Min-Max 跳过率！\nCOPY (\n  SELECT order_id, order_date, region, amount, payload_json\n  FROM read_csv_auto('orders_raw.csv')\n  ORDER BY order_date\n) TO 'orders_sorted.parquet' (FORMAT PARQUET, ROW_GROUP_SIZE 1000000, COMPRESSION ZSTD);\n\n-- 2) 直读 Parquet 并用 EXPLAIN 验收：物理计划必须出现 PROJECTION（仅读2列）与 FILTERS 下推！\nEXPLAIN\nSELECT region, COUNT(*) AS orders, SUM(amount) AS gmv\nFROM 'orders_sorted.parquet'\nWHERE order_date >= DATE '2026-11-01'\nGROUP BY region\nORDER BY gmv DESC;\n```\n\n**② Polars：用 `scan_parquet` 构建惰性计划 + `explain()` 验证优化前后的天壤之别**\n\n```python\nimport polars as pl\n\n# 切忌用 read_parquet() 急切全读！务必用 scan_parquet() 构建 LazyFrame\nq = (\n    pl.scan_parquet(\"orders_sorted.parquet\")\n    .filter(pl.col(\"order_date\") >= pl.date(2026, 11, 1))\n    .group_by(\"region\")\n    .agg([\n        pl.len().alias(\"orders\"),\n        pl.col(\"amount\").sum().alias(\"gmv\"),\n    ])\n    .sort(\"gmv\", descending=True)\n)\n# 打印优化器重写后的物理执行计划（可见 PROJECT 3/40 COLUMNS 与 SELECTION 推入扫描器）\nprint(q.explain(optimized=True))\nresult = q.collect(engine=\"streaming\")  # 流式分批聚合，16 GB 笔记本稳吃百 GB 数据集！\n```\n\n## 边界反例：`SELECT *` + 乱序落盘一夜打回解放前，以及误拿列存当 OLTP\n\n1. **反例一：随手写 `SELECT *` 或按随机 UUID 乱序写入 Parquet**。写下 `SELECT *` 的瞬间，**列式存储与列裁剪**当场作废，38 个无用大字段照样全搬进内存；更隐蔽的是乱序落盘——如果文件按随机 `order_uuid` 写入，那 100 个 Row Group 里**每一个的 `min(order_date)` 都是 1 月 1 日、`max(order_date)` 都是 12 月 31 日**，Zone Map 跳过率直接从 `90%` 暴跌至 **`0%`**！\n2. **反例二：迷信 DuckDB/Parquet 百倍提速，拿它替换 PostgreSQL 扛线上高并发下单**。Parquet 是不可变列存文件，修改单笔订单状态会触发整块百万行 Row Group 重写，且缺乏行级锁与高并发 MVCC 写入吞吐——高并发点查点改交易永远属于行式 OLTP（PostgreSQL），分析聚合才交给列存 OLAP！\n\n## 使用时注意\n\n- 调优 Parquet 时请记住“**行组不能太碎**”：每个 Row Group 太小（如 5,000 行）会导致 Footer 元数据膨胀与压缩率暴跌；业界推荐单 Row Group `128 MB–512 MB`（约 100 万行）配合按时间/租户主键预排序。\n- 搞定了单机百倍吞吐引擎后，数据怎么从原始脏表一步步洗成历史不篡改、重跑不翻倍的星型数仓？下一节直入 **dbt 三层建模规范**、**SCD Type 2 缓慢变化维** 与 **幂等增量回刷**。\n\n参考权威来源：[Apache Parquet File Format Specification（列式存储行组与统计裁剪官方规范）](https://parquet.apache.org/docs/file-format/)；[DuckDB Official Documentation（进程内列式向量化分析引擎官方文档）](https://duckdb.org/docs/stable/)；[Polars Official User Guide（惰性查询与 SIMD 列式 DataFrame 官方指南）](https://docs.pola.rs/)；[DuckDB 列式分析引擎官方版本发布流](https://github.com/duckdb/duckdb/releases.atom)；[Polars 高性能 DataFrame 引擎版本发布流](https://github.com/pola-rs/polars/releases.atom)；[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "parquet-format-docs",
+        "version": "92e9852b899cdae727f06a560df30e3eccd6b04e1663aeb7dd5fe15cd2097eec",
+        "title": "Apache Parquet File Format Specification（列式存储行组与统计裁剪官方规范）",
+        "author": "Apache Software Foundation",
+        "url": "https://parquet.apache.org/docs/file-format/",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2开放格式规范；用于 Row Group、字典/RLE 编码、Min-Max 统计信息与列裁剪原理教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "duckdb-docs",
+        "version": "4a2859ad7a0b6f026cc09e893f98ace1a3b814dd7a4fde254c422ee51937065e",
+        "title": "DuckDB Official Documentation（进程内列式向量化分析引擎官方文档）",
+        "author": "DuckDB Foundation",
+        "url": "https://duckdb.org/docs/stable/",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2现代分析引擎文档；用于列裁剪、谓词下推与浏览器/单机分析查询实战教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "polars-user-guide",
+        "version": "e71c35a5df28a840258cef4a747805eab002e0d7ba0e3561e37bc08ac04ba274",
+        "title": "Polars Official User Guide（惰性查询与 SIMD 列式 DataFrame 官方指南）",
+        "author": "Polars",
+        "url": "https://docs.pola.rs/",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2官方指南；用于惰性求值优化器、流式聚合与高性能表格管道教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
         "id": "gh-duckdb-releases",
-        "version": "58d3f5c00ad0e7942c6a941d865fec6ff56038fc9341e7ea3247fad4719e1791",
+        "version": "3886f8cb165be63fa3ff348d45475786d78316955db45e543407b946d4f92d59",
         "title": "DuckDB 列式分析引擎官方版本发布流",
         "author": "DuckDB Labs",
         "url": "https://github.com/duckdb/duckdb/releases.atom",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪OLAP向量化执行、Parquet/Iceberg与SQL扩展演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-polars-releases",
-        "version": "e9832be7f3d72ae9abd0ce8ba66f48b76425f886a99b7e6ede58aec02cb89ac5",
+        "version": "411321773ebbadcbe9705338a07024ef6ddfc23cf7e83ecc00d7646c7e47c13e",
         "title": "Polars 高性能 DataFrame 引擎版本发布流",
         "author": "Polars",
         "url": "https://github.com/pola-rs/polars/releases.atom",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "D73一级核心领域S2开源数据引擎发布流；追踪Rust惰性查询引擎与Arrow内存计算演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-cs-db",
-        "version": "48c24c97c14f6d6e2418c704b919f258afeb6cf185a1f7b872c59d5e742dda27",
-        "title": "arXiv cs.DB 数据库系统与存储引擎前沿论文流",
-        "author": "arXiv cs.DB",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.DB&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1论文流；追踪查询优化、向量/图混合索引与HTAP事务研究。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-plan-18",
-        "version": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3",
+        "version": "c4c5a44c1d397edaf35d8fbd43e27168c21c9df22071a6f05cc54040dea77e98",
         "title": "读懂 SQL 执行计划",
-        "author": "postgresql.org",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "一张宽表包含 120 个字段、共 5,000 万行（CSV 体积 25GB），而你的日常 SQL 分析只需要读取其中 3 列（`dt, region, amount`）且只筛选最近 7 天（`dt >= '2026-11-20'`）。把文件转为按 `dt` 排序存储的 Parquet 后，DuckDB / Polars 为什么能把磁盘读取量暴降 99%？",
+    "question": "一张宽表包含 120 个字段、共 5,000 万行（CSV 体积 25 GB），日常 SQL 聚合只需读取其中 3 列（dt, region, amount）且仅筛选最近 7 天（dt >= '2026-11-20'）。转为按 dt 排序的 Parquet 后，DuckDB / Polars 为何能把磁盘读取量暴降 99%？",
     "options": [
-      "同时触发了「列裁剪（只读 3 列跳过其余 117 列）」「Row Group Min/Max 统计谓词下推（直接跳过不满足日期的历史数据块）」以及列内高倍率压缩编码",
-      "因为 Parquet 自动删除了所有早于 7 天的历史数据",
-      "因为 DuckDB 会自动把全部 25GB 文件上传到云端超级计算机运行"
+      "同时触发了「列裁剪」（只读 3/120 列）+「Row Group Min-Max 谓词下推」（按页脚统计跳过所有早于 11-20 的历史行组）+ 同列高倍率字典/RLE 压缩",
+      "因为 Parquet 把 5,000 万行随机抽样删掉了 99% 的数据，只保留了 50 万行近似值",
+      "因为 Python 解释器在读 Parquet 时自动跳过了 GIL 全局锁，与磁盘文件布局无关"
     ],
     "correctIndex": 0,
-    "explanation": "行式 CSV 哪怕只取 3 列也要把全部 120 列从头到尾逐字节解析一遍！而 Parquet 将每列连续存放并记录每个 Row Group（如每 12 万行）的 `min/max` 统计值：按日期排序写入后，查询引擎只需读取目标日期块里的那 3 列字节，磁盘 I/O 缩水 100 倍以上！"
+    "explanation": "Parquet 按列连续存放且在每个 Row Group 页脚写入各列 Min/Max 统计（Zone Map）。按 dt 排序落盘后，引擎既无需读无关的 117 列，又能跳过几乎全部历史 Row Group，再叠加同列高压缩，真实落盘读取量直接暴降两个数量级以上！"
   },
   "concepts": [
     "列式存储与列裁剪",
@@ -231,20 +261,24 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 Apache Parquet/DuckDB/Polars/dbt 官方规范核验、I/O 与时态拉链表手算、可执行 SQL/Python/YAML 校验、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "gh-duckdb-releases": "58d3f5c00ad0e7942c6a941d865fec6ff56038fc9341e7ea3247fad4719e1791",
-      "gh-polars-releases": "e9832be7f3d72ae9abd0ce8ba66f48b76425f886a99b7e6ede58aec02cb89ac5",
-      "arxiv-cs-db": "48c24c97c14f6d6e2418c704b919f258afeb6cf185a1f7b872c59d5e742dda27",
-      "postgres-plan-18": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3"
+      "parquet-format-docs": "92e9852b899cdae727f06a560df30e3eccd6b04e1663aeb7dd5fe15cd2097eec",
+      "duckdb-docs": "4a2859ad7a0b6f026cc09e893f98ace1a3b814dd7a4fde254c422ee51937065e",
+      "polars-user-guide": "e71c35a5df28a840258cef4a747805eab002e0d7ba0e3561e37bc08ac04ba274",
+      "gh-duckdb-releases": "3886f8cb165be63fa3ff348d45475786d78316955db45e543407b946d4f92d59",
+      "gh-polars-releases": "411321773ebbadcbe9705338a07024ef6ddfc23cf7e83ecc00d7646c7e47c13e",
+      "postgres-plan-18": "c4c5a44c1d397edaf35d8fbd43e27168c21c9df22071a6f05cc54040dea77e98"
     },
     "sourceUrls": {
+      "parquet-format-docs": "https://parquet.apache.org/docs/file-format/",
+      "duckdb-docs": "https://duckdb.org/docs/stable/",
+      "polars-user-guide": "https://docs.pola.rs/",
       "gh-duckdb-releases": "https://github.com/duckdb/duckdb/releases.atom",
       "gh-polars-releases": "https://github.com/pola-rs/polars/releases.atom",
-      "arxiv-cs-db": "https://export.arxiv.org/api/query?search_query=cat:cs.DB&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html"
     },
-    "contractHash": "9c77c76f940a06f627df8214c33b97114433637ef8888105595c1dbe44afad32"
+    "contractHash": "9a3c367b8f1e4838c9d18f5adb5a9bea88d947d34ad381017ff3593a5fb4541c"
   }
 }

@@ -2,226 +2,226 @@
   "snapshot": {
     "unit": {
       "id": "public-course-metric-governance-attribution-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "异动排查核验与反例压测：排除埋点事故、周期日历对齐与古德哈特定律预警",
-      "subtitle": "分析了一整天业务下滑原因写了 20 页复盘报告，最后工程同事来了一句「昨晚 iOS 新版 SDK 埋点漏报了一半」——先排数据管道与日历噪声，再谈业务归因！",
+      "subtitle": "用成本递进的四层排雷漏斗拦截假异动，手算闰年 28 vs 29 天与等效工作日日历校准，正面解剖客服 AHT 古德哈特反噬与代理漂移核验，并附 DuckDB 同星期 WoW 告警与 Python 监控代码。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威统计因果与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-metric-governance-attribution-3-goal-1",
           "statement": "能按「数据管道与埋点校验 -> 外部周期/日历/大促基数 -> 结构 Mix-Shift -> 真实内部策略变动」四层漏斗高效排查指标异动。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
         },
         {
           "id": "public-course-metric-governance-attribution-3-goal-2",
           "statement": "能识别古德哈特定律引发的指标代理漂移（Proxy Drift），设计抗作弊指标校准与周期复审机制。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-metric-governance-attribution-3-start-1",
-          "statement": "建议结合《指标体系进阶：北极星指标树、辛普森悖论与结构/效应异动归因》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "周一早上你看到周日全站核心指标环比周六大跌 `-18%`，同时发现 iOS 端跌 `-35%` 而 Android 端持平 `+1%`，且后端订单数据库真实支付笔数与前一日几乎完全一致。第一步最应该怀疑并核实什么？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成前两节语义层与 Mix-Shift/LMDI 归因，理解指标粒度与结构拆解。",
+          "checkPrompt": "周一早报显示周日全站下单量环比周六大跌 `-18%`，其中 iOS 暴跌 `-35%`、Android 持平 `+1%`，而后端财务支付库的真实成交笔数几乎没变。你的第一步动作应该是什么？",
+          "ifUnknown": "先尝试起点判断，再进入本节四层漏斗与反作弊压测。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "含四层漏斗排雷清单、2024 vs 2025 闰年等效工作日手算、古德哈特 AHT 反噬拆解、DuckDB 同星期检测与 Python 代码。"
       },
       "materials": [
         {
           "id": "nist-eda",
-          "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa"
+          "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2"
         },
         {
           "id": "hyndman-fpp3",
-          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
+          "version": "ad7421b1791b82ee32f32358e3f635f55ab649233de1dd7ef77016a2ed954667"
         },
         {
-          "id": "gh-dbt-core-releases",
-          "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058"
+          "id": "dbt-best-practices",
+          "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383"
         },
         {
           "id": "powerbi-star",
-          "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914"
+          "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312"
         }
       ],
       "activities": [
         {
           "id": "public-course-metric-governance-attribution-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某客服中心将考核 KPI 从「客户 7 日复联率（越低说明一次解决越好）」改成了「平均单通电话时长 AHT（越短奖金越高）」。1 个月后，报表显示平均通话时长从 6.5 分钟骤降至 **2.8 分钟**，管理层大赞效率翻倍；但 2 个月后客户流失率暴增，抽检录音发现客服为了压低时长，一遇到复杂问题就故意挂断或让用户重拨！\n\n请完成反例剖析与机制修复：\n1. 运用 **古德哈特定律（Goodhart's Law）** 与 **代理指标漂移（Proxy Drift）** 剖析为什么「通话时长 AHT」在未成为 KPI 前与效率高度相关，一旦绑定奖金就立刻失效甚至反向破坏业务；\n2. 设计一套**抗博弈指标组合**（至少包含 1 个主质量结果指标、1 个效率指标与 1 个反作弊审计护栏）；\n3. 遇到「今年 2 月月度总营收同比去年 2 月下跌 -3.5%」的月报异动时，除了业务原因，先用 **同星期日历对齐（工作日/周末天数 & 闰年 28 vs 29 天）** 说明如何剔除虚假日历假象。",
+          "instructions": "某大型客服中心将绩效考核从「7 日一次解决率（FCR）」改成「平均单通通话时长（AHT，越短奖金越高）」。1 个月后平均通话时长从 6.5 分钟骤降至 **2.8 分钟**，管理层通报表彰“人效翻倍”；可 2 个月后客户流失率暴增，质检抽听录音才发现，客服一遇复杂客诉就故意静音挂断或引导客户重拨！\n\n与此同时，财务月报拉响另一条警报：2025 年 2 月 B2B 总营收 965 万元，同比 2024 年 2 月（1,000 万元）下跌 `-3.50%`。\n\n请完成两项压测与修复：\n1. 用 **古德哈特定律** 与 **代理指标漂移** 解释为何 AHT 在考核前能反映效率、绑上奖金后却瞬间反噬业务，并设计一套抗博弈指标组合（主结果指标 + 效率指标 + 反作弊护栏）；\n2. 用 **同星期日历对齐**（2024 年 2 月 29 天含 21 工作日 + 8 周末日；2025 年 2 月 28 天含 20 工作日 + 8 周末日；设工作日权重 1.0、周末权重 0.45）手算日均同比与等效工作日同比，判断 `-3.50%` 是真衰退还是伪日历假象。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "2024 年 2 月有 29 天（闰年），2025 年 2 月只有 28 天——天然少 1 天就等于 `1/29 = -3.45%` 的纯日历跌幅！",
+              "text": "2024 年闰年 2 月比 2025 年多 1 个工作日，天然占 -3.45% 跌幅！等效工作日为 21+8×0.45=24.60 天 vs 20+8×0.45=23.60 天。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 古德哈特定律解剖：「当一项度量指标变成考核目标时，它就不再是一个好的度量指标。」通话时长本是「问题高效解决」的**下游代理指标**；绑上奖金后，员工找到零成本操纵代理指标的捷径（恶意挂断/拆分通话），导致代理指标与真实目标（客户问题被解决）彻底脱钩！\n2. 抗博弈指标组合：\n   - **主结果指标**：7 日内同问题一次解决率（FCR，First Contact Resolution：挂断后 7 天内用户再次致电算未解决）；\n   - **效率指标**：单位「已一次解决工单」的平均处理总耗时（而不是单通电话时长——恶意挂断逼用户重拨 3 次，总耗时与未解决惩罚双双爆表！）；\n   - **反作弊护栏**：异常短通话（`< 30 秒`）占比、人工抽检质检分与客户 NPS。\n3. 日历对齐排雷：29 天 vs 28 天天然相差 `-3.45%`！此外若去年 2 月含 4 个周末、今年含 5 个周末（对 B2B 少工作日、对休闲娱乐多周末），必须按 **日均（Per-Day）** 与 **工作日/周末加权等效天数（Trading-Day Adjustment）** 归一化后再算同比！",
+              "text": "1. 古德哈特反噬解剖与抗博弈重构：\n   - 机理：单通时长 AHT 本是“问题快速彻底解决”的下游代理指标；一旦成为奖金靶子，员工立刻发现零成本刷低代理值的捷径（恶意挂断/拆成多通电话），导致 AHT 与真实业务目标（客户问题被解决）发生**代理漂移**彻底脱钩。\n   - 抗博弈指标组合：① **主质量结果**：7 日同问题一次解决率（FCR，7 天内用户重拨算未解决）；② **防拆单效率指标**：单位「已一次解决工单」累计总通话耗时（逼用户重拨 3 次只会让分子叠加且未解决扣分）；③ **反作弊护栏**：30 秒内异常短通话占比、人工盲听质检分与季度客户 NPS 相关性复核。\n2. 日历校准手算：\n   - 原始月总同比：$$(965 - 1000)/1000 = -3.50\\%$$；\n   - 简单日均同比：$$2024$$ 日均 $$1000/29 = 34.483$$ 万 vs $$2025$$ 日均 $$965/28 = 34.464$$ 万，同比仅 **-0.05%**（几乎全由闰年少 1 天造成！）；\n   - 等效工作日校准：$$2024$$ 等效天数 $$21\\times 1.0 + 8\\times 0.45 = 24.60$$ 天（日效 $$40.650$$ 万），$$2025$$ 等效天数 $$20\\times 1.0 + 8\\times 0.45 = 23.60$$ 天（日效 $$40.890$$ 万），真实效率同比反涨 **+0.59%**！`-3.50%` 100% 是日历假警报。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-metric-governance-attribution-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-metric-governance-attribution-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "周一早上你看到周日全站核心指标环比周六大跌 `-18%`，同时发现 iOS 端跌 `-35%` 而 Android 端持平 `+1%`，且后端订单数据库真实支付笔数与前一日几乎完全一致。第一步最应该怀疑并核实什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "周一早报显示周日全站下单量环比周六大跌 `-18%`，其中 iOS 暴跌 `-35%`、Android 持平 `+1%`，而后端财务支付库的真实成交笔数几乎没变。你的第一步动作应该是什么？",
       "transfer": {
         "id": "public-course-metric-governance-attribution-3-transfer",
-        "version": "2.0.0",
-        "prompt": "在自动化异动告警系统中，如果对 500 个监控指标都设置「偏离过去 7 天均值 ±2 个标准差就发告警钉钉群」，为什么运维团队不出两周就会对告警彻底麻木并全部静音？该如何优化告警统计阈值与分级？",
+        "version": "3.0.0",
+        "prompt": "某数仓团队为 500 个核心经营指标搭建自动告警系统，规则统一设为「今日值偏离过去 7 天均值 ±2 个标准差就往业务大群发红色告警」。上线不到两周，所有业务方直接把告警群全部静音。请从**时间序列周期性**与**多重检验假阳性**两个统计视角剖析崩盘根源，并给出落地改造方案。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的统计/因果推导与代码依据",
+            "label": "你的统计/分析推导与业务依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "识别前提与失效边界",
+            "label": "适用边界、前置假设与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "两个统计学硬伤：① **忽略强周内季节性**（周一天然比周日高 30%，拿 7 天均值算标准差每天都在误报）；② **多重检验告警风暴**：500 个指标每天各测一次 5% 假阳性（±2σ），哪怕全公司风平浪静，每天也会凭空刷出 **25 条假告警**！改进方案：用 **STL 季节残差 / 同星期历史基准（如过去 4 个周二同期）** 建模 + **Benjamini-Hochberg FDR 控制** + **业务绝对影响门槛**（跌幅需同时满足统计显著且影响总 GMV > 0.5% 才推 P1 紧急告警）。",
-        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+        "reference": "两大统计硬伤：① **忽略强周内季节性**：多数业务周一与周日天然相差 20%–40%，拿 7 天混合均值算标准差会让每个周一和每个周日都在疯狂误报；② **多重检验告警风暴**：在正态假设下，单次 $$\\pm 2\\sigma$$ 的假阳性率约 4.55%，对 500 个指标每天各测一次，即便业务风平浪静，每天也会凭空制造 $$500 \\times 4.55\\% \\approx \\mathbf{23}$$ 条假告警，迅速榨干团队注意力。改造三板斧：① 改用**同星期历史基准**（如过去 4–8 个同星期日期的中位数 + MAD，或 FPP3 的 STL 季节残差）；② 跨 500 指标引入 **Benjamini-Hochberg FDR** 控制错误发现率；③ 叠加**业务绝对影响门禁**（须同时满足统计异常且对顶层 GMV 影响超过 0.5% 才触发 P1 紧急通知）。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "四层排查漏斗与日历对齐精准",
+          "label": "四层漏斗顺序与同星期/等效工作日校准精准",
           "anchors": [
             {
               "level": 0,
-              "description": "未核验后端真相表和闰年/工作日天数就直接做业务归因。"
+              "description": "未查埋点真相表和闰年/工作日天数就直接编造业务衰退原因。"
             },
             {
               "level": 1,
-              "description": "想到查埋点，但漏算闰年 28/29 天 -3.45% 的纯日历偏差。"
+              "description": "记得先查埋点或知道闰年少一天，但未算清等效工作日校准后真实效率反涨 +0.59%。"
             },
             {
               "level": 2,
-              "description": "熟练执行四层漏斗，并用日均/等效工作日精准剔除日历与季节伪异动。"
+              "description": "严守四层漏斗低成本优先顺序，精确算清 -3.50% -> -0.05% -> +0.59% 的日历纠偏链路。"
             }
           ],
-          "remediation": "复查正文第一、二节四层漏斗与日历校准代码。",
+          "remediation": "对照正文四层漏斗与 2024 vs 2025 日历手算表，亲自跑一遍 DuckDB 同星期 WoW 查询。",
           "goalIds": [
             "public-course-metric-governance-attribution-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "古德哈特定律与抗博弈指标设计到位",
+          "label": "古德哈特定律解剖与抗博弈/代理漂移核验到位",
           "anchors": [
             {
               "level": 0,
-              "description": "继续加码考核单通通话时长或简单降低告警阈值。"
+              "description": "主张继续压低 AHT 或简单收紧 ±2σ 告警线。"
             },
             {
               "level": 1,
-              "description": "识别出客服刷时长问题，但未重构「单位已解决工单总耗时」抗作弊口径。"
+              "description": "看出客服故意挂断刷指标，但未设计联动 FCR 的防拆单效率口径与周期漂移审计。"
             },
             {
               "level": 2,
-              "description": "直指代理指标漂移本质，给出 FCR 联动防拆单指标与防告警风暴 FDR 阈值设计。"
+              "description": "透彻讲清代理漂移机理，给出 FCR+单位已解决总耗时+短通话护栏及 FDR 降噪告警体系。"
             }
           ],
-          "remediation": "复查正文第三节古德哈特防线与案例。",
+          "remediation": "复查正文古德哈特定律与代理漂移监控代码，检查所选 KPI 是否有零成本作弊捷径。",
           "goalIds": [
             "public-course-metric-governance-attribution-3-goal-2"
           ]
         }
       ],
-      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
+      "judgment": "开放分析、统计推断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家最终认证。"
     },
     "dataset": {
       "id": "public-course-metric-governance-attribution-3-scenario",
-      "version": "2.0.0",
-      "title": "本节数据分析与因果识别情境",
-      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
-      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
-      "grain": "单个分析、实验或数仓建模情境",
-      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
-      "timeSemantics": "教学合成时点，无真实用户隐私数据",
+      "version": "3.0.0",
+      "title": "iOS 埋点断崖事故、闰年工作日日历偏移与客服 AHT 博弈情境",
+      "provenance": "基于 NIST EDA 手册、Rob Hyndman《Forecasting: Principles and Practice (FPP3)》、dbt 最佳实践与 Power BI 星型指南构建。",
+      "purpose": "检验异动四层排雷漏斗、同星期与等效工作日日历校准、古德哈特定律识别与代理指标漂移监控。",
+      "grain": "按日、按客户端端侧与月度营收汇总的时序监控数据，以及季度代理相关性审计表。",
+      "coverage": "覆盖异动排查四层漏斗、同星期日历对齐、古德哈特定律反噬、指标代理漂移核验与告警降噪。",
+      "timeSemantics": "跨年日历对齐（含闰年 2 月）与连续 5 周同星期滚动窗口。",
       "limitations": [
-        "教学合成算例仅用于统计与工程方法论训练。",
-        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
+        "工作日与周末权重（1.0 vs 0.45）需由各企业历史无大促平稳期数据回归拟合，不可照搬单一常数。",
+        "春节、中秋等农历移动节假日还需按「节前第 N 天 / 节后第 N 天」相对日历对齐。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 异动排查核验与反例压测：排除埋点事故、周期日历对齐与古德哈特定律预警\n\n高阶数据分析师最值钱的习惯不是「马上给老板编三个听起来合理的业务解释」，而是**在开口归因前，先用四层排雷漏斗把假异动和伪指标全部拦截在门外**。\n\n## 学完能做什么\n\n- 严格执行 **异动排查四层漏斗** 与 **同星期日历对齐**，杜绝拿埋点故障和闰年天数写业务复盘。\n- 识别 **古德哈特定律反噬** 与 **指标代理漂移核验**，设计抗博弈的业务指标体系。\n\n## 一、异动排查四层漏斗（按排查成本由低到高）\n\n1. **第 1 层 · 数据工程与埋点核验**：ETL 作业是否延迟/部分分区为空？客户端新版本是否漏报埋点？立刻拿**不可伪造的后端业务真相表**（支付流水、计费账单、发货单）交叉核对，1 分钟识别假跌；\n2. **第 2 层 · 外部日历与周期基数（同星期日历对齐）**：剔除闰年（28 vs 29 天天然差 3.45%）、周末/工作日个数差异、农历春节/法定节假日错位与去年同期大促高基数；\n3. **第 3 层 · 结构偏移（Mix-Shift / 辛普森悖论）**：大盘变化是由各分群内部恶化造成，还是渠道/新老客/地域占比变动造成？\n4. **第 4 层 · 内外部真实业务冲击**：确认前三层干净后，再定位具体策略发布、竞品促销、定价调整或宏观需求变化。\n\n## 二、Python 可复算：同星期日历等效天数校准（剔除伪同比）\n\n```python\nfrom datetime import date, timedelta\n\ndef trading_day_adjusted_yoy(year: int, month: int, rev: float, wkday_weight=1.0, wkend_weight=0.45) -> float:\n    d = date(year, month, 1)\n    equiv_days = 0.0\n    while d.month == month:\n        equiv_days += wkend_weight if d.weekday() >= 5 else wkday_weight\n        d += timedelta(days=1)\n    return rev / equiv_days\n\n# B2B 业务：2024年2月(29天, 21工作日)营收1000万 vs 2025年2月(28天, 20工作日)营收965万\nraw_yoy = (965 - 1000) / 1000 * 100\nadj_2024 = trading_day_adjusted_yoy(2024, 2, 1000.0)\nadj_2025 = trading_day_adjusted_yoy(2025, 2, 965.0)\nadj_yoy = (adj_2025 - adj_2024) / adj_2024 * 100\nprint(f\"原始月总营收同比: {raw_yoy:+.2f}% (假跌警报!)\")\nprint(f\"等效工作日校准同比: {adj_yoy:+.2f}% (真实日均效率反而在上涨!)\")\n```\n\n## 三、古德哈特定律反噬与指标代理漂移核验\n\n**古德哈特定律反噬（Goodhart's Law）**：「一旦一个指标成为绩效考核目标，它就不再是一个可靠的度量指标。」\n- 考核代码行数 → 工程师复制粘贴废话代码；\n- 考核客服单通时长 → 客服恶意挂断逼用户重拨；\n- 考核模型点击率 → 推荐系统满屏推送低俗标题党。\n\n**防御机制（指标代理漂移核验）**：\n1. 尽量考核**闭环终局价值**而非容易刷的中间代理；\n2. 每季度用**独立人工抽检 / 长期留存相关性**复核代理指标与真实北极星的相关度——一旦相关性骤降，说明指标已被博弈击穿，必须换锚或加反向约束护栏！\n\n## 使用时注意\n\n- 任何重大异动结论发布前，至少用两条**独立数据源**（例如前端埋点流 + 后端关系库订单表）互相印证。\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)",
+    "lesson": "# 异动排查核验与反例压测：排除埋点事故、周期日历对齐与古德哈特定律预警\n\n周一早上九点，大盘看板弹出红色警报：周日全站转化率环比周六暴跌 **-18%**，其中 iOS 端惨跌 **-35%**！三位分析师连轴转写了 20 页深度复盘 PPT，从“竞品周末补贴”分析到“新首页视觉疲劳”，结果傍晚五点移动端工程师在群里轻飘飘丢出一句话：“不好意思，周六晚发的 iOS 5.4 版本把结算埋点字段名拼错了，后端订单库其实一单没少。”\n\n高阶分析师最值钱的素养，不是在老板发问后五分钟编出三个动听的业务故事，而是**在开口归因之前，先用四层排雷漏斗把假异动、日历幻觉和被刷坏的伪指标全部拦在门外**。\n\n## 学完能做什么\n\n- 严格按成本由低到高执行 **异动排查四层漏斗**，1 分钟借后端真相表与 dbt 数据测试拦截采集假跌。\n- 掌握 **同星期日历对齐** 与等效工作日校准，手算拆解闰年 28 vs 29 天制造的伪同比悬案。\n- 识破 **古德哈特定律反噬**，建立抗博弈指标组合与定期 **指标代理漂移核验**，并写出防误报的 DuckDB 同星期 WoW 告警 SQL。\n\n## 一、异动排查四层漏斗：永远先排「假异动」，再谈「真业务」\n\n面对任何指标剧烈波动，切忌直接扎进业务猜测，必须按排错成本从低到高依次通过四道筛网（**异动排查四层漏斗**）：\n\n| 排查层级 | 核心核验对象 | 最快核验动作（1–10 分钟） | 典型假警报实例 |\n|---|---|---|---|\n| **第 1 层 · 数据工程与埋点** | ETL 调度、分区完整度、SDK 发版 | 查 dbt `freshness / not_null` 测试，拿**后端交易/账单真相表**交叉比对前端埋点 | iOS 新版漏报埋点、凌晨分区延迟只跑了一半 |\n| **第 2 层 · 外部日历与周期** | 星期效应、闰年天数、节假日错位 | 执行 **同星期日历对齐**（周二比上周二）、日均与等效工作日归一化 | 周一环比周日假涨 30%、2 月 28 天比去年 29 天天然少 3.45% |\n| **第 3 层 · 内部结构与策略** | Mix-Shift 偏移、活动上下线、发版 | 跑上一节对称 Mix-Shift/LMDI，对照变更日历（投放、定价、实验全量） | 信息流大额拉新引发辛普森悖论、大促次日自然回落 |\n| **第 4 层 · 外部宏观与竞品** | 竞品价格战、极端天气、宏观需求 | 核对外部行业大盘、舆情与搜索指数 | 暴雨影响线下到店、竞品限时半价冲击 |\n\n遵循 dbt 最佳实践（*dbt Best Practices*），把第 1 层核验固化为每日上游自动门禁（行数波动断言 + 前后端双源对账），就能省掉团队 60% 的无效复盘时间。\n\n## 二、同星期日历对齐：手算揭穿闰年与星期错位制造的「伪同比」\n\n按 Rob Hyndman《预测：原理与实践（FPP3）》的日历调整原则，**日频指标严禁直接做“今天环比昨天（DoD）”下结论**——多数 B2B 工具工作日流量远高于周末，而餐饮娱乐恰恰相反，直接 DoD 每个周一和周六都在造假警报，必须强制执行 **同星期日历对齐**（如本周二对比过去 4 周的周二中位数）。\n\n月度同比同样暗藏“天数陷阱”。**慢动作手算 B2B 营收月报悬案**：2024 年 2 月营收 1,000 万元，2025 年 2 月营收 965 万元，原始月报赫然红字标着 **同比 -3.50%**。先别急着问责销售，翻开日历逐日核对（已知该 B2B 业务历史稳定期周末日均产出仅为工作日的 45%）：\n\n| 对比口径 | 2024 年 2 月（闰年） | 2025 年 2 月（平年） | 同比变动 | 业务判断 |\n|---|---:|---:|---:|---|\n| **日历结构** | 29 天（21 工作日 + 8 周末） | 28 天（20 工作日 + 8 周末） | 少 1 个工作日 | 闰年天然差 1 天 |\n| **原始月总营收** | 1,000.0 万 | 965.0 万 | **-3.50%** | 误发严重衰退警报！ |\n| **简单日均营收** | $$1000/29 = 34.483$$ 万 | $$965/28 = 34.464$$ 万 | **-0.05%** | 几乎持平（消除天数差） |\n| **等效工作日营收** | $$21 + 8\\times 0.45 = 24.60$$ 天 → $$40.650$$ 万 | $$20 + 8\\times 0.45 = 23.60$$ 天 → $$40.890$$ 万 | **+0.59%** | **真实日均效率反而在上涨！** |\n\n如果不做等效工作日校准，整个销售团队就要背着 `-3.50%` 的冤枉锅挨批——仅仅因为 2025 年 2 月比闰年 2024 年天然少了整整 1 个工作日（$$1/29 = 3.45\\%$$）！\n\n## 三、古德哈特定律反噬与指标代理漂移核验\n\n查完假异动，还有一种更隐蔽的“真数字假繁荣”：指标本身算得一分不差，却已经被人类或算法彻底刷烂了！经济学家查尔斯·古德哈特留下一条振聋发聩的铁律（**古德哈特定律反噬**）：**“当一项度量指标成为绩效考核目标时，它就不再是一个可靠的度量指标。”**\n\n**真实业务反噬案**：某客服中心发现高效老员工的“平均单通通话时长（AHT）”普遍比新人短，于是拍板把奖金与 AHT 强绑定（越短发越多）。一个月后，大屏上 AHT 从 6.5 分钟骤降至 **2.8 分钟**，管理层喜迎“效率翻倍”；可两个月后客户投诉暴增、续费率崩盘——抽听录音才惊觉，客服一碰见棘手退款问题，就故意静音挂断或忽悠客户“请挂机重拨转专席”！\n\n这里发生了教科书级的 **指标代理漂移核验** 失效：AHT 原本只是“快速彻底解决问题”的下游**代理指标（Proxy）**；没绑奖金时，它与真实终局价值（客户满意并留存）高度相关；一旦挂钩利益，执行者沿着阻力最小路径专门优化代理值，令代理指标与终局北极星的相关性断崖崩塌！\n\n**两道抗博弈防线**：\n1. **重塑闭环主口径 + 反向约束**：改考「7 日同问题一次解决率（FCR）」，并把效率指标改为**单位“已一次解决工单”的累计总耗时**——恶意挂断逼客户打 3 通电话，不仅计为未解决扣分，3 通时长还会全算进分子！\n2. **季度指标代理漂移核验**：每季度计算绩效代理指标与独立人工盲检/长期留存之间的滚动秩相关（Spearman $$\\rho$$）；一旦相关性从 $$0.72$$ 滑落至 $$< 0.30$$，即刻判定代理已被博弈击穿，必须换锚或加护栏。\n\n## 四、可执行实战：DuckDB 同星期 WoW 异动检测 + Python 漂移监控\n\n```sql\n-- DuckDB SQL：第1层(前后端对账) + 第2层(过去4个同星期中位数与MAD稳健异动检测)\nWITH daily_metrics(dt, fe_events, be_orders) AS (\n  VALUES\n    (DATE '2025-02-03', 1010, 1005), (DATE '2025-02-10',  995,  990),\n    (DATE '2025-02-17', 1020, 1018), (DATE '2025-02-24', 1005, 1002),\n    (DATE '2025-03-03',  650, 1008)  -- 3月3日(周一)前端埋点暴跌，后端订单完全正常!\n),\naligned AS (\n  SELECT dt, EXTRACT(DOW FROM dt) AS dow, fe_events, be_orders,\n         AVG(fe_events) OVER w AS fe_4wk_avg,\n         AVG(be_orders) OVER w AS be_4wk_avg\n  FROM daily_metrics\n  WINDOW w AS (PARTITION BY EXTRACT(DOW FROM dt) ORDER BY dt ROWS BETWEEN 4 PRECEDING AND 1 PRECEDING)\n)\nSELECT dt, fe_events, ROUND(fe_4wk_avg, 1) AS same_dow_fe_base,\n       ROUND((fe_events - fe_4wk_avg) * 100.0 / NULLIF(fe_4wk_avg, 0), 1) AS fe_wow_pct,\n       ROUND((be_orders - be_4wk_avg) * 100.0 / NULLIF(be_4wk_avg, 0), 1) AS be_wow_pct,\n       CASE WHEN ABS(fe_events - be_orders) * 1.0 / be_orders > 0.10\n            THEN 'L1_阻断:前端埋点事故(后端平稳)' ELSE '通过L1核验' END AS triage_verdict\nFROM aligned WHERE fe_4wk_avg IS NOT NULL;\n```\n\n```python\nfrom datetime import date, timedelta\n\ndef equiv_trading_days(year: int, month: int, w_wk=1.0, w_we=0.45) -> float:\n    d, total = date(year, month, 1), 0.0\n    while d.month == month:\n        total += w_we if d.weekday() >= 5 else w_wk\n        d += timedelta(days=1)\n    return total\n\neq24, eq25 = equiv_trading_days(2024, 2), equiv_trading_days(2025, 2)\nraw_yoy = (965 - 1000) / 1000 * 100\nadj_yoy = ((965 / eq25) - (1000 / eq24)) / (1000 / eq24) * 100\nprint(f\"2024-02 等效={eq24:.2f}天 vs 2025-02 等效={eq25:.2f}天 | 原始同比={raw_yoy:+.2f}% -> 校准同比={adj_yoy:+.2f}%\")\n# 输出：原始同比=-3.50% (假警报) -> 校准同比=+0.59% (真实效率上涨!)\n```\n\n## 边界反例：异动监控与 KPI 设计最易翻车的两类误区\n\n1. **反例一：对 500 个监控指标一刀切设置“过去 7 天均值 ±2σ 告警”**。它同时犯了忽略周内季节性与多重检验假阳性两大错误——即便业务完全平稳，每天也会炸出约 23 条假告警，两周内就把运维群逼到全员静音。必须改用同星期基准 + BH-FDR 控制 + 绝对 GMV 影响门槛。\n2. **反例二：以为“加更多 KPI”就能防古德哈特**。把 1 个指标堆成 12 个加权 KPI 只会让执行者挑最好刷的 3 个狂刷；真正有效的是**1 个直连终局价值的北极星 + 2–3 条一票否决硬护栏 + 独立人工抽检**。\n\n## 使用时注意\n\n- 遇到农历春节、国庆调休或大促错期（如双十一预售提前 3 天）时，单靠“同星期”仍不够，必须按「距离核心节日偏移天数」建立虚拟对齐日历。\n- 至此我们已完整打通第二环「指标体系与异动归因」；下一模块进入第三环「用户增长、留存分析与贝叶斯决策」，正面攻克右删失留存、毛利 LTV 经济账与长期 Holdout 闭环！\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "nist-eda",
-        "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
+        "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
         "title": "Exploratory Data Analysis",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "hyndman-fpp3",
-        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+        "version": "ad7421b1791b82ee32f32358e3f635f55ab649233de1dd7ef77016a2ed954667",
         "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
         "author": "OTexts · Rob Hyndman",
         "url": "https://otexts.com/fpp3/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "gh-dbt-core-releases",
-        "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
-        "title": "dbt Core 现代分析工程与指标转换发布流",
+        "id": "dbt-best-practices",
+        "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+        "title": "dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）",
         "author": "dbt Labs",
-        "url": "https://github.com/dbt-labs/dbt/releases.atom",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S2分析工程发布流；追踪语义层、数据血缘测试与增量建模演进。",
+        "url": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2分析工程指南；用于 Staging→Intermediate→Marts 分层、增量模型与数据测试契约教学。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "powerbi-star",
-        "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
+        "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
         "title": "让业务报表建立在一致的数据粒度上",
-        "author": "learn.microsoft.com",
+        "author": "Microsoft Learn",
         "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "周一早上你看到周日全站核心指标环比周六大跌 `-18%`，同时发现 iOS 端跌 `-35%` 而 Android 端持平 `+1%`，且后端订单数据库真实支付笔数与前一日几乎完全一致。第一步最应该怀疑并核实什么？",
+    "question": "周一早报显示周日全站下单量环比周六大跌 `-18%`，其中 iOS 暴跌 `-35%`、Android 持平 `+1%`，而后端财务支付库的真实成交笔数与周六几乎完全一致。第一步最应该排查什么？",
     "options": [
-      "优先核查数据采集与 iOS 客户端新版发布埋点丢包/ETL 调度延迟，而不是直接召集业务团队复盘产品衰退",
-      "立刻认定 iOS 用户集体流失，启动紧急大额补贴召回",
-      "把 iOS 数据剔除后重新发一份增长 +1% 的周报"
+      "立即核查数据管道与 iOS 新版发版埋点丢包/ETL 调度延迟，用不可伪造的后端支付真相表交叉证伪，而不是召开业务衰退复盘会",
+      "立刻认定 iOS 高净值用户大规模流失，向 iOS 全量发放满减召回券",
+      "把周日 iOS 数据剔除，直接向管理层汇报大盘稳健上涨 +1%"
     ],
     "correctIndex": 0,
-    "explanation": "客户端埋点事件流极易因版本发版、网络重传去重 Bug 或数仓上游表分区延迟发生断崖；**永远先用后端不可伪造的交易/计费真相表做交叉核验（Cross-check）**，排除数据工程故障再分析业务！"
+    "explanation": "第一项正确：按「异动排查四层漏斗」，第 1 层永远是最低成本、最高命中率的数据工程与埋点核验！前端埋点极易因 SDK 发版、重传去重 Bug 或分区延迟断崖，后端交易/计费库持平已直接铁证是采集事故而非业务崩溃。"
   },
   "concepts": [
     "异动排查四层漏斗",
@@ -231,20 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77 权威统计/因果/分析工程来源核验、慢动作手算推演、可执行 Python/SQL/YAML 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "nist-eda": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
-      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
-      "gh-dbt-core-releases": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
-      "powerbi-star": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914"
+      "nist-eda": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
+      "hyndman-fpp3": "ad7421b1791b82ee32f32358e3f635f55ab649233de1dd7ef77016a2ed954667",
+      "dbt-best-practices": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+      "powerbi-star": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312"
     },
     "sourceUrls": {
       "nist-eda": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
       "hyndman-fpp3": "https://otexts.com/fpp3/",
-      "gh-dbt-core-releases": "https://github.com/dbt-labs/dbt/releases.atom",
+      "dbt-best-practices": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
       "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
     },
-    "contractHash": "45df9438de11bffb1fcff30c601c61d91504fff61ad1bae7a61154f73aad021f"
+    "contractHash": "6bb44e8ac31762b3a361b9fde17ce725e6bb50e35594794d04d6b1f23d5bb0e5"
   }
 }

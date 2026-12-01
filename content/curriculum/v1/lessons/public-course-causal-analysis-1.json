@@ -2,211 +2,226 @@
   "snapshot": {
     "unit": {
       "id": "public-course-causal-analysis-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "因果思维基石：潜在结果（Rubin）、因果图 DAG 后门准则与「坏控制变量」碰撞陷阱",
-      "subtitle": "「控制变量越多越严谨」是实证分析最大的谎言之一！控制了一个碰撞节点（Collider）或中介变量，反而会把两个毫无关系的事件人为制造出强烈的虚假负相关！",
+      "subtitle": "自带 10 分钟因果路径速通卡，手算 Rubin 潜在结果选择偏差与 4 行碰撞偏误反转案例，用零依赖 Python 仿真亲眼看清「把变量全控进去」为何会把真实正效应算成负数。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威因果推断与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-causal-analysis-1-goal-1",
           "statement": "能用潜在结果恒等式精确拆解观测组间均值差 = 真实 ATT + 选择偏差，阐明随机化实验为何能精准消去选择偏差。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留因果识别依据、算式复算与边界分析。"
         },
         {
           "id": "public-course-causal-analysis-1-goal-2",
           "statement": "能画出因果图 DAG 的三类基本结构（链式/分叉/对撞），严格按后门准则挑出该控制的混杂变量并拦截绝对禁止控制的碰撞节点与中介变量。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留因果识别依据、算式复算与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-causal-analysis-1-start-1",
-          "statement": "建议结合《因果推断实战：潜在结果框架、因果图 DAG 碰撞偏误与工具变量/断点回归》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "好莱坞影星群体里，统计学竟然测出「长相颜值」与「演技实力」呈显著负相关（长得越帅演技越差）。难道上帝在造人时真的会按颜值扣减演技？用因果图 DAG 解释这个反直觉现象。",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成数据分析基础课程，理解均值比较、回归系数与混杂因素概念；无需计量经济学先修背景，正文附「10 分钟速通卡」快速打通三类因果路径直觉。",
+          "checkPrompt": "好莱坞影星群体里，统计学常测出「长相颜值」与「演技实力」呈显著负相关（长得越好看演技越差）。难道人群中颜值高的人天生演技差吗？用因果图 DAG 解释这一反直觉现象。",
+          "ifUnknown": "先独立作答起点自测暴露直觉盲区，再按正文章节逐一拆解；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟因果路径速通卡（可折叠）、Rubin 6 行选择偏差手算、4 行碰撞偏误反例与零依赖 Python 回归仿真。"
       },
       "materials": [
         {
           "id": "mixtape-causal",
-          "version": "8e8bfb29298694d22b53a2f82466d25e41dad966e86ffd45fd5ec74c259f5cc6"
+          "version": "3192c7f53683b7d08879270e8ad6c6f666251c2c9c3b5cc26e5c8a5b2b2acf31"
         },
         {
           "id": "the-effect-book",
-          "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b"
+          "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca"
         },
         {
-          "id": "arxiv-stat-me",
-          "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+          "id": "facure-causal-python",
+          "version": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8"
+        },
+        {
+          "id": "gh-dowhy-releases",
+          "version": "f2e3d733c98c03b04fb0451c8f24f494db746c212aec6e00996e66945936fbca"
         }
       ],
       "activities": [
         {
           "id": "public-course-causal-analysis-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某平台想评估「给用户发 20 元优惠券（$$D$$）」对「本月总交易额（$$Y$$）」的总因果效应，构建出如下关系：\n1. 用户历史高活跃度（$$W$$）同时影响「更容易领到券（$$W \\to D$$）」和「本月天然花更多钱（$$W \\to Y$$）」；\n2. 发券后用户的当周下单频次（$$M$$）是优惠券起效的传导桥梁（$$D \\to M \\to Y$$）；\n3. 客服收到用户投诉（$$C$$）同时受「优惠券核销规则复杂（$$D \\to C$$）」与「本月大额购买遇物流延迟（$$Y \\to C$$）」共同引发。\n\n请用 **DAG 后门准则** 逐一裁决这三个变量能否放进回归控制变量列表：\n1. 写出 $$W$$、$$M$$、$$C$$ 在因果图中各自扮演的结构角色（混杂 Fork / 中介 Chain / 碰撞 Collider）；\n2. 分别说明「必须控制谁」「绝对不能控制谁」，以及如果错误控制了 $$M$$ 和 $$C$$ 各自会导致什么后果；\n3. 用 **潜在结果框架** 写出直接比较领券组与未领券组消费均值差 $$E[Y|D=1] - E[Y|D=0]$$ 的分解恒等式，指出其中「选择偏差（Selection Bias）」的精确数学表达式。",
+          "instructions": "某电商平台想评估「给用户发 20 元满减券（$$D$$）」对「本月总交易额（$$Y$$）」的**总因果效应**，业务梳理出三类相关字段：\n1. 用户历史高活跃度（$$W$$）：高活用户既更容易看到弹窗领券（$$W \\to D$$），本月本来也会花更多钱（$$W \\to Y$$）；\n2. 领券后当周下单频次（$$M$$）：优惠券刺激用户多下单，进而推高月交易额（$$D \\to M \\to Y$$）；\n3. 当月客服投诉记录（$$C$$）：既可能因满减券核销规则绕口引发（$$D \\to C$$），也可能因本月大额订单遇物流破损引发（$$Y \\to C$$）。\n\n请完成因果图 DAG 审查：\n① 逐一判定 $$W$$、$$M$$、$$C$$ 分别属于三类基本结构中的哪一种；\n② 写出评估总因果效应时**唯一正确**的控制变量集合；\n③ 分别说明错把 $$M$$ 和错把 $$C$$ 放进回归控制变量会导致什么方向的估计失真。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "控制中介 $$M$$ 会阻断优惠券通过「促频次」生效的主路径（过度控制）；控制碰撞 $$C$$（或剔除投诉用户）则会打开 `D -> C <- Y` 的虚假逆向路径！",
+              "text": "把箭头画出来对照三张规则卡：箭头同时指出去是分叉（必须控），一穿到底是链条（测总效应绝不控），两个箭头迎头撞上是碰撞（默认闭合，一控就炸）。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 三类 DAG 角色精准定性：\n   - **$$W$$（历史高活跃度）= 混杂因子（Confounder / Fork：$$D \\leftarrow W \\rightarrow Y$$）**；\n   - **$$M$$（当周下单频次）= 中介变量（Mediator / Chain：$$D \\rightarrow M \\rightarrow Y$$）**；\n   - **$$C$$（客服投诉）= 碰撞变量（Collider：$$D \\rightarrow C \\leftarrow Y$$）**。\n2. 控制变量裁决：\n   - **必须控制 $$W$$**：关闭后门混淆路径，剥离「本来就爱买的人更容易领券」的伪提升；\n   - **绝不能控制 $$M$$**：若问的是优惠券的**总效应**，控制中介 $$M$$ 会把「发券 -> 促频次 -> 增营收」这条核心因果传导吃干抹净（过度控制偏差，严重低估真实效果）；\n   - **绝不能控制 $$C$$（也不能只看无投诉用户）**：控制碰撞节点会人为打通 `D -> C <- Y`，把原本无关或正相关的效应严重扭曲甚至翻转！\n3. 潜在结果恒等式：\n   $$E[Y|D=1] - E[Y|D=0] = \\underbrace{E[Y(1) - Y(0) | D=1]}_{\\text{真实处理组平均效应 ATT}} + \\underbrace{\\big(E[Y(0) | D=1] - E[Y(0) | D=0]\\big)}_{\\text{选择偏差 Selection Bias}}$$\n   领券的人哪怕不发券本来就比不领券的人买得多（$$E[Y(0)|D=1] > E[Y(0)|D=0]$$），导致简单组间对比严重高估发券 ROI！",
+              "text": "① 角色判定：$$W$$ 是**分叉混杂因子（Confounder）**，构成后门路径 $$D \\leftarrow W \\to Y$$；$$M$$ 是**链条中介变量（Mediator）**，位于因果传导主干 $$D \\to M \\to Y$$；$$C$$ 是**对撞节点（Collider）**，由处理与结果共同指向 $$D \\to C \\leftarrow Y$$。\n② 正确控制集：仅控制 **$$\\{W\\}$$**（回归 `Y ~ D + W`），既阻断唯一后门路径，又完整保留直接与间接总效应。\n③ 错误控制后果：错控中介 $$M$$ 触发**过度控制中介陷阱**，掐断优惠券通过频次贡献的间接增量，严重低估总收益；错控碰撞节点 $$C$$ 会打开原本闭合的对撞通道，引发**碰撞偏误 Collider**——在投诉子集里，没领券却投诉的人往往买了超大额订单，把真实正效应大幅拉低甚至算成负数。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-causal-analysis-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-causal-analysis-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "好莱坞影星群体里，统计学竟然测出「长相颜值」与「演技实力」呈显著负相关（长得越帅演技越差）。难道上帝在造人时真的会按颜值扣减演技？用因果图 DAG 解释这个反直觉现象。",
+      "version": "3.0.0",
+      "baselinePrompt": "好莱坞影星群体里，统计学常测出「长相颜值」与「演技实力」呈显著负相关（长得越好看演技越差）。难道人群中颜值高的人天生演技差吗？用因果图 DAG 解释这一反直觉现象。",
       "transfer": {
         "id": "public-course-causal-analysis-1-transfer",
-        "version": "2.0.0",
-        "prompt": "在人力资源与医疗分析中，经常出现「只统计存活住院病人」或「只拿已通过面试入职的员工数据做学历与绩效回归」的做法。结合碰撞偏误说明为什么在已入职员工内部常测出「名校学历与绩效不相关甚至微弱负相关」？",
+        "version": "3.0.0",
+        "prompt": "在人力资源与医疗分析中，经常出现「只拿已通过面试入职的员工数据做学历与绩效回归」或「只统计住院患者数据研究基础病与重症关联」的做法。请结合**碰撞偏误 Collider**，解释为何在已入职员工内部常测出「名校学历与工作表现负相关」，并指出数据采集阶段该如何修正。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的统计/因果推导与代码依据",
+            "label": "你的因果推导与量化依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "识别前提与失效边界",
+            "label": "识别假设与失效边界",
             "type": "text"
           }
         ],
-        "reference": "因为「是否录用入职（$C=1$）」正是学历（$X$）与实战能力（$U$）的共同碰撞结果（`学历 -> 录用 <- 实战能力`）！能在学历普通的情况下照样杀过严苛面试被录用的员工，其未观测实战能力 $U$ 往往远高于平均水平；因此在已录用子集（以 $C=1$ 为条件）内部，普通学历反而与极强实战能力强绑定，人为制造出「学历越低越能干」的碰撞假象，绝不能直接推演到全市场招聘决策！",
-        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+        "reference": "公司招聘录取（$$C$$）同时看重「名校学历（$$D$$）」与「实战能力（$$Y$$）」，构成对撞结构 $$D \\to C \\leftarrow Y$$。只拉取「已入职员工表（隐式 `WHERE C = 1`）」做回归，等价于强行控制碰撞节点 $$C$$：跨过面试门槛的非名校候选人往往具备极强实战能力才弥补了学历短板，从而在入职者子集里催生「学历越高、绩效越低」的 Berkson 虚假负相关。修正方法：把分析底表回溯至筛选前的「全部应聘候选人池」，或对入职/住院筛选概率建立逆概率删失加权（IPCW）。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "DAG 三结构与坏控制裁决 100% 精准",
+          "label": "Rubin 潜在结果框架与选择偏差定量拆解",
           "anchors": [
             {
               "level": 0,
-              "description": "把 W、M、C 三个变量一股脑全丢进多元回归。"
+              "description": "把观测组间均值差直接当成因果效应，说不清反事实缺失与选择偏差来源。"
             },
             {
               "level": 1,
-              "description": "知道要控 W、不控 M，但漏掉了碰撞节点 C（或只分析无投诉样本）打开虚假路径的危害。"
+              "description": "知道存在选择偏差需要做对照，但写不出观测差 = ATT + 选择偏差的精确拆解式。"
             },
             {
               "level": 2,
-              "description": "准确区分 Fork/Chain/Collider，清楚阐明只控 W、禁控 M 与 C 的后门准则机理。"
+              "description": "能用潜在结果恒等式手算拆分真实 ATT 与选择偏差，并清晰阐明随机化消去偏差的数学条件。"
             }
           ],
-          "remediation": "运行本节 Python 碰撞偏误仿真代码，亲眼看到两串独立正态变量在筛选碰撞条件后出现 -0.5 假负相关。",
+          "remediation": "重看正文 6 人领券手算表，盖住答案重算观测差 +115 元为何拆成 +15 元 ATT 与 +100 元选择偏差。",
           "goalIds": [
             "public-course-causal-analysis-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "潜在结果选择偏差分解严谨",
+          "label": "因果图 DAG 后门准则与坏控制变量排雷",
           "anchors": [
             {
               "level": 0,
-              "description": "直接把观测到的领券与未领券消费差当发券净增量。"
+              "description": "秉持“控制变量越多越严谨”，把中介和碰撞节点统统放进回归。"
             },
             {
               "level": 1,
-              "description": "定性知道有自选择，但写不出 $E[Y(0)|D=1] - E[Y(0)|D=0]$ 精确恒等式。"
+              "description": "能辨认混杂因子，但分不清中介与碰撞节点为何不能控，或说不清错控后的偏误机理。"
             },
             {
               "level": 2,
-              "description": "完整写出 ATT + 选择偏差分解，并能一眼识别招聘/幸存碰撞偏差。"
+              "description": "熟练运用 DAG 后门准则区分分叉、链条与碰撞三类路径，拦截中介过度控制与碰撞选择偏误。"
             }
           ],
-          "remediation": "复查正文第一至三节 DAG 与碰撞代码。",
+          "remediation": "重做 4 行好莱坞明星碰撞手算表，再运行一遍文中的 Python 回归对比脚本观察正效应如何翻成负数。",
           "goalIds": [
             "public-course-causal-analysis-1-goal-2"
           ]
         }
       ],
-      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
+      "judgment": "因果识别与统计工程设计采用分项量规自评，程序检查提交完整度；教学算例仅用于方法论训练，不替代具体业务的合规审计与领域专家认证。"
     },
     "dataset": {
       "id": "public-course-causal-analysis-1-scenario",
-      "version": "2.0.0",
-      "title": "本节数据分析与因果识别情境",
-      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
-      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
-      "grain": "单个分析、实验或数仓建模情境",
-      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
-      "timeSemantics": "教学合成时点，无真实用户隐私数据",
+      "version": "3.0.0",
+      "title": "电商优惠券潜在结果拆解与 DAG 坏控制仿真情境",
+      "provenance": "依据 Causal Inference: The Mixtape、The Effect、Causal Inference for the Brave and True 与 DoWhy 因果图规范构造的合成教学案例。",
+      "purpose": "训练潜在结果选择偏差拆解、DAG 后门路径识别及坏控制变量（中介/碰撞）风险排雷。",
+      "grain": "单用户月度领券与消费观测记录及 4 行离散碰撞概率表。",
+      "coverage": "覆盖 Rubin 潜在结果恒等式、分叉/链条/碰撞三种路径、4 行碰撞反转算例与 8,000 样本 OLS 对比仿真。",
+      "timeSemantics": "单期横截面因果识别教学情境。",
       "limitations": [
-        "教学合成算例仅用于统计与工程方法论训练。",
-        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
+        "后门准则成立的前提是所有混杂路径上的变量均已观测且无遗漏；存在未观测混杂时须转向工具变量或断点回归。",
+        "因果图 DAG 的箭头方向来自领域机制先验，纯观测相关性本身无法唯一反推 DAG 结构。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 因果思维基石：潜在结果（Rubin）、因果图 DAG 后门准则与「坏控制变量」碰撞陷阱\n\n相关不等于因果，但同样危险的另一个误区是「只要把数据库里能拿到的 50 个字段全塞进回归当控制变量，剩下的系数就是因果」。Judea Pearl 的因果图革命证明：**控错变量，比不控变量错得更离谱！**\n\n## 学完能做什么\n\n- 掌握 **潜在结果与选择偏差** 恒等式，精准界定真实因果效应 ATT 与自选择水分。\n- 运用 **因果图 DAG 后门准则**，精确区分混杂、**过度控制中介陷阱** 与 **碰撞偏误 Collider**。\n\n## 一、潜在结果与选择偏差恒等式（Rubin Causal Model）\n\n每个个体 $$i$$ 拥有两个潜在结果：接受干预下的 $$Y_i(1)$$ 与未接受干预下的 $$Y_i(0)$$。由于现实中无法同时观测同一人的两个平行宇宙（因果推断根本难题），直接对比干预组与对照组均值得到：\n\n$$\nE[Y|D=1] - E[Y|D=0] = \\underbrace{E[Y(1) - Y(0) | D=1]}_{\\text{真实效应 ATT}} + \\underbrace{E[Y(0)|D=1] - E[Y(0)|D=0]}_{\\text{选择偏差 Selection Bias}}\n$$\n\n随机 A/B 实验之所以神圣，正是因为它以物理随机化强迫 $$(Y(1), Y(0)) \\perp D$$，令选择偏差精确归零！\n\n## 二、因果图 DAG 后门准则：三类结构的控与禁\n\n| 结构名称 | 图示方向 | 不控制时状态 | 控制后状态 | 决策铁律 |\n|---|---|---|---|---|\n| **分叉（混杂 Fork）** | $$D \\leftarrow W \\rightarrow Y$$ | 路径**畅通**（制造伪相关） | 路径**关闭** ✓ | **必须控制**（阻断后门混淆） |\n| **链式（中介 Chain）** | $$D \\rightarrow M \\rightarrow Y$$ | 传导真实因果效应 | 路径**被截断** ✕ | **禁止控制**（避免 **过度控制中介陷阱**） |\n| **对撞（碰撞 Collider）** | $$D \\rightarrow C \\leftarrow Y$$ | 路径天然**阻塞** ✓ | 路径反而**被强行打开** ✕ | **严禁控制与筛选**（避免 **碰撞偏误 Collider**） |\n\n## 三、Python 可复算：亲眼见证「碰撞偏误」如何无中生有造出 -0.5 假负相关\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(42)\nn = 20000\n# 颜值与演技在全人群中 100% 独立 (真实相关 = 0.00)\nlooks = rng.normal(0, 1, size=n)\nacting = rng.normal(0, 1, size=n)\n# 共同碰撞结果 Collider: 颜值 + 演技排名前 15% 的人成为好莱坞明星\nstar_score = looks + acting + rng.normal(0, 0.3, size=n)\nis_star = star_score >= np.quantile(star_score, 0.85)\n\nprint(f\"全人群真实相关系数:     {np.corrcoef(looks, acting)[0, 1]:+.4f} (完全独立!)\")\nprint(f\"仅在明星子集内相关系数: {np.corrcoef(looks[is_star], acting[is_star])[0, 1]:+.4f} (凭空造出强负相关!)\")\n```\n\n## 使用时注意\n\n- 在写一行回归代码之前，先用 5 分钟和业务方在白板上画出 **因果图 DAG**——所有关于「要不要加某个字段」的争议，在画出箭头方向的那一刻立刻迎刃而解。\n\n参考权威来源：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 因果思维基石：潜在结果（Rubin）、因果图 DAG 后门准则与「坏控制变量」碰撞陷阱\n\n电商运营上线「20 元无门槛满减券」后，分析师为了显得“足够严谨”，把数仓能拿到的字段一股脑全塞进回归：历史月活、领券后当周下单频次、当月是否触发客服工单统统设为控制变量。跑完模型全屋傻眼——**系数显示：发 20 元券会导致用户月消费暴跌 -38 元！**\n\n问题绝非优惠券吓跑了客户，而是分析师踩中了因果推断最隐蔽的雷区：**在因果回归里塞进“坏控制变量”，不仅不纠偏，反而会亲手把真实正效应算成负数！** 预测任务中多加特征往往降低误差；但在因果推断中，变量能否控制完全取决于箭头方向。本节依托 *The Mixtape*、*The Effect*、*Causal Inference for the Brave and True* 与 DoWhy 框架，带你彻底打通 **潜在结果与选择偏差** 和 **因果图 DAG 后门准则**。\n\n## 学完能做什么\n\n- 用 **潜在结果与选择偏差** 恒等式精确拆解观测组间均值差，阐明随机化消除选择偏差的数学条件。\n- 运用 **因果图 DAG 后门准则** 精准识别分叉、链条与碰撞路径，果断拦截 **碰撞偏误 Collider** 与 **过度控制中介陷阱**。\n- 用零依赖 Python 仿真复现同一数据从 `+51.3`、精准 `+15.1`、腰斩 `+4.9` 到反转 `-13.9` 的全过程。\n\n## 【10 分钟速通卡】分叉（混杂）、链条（中介）与碰撞三种因果路径直觉\n\n零图论与计量背景也能 3 分钟建立底层直觉——任何复杂因果网络拆到最底层，都只有**三种三节点路径**：\n\n1. **分叉路径（Fork / 混杂 Confounder）：$$D \\leftarrow W \\to Y$$**\n   - 高温（$$W$$）既推高冰淇淋销量（$$D$$），也推高溺水人数（$$Y$$）。这条“后门通道”默认**敞开导通**，制造虚假相关。\n   - **铁律**：**必须控制 $$W$$**，锁死后门切断虚假关联。\n2. **链条路径（Chain / 中介 Mediator）：$$D \\to M \\to Y$$**\n   - 发券（$$D$$）拉升当周下单频次（$$M$$），进而推高月消费（$$Y$$）。这是处理起效的**真实因果传导走廊**。\n   - **铁律**：测总效应时**严禁控制 $$M$$**，否则掐断传导管道落入 **过度控制中介陷阱**。\n3. **碰撞路径（Collider / 对撞节点）：$$D \\to C \\leftarrow Y$$**\n   - 颜值（$$D$$）与演技（$$Y$$）共同决定入选明星（$$C$$）。两支箭头迎头撞在 $$C$$ 上，**不控 $$C$$ 时天然锁死关闭**！\n   - **铁律**：**绝对禁止控制 $$C$$**（含 `WHERE C = 1` 筛选），否则打开闭合通道引爆 **碰撞偏误 Collider**！\n\n## 一、潜在结果与选择偏差：手算 6 行数据拆解“虚高 +115 元”\n\n在 Neyman-Rubin 框架下，每位用户 $$i$$ 同时存在两个潜在结果：领券消费 $$Y_i(1)$$ 与不领券消费 $$Y_i(0)$$，真实效应 $$\\tau_i = Y_i(1) - Y_i(0)$$。但现实中对每人只能观测一个宇宙：$$Y_i = D_i Y_i(1) + (1 - D_i) Y_i(0)$$。\n\n看 6 位用户的慢动作手算表（每人真实净提升均为 `+15` 元，但高活用户主动领券，低活无人领券）：\n\n| 用户 | 历史层级 | 无券 $$Y_i(0)$$ | 有券 $$Y_i(1)$$ | 真实 $$\\tau_i$$ | 领券 $$D_i$$ | 观测 $$Y_i$$ |\n|---|---|---:|---:|---:|---:|---:|\n| U1–U3 均值 | 高活 | 190 | 205 | `+15` | 1 | **205** |\n| U4–U6 均值 | 低活 | 90 | 105 | `+15` | 0 | **90** |\n\n朴素均值差算出 $$205 - 90 = \\mathbf{+115\\text{ 元}}$$！加减反事实基线 $$E[Y(0)\\mid D=1]$$ 拆开恒等式：\n\n$$\nE[Y \\mid D=1] - E[Y \\mid D=0] = \\underbrace{E\\big[Y(1) - Y(0) \\mid D=1\\big]}_{\\text{ATT} = +15} + \\underbrace{\\Big(E[Y(0) \\mid D=1] - E[Y(0) \\mid D=0]\\Big)}_{\\text{Selection Bias} = 190 - 90 = +100}\n$$\n\n表面大涨的 `+115` 元里，竟有 `+100` 元全是“高活客户本来就多花钱”的自我选择！随机化 A/B 实验迫使 $$D \\perp (Y(0), Y(1))$$，让两组无干预基线相等，才把选择偏差精确归零。\n\n## 二、因果图 DAG 后门准则与 4 行手算：碰撞偏误如何造出负相关\n\n无随机实验时，Judea Pearl 的 **因果图 DAG 后门准则** 规定合法控制集 $$S$$ 必须同时满足：① **绝不含 $$D$$ 的任何后代节点**（拦截中介 $$M$$ 与碰撞 $$C$$）；② **阻断所有以指向 $$D$$ 的箭头开头的后门路径**且不打开新碰撞通道。\n\n用 **4 行无噪声表**手算好莱坞明星悖论——人群中颜值 $$A$$ 与演技 $$T$$ 独立各占 50%，满足 $$A + T \\ge 1$$ 即可入选明星（碰撞节点 $$C = 1$$）：\n\n| 候选人 | 颜值 $$A$$ | 演技 $$T$$ | 入选明星 $$C = \\mathbb{I}(A+T \\ge 1)$$ | 控制 $$C=1$$ 时 |\n|---|---:|---:|---:|---|\n| 甲 | 0 | 0 | 0（落选） | 被剔除 |\n| 乙 | 0 | 1 | **1（入选）** | 保留 |\n| 丙 | 1 | 0 | **1（入选）** | 保留 |\n| 丁 | 1 | 1 | **1（入选）** | 保留 |\n\n- **不控 $$C$$（全体 4 人）**：$$P(T=1 \\mid A=1) = 1/2 = 50\\%$$，$$P(T=1 \\mid A=0) = 1/2 = 50\\%$$，差值严格 **`0%`**！\n- **控制 $$C=1$$（仅看乙、丙、丁 3 名明星）**：$$P(T=1 \\mid A=1, C=1) = 1/2 = 50\\%$$，而颜值普通却入选的只剩乙一人，$$P(T=1 \\mid A=0, C=1) = 1/1 = \\mathbf{100\\%}$$！凭空变出 **`-50%` 虚假负相关**！\n\n回到电商案例：客服工单 $$C$$ 同时受“券规则复杂（$$D \\to C$$）”与“大额购买遇破损（$$Y \\to C$$）”触发，属于碰撞节点；下单频次 $$M$$ 是中介。把 $$W, M, C$$ 全塞进回归，等于同时踩爆 **过度控制中介陷阱** 与 **碰撞偏误 Collider**！\n\n## 三、零依赖 Python 仿真：亲眼见证 +15 真效应如何崩成 -13.9\n\n下面用纯标准库 Python 生成 8,000 名用户（真实总效应严格为 `+15.0` = 直接 `+5.0` + 经由 $$M$$ 间接 `+10.0`），对比四条 OLS 回归（并附 DoWhy 代码化 DAG 审查范式）：\n\n```python\nimport random\n\ndef ols_coef_d(X, y):\n    k = len(X[0])\n    A = [[sum(r[i] * r[j] for r in X) for j in range(k)] for i in range(k)]\n    b = [sum(r[i] * yi for r, yi in zip(X, y)) for i in range(k)]\n    for i in range(k):\n        piv = max(range(i, k), key=lambda r: abs(A[r][i]))\n        A[i], A[piv] = A[piv], A[i]; b[i], b[piv] = b[piv], b[i]\n        for r in range(i + 1, k):\n            f = A[r][i] / A[i][i]\n            for c in range(i, k): A[r][c] -= f * A[i][c]\n            b[r] -= f * b[i]\n    beta = [0.0] * k\n    for i in range(k - 1, -1, -1):\n        beta[i] = (b[i] - sum(A[i][c] * beta[c] for c in range(i + 1, k))) / A[i][i]\n    return round(beta[1], 2)\n\nrng = random.Random(42); n = 8000\nW = [rng.gauss(0, 1) for _ in range(n)]\nD = [1.0 if 0.9 * w + rng.gauss(0, 1) > 0 else 0.0 for w in W]\nM = [1.2 * d + 0.4 * w + rng.gauss(0, 0.8) for d, w in zip(D, W)]\nY = [100 + 5*d + (25/3)*m + 30*w + rng.gauss(0, 10) for d, m, w in zip(D, M, W)]\nC = [3.5 * d + 0.15 * (y - 100) + rng.gauss(0, 1) for d, y in zip(D, Y)]\n\nprint(\"1. 朴素对比 Y~D     :\", ols_coef_d([[1, d] for d in D], Y))                # +51.27\nprint(\"2. 正确后门 Y~D+W   :\", ols_coef_d([[1, d, w] for d, w in zip(D, W)], Y))   # +15.06 (精准!)\nprint(\"3. 错控中介 Y~D+W+M :\", ols_coef_d([[1, d, w, m] for d, w, m in zip(D, W, M)], Y)) # +4.94 (腰斩!)\nprint(\"4. 错控碰撞 Y~D+W+C :\", ols_coef_d([[1, d, w, c] for d, w, c in zip(D, W, C)], Y)) # -13.93 (翻负!)\n# DoWhy 工业审计: CausalModel(data=df, treatment=\"D\", outcome=\"Y\", graph=\"...\").identify_effect() -> {W}\n```\n\n## 边界反例：SQL 隐形截断（Berkson 悖论）与未观测混杂上限\n\n1. **反例一：回归没放碰撞节点，SQL `WHERE` 却悄悄控死了它**。取数 SQL 写 `WHERE is_retained_30d = 1` 或只看已入职员工，数学上完全等价于强控碰撞节点 `C = 1`，悄无声息引爆 Berkson 样本选择偏误。\n2. **反例二：未观测混杂 $$U$$ 与 M-Bias**。若存在未采集的暗中混杂 $$U$$ 同时驱动 $$D$$ 与 $$Y$$，或某事前变量本身是两个未观测因子的碰撞节点（M-Bias），纯观测后门调节即失效，必须交棒第 3 节工具变量或断点回归。\n\n## 使用时注意\n\n- **时间序是最稳初筛尺**：凡在干预 $$D$$ 之后才生成的字段，绝大多数不是中介就是碰撞节点，默认一律禁止进入控制集或过滤条件。\n- 找齐观测混杂集 $$W$$ 后，面对几十维非线性特征该怎么稳健估计？下一节直入倾向得分匹配（PSM）、逆概率加权（IPW）与双重稳健估计量（AIPW）。\n\n参考权威来源：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）](https://matheusfacure.github.io/python-causality-handbook/landing-page.html)；[PyWhy DoWhy 官方版本发布流（因果图识别与反驳验证框架演进）](https://github.com/py-why/dowhy/releases.atom)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "mixtape-causal",
-        "version": "8e8bfb29298694d22b53a2f82466d25e41dad966e86ffd45fd5ec74c259f5cc6",
+        "version": "3192c7f53683b7d08879270e8ad6c6f666251c2c9c3b5cc26e5c8a5b2b2acf31",
         "title": "Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材",
         "author": "Scott Cunningham",
         "url": "https://mixtape.scunning.com/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "D73一级核心领域S3经典开源因果教材；系统讲透DAG、匹配、断点回归、工具变量与DID。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "the-effect-book",
-        "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
+        "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
         "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
         "author": "Nick Huntington-Klein",
         "url": "https://theeffectbook.net/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "D73一级核心领域S3因果研究设计教材；结合真实代码与识别假设图解。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "arxiv-stat-me",
-        "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-        "title": "arXiv stat.ME 统计方法论与因果推断前沿论文流",
-        "author": "arXiv stat.ME",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1统计论文源；追踪DID、合成控制、实验设计、多重检验与贝叶斯推断。",
+        "id": "facure-causal-python",
+        "version": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8",
+        "title": "Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）",
+        "author": "Matheus Facure",
+        "url": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S3工业界Python因果实战教材；用于 DAG、AIPW、DID、合成控制与 Uplift/CATE 增益建模教学。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-dowhy-releases",
+        "version": "f2e3d733c98c03b04fb0451c8f24f494db746c212aec6e00996e66945936fbca",
+        "title": "PyWhy DoWhy 官方版本发布流（因果图识别与反驳验证框架演进）",
+        "author": "PyWhy / DoWhy",
+        "url": "https://github.com/py-why/dowhy/releases.atom",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2因果推断开源框架里程碑演进流；追踪因果识别、估计与反驳验证能力演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "好莱坞影星群体里，统计学竟然测出「长相颜值」与「演技实力」呈显著负相关（长得越帅演技越差）。难道上帝在造人时真的会按颜值扣减演技？用因果图 DAG 解释这个反直觉现象。",
+    "question": "好莱坞影星群体里，统计学常测出「长相颜值」与「演技实力」呈显著负相关（长得越好看演技越差）。难道人群中颜值高的人天生演技差吗？用因果图 DAG 解释这一反直觉现象。",
     "options": [
-      "典型的碰撞偏误（Collider Bias）：「颜值 -> 成为明星 <- 演技」中“成为明星”是共同结果（碰撞节点），在明星群体内做条件筛选人为打开了虚假负相关路径",
-      "说明遗传学上颜值和演技基因绝对互斥，这是一个真实的因果定律",
-      "只要把明星样本量从 500 人扩大到 5,000 人就能消除这个负相关"
+      "入选好莱坞影星本身是颜值与演技共同导致的碰撞节点（Collider）；仅在已入选明星里做统计等于控制了碰撞节点，凭空制造虚假负相关",
+      "这证明颜值和演技在普通人总体中本来就存在负向遗传关联，属于分叉混杂结构",
+      "因为样本量不够大，只要把明星样本扩大到 10 万人，负相关就会自动消失"
     ],
     "correctIndex": 0,
-    "explanation": "Pearl 因果图揭示了反直觉真理：控制分叉节点（混杂 `X <- Z -> Y`）能**关掉**虚假相关；但控制碰撞节点（共同结果 `X -> C <- Y`，或仅在 `C=1` 子样本里分析）反而会**打开**原本阻塞的路径，凭空制造虚假负相关（Berkson 悖论 / 碰撞偏误）！"
+    "explanation": "普通人总体中颜值与演技相互独立，但「成为好莱坞影星」同时由高颜值或高演技触发（颜值 → 入选 ← 演技）。一旦把分析范围限定在已入选明星内部，就打开了碰撞路径：知道某位明星颜值平平，他大概率得靠顶尖演技才进得来，从而硬生生造出负相关。"
   },
   "concepts": [
     "潜在结果与选择偏差",
@@ -216,18 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 权威因果推断教材与开源框架核验、慢动作手算推演、零依赖 Python 仿真复现、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "mixtape-causal": "8e8bfb29298694d22b53a2f82466d25e41dad966e86ffd45fd5ec74c259f5cc6",
-      "the-effect-book": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
-      "arxiv-stat-me": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+      "mixtape-causal": "3192c7f53683b7d08879270e8ad6c6f666251c2c9c3b5cc26e5c8a5b2b2acf31",
+      "the-effect-book": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
+      "facure-causal-python": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8",
+      "gh-dowhy-releases": "f2e3d733c98c03b04fb0451c8f24f494db746c212aec6e00996e66945936fbca"
     },
     "sourceUrls": {
       "mixtape-causal": "https://mixtape.scunning.com/",
       "the-effect-book": "https://theeffectbook.net/",
-      "arxiv-stat-me": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "facure-causal-python": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
+      "gh-dowhy-releases": "https://github.com/py-why/dowhy/releases.atom"
     },
-    "contractHash": "10317ae7b7b126644e4d170668b94813d01530c62f1a84c3046542c37f089f41"
+    "contractHash": "063607e2ea7e84f2a326cdb8671ea3218184e10be1d21899527ed955ed216b3c"
   }
 }

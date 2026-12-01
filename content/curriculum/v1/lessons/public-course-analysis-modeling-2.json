@@ -2,183 +2,211 @@
   "snapshot": {
     "unit": {
       "id": "public-course-analysis-modeling-2",
-      "version": "2.0.0",
-      "title": "基线预测与滚动原点时间验证",
-      "subtitle": "解决如何用简单基线作为比较起点，按时间顺序做训练/测试切分，并用滚动原点交叉验证判断候选模型是否真正改善了多步预测，而不是被训练残差或随机切分误导。",
-      "domain": "数据分析与建模 / 量化与预测",
+      "version": "3.0.0",
+      "title": "基线预测与滚动原点时间验证：从季节朴素法到 TimeSeriesSplit",
+      "subtitle": "拆穿随机 K 折 3.8% 虚假高精度背后的时间泄漏，建立季节朴素基线与 MASE 标尺，慢动作手算 6 折扩展窗口滚动原点交叉验证并落地 Python TimeSeriesSplit 基准脚本。",
+      "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D77 权威标准与数据分析工程深度精编",
       "goals": [
         {
           "id": "public-course-analysis-modeling-2-goal-1",
           "statement": "能为一个时间序列设定可复现的基线预测，并按同一训练/测试切分、同一预测步长和同一误差指标比较基线与候选方法。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-analysis-modeling-2-goal-2",
           "statement": "能构造滚动原点交叉验证，解释训练集只含测试时点之前信息、早期样本不设为测试集的原因，并用RMSE等指标和步长效应做出有边界的模型选择。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-analysis-modeling-2-start-1",
-          "statement": "建议已完成事实表与维度表学习，知道观测值、时间顺序、平均值和平方根的基本含义。",
-          "checkPrompt": "问题：如果要用滚动原点验证比较基线与候选模型，训练集为什么只能包含测试时点之前的观测？\n\n参考答案：滚动原点要模拟真实预测时点；若训练集混入测试时点之后的未来观测，模型就提前看到了要预测的信息，验证误差会偏乐观，模型比较也失效。因此每个训练集必须止于该折测试起点之前。",
+          "statement": "建议已完成事实表与维度表学习，理解时间顺序、平均值与均方根误差的基本含义。",
+          "checkPrompt": "某零售预测项目用随机 5 折交叉验证得到 MAPE = 3.8%，上线后真实误差却高达 24.6%，还输给了上周同期销量。随机切分在时间序列里究竟破坏了什么前提？为何必须改用滚动原点交叉验证？",
           "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 30,
+        "max": 50,
+        "basis": "含基线设计、残差 vs 预测误差辨析、6 折扩展窗口滚动原点手算表与 Python TimeSeriesSplit 实现。"
       },
       "materials": [
         {
           "id": "forecast-validation",
-          "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+          "version": "70f21fca4dcb4fc89cec0d1eea0747de3feed0478d57da1e56444cddc93f0060"
+        },
+        {
+          "id": "hyndman-fpp3",
+          "version": "ad7421b1791b82ee32f32358e3f635f55ab649233de1dd7ef77016a2ed954667"
+        },
+        {
+          "id": "sklearn-cross-val",
+          "version": "b8e9d3372d47e9bd766b08814fe452ff1b003155a4aeabc6898ede65b3ccc26d"
         }
       ],
       "activities": [
         {
           "id": "public-course-analysis-modeling-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某门店有8个月的合成销量（千件）：50，53，49，55，58，57，61，64。采用初始训练长度4、步长1、预测步长1的滚动原点验证。基线A用上期值，规则B用上期值加2。请列出4个训练/测试窗口，计算两法在一步预测上的MAE和RMSE，并判断在这组数据上能否选择B。\n\n序列：t1=50，t2=53，t3=49，t4=55，t5=58，t6=57，t7=61，t8=64；初始训练长度4；步长1；预测步长1；A=上期值；B=上期值+2。",
+          "instructions": "某门店连续 8 周的合成周销量（百杯）为：`t1=50, t2=53, t3=49, t4=55, t5=58, t6=57, t7=61, t8=64`。现采用初始训练长度 `4`、步长 `1`、预测步长 `h=1` 的扩展窗口滚动原点交叉验证，公平比较基线 A（朴素法：上期值）与候选规则 B（折内漂移法：上期值 + 当前训练集首尾平均每期增量 $$(y_T - y_1)/(T-1)$$）。\n\n请完成：① 逐行写出全部 4 个滚动折的训练集、测试点、A 与 B 的预测值和预测误差；② 计算 A、B 在 4 折上的 MAE 与 RMSE；③ 若有人报告某复杂模型在 `t1..t8` 上的训练残差 RMSE 为 0.9，能否据此淘汰 A 和 B？请说明理由与边界。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先固定初始训练长度为4，再把每个原点后的下一个点作为测试点；A和B必须使用同一个测试点。",
+              "text": "每折计算 B 的漂移斜率时，只能用该折训练集的首项 `t1=50` 与末项 `y_T` 计算，绝不能偷看后续数据！第 1 折 `T=4` 时斜率为 `(55-50)/3 = 1.67`。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "第1折：训练t1–t4，测试t5=58。A=55，误差3；B=57，误差1。第2折：训练t1–t5，测试t6=57。A=58，误差-1；B=60，误差-3。第3折：训练t1–t6，测试t7=61。A=57，误差4；B=59，误差2。第4折：训练t1–t7，测试t8=64。A=61，误差3；B=63，误差1。A的MAE=11/4=2.75，RMSE=sqrt(35/4)≈2.96；B的MAE=7/4=1.75，RMSE=sqrt(15/4)≈1.94。按这组合成数据，B的滚动验证RMSE更小，可作为候选；但B的加2是人为设定，样本只有4个测试点，不能保证未来。若规则是看过数据后才定的，还需要用未参与设定的数据重新验证。",
+              "text": "① 4 个滚动折逐折推演：\n- 折 1（训 `t1..t4`，测 `t5=58`）：A=55（误差 `+3.00`）；B 斜率 `=(55-50)/3=1.67`，B=56.67（误差 `+1.33`）。\n- 折 2（训 `t1..t5`，测 `t6=57`）：A=58（误差 `-1.00`）；B 斜率 `=(58-50)/4=2.00`，B=60.00（误差 `-3.00`）。\n- 折 3（训 `t1..t6`，测 `t7=61`）：A=57（误差 `+4.00`）；B 斜率 `=(57-50)/5=1.40`，B=58.40（误差 `+2.60`）。\n- 折 4（训 `t1..t7`，测 `t8=64`）：A=61（误差 `+3.00`）；B 斜率 `=(61-50)/6=1.83`，B=62.83（误差 `+1.17`）。\n② 汇总指标：A 的 `MAE = 2.75`，`RMSE = 2.96`；B 的 `MAE = 2.03`，`RMSE = 2.17`。在严格零泄漏的 4 折验证上，B 优于基线 A。\n③ **绝不能**凭训练残差 RMSE=0.9 淘汰 A 和 B：训练残差是样本内拟合误差，极易因过拟合虚低，与样本外滚动测试误差口径完全不同。局限：当前仅 4 个测试点，未检验多步 $$h>1$$ 与趋势反转边界。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-analysis-modeling-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-analysis-modeling-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "问题：如果要用滚动原点验证比较基线与候选模型，训练集为什么只能包含测试时点之前的观测？\n\n参考答案：滚动原点要模拟真实预测时点；若训练集混入测试时点之后的未来观测，模型就提前看到了要预测的信息，验证误差会偏乐观，模型比较也失效。因此每个训练集必须止于该折测试起点之前。",
+      "version": "3.0.0",
+      "baselinePrompt": "某零售预测项目用随机 5 折交叉验证得到 MAPE = 3.8%，上线后真实误差却高达 24.6%，还输给了上周同期销量。随机切分在时间序列里究竟破坏了什么前提？为何必须改用滚动原点交叉验证？",
       "transfer": {
         "id": "public-course-analysis-modeling-2-transfer",
-        "version": "2.0.0",
-        "prompt": "某客服中心有连续12个工作日的合成来电量（千次）：80，84，82，88，90，92，95，94，98，101，100，104。要比较基线A（上期值）和规则B（最近3期平均值）。采用初始训练长度6、步长2、预测步长2的滚动原点验证。请列出3个训练/测试窗口，计算两法在全部6个预测误差上的MAE和RMSE，并回答：只看第1步会漏掉什么？\n\n序列：80，84，82，88，90，92，95，94，98，101，100，104；初始训练长度6；步长2；预测步长2；A=上期值；B=最近3期平均值。",
+        "version": "3.0.0",
+        "prompt": "迁移到客服中心多步排班预测：连续 12 个工作日的合成来电量（千次）为 `80, 84, 82, 88, 90, 92, 95, 94, 98, 101, 100, 104`。需评估基线 A（朴素法：上期值）与候选 B（最近 3 期简单移动平均），采用初始训练长度 `6`、滚动步进 `2`、预测步长 `h=2`（即每折同时预测未来第 1 天与第 2 天）。请写出全部 3 个滚动窗口，分别计算两法在 `h=1`、`h=2` 以及合并 6 个误差上的 MAE / RMSE，并解释为何不能只汇报 `h=1` 的结果来决定提前两天排班的模型选型。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "原点6：训练t1–t6，测试t7–t8。A=92，92，误差3，2；B=(88+90+92)/3=90，误差5，4。原点8：训练t1–t8，测试t9–t10。A=94，94，误差4，7；B=(92+95+94)/3≈93.667，误差4.333，7.333。原点10：训练t1–t10，测试t11–t12。A=101，101，误差-1，3；B=(94+98+101)/3≈97.667，误差2.333，6.333。A的MAE=20/6≈3.33，RMSE=sqrt(88/6)≈3.83；B的MAE≈29.33/6≈4.89，RMSE≈sqrt(159.11/6)≈5.15。在这组合成数据上，A在2步验证中更好。只看第1步只覆盖3个误差，会漏掉第2步误差和预测步长增加带来的误差变化；如果业务更关心第2步，就必须保留并分步长报告。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "3 个滚动窗口（预测未来 2 步）：\n- 原点 6（训 `t1..t6`，测 `t7=95, t8=94`）：A 预测 `(92, 92)`，误差 `(+3, +2)`；B 预测 `90.0`，误差 `(+5, +4)`。\n- 原点 8（训 `t1..t8`，测 `t9=98, t10=101`）：A 预测 `(94, 94)`，误差 `(+4, +7)`；B 预测 `93.67`，误差 `(+4.33, +7.33)`。\n- 原点 10（训 `t1..t10`，测 `t11=100, t12=104`）：A 预测 `(101, 101)`，误差 `(-1, +3)`；B 预测 `97.67`，误差 `(+2.33, +6.33)`。\n分步长核对：A 在 `h=1` 的 MAE=`2.67`、`h=2` 的 MAE=`4.00`（合并 MAE=`3.33`，RMSE=`3.83`）；B 在 `h=1` 的 MAE=`3.89`、`h=2` 的 MAE=`5.89`（合并 MAE=`4.89`，RMSE=`5.15`）。上升序列中 3 期移动平均严重滞后，全面输给基线 A。且 `h=2` 误差比 `h=1` 明显增大：若只看 `h=1` 会掩盖提前两天排班时的精度衰减，必须按步长分层汇报！",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "基线选择与公平比较",
+          "label": "基线设定、残差与预测误差区分及公平比较",
           "anchors": [
             {
               "level": 0,
-              "description": "只比较训练残差，或让基线与候选模型使用不同训练期、不同预测步长、不同误差指标。"
+              "description": "不设基线或拿训练残差直接比测试误差，未统一训练/测试切分与预测步长。"
             },
             {
               "level": 1,
-              "description": "知道要留出测试集，但没有固定预测步长，或没有说明残差与预测误差的口径差异。"
+              "description": "能写出基线预测并区分训练集与测试集，但未说清残差 vs 预测误差差异或忽略 MASE 基线标尺。"
             },
             {
               "level": 2,
-              "description": "能用同一训练/测试切分、同一预测步长和同一指标比较基线与候选方法，并明确残差不是测试集多步预测误差。"
+              "description": "能建立恰当的朴素/季节朴素基线，严格区分样本内残差与样本外预测误差，在四统一口径下用 MAE/RMSE/MASE 公平评判。"
             }
           ],
-          "remediation": "复习训练集/测试集和残差/预测误差两节，重做一次同一预测步长下的基线比较。",
+          "remediation": "复习第 1–2 节的公平比较四统一铁律与 MASE 公式，核查所有待比方法是否站在同一预测原点和步长上。",
           "goalIds": [
             "public-course-analysis-modeling-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "滚动原点验证与选择边界",
+          "label": "滚动原点交叉验证构造与多步长边界分析",
           "anchors": [
             {
               "level": 0,
-              "description": "采用随机切分或只做一次留出评价，无法说明训练集是否只含测试时点之前的信息。"
+              "description": "使用随机 K 折打乱时间顺序，或仅凭单次留出窗口下绝对结论。"
             },
             {
               "level": 1,
-              "description": "能列出滚动原点，但忽略早期样本不宜作为测试集，或把不同预测步长的误差混在一起比较。"
+              "description": "能画出扩展窗口切分，但在折内参数估计时混入未来值，或未分步长报告多步误差衰减。"
             },
             {
               "level": 2,
-              "description": "能正确构造只含历史观测的多个训练集，汇总各折误差，按相同预测步长比较RMSE，并说明样本量、规则设定和预测分布评价的边界。"
+              "description": "能严格构造零未来泄漏的扩展窗口滚动原点验证，按步长分别报告误差，并清晰指出样本量、冷启动折与结构断点的适用边界。"
             }
           ],
-          "remediation": "用纸笔重画3个训练/测试窗口，检查每个训练集是否只含测试点之前的数据，再按MAE和RMSE公式复算。",
+          "remediation": "对照第 3 节 6 折扩展窗口表格，逐折检查训练集末尾索引是否严格小于测试点索引，再分别汇总 `h=1` 与 `h=2` 误差。",
           "goalIds": [
             "public-course-analysis-modeling-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与分析建模采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
     },
     "dataset": {
       "id": "public-course-analysis-modeling-2-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "周期性门店周销量与滚动原点交叉验证基准情境",
+      "provenance": "基于 Rob Hyndman FPP3 开源教材与 scikit-learn TimeSeriesSplit 官方指南构造的合成时间序列实验。",
+      "purpose": "检验时间序列基线建立、防时间泄漏的滚动原点交叉验证、多步误差分解与 MASE 相对评估。",
+      "grain": "按周粒度记录的门店单期销量序列（周期 m=4）。",
+      "coverage": "覆盖朴素/季节朴素基线、随机 K 折泄漏剖析、扩展窗口滚动原点验证与 Python TimeSeriesSplit。",
+      "timeSemantics": "严格按时间升序排列的离散周期序列，禁止任何跨未来切分。",
       "limitations": [
-        "可见材料只给出工具章节的骨架、少量代码片段和示例方向，没有完整展开所有基准方法、误差公式和软件输出；本课中的数值均为合成推演。",
-        "滚动原点验证能检查时间顺序和样本外误差，但不能替代对结构性变化、数据泄漏和预测分布适当性的检查；业务规则变化时应重新设定验证窗口和步长。",
-        "点预测的MAE和RMSE不评价整个预测分布；分布预测需要分位数评分等分布型指标，本课只说明边界，不展开计算。",
-        "示例中的固定增量规则是人为设定，只能用于演示比较流程，不能当作真实业务模型或效果保证。"
+        "滚动原点验证假设历史规律具有延续性，结构突变期应配合滑动固定窗口评估。",
+        "MAE/RMSE/MASE 仅衡量点预测准确度，不衡量整个预测分布的校准质量。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 基线预测与滚动原点时间验证\n\n解决如何用简单基线作为比较起点，按时间顺序做训练/测试切分，并用滚动原点交叉验证判断候选模型是否真正改善了多步预测，而不是被训练残差或随机切分误导。\n\n## 学完能做什么\n\n- 能为一个时间序列设定可复现的基线预测，并按同一训练/测试切分、同一预测步长和同一误差指标比较基线与候选方法。\n- 能构造滚动原点交叉验证，解释训练集只含测试时点之前信息、早期样本不设为测试集的原因，并用RMSE等指标和步长效应做出有边界的模型选择。\n\n## 基线不是陪跑：它定义比较的最低参照\n\n基线预测是用一个规则简单、容易复现的预测作为比较起点。它的作用不是证明复杂模型一定更好，而是给出一个最低参照：如果候选模型在同样的验证条件下还不如基线，就没有足够证据采用它。基准方法可以很简单，例如只沿用最近的观测，或在最近观测上加一个固定增量；具体选哪种取决于序列特征和业务可解释性。\n\n基线比较必须公平。公平至少意味着：使用同一段训练数据、同一段测试数据、同一预测步长和同一误差指标。若基线用一步误差、候选模型用四步误差，或者基线在测试集上评价、候选模型在训练集上评价，结论就不可比。某些示例中朴素方法可能得到最好结果，这提示基线不可省略；但这只是一组比较的结果，不能直接外推为所有序列都适用。\n\n依据：[5 The forecaster’s toolbox / 结构块 2](https://otexts.com/fpp3/toolbox.html)；[5 The forecaster’s toolbox / 结构块 3](https://otexts.com/fpp3/toolbox.html)；[Example: Employment in the US retail sector / 结构块 197](https://otexts.com/fpp3/toolbox.html)；[Examples / 结构块 247](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 199](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)\n\n## 按时间切分，分清残差与预测误差\n\n时间序列不能像普通横截面数据那样随机打乱后切分。训练集应只包含测试起点之前的信息，测试集放在其后，才能模拟真实预测时点。一个基本流程是：先确认时间粒度；再留出最后一段作为测试集；用测试段之前的数据设定基线或拟合模型；对测试段产生预测；最后在测试段上计算误差。\n\n预测误差定义为 $$e_t = y_t - \\hat{y}_t$$，其中 $$y_t$$ 是实际值，$$\\hat{y}_t$$ 是预测值。常用汇总指标为\n\n$$\n\\mathrm{MAE} = \\frac{1}{n}\\sum_{t=1}^{n}|e_t|,\n\\qquad\n\\mathrm{RMSE} = \\sqrt{\\frac{1}{n}\\sum_{t=1}^{n}e_t^2}\n$$\n\nMAE表示平均绝对误差，RMSE对大误差更敏感。需要注意，残差在训练集上计算，预测误差在测试集上计算；残差通常基于一步拟合，预测误差可以涉及多步预测。因此，不能把训练残差的RMSE直接与测试集多步预测的RMSE比较。\n\n依据：[5.8 Evaluating point forecast accuracy / 结构块 198](https://otexts.com/fpp3/toolbox.html)；[Training and test sets / 结构块 199](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 222](https://otexts.com/fpp3/toolbox.html)；[Scale-dependent errors / 结构块 223](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)\n\n## 滚动原点交叉验证：让验证窗口向前移动\n\n一次留出测试集只得到一个时间切分，结论容易受某一段数据影响。滚动原点交叉验证用一系列训练集和测试集来缓解这个问题：每次只用一个或一段后续观测作为测试集，训练集只包含该测试时点之前的观测；然后把原点向前移动，重复这个过程。因为预测所依据的原点随时间滚动，所以也叫滚动预测原点评价。\n\n设初始训练长度为 $$m$$，每次向前移动 $$s$$ 个时间单位，预测步长为 $$h$$。第一折用前 $$m$$ 个观测训练，预测第 $$m+1$$ 到第 $$m+h$$ 个观测；第二折把训练集扩展到前 $$m+s$$ 个观测，再预测接下来的 $$h$$ 个观测；如此重复。最早的若干观测通常不设为测试集，因为训练样本太短，预测不可靠。若业务关心多步预测，可以保留多步误差，而不只做一步评价。\n\n下面这段代码展示了用初始长度3、步长1生成多个训练集的做法；其中 `.id` 用来标识不同的训练集：\n\n```\ngoogle_2015_tr <- google_2015 |>\n  stretch_tsibble(.init = 3, .step = 1) |>\n  relocate(Date, Symbol, .id)\n```\n\n在这个设定中，`.init = 3` 表示初始训练集长度为3，`.step = 1` 表示后续训练集每次增加1个观测。验证时要把各折的测试误差汇总起来，而不是只看某一折。\n\n依据：[5.10 Time series cross-validation / 结构块 279](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 281](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 283](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 284](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 285](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 287](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 288](https://otexts.com/fpp3/toolbox.html)\n\n## 用RMSE选择，但要按步长和预测类型设边界\n\n在相同的滚动原点设计下，可以用RMSE等指标比较模型。一个常见做法是选择交叉验证RMSE较小的模型，因为它在大误差上的惩罚更强。但RMSE低只说明在这组数据、这组原点和这个步长上误差较小，不等于模型在所有未来情境都可靠。还要检查误差是否集中在某些时间段、是否随着预测步长增加而明显变大。\n\n预测步长必须单独看。给出的示例中，1到8步漂移预测的误差随着预测步长增加而增加，这符合多步预测不确定性累积的直觉。因此，比较两个模型时，应把同一步长的误差放在一起；若一个模型一步更好、四步更差，选择就取决于业务真正需要的预测距离，不能把不同步长的误差随意混成一个数字。\n\n此外，前面这些指标主要评价点预测。若输出的是预测分布，就需要使用分位数评分等分布型指标，而不能只用点预测的MAE或RMSE。点预测做得好，不代表整个预测分布校准得好。\n\n依据：[Forecast distributions / 结构块 127](https://otexts.com/fpp3/toolbox.html)；[5.9 Evaluating distributional forecast accuracy / 结构块 248](https://otexts.com/fpp3/toolbox.html)；[5.9 Evaluating distributional forecast accuracy / 结构块 249](https://otexts.com/fpp3/toolbox.html)；[Quantile scores / 结构块 250](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 294](https://otexts.com/fpp3/toolbox.html)；[Example: Forecast horizon accuracy with cross-validation / 结构块 295](https://otexts.com/fpp3/toolbox.html)\n\n## 合成销量序列：同原点比较基线与固定增量规则\n\n设有8个月的合成销量（单位：千件）：t1=100，t2=108，t3=121，t4=129，t5=140，t6=149，t7=161，t8=172。初始训练长度设为4，步长为1，预测步长为1。基线A用上期值；规则B用上期值加10。规则B是人为设定的合成规则，只用于演示比较流程，不代表真实业务模型。\n\n| 原点 | 训练集 | 测试点 | A预测 | A误差 | B预测 | B误差 |\n|---|---|---|---|---|---|---|\n| 4 | t1–t4 | t5=140 | 129 | 11 | 139 | 1 |\n| 5 | t1–t5 | t6=149 | 140 | 9 | 150 | -1 |\n| 6 | t1–t6 | t7=161 | 149 | 12 | 159 | 2 |\n| 7 | t1–t7 | t8=172 | 161 | 11 | 171 | 1 |\n\n基线A的MAE为 $$43/4=10.75$$，RMSE为 $$\\sqrt{467/4}\\approx 10.81$$。规则B的MAE为 $$5/4=1.25$$，RMSE为 $$\\sqrt{7/4}\\approx 1.32$$。在这组合成数据和这4个滚动原点上，B的交叉验证RMSE更小。\n\n但结论要加边界：样本只有4个测试点，规则B的加10是人为设定；如果这个规则是看过数据后才定的，结果会偏乐观。严谨做法是保留未参与规则设定的数据，或至少报告验证窗口、步长和指标，再决定是否继续验证B。\n\n依据：[Training and test sets / 结构块 199](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[Forecast errors / 结构块 222](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 282](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)\n\n## 把未来信息混进训练集，再拿训练残差与测试误差比较\n\n错误做法是：把8个时间点随机打乱，取一部分做训练、另一部分做测试；或者先用全部数据拟合模型，报告训练残差RMSE，再拿它与另一个方法在测试集上的RMSE比较。前者的问题在于随机切分可能让未来观测进入训练集，测试集不再模拟真实预测时点；后者的问题在于训练残差基于训练集且通常是一步拟合，而测试预测误差可以涉及多步，两者口径不同。\n\n例如，某模型训练残差RMSE为1.2，基线测试RMSE为10.8，不能据此说模型更好，因为1.2不是它在未见时间点上的多步误差。正确的比较要求同一时间切分、同一预测步长、同一指标。若业务需要四步预测，就要在滚动原点中保留四步误差；若只看一步误差，就不能把结论外推到四步。\n\n依据：[Forecast errors / 结构块 221](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 280](https://otexts.com/fpp3/toolbox.html)；[5.10 Time series cross-validation / 结构块 291](https://otexts.com/fpp3/toolbox.html)\n\n## 使用时注意\n\n- 可见材料只给出工具章节的骨架、少量代码片段和示例方向，没有完整展开所有基准方法、误差公式和软件输出；本课中的数值均为合成推演。\n- 滚动原点验证能检查时间顺序和样本外误差，但不能替代对结构性变化、数据泄漏和预测分布适当性的检查；业务规则变化时应重新设定验证窗口和步长。\n- 点预测的MAE和RMSE不评价整个预测分布；分布预测需要分位数评分等分布型指标，本课只说明边界，不展开计算。\n- 示例中的固定增量规则是人为设定，只能用于演示比较流程，不能当作真实业务模型或效果保证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 基线预测与滚动原点时间验证：从季节朴素法到 TimeSeriesSplit\n\n某连锁茶饮数据团队耗时两月训练了一套复杂集成模型预测门店周销量。评审会上，随机 5 折交叉验证跑出亮眼的 `MAPE = 3.8%`，团队信心满满上线指导鲜果订货。结果首月真实误差暴涨至 **24.6%**，冷库鲜果反复烂仓；复盘更发现，昂贵模型竟输给了店长手抄“上周同期销量”的土办法！\n\n复盘揭开两大顽疾：**第一，随机 K 折打乱时间顺序，让模型靠明天的数据“双向插值”今天；第二，全程没立季节朴素基线，甚至拿训练残差去碰瓷测试误差。** 本节结合 Hyndman《FPP3》圣经与 scikit-learn 时序验证指南，通过 6 折慢动作扩展窗口手算与 Python `TimeSeriesSplit` 代码，焊牢时间序列验证防线。\n\n## 学完能做什么\n\n- 能为带周期/趋势的序列建立可复现的 **基线预测**（Naive / Seasonal Naive），在同一 **训练集** / **测试集**、同步长与同指标下公平评判候选模型。\n- 能分清样本内 **残差** 与样本外 **预测误差**，手算 MAE、RMSE 与 MASE，讲透为何随机 K 折在时序中必然泄漏未来。\n- 能构造扩展窗口 **滚动原点交叉验证**，并用 Python `TimeSeriesSplit` 风格脚本按预测步长分层评测。\n\n## 一、基线预测不是陪跑：朴素法、季节朴素法与公平基准\n\n在预测工程中，**基线预测**不是走过场，而是复杂模型的**生死及格线**——如果调参两周的 GBDT 或 ARIMA 在严格样本外还打不赢两行代码写的基准规则，就绝无上线资格！\n\n三大经典基线（原点 $$T$$，步长 $$h$$，周期 $$m$$）：\n1. **朴素法（Naive）**：$$\\hat{y}_{T+h \\mid T} = y_T$$，近似随机游走序列的强基线。\n2. **季节朴素法（Seasonal Naive）**：沿用上一周期同期观测（日数据 $$m=7$$，月数据 $$m=12$$，四周循环 $$m=4$$）：\n\n$$\n\\hat{y}_{T+h \\mid T} = y_{T + h - m(k + 1)}, \\qquad k = \\left\\lfloor \\frac{h - 1}{m} \\right\\rfloor\n$$\n\n3. **漂移法（Drift）**：沿历史首尾平均斜率外推 $$\\hat{y}_{T+h \\mid T} = y_T + h \\cdot \\frac{y_T - y_1}{T - 1}$$。\n\n**公平比较四统一**：基线与候选模型必须共享**同一训练集、同一测试集、同一预测步长 $$h$$ 与同一误差指标**。\n\n## 二、为什么随机 K 折必然泄漏？厘清残差、预测误差与 MASE\n\n时间序列存在强自相关——第 $$t$$ 期销量与 $$t-1$$、$$t+1$$ 紧密联动。随机 K 折洗牌后，**测试集**中的 $$t$$ 被**训练集**里的 $$t-1$$ 和 $$t+1$$ 夹在中间，模型根本没学“向前外推”，而是在做轻松的**双向插值**，甚至提前偷看了未来趋势转折，把离线误差虚压 50% 以上！因此每折训练集必须严格止于该折测试起点之前。\n\n同时严禁混用两个核心概念：\n- **残差（Residuals）**：**训练集**内一步拟合偏差 $$e_t = y_t - \\hat{y}_{t \\mid t-1}$$。复杂模型能靠过拟合把残差压近 0，它只用于模型诊断，**不能当预测精度**。\n- **预测误差（Forecast Errors）**：未见**测试集**上的样本外误差 $$e_{T+h} = y_{T+h} - \\hat{y}_{T+h \\mid T}$$，可覆盖多步预测。\n\n点预测三大核心标尺：\n\n$$\n\\mathrm{MAE} = \\frac{1}{n}\\sum_{i=1}^{n}|e_i|, \\qquad\n\\mathrm{RMSE} = \\sqrt{\\frac{1}{n}\\sum_{i=1}^{n}e_i^2}, \\qquad\n\\mathrm{MASE} = \\frac{\\mathrm{MAE}_{\\text{test}}}{\\frac{1}{T_{\\text{init}}-1}\\sum_{t=2}^{T_{\\text{init}}}|y_t - y_{t-1}|}\n$$\n\nMAE 对离群点稳健；RMSE 平方重罚大失误；Hyndman 提出的 **MASE** 以训练期基准步差作分母，消除量纲并避开 MAPE 在销量为 0 时的除零爆炸——$$\\mathrm{MASE} < 1$$ 直接证明模型打败了对应基准！\n\n## 三、慢动作手算：6 期扩展窗口滚动原点交叉验证\n\n单次末尾留出测试易受偶发噪声绑架。标准解法是**滚动原点交叉验证**：固定最短初始训练长度（早期极短样本不设为测试集），逐步把原点向前推移并汇总全部滚动折的样本外误差。\n\n设 10 周合成门店销量（单位：百杯，周期 $$m=4$$，含温和增长）：\n$$y = [100,\\; 120,\\; 110,\\; 140,\\; 108,\\; 126,\\; 115,\\; 148,\\; 112,\\; 134]$$。\n\n初始训练窗取前 4 期（$$t_1 \\sim t_4$$），向前做 **6 折扩展窗口**一步验证（$$h=1$$），对比三法：\n- **A（朴素法）**：$$\\hat{y}_{t+1} = y_t$$；\n- **B（季节朴素法, $$m=4$$）**：$$\\hat{y}_{t+1} = y_{t-3}$$；\n- **C（折内季节增量法）**：季节朴素值 + **仅用当前训练折内已观测同比差的均值**（零未来泄漏：折 1 无同比差取 0；折 2 含 $$t_5-t_1=+8$$；折 3 取 `(8+6)/2=+7`）。\n\n| 滚动折 | 训练集 | 测试点 $$y_{t+1}$$ | A（朴素）预测 / 误差 | B（季节朴素）预测 / 误差 | C（折内增量）预测 / 误差 |\n|---:|---|---:|---:|---:|---:|\n| 折 1 | $$t_1 \\sim t_4$$ | $$t_5=108$$ | $$140$$ / $$-32.0$$ | $$100$$ / $$+8.0$$ | $$100.00$$ / $$+8.00$$ |\n| 折 2 | $$t_1 \\sim t_5$$ | $$t_6=126$$ | $$108$$ / $$+18.0$$ | $$120$$ / $$+6.0$$ | $$128.00$$ / $$-2.00$$ |\n| 折 3 | $$t_1 \\sim t_6$$ | $$t_7=115$$ | $$126$$ / $$-11.0$$ | $$110$$ / $$+5.0$$ | $$117.00$$ / $$-2.00$$ |\n| 折 4 | $$t_1 \\sim t_7$$ | $$t_8=148$$ | $$115$$ / $$+33.0$$ | $$140$$ / $$+8.0$$ | $$146.33$$ / $$+1.67$$ |\n| 折 5 | $$t_1 \\sim t_8$$ | $$t_9=112$$ | $$148$$ / $$-36.0$$ | $$108$$ / $$+4.0$$ | $$114.75$$ / $$-2.75$$ |\n| 折 6 | $$t_1 \\sim t_9$$ | $$t_{10}=134$$ | $$112$$ / $$+22.0$$ | $$126$$ / $$+8.0$$ | $$132.20$$ / $$+1.80$$ |\n\n汇总 6 折误差（初始训练 $$t_1 \\sim t_4$$ 一步基准差均值 $$(20+10+30)/3 = \\mathbf{20.00}$$）：\n- **A（Naive）**：$$\\mathrm{MAE}=25.33$$，$$\\mathrm{RMSE}=26.89$$，$$\\mathrm{MASE}=1.27$$（与周期反相，惨败！）。\n- **B（Seasonal Naive）**：$$\\mathrm{MAE}=6.50$$，$$\\mathrm{RMSE}=6.70$$，$$\\mathrm{MASE}=0.33$$（立砍 **74%** 误差！）。\n- **C（折内季节增量）**：$$\\mathrm{MAE}=\\mathbf{3.04}$$，$$\\mathrm{RMSE}=\\mathbf{3.78}$$，$$\\mathrm{MASE}=\\mathbf{0.15}$$，相对季节朴素误差比 $$3.04/6.50 = \\mathbf{0.47 < 1}$$，零泄漏下实打实胜出！\n\n## 四、可执行 Python 代码：TimeSeriesSplit 滚动原点基准对比\n\n```python\nimport math\n\ny, SEASON = [100, 120, 110, 140, 108, 126, 115, 148, 112, 134], 4\n\ndef expanding_splits(n: int, min_train: int, h: int = 1):\n    \"\"\"等价于 scikit-learn TimeSeriesSplit：每折训练集严格止于测试起点前\"\"\"\n    for origin in range(min_train, n - h + 1):\n        yield list(range(origin)), list(range(origin, origin + h))\n\nerrs = {\"Naive\": [], \"SeasonalNaive\": [], \"SeasonalDrift\": []}\nfor tr_i, te_i in expanding_splits(len(y), min_train=4, h=1):\n    tr = [y[i] for i in tr_i]\n    diffs = [tr[k] - tr[k - SEASON] for k in range(SEASON, len(tr))]\n    drift = sum(diffs) / len(diffs) if diffs else 0.0  # 严守折内估计，零未来泄漏\n    for step, ti in enumerate(te_i, start=1):\n        act, s_ref = y[ti], tr[len(tr) + step - 1 - SEASON]\n        errs[\"Naive\"].append(act - tr[-1])\n        errs[\"SeasonalNaive\"].append(act - s_ref)\n        errs[\"SeasonalDrift\"].append(act - (s_ref + drift))\n\nscale = sum(abs(y[i] - y[i - 1]) for i in range(1, 4)) / 3  # 20.0\nfor name, es in errs.items():\n    mae = sum(abs(e) for e in es) / len(es)\n    rmse = math.sqrt(sum(e * e for e in es) / len(es))\n    print(f\"{name:14s} | MAE={mae:6.3f} | RMSE={rmse:6.3f} | MASE={mae/scale:.3f}\")\n# Naive          | MAE=25.333 | RMSE=26.889 | MASE=1.267\n# SeasonalNaive  | MAE= 6.500 | RMSE= 6.696 | MASE=0.325\n# SeasonalDrift  | MAE= 3.036 | RMSE= 3.777 | MASE=0.152\n```\n\n在 scikit-learn 生产管线中，用 `TimeSeriesSplit(n_splits=6, test_size=1, gap=0)` 绑定 `Pipeline` 即可将缩放与拟合全部锁在每折训练集内：\n\n```python\nfrom sklearn.model_selection import TimeSeriesSplit, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import Ridge\n\ntscv = TimeSeriesSplit(n_splits=6, test_size=1, gap=0)  # 仅向前滚动扩展，绝不洗牌\npipe = make_pipeline(StandardScaler(), Ridge(alpha=1.0))\n# scores = cross_val_score(pipe, X_ordered, y_ordered, cv=tscv, scoring=\"neg_root_mean_squared_error\")\n```\n\n## 五、边界反例：拿训练残差硬碰测试误差 & 混算多步长\n\n1. **反例一：拿训练残差 RMSE 冒充预测精度**。把历史**训练残差** RMSE 压到 `1.2` 就宣称完胜测试 RMSE `6.7` 的季节朴素法——训练残差只代表死记过去，绝不能跨口径对比！\n2. **反例二：把 1 步与 4 步误差混成均值**。多步误差随步长 $$h$$ 累积递增，提前 4 周订货须**按 $$h=1..4$$ 分层验误差**；且早期仅 2–3 期的冷启动折不宜纳入测试。\n\n## 使用时注意\n\n- 遭遇调价、重装等结构断点时，扩展窗口会被旧数据拖累，应改用**滑动固定窗口**淘汰过期历史。\n- MAE/RMSE/MASE 仅评价点预测精度，下一节直入残差诊断与自助法预测区间。\n\n参考权威来源：[5 The forecaster’s toolbox – Forecasting: Principles and Practice (FPP3)](https://otexts.com/fpp3/toolbox.html)；[Forecasting: Principles and Practice (FPP3) 权威开源教材](https://otexts.com/fpp3/)；[scikit-learn Cross-Validation & TimeSeriesSplit 防穿越验证官方指南](https://scikit-learn.org/stable/modules/cross_validation.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "forecast-validation",
-        "version": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5",
-        "title": "5 The forecaster’s toolbox – Forecasting: Principles and Practice",
-        "author": "otexts.com",
+        "version": "70f21fca4dcb4fc89cec0d1eea0747de3feed0478d57da1e56444cddc93f0060",
+        "title": "用时间顺序检验预测是否可靠",
+        "author": "Rob J. Hyndman & George Athanasopoulos (FPP3)",
         "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "hyndman-fpp3",
+        "version": "ad7421b1791b82ee32f32358e3f635f55ab649233de1dd7ef77016a2ed954667",
+        "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
+        "author": "OTexts · Rob Hyndman",
+        "url": "https://otexts.com/fpp3/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "sklearn-cross-val",
+        "version": "b8e9d3372d47e9bd766b08814fe452ff1b003155a4aeabc6898ede65b3ccc26d",
+        "title": "scikit-learn Cross-Validation & Data Leakage Prevention（防穿越验证官方指南）",
+        "author": "scikit-learn Developers",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2官方指南；用于 TimeSeriesSplit、分组验证与 Pipeline 折内防数据泄漏教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某序列已观察到 t1 到 t6，t6 的观测值为 92。若用“上期值”作为基线做一步预测，t7 的基线预测值是多少？",
+    "question": "为什么不能对时间序列数据直接做随机 5 折交叉验证（Random 5-Fold CV）来评估未来预测误差？",
     "options": [
-      "92",
-      "95",
-      "90"
+      "随机打乱会把测试点之后的未来观测混入训练集，使模型靠相邻时点“双向插值”获得虚假高精度，丧失真实向前外推检验力",
+      "随机 5 折交叉验证计算量比滚动原点交叉验证大得多，工程上跑不动",
+      "随机 5 折无法计算 MAE 和 RMSE，只能计算分类任务的 AUC"
     ],
     "correctIndex": 0,
-    "explanation": "上期值基线把最近一次观测作为下一期预测，因此 t7 的预测值等于 t6 的观测值 92；它不是最近3期平均值90，也不是额外设定的95。"
+    "explanation": "时间序列存在强时间自相关，随机切分让模型同时看到测试时刻 t 之前和之后的数据（如 t-1 和 t+1），把外推预测偷偷变成了简单插值，导致离线误差严重偏乐观。必须按时间顺序采用滚动原点交叉验证，确保每折训练集严格止于测试起点之前。"
   },
   "concepts": [
     "基线预测",
@@ -190,14 +218,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.496Z",
+    "note": "已完成 D77 权威文档与经典教材核验、慢动作手算推演、可执行 SQL/Python 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:35:00.000Z",
     "sourceHashes": {
-      "forecast-validation": "b882a6ef539791c56df527c7063645c6cd5ccd9755ab906c920768ecd070cdd5"
+      "forecast-validation": "70f21fca4dcb4fc89cec0d1eea0747de3feed0478d57da1e56444cddc93f0060",
+      "hyndman-fpp3": "ad7421b1791b82ee32f32358e3f635f55ab649233de1dd7ef77016a2ed954667",
+      "sklearn-cross-val": "b8e9d3372d47e9bd766b08814fe452ff1b003155a4aeabc6898ede65b3ccc26d"
     },
     "sourceUrls": {
-      "forecast-validation": "https://otexts.com/fpp3/toolbox.html"
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
+      "hyndman-fpp3": "https://otexts.com/fpp3/",
+      "sklearn-cross-val": "https://scikit-learn.org/stable/modules/cross_validation.html"
     },
-    "contractHash": "a7aeb92dce9c96d2e7bc41927a04dbbcd0613cd882015d0726ff5e66e991cf67"
+    "contractHash": "aff31133fb9243e8bfcb9dd6a15bbe824f700aaf7376fb6cf96ca03dcdf984ab"
   }
 }

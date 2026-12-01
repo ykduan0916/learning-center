@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-2",
+      "version": "3.0.0",
+      "title": "概率校准、代价敏感利润曲线（Profit Curve）与 Conformal Prediction 预测区间",
+      "subtitle": "自带 10 分钟速通卡戳破高 AUC 概率虚标幻觉，系统打通 Brier Score、Platt/Isotonic 校准、代价敏感期望利润最优阈值推导与分布无关 Split Conformal Prediction 覆盖保证。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心 D77 权威标准与数据分析工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-2-goal-1",
+          "statement": "能区分排序指标 AUC 与真实概率准确度，利用可靠性曲线与 Platt/Isotonic 校准消除决策概率虚标。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-2-goal-2",
+          "statement": "能结合单客收益与误触成本推导最优业务动作阈值（Profit Curve），并利用 Split Conformal Prediction 给出分布无关覆盖区间。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-2-start-1",
+          "statement": "已完成防穿越表格 GBDT 建模学习，理解二分类概率输出与 ROC-AUC 的含义；正文首章附「10 分钟速通卡」快速打通排序与校准差异。",
+          "checkPrompt": "某电商挽留模型测试集 ROC-AUC 高达 0.89，但按预测概率计算期望收益发券却整体倒亏！为什么高 AUC 完全不保证预测概率准确？又该如何推导不依赖默认 0.5 的最优商业决策阈值？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟高 AUC 虚标速通卡、Brier/ECE 诊断、利润曲线最优阈值手算、Split Conformal 覆盖推导与 Python 实现。"
+      },
+      "materials": [
+        {
+          "id": "sklearn-calibration",
+          "version": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940"
+        },
+        {
+          "id": "gh-scikit-learn-releases",
+          "version": "0c65f1189944e732c84086fe956f8664c76fd5fc2e19e762b63ea0a8f475128c"
+        },
+        {
+          "id": "islp-book",
+          "version": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某信用卡风控与挽留团队面对以下两项决策任务：\n- **任务 A（代价敏感发券阈值）**：发券成本 $$C = 24$$ 元，客户转化带来毛利 $$B = 120$$ 元（扣券净赚 96 元）。现有 4 名客户经 Platt 校准后的真实转化概率为 `[0.45, 0.25, 0.15, 0.05]`；另一未校准模型因欠采样报出虚标分数 `[0.80, 0.52, 0.35, 0.12]`。\n- **任务 B（Split Conformal 90% 覆盖区间）**：在独立 $$n = 19$$ 条回归校准集上，排序后的绝对残差第 17–19 位依次为 `11.5, 14.0, 19.2`。\n\n请完成：① 推导任务 A 的理论最优动作阈值 $$\\tau^*$$，对比“默认 0.50”“校准 + $$\\tau^*$$”“未校准 + $$\\tau^*$$”三种策略在 4 人上的总期望利润；② 手算任务 B 中 $$\\alpha = 0.10$$（90% 覆盖保证）的修正分位秩 $$k$$、区间半径 $$\\hat{q}$$ 与有限样本覆盖率上下界；③ 若校准集仅有 600 条样本，应选 Platt Scaling 还是 Isotonic Regression？为什么？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "利润盈亏平衡点为 $$p \\cdot B - C = 0 \\Rightarrow \\tau^* = C/B$$；Split Conformal 修正秩公式为 $$k = \\lceil (n+1)(1-\\alpha) \\rceil$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① 任务 A 最优阈值 $$\\tau^* = C / B = 24 / 120 = \\mathbf{0.20}$$。4 人真实单客期望利润 $$120p - 24$$ 依次为 `+30, +6, -6, -18` 元：\n- 默认 0.50（校准分）：无人达到 0.50，触达 0 人，总利润 **0 元**！\n- 校准分 + 最优 0.20：精准触达前 2 人（0.45 与 0.25），总利润 `30 + 6 =` **+36 元**（理论峰值）！\n- 未校准分 + 0.20：虚标分前 3 人都 `>= 0.20`，误触第 3 人倒亏 6 元，总利润滑落至 **+30 元**！\n② 任务 B：$$n = 19,\\; \\alpha = 0.10$$，$$k = \\lceil (19+1)(1-0.10) \\rceil = \\lceil 20 \\times 0.90 \\rceil = \\mathbf{18}$$，取第 18 大的残差 $$\\hat{q} = \\mathbf{14.0}$$，有限样本边际覆盖率严格保证落在 $$[1-0.10,\\; 1-0.10+1/20] = [\\mathbf{90\\%, 95\\%}]$$！\n③ 校准集仅 600 条，首选 **Platt Scaling（Sigmoid 校准）**：它仅拟合 2 个参数不易过拟合，而 Isotonic 阶梯回归在低于 2,000 样本时极易过拟合噪声导致线上可靠性曲线剧烈抖动。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-tabular-modeling-and-uplift-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某电商挽留模型测试集 ROC-AUC 高达 0.89，但按预测概率计算期望收益发券却整体倒亏！为什么高 AUC 完全不保证预测概率准确？又该如何推导不依赖默认 0.5 的最优商业决策阈值？",
+      "transfer": {
+        "id": "public-course-applied-tabular-modeling-and-uplift-2-transfer",
+        "version": "3.0.0",
+        "prompt": "迁移到银行反欺诈实时拦截：历史真实欺诈率仅 $$\\pi_{\\text{true}} = 0.5\\%$$（1:199），团队为加速收敛把训练集欠采样成 1:1（$$\\pi_{\\text{sampled}} = 50\\%$$）训练 GBDT，上线后直接用模型原始输出判定高风险：漏放一笔欺诈平均损失 2,000 元，人工电话核验拦截成本 10 元。请完成：① 给出理论最优拦截阈值 $$\\tau^*$$；② 解释为何不能拿 1:1 欠采样模型输出的 `0.50` 直接跟 $$\\tau^*$$ 比较，写出精确先验回校公式并估算欠采样模型报 `0.50` 对应的真实欺诈概率；③ 说明在遭遇新型黑产团伙集中攻击时，Split Conformal 覆盖保证为何可能瞬间失效？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "① 拦截成本 $$C = 10$$ 元，成功阻断挽回损失 $$B = 2{,}000$$ 元，理论最优拦截阈值 $$\\tau^* = 10 / 2{,}000 = \\mathbf{0.005}$$（0.5%）。② 1:1 欠采样把先验几率人为放大了 199 倍！按贝叶斯先验回校公式 $$\\operatorname{logit}(p_{\\text{true}}) = \\operatorname{logit}(p_{\\text{sampled}}) + \\ln\\frac{\\pi_{\\text{true}}/(1-\\pi_{\\text{true}})}{\\pi_{\\text{sampled}}/(1-\\pi_{\\text{sampled}})}$$，当欠采样模型报 `0.50`（logit=0）时，真实概率恰好等于真实先验 **0.5%**（而非 50%！）；若不回校直接拿原始分对比 `0.005`，几乎 99% 的正常交易都会超过 `0.005` 引发全行误杀停摆！③ 新型黑产集中攻击属于典型的**分布突变 / 协变量漂移**，直接破坏了 Split Conformal 依赖的“新样本与校准集可交换性（Exchangeability）”前提，导致静态分位半径 $$\\hat{q}$$ 覆盖率大幅下滑，必须接入在线加权/自适应校准与实时 PSI 漂移告警。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "排序指标与概率校准（Brier / 可靠性曲线 / Platt vs Isotonic）",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把高 AUC 等同于概率准确，不知道 Brier Score 与可靠性曲线，或直接在训练集上拟合校准器。"
+            },
+            {
+              "level": 1,
+              "description": "能说出 AUC 不受单调变换影响并知道 Platt/Isotonic 校准，但说不清样本量选型边界或欠采样先验偏置。"
+            },
+            {
+              "level": 2,
+              "description": "能透彻诊断过度自信/欠采样虚标，用 Brier/ECE 与独立校准集完成 Platt/Isotonic 选型及贝叶斯先验回校。"
+            }
+          ],
+          "remediation": "重温 10 分钟速通卡与第 1–2 节，核对 Brier Score、Platt 与 Isotonic 的样本门槛及防过拟合切分原则。",
+          "goalIds": [
+            "public-course-applied-tabular-modeling-and-uplift-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "代价敏感 Profit Curve 阈值推导与 Split Conformal 覆盖保证",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "死守默认 0.5 阈值做商业动作决策，不会算期望利润与 Conformal 修正分位秩。"
+            },
+            {
+              "level": 1,
+              "description": "能算出 $$C/B$$ 阈值，但忽略未校准概率对利润的破坏，或把 Conformal 边际覆盖误当成无条件保证。"
+            },
+            {
+              "level": 2,
+              "description": "能推导代价敏感利润最优阈值并量化虚标亏损，准确手算 Split Conformal 区间与覆盖定理并指明可交换性失效边界。"
+            }
+          ],
+          "remediation": "重做第 3 节 5 客户利润对比表与 $$k = \\lceil (n+1)(1-\\alpha) \\rceil$$ 手算，牢记可交换性与边际覆盖前提。",
+          "goalIds": [
+            "public-course-applied-tabular-modeling-and-uplift-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与分析建模采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
+    },
+    "dataset": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-2-scenario",
+      "version": "3.0.0",
+      "title": "会员挽留利润曲线与 Split Conformal 覆盖验证情境",
+      "provenance": "基于 scikit-learn Probability Calibration 官方指南与《ISLP》统计学习教材构造的合成商业决策情境。",
+      "purpose": "检验高 AUC 虚标诊断、Brier/ECE 校准、代价敏感期望利润阈值推导与分布无关 Conformal 区间构建。",
+      "grain": "单客户营销触达决策与独立校准集评估样本。",
+      "coverage": "覆盖 ROC-AUC 单调不变性、Brier Score、Platt/Isotonic 校准、Profit Curve、欠采样回校与 Split Conformal Prediction。",
+      "timeSemantics": "基模型训练、独立时间后置校准与测试决策严格分离。",
+      "limitations": [
+        "本节期望利润基于“转化即净增毛利”的响应假设，未扣除自然转化（Sure Things）的基线收益，完整增量决策见下一节 Uplift。",
+        "Split Conformal 保证边际覆盖率，异方差显著场景需进一步升级 Conformalized Quantile Regression (CQR)。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 概率校准、代价敏感利润曲线（Profit Curve）与 Conformal Prediction 预测区间\n\n某电商运营团队上线了经零泄漏验证的 GBDT 挽留模型，线上 **AUC 高达 0.89**。先沿用默认阈值 `0.50` 发 15 元挽留券，触达人数太少；后拍脑袋降阈值到 `0.15` 全量发券，月末结算却傻了眼：模型预测平均转化率 **42%**，真实却仅 **16%**，预算超支 2.6 倍还把大批净亏边缘客圈进来由盈转亏！\n\n为什么高 AUC 模型吐出的概率却像“注水报价”严重虚标？如何把校准概率译成最大化真金白银的利润阈值，又如何在无正态假设下给预测加上带数学保证的区间？本节结合 scikit-learn 校准指南与《ISLP》，打通从“排序分”到“盈利决策”的临门一脚。\n\n## 学完能做什么\n\n- 能讲清为何高 AUC 模型仍会概率虚标，用 **Brier Score 与可靠性曲线** 诊断过度自信或保守偏差。\n- 能依据校准集样本量选型 **Platt 与 Isotonic 概率校准**，在独立校准集或折外预测上完成无泄漏回校。\n- 能结合单客收益与误触成本推导 **代价敏感期望利润阈值**（Profit Curve），并构造具 **Conformal Prediction 覆盖保证** 的分布无关预测区间。\n\n## 【10 分钟速通卡】为什么高 AUC 模型的预测概率仍会严重虚标\n\n1 分钟戳破“高 AUC = 真概率”幻觉：\n1. **AUC 只看“排位先后”，不管数值准不准**：ROC-AUC 衡量的是随机正样本得分排在负样本前面的概率。\n2. **任何严格单调递增变换都不改 AUC！** 若 5 位客户真实转化概率为 `[0.55, 0.32, 0.24, 0.18, 0.08]`，而经 1:1 欠采样或树集成压缩后模型报出 `[0.88, 0.64, 0.48, 0.36, 0.16]`——**排序 100% 相同、AUC 一分不掉，概率却整体虚高一倍！**\n3. **涉及算钱必先校准**：只有“固定名额挑 Top 1,000”纯排序才勉强容忍未校准分；只要要算 `期望收益 = p × 毛利 - 成本` 或信贷预期损失，虚标概率立刻把利润带进沟里！\n\n## 一、Brier Score 与可靠性曲线：量化“概率说真话”的程度\n\n诊断概率准确度须盯紧 **Brier Score 与可靠性曲线**：\n1. **Brier Score（严格适当评分规则）**：预测概率与 `0/1` 真实标签的均方误差，越小越好（仅当报出真实后验概率 $$\\mathbb{P}(Y=1 \\mid X)$$ 时期望最小）：\n\n$$\n\\mathrm{Brier} = \\frac{1}{N}\\sum_{i=1}^{N}\\left(\\hat{p}_i - y_i\\right)^2\n$$\n\n2. **可靠性曲线与 ECE（期望校准误差）**：将预测概率分 $$M$$ 桶，横轴画桶内平均预测概率 $$\\bar{p}_m$$，纵轴画桶内真实正例率 $$\\bar{y}_m$$。完美校准贴紧 $$45^\\circ$$ 线；落在下方 = **过度自信（虚高）**，上方 = 过度保守。加权偏差即为：\n\n$$\n\\mathrm{ECE} = \\sum_{m=1}^{M}\\frac{|B_m|}{N}\\left|\\bar{y}_m - \\bar{p}_m\\right|\n$$\n\n例：高分组 5 人真实转化 2 人（0.40）、低分组 5 人转化 1 人（0.20）。虚标模型报 `0.80 / 0.40` 得 `Brier = 0.300, ECE = 0.300`；回校为 `0.40 / 0.20` 后 AUC 不变，`Brier` 降至 `0.200`、`ECE` 归零！\n\n## 二、Platt 与 Isotonic 概率校准：参数化 vs 非参数化选型\n\n| 校准方法 | 函数形式 | 适用样本量 | 核心优缺点与边界 |\n|---|---|---|---|\n| **Platt Scaling（Sigmoid）** | $$\\hat{p}_{\\text{cal}} = \\frac{1}{1+\\exp(A f(x)+B)}$$ | 中小校准集（**< 1,000 行**） | 仅 2 参数极稳健，专治 SVM/树模型 S 型失真；非 S 型则欠拟合 |\n| **Isotonic Regression（保序）** | 单调非降阶梯拟合 | 大校准集（**$$\\ge 2{,}000$$ 行**） | 任意单调畸变皆可修；小样本下极易过拟合阶梯噪声 |\n\n**铁律**：校准器**严禁在基模型训练集上拟合**，须用独立时间后置校准集或 `CalibratedClassifierCV` 折外预测拟合！\n\n## 三、慢动作手算：代价敏感期望利润阈值 & Split Conformal 覆盖保证\n\n**手算一：代价敏感期望利润阈值（为何默认 `0.50` 疯狂毁利润）**\n发券成本 $$C = 15$$ 元，客户转化带来净毛利 $$B = 100$$ 元（扣券净赚 85 元），未转化纯亏 15 元，不发券收益 0。校准概率为 $$p(x)$$ 时发券期望利润：\n\n$$\n\\mathbb{E}[\\text{Profit} \\mid x] = p(x)\\cdot B - C > 0 \\;\\Longrightarrow\\; \\tau^* = \\frac{C}{B} = \\frac{15}{100} = \\mathbf{0.15}\n$$\n\n对比 5 位客户（校准真概率 `[0.55, 0.32, 0.24, 0.18, 0.08]` vs 同 AUC 虚标分 `[0.88, 0.64, 0.48, 0.36, 0.16]`）：\n\n| 客户 | 真实校准 $$p$$ | 虚标分 $$\\tilde{p}$$ | 单客期望利润 $$100p-15$$ | 默认 `0.50`（校准） | 最优 `0.15`（校准） | 误用 `0.15`（虚标） |\n|---|---:|---:|---:|---:|---:|---:|\n| U1 | 0.55 | 0.88 | +40 元 | 发（+40） | 发（+40） | 发（+40） |\n| U2 | 0.32 | 0.64 | +17 元 | 漏发 | 发（+17） | 发（+17） |\n| U3 | 0.24 | 0.48 | +9 元 | 漏发 | 发（+9） | 发（+9） |\n| U4 | 0.18 | 0.36 | +3 元 | 漏发 | 发（+3） | 发（+3） |\n| U5 | 0.08 | **0.16** | **-7 元（亏）** | 不发 | 不发 | **误发（-7）** |\n| **合计** | — | — | 上限 69 元 | **40 元** | **69 元（+72.5%！）** | **62 元（倒亏 7 元）** |\n\n死守默认 `0.50` 白丢 42% 利润；校准后用 $$\\tau^*=0.15$$ 利润暴涨 **+72.5%**；而拿未校准分套 `0.15` 立刻误触 U5 倒亏 7 元（放大到 10 万长尾客即数十万净亏）！\n\n**手算二：Conformal Prediction 覆盖保证（分布无关有限样本区间）**\n对回归黑盒模型 $$\\hat{f}(x)$$ 构造至少 **80% 覆盖（$$\\alpha = 0.20$$）**的预测区间，不假设正态：\n1. 在独立 $$n = 9$$ 条校准集上算绝对残差 $$s_i = |y_i - \\hat{f}(x_i)|$$，升序得 `[2, 3, 4, 5, 6, 8, 9, 12, 15]`；\n2. 计算有限样本修正秩：$$k = \\lceil (n+1)(1-\\alpha) \\rceil = \\lceil 10 \\times 0.80 \\rceil = \\mathbf{8}$$，取第 8 大的值 $$\\hat{q} = s_{(8)} = \\mathbf{12}$$；\n3. 对新样本输出 $$C(X_{\\text{new}}) = [\\hat{f}(X_{\\text{new}}) - 12,\\; \\hat{f}(X_{\\text{new}}) + 12]$$。只要新样本与校准集满足**可交换性（Exchangeability）**，严格享有有限样本覆盖定理：\n\n$$\n1 - \\alpha \\le \\mathbb{P}\\!\\left(Y_{\\text{new}} \\in C(X_{\\text{new}})\\right) \\le 1 - \\alpha + \\frac{1}{n + 1}\n$$\n\n本例真实覆盖率被数学定理稳稳锁在 `[80%, 90%]`！\n\n## 四、可执行 Python 代码：利润曲线、Split Conformal 与 scikit-learn 校准\n\n```python\nimport math\n\ncal_p, uncal_p = [0.55, 0.32, 0.24, 0.18, 0.08], [0.88, 0.64, 0.48, 0.36, 0.16]\nB_VAL, C_VAL = 100.0, 15.0\ntau = C_VAL / B_VAL  # 最优阈值 0.15\nprofit = lambda tp, sc, t: round(sum(p * B_VAL - C_VAL for p, s in zip(tp, sc) if s >= t), 1)\nprint(\"默认0.50:\", profit(cal_p, cal_p, 0.50), \"| 校准0.15:\", profit(cal_p, cal_p, tau),\n      \"| 虚标0.15:\", profit(cal_p, uncal_p, tau))  # 40.0 | 69.0 (+72.5%) | 62.0 (-7误触)\n\n# Split Conformal (n=9, alpha=0.20 -> 80% 分布无关覆盖保证)\ncal_res = [5, 12, 3, 15, 2, 8, 4, 9, 6]\nk = math.ceil((len(cal_res) + 1) * 0.80)          # k = 8\nq_hat = sorted(cal_res)[k - 1]                    # q_hat = 12\nprint(f\"Conformal q_hat={q_hat} -> 预测 50 的 80% 区间: [{50-q_hat}, {50+q_hat}]\")\n```\n\nscikit-learn 工业校准模板（严禁在基模型训练集上拟合校准器）：\n\n```python\nfrom sklearn.calibration import CalibratedClassifierCV, calibration_curve\nfrom sklearn.ensemble import HistGradientBoostingClassifier\nfrom sklearn.metrics import brier_score_loss\n\nbase = HistGradientBoostingClassifier(learning_rate=0.05, max_depth=4, random_state=42)\ncal = CalibratedClassifierCV(estimator=base, method=\"sigmoid\", cv=5)  # 大样本可选 \"isotonic\"\n# cal.fit(X_tr, y_tr); p = cal.predict_proba(X_te)[:, 1]\n# print(\"Brier:\", brier_score_loss(y_te, p)); frac_pos, mean_pred = calibration_curve(y_te, p, n_bins=10)\n```\n\n## 五、边界反例：负采样忘做先验回校 & 漂移击穿可交换性\n\n1. **反例一：1:99 欺诈做 1:1 欠采样却忘先验回校**。$$\\pi_{\\text{true}}=1\\%$$ 欠采样至 $$\\pi_{\\text{sampled}}=50\\%$$，模型打 `0.80` 实则经贝叶斯回校仅 **3.88%**（打 `0.95` 也仅 `16.10%`）：\n\n$$\n\\operatorname{logit}(p_{\\text{true}}) = \\operatorname{logit}(p_{\\text{sampled}}) + \\ln\\!\\left(\\frac{\\pi_{\\text{true}}/(1-\\pi_{\\text{true}})}{\\pi_{\\text{sampled}}/(1-\\pi_{\\text{sampled}})}\\right)\n$$\n\n2. **反例二：把边际覆盖当条件覆盖且无视漂移**。Split Conformal 保证总体边际覆盖 $$\\ge 1-\\alpha$$，异方差剧烈时须用 CQR；一旦线上漂移破坏可交换性，静态 $$\\hat{q}$$ 立刻失效。\n\n## 使用时注意\n\n- 存在固定日配额上限时，在 $$\\mathbb{E}[\\text{Profit}] > 0$$ 人群中按期望利润降序截断配额即可。\n- 校准概率还没回答“不发券他本来买不买”——下一节终章揭晓 SHAP 非因果边界、Uplift 四象限与 PSI 熔断闭环！\n\n参考权威来源：[scikit-learn Probability Calibration（Platt / Isotonic 概率校准官方指南）](https://scikit-learn.org/stable/modules/calibration.html)；[scikit-learn 官方版本发布流（表格建模、校准与验证特性演进）](https://github.com/scikit-learn/scikit-learn/releases.atom)；[An Introduction to Statistical Learning with Python (ISLP 官方开源教材)](https://www.statlearning.com/)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "sklearn-calibration",
+        "version": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940",
+        "title": "scikit-learn Probability Calibration（Platt / Isotonic 概率校准官方指南）",
+        "author": "scikit-learn Developers",
+        "url": "https://scikit-learn.org/stable/modules/calibration.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2官方指南；用于 Brier Score、可靠性曲线、概率校准与代价敏感利润曲线教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-scikit-learn-releases",
+        "version": "0c65f1189944e732c84086fe956f8664c76fd5fc2e19e762b63ea0a8f475128c",
+        "title": "scikit-learn 官方版本发布流（表格建模、校准与验证特性演进）",
+        "author": "scikit-learn Developers",
+        "url": "https://github.com/scikit-learn/scikit-learn/releases.atom",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2表格建模框架里程碑演进流；受双闸门过滤仅追踪重大特性版本。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "islp-book",
+        "version": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c",
+        "title": "An Introduction to Statistical Learning with Python (ISLP 官方开源教材)",
+        "author": "James / Witten / Hastie / Tibshirani / Taylor",
+        "url": "https://www.statlearning.com/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S3经典统计学习教材；用于正则化、树模型、GBDT 与偏差-方差权衡教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "营销挽留单客发券成本 C = 15 元，若客户转化带来净毛利 B = 100 元（不发券收益 0）。对于一个已完成严格概率校准的模型，理论上至少转化概率达到多少才值得发券？为什么？",
+    "options": [
+      "0.15（即 C / B = 15 / 100），因为此时发券期望净利润 p × 100 - 15 恰好大于 0，远优于死板沿用默认阈值 0.50",
+      "0.50，因为任何二分类模型的最佳业务决策阈值永远固定在 0.50",
+      "0.85（即 (B - C) / B），必须保证 85% 以上把握才能出手"
+    ],
+    "correctIndex": 0,
+    "explanation": "发券期望利润为 p × (100 - 15) + (1 - p) × (-15) = 100p - 15，令其大于 0 即解得最优阈值 τ* = 15 / 100 = 0.15。死守默认 0.50 会错失大量 0.15–0.50 区间内高正收益客户，白白损失巨额利润。"
+  },
+  "concepts": [
+    "Brier Score 与可靠性曲线",
+    "Platt 与 Isotonic 概率校准",
+    "代价敏感期望利润阈值",
+    "Conformal Prediction 覆盖保证"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D77 权威文档与经典教材核验、慢动作手算推演、可执行 SQL/Python 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:35:00.000Z",
+    "sourceHashes": {
+      "sklearn-calibration": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940",
+      "gh-scikit-learn-releases": "0c65f1189944e732c84086fe956f8664c76fd5fc2e19e762b63ea0a8f475128c",
+      "islp-book": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c"
+    },
+    "sourceUrls": {
+      "sklearn-calibration": "https://scikit-learn.org/stable/modules/calibration.html",
+      "gh-scikit-learn-releases": "https://github.com/scikit-learn/scikit-learn/releases.atom",
+      "islp-book": "https://www.statlearning.com/"
+    },
+    "contractHash": "01760bb9ba8fb749a6acc9a9f1f357e1aac93c0a5b7ce2af1eb35fe6578137b4"
+  }
+}

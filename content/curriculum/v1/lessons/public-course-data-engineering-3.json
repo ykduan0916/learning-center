@@ -2,226 +2,241 @@
   "snapshot": {
     "unit": {
       "id": "public-course-data-engineering-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "数据可靠性工程：自动化数据契约测试、异常熔断（WAP 模式）与血缘影响审计",
-      "subtitle": "不要等 CEO 在全员大会上盯着大屏问「为什么今天营收变成了负数」，才发现上游研发悄悄改了字段单位！把软件工程的单元测试与 CI/CD 搬进数据流水线。",
+      "subtitle": "终结「上游元改分致 CEO 看板暴涨 100 倍」事故：用 5 行污染批次手算数据质量四类硬测试与均值漂移门禁，落地 Write-Audit-Publish 熔断、dbt 数据契约与血缘爆炸半径审计。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威因果推断与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-data-engineering-3-goal-1",
           "statement": "能为每张核心事实表与维度表落地四类自动化数据质量硬测试（主键唯一、非空、外键引用完整、值域与业务对账不变量）。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留存储/建模推演、可执行 SQL/YAML 代码与失效边界分析。"
         },
         {
           "id": "public-course-data-engineering-3-goal-2",
           "statement": "能实施 Write-Audit-Publish（WAP）发布熔断模式与数据契约（Data Contracts），将上游破坏性字段变更拦截在生产报表之前。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留存储/建模推演、可执行 SQL/YAML 代码与失效边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-data-engineering-3-start-1",
-          "statement": "建议结合《现代分析数据工程：列式 Parquet/DuckDB/Polars、dbt 增量分层与数据质量契约》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "上游支付服务团队昨晚把订单金额字段 `amount` 的单位悄悄从「元」改成了「分」（数值突然放大 100 倍），而数据团队没有任何预警，直到早上 10 点财务发现全站营收暴涨 100 倍才紧急撤回报表。最能提前把这类灾难挡在生产报表门外的工程机制是什么？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成本课程第 1–2 节（Parquet/DuckDB 与 dbt 分层增量建模），理解主键粒度、星型外键关联与模型血缘。",
+          "checkPrompt": "上游支付服务昨晚悄悄把订单金额 amount 单位从「元」改成了「分」（数值瞬间放大 100 倍），而数据团队毫无预警，直到早上 10 点财务发现全站营收暴涨 100 倍才紧急撤回高管看板。最能提前把这类事故挡在生产门外的工程机制是什么？",
+          "ifUnknown": "先独立作答起点自测暴露工程盲区，再按正文章节逐一拆解；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 50,
+        "basis": "含 5 行污染样本四类硬测试手算排查、WAP 三步熔断状态机、dbt schema.yml 契约代码与 DuckDB WAP 审计 SQL。"
       },
       "materials": [
         {
-          "id": "gh-dbt-core-releases",
-          "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058"
+          "id": "dbt-best-practices",
+          "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383"
         },
         {
-          "id": "gh-duckdb-releases",
-          "version": "58d3f5c00ad0e7942c6a941d865fec6ff56038fc9341e7ea3247fad4719e1791"
+          "id": "duckdb-docs",
+          "version": "4a2859ad7a0b6f026cc09e893f98ace1a3b814dd7a4fde254c422ee51937065e"
+        },
+        {
+          "id": "gh-dbt-core-releases",
+          "version": "e2ab9bff70f0853f3e0d49aa55d7ec973df31b2421210edbe45855bc413174ac"
         },
         {
           "id": "powerbi-star",
-          "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914"
+          "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312"
         },
         {
-          "id": "arxiv-cs-db",
-          "version": "48c24c97c14f6d6e2418c704b919f258afeb6cf185a1f7b872c59d5e742dda27"
+          "id": "postgres-plan-18",
+          "version": "c4c5a44c1d397edaf35d8fbd43e27168c21c9df22071a6f05cc54040dea77e98"
         }
       ],
       "activities": [
         {
           "id": "public-course-data-engineering-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你要为核心集市表 `fct_orders`（主键 `order_id`，关联 `dim_customers.customer_id`，含字段 `status`, `gross_amount`, `discount_amount`, `net_amount`）编写一套上线必跑的数据质量测试套件。\n\n请完成测试设计与事故预案：\n1. 写出覆盖 **四类核心维度** 的自动化 SQL 质检断言（每条查询返回「违规行数」，要求必须严格返回 **0 行** 才放行）：\n   - ① 主键唯一与非空（防 JOIN 翻倍和空键）；\n   - ② 外键引用完整性（防孤儿订单找不到客户）；\n   - ③ 枚举值集合校验（`status IN ('pending','paid','cancelled','refunded')`）；\n   - ④ **跨列业务恒等式与对账不变量**（如 `net_amount = gross_amount - discount_amount`、`net_amount >= 0` 以及总金额与上游财务支付流水误差 `< 0.1%`）；\n2. 画出 **Write-Audit-Publish（WAP）** 发布流水线的 3 个原子阶段，并说明当第 2 阶段 Audit 检出 `gross_amount` 均值同比暴涨 100 倍时，线上 BI 报表用户看到的是什么？（脏数据还是平稳保底的旧快照？）；\n3. 上游要废弃旧字段 `user_tier_v1` 时，如何通过 **数据血缘影响分析（Column-Level Lineage）** 精准评估波及多少张下游模型和 BI 看板，避免「静默破坏」？",
+          "instructions": "你要为核心集市表 `fct_orders`（主键 `order_id`，关联 `dim_customers.customer_id`，含字段 `status, gross_amount, discount_amount, net_amount`）构建一套上线必跑的数据质量测试与发布熔断防线。现收到今日 5 行待发布暂存批次：\n- `O101`: `C01, status='paid', gross=100, disc=20, net=80`\n- `O102`: `C02, status='paid', gross=200, disc=0, net=200`（重复出现 2 行！）\n- `O103`: `C999, status='paid', gross=150, disc=10, net=140`（`C999` 不在 `dim_customers`）\n- `O104`: `C03, status='chargeback_v2', gross=300, disc=50, net=250`（未登记新枚举）\n- `O105`: `C04, status='paid', gross=120, disc=20, net=115`（金额等式不平！）\n\n请完成质量审计与熔断架构设计：\n① 指出这 5 行样本分别被哪类硬测试/业务不变量拦截（写出每条返回违规行数的核心 SQL 断言思路）；\n② 说明为什么必须采用 **Write-Audit-Publish 熔断模式**，在审计未全绿前绝不直接覆盖线上 `fct_orders`；\n③ 如果上游计划把 `net_amount` 从 `NUMERIC(12,2)` 改成 `VARCHAR`，你如何用 **dbt 数据契约（`enforced: true`）** 与 **数据血缘影响分析** 提前阻断并通知下游受影响资产？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "WAP 的核心是 **先写入隔离暂存表/分支（Write） -> 跑通全部硬质检断言（Audit） -> 原子交换表名/分支指针上线（Publish）**！",
+              "text": "O102 撞 unique，O103 撞 relationships 外键，O104 撞 accepted_values，O105 撞业务恒等式 net = gross - disc！全部断言要求返回 0 违规行才允许 WAP 原子切换 Publish。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 四类零容忍质检断言（均须返回 0 行）：\n   - ① 唯一+非空：`SELECT order_id FROM fct_orders_stage WHERE order_id IS NULL GROUP BY order_id HAVING COUNT(*) > 1`;\n   - ② 引用完整：`SELECT f.order_id FROM fct_orders_stage f LEFT JOIN dim_customers d ON f.customer_id = d.customer_id WHERE d.customer_id IS NULL`;\n   - ③ 合法枚举：`SELECT order_id FROM fct_orders_stage WHERE status NOT IN ('pending','paid','cancelled','refunded')`;\n   - ④ 业务不变量与分布红警：`SELECT order_id FROM fct_orders_stage WHERE ABS(net_amount - (gross_amount - discount_amount)) > 0.01 OR net_amount < 0` + 宏观对账检查日均客单价偏离 7 日均值是否超 `±50%`！\n2. **Write-Audit-Publish（WAP）熔断流程**：\n   - `Write`：ETL 写入隔离暂存表 `fct_orders__staging`（或 Iceberg/LakeFS 隔离分支）；\n   - `Audit`：在暂存表跑完上述全部硬测试与分布异常检测；\n   - `Publish`：全绿才执行原子 `ALTER TABLE RENAME` / 指针切换；一旦检出金额放大 100 倍，**立刻中止切换并推 P1 告警**，前台 BI 报表继续展示昨日完好快照 + 顶部温和延迟提示，实现「零脏数据外泄」！\n3. **列级数据血缘审计**：通过 dbt manifest / SQL AST 解析构建列级血缘图，在 Pull Request 阶段自动扫描 `user_tier_v1` 的所有下游消费节点（Staging → Marts → 语义指标 → BI 看板），强制执行「双字段并行过渡期 + 通知所有下游 Owner 完成迁移」后才允许下线！",
+              "text": "① 逐行命中测试：`O102` 命中 **`unique`**（`GROUP BY order_id HAVING COUNT(*) > 1` 报 1 违规）；`O103` 命中 **`relationships`**（`LEFT JOIN dim_customers WHERE d.customer_id IS NULL` 报 1 孤儿外键）；`O104` 命中 **`accepted_values`**（`status NOT IN ('paid','pending','refunded')` 报 1 未知枚举）；`O105` 命中 **业务对账不变量**（`ABS(net_amount - (gross_amount - discount_amount)) > 0.01` 报 1 对账错误）。全部断言须严格返回 **0 行** 才放行。\n② **WAP 熔断价值**：先将今日产出写入隔离暂存表 `fct_orders_stage`，在线上 `fct_orders` 继续稳定服务昨日干净数据的同时运行全部审计；只要违规行数 > 0 立刻熔断中止并发告警，确保高管看板与下游风控模型**零脏数污染**。\n③ 契约与血缘治理：在 `schema.yml` 开启 `contract: { enforced: true }` 锁定 `net_amount` 类型为 `decimal(12,2)`，上游改类型在编译建表前即硬拒报错；并通过 `dbt ls --select fct_orders+` 遍历血缘 DAG 下游爆炸半径（CEO 看板、财务对账、流失特征库）自动触发变更评审与预警。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-data-engineering-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-data-engineering-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "上游支付服务团队昨晚把订单金额字段 `amount` 的单位悄悄从「元」改成了「分」（数值突然放大 100 倍），而数据团队没有任何预警，直到早上 10 点财务发现全站营收暴涨 100 倍才紧急撤回报表。最能提前把这类灾难挡在生产报表门外的工程机制是什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "上游支付服务昨晚悄悄把订单金额 amount 单位从「元」改成了「分」（数值瞬间放大 100 倍），而数据团队毫无预警，直到早上 10 点财务发现全站营收暴涨 100 倍才紧急撤回高管看板。最能提前把这类事故挡在生产门外的工程机制是什么？",
       "transfer": {
         "id": "public-course-data-engineering-3-transfer",
-        "version": "2.0.0",
-        "prompt": "在实际数据质量管理里，如果把 200 条告警测试全设成「只要有 1 行异常就强行熔断整条数仓流水线（`severity: error`）」，结果每天半夜因为 1 条无关紧要的非核心脏日志导致全公司早上 9 点看不到报表。该如何科学分层设置测试严重级别（`error` vs `warn` + 隔离区 Quarantine）？",
+        "version": "3.0.0",
+        "prompt": "在实际数据质量管理中，如果把 200 条质检断言全部设成「只要有 1 行异常就强行熔断整条数仓流水线（`severity: error`）」，结果每天半夜都因 1 条非核心脏日志把全公司早 9 点报表卡死，引发严重告警疲劳。该如何科学分层设置测试严重级别（`error` vs `warn` + 隔离区 Quarantine）？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的统计/因果推导与代码依据",
+            "label": "你的架构设计与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "识别前提与失效边界",
+            "label": "工程边界与故障兜底",
             "type": "text"
           }
         ],
-        "reference": "严格按「破坏全局可信度 vs 局部边缘脏点」分两级治理：\n- **`severity: error`（硬阻断 WAP 发布）**：主键重复（会导致全表 JOIN 翻倍）、金额/单位量纲突变、核心表空分区、财务总账对账偏差超阈值；\n- **`severity: warn` + 脏数据隔离表（Quarantine）**：极少量（`< 0.1%`）边缘字段为空、未知新机型/新渠道枚举出现时，将违规行分流写入 `quarantine_orders` 并异步告警通知排查，主表正常准时发布不耽误全公司晨会决策！",
-        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+        "reference": "必须按**业务爆炸半径与可恢复性**实施三级分层门禁：① **阻断级红线（`severity: error` → 触发 WAP 熔断）**：仅保留会造成全局财务失真或系统崩溃的致命不变量——主键唯一与非空、金额恒等式、核心维度外键完整、大盘 GMV 同比 >5× 量级骤变与 Schema 契约破坏；② **告警级软测试（`severity: warn` → 放行但推送工单）**：适用于低影响的边缘分布波动（如非核心备注字段空值率从 2% 升至 5%、单个小渠道新增未映射活动码），不阻塞全公司主链路 SLA；③ **坏行隔离区（Quarantine / Dead-Letter Table）**：对海量外部埋点日志，把个别格式损坏的脏行分流至 `fct_orders_quarantine` 供事后排查，同时让 99.99% 干净数据按时发布，彻底兼顾可靠性与交付时效。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "四类数据质量硬测试与业务不变量完备",
+          "label": "四类硬测试、业务不变量与语义量级漂移审计",
           "anchors": [
             {
               "level": 0,
-              "description": "只做行数大于 0 检查，放任主键重复、孤儿外键和净额算错上线。"
+              "description": "仅靠人工抽眼看报表查错，或只测主键非空导致“元改分 100 倍”轻松漏网。"
             },
             {
               "level": 1,
-              "description": "写出唯一与非空测试，但漏掉了跨列财务不变量与宏观均值突变拦截。"
+              "description": "会写 unique/not_null/accepted_values/relationships 四类基础测试，但缺少业务对账恒等式与分布量级漂移检查。"
             },
             {
               "level": 2,
-              "description": "完整写出四类零违规 SQL 断言及客单价量纲突变熔断门禁。"
+              "description": "全面覆盖四类硬测试 + 业务恒等式 + 均值/行数漂移审计，并合理分层设计 error/warn 与 Quarantine 隔离区。"
             }
           ],
-          "remediation": "运行本节 Python + SQL WAP 自动化质检脚本。",
+          "remediation": "重看正文 5 行污染批次排查表与 DuckDB 合并审计 SQL，重点记住技术 Schema 绿灯不代表业务语义没漂移。",
           "goalIds": [
             "public-course-data-engineering-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "WAP 熔断模式与分级告警设计合理",
+          "label": "Write-Audit-Publish 熔断模式、数据契约与血缘影响审计",
           "anchors": [
             {
               "level": 0,
-              "description": "直接覆写生产表，或所有微小告警一律熔断拖垮早报。"
+              "description": "直接原地覆盖生产表，出了脏数再慌忙回滚重跑，也不知道上游改字段波及哪些下游报表。"
             },
             {
               "level": 1,
-              "description": "理解 Write-Audit-Publish 流程，但未区分 error 硬熔断与 warn+Quarantine 隔离分流。"
+              "description": "理解 WAP 概念或契约配置，但未把暂存审计、原子切换与 DAG 血缘爆炸半径串联成工程闭环。"
             },
             {
               "level": 2,
-              "description": "精准落地 WAP 原子切换、列级血缘变更防呆与 error/warn 隔离区双轨治理。"
+              "description": "能完整落地 dbt Data Contract（enforced: true）、WAP 暂存-审计-原子发布流程及 DAG 下游爆炸半径审查。"
             }
           ],
-          "remediation": "复查正文第一至三节 WAP 流水线与分级门禁。",
+          "remediation": "通读正文 dbt schema.yml 契约配置与 DuckDB WAP 审计发布两段代码，理清三步状态机切换逻辑。",
           "goalIds": [
             "public-course-data-engineering-3-goal-2"
           ]
         }
       ],
-      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
+      "judgment": "分析数据工程架构、增量建模与质量契约采用分项量规自评，程序检查提交完整度；教学示例用于工程方法论训练，不替代生产安全合规审计。"
     },
     "dataset": {
       "id": "public-course-data-engineering-3-scenario",
-      "version": "2.0.0",
-      "title": "本节数据分析与因果识别情境",
-      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
-      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
-      "grain": "单个分析、实验或数仓建模情境",
-      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
-      "timeSemantics": "教学合成时点，无真实用户隐私数据",
+      "version": "3.0.0",
+      "title": "订单数仓 5 行污染批次、WAP 暂存审计与 dbt 数据契约治理情境",
+      "provenance": "基于 dbt Best Practices、dbt Core Data Contracts、DuckDB 官方文档与星型建模规范构造的可靠性工程算例。",
+      "purpose": "检验四类数据质量硬测试、业务对账与量级突变检测、WAP 熔断状态机及数据血缘影响分析。",
+      "grain": "5 行污染待发批次与 4 层数仓血缘 DAG 资产节点。",
+      "coverage": "覆盖 unique/not_null/accepted_values/relationships、均值漂移检测、WAP 原子切换、enforced 契约与血缘爆炸半径。",
+      "timeSemantics": "每日批处理发布前暂存审计窗口。",
       "limitations": [
-        "教学合成算例仅用于统计与工程方法论训练。",
-        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
+        "自动化分布突变阈值（如 5× 或 3σ）在双十一等已知大促峰值日可能触发误报，生产中需结合季节基线或人工白名单窗口动态校准。",
+        "DuckDB 单机表原子替换适用于本地/轻量分析仓；云端超大规模湖仓可基于 Apache Iceberg / Nessie 分支原生实现零拷贝 WAP。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 数据可靠性工程：自动化数据契约测试、异常熔断（WAP 模式）与血缘影响审计\n\n软件工程早就懂得「没有自动化单元测试和 CI 门禁的代码绝不能上生产」，但在很多数据团队里，核心财务与经营看板依然靠「肉眼抽查」裸奔。建立 **数据质量四类硬测试** 与 **Write-Audit-Publish 熔断模式**，是从 SQL 写手迈向高级分析工程师的分水岭。\n\n## 学完能做什么\n\n- 为核心模型落地 **数据质量四类硬测试**（唯一、非空、引用完整、跨列业务恒等式与分布红警）。\n- 实施 **Write-Audit-Publish 熔断模式**、**数据契约 Schema 守卫** 与 **数据血缘影响分析**，彻底终结脏数据污染前台看板。\n\n## 一、数据质量四类硬测试（每张核心 Mart 表上线标配）\n\n1. **实体完整性（Unique & Not Null）**：主键绝不能出现 `NULL` 或重复——1% 主键重复经过下游两层 JOIN 就会演变成 20% 的 GMV 虚增！\n2. **引用完整性（Referential Integrity）**：事实表外键必须在维度表里有归属（或显式归入 `UNKNOWN` 占位维，绝不静默丢行）；\n3. **值域与合法枚举（Accepted Values & Range）**：状态枚举严格在白名单内，金额/数量/概率不越界；\n4. **业务恒等式与统计分布守卫**：`net_amount = gross_amount - discount_amount`，且当日汇总总量/均值相对过去 7 日滑动基线未出现非预期 10× / 100× 量纲突变！\n\n## 二、Write-Audit-Publish 熔断模式与数据契约 Schema 守卫\n\n- **Write（隔离写入）**：每日批处理写入独立暂存表或表格式（Iceberg/Delta）临时分支，**绝不直接覆写线上生产表**；\n- **Audit（自动化门禁审计）**：在暂存表跑通 **数据质量四类硬测试** 与 **数据契约 Schema 守卫**（强制锁定列名、数据类型、单位与非空契约）；严重错误触发硬熔断告警，微量边缘脏行分流至隔离表（Quarantine）；\n- **Publish（原子切换）**：审计 100% 绿灯后，亚毫秒级原子替换生产指针！配合 **数据血缘影响分析**，上游删改字段在代码 PR 阶段即刻锁定全部受波及的下游看板与责任人。\n\n## 三、Python 可复算：Write-Audit-Publish（WAP）自动化质检熔断器\n\n```python\ndef wap_audit_orders(staging_rows: list[dict], baseline_avg_amt: float) -> tuple[bool, list[str]]:\n    errors = []\n    seen_ids = set()\n    valid_status = {\"pending\", \"paid\", \"cancelled\", \"refunded\"}\n    if not staging_rows:\n        return False, [\"EMPTY_PARTITION: 暂存分区为空，禁止发布!\"]\n\n    for r in staging_rows:\n        oid = r.get(\"order_id\")\n        if not oid or oid in seen_ids:\n            errors.append(f\"PK_VIOLATION: 主键缺失或重复 ({oid})\")\n        seen_ids.add(oid)\n        if r.get(\"status\") not in valid_status:\n            errors.append(f\"ENUM_VIOLATION: 非法状态 {r.get('status')}\")\n        calc_net = round(r[\"gross\"] - r[\"discount\"], 2)\n        if abs(calc_net - r[\"net\"]) > 0.01 or r[\"net\"] < 0:\n            errors.append(f\"INVARIANT_FAIL: 订单 {oid} 净额恒等式失衡\")\n\n    avg_amt = sum(r[\"net\"] for r in staging_rows) / len(staging_rows)\n    if avg_amt > baseline_avg_amt * 5.0 or avg_amt < baseline_avg_amt * 0.2:\n        errors.append(f\"UNIT_DRIFT_ALERT: 均单额 {avg_amt:.1f} 剧烈偏离基线 {baseline_avg_amt:.1f} (疑似元/分单位变更!)\")\n    return len(errors) == 0, errors\n\nbad_batch = [\n    {\"order_id\": \"O1\", \"status\": \"paid\", \"gross\": 12000.0, \"discount\": 2000.0, \"net\": 10000.0}, # 单位突变成“分”!\n    {\"order_id\": \"O2\", \"status\": \"paid\", \"gross\": 15000.0, \"discount\": 0.0, \"net\": 15000.0},\n]\nok, errs = wap_audit_orders(bad_batch, baseline_avg_amt=125.0)\nprint(\"WAP 放行发布?\", ok, \"| 拦截原因:\", errs)\n```\n\n## 使用时注意\n\n- 数据质量不是「一次性配置」，每次线上爆发数据事故后，都应把该故障特征沉淀为一条新的自动化回归测试（`dbt test`），确保同样的坑全团队永远只踩一次。\n\n参考权威来源：[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)；[DuckDB 列式分析引擎官方版本发布流](https://github.com/duckdb/duckdb/releases.atom)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[arXiv cs.DB 数据库系统与存储引擎前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.DB&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 数据可靠性工程：自动化数据契约测试、异常熔断（WAP 模式）与血缘影响审计\n\n周一早 9 点高管周会，CEO 看着大屏喜形于色：“昨天全站 GMV 暴涨 **100 倍**、客单价破万元！”话音未落财务总监冲进会议室紧急叫停——昨晚支付微服务悄悄把订单表 `amount` 的单位从“元”改成了“分”，数据团队毫无预警，脏数据一路穿透 Staging 和 Marts，直接灌进高管大屏和实时风控特征库，险些酿成重大经营误判！\n\n写得出百倍提速 SQL、搭得出 SCD2 模型，只是数据工程的一半；**能把上游一切脏数与静默变更死死拦在生产报表门外**，才是现代分析工程师的终极护城河。本节依据 dbt Best Practices、dbt Core Data Contracts 与 DuckDB 工程文档，带你全链路落地 **数据质量四类硬测试**、**Write-Audit-Publish 熔断模式**、**数据契约 Schema 守卫** 与 **数据血缘影响分析**。\n\n## 学完能做什么\n\n- 为核心事实/维度表部署 **数据质量四类硬测试**（唯一、非空、值域、引用完整）及业务恒等式与量级漂移门禁。\n- 跑通 **Write-Audit-Publish 熔断模式**（WAP）三步状态机，保证脏数据零机会污染线上看板与机器学习特征。\n- 运用 **数据契约 Schema 守卫**（`enforced: true`）与 **数据血缘影响分析** 提前量化变更爆炸半径，并科学分级 `error` / `warn` 防告警疲劳。\n\n## 一、5 行污染样本慢动作过筛：数据质量四类硬测试 + 语义漂移门禁\n\n自动化质检的核心哲学极其统一：**每条测试都是一段寻找“违规行”的 SQL，只有严格返回 `0` 行才算过关！** 拿今日 5 行污染待发布批次 `fct_orders_stage` 逐行过筛：\n\n| `order_id` | `customer_id` | `status` | `gross / disc / net` | 命中的质检红线 | 业务事故后果 |\n|---|---|---|---|---|---|\n| `O101` | `C01` | `paid` | `100 / 20 / 80` | 全部通过 | 正常订单 |\n| **`O102` (×2行)** | `C02` | `paid` | `200 / 0 / 200` | **`unique`（唯一性）** | 重跑或 JOIN 扇出致 GMV 翻倍 |\n| **`O103`** | **`C999`** | `paid` | `150 / 10 / 140` | **`relationships`（引用完整）** | 孤儿外键，按大区关联时金额神秘蒸发 |\n| **`O104`** | `C03` | **`chargeback_v2`** | `300 / 50 / 250` | **`accepted_values`（值域）** | 上游新枚举被漏筛，口径悄然偏移 |\n| **`O105`** | **`NULL`** | `paid` | **`120 / 20 / 115`** | **`not_null` + 金额恒等式** | 空外键 + 净额不等于毛额减折扣 |\n\n**但光有四类结构硬测试仍抓不住开篇的“元改分 100 倍”惨案！** 因为放大 100 倍后 `order_id` 依然唯一非空、类型依然合法数字！因此核心财务表必须叠加第五道门禁——**分布量级与新鲜度异常检测**：核对今日批次的均值/中位数相对过去 7 天基线的偏离度（例如 `ratio > 5.0` 或 `< 0.2` 立即拉响红灯），才能把“元改分”一秒揪出！\n\n## 二、Write-Audit-Publish 熔断模式（WAP）与数据血缘影响分析\n\n如果脚本直接原地 `CREATE OR REPLACE TABLE fct_orders`，那测试跑在建表之后等于“先把毒药倒进水库，再化验水有没有毒”——高管早就在测试跑完前刷新看板截完图了！\n\n**Write-Audit-Publish 熔断模式（WAP）**借鉴软件发布蓝绿部署，将每天发数锁死为三步原子状态机：\n1. **Write（隔离写入）**：把今日产出写入隔离暂存表/分支 `fct_orders_stage`；此时生产表 `fct_orders` 纹丝不动，持续稳定提供昨日干净快照；\n2. **Audit（全套硬审计）**：仅对 `fct_orders_stage` 跑完四类硬测试 + 业务恒等式 + 量级漂移门禁。**只要任何一条 `error` 级审计返回违规行数 $$> 0$$，立即触发熔断中止流水线并推送告警**，生产环境零污染！\n3. **Publish（原子切换发布）**：全部审计严格返回 `0` 违规行后，用原子重命名（`ALTER TABLE SWAP`）、视图指针切换或 Iceberg 分支 Fast-Forward 毫秒级上线新表！\n\n**数据血缘影响分析（Lineage Blast Radius）**则把防线再往前推一步。当上游准备修改 `raw_payments.amount` 时，先顺着 dbt DAG 血缘图向下游穿透扫描（`dbt ls --select raw_payments+`）：\n\n```text\nraw_payments ─▶ stg_payments ─▶ int_order_payments ─▶ fct_orders ─┬─▶ [CEO 经营大屏]\n                                                                  ├─▶ [财务月结对账]\n                                                                  └─▶ [用户流失预警特征库]\n```\n\n一眼锁定 **3 个高危下游消费资产**，变更上线前强制通知负责人联合评审，告别“悄悄改字段炸穿全公司”的野蛮开发！\n\n## 三、dbt 数据契约 `schema.yml` 与 DuckDB WAP 熔断审计代码\n\n**① `models/marts/schema.yml`：数据契约 Schema 守卫（`enforced: true`）+ 四类硬测试分级**\n\n```yaml\nversion: 2\nmodels:\n  - name: fct_orders\n    config:\n      contract:\n        enforced: true   # 强数据契约：建表前强校验列名、数据类型与非空约束，上游破坏即硬拒！\n    columns:\n      - name: order_id\n        data_type: varchar\n        constraints: [{ type: not_null }, { type: primary_key }]\n        data_tests:\n          - unique: { config: { severity: error } }        # 红线：唯一冲突直接熔断\n          - not_null: { config: { severity: error } }\n      - name: customer_id\n        data_type: varchar\n        data_tests:\n          - relationships:\n              to: ref('dim_customers')\n              field: customer_id\n              config: { severity: error }\n      - name: status\n        data_type: varchar\n        data_tests:\n          - accepted_values:\n              values: ['paid', 'pending', 'refunded']\n              config: { severity: warn }                   # 非致命新枚举降级告警，不卡死主链路\n      - name: net_amount_yuan                              # 显式单位命名，杜绝元/分歧义！\n        data_type: decimal(12, 2)\n        constraints: [{ type: not_null }]\n```\n\n**② DuckDB SQL：Write-Audit-Publish 合并硬审计 + 脏行隔离区 + 原子发布**\n\n```sql\n-- STEP 1 (Write): 写入隔离暂存表 fct_orders_stage，生产表 fct_orders_prod 保持昨日干净快照\nCREATE OR REPLACE TABLE fct_orders_stage AS\nSELECT * FROM stg_orders_today;\n\n-- STEP 2 (Audit): 一条 SQL 汇总 5 项硬审计（含 100x 元改分均值突变检测）；全为 0 才允许 Publish!\nWITH audit AS (\n  SELECT\n    (SELECT COUNT(*) FROM (SELECT order_id FROM fct_orders_stage GROUP BY 1 HAVING COUNT(*) > 1)) AS dup_pk,\n    (SELECT COUNT(*) FROM fct_orders_stage WHERE order_id IS NULL OR net_amount_yuan IS NULL)      AS null_errs,\n    (SELECT COUNT(*) FROM fct_orders_stage s LEFT JOIN dim_customers d USING (customer_id)\n      WHERE d.customer_id IS NULL)                                                                 AS orphan_fk,\n    (SELECT COUNT(*) FROM fct_orders_stage\n      WHERE ABS(net_amount_yuan - (gross_amount_yuan - discount_amount_yuan)) > 0.01)              AS math_errs,\n    (SELECT CASE WHEN AVG(s.net_amount_yuan) / NULLIF((SELECT AVG(net_amount_yuan) FROM fct_orders_prod), 0)\n                      NOT BETWEEN 0.2 AND 5.0 THEN 1 ELSE 0 END FROM fct_orders_stage s)           AS unit_drift\n)\nSELECT *, (dup_pk + null_errs + orphan_fk + math_errs + unit_drift) AS total_violations FROM audit;\n\n-- STEP 3 (Publish / Quarantine): 调度器校验 total_violations = 0 后原子切换，否则熔断并分流脏行：\n-- ALTER TABLE fct_orders_prod RENAME TO fct_orders_prev;\n-- ALTER TABLE fct_orders_stage RENAME TO fct_orders_prod;\n```\n\n## 边界反例：200 条测试全设 `error` 拖垮 SLA，以及只测技术结构漏掉语义漂移\n\n1. **反例一：把 200 条质检全设成 `severity: error` 天天熔断**。只要半夜 1 条非核心埋点多出个未知设备型号就卡死全公司早 9 点报表，不到两周团队就会养成“闭眼跳过告警”的危险习惯！必须严格分层：财务/主键/量级红线设 `error` 触发 WAP 熔断；边缘维度噪声设 `warn` 并将脏行分流至**隔离区（Quarantine）**保主链路准时交付。\n2. **反例二：只写 `not_null` + `unique` 就宣称数仓 100% 靠谱**。结构测试对“元改分 100 倍”“汇率错配 7 倍”“某核心渠道断流归零”统统视而不见！务必把**显式单位字段名（`_yuan` / `_cents`）+ 7 日滑动量级漂移门禁 + 源表新鲜度检查（Freshness）**一起焊进 WAP 审计脚本。\n\n## 使用时注意\n\n- 契约与审计要同步护航 **ML 特征库**：很多线上推荐与风控模型悄悄掉点，根因正是上游某个特征字段突然静默变成全 `0` 或单位变大百倍——让特征管道复用同一套 WAP 与契约门禁，能消灭绝大多数无声模型事故。\n- 至此你已打通“列存高速引擎 → dbt 分层与历史保真增量 → 数据契约与 WAP 零脏数防线”的现代分析数据工程完整闭环，足以把上游因果分析与准实验结果稳稳托举到生产级交付标准！\n\n参考权威来源：[dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview)；[DuckDB Official Documentation（进程内列式向量化分析引擎官方文档）](https://duckdb.org/docs/stable/)；[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "dbt-best-practices",
+        "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+        "title": "dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）",
+        "author": "dbt Labs",
+        "url": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2分析工程指南；用于 Staging→Intermediate→Marts 分层、增量模型与数据测试契约教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "duckdb-docs",
+        "version": "4a2859ad7a0b6f026cc09e893f98ace1a3b814dd7a4fde254c422ee51937065e",
+        "title": "DuckDB Official Documentation（进程内列式向量化分析引擎官方文档）",
+        "author": "DuckDB Foundation",
+        "url": "https://duckdb.org/docs/stable/",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2现代分析引擎文档；用于列裁剪、谓词下推与浏览器/单机分析查询实战教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
         "id": "gh-dbt-core-releases",
-        "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
+        "version": "e2ab9bff70f0853f3e0d49aa55d7ec973df31b2421210edbe45855bc413174ac",
         "title": "dbt Core 现代分析工程与指标转换发布流",
         "author": "dbt Labs",
         "url": "https://github.com/dbt-labs/dbt/releases.atom",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "D73一级核心领域S2分析工程发布流；追踪语义层、数据血缘测试与增量建模演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "gh-duckdb-releases",
-        "version": "58d3f5c00ad0e7942c6a941d865fec6ff56038fc9341e7ea3247fad4719e1791",
-        "title": "DuckDB 列式分析引擎官方版本发布流",
-        "author": "DuckDB Labs",
-        "url": "https://github.com/duckdb/duckdb/releases.atom",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S2开源发布流；追踪OLAP向量化执行、Parquet/Iceberg与SQL扩展演进。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "powerbi-star",
-        "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
+        "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
         "title": "让业务报表建立在一致的数据粒度上",
-        "author": "learn.microsoft.com",
+        "author": "Microsoft Learn",
         "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "arxiv-cs-db",
-        "version": "48c24c97c14f6d6e2418c704b919f258afeb6cf185a1f7b872c59d5e742dda27",
-        "title": "arXiv cs.DB 数据库系统与存储引擎前沿论文流",
-        "author": "arXiv cs.DB",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.DB&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1论文流；追踪查询优化、向量/图混合索引与HTAP事务研究。",
+        "id": "postgres-plan-18",
+        "version": "c4c5a44c1d397edaf35d8fbd43e27168c21c9df22071a6f05cc54040dea77e98",
+        "title": "读懂 SQL 执行计划",
+        "author": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/18/using-explain.html",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "上游支付服务团队昨晚把订单金额字段 `amount` 的单位悄悄从「元」改成了「分」（数值突然放大 100 倍），而数据团队没有任何预警，直到早上 10 点财务发现全站营收暴涨 100 倍才紧急撤回报表。最能提前把这类灾难挡在生产报表门外的工程机制是什么？",
+    "question": "上游支付服务昨晚悄悄把订单金额 amount 单位从「元」改成了「分」（数值瞬间放大 100 倍），而数据团队毫无预警，直到早上 10 点财务发现全站营收暴涨 100 倍才紧急撤回高管看板。最能提前把这类事故挡在生产门外的工程机制是什么？",
     "options": [
-      "落地「数据契约（Schema + 单位语义锁）+ Write-Audit-Publish（先写隔离区、自动化质检门禁拦截、通过才原子切换生产表）」，在异常放大 100 倍时直接阻断发布并告警",
-      "每天早上安排一位实习生肉眼打开 30 张 BI 报表逐个核对数字",
-      "禁止上游研发团队永远不要修改任何业务代码"
+      "Write-Audit-Publish（WAP）发布熔断模式 + 显式数据契约与分布量级漂移审计：先写暂存区，审计检测到均值 100 倍突变即刻熔断，拒绝发布到生产表",
+      "给主键 order_id 加上 not_null 和 unique 测试就足够拦截元改分事故",
+      "把日报刷新频率从每天一次改成每分钟一次，让高管更早用肉眼发现异常"
     ],
     "correctIndex": 0,
-    "explanation": "Netflix / Airbnb 推广的 **Write-Audit-Publish（WAP）模式** 与 dbt **Data Contracts** 是现代数据可靠性的终极防线：永远不让未经检验的脏数据直接覆盖生产表！质检不通过就保留昨日干净表并立刻触发告警，把故障彻底关在后台！"
+    "explanation": "“元改分”时数据类型依然是合法数字，order_id 也依然非空唯一，单靠主键技术测试会 100% 绿灯放行！必须在 WAP 暂存审计阶段叠加显式单位契约（amount_cents）与同比均值/中位数分布漂移门禁，检测异常即熔断不发布，保住线上看板零污染。"
   },
   "concepts": [
     "数据质量四类硬测试",
@@ -231,20 +246,22 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 Apache Parquet/DuckDB/Polars/dbt 官方规范核验、I/O 与时态拉链表手算、可执行 SQL/Python/YAML 校验、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "gh-dbt-core-releases": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
-      "gh-duckdb-releases": "58d3f5c00ad0e7942c6a941d865fec6ff56038fc9341e7ea3247fad4719e1791",
-      "powerbi-star": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
-      "arxiv-cs-db": "48c24c97c14f6d6e2418c704b919f258afeb6cf185a1f7b872c59d5e742dda27"
+      "dbt-best-practices": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+      "duckdb-docs": "4a2859ad7a0b6f026cc09e893f98ace1a3b814dd7a4fde254c422ee51937065e",
+      "gh-dbt-core-releases": "e2ab9bff70f0853f3e0d49aa55d7ec973df31b2421210edbe45855bc413174ac",
+      "powerbi-star": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
+      "postgres-plan-18": "c4c5a44c1d397edaf35d8fbd43e27168c21c9df22071a6f05cc54040dea77e98"
     },
     "sourceUrls": {
+      "dbt-best-practices": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
+      "duckdb-docs": "https://duckdb.org/docs/stable/",
       "gh-dbt-core-releases": "https://github.com/dbt-labs/dbt/releases.atom",
-      "gh-duckdb-releases": "https://github.com/duckdb/duckdb/releases.atom",
       "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-      "arxiv-cs-db": "https://export.arxiv.org/api/query?search_query=cat:cs.DB&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html"
     },
-    "contractHash": "7a106193d6999984b0c1ad57c52643ee768c6b63ae6639aae701490e5ba6aa18"
+    "contractHash": "8a12064ee7ae39a1e2836b4e8224e55d6ba3e11c6ba17843399ae95258a0b944"
   }
 }

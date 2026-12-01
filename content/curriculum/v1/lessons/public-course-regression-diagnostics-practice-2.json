@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-regression-diagnostics-practice-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "稳健推断与共线性治理：HC3 与聚类标准误、VIF 方差膨胀因子与遗漏变量偏差（OVB）",
-      "subtitle": "在面板数据里把 50 家门店 365 天的记录当成 18,250 个独立观测，标准误会缩水 5 倍！学会用聚类标准误守住底线，用 VIF 和 OVB 公式看透系数为何翻脸。",
+      "subtitle": "自带 10 分钟聚类标准误与 Moulton 因子速通卡，手算城市级政策 5.07 倍 SE 膨胀、遗漏变量偏差符号翻转与 VIF=25 共线性诊断，附 statsmodels HC3/Cluster SE 对比实战代码。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威标准与数据科学统计推断深度精编",
       "goals": [
         {
           "id": "public-course-regression-diagnostics-practice-2-goal-1",
@@ -24,37 +24,37 @@
         {
           "id": "public-course-regression-diagnostics-practice-2-start-1",
           "statement": "建议结合《回归诊断实战：异方差稳健标准误、共线性 VIF、内生性偏差与正则化预测》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某政策按「城市」维度试点（20 个实验城市 vs 20 个对照城市），分析师拉了这 40 个城市里 `100 万` 名市民的个人消费记录跑回归，直接采用普通 OLS 或个人级 HC3 标准误得到 $t = 8.5, p < 0.00001$。为什么这个 $t$ 值存在严重水分？",
+          "checkPrompt": "某政策按「城市」维度试点（20 个实验城市 vs 20 个对照城市），分析师拉了这 40 个城市里 `100 万` 名市民的个人消费记录跑回归，直接采用普通 OLS 或个人级 HC3 标准误得到 $$t = 8.5, p < 0.00001$$。为什么这个 $$t$$ 值存在严重水分？",
           "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟聚类标准误速通卡（可折叠）、Moulton 因子手算、OVB 符号翻转与 VIF 共线性对比表、statsmodels 可执行脚本与小聚类数边界剖析。"
       },
       "materials": [
         {
+          "id": "statsmodels-docs",
+          "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663"
+        },
+        {
           "id": "the-effect-book",
-          "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b"
+          "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca"
         },
         {
           "id": "mixtape-causal",
-          "version": "8e8bfb29298694d22b53a2f82466d25e41dad966e86ffd45fd5ec74c259f5cc6"
-        },
-        {
-          "id": "arxiv-stat-me",
-          "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+          "version": "3192c7f53683b7d08879270e8ad6c6f666251c2c9c3b5cc26e5c8a5b2b2acf31"
         },
         {
           "id": "nist-eda",
-          "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa"
+          "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2"
         }
       ],
       "activities": [
         {
           "id": "public-course-regression-diagnostics-practice-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "某电商想研究「广告投入 $$X_1$$」对「销量 $$Y$$」的真实边际效果，却在回归中遇到了两个经典难题：\n- **难题 A（遗漏变量偏差 OVB）**：单回归 `Y ~ X1` 得到斜率 `β̂_short = +4.2`，但其实漏掉了关键混杂变量「旺季需求热度 $$Z$$」：已知旺季对销量的真实影响 $$\\gamma = +3.0$$，且运营总在旺季加投广告（$$Z$$ 对 $$X_1$$ 的回归斜率 $$\\delta = +0.8$$）。\n- **难题 B（多重共线性 VIF）**：为了补全特征，同事把 `展现量`、`点击量`、`广告费`（两两相关高达 `0.98`，对其他变量回归的 $$R_j^2 = 0.96$$）同时塞进回归，结果 `广告费` 系数突然变成负值且标准误暴涨。\n\n请完成精确计算与治理：\n1. 根据 **遗漏变量偏差 OVB 公式** $$\\hat{\\beta}_{\\text{short}} = \\beta_{\\text{true}} + \\gamma \\cdot \\delta$$，反推广告投入 $$X_1$$ 的**真实净边际效应 $$\\beta_{\\text{true}}$$**，算出漏控旺季导致的偏差有多大；\n2. 计算 `广告费` 在难题 B 中的 **方差膨胀因子** $$\\text{VIF}_j = \\frac{1}{1 - R_j^2}$$，说明其系数标准误因此被撑大了多少倍（$$\\sqrt{\\text{VIF}_j}$$）；\n3. 对比 OVB 与 VIF 的根本差异：为什么「多重共线性只拉宽单变量标准误、**不破坏**整体预测和系数无偏性」，而「为了降 VIF 盲目删掉核心混杂控制变量 $$Z$$」反而会引爆灾难性的遗漏变量偏差？",
           "hints": [
@@ -71,19 +71,19 @@
           ],
           "evaluation": {
             "id": "public-course-regression-diagnostics-practice-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-regression-diagnostics-practice-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某政策按「城市」维度试点（20 个实验城市 vs 20 个对照城市），分析师拉了这 40 个城市里 `100 万` 名市民的个人消费记录跑回归，直接采用普通 OLS 或个人级 HC3 标准误得到 $t = 8.5, p < 0.00001$。为什么这个 $t$ 值存在严重水分？",
+      "version": "3.0.0",
+      "baselinePrompt": "某政策按「城市」维度试点（20 个实验城市 vs 20 个对照城市），分析师拉了这 40 个城市里 `100 万` 名市民的个人消费记录跑回归，直接采用普通 OLS 或个人级 HC3 标准误得到 $$t = 8.5, p < 0.00001$$。为什么这个 $$t$$ 值存在严重水分？",
       "transfer": {
         "id": "public-course-regression-diagnostics-practice-2-transfer",
-        "version": "2.0.0",
-        "prompt": "在只有 8 个试点城市（4 实验 + 4 对照）的小样本政策评估中，直接套用标准大样本聚类标准误（CR1）依然可能严重低估真实不确定度。统计学实务如何处理「聚类组数很少（Few Clusters, $G < 30$）」的推断难题？",
+        "version": "3.0.0",
+        "prompt": "在只有 8 个试点城市（4 实验 + 4 对照）的小样本政策评估中，直接套用标准大样本聚类标准误（CR1）依然可能严重低估真实不确定度。统计学实务如何处理「聚类组数很少（Few Clusters, $$G < 30$$）」的推断难题？",
         "fields": [
           {
             "id": "reasoning",
@@ -96,7 +96,7 @@
             "type": "text"
           }
         ],
-        "reference": "渐近聚类标准误依赖聚类组数 $G \\to \\infty$，当 $G = 8$ 时自由度极低、t 检验严重抗压不足（假阳性率仍高达 15%+）。标准实务解法：① 改用 **Wild Cluster Bootstrap（Cameron, Gelbach & Miller 2008）** 或 **CR2/CR3 Bell-McCaffrey 小样本自由度修正**；② 或采用 **随机化推断 / 置换检验（Randomization Inference / Fisher Exact Test）**，在全部 $\\binom{8}{4}=70$ 种可能分组中精确计算观测效应的经验分位 p 值，完全不依赖大样本正态近似！",
+        "reference": "渐近聚类标准误依赖聚类组数 $$G \\to \\infty$$，当 $$G = 8$$ 时自由度极低、t 检验严重抗压不足（假阳性率仍高达 15%+）。标准实务解法：① 改用 **Wild Cluster Bootstrap（Cameron, Gelbach & Miller 2008）** 或 **CR2/CR3 Bell-McCaffrey 小样本自由度修正**；② 或采用 **随机化推断 / 置换检验（Randomization Inference / Fisher Exact Test）**，在全部 $$\\binom{8}{4}=70$$ 种可能分组中精确计算观测效应的经验分位 p 值，完全不依赖大样本正态近似！",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -149,7 +149,7 @@
     },
     "dataset": {
       "id": "public-course-regression-diagnostics-practice-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节数据分析与因果识别情境",
       "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
       "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
@@ -163,51 +163,51 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 稳健推断与共线性治理：HC3 与聚类标准误、VIF 方差膨胀因子与遗漏变量偏差（OVB）\n\n实证统计界有一句名言：「跑出系数只是热身，算对标准误和排除遗漏偏差才算真正入门。」掌握三明治稳健方差、聚类层级选择与 OVB/VIF 边界，能瞬间过滤掉 80% 的伪科学回归结论。\n\n## 学完能做什么\n\n- 掌握 **HC3 异方差稳健标准误** 与 **聚类标准误 Cluster SE** 的三明治矩阵构造及层级选取铁律。\n- 精准运用 **多重共线性 VIF 诊断** 与 **遗漏变量偏差 OVB 公式** 排查系数失真和符号反转。\n\n## 一、三明治方差：HC3 异方差稳健标准误与聚类标准误 Cluster SE\n\n1. **HC3 异方差稳健标准误**（MacKinnon & White）：当观测相互独立但存在异方差时，用帽子矩阵杠杆值 $$(1-h_{ii})^2$$ 放大调整残差平方，小样本下远比旧版 HC0/HC1 稳健：\n\n$$\n\\widehat{\\text{Var}}_{\\text{HC3}}(\\hat{\\beta}) = (X^\\top X)^{-1} \\left( \\sum_{i=1}^n \\frac{e_i^2}{(1 - h_{ii})^2} x_i x_i^\\top \\right) (X^\\top X)^{-1}\n$$\n\n2. **聚类标准误 Cluster SE**：当数据存在层级嵌套（多天重复观测同一用户、同一城市共享政策、同一行业共享冲击），必须把每个聚类 $$g \\in \\{1\\dots G\\}$$ 内的得分向量**先求和再外积**，保留全部组内任意相关性：\n\n$$\n\\widehat{\\text{Var}}_{\\text{Cluster}}(\\hat{\\beta}) = c \\cdot (X^\\top X)^{-1} \\left( \\sum_{g=1}^G \\left(\\sum_{i \\in g} x_i e_i\\right)\\left(\\sum_{i \\in g} x_i e_i\\right)^\\top \\right) (X^\\top X)^{-1}\n$$\n\n**铁律**：干预在哪个层级随机分配，标准误就必须至少在那个层级聚类！\n\n## 二、遗漏变量偏差 OVB 公式 vs 多重共线性 VIF 诊断\n\n- **遗漏变量偏差 OVB 公式**：真实世界 $$Y = \\beta X + \\gamma Z + \\varepsilon$$，若漏掉混杂变量 $$Z$$ 只跑短回归 `Y ~ X`，则期望估计量为：\n\n$$\nE[\\hat{\\beta}_{\\text{short}}] = \\beta + \\underbrace{\\gamma}_{Z\\text{ 对 }Y\\text{ 的效应}} \\cdot \\underbrace{\\delta_{Z \\sim X}}_{Z\\text{ 与 }X\\text{ 的斜率}}\n$$\n\n  **致命性**：样本量增加到 1 亿条也绝不会消失（不一致偏误）！\n- **多重共线性 VIF 诊断**：将自变量 $$X_j$$ 对其余自变量回归得决定系数 $$R_j^2$$，定义 $$\\text{VIF}_j = \\frac{1}{1 - R_j^2}$$。$$\\text{VIF} > 10$$ 表示单系数标准误被拉宽超过 $$3.16$$ 倍，但系数本身仍无偏且不破坏整体拟合预测。\n\n## 三、Python 可复算：HC3 与城市级聚类标准误对比（揭露忽略聚类的假阳性）\n\n```python\nimport numpy as np\n\ndef ols_se_compare(X: np.ndarray, y: np.ndarray, clusters: np.ndarray):\n    n, p = X.shape\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ (X.T @ y)\n    e = y - X @ beta\n    h = np.einsum(\"ij,jk,ik->i\", X, XtX_inv, X)\n    # 1. 普通 OLS SE\n    se_ols = np.sqrt(np.diag(XtX_inv * float((e @ e) / (n - p))))\n    # 2. HC3 SE\n    w_hc3 = (e / (1.0 - h)) ** 2\n    meat_hc3 = X.T @ (X * w_hc3[:, None])\n    se_hc3 = np.sqrt(np.diag(XtX_inv @ meat_hc3 @ XtX_inv))\n    # 3. Cluster-Robust SE (CR1)\n    uniq = np.unique(clusters)\n    G = len(uniq)\n    meat_cl = np.zeros((p, p))\n    for g in uniq:\n        mask = clusters == g\n        sg = X[mask].T @ e[mask]\n        meat_cl += np.outer(sg, sg)\n    scale = (G / (G - 1)) * ((n - 1) / (n - p))\n    se_cl = np.sqrt(np.diag(scale * XtX_inv @ meat_cl @ XtX_inv))\n    return beta[1], se_ols[1], se_hc3[1], se_cl[1]\n\nrng = np.random.default_rng(7)\nG, m = 40, 100  # 40个城市，每城100人，真实处理效应 = 0！\ncity_id = np.repeat(np.arange(G), m)\ncity_treat = np.repeat(np.array([0]*(G//2) + [1]*(G//2)), m)\ncity_shock = np.repeat(rng.normal(0, 2.0, size=G), m)\ny = city_shock + rng.normal(0, 1.0, size=G * m)\nX = np.column_stack([np.ones(G * m), city_treat])\n\nb, se_o, se_h, se_c = ols_se_compare(X, y, city_id)\nprint(f\"真实零效应估计={b:+.3f} | OLS t={b/se_o:+.2f} | HC3 t={b/se_h:+.2f} | 城市聚类 t={b/se_c:+.2f}\")\n```\n\n## 使用时注意\n\n- 若数据同时存在跨个体相关性与跨时间相关性（如公司-年份面板），应使用 **双向聚类标准误（Two-Way Clustered SE, Cameron-Gelbach-Miller）**。\n\n参考权威来源：[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 稳健推断与共线性治理：HC3 与聚类标准误、VIF 方差膨胀因子与遗漏变量偏差（OVB）\n\n某出行平台在 40 座城市试点补贴（20 城实验、20 城对照），分析师拉出 100 万条乘客明细跑回归，即便开启个体级 `HC3` 标准误仍跑出 `t = 8.5, p < 0.00001`。资深计量顾问把标准误切为**按城市聚类**后，同一系数的 `t` 值瞬间跌到 `1.18 (p = 0.24)`——所谓“万年一遇的显著”，不过是把 40 座城市的天气波动错当成了 100 万份独立证据！\n\n实证界常言：「跑出系数只是热身，算对标准误、排除遗漏偏差才算入门。」本节依托 `statsmodels`、*The Effect*、*Causal Inference: The Mixtape* 与 NIST EDA 手册，系统打通三明治稳健方差、聚类层级铁律与 OVB / VIF 治理。\n\n## 学完能做什么\n\n- 掌握 **HC3 异方差稳健标准误** 与 **聚类标准误 Cluster SE** 的三明治构造与 Moulton 膨胀因子，严格按干预层级聚类。\n- 运用 **遗漏变量偏差 OVB 公式** 预判符号翻转，并用 **多重共线性 VIF 诊断** 区分高方差与系统偏误。\n\n## 【10 分钟速通卡】为什么普通 OLS 标准误在聚类/面板数据上会严重虚报显著\n\n三步直觉看清 100 万行数据为何只值 40 份独立样本：\n1. **同城用户共享“背景风”**：一旦上海遇上暴雨或地方消费券，城内 2.5 万名乘客的订单齐刷刷同向波动。把受同一阵风吹动的 2.5 万行当成独立样本，等于把同一条新闻复印 2.5 万份当独立证词。\n2. **手算 Moulton 膨胀因子**：设每城 $$m$$ 人，策略按城市统一分配（$$\\rho_X = 1$$），同城残差组内相关系数（ICC）为 $$\\rho_e$$，真实标准误相对 OLS 的膨胀倍数为：\n\n$$\n\\text{MF} = \\sqrt{1 + (m - 1)\\,\\rho_X \\,\\rho_e}\n$$\n\n代入 $$m = 100,\\; \\rho_e = 0.25$$，得 $$\\text{MF} = \\sqrt{1 + 99 \\times 0.25} = \\mathbf{5.07}$$！普通 OLS 把标准误压扁了 **5 倍**——一个真实仅为 $$t = 1.2$$ 的噪声立刻被虚报成 $$t = 6.08$$（三颗星）！\n3. **救命铁律**：同一用户多天面板至少按**用户**聚类；城市/门店试点至少按**城市/门店**聚类——**干预在哪个层级分配，标准误就必须至少在那个层级聚类！**\n\n## 一、三明治方差矩阵：HC3 异方差稳健标准误 vs 聚类标准误 Cluster SE\n\n异方差或聚类相关下 OLS 点估计仍无偏，但协方差须换成「面包–夹心–面包」三明治矩阵 $$(X^\\top X)^{-1} \\Omega (X^\\top X)^{-1}$$：\n\n1. **HC3 异方差稳健标准误**（MacKinnon & White）：适用于观测独立但方差不等的横截面。用 $$(1 - h_{ii})^2$$ 放大高杠杆点被压低的残差，小样本远稳于 HC0/HC1：\n\n$$\n\\widehat{\\text{Var}}_{\\text{HC3}}(\\hat{\\beta}) = (X^\\top X)^{-1} \\left( \\sum_{i=1}^n \\frac{e_i^2}{(1 - h_{ii})^2}\\, x_i x_i^\\top \\right) (X^\\top X)^{-1}\n$$\n\n2. **聚类标准误 Cluster SE（CR1）**：将样本划为 $$G$$ 个聚类，先把**同组内所有得分向量 $$x_i e_i$$ 求和再做外积**，完整吸收任意组内相关与异方差（$$c = \\frac{G}{G-1}\\frac{n-1}{n-p}$$）：\n\n$$\n\\widehat{\\text{Var}}_{\\text{Cluster}}(\\hat{\\beta}) = c \\cdot (X^\\top X)^{-1} \\left( \\sum_{g=1}^G \\left(\\sum_{i \\in g} x_i e_i\\right)\\left(\\sum_{i \\in g} x_i e_i\\right)^\\top \\right) (X^\\top X)^{-1}\n$$\n\n据 Bertrand–Duflo–Mullainathan（2004）与 Abadie et al.（2023）：只要存在整群干预或面板序列相关，个体级 HC3 同样虚报显著，必须聚类；当聚类数 $$G < 30$$ 时须改用 Wild Cluster Bootstrap 或置换检验。\n\n## 二、慢动作手算：遗漏变量偏差 OVB 符号翻转 vs 多重共线性 VIF 诊断\n\n1. **遗漏变量偏差 OVB 公式（酒店定价符号翻转）**：真实机制 $$Y = \\beta_0 + \\beta_1 X_1 + \\beta_2 Z + \\varepsilon$$，漏掉混杂 $$Z$$ 只跑短回归 `Y ~ X1` 时：\n\n$$\n\\tilde{\\beta}_1 = \\beta_1 + \\beta_2 \\cdot \\delta\n$$\n\n其中 $$\\beta_2$$ 是 $$Z$$ 对 $$Y$$ 的真实效应，$$\\delta$$ 是 $$Z$$ 对 $$X_1$$ 的回归斜率。看酒店涨价案：涨价 $$X_1$$ 真实降低入住率（**$$\\beta_1 = -1.50$$**），但旺季热度 $$Z$$ 既推高入住率（**$$\\beta_2 = +4.00$$**）又诱使酒店提价（**$$\\delta = +0.80$$**）。漏控旺季得：\n\n$$\n\\tilde{\\beta}_1 = -1.50 + (+4.00)(+0.80) = \\mathbf{+1.70}\n$$\n\n**真实负效应被硬生生反转成正效应！** 且样本量扩到 1 亿条也绝不会消退（不一致偏误）。\n\n2. **多重共线性 VIF 诊断**：将 $$X_j$$ 对其余自变量回归得 $$R_j^2$$，定义 $$\\text{VIF}_j = \\frac{1}{1 - R_j^2}$$（SE 放大 $$\\sqrt{\\text{VIF}_j}$$ 倍）：\n\n| 自变量 $$X_j$$ | 辅助回归 $$R_j^2$$ | **$$\\text{VIF}_j$$** | 单系数 SE 放大倍数 | 诊断结论 |\n|---|---:|---:|---:|---|\n| 广告费 `ad_spend` | 0.96 | **25.0** | **5.00x** | 严重共线性（单系数极不稳） |\n| 广告点击 `ad_clicks` | 0.95 | **20.0** | **4.47x** | 与广告费高度同义冗余 |\n| 门店评分 `store_rating` | 0.20 | **1.25** | **1.12x** | 完全健康 |\n\n**本质差异**：共线性只拉宽单系数 SE、**不制造偏差也不损整体预测**；OVB 则直接毒害无偏性！\n\n## 三、Python statsmodels 可复算：OLS / HC3 / 城市聚类 SE 对比与 VIF + OVB 核验\n\n```python\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\n\n# 1. 40 城 × 100 人零效应仿真 (ICC = 0.25): 对比 OLS、个体 HC3 与城市聚类 SE\nrng = np.random.default_rng(7)\nG, m = 40, 100\ncity_id = np.repeat(np.arange(G), m)\ntreat = np.repeat(np.array([0] * (G // 2) + [1] * (G // 2)), m)\ny = np.repeat(rng.normal(0, 2.0, G), m) + rng.normal(0, 3.464, G * m)\nX = sm.add_constant(treat)\n\nm_ols = sm.OLS(y, X).fit()\nm_hc3 = sm.OLS(y, X).fit(cov_type=\"HC3\")\nm_cl = sm.OLS(y, X).fit(cov_type=\"cluster\", cov_kwds={\"groups\": city_id})\nprint(f\"[零效应] OLS t={m_ols.tvalues[1]:+.2f} | 个体HC3 t={m_hc3.tvalues[1]:+.2f} | 城市聚类 t={m_cl.tvalues[1]:+.2f} (p={m_cl.pvalues[1]:.3f})\")\n\n# 2. 酒店定价 OVB 符号翻转 + 3 特征 VIF 诊断\nn = 1000\nseason = rng.normal(0, 1, n)\nprice = 0.8 * season + rng.normal(0, 0.6, n)\nocc = 60.0 - 1.5 * price + 4.0 * season + rng.normal(0, 1.0, n)\nb_short = sm.OLS(occ, sm.add_constant(price)).fit().params[1]\nb_long = sm.OLS(occ, sm.add_constant(np.column_stack([price, season]))).fit().params[1]\nprint(f\"[OVB翻转] 短回归={b_short:+.2f} (方向反!) -> 补控旺季={b_long:+.2f} (近真实 -1.50)\")\n\ndf_x = pd.DataFrame({\"const\": 1.0, \"spend\": price, \"clicks\": price + rng.normal(0, 0.2, n), \"rating\": rng.normal(4.5, 0.3, n)})\nprint(\"[VIF]\", {c: round(variance_inflation_factor(df_x.values, i), 2) for i, c in enumerate(df_x.columns) if c != \"const\"})\n```\n\n## 边界反例：为降 VIF 盲删混杂控制变量，以及少聚类数（$$G < 30$$）硬套渐近 CR1\n\n1. **反例一：见 `VIF > 10` 就删掉核心混杂控制变量**。把与处理相关的混杂变量踢出回归，VIF 虽瞬间归 1，却立刻引爆灾难性 OVB！真正该合并或择一保留的是同义代理列（如费用/曝光/点击），纯预测目标则改用 Ridge。\n2. **反例二：仅 8 个试点城市却套用渐近 CR1 宣布显著**。$$G < 30$$ 时渐近聚类自由度严重不足，须升级 Wild Cluster Bootstrap 或 Fisher 随机化置换检验。\n\n## 使用时注意\n\n- **固定效应（Fixed Effects）不能替代聚类标准误**：很多分析师以为在面板回归里加入了城市哑变量（城市固定效应），就消灭了同城相关性、可以放心退回个体级 HC3——大错特错！固定效应只能吸走不随时间变化的城市静态均值差，却吸不走同城内随时间延续的动态序列冲击（Serial Correlation）；即便加了城市固定效应，标准误依然必须按城市聚类！\n- 公司–年份双向面板同时存在跨个体与跨时共同宏观冲击，应使用 Cameron–Gelbach–Miller **双向聚类标准误（Two-Way Clustered SE）**。\n- 下一节突破高斯线性边界：用 GLM 驾驭 0/1 概率与过离散计数，厘清 Ridge/LASSO 在「解释 vs 预测」分水岭上的红线。\n\n参考权威来源：[statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）](https://www.statsmodels.org/stable/index.html)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "statsmodels-docs",
+        "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+        "title": "statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）",
+        "author": "statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/index.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2计量与统计建模文档；用于残差诊断、HC3/Cluster SE、VIF 与 GLM 实战教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
         "id": "the-effect-book",
-        "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
+        "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
         "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
         "author": "Nick Huntington-Klein",
         "url": "https://theeffectbook.net/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D73一级核心领域S3因果研究设计教材；结合真实代码与识别假设图解。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "mixtape-causal",
-        "version": "8e8bfb29298694d22b53a2f82466d25e41dad966e86ffd45fd5ec74c259f5cc6",
+        "version": "3192c7f53683b7d08879270e8ad6c6f666251c2c9c3b5cc26e5c8a5b2b2acf31",
         "title": "Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材",
         "author": "Scott Cunningham",
         "url": "https://mixtape.scunning.com/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D73一级核心领域S3经典开源因果教材；系统讲透DAG、匹配、断点回归、工具变量与DID。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-stat-me",
-        "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-        "title": "arXiv stat.ME 统计方法论与因果推断前沿论文流",
-        "author": "arXiv stat.ME",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1统计论文源；追踪DID、合成控制、实验设计、多重检验与贝叶斯推断。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "nist-eda",
-        "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
+        "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
         "title": "Exploratory Data Analysis",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -231,20 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 权威统计手册、开源教材与官方文档核验、慢动作手算推演、可执行 Python/DuckDB/Vega-Lite 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "the-effect-book": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
-      "mixtape-causal": "8e8bfb29298694d22b53a2f82466d25e41dad966e86ffd45fd5ec74c259f5cc6",
-      "arxiv-stat-me": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-      "nist-eda": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa"
+      "statsmodels-docs": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+      "the-effect-book": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
+      "mixtape-causal": "3192c7f53683b7d08879270e8ad6c6f666251c2c9c3b5cc26e5c8a5b2b2acf31",
+      "nist-eda": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2"
     },
     "sourceUrls": {
+      "statsmodels-docs": "https://www.statsmodels.org/stable/index.html",
       "the-effect-book": "https://theeffectbook.net/",
       "mixtape-causal": "https://mixtape.scunning.com/",
-      "arxiv-stat-me": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "nist-eda": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm"
     },
-    "contractHash": "5c9f7a0b9df78725c37f5b5afc09a6e50b86c67a58863f6bf40d9663399bd528"
+    "contractHash": "6c7b9bcb1be179df549be7db9898c211918d981c4f0bb3434c65531e4d68c284"
   }
 }

@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-statistical-inference-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "A/B 实验核心引擎：统计功效与 MDE 样本量、SRM 样本比例失衡审计与 CUPED 方差缩减",
-      "subtitle": "流量有限、想测出 0.5% 的转化提升却要跑 8 周？用实验前历史数据做 CUPED 协方差减方差，无需多花一分流量就能把所需样本量直接砍掉 30%～60%！",
+      "subtitle": "自带 10 分钟 CUPED 协方差投影速通卡，直连交互实验室 data-ab-power 与 ab_experiment_cuped.csv 数据集，手算 MDE 样本量平方律、49.5%/50.5% SRM 熔断卡方值与 CUPED 减方差跃升。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威标准与数据科学统计推断深度精编",
       "goals": [
         {
           "id": "public-course-statistical-inference-2-goal-1",
@@ -29,32 +29,36 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟 CUPED 速通卡（可折叠）、MDE 灵敏度权衡表、SRM 卡方审计、ab_experiment_cuped.csv 手算表与 DuckDB/Python 双代码联动。"
       },
       "materials": [
         {
+          "id": "kohavi-trustworthy-exp",
+          "version": "6e304027f2a076a352fd82451893fdab4637f4384e79048de38830b345bac0eb"
+        },
+        {
           "id": "nist-two-sample",
-          "version": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e"
+          "version": "c8e751eb3a487990ab052d8fd572bdb16cb9c8411e46979417d786d1f0d723e8"
         },
         {
           "id": "nist-interval",
-          "version": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae"
-        },
-        {
-          "id": "arxiv-stat-me",
-          "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+          "version": "4491e57efe94fdcf0349a4e598e49566923ca95bfdb69a3c9042e840211a4f19"
         },
         {
           "id": "stats-variability",
-          "version": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7"
+          "version": "90d0258ff63c790ebd20103c4f3f90058f5a57f1f8500b8fec9880a2830f996e"
+        },
+        {
+          "id": "scipy-stats-docs",
+          "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
         }
       ],
       "activities": [
         {
           "id": "public-course-statistical-inference-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你计划开展一次首页改版 A/B 实验（50/50 分流），基线转化率 $$p_0 = 10\\%$$（单人方差 $$\\sigma^2 = 0.10 \\times 0.90 = 0.09$$），希望以 **双尾 $$\\alpha = 0.05$$（$$z_{0.975} = 1.96$$）** 和 **80% 功效（$$z_{0.80} = 0.84$$）** 检出至少 **相对提升 +5%**（即绝对最小可检测效应 $$\\text{MDE} = \\Delta = 0.5\\% = 0.005$$）。\n\n请完成样本量规划与 CUPED 加速核算：\n1. 用标准双样本样本量近似公式 $$n_{\\text{per\\_group}} \\approx \\frac{2(z_{1-\\alpha/2} + z_{1-\\beta})^2 \\sigma^2}{\\Delta^2}$$ 计算**每组**与**两组总计**所需样本量；若全站日活仅 4 万人，至少要跑多少天？\n2. 现在引入 **CUPED（Controlled-experiment Using Pre-Experiment Data，Deng et al. WSDM 2013）**：利用每位用户在实验开始前 14 天的历史活跃/转化协变量 $$X_i$$，构造减方差新指标 $$Y_{\\text{cuped}, i} = Y_i - \\theta(X_i - \\bar{X})$$。写出最优系数 $$\\theta^*$$ 及其方差缩减比例公式；\n3. 如果实验前协变量 $$X$$ 与实验期指标 $$Y$$ 的相关系数达 $$\\rho = 0.70$$，算一算 CUPED 把方差缩小了多少百分比？原本需要跑的天数立刻缩减到了几天？",
           "hints": [
@@ -71,19 +75,19 @@
           ],
           "evaluation": {
             "id": "public-course-statistical-inference-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-statistical-inference-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "一个 50/50 均匀分流的线上 A/B 实验跑完 7 天，对照组进了 `50,000` 人，实验组进了 `51,200` 人（相差仅 2.4%），但实验组核心转化率大涨 `+8% (p < 0.0001)`。你应该立刻全量上线，还是先暂停审计？",
       "transfer": {
         "id": "public-course-statistical-inference-2-transfer",
-        "version": "2.0.0",
-        "prompt": "某初级分析师做 CUPED 时，把「实验期间第 1 天的用户活跃度」当作协变量 $X$ 去减第 2–7 天转化的方差。为什么这会造成极其隐蔽的估计偏差？CUPED 协变量 $X$ 必须遵守哪条红线？",
+        "version": "3.0.0",
+        "prompt": "某初级分析师做 CUPED 时，把「实验期间第 1 天的用户活跃度」当作协变量 $$X$$ 去减第 2–7 天转化的方差。为什么这会造成极其隐蔽的估计偏差？CUPED 协变量 $$X$$ 必须遵守哪条红线？",
         "fields": [
           {
             "id": "reasoning",
@@ -96,7 +100,7 @@
             "type": "text"
           }
         ],
-        "reference": "CUPED 无偏性的唯一前提是 **协变量 $X$ 绝对不受本次实验处理影响（$X \\perp T$）**！如果拿实验开始后的第 1 天指标当 $X$，而新策略在第 1 天就已经改变了用户行为，那么用 $Y - \\theta X$ 减方差就会把策略真实产生的部分正向（或负向）效应一并减掉（Post-Treatment Bias），彻底扭曲实验结论！**铁律：$X$ 必须 100% 严格取自实验分流启动时刻之前（Pre-Experiment Period）的历史数据！**",
+        "reference": "CUPED 无偏性的唯一前提是 **协变量 $$X$$ 绝对不受本次实验处理影响（$$X \\perp T$$）**！如果拿实验开始后的第 1 天指标当 $$X$$，而新策略在第 1 天就已经改变了用户行为，那么用 $$Y - \\theta X$$ 减方差就会把策略真实产生的部分正向（或负向）效应一并减掉（Post-Treatment Bias），彻底扭曲实验结论！**铁律：$$X$$ 必须 100% 严格取自实验分流启动时刻之前（Pre-Experiment Period）的历史数据！**",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -149,7 +153,7 @@
     },
     "dataset": {
       "id": "public-course-statistical-inference-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节数据分析与因果识别情境",
       "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
       "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
@@ -163,51 +167,62 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# A/B 实验核心引擎：统计功效与 MDE 样本量、SRM 样本比例失衡审计与 CUPED 方差缩减\n\n在线受控实验（A/B Testing）是数据驱动决策的黄金标准，但工业界超过 30% 的实验报告都栽在三个隐蔽漏洞上：样本量拍脑袋导致 **二类错误与灵敏度权衡** 失衡、无视 **SRM 样本比例失衡检验** 放过脏数据、以及不懂 **CUPED 协方差减方差** 白白浪费一半流量周期。\n\n## 学完能做什么\n\n- 精确计算 **统计功效与 MDE 样本量**，掌握样本量与 $$\\text{MDE}^2$$ 成反比的物理规律。\n- 实施上线前第一道安检门 **SRM 样本比例失衡检验**，并落地无偏的 **CUPED 协方差减方差**。\n\n## 一、统计功效与 MDE 样本量：为什么测微小提升极其昂贵\n\n设计实验前必须先锁定四个参数：显著性水平 $$\\alpha$$（控制一类假阳性错误，常取 `0.05`）、统计功效 $$1 - \\beta$$（控制 **二类错误与灵敏度权衡**，常取 `80%`）、单样本基线方差 $$\\sigma^2$$、以及业务上有投入产出价值的 **最小可检测效应（MDE, $$\\Delta$$）**。50/50 双组每组所需样本量：\n\n$$\nn_{\\text{per\\_group}} \\approx \\frac{2\\left(z_{1-\\alpha/2} + z_{1-\\beta}\\right)^2 \\sigma^2}{\\Delta^2}\n$$\n\n**核心规律**：想把可检测精度 MDE 缩小一半（例如从检出 2% 提升改为检出 1%），所需样本量不是翻倍，而是暴增 **$$2^2 = 4$$ 倍**！如果流量不够却强行跑实验，属于「功率不足（Underpowered）」，哪怕真有好功能也大概率测出不显著而被错杀，且偶尔撞出显著的结果反而严重夸大真实效果（Type M 夸大误差）。\n\n## 二、SRM 样本比例失衡检验（Sample Ratio Mismatch）\n\n在看任何业务指标的 p 值前，第一秒先跑分流比例卡方拟合优度检验：\n\n$$\n\\chi^2 = \\frac{(n_T - E_T)^2}{E_T} + \\frac{(n_C - E_C)^2}{E_C}\n$$\n\n只要 $$p_{\\text{SRM}} < 0.001$$（$$\\chi^2 > 10.83$$），说明分流哈希、跳转重定向或实验组客户端崩溃已经破坏了随机性——**禁止解读任何业务结果，立刻熔断排查工程 Bug**！\n\n## 三、CUPED 协方差减方差（Deng et al., Microsoft 2013）\n\n用户的消费力、活跃度高度稳定（历史 14 天消费高的人，实验期大概率继续高）。**CUPED** 用实验**启动前**的同用户协变量 $$X_i$$ 剥离个体基线差异：\n\n$$\nY_{\\text{cuped}, i} = Y_i - \\theta(X_i - \\bar{X}), \\qquad \\theta^* = \\frac{\\text{Cov}(Y, X)}{\\text{Var}(X)}\n$$\n\n$$\n\\text{Var}(Y_{\\text{cuped}}) = \\text{Var}(Y) \\cdot (1 - \\rho_{XY}^2)\n$$\n\n若实验前后相关系数 $$\\rho = 0.7$$，方差立减 **49%**，等效把全站实验流量免费翻倍！且因 $$X$$ 严格采自实验前，期望差值 $$E[\\Delta Y_{\\text{cuped}}] \\equiv E[\\Delta Y]$$ 保持 **100% 严格无偏**。\n\n## 四、Python 可复算：样本量计算、SRM 审计与 CUPED 减方差实战\n\n```python\nimport math\nimport numpy as np\n\ndef required_sample_per_group(p0: float, rel_mde: float, z_alpha=1.96, z_beta=0.84) -> int:\n    delta = p0 * rel_mde\n    var = p0 * (1 - p0)\n    return math.ceil(2 * ((z_alpha + z_beta) ** 2) * var / (delta ** 2))\n\ndef srm_chi2(n_ctrl: int, n_treat: int, target_ratio: float = 0.5) -> float:\n    tot = n_ctrl + n_treat\n    ec, et = tot * (1 - target_ratio), tot * target_ratio\n    return (n_ctrl - ec) ** 2 / ec + (n_treat - et) ** 2 / et\n\nrng = np.random.default_rng(2026)\nn = 2000\n# 实验前历史消费 X 与实验期消费 Y 相关度 ~0.75，真实处理效应 +0.8 元\nx_pre = rng.normal(50, 20, size=2 * n)\ntreat = np.array([0] * n + [1] * n)\ny_obs = 0.75 * x_pre + 0.8 * treat + rng.normal(0, 12, size=2 * n)\n\ntheta = np.cov(y_obs, x_pre, ddof=1)[0, 1] / np.var(x_pre, ddof=1)\ny_cuped = y_obs - theta * (x_pre - x_pre.mean())\n\nse_raw = math.sqrt(np.var(y_obs[treat==1], ddof=1)/n + np.var(y_obs[treat==0], ddof=1)/n)\nse_cup = math.sqrt(np.var(y_cuped[treat==1], ddof=1)/n + np.var(y_cuped[treat==0], ddof=1)/n)\nprint(\"每组样本量(p0=10%, 相对MDE=5%):\", required_sample_per_group(0.10, 0.05))\nprint(f\"SRM(50000 vs 51200) χ²={srm_chi2(50000, 51200):.2f} (>10.83 即红警作废!)\")\nprint(f\"原始SE={se_raw:.3f} (t={(y_obs[treat==1].mean()-y_obs[treat==0].mean())/se_raw:.2f}) -> CUPED SE={se_cup:.3f} (t={(y_cuped[treat==1].mean()-y_cuped[treat==0].mean())/se_cup:.2f}, 方差降{(1-(se_cup/se_raw)**2)*100:.1f}%)\")\n```\n\n## 使用时注意\n\n- 若实验里混入大量无历史记录的新用户（$$X_i$$ 缺失），可在 CUPED 回归模型中同时加入 `is_new_user` 哑变量并将新用户 $$X_i$$ 填为全量均值 $$\\bar{X}$$，既保留无偏性又不丢弃新客样本。\n\n参考权威来源：[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)；[Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm)；[Measures of Variability](https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# A/B 实验核心引擎：统计功效与 MDE 样本量、SRM 样本比例失衡审计与 CUPED 方差缩减\n\n某电商增长团队 50/50 分流测试结算页改版 7 天后，看板报出 `转化率 +8.0% (p < 0.0001)`。全量发布前夕，数据科学家扫到两组人数——对照 `50,000` 人 vs 实验 `51,200` 人——果断叫停！追查发现新前端在低端安卓机上白屏闪退未上报曝光，把低客单价未付费人群悄悄滤出了分母，凭空造出虚假暴涨！\n\n据微软、Airbnb 与 Booking 复盘，逾三成 A/B 事故源于三大漏洞：拍脑袋定流量忽视 **统计功效与 MDE 样本量**、跳过 **SRM 样本比例失衡检验** 放过脏分流、以及不懂 **CUPED 协方差减方差** 白耗双倍流量周期。本节对接 Ron Kohavi 权威指南 *Trustworthy Online Controlled Experiments*、NIST 统计手册与 `scipy.stats`，并直连本课配套的 **交互实验室 `data-ab-power`（数据集 `ab_experiment_cuped.csv`）**，带你搭起可信赖的实验引擎。\n\n## 学完能做什么\n\n- 精确规划 **统计功效与 MDE 样本量**，量化掌握样本量与 $$\\text{MDE}^2$$ 的平方反比律及 **二类错误与灵敏度权衡**。\n- 落地一票否决的 **SRM 样本比例失衡检验**，并在 `ab_experiment_cuped.csv` 上用 DuckDB SQL 与 Python 复算 **CUPED 协方差减方差**。\n\n## 【10 分钟速通卡】CUPED 协方差投影如何把所需样本量砍掉一半\n\n不花一分钱买流量，凭什么能把实验周期砍掉一半？用「减重训练营」类比 2 分钟看懂：\n1. **原始噪声太大**：想测新优惠券能否让人均消费涨 5 元，但人群固有消费跨度 20 元到 110 元（标准差 31 元），5 元信号被彻底淹没。\n2. **先减去每个人的“出厂基线”**：取每个人在**实验启动前 14 天**的历史消费 $$X_i$$，用全量最优投影斜率 $$\\theta$$ 剥离个体固有波动：$$Y_{\\text{cuped}, i} = Y_i - \\theta(X_i - \\bar{X})$$。\n3. **严格无偏 + 方差立降 $$1 - \\rho^2$$**：因 $$X_i$$ 冻结在实验前、不受新策略影响，随机分流保证了 $$E[X_T - X_C] = 0$$，故均值差期望纹丝不动！但方差按 $$1 - \\rho^2$$ 压缩——只要前后相关性 $$\\rho = 0.71$$，方差直降 **50%**，所需样本量与等待天数瞬间腰斩！\n\n## 一、统计功效与 MDE 样本量：二类错误与灵敏度权衡的平方代价\n\n开跑前须锁死四参数：显著性 $$\\alpha$$（常取 0.05）、功效 $$1 - \\beta$$（控制 **二类错误与灵敏度权衡**，常取 80%）、单样本基线方差 $$\\sigma^2$$、以及最小可检测效应 **MDE（$$\\Delta$$）**。50/50 双组每组所需样本量为：\n\n$$\nn_{\\text{per\\_group}} \\approx \\frac{2\\left(z_{1 - \\alpha/2} + z_{1 - \\beta}\\right)^2 \\sigma^2}{\\Delta^2} \\approx \\frac{16\\,\\sigma^2}{\\Delta^2} \\quad (\\alpha=0.05,\\; 1-\\beta=0.80)\n$$\n\n以基线转化率 $$p_0 = 10\\%$$（$$\\sigma^2 = 0.09$$）为例，灵敏度翻倍的流量代价呈残酷平方增长：\n\n| 目标相对提升 | 绝对 MDE（$$\\Delta$$） | 每组样本量 | 双组总流量 | 日活 2 万需跑天数 | 流量倍数 |\n|---|---:|---:|---:|---:|---:|\n| +10% | 1.00 pp | 14,112 | 28,224 | 2 天 | 1x |\n| +5% | 0.50 pp | 56,448 | 112,896 | 6 天 | **4x** |\n| +2% | 0.20 pp | 352,800 | 705,600 | **36 天** | **25x** |\n\n**功率不足（Underpowered）的双重毒药**：不仅大概率漏检真提升（高二类错误 $$\\beta$$），更会触发 **Type M 夸大误差**——低功效实验偶发撞出 $$p < 0.05$$ 时，观测提升幅度常把真实效果虚夸 2–3 倍！\n\n## 二、SRM 样本比例失衡检验：为何 49.5% vs 50.5% 足以判整场实验死刑\n\nKohavi 第一铁律：**看任何业务指标前，先对实际分流人数跑卡方拟合优度检验（SRM）**：\n\n$$\n\\chi^2 = \\frac{(n_C - E_C)^2}{E_C} + \\frac{(n_T - E_T)^2}{E_T}\n$$\n\n只要 $$p_{\\text{SRM}} < 0.001$$（$$\\chi^2 > 10.83$$），**立刻熔断作废**：\n- **49.5% vs 50.5%（总样本 200,000）**：实际 `99,000` vs `101,000`，肉眼看仅差 1 个百分点，但 $$\\chi^2 = \\frac{(-1000)^2}{10^5} + \\frac{(+1000)^2}{10^5} = \\mathbf{20.00}$$（$$p = 7.7 \\times 10^{-6} \\ll 0.001$$），几乎不可能是随机波动！\n- **开篇事故（50,000 vs 51,200）**：期望各 `50,600`，$$\\chi^2 = \\mathbf{14.23}$$（$$p = 0.00016 \\ll 0.001$$），典型客户端闪退/重定向丢包/爬虫单侧过滤或触发埋点错位所致。\n\n## 三、慢动作手算与 Lab 1 联动：在 `ab_experiment_cuped.csv` 上复算 CUPED 跃升\n\n**CUPED（Deng et al., WSDM 2013）**在全量合并样本上估出唯一最优斜率 $$\\theta^*$$：\n\n$$\nY_{\\text{cuped}, i} = Y_i - \\theta^*(X_i - \\bar{X}), \\qquad \\theta^* = \\frac{\\text{Cov}(Y, X)}{\\text{Var}(X)}, \\qquad \\text{Var}(Y_{\\text{cuped}}) = \\text{Var}(Y)(1 - \\rho_{XY}^2)\n$$\n\n打开下方 **交互实验室 `data-ab-power`** 即可亲手调滑块并在工作区加载 12 人配对样本 `ab_experiment_cuped.csv`。全量手算得 $$\\bar{X} = 58.42$$、$$S_X^2 = 969.90$$、$$S_{XY} = 929.33 \\implies \\theta^* = \\mathbf{0.9582}$$：\n\n| 样本 / 分组汇总 | 实验前 $$X_i$$ | 实验期 $$Y_i$$ | 调整项 $$\\theta^*(X_i - 58.42)$$ | CUPED $$Y_{\\text{cuped}, i}$$ |\n|---|---:|---:|---:|---:|\n| U01 / U04（control 代表） | 20.0 / 110.0 | 18.5 / 104.0 | -36.81 / +49.43 | **55.31 / 54.57** |\n| U07 / U10（treatment 代表） | 22.0 / 112.0 | 24.8 / 111.5 | -34.89 / +51.34 | **59.69 / 60.16** |\n| **control 全 6 人（U01–U06）** | 均值 58.33 | **55.25**（SD **31.16**） | 剥离基线差异 | **55.33**（SD **0.54**） |\n| **treatment 全 6 人（U07–U12）** | 均值 58.50 | **60.17**（SD **31.43**） | 剥离基线差异 | **60.09**（SD **0.42**） |\n\n原始消费虽差 `+4.92 元`，但组内 SD 高达 31 元，Welch $$\\text{SE} = 18.07$$、**$$t = 0.27$$（完全不显著）**；CUPED 后差值稳稳保持 `+4.76 元`，但 Welch $$\\text{SE}$$ 压到 `0.28`、**$$t$$ 值一举飙至 16.97**！注：教学集刻意设高 $$\\rho \\approx 0.996$$ 放大几何直觉，生产业务常见 $$\\rho = 0.55\\text{–}0.75$$ 对应稳降 30%–56% 方差。\n\n直接贴入工作区运行的 **DuckDB SQL** 与 **Python** 复算代码：\n\n```sql\nWITH stats AS (\n  SELECT AVG(pre_spend) AS mean_x,\n         COVAR_SAMP(exp_spend, pre_spend) / NULLIF(VAR_SAMP(pre_spend), 0) AS theta\n  FROM ab_experiment_cuped\n),\nadj AS (\n  SELECT a.variant, a.exp_spend,\n         a.exp_spend - s.theta * (a.pre_spend - s.mean_x) AS y_cuped\n  FROM ab_experiment_cuped a CROSS JOIN stats s\n)\nSELECT variant, ROUND(AVG(exp_spend), 2) AS raw_mean, ROUND(STDDEV_SAMP(exp_spend), 2) AS raw_sd,\n       ROUND(AVG(y_cuped), 2) AS cuped_mean, ROUND(STDDEV_SAMP(y_cuped), 2) AS cuped_sd\nFROM adj GROUP BY variant ORDER BY variant;\n```\n\n```python\nimport csv\nimport numpy as np\nfrom scipy import stats\n\nchi2_val, p_srm = stats.chisquare([99_000, 101_000], f_exp=[100_000, 100_000])\nprint(f\"[SRM 49.5%/50.5%] chi2={chi2_val:.2f}, p={p_srm:.2e} -> 立刻熔断!\")\n\nrows = list(csv.DictReader(open(\"/ab_experiment_cuped.csv\")))\nx = np.array([float(r[\"pre_spend\"]) for r in rows])\ny = np.array([float(r[\"exp_spend\"]) for r in rows])\nis_t = np.array([r[\"variant\"] == \"treatment\" for r in rows])\ntheta = float(np.cov(y, x, ddof=1)[0, 1] / np.var(x, ddof=1))\ny_cuped = y - theta * (x - x.mean())\n\nt_raw = stats.ttest_ind(y[is_t], y[~is_t], equal_var=False)\nt_cup = stats.ttest_ind(y_cuped[is_t], y_cuped[~is_t], equal_var=False)\nprint(f\"[ab_experiment_cuped.csv] theta={theta:.4f} | 原始t={t_raw.statistic:+.2f} -> CUPED t={t_cup.statistic:+.2f}\")\n```\n\n## 边界反例：事后协变量泄漏，以及手删样本强凑 50/50 掩盖 SRM\n\n1. **反例一：拿实验期第 1 天行为当协变量 $$X$$**。策略若在第 1 天已生效，减去 $$\\theta X$$ 会把真实收益一并扣掉（Post-Treatment Bias）！铁律：$$X$$ 必须 100% 冻结在实验启动前，且 $$\\theta$$ 在全量合并样本上统一估计。\n2. **反例二：遇 SRM 后随机删掉实验组 1,200 人凑齐 50/50**。闪退丢的是低端机人群，随机删的是混合人群，选择偏差不仅没修好反而被伪装过检！遇 SRM 唯一正解是修 Bug 重跑。\n\n## 使用时注意\n\n- 若混入大量无历史记录的新客（$$X_i$$ 缺失），将新客 $$X_i$$ 填为全量均值 $$\\bar{X}$$ 并加入 `is_new_user` 指示变量（广义 CUPED），既保无偏又不丢样本。\n- 算清功效与减方差后，下一节直击 A/B 最后两道防线：偷看膨胀序贯检验与多指标 BH-FDR 校正。\n\n参考权威来源：[Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）](https://experimentguide.com/)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)；[Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm)；[Measures of Variability](https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html)；[SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）](https://docs.scipy.org/doc/scipy/reference/stats.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "kohavi-trustworthy-exp",
+        "version": "6e304027f2a076a352fd82451893fdab4637f4384e79048de38830b345bac0eb",
+        "title": "Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）",
+        "author": "Ron Kohavi / Diane Tang / Ya Xu",
+        "url": "https://experimentguide.com/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S3工业界A/B实验圣经；用于 SRM 审计、CUPED、OEC 指标树、双边 Switchback 与长期 Holdout 教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
         "id": "nist-two-sample",
-        "version": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e",
+        "version": "c8e751eb3a487990ab052d8fd572bdb16cb9c8411e46979417d786d1f0d723e8",
         "title": "Two-Sample t-Test for Equal Means",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "独立两样本均值差的标准误、Welch自由度与合并方差假设。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "nist-interval",
-        "version": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae",
+        "version": "4491e57efe94fdcf0349a4e598e49566923ca95bfdb69a3c9042e840211a4f19",
         "title": "Confidence Limits for the Mean",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "课程对应章节的方法依据，原创情境不复制原书案例。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-stat-me",
-        "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-        "title": "arXiv stat.ME 统计方法论与因果推断前沿论文流",
-        "author": "arXiv stat.ME",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1统计论文源；追踪DID、合成控制、实验设计、多重检验与贝叶斯推断。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stats-variability",
-        "version": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7",
+        "version": "90d0258ff63c790ebd20103c4f3f90058f5a57f1f8500b8fec9880a2830f996e",
         "title": "Measures of Variability",
-        "author": "saylordotorg.github.io",
+        "author": "Saylor / Open Introductory Statistics",
         "url": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D51课程目标所需公开依据；原创解释与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "scipy-stats-docs",
+        "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+        "title": "SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）",
+        "author": "SciPy Community",
+        "url": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2统计计算文档；用于 Welch t 检验、卡方 SRM、Bootstrap 与非参数检验代码教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -231,20 +246,22 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 权威统计手册、开源教材与官方文档核验、慢动作手算推演、可执行 Python/DuckDB/Vega-Lite 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "nist-two-sample": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e",
-      "nist-interval": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae",
-      "arxiv-stat-me": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-      "stats-variability": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7"
+      "kohavi-trustworthy-exp": "6e304027f2a076a352fd82451893fdab4637f4384e79048de38830b345bac0eb",
+      "nist-two-sample": "c8e751eb3a487990ab052d8fd572bdb16cb9c8411e46979417d786d1f0d723e8",
+      "nist-interval": "4491e57efe94fdcf0349a4e598e49566923ca95bfdb69a3c9042e840211a4f19",
+      "stats-variability": "90d0258ff63c790ebd20103c4f3f90058f5a57f1f8500b8fec9880a2830f996e",
+      "scipy-stats-docs": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
     },
     "sourceUrls": {
+      "kohavi-trustworthy-exp": "https://experimentguide.com/",
       "nist-two-sample": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
       "nist-interval": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
-      "arxiv-stat-me": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "stats-variability": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html"
+      "stats-variability": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html",
+      "scipy-stats-docs": "https://docs.scipy.org/doc/scipy/reference/stats.html"
     },
-    "contractHash": "33152537957e6f1cc8ca33dcf4745a280db1566f943f61fe9b5e2e4bcad73567"
+    "contractHash": "7cf3c9c7ed86d98d1e4aea4d4481d53549b2bd3cb969d84f00f43530b75af0ff"
   }
 }

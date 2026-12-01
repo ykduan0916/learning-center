@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-statistical-inference-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "抽样分布与区间估计：中心极限定理边界、Welch t 检验、比率 Delta 法与 Bootstrap 重采样",
-      "subtitle": "面对 95% 的用户消费为 0、0.1% 的土豪消费十万元的极端右偏收入数据，直接套教科书正态公式算置信区间往往失准。学会用 Welch、Delta 法与 Bootstrap 守住推断底线。",
+      "subtitle": "自带 10 分钟比率指标方差速通卡，手算 5 用户曝光-点击 Delta 法标准误 vs 天真二项公式 2 倍低估，讲透频率论置信区间语义、CLT 偏态边界、Welch t 检验与整群 Bootstrap。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威标准与数据科学统计推断深度精编",
       "goals": [
         {
           "id": "public-course-statistical-inference-1-goal-1",
@@ -24,37 +24,45 @@
         {
           "id": "public-course-statistical-inference-1-start-1",
           "statement": "建议结合《统计推断与在线 A/B 实验：功效/MDE 样本量、CUPED 方差缩减与多重检验 FDR》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某实验以「用户（user_id）」为单位随机 50/50 分流，但评估的核心指标是「广告点击率 CTR = 总点击次数 / 总曝光次数」（同一用户可能刷出 50 次曝光）。如果直接把每次曝光当成一个独立伯努利样本套用 $p(1-p)/N_{\\text{imp}}$ 算方差，会发生什么？",
+          "checkPrompt": "某实验以「用户（user_id）」为单位随机 50/50 分流，但评估的核心指标是「广告点击率 CTR = 总点击次数 / 总曝光次数」（同一用户可能刷出 50 次曝光）。如果直接把每次曝光当成一个独立伯努利样本套用 $$p(1-p)/N_{\\text{imp}}$$ 算方差，会发生什么？",
           "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟比率指标速通卡（可折叠）、5 用户 Delta 法手算表、Welch/Delta/Cluster Bootstrap Python 代码与反例排雷。"
       },
       "materials": [
         {
           "id": "nist-interval",
-          "version": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae"
+          "version": "4491e57efe94fdcf0349a4e598e49566923ca95bfdb69a3c9042e840211a4f19"
         },
         {
           "id": "nist-two-sample",
-          "version": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e"
+          "version": "c8e751eb3a487990ab052d8fd572bdb16cb9c8411e46979417d786d1f0d723e8"
         },
         {
           "id": "stats-centers",
-          "version": "7d41c77c9eb5560c26c5b9b438eb26f05395c08a2191a1d8a116fd701594b9f5"
+          "version": "793af517240cc1aaf3a90d7bc5f3e8c29bb2a31fd37bce49fcc904a66f2b4cd7"
         },
         {
           "id": "stats-variability",
-          "version": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7"
+          "version": "90d0258ff63c790ebd20103c4f3f90058f5a57f1f8500b8fec9880a2830f996e"
+        },
+        {
+          "id": "scipy-stats-docs",
+          "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
+        },
+        {
+          "id": "openintro-stats",
+          "version": "83b30d9649a7bf9db677e80118eed9a71584d4dd26d873e6010ac7cecd58dad3"
         }
       ],
       "activities": [
         {
           "id": "public-course-statistical-inference-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "某游戏实验随机分流 2,000 名付费/非付费用户，每位用户产生曝光数 $$X_i$$ 与点击数 $$Y_i$$，已知单用户层面的样本统计量为：均值 $$\\bar{X} = 20.0,\\; \\bar{Y} = 1.0$$（总体 CTR $$= \\bar{Y}/\\bar{X} = 5.0\\%$$），单用户方差 $$S_X^2 = 400,\\; S_Y^2 = 4.0$$，协方差 $$S_{XY} = 30.0$$。\n\n请完成 Delta 法方差对比与统计推断：\n1. 按 **Delta 法（Deng et al., 2018 微软实验标准公式）** 计算样本比率 $$\\hat{R} = \\bar{Y}/\\bar{X}$$ 的真实方差近似：\n   $$\\widehat{\\text{Var}}(\\hat{R}) \\approx \\frac{1}{n \\bar{X}^2} \\left( S_Y^2 - 2\\hat{R} S_{XY} + \\hat{R}^2 S_X^2 \\right)$$\n   并算出对应的真实标准误 $$\\text{SE}_{\\text{Delta}}$$；\n2. 对比「天真地把 `2,000 × 20 = 40,000` 次曝光当独立伯努利试验」算出的错误标准误 $$\\text{SE}_{\\text{naive}} = \\sqrt{\\frac{0.05 \\times 0.95}{40000}}$$，看看天真公式把标准误低估了多少倍；\n3. 解释当我们要给「全站页面加载时间的 **P95 分位数**」构造 95% 置信区间时，为什么不能用普通样本均值 $$t$$ 公式，而应如何用 **Bootstrap 非参数重采样**实现？",
           "hints": [
@@ -71,18 +79,18 @@
           ],
           "evaluation": {
             "id": "public-course-statistical-inference-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-statistical-inference-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某实验以「用户（user_id）」为单位随机 50/50 分流，但评估的核心指标是「广告点击率 CTR = 总点击次数 / 总曝光次数」（同一用户可能刷出 50 次曝光）。如果直接把每次曝光当成一个独立伯努利样本套用 $p(1-p)/N_{\\text{imp}}$ 算方差，会发生什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "某实验以「用户（user_id）」为单位随机 50/50 分流，但评估的核心指标是「广告点击率 CTR = 总点击次数 / 总曝光次数」（同一用户可能刷出 50 次曝光）。如果直接把每次曝光当成一个独立伯努利样本套用 $$p(1-p)/N_{\\text{imp}}$$ 算方差，会发生什么？",
       "transfer": {
         "id": "public-course-statistical-inference-1-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "业务同学看到实验报告写着「客单价提升的 95% 置信区间为 `[+1.2元, +5.8元]`」，于是汇报说：「有 95% 的概率，这次改版的真实提升落在 1.2 到 5.8 元之间」。这句话在经典频率论统计中为什么不严谨？准确的通俗解释应该怎么说？",
         "fields": [
           {
@@ -96,7 +104,7 @@
             "type": "text"
           }
         ],
-        "reference": "在经典频率论框架里，真实总体提升 $\\theta$ 是一个**固定未知常数**，不是随机变量——它要么在 `[1.2, 5.8]` 里（概率 100%），要么不在（概率 0%）。随机的是抽样和算出来的区间本身！严谨且通俗的表述是：「我们使用的这套抽样与区间构造流程具有 95% 的长期可靠性——如果重复开展 100 次同类随机实验，大约有 95 次算出的区间会成功兜住真实效应；同时当前区间完全位于 0 以上，说明在 5% 显著水平下拒绝零提升原假设。」（若要直接说“真实参数落在区间内的概率为 95%”，那是**贝叶斯可信区间 Credible Interval** 的语义。）",
+        "reference": "在经典频率论框架里，真实总体提升 $$\\theta$$ 是一个**固定未知常数**，不是随机变量——它要么在 `[1.2, 5.8]` 里（概率 100%），要么不在（概率 0%）。随机的是抽样和算出来的区间本身！严谨且通俗的表述是：「我们使用的这套抽样与区间构造流程具有 95% 的长期可靠性——如果重复开展 100 次同类随机实验，大约有 95 次算出的区间会成功兜住真实效应；同时当前区间完全位于 0 以上，说明在 5% 显著水平下拒绝零提升原假设。」（若要直接说“真实参数落在区间内的概率为 95%”，那是**贝叶斯可信区间 Credible Interval** 的语义。）",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -149,7 +157,7 @@
     },
     "dataset": {
       "id": "public-course-statistical-inference-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节数据分析与因果识别情境",
       "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
       "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
@@ -163,51 +171,73 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 抽样分布与区间估计：中心极限定理边界、Welch t 检验、比率 Delta 法与 Bootstrap 重采样\n\n统计学最大的陷阱不是公式太难，而是**在前提不成立的数据上机械套用教科书默认公式**。互联网与金融数据普遍存在异方差、极端右偏与用户级聚合相关性，守住统计推断的底线全靠三把利器。\n\n## 学完能做什么\n\n- 准确把握 **置信区间频率论语义**，默认使用 **Welch 异方差 t 检验** 替代脆弱的等方差检验。\n- 掌握解决分流/分析粒度错配的 **比率指标 Delta 法方差** 与适用于任意分位数的 **Bootstrap 非参数重采样**。\n\n## 一、置信区间频率论语义与 Welch 异方差 t 检验\n\n1. **置信区间频率论语义**：95% 置信区间刻画的是「**估计方法**在重复抽样下的覆盖成功率」，而不是「真实固定参数落在本次区间里的概率」；但当区间完全不含 0 且下界仍具业务价值时，它比单一 p 值更有决策信息量（同时传达效应量与不确定度）。\n2. **默认使用 Welch 异方差 t 检验**：经典 Student t 检验假设实验组与对照组方差严格相等；但新策略常常在拉高均值的同时显著改变用户行为方差！**Welch t 检验**不要求等方差，且当真实等方差时检验力几乎零损失——现代工业界一律默认 Welch t 检验：\n\n$$\nt_{\\text{Welch}} = \\frac{\\bar{X}_1 - \\bar{X}_0}{\\sqrt{\\frac{s_1^2}{n_1} + \\frac{s_0^2}{n_0}}}\n$$\n\n## 二、比率指标 Delta 法方差（消除分流与分析粒度错配）\n\n按用户（$$i=1\\dots n$$）随机分流，却要评估比率指标 $$\\hat{R} = \\frac{\\sum Y_i}{\\sum X_i} = \\frac{\\bar{Y}}{\\bar{X}}$$（如人均点击/人均曝光 CTR、总订单额/总订单数客单价）时，同一用户内的多次事件彼此相关！由一阶泰勒展开得微软/Google 实验平台标准的 **比率指标 Delta 法方差**：\n\n$$\n\\widehat{\\text{Var}}(\\hat{R}) \\approx \\frac{1}{n \\bar{X}^2} \\left( S_Y^2 - 2\\hat{R} S_{XY} + \\hat{R}^2 S_X^2 \\right)\n$$\n\n## 三、Python 可复算：Delta 法方差与用户级整群 Bootstrap 非参数重采样\n\n```python\nimport math\nimport numpy as np\n\ndef delta_ratio_se(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:\n    n = len(x)\n    mx, my = x.mean(), y.mean()\n    r = my / mx\n    sx2 = np.var(x, ddof=1)\n    sy2 = np.var(y, ddof=1)\n    sxy = np.cov(x, y, ddof=1)[0, 1]\n    var_r = (sy2 - 2 * r * sxy + (r ** 2) * sx2) / (n * (mx ** 2))\n    return float(r), float(math.sqrt(max(0.0, var_r)))\n\ndef cluster_bootstrap_ci(x: np.ndarray, y: np.ndarray, n_boot: int = 2000) -> tuple[float, float]:\n    rng = np.random.default_rng(42)\n    n = len(x)\n    idx = rng.integers(0, n, size=(n_boot, n))\n    ratios = y[idx].sum(axis=1) / x[idx].sum(axis=1)\n    lo, hi = np.percentile(ratios, [2.5, 97.5])\n    return float(lo), float(hi)\n\nrng = np.random.default_rng(7)\n# 模拟 2000 个用户，每人曝光数服从重尾负二项/对数正态，单人内部点击倾向高度一致\nx = rng.integers(5, 45, size=2000).astype(float)\nuser_p = rng.beta(1.5, 28.5, size=2000)\ny = rng.binomial(x.astype(int), user_p).astype(float)\n\nr, se_delta = delta_ratio_se(x, y)\nse_naive = math.sqrt(r * (1 - r) / x.sum())\nci_lo, ci_hi = cluster_bootstrap_ci(x, y)\nprint(f\"总体 CTR={r*100:.3f}% | Delta SE={se_delta*100:.4f}% vs 天真独立SE={se_naive*100:.4f}%\")\nprint(f\"Delta 95%CI=[{(r-1.96*se_delta)*100:.3f}%, {(r+1.96*se_delta)*100:.3f}%]\")\nprint(f\"整群Bootstrap 95%CI=[{ci_lo*100:.3f}%, {ci_hi*100:.3f}%] (高度吻合!)\")\n```\n\n## 使用时注意\n\n- 做 **Bootstrap 非参数重采样** 时，抽样单位必须严格等于**随机化分配单元**（如用户级分流就抽用户，城市级分流就抽城市），绝不能把同一用户的 50 条记录打散重抽！\n\n参考权威来源：[Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)；[Measures of Variability](https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 抽样分布与区间估计：中心极限定理边界、Welch t 检验、比率 Delta 法与 Bootstrap 重采样\n\n某信息流广告团队按 `user_id` 随机 50/50 分流 4,000 名用户测试新排序模型，7 天后用「总点击 / 总曝光」算出点击率（CTR）提升 `+0.32 个百分点`，套用教科书二项公式得 `p = 0.008` 后全量推上线。两周复盘广告大盘收入反降 2.6%——按用户聚合重算真实方差后，原实验真实 $$p$$ 值高达 `0.19`！同期另一组游戏内购实验（95% 玩家 0 消费、0.1% 鲸鱼充值十万元）在 800 人小样本上直接套正态区间，结果严重失准。\n\n统计推断翻车很少因为公式背错，几乎全栽在**在独立性、等方差或正态近似已坍塌的数据上机械套默认公式**。本节结合 NIST 统计手册、*OpenIntro Statistics* 与 `scipy.stats` 实践，用慢动作算术守住推断底线。\n\n## 学完能做什么\n\n- 准确阐明 **置信区间频率论语义** 与中心极限定理的偏态击穿边界，默认选用 **Welch 异方差 t 检验**。\n- 掌握分流/分析单元错配时的 **比率指标 Delta 法方差** 手算推导，并用 **Bootstrap 非参数重采样**（整群重抽）为分位数构造稳健区间。\n\n## 【10 分钟速通卡】为什么比率指标（CTR / 人均订单）不能直接套普通 t 检验\n\n三个直觉类比 3 分钟打通底层机制：\n1. **掷 100 次独立硬币 vs 5 个人每人连掷 20 次带惯性的硬币**：若 4 人永不点击、第 5 人点广告成瘾（25% 点击），虽然总曝光也是 100 次，但真正独立决策的大脑只有 **5 个用户**！把 100 次曝光当 100 个独立伯努利试验会大幅虚增有效样本量，把标准误压扁一半。\n2. **随机化单元 vs 分析单元错配**：按 `user_id` 分流时用户间独立，但同一用户内的多次曝光/订单高度正相关。凡分子分母均为随机变量的聚合比率（CTR、客单价 AOV、人均完播率），严禁拆回明细行直接跑普通 t 检验。\n3. **两步化解**：先 `GROUP BY user_id` 算出每人的分子 $$Y_i$$ 与分母 $$X_i$$，再用 **Delta 法**线性化算用户级真实方差，或做**按用户整群重抽样的 Bootstrap**。\n\n## 一、置信区间频率论语义、CLT 偏态边界与 Welch 异方差 t 检验\n\n1. **置信区间频率论语义**：面对客单价提升的 95% 置信区间 `[+1.2 元, +5.8 元]`，绝不能说「真实提升有 95% 概率落在该区间内」。经典频率论中真实参数 $$\\theta$$ 是**固定未知常数**，随机的是抽样与区间本身——95% 指的是「重复开展 100 次同类实验，这套流程构造的区间约有 95 次能兜住 $$\\theta$$」（直述参数后验概率需用**贝叶斯可信区间**）。相比孤立 $$p$$ 值，置信区间同时揭示**效应大小**与**估计不确定度**。\n2. **CLT 偏态击穿边界**：互联网与金融营收常极度右偏。据 Kohavi 与微软实验经验法则，样本均值逼近正态所需最小样本量与偏度 $$s$$ 的平方成正比：\n\n$$\nn_{\\min} > 355 \\cdot s^2\n$$\n\n当零膨胀鲸鱼数据偏度达 $$s = 15$$ 时，需 $$n > 79{,}875$$ 正态近似才可靠；小样本强偏态须用 Bootstrap 或合理截尾口径。\n3. **默认使用 Welch 异方差 t 检验**：经典 Student t 检验假设两组总体方差严格相等，但新策略常在改均值的同时剧烈改变方差！**Welch 异方差 t 检验**保留各自样本方差 $$s_1^2, s_0^2$$ 并用 Satterthwaite 自由度 $$\\nu$$ 校正，且即便真实等方差也几乎零功效损失：\n\n$$\nt_{\\text{Welch}} = \\frac{\\bar{X}_1 - \\bar{X}_0}{\\sqrt{\\frac{s_1^2}{n_1} + \\frac{s_0^2}{n_0}}}, \\qquad \\nu = \\frac{\\left(\\frac{s_1^2}{n_1} + \\frac{s_0^2}{n_0}\\right)^2}{\\frac{(s_1^2/n_1)^2}{n_1 - 1} + \\frac{(s_0^2/n_0)^2}{n_0 - 1}}\n$$\n\n工程铁律：调用 `scipy.stats.ttest_ind(..., equal_var=False)` 永远作为默认项！\n\n## 二、慢动作手算：5 用户比率指标 Delta 法方差 vs 天真二项公式\n\n将每位用户的点击 $$Y_i$$ 与曝光 $$X_i$$ 汇总到用户层，总体比率 $$\\hat{R} = \\bar{Y} / \\bar{X}$$。由一阶多元泰勒展开得微软/Google 实验平台标准的 **比率指标 Delta 法方差**：\n\n$$\n\\widehat{\\text{Var}}(\\hat{R}) \\approx \\frac{1}{n \\bar{X}^2} \\left( S_Y^2 - 2 \\hat{R} S_{XY} + \\hat{R}^2 S_X^2 \\right)\n$$\n\n来看 5 名用户的微缩账本（$$n = 5$$，分母自由度 $$n - 1 = 4$$）：\n\n| 用户 | 曝光 $$X_i$$ | 点击 $$Y_i$$ | $$X_i - \\bar{X}$$ | $$Y_i - \\bar{Y}$$ | $$(X_i - \\bar{X})(Y_i - \\bar{Y})$$ |\n|---|---:|---:|---:|---:|---:|\n| U1 / U2 / U3 / U4 | 10 / 20 / 20 / 20 | 0 / 0 / 0 / 0 | -10 / 0 / 0 / 0 | -1 / -1 / -1 / -1 | +10 / 0 / 0 / 0 |\n| U5（活跃重度点击） | 30 | 5 | +10 | +4 | +40 |\n| **汇总** | **总 100（均值 20）** | **总 5（均值 1）** | 平方和 200 | 平方和 20 | **交叉和 +50** |\n\n逐行手算：\n1. 基础量：$$\\bar{X} = 20$$，$$\\bar{Y} = 1$$，$$\\hat{R} = 0.05$$；用户级方差 $$S_X^2 = 50.0$$，$$S_Y^2 = 5.0$$，协方差 $$S_{XY} = 12.5$$。\n2. 括号内线性化方差：$$5.0 - 2(0.05)(12.5) + (0.05)^2(50.0) = 5.0 - 1.25 + 0.125 = \\mathbf{3.875}$$。\n3. 除以 $$n\\bar{X}^2 = 2000$$ 得 $$\\widehat{\\text{Var}}(\\hat{R}) = 0.0019375$$，开方得真实 **$$\\text{SE}_{\\text{Delta}} = 4.40\\%$$**！\n4. 对比天真曝光二项公式：$$\\text{SE}_{\\text{naive}} = \\sqrt{0.05 \\times 0.95 / 100} = \\mathbf{2.18\\%}$$——天真公式把标准误低估了 **2.02 倍**（方差低估 4.08 倍）！工程等价技巧：定义用户级线性化指标 $$Z_i = Y_i - R_0 X_i$$，即可直接跑普通 Welch t 检验。\n\n## 三、Bootstrap 非参数重采样与 Python 可复算实战\n\n对页面延迟 P95 分位数、中位数等无闭式方差的指标，**Bootstrap 非参数重采样**以**独立随机化单元（用户）**为单位有放回重抽 $$B = 2{,}000$$ 次，取经验分布的 2.5%–97.5% 分位点（或更精准的 **BCa 纠偏加速区间**）：\n\n```python\nimport math\nimport numpy as np\nfrom scipy import stats\n\ndef delta_ratio_se(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:\n    n, mx, my = len(x), float(x.mean()), float(y.mean())\n    r = my / mx\n    sx2, sy2 = float(np.var(x, ddof=1)), float(np.var(y, ddof=1))\n    sxy = float(np.cov(x, y, ddof=1)[0, 1])\n    var_r = (sy2 - 2.0 * r * sxy + (r ** 2) * sx2) / (n * (mx ** 2))\n    return r, math.sqrt(max(0.0, var_r))\n\ndef cluster_bootstrap_ci(x: np.ndarray, y: np.ndarray, n_boot: int = 2000) -> tuple[float, float]:\n    rng = np.random.default_rng(42)\n    idx = rng.integers(0, len(x), size=(n_boot, len(x)))  # 严格按用户整群重抽\n    ratios = y[idx].sum(axis=1) / x[idx].sum(axis=1)\n    return tuple(float(v) for v in np.percentile(ratios, [2.5, 97.5]))\n\n# 1. 复核 5 用户手算表: Delta SE=4.40% vs 天真 SE=2.18%\nx5, y5 = np.array([10., 20., 20., 20., 30.]), np.array([0., 0., 0., 0., 5.])\nr5, se5 = delta_ratio_se(x5, y5)\nprint(f\"[5用户核对] CTR={r5*100:.2f}% | Delta SE={se5*100:.2f}% vs 天真={math.sqrt(r5*(1-r5)/100)*100:.2f}%\")\n\n# 2. 2,000 用户 CTR 比率检验 + 异方差延迟 Welch t 与 P95 BCa Bootstrap\nrng = np.random.default_rng(7)\nx_u = rng.integers(5, 45, size=2000).astype(float)\ny_u = rng.binomial(x_u.astype(int), rng.beta(1.5, 28.5, size=2000)).astype(float)\nr, se_d = delta_ratio_se(x_u, y_u)\nlo, hi = cluster_bootstrap_ci(x_u, y_u)\nlat_a, lat_b = rng.lognormal(4.8, 0.35, 600), rng.lognormal(4.8, 0.65, 600)\nwt = stats.ttest_ind(lat_b, lat_a, equal_var=False)\np95 = stats.bootstrap((lat_b,), lambda a: np.percentile(a, 95), method=\"BCa\", n_resamples=1000, random_state=7)\nprint(f\"[2000用户] Delta SE={se_d*100:.4f}% | 整群Boot=[{lo*100:.3f}%, {hi*100:.3f}%]\")\nprint(f\"[异方差延迟] Welch t={wt.statistic:+.2f} (p={wt.pvalue:.4f}) | P95 BCa=[{p95.confidence_interval.low:.1f}, {p95.confidence_interval.high:.1f}]ms\")\n```\n\n## 边界反例：打散用户重抽样的伪 Bootstrap，以及小样本强右偏迷信重采样\n\n1. **反例一：把 10 万条曝光日志直接按行重抽样的「伪 Bootstrap」**。按行打散重抽等价于偷换回“每次曝光独立”的错误前提，算出的区间和天真公式一样虚窄！只要分流单位是用户，Bootstrap 必须按用户整群重抽。\n2. **反例二：指望 Bootstrap 凭空拯救 15 条极端重尾样本**。Bootstrap 只能复用观测经验分布，无法凭空补出未抽到的极值尾巴，对极小样本的 P99 极值依然会严重低估宽度。\n\n## 使用时注意\n\n- 若实验存在分流串联（同一用户混入两组），Delta 法与 Bootstrap 均无法纠偏，须先执行下一节的 SRM 分流审计。\n- 对外报告务必同步呈现**点估计 + 95% 置信区间 + 样本量 $$n$$**，把判断锚定在区间下界是否跨过业务盈亏线。\n\n参考权威来源：[Confidence Limits for the Mean](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)；[Measures of Central Location](https://saylordotorg.github.io/text_introductory-statistics/s06-02-measures-of-central-location.html)；[Measures of Variability](https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html)；[SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）](https://docs.scipy.org/doc/scipy/reference/stats.html)；[OpenIntro Statistics（开源统计推断与概率基础权威教材）](https://www.openintro.org/book/os/)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "nist-interval",
-        "version": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae",
+        "version": "4491e57efe94fdcf0349a4e598e49566923ca95bfdb69a3c9042e840211a4f19",
         "title": "Confidence Limits for the Mean",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "课程对应章节的方法依据，原创情境不复制原书案例。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "nist-two-sample",
-        "version": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e",
+        "version": "c8e751eb3a487990ab052d8fd572bdb16cb9c8411e46979417d786d1f0d723e8",
         "title": "Two-Sample t-Test for Equal Means",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "独立两样本均值差的标准误、Welch自由度与合并方差假设。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stats-centers",
-        "version": "7d41c77c9eb5560c26c5b9b438eb26f05395c08a2191a1d8a116fd701594b9f5",
+        "version": "793af517240cc1aaf3a90d7bc5f3e8c29bb2a31fd37bce49fcc904a66f2b4cd7",
         "title": "Measures of Central Location",
-        "author": "saylordotorg.github.io",
+        "author": "Saylor / Open Introductory Statistics",
         "url": "https://saylordotorg.github.io/text_introductory-statistics/s06-02-measures-of-central-location.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D51课程目标所需公开依据；原创解释与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stats-variability",
-        "version": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7",
+        "version": "90d0258ff63c790ebd20103c4f3f90058f5a57f1f8500b8fec9880a2830f996e",
         "title": "Measures of Variability",
-        "author": "saylordotorg.github.io",
+        "author": "Saylor / Open Introductory Statistics",
         "url": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D51课程目标所需公开依据；原创解释与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "scipy-stats-docs",
+        "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+        "title": "SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）",
+        "author": "SciPy Community",
+        "url": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2统计计算文档；用于 Welch t 检验、卡方 SRM、Bootstrap 与非参数检验代码教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openintro-stats",
+        "version": "83b30d9649a7bf9db677e80118eed9a71584d4dd26d873e6010ac7cecd58dad3",
+        "title": "OpenIntro Statistics（开源统计推断与概率基础权威教材）",
+        "author": "OpenIntro Project",
+        "url": "https://www.openintro.org/book/os/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S3经典统计基础教材；用于指标口径、缺失机制、抽样分布与假设检验零恐惧入门。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -231,20 +261,24 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 权威统计手册、开源教材与官方文档核验、慢动作手算推演、可执行 Python/DuckDB/Vega-Lite 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "nist-interval": "26a0f72a477e037ccc7ab8a7e43c0c4bad2ffffd848b46f7b4dd616418e0abae",
-      "nist-two-sample": "9f02be729a4009335218890a42ea128db499a1cd0d799be14e8dcfbad3a7ab3e",
-      "stats-centers": "7d41c77c9eb5560c26c5b9b438eb26f05395c08a2191a1d8a116fd701594b9f5",
-      "stats-variability": "11cf9eefeaa337b9d56cd408e509fedd39d3486e0a31b80638bbce8b405b1cc7"
+      "nist-interval": "4491e57efe94fdcf0349a4e598e49566923ca95bfdb69a3c9042e840211a4f19",
+      "nist-two-sample": "c8e751eb3a487990ab052d8fd572bdb16cb9c8411e46979417d786d1f0d723e8",
+      "stats-centers": "793af517240cc1aaf3a90d7bc5f3e8c29bb2a31fd37bce49fcc904a66f2b4cd7",
+      "stats-variability": "90d0258ff63c790ebd20103c4f3f90058f5a57f1f8500b8fec9880a2830f996e",
+      "scipy-stats-docs": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+      "openintro-stats": "83b30d9649a7bf9db677e80118eed9a71584d4dd26d873e6010ac7cecd58dad3"
     },
     "sourceUrls": {
       "nist-interval": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm",
       "nist-two-sample": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
       "stats-centers": "https://saylordotorg.github.io/text_introductory-statistics/s06-02-measures-of-central-location.html",
-      "stats-variability": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html"
+      "stats-variability": "https://saylordotorg.github.io/text_introductory-statistics/s06-03-measures-of-variability.html",
+      "scipy-stats-docs": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+      "openintro-stats": "https://www.openintro.org/book/os/"
     },
-    "contractHash": "2ae93d74f062ddbd25b9dbfde6a05f895020a4848cdf0807525219684affa18c"
+    "contractHash": "5bed5a5c7883552c7c226b44984c7c27c1f5403e2e90c4d731350b90e1b34f42"
   }
 }

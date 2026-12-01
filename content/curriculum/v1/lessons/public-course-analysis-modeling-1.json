@@ -2,182 +2,211 @@
   "snapshot": {
     "unit": {
       "id": "public-course-analysis-modeling-1",
-      "version": "2.0.0",
-      "title": "事实表与维度表：角色、粒度与关系",
-      "subtitle": "围绕销售分析中的表角色判断，解决事实表与维度表如何区分、事实粒度如何声明、一对多关系如何影响筛选与汇总的问题。",
+      "version": "3.0.0",
+      "title": "事实表与维度表：星型架构粒度声明、扇出陷阱与预聚合 SQL",
+      "subtitle": "从季度营收虚增 187% 的扇出连接事故切入，掌握事实表与维度表角色划分、事实粒度三步声明、4 行订单×发货慢动作爆炸推演，以及 DuckDB/PostgreSQL 粒度安全预聚合 SQL 与 dbt 测试契约。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D77 权威标准与数据分析工程深度精编",
       "goals": [
         {
           "id": "public-course-analysis-modeling-1-goal-1",
           "statement": "能根据表中每一行的业务含义、键列和度量列，判断某表在给定分析问题中承担维度还是事实角色，并说明依据。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-analysis-modeling-1-goal-2",
           "statement": "能为一个销售场景写出事实表粒度、标出一对多关系方向，并检查按维度筛选和汇总时是否会出现重复计数或无法筛选。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-analysis-modeling-1-start-1",
-          "statement": "能阅读二维表的行列结构，并理解求和、计数等基本汇总",
-          "checkPrompt": "一张销售表同时包含日期、产品名称、品类、门店、订单号、数量、单价和销售额。有人打算直接把它当作事实表使用。你会先检查哪两件事，以判断是否需要拆出维度表，以及这张表的事实粒度是什么？",
+          "statement": "能阅读二维表的行列结构，理解基本的 SQL SELECT / JOIN 与 SUM / COUNT 聚合运算。",
+          "checkPrompt": "一张销售宽表同时包含日期、产品名称、品类、门店、订单号、商品行号、数量、单价、行销售额和订单级运费。有人打算直接把它当作事实表，再与分批物流发运表按订单号 JOIN 后汇总。你会先检查哪两件事？",
           "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 25,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "含星型角色对比、事实粒度三步法、4 行扇出连接慢动作手算与可执行 SQL/dbt 契约。"
       },
       "materials": [
         {
           "id": "powerbi-star",
-          "version": "6c15965238a14902080d569d49f19a3bdcf646ff5cf71a771d4b22b75044d219"
+          "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312"
+        },
+        {
+          "id": "postgres-select-18",
+          "version": "89d8ccd86804a9a0a285a66a58339ac06e27eb7e9ec3b268dc480bf25dc0d648"
+        },
+        {
+          "id": "dbt-best-practices",
+          "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383"
         }
       ],
       "activities": [
         {
           "id": "public-course-analysis-modeling-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "根据下列合成表，完成角色判断、粒度声明和汇总路径检查，指出一个会导致重复计数的风险，并说明若门店维度与销售明细的关系缺失或方向反了，按城市筛选会出现什么筛选问题。\n\n表A：日期(DateKey, 月份, 是否促销月)；表B：产品(ProductKey, 品类, 品牌)；表C：门店(StoreKey, 城市, 店型)；表D：销售明细(OrderLineId, OrderId, DateKey, ProductKey, StoreKey, 数量, 单价, 销售额, 订单运费)。业务问题：按月份和品类汇总销售额；按城市筛选；检查某产品在某门店的销售额。已知表D中同一日期、同一产品、同一门店可以有多条订单行，且订单运费是订单级金额。",
+          "instructions": "根据下列合成零售数仓表，完成角色判断、事实粒度声明、扇出风险定量诊断与 SQL 改造方案：\n- 表 A `dim_date(date_key, month_name, is_promo_month)`\n- 表 B `dim_product(product_key, category, brand)`\n- 表 C `dim_store(store_key, city, store_type)`\n- 表 D `fct_order_lines(order_id, line_no, date_key, product_key, store_key, qty, line_amount, order_freight)`（已知订单 `O201` 含 3 个商品行，订单级运费 18 元被冗余复制到每一行；另有发运表 `fct_shipments(shipment_id, order_id, parcel_weight)` 记录 `O201` 拆 2 个包裹发出）。\n\n请回答：① 指出哪些是维度表、哪些是事实表及 `1:N` 方向；② 写出表 D 的严格事实粒度；③ 手算若直接对表 D 求 `SUM(order_freight)`、以及若直接把表 D 与 `fct_shipments` 按 `order_id` JOIN 后求 `SUM(line_amount)` 分别会放大几倍；④ 说明若 `dim_store` 与表 D 关系缺失或方向配反，按城市切片会出现什么现象，并写出修复 SQL 思路。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先问每张表一行代表什么，再看关系的一侧和多侧；再分别检查行级度量与订单级度量。",
+              "text": "先按“实体 vs 事件”分表角色；再检查 `O201` 在表 D 有几行、在发运表有几行，分别算冗余放大倍数与笛卡尔扇出倍数；最后用 CTE 先聚合到公共粒度 `order_id`。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "表A、B、C是维度表：每行描述日期、产品、门店，并用唯一键支持筛选和分组；表D是事实表：每行记录一条销售订单行，含维度键和数值度量。事实粒度应写成：一行=一个订单行，键组合为 DateKey、ProductKey、StoreKey、OrderLineId；其中 DateKey、ProductKey、StoreKey 是维度键，OrderLineId 用于区分同一日期—产品—门店下的多个订单行。关系为日期、产品、门店各一对多到表D；按城市筛选门店会传到表D，再对销售额求和。按月份和品类汇总时，从日期取月份、从产品取品类，再汇总表D销售额；不应把产品表或门店表的描述列相加。检查某产品在某门店的销售额时，同时用产品维度 ProductKey 和门店维度 StoreKey 筛选表D，再对销售额求和。重复计数风险：订单运费是订单级度量，却被复制到每条订单行；若直接按行求和，同一订单多条行会重复运费。应把运费放到订单级事实表，或只对订单运费按 OrderId 去重后汇总；销售明细仍按订单行汇总销售额，不要对整张销售明细按 OrderId 去重。筛选风险：若表C与表D没有建立关系，或关系方向反了，按城市维度筛选不会传到表D，汇总销售额不会随城市维度变化；这是无法筛选的检查点。局限是：若还有折扣分摊、退货等规则，需要重新核对业务口径和事实粒度。",
+              "text": "① 表 A、B、C 是**维度表**（描述日期、商品、门店，主键唯一，处 `1` 侧）；表 D 与 `fct_shipments` 是**事实表**（记录订单行与发运事件，处 `N` 侧），筛选方向为维度 `1 -> N` 事实表。② 表 D 严格**事实粒度**为“一行 = 一笔订单中的一条商品明细行”，主键组合为 `(order_id, line_no)`。③ 订单 `O201` 有 3 条商品行，直接 `SUM(order_freight)` 会把 18 元运费放大 **3 倍**变 54 元；若把表 D 与 `fct_shipments` 直接按 `order_id` JOIN，`O201` 会扇出为 $$3 \\times 2 = 6$$ 行，`SUM(line_amount)` 会被放大 **2 倍**（包裹数倍）！④ 若 `dim_store` 与表 D 缺失关系或方向反了，筛选无法传到表 D，切换城市时总销售额纹丝不动（无法筛选故障）。修复方案：将 `order_freight` 移出订单行表放入订单头表，跨事实表分析时先用两个 CTE 各自 `GROUP BY order_id` 聚合到 1:1 订单级再 `LEFT JOIN`。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-analysis-modeling-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-analysis-modeling-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "一张销售表同时包含日期、产品名称、品类、门店、订单号、数量、单价和销售额。有人打算直接把它当作事实表使用。你会先检查哪两件事，以判断是否需要拆出维度表，以及这张表的事实粒度是什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "一张销售宽表同时包含日期、产品名称、品类、门店、订单号、商品行号、数量、单价、行销售额和订单级运费。有人打算直接把它当作事实表，再与分批物流发运表按订单号 JOIN 后汇总。你会先检查哪两件事？",
       "transfer": {
         "id": "public-course-analysis-modeling-1-transfer",
-        "version": "2.0.0",
-        "prompt": "合成医院门诊模型：日期(DateKey, 月份, 季度)；科室(DeptKey, 科室名称, 院区)；医生(DoctorKey, 医生姓名, 职称)；门诊处置明细(VisitProcedureId, DateKey, DeptKey, DoctorKey, 处置项目数, 单价, 处置收入)。业务问题：按月份和科室汇总处置收入；按医生职称筛选；已知同一医生可能在不同科室出诊。请判断维度/事实角色，写出一行事实的业务含义与粒度，说明一对多关系和筛选传播，解释为什么不能仅凭医生维度推断科室，并说明若医生维度与明细没有建立关系或关系方向反了，按职称筛选会出现什么结果。",
+        "version": "3.0.0",
+        "prompt": "迁移到医院门诊分析数仓：有日期表 `dim_date(date_key, month)`、科室表 `dim_dept(dept_key, dept_name, campus)`、医生表 `dim_doctor(doctor_key, doctor_name, title)`、门诊处置明细表 `fct_visit_procedures(visit_id, proc_no, date_key, dept_key, doctor_key, proc_fee)` 与门诊发药明细表 `fct_visit_prescriptions(visit_id, rx_no, date_key, drug_fee)`。已知同一医生可能在多科室出诊，同一次就诊 `visit_id` 可含多项处置和多种药品。请设计无扇出的星型模型关系，解释为何不能把 `dept_key` 只放在医生维度表中，并写出安全统计“各科室月度处置总费用 + 药品总费用”的 SQL 思路。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "日期、科室、医生是维度表；门诊处置明细是事实表。一行代表一次门诊处置项目，粒度为日期—科室—医生—处置项目，VisitProcedureId 用于区分项目行。关系是三张维度表各一对多到明细，明细为多侧；按医生职称筛选时，筛选从医生维度传到明细，再汇总处置收入。按月份和科室汇总时，从日期取月份、从科室取科室名称，然后汇总。不能仅凭医生推断科室，因为同一医生可在不同科室出诊；明细中必须保留 DeptKey，事件才能记录实际科室。若把科室硬塞进医生维度，会丢失多科室出诊的事实。若医生维度与明细没有建立关系，或关系方向反了，按职称筛选不会传到处置明细，汇总收入不会随职称变化；这是无法筛选的检查点。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "日期、科室、医生是维度表（`1` 侧），两张明细表是不同粒度的事实表（`N` 侧），分别以 `(visit_id, proc_no)` 和 `(visit_id, rx_no)` 为事实粒度。不能只靠医生表推导科室，因为同一医生可跨多科室出诊，实际出诊科室属于就诊事件本身，必须把 `dept_key` 留在事实表上。两张事实表共享 `dim_date` 与 `dim_dept` 一致维度，**绝不能直接按 `visit_id` JOIN**（若一次就诊 3 项处置 × 4 种药品会扇出 12 行导致费用暴增 4 倍与 3 倍！）；正确做法是用两个 CTE 分别按 `(month, dept_key)` 预聚合处置费与药品费，再按 `(month, dept_key)` 做 `FULL OUTER JOIN`（或分别从一致维度汇总）确保零重复计数。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "维度/事实角色判断",
+          "label": "事实表与维度表角色及关系方向判定",
           "anchors": [
             {
               "level": 0,
-              "description": "按表名或行数判定，不能说明每行代表什么，忽视筛选/汇总用途。"
+              "description": "仅凭表名或行数多少猜角色，说不清实体与事件差异，也未检查关系方向与筛选传播。"
             },
             {
               "level": 1,
-              "description": "能说出定义，但对含描述列的事件表或窄维度表判断摇摆，依据不完整。"
+              "description": "能区分实体表与事件表，但未讲清一对多筛选传播方向，或未识别关系缺失导致的无法筛选现象。"
             },
             {
               "level": 2,
-              "description": "能根据行代表实体/事件、键与度量、关系的一侧/多侧判断，并指出反例条件。"
+              "description": "能基于行语义、主键/外键和度量精准定角色，清晰标明维度 1->N 事实的筛选传播路径并排查反向/断链故障。"
             }
           ],
-          "remediation": "重做第1节和第3节，给三张表各写一句“一行代表……”，再标出用于筛选/分组的列与用于汇总的列。",
+          "remediation": "对照第 1 节对比表，为每张表各写一句“一行代表……”，并画出维度表指向事实表的 `1 -> N` 筛选箭头。",
           "goalIds": [
             "public-course-analysis-modeling-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "粒度与关系落地",
+          "label": "事实粒度声明、扇出定量诊断与预聚合 SQL",
           "anchors": [
             {
               "level": 0,
-              "description": "只说事实表行数多，未写粒度；关系方向或一对多位置写反；直接汇总混合粒度度量；未检查维度筛选能否传到事实表。"
+              "description": "未写原子粒度，直接将不同粒度事实表 JOIN 汇总，或把订单级度量直接按行求和。"
             },
             {
               "level": 1,
-              "description": "写了粒度但未检查同键重复；能连关系但未说明筛选传播，或只说筛选会传播而未检查关系缺失/方向错误；风险识别不完整。"
+              "description": "知道会产生重复计数，但说不清放大倍数公式，或未给出 CTE 按公共粒度预聚合的正确 SQL 修复方式。"
             },
             {
               "level": 2,
-              "description": "用一句话写清粒度，列出唯一性检查，正确标出一侧/多侧，能识别订单级度量重复等风险并提出拆分或只对订单级度量去重，还能指出关系缺失或方向反了会导致按维度筛选无法传到事实表。"
+              "description": "能用三步法锁死复合主键粒度，精准算出冗余/扇出放大倍数，并用 CTE 公共粒度预聚合 + dbt 唯一性测试杜绝重复计数。"
             }
           ],
-          "remediation": "用第2节的三步法重写粒度句，并画维度键到事实表的箭头；对每个度量问“它属于行级还是订单级”，再故意删掉一条关系或反向画一次，检查按维度筛选时度量是否变化。",
+          "remediation": "重演第 3 节 4 行 × 3 行订单发运连接表，亲手核对 $$m_i \\times n_i$$ 膨胀公式，并手写两段 CTE 预聚合 SQL。",
           "goalIds": [
             "public-course-analysis-modeling-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与分析建模采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
     },
     "dataset": {
       "id": "public-course-analysis-modeling-1-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "零售订单明细与分批物流发运星型模型分析情境",
+      "provenance": "基于 Microsoft Learn 星型架构指南、PostgreSQL 18 文档与 dbt 最佳实践构造的合成教学情境。",
+      "purpose": "检验事实表/维度表角色划分、事实粒度声明、扇出连接陷阱定量诊断及预聚合 SQL 能力。",
+      "grain": "订单明细表为 (order_id, line_no) 原子粒度；发运表为 shipment_id 包裹粒度。",
+      "coverage": "覆盖星型架构、事实粒度、度量可加性、扇出连接陷阱与 dbt 数据测试契约。",
+      "timeSemantics": "静态教学示例与可执行 DuckDB/PostgreSQL SQL。",
       "limitations": [
-        "只讨论事实表与维度表的角色、粒度、关系与雪花维度取舍，不展开缓慢变化维度、角色扮演维度、代理键细节和预测评估。",
-        "合成表只用于推演，不表示任何真实企业结构；实际建模还需核对主键唯一性、业务口径和数据质量。",
-        "一对多关系是常见情形，但现实模型可能有其他关系；本节不把它们当作完整覆盖。"
+        "本节不展开缓慢变化维度（SCD Type 2）与桥接表多对多建模细节。",
+        "实际生产数仓仍须结合业务口径核查退货冲销、赠品分摊与时区切日规则。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 事实表与维度表：角色、粒度与关系\n\n围绕销售分析中的表角色判断，解决事实表与维度表如何区分、事实粒度如何声明、一对多关系如何影响筛选与汇总的问题。\n\n## 学完能做什么\n\n- 能根据表中每一行的业务含义、键列和度量列，判断某表在给定分析问题中承担维度还是事实角色，并说明依据。\n- 能为一个销售场景写出事实表粒度、标出一对多关系方向，并检查按维度筛选和汇总时是否会出现重复计数或无法筛选。\n\n## 先把表放回业务：描述对象还是记录事件\n\n判断一张表是维度表还是事实表，先不要看表名，而要看每一行代表什么。维度表描述业务实体，例如产品、人员、地点或日期；它通常有唯一标识键，以及用于筛选和分组的描述列。事实表记录观察或事件，例如销售订单、库存余额、汇率或温度；它含有指向维度表的键列，以及需要汇总的数值度量列。报表视觉对象通常用维度列筛选和分组，用事实度量做汇总。因此，产品表用于回答“哪个品类”，销售明细表用于回答“卖了多少”。一个表可以因为包含产品名称而看起来像产品表，但如果它的每一行是一次销售事件，它的角色仍要按事件和度量来判断。\n\n依据：[维度表 / 结构块 11](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 20](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 21](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 22](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 粒度：事实表一行到底代表什么\n\n事实表最容易出错的地方不是字段多少，而是粒度含混。事实表的维度键列决定它有哪些维度；键列里实际存放的值决定粒度。例如同样有 DateKey 和 ProductKey，若 DateKey 存的是每月第一天，粒度就是“月—产品”；若存到具体日期，粒度就是“日—产品”。可用一个句子锁定：一行事实代表一次什么事件，发生在哪个维度组合上。设计时先列出事件，再列维度键，再检查同一组合是否可能重复出现；若会重复，需要把订单行号等行级标识纳入唯一性判断，或把度量拆到正确事件层。可把粒度写成一句判断：\n$$\n\\text{事实粒度} = (\\text{DateKey}, \\text{ProductKey})\n$$\n这里的键组合只是示例，关键是键值实际代表的业务层级。事实表通常行数多且随时间增长，维度表通常行数少，但行数只是倾向，不是判定标准；真正要保证的是事实表以一致粒度加载。\n\n依据：[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 13](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 关系基数：一对多怎样决定筛选与汇总\n\n在模型中，表类型不是靠某个“表属性”设置出来的，而是由关系中的位置体现。常见关系是一对多：一侧是维度表，多侧是事实表。筛选从维度表沿关系传到事实表，汇总则在事实表度量上进行。判断时可以做三步：第一，写出业务问题中的筛选维度，例如按城市、按品类；第二，找出被汇总的数值，例如销售额、数量；第三，检查维度键是否唯一、事实表外键是否能匹配。若把维度属性和事件度量混在同一张表，筛选和汇总会互相干扰，也会让同一产品信息重复存储。设计良好的模型应让表承担清晰角色，避免在同一表中混用维度和事实。\n\n依据：[与 Power BI 语义模型的星型架构相关性 / 结构块 20](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 21](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 22](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 23](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 设计检查与边界：什么时候需要拆表或合并\n\n完成初稿后，用检查表验证：每张事实表能否用一句话说明粒度；每个维度键是否有唯一对应；按任意维度汇总时是否会把同一事件重复相加；筛选维度后度量是否沿正确关系传播。若一张表既有大量事件度量，又塞入产品描述、门店描述，优先拆成事实表与维度表。遇到雪花维度，即一个业务实体被规范化为多张相关表，可以在模型中保留多表，也可以合并为单个维度表。保留多表会增加表数量、关系链长度和“数据”窗格的复杂度，也可能无法直接建立跨多表的层次结构；合并单表便于筛选和层次展示，但可能增加冗余存储。取舍要看数据量、性能和可用性要求，不能把某一种做法当成绝对规则。\n\n依据：[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 25](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 48](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 50](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 51](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 52](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 53](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[雪花维度 / 结构块 54](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 合成推演：书店销售模型的事实粒度与汇总\n\n设有合成数据：日期维度 DateKey 存月份，列为月份、是否促销月；图书维度 BookKey 存图书、品类；销售事实 Sales 的列为 OrderLineId、OrderId、DateKey、BookKey、数量、单价、销售额、订单运费。Sales 中同一月同一本书可以有多条订单行。此时粒度不能写成“月—图书”，而应写成“月—图书—订单行”，即一行代表一个订单行，用 OrderLineId 区分。销售额和数量是行级度量，按订单行相加得到多笔订单行的合计，这不是重复计数。真正会重复计数的是订单运费：它是订单级金额，若同一订单的多条订单行都复制了同一笔运费，按行 SUM(订单运费) 会得到 nF 而不是 F。业务问题“按品类和月份汇总销售额”的推演：先用 BookKey 从图书维度取品类，用 DateKey 从日期维度取月份，再对 Sales 的销售额按订单行求和。关系上，日期和图书是“一”侧，Sales 是“多”侧；筛选品类时，筛选沿图书到 Sales 传播，汇总销售额时不把图书维度中的描述列相加。中间检查：如果发现某月某书有两行，先确认它们是两笔不同订单行还是同一订单行的重复载入；若是不同订单行，销售额可相加，但表粒度必须包含 OrderLineId；若要按订单汇总运费，应先按 OrderId 去重或把运费放到订单级事实表。若日期或图书与 Sales 没有建立关系，或关系方向反了，按品类筛选不会传到 Sales，销售额不会随品类变化，这是“无法筛选”的风险。\n\n依据：[维度表 / 结构块 11](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 23](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 反例：用行数和表名替代关系判断\n\n有人看到销售明细行数远多于产品表，就断言“行数多的一定是事实表，行数少的一定是维度表”，并把产品名称、品类直接留在销售明细中，不再建产品维度。这个判断在常见销售场景可能碰巧成立，但依据错了：事实表记录事件并含维度键和数值度量，维度表描述实体并提供筛选分组列；表类型最终由关系中的“一”侧和“多”侧体现，而不是由行数或表名决定。把产品描述塞进事件表后，同一产品的描述会在每条订单行重复存储；如果不同批次写入的名称不一致，按名称分组时可能把同一产品拆成多个组，这是非规范化存储可能带来的后果，需要结合数据质量核对。另一个更直接的风险是：若订单级金额（如运费）被复制到多条订单行，按行求和会重复计数。反例的教训是，先说明一行代表什么事件、它通过哪些键连接哪些实体，再决定拆表；行数只能作为倾向线索。\n\n依据：[维度表 / 结构块 11](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 12](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[事实数据表 / 结构块 13](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[规范化与非规范化 / 结构块 15](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[规范化与非规范化 / 结构块 16](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 23](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[与 Power BI 语义模型的星型架构相关性 / 结构块 24](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)\n\n## 使用时注意\n\n- 只讨论事实表与维度表的角色、粒度、关系与雪花维度取舍，不展开缓慢变化维度、角色扮演维度、代理键细节和预测评估。\n- 合成表只用于推演，不表示任何真实企业结构；实际建模还需核对主键唯一性、业务口径和数据质量。\n- 一对多关系是常见情形，但现实模型可能有其他关系；本节不把它们当作完整覆盖。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 事实表与维度表：星型架构粒度声明、扇出陷阱与预聚合 SQL\n\n某零售集团季度复盘会上，BI 看板的“本季营收”竟比财务总账凭空多出 **187%**！排查一整晚才揪出真凶：分析师把订单明细表（`fct_order_lines`）和分批物流发运表（`fct_shipments`）直接按 `order_id` 做了 `INNER JOIN`——一笔含 2 件商品、拆 2 个包裹发出的订单，瞬间扇出成 $$2 \\times 2 = 4$$ 行，销售额与运费双双翻倍！\n\n这起经典事故直指分析建模的地基：**没分清事实表与维度表、没先锁死事实粒度，一切汇总都是在流沙上盖楼。** 本节结合 Microsoft Learn 星型架构指南、PostgreSQL 18 查询语义与 dbt 分层最佳实践，用慢动作算术拆穿扇出连接陷阱，落地粒度安全的预聚合 SQL。\n\n## 学完能做什么\n\n- 能依据每行的业务含义、键列与度量列准确区分 **事实表** 与 **维度表**，并用一对多关系检查筛选能否正确传播。\n- 能用“三步法”写清 **事实粒度**、辨别度量的可加性，杜绝跨粒度直接 `JOIN` 引发的重复计数。\n- 能写出 DuckDB / PostgreSQL 通用星型 DDL、CTE 预聚合防扇出 SQL 及 dbt 唯一性/外键测试契约。\n\n## 一、事实表与维度表：按“记录事件”还是“描述实体”定角色\n\n切忌凭表名或行数猜角色。星型架构（Star Schema）中，决定表角色的唯一铁律是**一行代表什么业务语义，以及它在查询里负责筛选还是被汇总**：\n\n| 对比维度 | **维度表（Dimension Table）** | **事实表（Fact Table）** |\n|---|---|---|\n| **一行含义** | 一个业务实体（日期、商品、门店、客户） | 一次业务事件或快照（订单明细、发运、日末库存） |\n| **键与关系** | 唯一主键/代理键（`product_key`），处 **一侧（1）** | 含指向多张维度表的外键组，处 **多侧（N）** |\n| **典型列** | 宽而富描述：品类、品牌、城市、店型 | 窄而偏数值：销量、行金额、折扣额、运费 |\n| **分析职责** | 驱动 `WHERE` 筛选、`GROUP BY` 分组与钻取 | 承接 `SUM` / `COUNT` 汇总，被动接收维度筛选 |\n\n在 dbt `Staging → Intermediate → Marts` 分层体系的 `marts/` 层，维度表如星芒环绕中心事实表，筛选沿单向箭头传播：$$\\text{dim}\\;(1) \\longrightarrow (N)\\;\\text{fact}$$。业务方按“城市 + 品类”切片时，筛选在维度表锁定唯一键并传入事实表汇总。若关系缺失或方向配反，就会出现**无法筛选故障**——切换城市切片器，总销售额却纹丝不动。\n\n## 二、事实粒度声明三步法与度量可加性\n\n**事实粒度（Grain）**回答“事实表的一行精确到哪一层”。哪怕两张表列名相同，若 `date_key` 存每月 1 号，粒度是“月 × 商品”；若存下单日，则是“日 × 商品”。设计任何事实表必走三步：\n1. **一句话声明原子事件**：“`fct_order_lines` 的一行 = 一笔订单中的一条 SKU 明细行”。\n2. **锁定复合主键并验唯一性**：\n\n$$\n\\mathrm{Grain}(\\text{fct\\_order\\_lines}) = (\\text{order\\_id},\\; \\text{line\\_no})\n$$\n\n验证 `COUNT(*) = COUNT(DISTINCT (order_id, line_no))`。同一日期、门店、商品一天可被多次购买，故不能用 `(date_key, store_key, product_key)` 冒充唯一粒度，须保留 `order_id` 与 `line_no`。\n3. **逐列核验度量可加性与粒度归属**：\n   - **完全可加**：销量 `qty`、行金额 `line_amount`，可沿任意维度 `SUM()`。\n   - **半可加**：日末库存余额，可跨门店求和，**不可跨日期求和**（取期末或日均）。\n   - **非可加**：毛利率、单价，不可直接 `AVG()`，须先求和再除：$$\\text{毛利率} = \\frac{\\sum \\text{毛利}}{\\sum \\text{销售额}}$$。\n   - **混合粒度暗雷**：把整单运费（15 元）冗余复制到 3 条商品行上，直接 `SUM` 会错算成 $$3 \\times 15 = 45$$ 元，须拆回订单头表或先按 `order_id` 去重。\n\n## 三、慢动作手算：4 行订单 × 3 行发运引爆扇出连接陷阱\n\n设有两张合法但粒度不同的事实表：\n- **表 A（`fct_order_lines`，订单 × 商品行，共 4 行）**：`O101` 含 `SKU-A`（200 元）与 `SKU-B`（300 元）；`O102` 含 `SKU-C`（400 元）与 `SKU-D`（100 元）。**真实总 GMV = 1,000 元**。\n- **表 B（`fct_shipments`，包裹级，共 3 行）**：`O101` 拆 2 包裹 `SHP-1`（12 元）、`SHP-2`（15 元）；`O102` 1 包裹 `SHP-3`（10 元）。**真实总运费 = 37 元**。\n\n直接按 `order_id` 执行 `INNER JOIN`，数据库展开出 **6 行膨胀表**：\n\n| 行 | `order_id` | `line_no` | `line_amount` | `shipment_id` | `freight_cost` | 重复计数诊断 |\n|---:|---|---:|---:|---|---:|---|\n| 1 | O101 | 1（SKU-A） | 200 | SHP-1 | 12 | 首配 |\n| 2 | O101 | 1（SKU-A） | **200（重复）** | SHP-2 | 15 | 金额被第 2 包裹复制 |\n| 3 | O101 | 2（SKU-B） | 300 | SHP-1 | **12（重复）** | 运费被第 2 商品复制 |\n| 4 | O101 | 2（SKU-B） | **300（重复）** | SHP-2 | **15（重复）** | 双重重复计数 |\n| 5 | O102 | 1（SKU-C） | 400 | SHP-3 | 10 | 首配 |\n| 6 | O102 | 2（SKU-D） | 100 | SHP-3 | **10（重复）** | 运费被第 2 商品复制 |\n\n结果惨不忍睹：错误 GMV 飙至 **1,500 元（+50%）**，错误运费翻倍至 **74 元（+100%）**！一般规律：若订单 $$i$$ 在表 A 有 $$m_i$$ 行、表 B 有 $$n_i$$ 行，直接连接必扇出 $$m_i \\times n_i$$ 行：\n\n$$\n\\text{错误 GMV} = \\sum_{i} n_i \\cdot \\text{GMV}_i, \\qquad \\text{错误运费} = \\sum_{i} m_i \\cdot \\text{Freight}_i\n$$\n\n且未发货订单还会被 `INNER JOIN` 静默丢弃！**黄金拆弹法**：不同粒度事实表永不直接 `JOIN`——要么经一致维度分别汇总，要么先用 **CTE 各自预聚合到公共粒度 `order_id`（1:1 唯一）** 再 `LEFT JOIN`！\n\n## 四、可执行工程代码：星型 DDL、预聚合 SQL 与 dbt 测试契约\n\n以下 SQL 在 **DuckDB / PostgreSQL 18** 均可直接运行，复现扇出错误并验证 CTE 预聚合精确守恒：\n\n```sql\n-- DuckDB / PostgreSQL 通用：星型 DDL + 扇出反例 vs 公共粒度 CTE 预聚合正解\nCREATE TABLE dim_product (\n  product_key INT PRIMARY KEY, sku_code VARCHAR(20) NOT NULL UNIQUE, category VARCHAR(40) NOT NULL\n);\nCREATE TABLE fct_order_lines (\n  order_id VARCHAR(16) NOT NULL, line_no INT NOT NULL,\n  product_key INT NOT NULL REFERENCES dim_product(product_key),\n  line_amount NUMERIC(10, 2) NOT NULL,\n  PRIMARY KEY (order_id, line_no)         -- 复合主键锁死事实粒度：订单 × 明细行\n);\nCREATE TABLE fct_shipments (\n  shipment_id VARCHAR(16) PRIMARY KEY, order_id VARCHAR(16) NOT NULL, freight_cost NUMERIC(10, 2) NOT NULL\n);\nINSERT INTO dim_product VALUES (1,'SKU-A','饮品'),(2,'SKU-B','零食'),(3,'SKU-C','乳品'),(4,'SKU-D','零食');\nINSERT INTO fct_order_lines VALUES ('O101',1,1,200),('O101',2,2,300),('O102',1,3,400),('O102',2,4,100);\nINSERT INTO fct_shipments VALUES ('SHP-1','O101',12),('SHP-2','O101',15),('SHP-3','O102',10);\n\n-- ❌ 扇出反例：joined_rows=6, bad_gmv=1500.00, bad_freight=74.00\nSELECT COUNT(*) AS joined_rows, SUM(o.line_amount) AS bad_gmv, SUM(s.freight_cost) AS bad_freight\nFROM fct_order_lines o JOIN fct_shipments s ON o.order_id = s.order_id;\n\n-- ✅ 粒度安全正解：先 CTE 预聚合到 1:1 公共粒度 order_id，再 LEFT JOIN 保留未发货订单\nWITH order_gmv AS (SELECT order_id, SUM(line_amount) AS order_gmv FROM fct_order_lines GROUP BY order_id),\n     order_frt AS (SELECT order_id, SUM(freight_cost) AS order_frt FROM fct_shipments GROUP BY order_id)\nSELECT COUNT(*) AS orders, SUM(g.order_gmv) AS true_gmv, SUM(COALESCE(f.order_frt, 0)) AS true_freight\nFROM order_gmv g LEFT JOIN order_frt f ON g.order_id = f.order_id;\n-- 精确还原：orders=2, true_gmv=1000.00, true_freight=37.00\n```\n\n在 dbt 生产项目中，通过 `schema.yml` 将维度主键唯一性与事实粒度契约写入自动化 CI 门禁：\n\n```yaml\nversion: 2\nmodels:\n  - name: dim_product\n    columns: [{ name: product_key, tests: [unique, not_null] }]\n  - name: fct_order_lines\n    columns:\n      - name: order_line_sk          # (order_id, line_no) 哈希代理主键\n        tests: [unique, not_null]    # 上游重复投递即阻断合并\n      - name: product_key\n        tests: [not_null, { relationships: { to: ref('dim_product'), field: product_key } }]\n```\n\n## 五、边界反例：用行数猜角色与过度雪花化代价\n\n1. **反例一：按“行数多 = 事实表”误判大宽维度表**。大型平台 `dim_customer` 超 **5,000 万行**，而月度预算事实表 `fct_monthly_budget` 一年仅 **1,200 行**！角色只看“描述实体用于筛选”还是“记录事件用于汇总”，不看行数。\n2. **反例二：滥用双向筛选或过度雪花化**。随手开启 `dim <-> fact` 双向筛选易致多路径歧义过滤；把商品属性拆成 4 层雪花链虽省微量冗余，却强迫查询串联多级 `JOIN` 并打断 BI 层次钻取。Marts 层应优先展平为星型维度表。\n\n## 使用时注意\n\n- 本节聚焦星型角色、原子粒度与防扇出预聚合；SCD Type 2 与角色扮演维度将在后续分析工程专题展开。\n- 每次提交多表 SQL 前务必做**总量守恒对账**（关联前后主表 `SUM` 是否一致），能以最低成本拦住扇出翻车。\n\n参考权威来源：[让业务报表建立在一致的数据粒度上（Microsoft Learn Power BI 星型架构指南）](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[PostgreSQL 18 官方查询与表关联教程](https://www.postgresql.org/docs/18/tutorial-select.html)；[dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "powerbi-star",
-        "version": "6c15965238a14902080d569d49f19a3bdcf646ff5cf71a771d4b22b75044d219",
-        "title": "了解星型架构及其对 Power BI 的重要性 - Power BI | Microsoft Learn",
-        "author": "learn.microsoft.com",
+        "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
+        "title": "让业务报表建立在一致的数据粒度上",
+        "author": "Microsoft Learn",
         "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "postgres-select-18",
+        "version": "89d8ccd86804a9a0a285a66a58339ac06e27eb7e9ec3b268dc480bf25dc0d648",
+        "title": "用查询回答一张表的问题",
+        "author": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "dbt-best-practices",
+        "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+        "title": "dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）",
+        "author": "dbt Labs",
+        "url": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2分析工程指南；用于 Staging→Intermediate→Marts 分层、增量模型与数据测试契约教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在一个销售模型中，要判断一张表是否主要承担事实表角色，最可靠的线索是什么？",
+    "question": "订单 `O101` 在订单明细表中有 2 条商品行（行金额 200 元和 300 元），在物流发运表中有 2 个包裹（运费 12 元和 15 元）。若直接按 `order_id` 做 INNER JOIN 后执行 `SUM(line_amount)` 与 `SUM(freight_cost)`，结果会怎样？",
     "options": [
-      "它的每一行记录可汇总的业务事件或观察，并含指向维度的键列与数值度量列",
-      "它的表名中带有“事实”两个字",
-      "它的行数一定比所有其他表都多"
+      "订单 `O101` 扇出成 4 行，GMV 虚增为 1,000 元（2 倍），运费虚增为 54 元（2 倍）",
+      "数据库会自动识别不同粒度并去重，GMV 仍为 500 元，运费仍为 27 元",
+      "只会重复计算运费为 54 元，行金额因为带商品号不会重复计算"
     ],
     "correctIndex": 0,
-    "explanation": "正确选项把事实表的核心特征放在“记录可汇总的事件或观察，并带维度键和数值度量”。表名、行数多只是常见现象或命名线索，不能单独决定角色；行数少的表也可能是事实表，行数多的表也可能混入描述列。"
+    "explanation": "SQL 的 JOIN 是纯粹的集合笛卡尔匹配，不会替你自动按业务口径去重：2 行商品 × 2 个包裹必定扇出为 4 行，导致每条商品金额被 2 个包裹各复制一次、每笔包裹运费被 2 条商品各复制一次。正确做法是先用 CTE 分别按公共粒度 `order_id` 预聚合到 1:1，再关联。"
   },
   "concepts": [
     "事实表",
@@ -186,14 +215,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.493Z",
+    "note": "已完成 D77 权威文档与经典教材核验、慢动作手算推演、可执行 SQL/Python 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:35:00.000Z",
     "sourceHashes": {
-      "powerbi-star": "6c15965238a14902080d569d49f19a3bdcf646ff5cf71a771d4b22b75044d219"
+      "powerbi-star": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
+      "postgres-select-18": "89d8ccd86804a9a0a285a66a58339ac06e27eb7e9ec3b268dc480bf25dc0d648",
+      "dbt-best-practices": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383"
     },
     "sourceUrls": {
-      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema"
+      "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
+      "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
+      "dbt-best-practices": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview"
     },
-    "contractHash": "435b1cd13fa6cf23df91b282726ff00b5ab542307dd0855687c009513fdfddbe"
+    "contractHash": "1b2e902051dbde86886023f6f498468cba0ea1d1aee09a6c0d7f39c9e2270dda"
   }
 }

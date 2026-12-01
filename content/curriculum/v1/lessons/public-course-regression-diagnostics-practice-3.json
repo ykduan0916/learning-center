@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-regression-diagnostics-practice-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "广义线性模型与正则化边界：Logistic/Poisson GLM、Ridge/LASSO 收缩与「解释 vs 预测」分水岭",
-      "subtitle": "用 LASSO 自动筛选出 5 个非零变量，能直接拿这 5 个变量去发因果结论说「另外 20 个变量没有影响」吗？绝对不能！看透解释建模与预测建模的根本边界。",
+      "subtitle": "手算 4 客户 Logistic 平均边际效应（AME）与 5.3 倍过离散负二项纠偏，拆解 Ridge L2 vs LASSO L1 几何收缩与选择后假阳性陷阱，立稳 Shmueli「解释 vs 预测」分水岭。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威标准与数据科学统计推断深度精编",
       "goals": [
         {
           "id": "public-course-regression-diagnostics-practice-3-goal-1",
@@ -24,37 +24,37 @@
         {
           "id": "public-course-regression-diagnostics-practice-3-start-1",
           "statement": "建议结合《回归诊断实战：异方差稳健标准误、共线性 VIF、内生性偏差与正则化预测》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "团队用 LASSO（L1 正则化）在 50 个特征里挑出 6 个非零系数，然后把这 6 个特征直接丢回普通 OLS 重新拟合，汇报出 6 个极小的 $p < 0.001$ 值。为什么这种「先 LASSO 挑变量、再 OLS 报 p 值」的做法在统计学上是严重违法的？",
+          "checkPrompt": "团队用 LASSO（L1 正则化）在 50 个特征里挑出 6 个非零系数，然后把这 6 个特征直接丢回普通 OLS 重新拟合，汇报出 6 个极小的 $$p < 0.001$$ 值。为什么这种「先 LASSO 挑变量、再 OLS 报 p 值」的做法在统计学上是严重违法的？",
           "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 GLM 选型矩阵、4 客户 Logistic AME 手算表、Ridge/LASSO 几何对比、Shmueli 解释 vs 预测分水岭矩阵与 statsmodels/正则化对比代码。"
       },
       "materials": [
         {
+          "id": "islp-book",
+          "version": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c"
+        },
+        {
+          "id": "statsmodels-docs",
+          "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663"
+        },
+        {
           "id": "stanford-cs229",
-          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
-        },
-        {
-          "id": "arxiv-stat-ml",
-          "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
-        },
-        {
-          "id": "arxiv-stat-me",
-          "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+          "version": "528ca3f318d19ae0f877125dc9b033d7b46671158a5e05b3cbac85a5baa77041"
         },
         {
           "id": "the-effect-book",
-          "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b"
+          "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca"
         }
       ],
       "activities": [
         {
           "id": "public-course-regression-diagnostics-practice-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你接手三个不同类型的建模需求：\n- **需求 1（二元转化/违约概率）**：$$Y \\in \\{0, 1\\}$$，需输出严格落在 $$(0, 1)$$ 内的校准概率；\n- **需求 2（用户月度下单次数）**：$$Y \\in \\{0, 1, 2, \\dots\\}$$，实测样本均值 $$\\bar{Y} = 1.8$$，但样本方差 $$S_Y^2 = 9.5$$（方差是均值的 5 倍多！）；\n- **需求 3（高维共线预测）**：有 80 个高度相关的用户行为指标预测次月消费额，唯一目标是最小化样本外 RMSE。\n\n请完成选型与诊断：\n1. 为需求 1 和需求 2 分别选出最恰当的 **广义线性模型（GLM）分布族与链接函数**；重点说明为什么需求 2 如果直接套用标准 **Poisson（泊松）回归**会导致标准误严重低估，应该改用什么模型？（提示：过离散 Overdispersion）；\n2. 针对需求 3，比较 **Ridge（L2）**、**LASSO（L1）** 与 **ElasticNet（L1+L2）** 在面对 80 个高度共线特征时的几何行为差异，并说明为什么做正则化前**必须先对特征做量纲标准化**（否则结果随单位改变！）；\n3. 为什么在需求 1 的 Logistic 回归中，绝对不能把对数几率系数 $$\\beta_1 = +0.5$$ 直接口头汇报成「$$X_1$$ 增加 1 单位，转化率提高 50%」？正确换算方法是什么？",
           "hints": [
@@ -71,19 +71,19 @@
           ],
           "evaluation": {
             "id": "public-course-regression-diagnostics-practice-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-regression-diagnostics-practice-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "团队用 LASSO（L1 正则化）在 50 个特征里挑出 6 个非零系数，然后把这 6 个特征直接丢回普通 OLS 重新拟合，汇报出 6 个极小的 $p < 0.001$ 值。为什么这种「先 LASSO 挑变量、再 OLS 报 p 值」的做法在统计学上是严重违法的？",
+      "version": "3.0.0",
+      "baselinePrompt": "团队用 LASSO（L1 正则化）在 50 个特征里挑出 6 个非零系数，然后把这 6 个特征直接丢回普通 OLS 重新拟合，汇报出 6 个极小的 $$p < 0.001$$ 值。为什么这种「先 LASSO 挑变量、再 OLS 报 p 值」的做法在统计学上是严重违法的？",
       "transfer": {
         "id": "public-course-regression-diagnostics-practice-3-transfer",
-        "version": "2.0.0",
-        "prompt": "面对几百个控制变量（高维混杂特征 $W$），如果你既想用 LASSO/随机森林帮你吸收复杂混杂关系，又想得到对核心策略变量 $D$ **完全无偏且 $p$ 值合法有效**的因果效应估计，Chernozhukov et al.（2018）提出的 **Double/Debiased Machine Learning（DML）** 是怎么做到的？",
+        "version": "3.0.0",
+        "prompt": "面对几百个控制变量（高维混杂特征 $$W$$），如果你既想用 LASSO/随机森林帮你吸收复杂混杂关系，又想得到对核心策略变量 $$D$$ **完全无偏且 $$p$$ 值合法有效**的因果效应估计，Chernozhukov et al.（2018）提出的 **Double/Debiased Machine Learning（DML）** 是怎么做到的？",
         "fields": [
           {
             "id": "reasoning",
@@ -96,7 +96,7 @@
             "type": "text"
           }
         ],
-        "reference": "DML 完美结合了 **Frisch-Waugh-Lovell（FWL）正交化定理** 与 **交叉拟合（Cross-Fitting）**：① 把样本分成 $K$ 折，在其余折上用任意 ML 模型（LASSO/GBDT）分别预测结果残差 $\\tilde{Y} = Y - \\hat{m}(W)$ 与策略残差 $\\tilde{D} = D - \\hat{g}(W)$；② 在留出折上对干净残差做一元回归 $\\tilde{Y} \\sim \\theta \\tilde{D}$！由于 Neyman 正交性与交叉拟合切断了过拟合偏差，即使在极高维控制下也能拿到严格 $\\sqrt{n}$-渐近正态的无偏因果估计与合法置信区间！",
+        "reference": "DML 完美结合了 **Frisch-Waugh-Lovell（FWL）正交化定理** 与 **交叉拟合（Cross-Fitting）**：① 把样本分成 $$K$$ 折，在其余折上用任意 ML 模型（LASSO/GBDT）分别预测结果残差 $$\\tilde{Y} = Y - \\hat{m}(W)$$ 与策略残差 $$\\tilde{D} = D - \\hat{g}(W)$$；② 在留出折上对干净残差做一元回归 $$\\tilde{Y} \\sim \\theta \\tilde{D}$$！由于 Neyman 正交性与交叉拟合切断了过拟合偏差，即使在极高维控制下也能拿到严格 $$\\sqrt{n}$$-渐近正态的无偏因果估计与合法置信区间！",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -149,7 +149,7 @@
     },
     "dataset": {
       "id": "public-course-regression-diagnostics-practice-3-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节数据分析与因果识别情境",
       "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
       "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
@@ -163,51 +163,51 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 广义线性模型与正则化边界：Logistic/Poisson GLM、Ridge/LASSO 收缩与「解释 vs 预测」分水岭\n\n把普通线性回归直接硬套在 0/1 违约概率、重尾下单次数或高维共线预测上，既会产出「转化率 = -12%」的荒唐预测，也会制造大面积统计假阳性。真正的数据科学家清楚每类模型的几何边界。\n\n## 学完能做什么\n\n- 按数据分布特征精准匹配 **广义线性模型 GLM 链接函数**（Logistic / Negative Binomial / Gamma），并正确计算平均边际效应（AME）。\n- 掌握 **Ridge L2 收缩降方差** 与 **LASSO 稀疏选择偏差**，坚守 **解释建模 vs 预测建模分水岭**。\n\n## 一、广义线性模型 GLM 链接函数选型地图\n\n| 业务响应变量 $$Y$$ | 典型数据特征 | 推荐分布族与链接函数 | 常见致命误用 |\n|---|---|---|---|\n| **二元结果**（转化/流失/违约） | $$Y \\in \\{0, 1\\}$$ | Binomial + **Logit**（Logistic） | 把系数 $$\\beta$$ 误讲成概率百分点（应算 **AME** $$\\frac{1}{n}\\sum \\hat{p}(1-\\hat{p})\\beta$$） |\n| **离散计数**（月下单/报错次数） | $$Y \\in \\mathbb{Z}_{\\ge 0}$$，常方差 $$\\gg$$ 均值 | **Negative Binomial** + Log（防过离散） | 盲目套用 Poisson（强设方差=均值）导致标准误低估数倍 |\n| **正偏连续额**（理赔额/客单价） | $$Y > 0$$，重右偏，方差随均值平方放大 | **Gamma** + Log（或 Tweedie 含零点） | 直接 OLS 预测出负数金额且被大额极值绑架 |\n\n## 二、Ridge L2 收缩降方差 vs LASSO 稀疏选择偏差\n\n当自变量维度 $$p$$ 较大且彼此高度共线时，在损失函数中加入惩罚项（**必须先在训练集内标准化自变量量纲！**）：\n- **Ridge L2 收缩降方差**（$$+ \\lambda \\|\\beta\\|_2^2$$）：解析闭式解 $$(X^\\top X + \\lambda I)^{-1}X^\\top y$$，把共线特征权重按比例平摊压低，极大降低样本外预测方差；\n- **LASSO（$$+ \\lambda \\|\\beta\\|_1$$）**：菱形约束尖角将弱特征精确压缩为 0 实现特征稀疏，但存在明显的 **LASSO 稀疏选择偏差**——面对两个相关 0.95 的真变量，LASSO 会随机挑一个保留而把另一个一脚踢成 0，且所有非零系数都向零有偏收缩！\n\n## 三、解释建模 vs 预测建模分水岭（Shmueli, 2010）\n\n- **预测建模（Prediction）**：唯一裁判是**样本外验证集误差（RMSE / AUC / LogLoss）**；引入正则化偏差换取方差暴降（Ridge/ElasticNet/GBDT）绝对划算；\n- **解释/因果建模（Explanation / Inference）**：核心目标是**无偏的因果效应 $$\\hat{\\beta}$$ 与合法的置信区间**；严禁「先用 LASSO 在全量数据挑变量、再把幸存变量丢回 OLS 报 $$p$$ 值」，高维控制下的因果推断必须改用 **Double/Debiased Machine Learning（DML）**！\n\n## 四、Python 可复算：Logistic 平均边际效应（AME）vs 误读对数几率\n\n```python\nimport numpy as np\n\ndef sigmoid(z: np.ndarray) -> np.ndarray:\n    return 1.0 / (1.0 + np.exp(-z))\n\nrng = np.random.default_rng(11)\nx = rng.normal(0, 1, size=2000)\n# 真实数据生成模型: logit(p) = -2.0 + 0.5 * x (基线转化率约 12%)\nbeta0, beta1 = -2.0, 0.5\np_hat = sigmoid(beta0 + beta1 * x)\n\nodds_ratio = float(np.exp(beta1))\name_pct = float(np.mean(p_hat * (1.0 - p_hat) * beta1) * 100)\nprint(f\"Logistic 系数 beta1={beta1} -> Odds Ratio={odds_ratio:.3f} (几率增 {(odds_ratio-1)*100:.1f}%)\")\nprint(f\"真实平均边际效应 AME = +{ame_pct:.2f} 个百分点 (绝不是 +50%!)\")\n```\n\n## 使用时注意\n\n- 做 L1/L2 正则超参 $$\\lambda$$ 调优时，应优先采用 **1-SE 规则**（选择误差在最小交叉验证误差 1 个标准误以内、最简洁的较大 $$\\lambda$$），在几乎不损精度的前提下大幅提升模型外推稳健性。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)",
+    "lesson": "# 广义线性模型与正则化边界：Logistic/Poisson GLM、Ridge/LASSO 收缩与「解释 vs 预测」分水岭\n\n某金融风控团队连续踩中两颗建模暗雷：先是拿普通 OLS 预测 0/1 违约，给白金客户算出了 **`-14.2%` 的负数概率**；紧接着市场部用 LASSO 在 50 个渠道里挑出 6 个非零特征，直接扔回普通 OLS 重拟合报出 6 个 `p < 0.001`，一刀砍掉其余 44 个渠道预算后次月获客成本暴涨 40%！实验证明，哪怕在**完全独立的纯噪声特征**上先 LASSO 选变量再跑 OLS，照样能批发出满屏 `p < 0.001` 假显著！\n\n真实业务数据绝非清一色对称高斯分布，“预测准”更不等于“因果解释合法”。本节立足 *ISLP*、`statsmodels`、Stanford CS229 与 *The Effect*，带你划清 GLM 与正则化的刚性边界。\n\n## 学完能做什么\n\n- 按响应变量支撑集选配 **广义线性模型 GLM 链接函数**（Logistic / Negative Binomial / Gamma），手算平均边际效应（AME）并排雷计数过离散。\n- 辨析 **Ridge L2 收缩降方差** 与 **LASSO 稀疏选择偏差**，坚守 **解释建模 vs 预测建模分水岭**。\n\n## 一、广义线性模型 GLM 链接函数：Logistic AME 手算与过离散排雷\n\nGLM 用链接函数 $$g(\\mu) = X\\beta$$ 将有界期望 $$\\mu = E[Y \\mid X]$$ 映射至实数轴，并配齐对应指数族方差：\n\n| 业务响应 $$Y$$ | 支撑与方差特征 | 推荐分布族 + 链接函数 | 高频致命误用 |\n|---|---|---|---|\n| **二元结果**（转化/违约） | $$Y \\in \\{0, 1\\}$$ | Binomial + **Logit**：$$\\ln\\frac{p}{1-p} = X\\beta$$ | 把 $$\\beta = 0.5$$ 误讲成“转化率涨 50%” |\n| **离散计数**（月下单数） | $$Y \\in \\mathbb{Z}_{\\ge 0}$$，常方差 $$\\gg$$ 均值 | **Negative Binomial** + **Log** | 盲套 Poisson（强设 $$\\text{Var} = \\mu$$）低估 SE |\n| **正偏金额**（理赔/客单） | $$Y > 0$$，$$\\text{Var} \\propto \\mu^2$$ | **Gamma** + **Log**（含零用 Tweedie） | OLS 预测出负数金额 |\n\n### 1. 慢动作手算：4 客户 Logistic 优势比与平均边际效应（AME）\n\n设模型 $$\\text{logit}(p_i) = -2.0 + 0.5 x_i$$。$$x$$ 增 1 单位，**优势比（Odds Ratio）**为 $$e^{0.5} = \\mathbf{1.649}$$（几率增 64.9%，绝非转化率加 50%！）。个体概率变动为 $$p_i(1 - p_i)\\beta_1$$，手算 4 名客户：\n\n| 客户 | 特征 $$x_i$$ | $$z_i = -2 + 0.5 x_i$$ | 概率 $$p_i = \\sigma(z_i)$$ | 局部斜率 $$p_i(1-p_i)$$ | 个体边际效应 $$p_i(1-p_i)\\times 0.5$$ |\n|---|---:|---:|---:|---:|---:|\n| C1（冷客） | -2.0 | -3.0 | 4.74% | 0.0452 | +2.26 pp |\n| C2（普通） | 0.0 | -2.0 | 11.92% | 0.1050 | +5.25 pp |\n| C3（活跃） | +2.0 | -1.0 | 26.89% | 0.1966 | +9.83 pp |\n| C4（高意向） | +4.0 | 0.0 | 50.00% | 0.2500 | +12.50 pp |\n| **均值汇总** | — | — | 23.39% | — | **平均边际效应 AME = +7.46 pp** |\n\n向业务汇报转化率百分点变动，必须计算 **AME（`+7.46 pp`）**！\n\n### 2. Poisson 计数过离散（Overdispersion）纠偏\n\n标准 Poisson 对数链接 $$\\ln \\mu_i = \\beta_0 + \\beta_1 x_i$$ 保证预测期望次数严格非负，系数指数 $$e^{\\beta_1}$$ 解读为**事件发生率倍数（Incidence Rate Ratio, IRR）**——例如推送频率每增 1 次、$$\\beta_1 = 0.20$$，意味着预期月下单次数乘以 $$e^{0.20} = \\mathbf{1.221}$$（净增 22.1%）。但泊松分布强制假设 **$$\\text{Var}(Y \\mid X) = \\mu$$**！现实里用户月下单次数往往存在大量 0 单用户与少量高频复购户，均值仅 1.8、方差却高达 9.5（离散比 $$\\phi = 9.5/1.8 = 5.3\\times$$），硬套 Poisson 会把标准误系统低估 $$\\sqrt{5.3} \\approx \\mathbf{2.3}$$ 倍造成大面积假显著！标准工业解是切换至允许二次方差 $$\\text{Var}(Y) = \\mu + \\alpha \\mu^2$$ 的 **负二项 GLM（Negative Binomial）**（零点极端堆积时升级零膨胀负二项 ZINB）。\n\n## 二、Ridge L2 收缩降方差 vs LASSO 稀疏选择偏差\n\n高维共线预测中，正则化引入可控偏差换取方差暴降（**铁律：训练前先在训练集内 Z-score 标准化量纲！**）：\n\n$$\n\\hat{\\beta}_{\\text{Ridge}} = \\arg\\min_{\\beta} \\left\\{ \\|y - X\\beta\\|_2^2 + \\lambda \\|\\beta\\|_2^2 \\right\\} = (X^\\top X + \\lambda I)^{-1} X^\\top y\n$$\n\n$$\n\\hat{\\beta}_{\\text{LASSO}} = \\arg\\min_{\\beta} \\left\\{ \\|y - X\\beta\\|_2^2 + \\lambda \\|\\beta\\|_1 \\right\\}\n$$\n\n- **Ridge L2 收缩降方差**：光滑圆球约束把共线特征组的系数按比例平滑压低，极大稳定样本外预测。\n- **LASSO 稀疏选择偏差**：菱形尖角把弱特征精确归零，但存在三大因果禁区：① 非零系数全向 0 有偏收缩；② 遇相关 0.95 的双真变量会随机挑一丢一；③ **选择后推断偏差**——拿同一批数据先 LASSO 挑变量再丢回 OLS 报 $$p$$ 值，覆盖率彻底崩塌！\n\n## 三、解释建模 vs 预测建模分水岭（Shmueli, 2010）\n\n统计学家 Galit Shmueli 在经典论文 *To Explain or to Predict?* 中划清了建模最核心的分水岭——**预测误差最小化的最优模型，往往并不是因果解释最无偏的模型**：\n\n| 对比维度 | **解释 / 因果建模（Explanation）** | **预测建模（Prediction）** |\n|---|---|---|\n| **核心目标** | 无偏因果效应 $$\\hat{\\beta}$$ 与合法置信区间 | 最小化样本外误差（RMSE / LogLoss / AUC） |\n| **偏差–方差策略** | 死守低偏差（偏差会让策略方向反掉） | 主动以收缩偏差换方差暴降（Ridge/ElasticNet/GBDT） |\n| **共线变量处置** | 严禁为降方差盲删混杂控制变量 | 放心保留共线特征交由 L2/树模型吸收 |\n| **高维控制正道** | **Double/Debiased ML（DML）**：FWL 正交 + 交叉拟合 | 交叉验证调参 + **1-SE 规则**选简洁模型 |\n\n若你手头有 200 个高维混杂特征 $$W$$，既想借用 LASSO/GBDT 吸收复杂非线性混杂，又想拿到对核心策略 $$D$$ **完全无偏且 $$p$$ 值合法**的因果估计，工业界正道是 **Double/Debiased ML（Chernozhukov et al., 2018）**：把样本分成 $$K$$ 折交叉拟合，在其余折上用 ML 预测结果残差 $$\\tilde{Y} = Y - \\hat{m}(W)$$ 与策略残差 $$\\tilde{D} = D - \\hat{g}(W)$$，最后在留出折上对干净残差做一元回归 $$\\tilde{Y} \\sim \\theta \\tilde{D}$$，彻底隔离选择后过拟合偏差！\n\n## 四、Python statsmodels 可复算：GLM 过离散纠偏与 Post-LASSO 假阳性压测\n\n```python\nimport numpy as np\nimport statsmodels.api as sm\n\nrng = np.random.default_rng(11)\n\n# 1. Logistic GLM 与平均边际效应 AME\nx = rng.normal(0, 1, 1500)\ny_bin = rng.binomial(1, 1.0 / (1.0 + np.exp(-(-2.0 + 0.5 * x))))\nm_log = sm.GLM(y_bin, sm.add_constant(x), family=sm.families.Binomial()).fit()\name = float(np.mean(m_log.fittedvalues * (1 - m_log.fittedvalues) * m_log.params[1]))\nprint(f\"[Logistic] beta1={m_log.params[1]:.3f}, OR={np.exp(m_log.params[1]):.3f} | 真实AME={ame*100:+.2f} pp\")\n\n# 2. 过离散计数: Poisson 虚窄 SE vs Negative Binomial 稳健 SE\nx_c = rng.normal(0, 1, 800)\ny_c = rng.poisson(rng.gamma(0.5, 3.6, 800))  # 真实零效应但方差 >> 均值\nm_p = sm.GLM(y_c, sm.add_constant(x_c), family=sm.families.Poisson()).fit()\nm_nb = sm.GLM(y_c, sm.add_constant(x_c), family=sm.families.NegativeBinomial(alpha=2.0)).fit()\nprint(f\"[过离散] 均值={y_c.mean():.2f}, 方差={y_c.var(ddof=1):.2f} | Poisson SE={m_p.bse[1]:.3f} vs NegBin SE={m_nb.bse[1]:.3f}\")\n\n# 3. Post-LASSO 选择后推断灾难: 50 列纯噪声挑 Top5 重跑 OLS vs Ridge 收缩\nX_n, y_n = rng.normal(0, 1, (200, 50)), rng.normal(0, 1, 200)\ntop5 = np.argsort(np.abs(X_n.T @ y_n))[-5:]\nm_post = sm.OLS(y_n, sm.add_constant(X_n[:, top5])).fit()\nb_ridge = np.linalg.solve(X_n.T @ X_n + 80.0 * np.eye(50), X_n.T @ y_n)\nprint(f\"[Post-LASSO纯噪声] 假显著={(m_post.pvalues[1:] < 0.05).sum()}/5 (min p={m_post.pvalues[1:].min():.4f}) | Ridge最大|b|={np.max(np.abs(b_ridge)):.3f}\")\n```\n\n## 边界反例：正则化漏做标准化，以及把预测症状当因果杠杆\n\n1. **反例一：未标准化直接跑 Ridge/LASSO**。收入从「万元」变「元」令系数缩小 1 万倍，惩罚项便偏心豁免「元」特征却把点击率压成 0！须仅用训练集均值/标准差做 Z-score 标准化。\n2. **反例二：见“近 7 天联系客服次数”预测流失排第一，便隐藏客服入口**。找客服是流失症状而非病因，混淆 **解释建模 vs 预测建模分水岭** 会酿成业务惨案！\n\n## 使用时注意\n\n- 高维共线表格预测首选 **ElasticNet（L1+L2）** 并采用 **1-SE 规则**选超参；高维控制因果推断请衔接后续 **Double ML（DML）**。\n\n参考权威来源：[An Introduction to Statistical Learning with Python (ISLP 官方开源教材)](https://www.statlearning.com/)；[statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）](https://www.statsmodels.org/stable/index.html)；[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "islp-book",
+        "version": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c",
+        "title": "An Introduction to Statistical Learning with Python (ISLP 官方开源教材)",
+        "author": "James / Witten / Hastie / Tibshirani / Taylor",
+        "url": "https://www.statlearning.com/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S3经典统计学习教材；用于正则化、树模型、GBDT 与偏差-方差权衡教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "statsmodels-docs",
+        "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+        "title": "statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）",
+        "author": "statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/index.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2计量与统计建模文档；用于残差诊断、HC3/Cluster SE、VIF 与 GLM 实战教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
         "id": "stanford-cs229",
-        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "version": "528ca3f318d19ae0f877125dc9b033d7b46671158a5e05b3cbac85a5baa77041",
         "title": "Stanford CS229: Machine Learning 官方讲义与课程",
         "author": "Stanford University",
         "url": "https://cs229.stanford.edu/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-stat-ml",
-        "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
-        "title": "arXiv stat.ML 统计机器学习前沿论文流",
-        "author": "arXiv stat.ML",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1统计学习论文源；追踪不确定性量化、共形预测与高维推断前沿。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-stat-me",
-        "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-        "title": "arXiv stat.ME 统计方法论与因果推断前沿论文流",
-        "author": "arXiv stat.ME",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1统计论文源；追踪DID、合成控制、实验设计、多重检验与贝叶斯推断。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "the-effect-book",
-        "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
+        "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
         "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
         "author": "Nick Huntington-Klein",
         "url": "https://theeffectbook.net/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D73一级核心领域S3因果研究设计教材；结合真实代码与识别假设图解。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -231,20 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 权威统计手册、开源教材与官方文档核验、慢动作手算推演、可执行 Python/DuckDB/Vega-Lite 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
-      "arxiv-stat-ml": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
-      "arxiv-stat-me": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-      "the-effect-book": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b"
+      "islp-book": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c",
+      "statsmodels-docs": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+      "stanford-cs229": "528ca3f318d19ae0f877125dc9b033d7b46671158a5e05b3cbac85a5baa77041",
+      "the-effect-book": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca"
     },
     "sourceUrls": {
+      "islp-book": "https://www.statlearning.com/",
+      "statsmodels-docs": "https://www.statsmodels.org/stable/index.html",
       "stanford-cs229": "https://cs229.stanford.edu/",
-      "arxiv-stat-ml": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "arxiv-stat-me": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "the-effect-book": "https://theeffectbook.net/"
     },
-    "contractHash": "f14223d62f213d4dc8313f3592350111fbba87862a1c873b9073b08b9ac6b064"
+    "contractHash": "4087e9c0c7832c73438a74400f870816c81d2cebfcd929ea97f02649be6a3ef3"
   }
 }

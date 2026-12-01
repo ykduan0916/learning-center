@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-1",
+      "version": "3.0.0",
+      "title": "漏斗转化、留存队列（Cohort）与 Kaplan-Meier 生存分析（右删失排雷）",
+      "subtitle": "揭穿把未满 30 天观察窗的新客硬塞进分母制造的「留存暴跌假案」，手算 4 队列三角形与 8 人 Kaplan-Meier 乘积极限生存表，并附 DuckDB 防删失队列矩阵与 Python 生存曲线代码。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心 D77 权威统计因果与现代分析工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-1-goal-1",
+          "statement": "能辨别把未满观察窗口的新用户直接计入留存分母导致的右删失偏差，并用队列三角形与 Kaplan-Meier 乘积极限估计准确还原留存曲线。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
+        },
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-1-goal-2",
+          "statement": "能使用 DuckDB SQL 或 Python 构建漏斗归因窗口与分渠道 Cohort 留存对比，定位真实流失拐点。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-1-start-1",
+          "statement": "已完成《指标体系进阶》，熟悉观察单位、时间窗对齐与 SQL 窗口函数基础。",
+          "checkPrompt": "某增长产品经理在 3 月 30 日拉取全月注册用户的 30 日留存 SQL：`SELECT AVG(retained_d30) FROM march_signups`，发现留存率从 45% 断崖暴跌至 22%。最可能踩中了哪颗时间截断暗雷？",
+          "ifUnknown": "先尝试起点自测定位漏洞，再进入本节队列三角形与 Kaplan-Meier 生存分析。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 30,
+        "max": 50,
+        "basis": "含右删失留存暴跌痛点案、4 队列三角形手算、8 人 Kaplan-Meier 逐期推演及 DuckDB/Python 代码实操。"
+      },
+      "materials": [
+        {
+          "id": "lifelines-survival",
+          "version": "5d76e9eb99d6726878a667306cccf515dd66fa5ff96170df4a1cf321f9e98b3d"
+        },
+        {
+          "id": "openintro-stats",
+          "version": "83b30d9649a7bf9db677e80118eed9a71584d4dd26d873e6010ac7cecd58dad3"
+        },
+        {
+          "id": "scipy-stats-docs",
+          "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某健身订阅 App 追踪 8 位新注册付费会员的月度留存，观察期截止到第 6 个月末，得到如下事件记录（`time` 为观测月数，`event=1` 表示该月明确取消续费，`event=0` 表示至研究截止仍活跃在籍，即右删失）：\n`U1:(1,1), U2:(1,1), U3:(2,0), U4:(3,1), U5:(4,0), U6:(5,1), U7:(6,0), U8:(6,0)`。\n\n请完成三步推演：\n1. 分别计算两种错误朴素口径下的第 6 个月留存率：① 把未满 6 个月的删失用户全按流失计（`fillna(0)`）；② 把删失用户 U3、U5 直接从样本剔除（`dropna()`）；\n2. 严格按 **Kaplan-Meier 乘积极限公式** $$\\hat{S}(t) = \\prod_{t_i \\le t}\\left(1 - \\frac{d_i}{n_i}\\right)$$ 逐期列出风险集 $$n_i$$、流失数 $$d_i$$、条件存活率与累积生存率 $$\\hat{S}(t)$$（算出 $$\\hat{S}(1),\\hat{S}(3),\\hat{S}(5),\\hat{S}(6)$$）；\n3. 解释为什么 Kaplan-Meier 既没有把 U3、U5 错判成流失，也没有浪费他们在前 2 个月与前 4 个月“活着”的宝贵信息。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "t=1 时 n=8, d=2 -> S(1)=6/8=75%；t=2 时 U3 删失不计流失，但 t=3 前风险集降为 n=5！随后 d=1 -> S(3)=75%×4/5=60%。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 两种朴素错误口径：\n   - 错法一（把右删失当流失）：满 6 个月且存活的只有 U7、U8 共 2 人，得出 $$2/8 = \\mathbf{25.0\\%}$$，严重低估真实留存；\n   - 错法二（剔除删失用户 U3、U5）：剩下 6 人中 4 人流失、2 人存活，得出 $$2/6 \\approx \\mathbf{33.3\\%}$$，依然低估——因为它白白丢掉了 U3 活过第 1–2 月、U5 活过第 1–4 月的正向存活证据！\n2. Kaplan-Meier 逐期精确解：\n   - $$t=1$$：$$n_1=8,\\; d_1=2 \\implies \\hat{S}(1) = 1 - 2/8 = \\mathbf{75.0\\%}$$；\n   - $$t=2$$：U3 删失（$$d=0, c=1$$），$$\\hat{S}(2)=75.0\\%$$，此后风险集缩为 $$8-2-1=5$$；\n   - $$t=3$$：$$n_3=5,\\; d_3=1 \\implies \\hat{S}(3) = 75.0\\% \\times (4/5) = \\mathbf{60.0\\%}$$；\n   - $$t=4$$：U5 删失（$$d=0, c=1$$），$$\\hat{S}(4)=60.0\\%$$，此后风险集缩为 $$5-1-1=3$$；\n   - $$t=5$$：$$n_5=3,\\; d_5=1 \\implies \\hat{S}(5) = 60.0\\% \\times (2/3) = \\mathbf{40.0\\%}$$；\n   - $$t=6$$：U7、U8 仍活跃删失，$$\\hat{S}(6) = \\mathbf{40.0\\%}$$。\n3. 信息利用原理：KM 在每个事件时刻 $$t_i$$ 只把当时仍处于观察窗内的“在险人群 $$n_i$$”计入分母——U3 完整贡献了 $$t=1$$ 的存活分母，U5 贡献了 $$t=1,3$$ 的存活分母，待其到达观察截止点后再和平退出风险集，从而在非信息性删失前提下给出无偏一致估计。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-growth-retention-and-bayesian-decisions-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某增长产品经理在 3 月 30 日拉取全月注册用户的 30 日留存 SQL：`SELECT AVG(retained_d30) FROM march_signups`，发现留存率从 45% 断崖暴跌至 22%。最可能踩中了哪颗时间截断暗雷？",
+      "transfer": {
+        "id": "public-course-growth-retention-and-bayesian-decisions-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某电商增长团队在 11 月最后一周狂投低质羊毛渠道，拉来 5 万名次日就卸载的薅羊毛用户；随后分析师把 10 月与 11 月全部用户混在一起跑了一条全站 Kaplan-Meier 生存曲线，得意地向老板汇报：“第 30 天留存率稳居 42%，新渠道拉新质量没问题！”请结合 Kaplan-Meier 的**非信息性删失（Independent Censoring）假设**，戳穿这份报告为何埋着巨大隐患，并给出修正方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的统计/分析推导与业务依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界、前置假设与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "致命隐患：**违反非信息性删失假设（出现信息性删失 / Cohort 混杂）**！11 月末进来的 5 万低质羊毛客因观察期才刚过几天，在估算第 30 天生存率时全部在第 3–7 天就被右删失退出风险集，**根本没有参与第 14–30 天的分母计算**；因此全局 KM 曲线在 $$t=30$$ 处几乎完全由 10 月高质老队列撑住（42%），把 11 月末队列早期的毁灭性塌方掩盖得严严实实！修正方案：严禁把不同拉新周期或不同获客渠道盲目混入单条全局 KM 曲线，必须**按注册队列（Cohort）与渠道分层绘制多条 KM 曲线**，并用 Log-Rank 检验对比早期（如 Day 1–7）生存率是否已发生显著恶化。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "识破右删失偏差并构建规范 Cohort 队列矩阵",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把未满观察窗口的新用户直接计为未留存（0）放进分母，得出 25% 假低值。"
+            },
+            {
+              "level": 1,
+              "description": "知道不能把未到期用户算流失，但直接 dropna 删掉删失用户仍造出 33.3% 偏差。"
+            },
+            {
+              "level": 2,
+              "description": "精准辨识右删失机理，能在 SQL 中用观察成熟门禁输出三角形 Cohort 矩阵并返回 NULL 而非 0。"
+            }
+          ],
+          "remediation": "对照正文 4 队列三角形与 DuckDB SQL，检查每个格子是否严格满足 `cohort_date + day_n <= as_of_date`。",
+          "goalIds": [
+            "public-course-growth-retention-and-bayesian-decisions-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "掌握 Kaplan-Meier 乘积极限计算与假设边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不会更新风险集 n_i，或把删失事件 c_i 误当成流失 d_i 计算。"
+            },
+            {
+              "level": 1,
+              "description": "手算得出 75%→60%→40%，但未识别跨渠道混杂引发的信息性删失失效边界。"
+            },
+            {
+              "level": 2,
+              "description": "逐期手算零失误，熟练使用 Python/lifelines 拟合曲线，并强调按队列/渠道分层防信息性删失。"
+            }
+          ],
+          "remediation": "逐行重算正文 8 人 KM 表格，并复查“边界反例”中的信息性删失场景。",
+          "goalIds": [
+            "public-course-growth-retention-and-bayesian-decisions-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放分析、统计推断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家最终认证。"
+    },
+    "dataset": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-1-scenario",
+      "version": "3.0.0",
+      "title": "新客留存队列三角形与 8 人订阅生存分析教学情境",
+      "provenance": "基于 lifelines 官方生存分析文档、OpenIntro Statistics 与 SciPy 统计文档构造的教学数据。",
+      "purpose": "检验漏斗归因窗口界定、防右删失 Cohort 矩阵构建与 Kaplan-Meier 乘积极限估计。",
+      "grain": "以单个注册用户（及其注册周/流失或删失时间戳）为观察单位。",
+      "coverage": "覆盖漏斗转化与归因窗口、留存队列 Cohort 矩阵、右删失偏差 Right-Censoring 与 Kaplan-Meier 生存曲线。",
+      "timeSemantics": "固定截止观测日 `as_of_date` 下的队列追踪与生存时长。",
+      "limitations": [
+        "Kaplan-Meier 依赖非信息性删失假设；不同渠道或不同时期的队列质量骤变时必须分层估计。",
+        "非契约型低频消费产品没有显式取消按钮，流失定义须按复购间隔分布设定，下一节 BG-NBD 将专门攻克。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 漏斗转化、留存队列（Cohort）与 Kaplan-Meier 生存分析（右删失排雷）\n\n某 SaaS 增长负责人月底拉出一张大盘留存报表，瞬间脸色煞白：“本月的 30 日留存率从上月的 45% 断崖跌到了 22%！”CEO 紧急叫停全部投放预算、连夜召集团队排查产品事故。直到资深分析师把原始 SQL 翻出来，才发现一场啼笑皆非的乌龙：本月市场部在 15 号之后搞了一场拉新冲刺，**全月 60% 的新用户才刚注册不到 14 天，根本还没活到第 30 天**，而那句粗暴的 `AVG(retained_d30)` 居然把这批“尚未到期”的新客全算成了 `0`（已流失）塞进分母！\n\n欢迎进入第三环「用户增长、留存分析与贝叶斯决策」第一课！做增长分析，第一步不是背模型，而是先学会用时间窗、队列三角形和生存分析挡住 **右删失偏差 Right-Censoring**。\n\n## 学完能做什么\n\n- 严格区分封闭/开放漏斗并锁死 **漏斗转化与归因窗口**，杜绝跨窗口虚高或截断漏算。\n- 手算 4 队列三角形 **留存队列 Cohort 矩阵**，掌握在 DuckDB SQL 中用观察成熟门禁根治 **右删失偏差 Right-Censoring**。\n- 徒手推演 8 人 **Kaplan-Meier 生存曲线**（乘积极限估计），用 Python 与 `lifelines` 榨干每一条删失样本的有效信息。\n\n## 一、漏斗转化与归因窗口：把步序和截止窗同时锁死\n\n漏斗分析（如 `曝光 → 点击 → 注册 → 首单付费`）最容易出两类口径幻觉：\n1. **封闭漏斗 vs 开放漏斗**：封闭漏斗要求同一用户按严格时间顺序走完前一步才计入下一步（$$t_1 < t_2 < t_3$$），适合诊断产品路径流失；开放漏斗允许跳过中间页直接下单，容易掩盖引导链路断裂。\n2. **归因窗口截断（Attribution Window Truncation）**：假设定义「注册后 7 日首单转化率」，如果在 6 月 30 日当天把 6 月 25–30 日刚注册的新用户一起纳入分母，他们只拥有 0–5 天转化时间，转化率必然被人为压低！**硬规矩：任何设定了 $$W$$ 天归因窗口的漏斗或留存指标，只有满足 `cohort_date + W <= as_of_date` 的成熟用户才能进入常规比率分母！**\n\n## 二、留存队列 Cohort 矩阵：4 队列三角形慢动作排雷\n\n把同一时期（如同一周）注册的用户编成一个**队列（Cohort）**，横向追踪他们在注册后第 0、1、2、3 周的留存表现，就会形成一张标志性的**下三角矩阵**（右侧空白代表观察日尚未抵达，绝不是 0！）：\n\n| 注册队列（Cohort） | 队列人数 | 第 0 周 (W0) | 第 1 周 (W1) | 第 2 周 (W2) | 第 3 周 (W3) |\n|---|---:|---:|---:|---:|---:|\n| 第 1 周队列（满 3 周） | 100 | 100 (100%) | 60 (60.0%) | 48 (48.0%) | **40 (40.0%)** |\n| 第 2 周队列（满 2 周） | 120 | 120 (100%) | 72 (60.0%) | 54 (45.0%) | `—`（未到期） |\n| 第 3 周队列（满 1 周） | 150 | 150 (100%) | 90 (60.0%) | `—`（未到期） | `—`（未到期） |\n| 第 4 周队列（刚注册） | 200 | 200 (100%) | `—`（未到期） | `—`（未到期） | `—`（未到期） |\n\n看清楚 **右删失偏差 Right-Censoring** 如何瞬间毁掉大盘汇报：\n- **错误朴素汇总（把 `—` 当 0）**：W3 留存 = $$40 / (100+120+150+200) = 40/570 = \\mathbf{7.0\\%}$$！明明真实 W3 留存高达 40.0%，报表却报出 7.0% 吓停全公司投放！\n- **正确成熟队列口径**：只把观察窗已成熟的队列纳入对应列分母——W1 看第 1–3 周合计 $$(60+72+90)/(100+120+150) = 60.0\\%$$，W2 看第 1–2 周合计 $$102/220 = 46.4\\%$$，W3 只看第 1 周 $$40/100 = \\mathbf{40.0\\%}$$。\n\n## 三、Kaplan-Meier 生存曲线：榨干每一条右删失用户的有效信息\n\n但队列三角形有一个痛点：在用户级追踪里，如果每位用户的注册日期连续分布、观察时长参差不齐，按固定窗口剔除未到期用户会丢掉大量早期存活信息（例如某用户活了 28 天还没到第 30 天，直接剔除实在太可惜！）。医学统计与增长分析（*lifelines* 核心方法）的黄金解法是 **Kaplan-Meier 生存曲线**（乘积极限估计）：\n\n$$\n\\hat{S}(t) = \\prod_{t_i \\le t} \\left(1 - \\frac{d_i}{n_i}\\right)\n$$\n\n其中 $$n_i$$ 是时刻 $$t_i$$ **刚刚到来前仍处于观察中的在险人数（At-Risk Set）**，$$d_i$$ 是时刻 $$t_i$$ 明确发生流失的人数；而**右删失用户 $$c_i$$（到截止日仍活跃）在 $$t_i$$ 之前老老实实留在分母里贡献存活证据，在 $$t_i$$ 之后和平退出风险集，绝不被算作流失！**\n\n**慢动作 8 人订阅手算表**（数据：`U1(1,流失), U2(1,流失), U3(2,删失), U4(3,流失), U5(4,删失), U6(5,流失), U7(6,删失), U8(6,删失)`）：\n\n| 时刻 $$t_i$$（月） | 在险人数 $$n_i$$ | 流失 $$d_i$$ | 删失 $$c_i$$ | 条件存活 $$1 - d_i/n_i$$ | **KM 累积生存率 $$\\hat{S}(t)$$** |\n|---:|---:|---:|---:|---:|---:|\n| 1 | 8 | 2 (U1,U2) | 0 | $$6/8 = 0.750$$ | **75.0%** |\n| 2 | 6 | 0 | 1 (U3 退出) | $$1.000$$ | **75.0%** |\n| 3 | **5** (6−1) | 1 (U4) | 0 | $$4/5 = 0.800$$ | $$75.0\\%\\times 0.8 = \\mathbf{60.0\\%}$$ |\n| 4 | 4 | 0 | 1 (U5 退出) | $$1.000$$ | **60.0%** |\n| 5 | **3** (4−1) | 1 (U6) | 0 | $$2/3 = 0.667$$ | $$60.0\\%\\times 2/3 = \\mathbf{40.0\\%}$$ |\n| 6 | 2 | 0 | 2 (U7,U8) | $$1.000$$ | **40.0%** |\n\n把三种算法摆在一起对比，差距触目惊心：① **把删失当 0（`fillna(0)`）**：$$2/8 = \\mathbf{25.0\\%}$$（巨幅低估）；② **剔除删失人（`dropna()`）**：$$2/6 = \\mathbf{33.3\\%}$$（浪费了 U3、U5 前期存活证据，依然低估）；③ **Kaplan-Meier 生存曲线**：**40.0%**（无偏且充分利用全部部分观测！）。\n\n## 四、可执行实战：DuckDB 防右删失 Cohort 矩阵 + Python Kaplan-Meier\n\n```sql\n-- DuckDB SQL：防右删失 Cohort 留存矩阵（未满观察窗强制返回 NULL，严禁 COALESCE 为 0！）\nWITH params AS (SELECT DATE '2025-05-29' AS as_of_date),\nusers(user_id, cohort_wk) AS (\n  VALUES (1, DATE '2025-05-01'), (2, DATE '2025-05-01'),\n         (3, DATE '2025-05-15'), (4, DATE '2025-05-22')\n),\nactivity(user_id, active_wk) AS (\n  VALUES (1, DATE '2025-05-01'), (1, DATE '2025-05-08'), (1, DATE '2025-05-15'),\n         (2, DATE '2025-05-01'), (3, DATE '2025-05-15'), (3, DATE '2025-05-22'),\n         (4, DATE '2025-05-22')\n),\ngrid AS (\n  SELECT u.cohort_wk, w.wk_n, COUNT(DISTINCT u.user_id) AS cohort_size,\n         COUNT(DISTINCT CASE WHEN a.active_wk = u.cohort_wk + (w.wk_n * 7) THEN u.user_id END) AS retained\n  FROM users u CROSS JOIN (VALUES (0),(1),(2)) AS w(wk_n)\n  LEFT JOIN activity a ON u.user_id = a.user_id\n  GROUP BY u.cohort_wk, w.wk_n\n)\nSELECT g.cohort_wk, g.wk_n, g.cohort_size,\n       CASE WHEN g.cohort_wk + (g.wk_n * 7) <= p.as_of_date\n            THEN ROUND(100.0 * g.retained / NULLIF(g.cohort_size, 0), 1)\n            ELSE NULL END AS retention_pct\nFROM grid g CROSS JOIN params p ORDER BY g.cohort_wk, g.wk_n;\n```\n\n```python\n# Python：零依赖手写 Kaplan-Meier 乘积极限估计（与 lifelines.KaplanMeierFitter().fit(T, E) 完全一致）\ndef kaplan_meier(records: list[tuple[int, int]]) -> list[tuple[int, int, int, float]]:\n    times = sorted({t for t, _ in records})\n    surv, out = 1.0, []\n    for t in times:\n        n_risk = sum(1 for ti, _ in records if ti >= t)\n        d_ev   = sum(1 for ti, ev in records if ti == t and ev == 1)\n        if d_ev > 0:\n            surv *= (1.0 - d_ev / n_risk)\n        out.append((t, n_risk, d_ev, round(surv * 100, 2)))\n    return out\n\ndata = [(1,1),(1,1),(2,0),(3,1),(4,0),(5,1),(6,0),(6,0)]\nfor t, n, d, s in kaplan_meier(data):\n    print(f\"t={t}月 | 在险n={n} | 流失d={d} | KM生存率={s:5.1f}%\")\n# lifelines 生产等价调用：kmf = KaplanMeierFitter().fit(durations, event_observed)\n```\n\n## 边界反例：生存分析最容易被滥用的两个场景\n\n1. **反例一：违反非信息性删失假设——把质量暴跌的新队列混进全局 KM 曲线**。如果本周刚引入一批劣质薅羊毛用户（因观察短而被右删失在早期），把新老队列混算一条全局 KM 曲线会让远期留存全由老队列撑住，彻底遮盖新队列早期崩盘！**必须按注册队列与获客渠道分层拟合 KM，并用 Log-Rank 检验比较曲线差异。**\n2. **反例二：给低频消费品套用“7 天未登录即流失”的死规则**。机票、家电或年度体检这类天然低频业务里，30 天不登录不代表用户流失；必须先画复购间隔分位数分布（或进入下一节的 BG-NBD 概率活客模型），才能定义合理的活跃/流失边界。\n\n## 使用时注意\n\n- 任何留存曲线若能在 3–6 个月后趋于水平（出现“微笑曲线”或平缓平台期），才证明产品找到了可持续的 PMF；若曲线一路单调砸向 0%，砸再多买量预算也只是在往漏底的桶里倒水。\n- 拿准无偏的生存曲线 $$\\hat{S}(t)$$ 后，怎么把它换算成真金白银的客户终身价值与回本周期？下一节正式核算毛利口径 LTV/CAC 与 BG-NBD 复购模型！\n\n参考权威来源：[lifelines Survival Analysis（Kaplan-Meier 生存曲线与右删失分析官方文档）](https://lifelines.readthedocs.io/en/latest/)；[OpenIntro Statistics（开源统计推断与概率基础权威教材）](https://www.openintro.org/book/os/)；[SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）](https://docs.scipy.org/doc/scipy/reference/stats.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "lifelines-survival",
+        "version": "5d76e9eb99d6726878a667306cccf515dd66fa5ff96170df4a1cf321f9e98b3d",
+        "title": "lifelines Survival Analysis（Kaplan-Meier 生存曲线与右删失分析官方文档）",
+        "author": "Cam Davidson-Pilon / lifelines",
+        "url": "https://lifelines.readthedocs.io/en/latest/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2生存分析文档；用于用户留存 Cohort、右删失纠偏与流失风险函数教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openintro-stats",
+        "version": "83b30d9649a7bf9db677e80118eed9a71584d4dd26d873e6010ac7cecd58dad3",
+        "title": "OpenIntro Statistics（开源统计推断与概率基础权威教材）",
+        "author": "OpenIntro Project",
+        "url": "https://www.openintro.org/book/os/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S3经典统计基础教材；用于指标口径、缺失机制、抽样分布与假设检验零恐惧入门。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "scipy-stats-docs",
+        "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+        "title": "SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）",
+        "author": "SciPy Community",
+        "url": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2统计计算文档；用于 Welch t 检验、卡方 SRM、Bootstrap 与非参数检验代码教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某增长团队在 5 月 31 日统计全月 1,000 名新用户的「30 日留存率」，其中 600 名用户是在 5 月 15–31 日才刚注册（尚未活满 30 天）。若直接写 `AVG(retained_d30)` 把这 600 人的未触发记为 0，会发生什么？",
+    "options": [
+      "触发严重右删失偏差（Right-Censoring）：把 600 名根本还没到第 30 天的正常用户错判为流失，人为把 30 日留存率腰斩压低",
+      "完全准确，因为只要今天没满 30 天就说明他们大概率已经流失了",
+      "会导致 30 日留存率被严重高估，应该再额外乘以 0.5 修正"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一项正确：5 月 15–31 日注册的用户在 5 月 31 日只经历了 0–16 天，根本不可能触发“第 30 天回访”！把他们当 0 塞进分母是经典右删失事故，必须严格按观察窗到期日筛选成熟队列，或使用 Kaplan-Meier 生存分析。"
+  },
+  "concepts": [
+    "漏斗转化与归因窗口",
+    "留存队列 Cohort 矩阵",
+    "右删失偏差 Right-Censoring",
+    "Kaplan-Meier 生存曲线"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D77 权威统计/因果/分析工程来源核验、慢动作手算推演、可执行 Python/SQL/YAML 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
+    "sourceHashes": {
+      "lifelines-survival": "5d76e9eb99d6726878a667306cccf515dd66fa5ff96170df4a1cf321f9e98b3d",
+      "openintro-stats": "83b30d9649a7bf9db677e80118eed9a71584d4dd26d873e6010ac7cecd58dad3",
+      "scipy-stats-docs": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
+    },
+    "sourceUrls": {
+      "lifelines-survival": "https://lifelines.readthedocs.io/en/latest/",
+      "openintro-stats": "https://www.openintro.org/book/os/",
+      "scipy-stats-docs": "https://docs.scipy.org/doc/scipy/reference/stats.html"
+    },
+    "contractHash": "13f9e69039f7d934a321a9d827abfcb0b0894f0502cf1f3896e89caec1ce3ded"
+  }
+}

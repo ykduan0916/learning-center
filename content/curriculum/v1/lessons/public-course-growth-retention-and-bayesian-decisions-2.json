@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-2",
+      "version": "3.0.0",
+      "title": "客户终身价值（LTV/CLV）、BG-NBD 复购建模与获客回本周期（LTV/CAC）",
+      "subtitle": "用真金白银的毛利折现账拆穿 GMV 虚胖 LTV 与恒定留存外推陷阱，手算 6 期生存现金流与 CAC 回本月份，讲透非契约 BG-NBD 活客悖论及渠道边际 CAC 递增红线。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心 D77 权威统计因果与现代分析工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-2-goal-1",
+          "statement": "能用毛利而非 GMV 结合贴现率与存活率正确核算 LTV、LTV/CAC 与现金流回本周期，指出用简单平均留存外推 LTV 的致命失真。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
+        },
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-2-goal-2",
+          "statement": "能区分契约型订阅与非契约型高频复购场景，理解 BG-NBD 活客概率直觉与获客边际成本递增边界。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-2-start-1",
+          "statement": "已完成「漏斗转化、留存队列与 Kaplan-Meier 生存分析」，能读取无偏队列生存曲线 S(t)。",
+          "checkPrompt": "某消费品牌融资宣称“单客 LTV/CAC 高达 5.2 倍”，但把流水 GMV 直接当 LTV（实际毛利率仅 30%），还用老客综合月留存 85% 套 `1/(1-0.85)` 外推永久寿命。为什么按这套账扩投 3 倍极易导致现金流断裂？",
+          "ifUnknown": "先尝试起点自测找出口径漏洞，再进入本节毛利 LTV 经济账精讲。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 30,
+        "max": 50,
+        "basis": "含 6 期毛利折现 LTV 与回本手算表、恒定留存失真剖析、BG-NBD 三客户活客悖论及边际 CAC Python 实战。"
+      },
+      "materials": [
+        {
+          "id": "lifelines-survival",
+          "version": "5d76e9eb99d6726878a667306cccf515dd66fa5ff96170df4a1cf321f9e98b3d"
+        },
+        {
+          "id": "think-bayes-2",
+          "version": "5fd9c570eb5b3a19abb1c20a20e98216d809bef4571fe78b570d34791f12272e"
+        },
+        {
+          "id": "statsmodels-docs",
+          "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某月度会员制消费平台财务核算口径如下：每位在籍付费会员月均流水 100 元，扣除商品与履约变动成本后**毛利率为 40%**（月毛利 $$m = 40$$ 元），资金月贴现率 $$d = 1\\%$$，全口径获客成本 **CAC = 120 元**。通过上节 Kaplan-Meier 测得该队列前 6 个月（$$t = 0,1,2,3,4,5$$，第 0 月注册即付费）真实生存率为：\n`S = [1.00, 0.70, 0.55, 0.45, 0.38, 0.33]`。\n\n与此同时，市场部汇报当前广告总花费 45 万元拉来 4,500 名付费新客（混合 Blended CAC = 100 元），其中分档增量明细为：前 10 万拉 2,000 客、次 15 万拉 1,500 客、最后 20 万拉 1,000 客。\n\n请完成三步商业核算：\n1. 逐月计算 $$t = 0 \\dots 5$$ 的预期毛利、折现现值与累计 **毛利口径 LTV**，找出确切的 **CAC 回本周期**（第几个月累计折现毛利首次覆盖 120 元 CAC）；\n2. 若团队错误用 GMV 100 元且套用老客综合月留存 $$r=0.85$$ 计算 $$100 / (1-0.85)$$，量化该错误将 6 期真实 LTV 夸大了多少倍；\n3. 分别计算三个投放档位的**边际 CAC**；若单客 12 期真实折现 LTV 上限为 160 元，说明为何混合 CAC（100 元 < 160 元）正在掩盖最后 20 万元投放的巨额亏损！",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 t 月现值 PV_t = 40 × S(t) / 1.01^t；最后 20 万拉来 1,000 客，边际 CAC = 200 元 > LTV 160 元，每多拉一客净亏 40 元！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 逐月毛利折现 LTV 与回本周期：\n   - $$t=0$$：$$40\\times 1.00 / 1.01^0 = 40.00$$（累计 40.00 元）；\n   - $$t=1$$：$$40\\times 0.70 / 1.01^1 = 27.72$$（累计 67.72 元）；\n   - $$t=2$$：$$40\\times 0.55 / 1.01^2 = 21.57$$（累计 89.29 元）；\n   - $$t=3$$：$$40\\times 0.45 / 1.01^3 = 17.47$$（累计 106.76 元）；\n   - $$t=4$$：$$40\\times 0.38 / 1.01^4 = 14.61$$（累计 **121.37 元** ≥ 120 元）；\n   - $$t=5$$：$$40\\times 0.33 / 1.01^5 = 12.56$$（累计 **133.93 元**）。\n   因此精确 **CAC 回本周期为第 4 个月末（约 3.9 个月）**，前 6 期真实折现毛利 LTV 为 133.93 元。\n2. 虚高倍数揭穿：错误 GMV+恒定老客留存公式算出 $$100 / (1 - 0.85) = \\mathbf{666.67}$$ 元，比前 6 期真实折现毛利 LTV（133.93 元）整整虚夸了 **4.98 倍**！\n3. 边际收益递减审计：第 1 档边际 CAC = $$10万/2000 = 50$$ 元（净赚 110 元）；第 2 档 = $$15万/1500 = 100$$ 元（净赚 60 元）；第 3 档 = $$20万/1000 = \\mathbf{200}$$ 元！虽然大盘混合 CAC = 100 元看似比 160 元健康，但最后 20 万元每拉 1 个新客都在净亏 **40 元**，应立即砍掉第 3 档低效预算。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-growth-retention-and-bayesian-decisions-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某消费品牌融资宣称“单客 LTV/CAC 高达 5.2 倍”，但把流水 GMV 直接当 LTV（实际毛利率仅 30%），还用老客综合月留存 85% 套 `1/(1-0.85)` 外推永久寿命。为什么按这套账扩投 3 倍极易导致现金流断裂？",
+      "transfer": {
+        "id": "public-course-growth-retention-and-bayesian-decisions-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某非契约型生鲜零售 App（用户不会主动注销账号，只会悄无声息停止复购）里有三位注册满 12 个月（$$T=12$$）的老客：客户 A 在第 2 月复购过 1 次（$$x=1, t_x=2$$）；客户 B 在前 2 个月狂买 8 次后连续 10 个月零下单（$$x=8, t_x=2$$）；客户 C 累计复购 8 次且第 11 月刚下过单（$$x=8, t_x=11$$）。运营主管凭直觉说：“B 历史买了 8 次是超级忠粉，A 只买 1 次早凉了，应把大额优惠券发给 B。”请用 **BG-NBD 非契约复购直觉** 解释为何主管判断完全相反。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的统计/分析推导与业务依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界、前置假设与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "这就是著名的 **BG-NBD 频率-近度悖论（Recency-Frequency Paradox）**：在非契约场景下，用户何时流失不可观测，只能结合“历史下单频率 $$x$$”与“最近一次下单距今沉默时长 $$T - t_x$$”做贝叶斯推断！客户 B 历史每两周就买一次（高频购买率 $$\\lambda$$ 极高），却突然整整 10 个月毫无动静——一个高频买家连续错过约 20 个常规购买周期，数学上几乎铁定已经“死亡流失”（模型算得 $$P(\\text{alive}) \\approx \\mathbf{0.03\\%}$$）！而客户 A 本来就一年买一两次（低频买家），10 个月没买完全落在正常购买间隔内，仍有可观存活概率（$$P(\\text{alive}) \\approx \\mathbf{32.31\\%}$$）。因此 A 远比 B 更可能活着，而 C（$$86.35\\%$$）才是真正的活跃核心客群。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "毛利口径折现 LTV、回本周期与恒定留存排雷准确",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接用 GMV 算 LTV 或照抄 1/(1-r) 恒定公式不做毛利与折现校正。"
+            },
+            {
+              "level": 1,
+              "description": "记得乘毛利率，但漏掉贴现因子或未说清老客综合留存外推与异质衰减的失真机制。"
+            },
+            {
+              "level": 2,
+              "description": "精确算出 6 期折现毛利 133.93 元与第 4 月回本点，清晰拆解 GMV 虚胖与恒定留存双重偏差。"
+            }
+          ],
+          "remediation": "对照正文 6 期现金流手算表与 Python 代码，核对每期贴现因子 1/(1+d)^t 与累计回本点。",
+          "goalIds": [
+            "public-course-growth-retention-and-bayesian-decisions-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "掌握 BG-NBD 非契约直觉与边际 CAC 预算决策",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为历史购买次数越多越活跃，或仅凭混合 Blended CAC < LTV 就盲目加预算。"
+            },
+            {
+              "level": 1,
+              "description": "能算出第 3 档边际 CAC=200 元，但讲不清 BG-NBD 中高频久静客户反而更可能已流失的直觉。"
+            },
+            {
+              "level": 2,
+              "description": "精准辨析契约 vs 非契约差异与频率-近度悖论，并用边际 LTV = 边际 CAC 锁定最优投放边界。"
+            }
+          ],
+          "remediation": "重读正文三客户 BG-NBD 对照表与三档边际 CAC 算例，验证为何混合均值会掩盖尾部亏损。",
+          "goalIds": [
+            "public-course-growth-retention-and-bayesian-decisions-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放分析、统计推断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家最终认证。"
+    },
+    "dataset": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-2-scenario",
+      "version": "3.0.0",
+      "title": "订阅毛利折现 LTV/CAC 经济账、BG-NBD 活客对比与三档边际投放情境",
+      "provenance": "基于 lifelines 生存分析文档、Think Bayes 2 贝叶斯更新思想、statsmodels 与 Fader-Hardie-Lee (2005) BG-NBD 框架构造。",
+      "purpose": "检验毛利折现 LTV、CAC 回本周期核算、非契约 BG-NBD 活客直觉与边际获客成本决策。",
+      "grain": "单个获客队列月度生存现金流、单客交易摘要 (x, t_x, T) 及分档投放预算表。",
+      "coverage": "覆盖毛利口径 LTV 与折现、获客成本 CAC 与回本周期、BG-NBD 非契约复购直觉与渠道混合边际收益递减。",
+      "timeSemantics": "按月贴现的队列生命周期（Month 0–5）与 12 个月非契约观察窗。",
+      "limitations": [
+        "真实企业 CAC 还须计入销售团队薪酬、市场固定摊销与新客补贴成本（Full-Loaded CAC），不能只算广告消耗。",
+        "BG-NBD 假定个体购买率平稳且单客每次购买后独立抛硬币决定是否永久流失，季节性极强的品类须加协变量扩展。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 客户终身价值（LTV/CLV）、BG-NBD 复购建模与获客回本周期（LTV/CAC）\n\n某高速增长的消费订阅创业公司在 B 轮路演时挥舞着一张惊艳的单位经济账：“单客 LTV/CAC 高达 **5.2 倍**，只要把买量预算放大 3 倍，年底就能称霸市场！”可预算砸下去不到半年，公司账上现金却见底濒临崩盘。财务与数据联合复盘，揪出三记把公司拖进泥潭的“伪算术”：① 把流水 **GMV** 当成 LTV（毛利率仅 30%，LTV 瞬间打三折）；② 拿老客综合月留存 85% 套进 $$1/(1-r)$$ 幻想每个新客都能活 7 个月；③ 以为把投放放大 3 倍后获客成本还会维持原价，完全忽视了 **渠道混合边际收益递减**！\n\n做好第三环增长经济账，核心不是把数字算得好看去融资，而是**用最克制的现金流尺子守住盈利与生死红线**。\n\n## 学完能做什么\n\n- 用 **毛利口径 LTV 与折现** 替代虚胖 GMV，结合上节生存曲线手算 6 期累积现值与精准 **获客成本 CAC 与回本周期**。\n- 彻底讲清为何把平均留存塞进 $$1/(1-r)$$ 会严重失真（老客幸存者高估 + 异质群体琴生不等式）。\n- 掌握非契约场景的 **BG-NBD 非契约复购直觉**（频率-近度悖论），并用 **渠道混合边际收益递减** 守住投放止损线。\n\n## 一、毛利口径 LTV 与折现 + 获客成本 CAC 与回本周期\n\n算 LTV 有三条绝不可破的财务底线：① **必须用贡献毛利（Gross Margin = 收入 − 商品/履约/支付变动成本），严禁用 GMV 充胖子**——卖 100 元货只赚 40 元毛利，其余 60 元要付给供应商；② **必须贴现（Discounting）**——两年后才收回的 100 元因资金成本与通胀，今天绝不值 100 元；③ **CAC 必须用全口径（Full-Loaded CAC）**，把广告费、销售提成、新客立减补贴统统加总，再除以**新增付费客数**（不是免费注册数！）。\n\n结合上节无偏 Kaplan-Meier 生存曲线 $$S(t)$$，$$T$$ 期内的 **毛利口径 LTV 与折现** 通用公式为：\n\n$$\n\\text{LTV}_T = \\sum_{t=0}^{T} \\frac{m_t \\cdot S(t)}{(1 + d)^t}\n$$\n\n**慢动作 6 期现金流与回本手算**：设会员月流水 100 元、毛利率 40%（$$m = 40$$ 元）、月贴现率 $$d = 1\\%$$、全口径 **CAC = 120 元**，注册首月即付费（$$t=0$$）：\n\n| 月份 $$t$$ | 队列生存率 $$S(t)$$ | 期望毛利 $$m\\cdot S(t)$$ | 折现因子 $$1/(1.01)^t$$ | 当月折现毛利（元） | **累计折现 LTV（元）** |\n|---:|---:|---:|---:|---:|---:|\n| 0 | 100% | 40.00 | 1.0000 | 40.00 | 40.00 |\n| 1 | 70% | 28.00 | 0.9901 | 27.72 | 67.72 |\n| 2 | 55% | 22.00 | 0.9803 | 21.57 | 89.29 |\n| 3 | 45% | 18.00 | 0.9706 | 17.47 | 106.76 |\n| **4** | **38%** | **15.20** | **0.9610** | **14.61** | **121.37（覆盖 120 元！）** |\n| 5 | 33% | 13.20 | 0.9515 | 12.56 | 133.93 |\n\n**回本周期一眼锁定**：第 4 个月末累计折现毛利首次越过 120 元（精确约 3.9 个月）！为何很多融资故事死在半路？因为他们只看 5 年预测 LTV/CAC = 4 倍，却忽略了 **CAC 回本周期长达 22 个月**——增长越快，前期垫付获客现金窟窿越大，公司还没等到第 2 年收钱就已经资金链断裂！\n\n**为什么把“平均留存率”塞进 $$m / (1 - r)$$ 经常造出致命失真？** 存在两种相反方向的坑：① **幸存老客高估坑（最常见）**：把大盘“本月老客综合留存率 $$r = 0.85$$”直接套进 $$m/(1-0.85) = 266.7$$ 元（若还误用 GMV 更是离谱的 666.7 元！），忽视了新客前 3 个月会经历陡峭的早夭断崖（$$100\\% \\to 70\\% \\to 55\\% \\to 45\\%$$），老客高留存只代表大浪淘沙后留下的幸存者；② **异质群体琴生不等式坑**：即便真实留存恒定，若人群由 50% 忠粉（$$r=0.90$$，期望活 10 期）与 50% 过客（$$r=0.50$$，期望活 2 期）混合，真实平均寿命是 **6.0 期**，而把平均留存 0.70 塞进凸函数 $$1/(1-0.70)$$ 只算出 **3.33 期**！**治本法永远是基于队列生存曲线分期求和，绝不拿单一平均留存拍脑袋外推。**\n\n## 二、BG-NBD 非契约复购直觉：沉默 10 个月的高频老客还活着吗？\n\nSaaS 会员属于**契约型业务**（用户点“取消续费”流失瞬间可见）；但电商、外卖、打车属于**非契约型业务**——顾客彻底转投竞品时从不给你发告别信，系统里看到的只是一段越来越长的沉默期！\n\nFader、Hardie 与 Lee 提出的 **BG-NBD（Beta-Geometric / Negative Binomial Distribution）** 模型仅凭每位用户的三个极简数字——历史复购次数 $$x$$、最近一次复购时刻 $$t_x$$、总观察时长 $$T$$——就刻画出**两个并行的随机时钟**：① 活着的顾客按个体速率 $$\\lambda$$ 随机下单（泊松过程，跨人服从 Gamma 异质分布）；② 每次下单后像抛一枚带偏硬币，以概率 $$p$$ 永久离去（几何分布，跨人服从 Beta 异质分布）。结合贝叶斯条件更新，可推导出精确的“此刻仍然活着”概率：\n\n$$\nP(\\text{alive} \\mid x, t_x, T) = \\frac{1}{1 + \\mathbb{I}_{x>0}\\frac{a}{b + x - 1}\\left(\\frac{\\alpha + T}{\\alpha + t_x}\\right)^{r + x}}\n$$\n\n看一个令无数运营大跌眼镜的**三客户频率-近度悖论**（统一观察窗 $$T=12$$ 月，典型参数 $$r=0.5, \\alpha=2.0, a=0.8, b=2.5$$）：\n\n| 客户画像 | 复购次数 $$x$$ | 末次复购 $$t_x$$ | 沉默时长 $$T-t_x$$ | **BG-NBD 活客概率 $$P(\\text{alive})$$** | 业务直觉解读 |\n|---|---:|---:|---:|---:|---|\n| 客户 A（低频远期） | 1 次 | 第 2 月 | 10 个月 | **32.31%** | 本就一年买一次，沉默 10 月很正常，仍可能活着 |\n| 客户 B（高频久静） | **8 次** | 第 2 月 | 10 个月 | **0.03%** | 曾两周买一次却突停 10 月，**几乎 100% 已流失！** |\n| 客户 C（高频近活） | 8 次 | 第 11 月 | 1 个月 | **86.35%** | 高频且近期活跃，核心高 LTV 支柱 |\n\n这正是 **BG-NBD 非契约复购直觉** 最迷人之处：传统 RFM 容易误把历史买过 8 次的客户 B 当宝贝，而贝叶斯概率模型一眼看穿——**买得越勤的人突然长时间消失，他已经离你而去的后验概率反而越高！**\n\n## 三、渠道混合边际收益递减：为什么混合 CAC 好看却在疯狂亏钱？\n\n广告拍卖市场遵循铁一般的经济学规律：最精准、高意图的用户永远最先以低价成交；当你强行拉高预算扩量时，算法只能不断向边缘冷人群拓圈，**新增一位客户的边际 CAC 会陡峭攀升**。假设单客 12 期真实折现毛利 LTV 为 **160 元**，某渠道三档扩量数据如下：\n\n| 投放档位 | 档内预算 | 档内新增付费客 | **档内边际 CAC** | 累计混合 Blended CAC | 档内每客净利（LTV 160 − 边际 CAC） |\n|---|---:|---:|---:|---:|---:|\n| 第 1 档（精准搜索） | 10 万元 | 2,000 人 | **50 元** | 50 元 | **+110 元（暴利）** |\n| 第 2 档（核心信息流） | 15 万元 | 1,500 人 | **100 元** | 71.4 元 | **+60 元（健康）** |\n| 第 3 档（泛娱乐扩量） | 20 万元 | 1,000 人 | **200 元** | **100.0 元**（伪健康！） | **-40 元（每拉 1 客净亏 40 元！）** |\n\n**残酷真相**：报表上大盘 Blended CAC 仅 100 元，远低于 160 元 LTV，市场部兴冲冲申请继续加码——却没意识到第 1 档赚的钱正在给第 3 档填坑，最后 20 万元纯属**净亏 4 万元的无效烧钱**！预算分配唯一铁律：**按渠道分档计算边际增量，扩量到「边际 LTV = 边际 CAC」即刻封顶！**\n\n## 四、可执行 Python：折现 LTV/回本周期 + BG-NBD 活客 + 边际 CAC 审计\n\n```python\n# Python：一站式核算 1) 毛利折现 LTV 与回本周期  2) BG-NBD P(alive)  3) 边际 CAC 止损审计\ndef cohort_ltv_payback(surv: list[float], gross_margin: float, disc: float, cac: float):\n    cum, payback_m = 0.0, None\n    for t, s in enumerate(surv):\n        cum += gross_margin * s / ((1.0 + disc) ** t)\n        if payback_m is None and cum >= cac:\n            payback_m = t\n    return round(cum, 2), payback_m\n\ndef bg_nbd_p_alive(x: int, tx: float, T: float, r=0.5, alpha=2.0, a=0.8, b=2.5) -> float:\n    if x == 0:\n        return 1.0\n    return 1.0 / (1.0 + (a / (b + x - 1.0)) * (((alpha + T) / (alpha + tx)) ** (r + x)))\n\nltv6, pb = cohort_ltv_payback([1.00, 0.70, 0.55, 0.45, 0.38, 0.33], gross_margin=40.0, disc=0.01, cac=120.0)\nprint(f\"前6期毛利折现LTV={ltv6}元, 回本月份=第{pb}个月末 | 错误GMV恒定公式={100/(1-0.85):.2f}元!\")\n\nfor tag, (x, tx, T) in [(\"A(低频远期)\",(1,2,12)), (\"B(高频久静)\",(8,2,12)), (\"C(高频近活)\",(8,11,12))]:\n    print(f\"BG-NBD {tag}: P(alive) = {bg_nbd_p_alive(x, tx, T)*100:6.2f}%\")\n\ntiers = [(\"精准搜索\", 100_000, 2000), (\"核心信息流\", 150_000, 1500), (\"泛娱乐扩量\", 200_000, 1000)]\ntot_spend = tot_users = 0\nfor name, spend, users in tiers:\n    tot_spend += spend; tot_users += users\n    mcac, bcac = spend / users, tot_spend / tot_users\n    print(f\"{name:6s} | 边际CAC={mcac:5.1f}元 | 混合CAC={bcac:5.1f}元 | 决策={'止损砍掉!' if mcac > 160 else '继续投放'}\")\n```\n\n## 边界反例：增长经济账里最昂贵的两个错觉\n\n1. **反例一：忽视自然量“归因搭便车”虚低 CAC**。很多广告平台把本来就会自己搜品牌词下单的自然老客也算进曝光归因功劳，导致账面 CAC 看起来极低；必须靠下一节的增量实验 / 地域 Holdout 验证真实增量获客成本（iCAC）。\n2. **反例二：用 30 天极短期数据强行拟合 5 年 LTV**。队列只活了 1 个月就用曲线外推 60 个月，微小参数抖动会被指数级放大；早期业务应以 **3–6 个月实收现金流回本率** 作为硬约束，而非迷信纸面 5 年预测 LTV。\n\n## 使用时注意\n\n- 生产环境拟合 BG-NBD 与 Gamma-Gamma 客单价模型可使用开源库 `lifelines` / `PyMC-Marketing`，并务必用**时间切分留出期（Calibration vs Holdout Period）**校验预测复购次数与真实复购的误差。\n- 算清了留存与 LTV 经济账，最后一步也是最关键的闭环：小流量下如何用贝叶斯期望损失果断决策？双边市场怎么防溢出？上线 3 个月后怎么检验新奇效应消退？下一节正式收官第六环闭环！\n\n参考权威来源：[lifelines Survival Analysis（Kaplan-Meier 生存曲线与右删失分析官方文档）](https://lifelines.readthedocs.io/en/latest/)；[Think Bayes 2（Allen Downey 开源贝叶斯决策与共轭先验实战教材）](https://allendowney.github.io/ThinkBayes2/)；[statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）](https://www.statsmodels.org/stable/index.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "lifelines-survival",
+        "version": "5d76e9eb99d6726878a667306cccf515dd66fa5ff96170df4a1cf321f9e98b3d",
+        "title": "lifelines Survival Analysis（Kaplan-Meier 生存曲线与右删失分析官方文档）",
+        "author": "Cam Davidson-Pilon / lifelines",
+        "url": "https://lifelines.readthedocs.io/en/latest/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2生存分析文档；用于用户留存 Cohort、右删失纠偏与流失风险函数教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "think-bayes-2",
+        "version": "5fd9c570eb5b3a19abb1c20a20e98216d809bef4571fe78b570d34791f12272e",
+        "title": "Think Bayes 2（Allen Downey 开源贝叶斯决策与共轭先验实战教材）",
+        "author": "Allen B. Downey",
+        "url": "https://allendowney.github.io/ThinkBayes2/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S3贝叶斯实战教材；用于 Beta-Binomial 共轭更新、期望损失决策与小流量实验教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "statsmodels-docs",
+        "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+        "title": "statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）",
+        "author": "statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/index.html",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2计量与统计建模文档；用于残差诊断、HC3/Cluster SE、VIF 与 GLM 实战教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某 DTC 品牌单客 12 期真实折现毛利 LTV 为 160 元。市场部花 45 万元拉来 4,500 位新客（混合 Blended CAC = 100 元），其中最后追加的 20 万元仅拉来 1,000 位新客。针对最后这 20 万元预算，正确判断是什么？",
+    "options": [
+      "最后 20 万元的边际 CAC 高达 200 元（> LTV 160 元），每多拉 1 客净亏 40 元，必须立即缩减该高价档位预算，不能被 100 元的混合均值迷惑",
+      "因为整体混合 LTV/CAC = 160/100 = 1.6 > 1，说明所有投放都在赚钱，可以放心再追加 20 万元",
+      "只要改用客单流水 GMV 替代毛利计算 LTV，就能证明这 20 万元投放完全盈利"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一项正确：渠道获客存在显著边际收益递减！高意向精准人群先被低价收割，扩量时增量客群越来越贵；投放决策永远看「边际 LTV > 边际 CAC」，混合均值会把尾部巨额亏损藏在头部红利背后。"
+  },
+  "concepts": [
+    "毛利口径 LTV 与折现",
+    "获客成本 CAC 与回本周期",
+    "BG-NBD 非契约复购直觉",
+    "渠道混合边际收益递减"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D77 权威统计/因果/分析工程来源核验、慢动作手算推演、可执行 Python/SQL/YAML 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
+    "sourceHashes": {
+      "lifelines-survival": "5d76e9eb99d6726878a667306cccf515dd66fa5ff96170df4a1cf321f9e98b3d",
+      "think-bayes-2": "5fd9c570eb5b3a19abb1c20a20e98216d809bef4571fe78b570d34791f12272e",
+      "statsmodels-docs": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663"
+    },
+    "sourceUrls": {
+      "lifelines-survival": "https://lifelines.readthedocs.io/en/latest/",
+      "think-bayes-2": "https://allendowney.github.io/ThinkBayes2/",
+      "statsmodels-docs": "https://www.statsmodels.org/stable/index.html"
+    },
+    "contractHash": "d3bb1dd5c765c73e12e21aa080f9456f92da094e81cc880301a2b40ce6a13106"
+  }
+}

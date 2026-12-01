@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-1",
+      "version": "3.0.0",
+      "title": "商业表格预测与防穿越工程：Time-Aware Pipeline、缺失机制编码与 GBDT 实战",
+      "subtitle": "自带 10 分钟 GBDT 残差拟合速通卡，直击离线 AUC 0.94 跌成线上 0.58 的数据穿越惨案，手演 4 客户两轮残差拟合与平滑目标编码，落地零泄漏 TimeSeriesSplit + MissingIndicator 工程流水线。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心 D77 权威标准与数据分析工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-1-goal-1",
+          "statement": "能识别折外缩放、折外目标编码与未来状态字段引发的数据穿越，并用 Time-Aware Pipeline 保障线上线下指标一致。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-1-goal-2",
+          "statement": "能说清梯度提升树（GBDT）逐轮拟合负梯度残差的机制，并合理利用缺失指示符保留非随机缺失（MNAR）业务信号。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-1-start-1",
+          "statement": "已完成分析建模时间验证与回归诊断学习；无需微积分优化背景，正文附「10 分钟速通卡」建立 GBDT 残差拟合直觉。",
+          "checkPrompt": "某风控 GBDT 模型离线 5 折交叉验证 AUC = 0.94，上线两周真实 AUC 却暴跌至 0.58。如果让你在 10 分钟内快速审计特征流水线，你会最优先排查哪三类数据穿越（Data Leakage）陷阱？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟 GBDT 可折叠速通卡、4 客户两轮残差拟合手算、平滑目标编码推导与零泄漏 scikit-learn Pipeline 实战。"
+      },
+      "materials": [
+        {
+          "id": "islp-book",
+          "version": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c"
+        },
+        {
+          "id": "sklearn-cross-val",
+          "version": "b8e9d3372d47e9bd766b08814fe452ff1b003155a4aeabc6898ede65b3ccc26d"
+        },
+        {
+          "id": "gh-lightgbm-releases",
+          "version": "ca5be75cead8fe33623d850015752be44a7e4b836c29472c0d92321e19d2d506"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某 SaaS 续费团队构建“未来 30 天是否流失”预测模型（今日为 2026-06-01），数据管道存在以下操作：\n1. 对 2025-01 至 2026-05-31 的全部客户，先用全表 `channel_id` 均值做目标编码（其中新渠道 `CH_99` 仅 3 位客户、2 人流失，全局流失率 `0.10`），再随机 5 折交叉验证；\n2. 宽表直接拉取了生产库的 `latest_support_refund_flag`（事后是否已办退款）；\n3. 将企业规模 `company_size` 缺失值直接用中位数填平并丢弃缺失标记。\n\n请完成：① 逐项指出上述 3 步潜藏的泄漏或信号损失问题，并说明为何 5 月 15 日后的样本不能用于训练；② 取平滑强度 $$m = 10$$，手算新渠道 `CH_99` 的 m-Estimate 平滑目标编码值；③ 写出重构后的零泄漏 Time-Aware Pipeline 设计要点。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "注意 4 个关键点：折外编码 + 随机切分泄漏、事后退款字段穿越、5 月样本未走满 30 天成熟窗、以及 MNAR 缺失指示符。平滑公式为 $$(n_c \\bar{y}_c + m \\bar{y}_{\\text{global}})/(n_c + m)$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① 隐患拆解：步骤 1 在划分折之前做全表目标编码 + 随机 5 折，把未来与验证折的标签均值泄漏进特征，且新渠道 `CH_99` 仅 3 人就得 `0.667` 高危编码极度过拟合；步骤 2 `latest_support_refund_flag` 属于典型的**事后状态穿越**，预测当下根本不可知，上线即失效；步骤 3 粗暴中位数填平抹杀了“拒填企业规模”的 **MNAR** 商业风险信号；此外 2026-05-02 至 05-31 的样本在 06-01 尚未走满 30 天观察窗，强行标 0 会制造海量假阴性标签并污染验证！\n② 平滑目标编码手算：$$n_c = 3,\\; \\bar{y}_c = 2/3,\\; \\bar{y}_{\\text{global}} = 0.10,\\; m = 10$$，得 $$\\tilde{x} = (3 \\times 2/3 + 10 \\times 0.10)/(3 + 10) = 3.0 / 13 \\approx \\mathbf{0.2308}$$（远比直接用 `0.667` 稳健！）。\n③ 重构要点：截断训练数据至 `2026-05-01` 确保 30 天标签成熟；删掉所有决策时点 $$t_0$$ 后才更新的字段；按 `event_time` 排序用 `TimeSeriesSplit(gap=30)`；把 `SimpleImputer(add_indicator=True)` 与折内嵌套 `TargetEncoder` 封装进 `Pipeline` + `ColumnTransformer`。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-tabular-modeling-and-uplift-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某风控 GBDT 模型离线 5 折交叉验证 AUC = 0.94，上线两周真实 AUC 却暴跌至 0.58。如果让你在 10 分钟内快速审计特征流水线，你会最优先排查哪三类数据穿越（Data Leakage）陷阱？",
+      "transfer": {
+        "id": "public-course-applied-tabular-modeling-and-uplift-1-transfer",
+        "version": "3.0.0",
+        "prompt": "迁移到电商新客首单欺诈识别：现有 4 条交易样本风险损失 $$y = [12, 16, 28, 40]$$（初始均值 $$F_0 = 24$$），特征包含 `ip_risk_score`（样本 1–2 为低分、样本 3–4 为高分）与 `device_id_missing`（仅样本 4 为 `1`，其余为 `0`）。取学习率 $$\\eta = 0.5$$，手算 2 轮深度为 1 的 GBDT 残差拟合（第 1 棵树按 `ip_risk_score` 分裂，第 2 棵树按 `device_id_missing` 分裂），写出两轮预测值 $$F_1, F_2$$ 与 SSE 降幅；并说明如果线上风控网关升级导致 `device_id` 采集偶发超时（从 MNAR 变成随机故障缺失 MCAR），会对模型带来什么风险与兜底策略？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "手算推演：\n- 第 0 轮：$$F_0 = [24, 24, 24, 24]$$，残差 $$r^{(1)} = [-12, -8, +4, +16]$$，$$\\mathrm{SSE}_0 = 144+64+16+256 = \\mathbf{480}$$。\n- 第 1 轮（按 `ip_risk_score` 分 `{1,2}` 与 `{3,4}`）：左叶残差均值 $$-10$$，右叶残差均值 $$+10$$；$$F_1 = F_0 + 0.5 h_1 = [19, 19, 29, 29]$$，新残差 $$r^{(2)} = [-7, -3, -1, +11]$$，$$\\mathrm{SSE}_1 = 49+9+1+121 = \\mathbf{180}$$。\n- 第 2 轮（按 `device_id_missing == 1` 分 `{1,2,3}` 与 `{4}`）：左叶均值 $$(-7-3-1)/3 = -3.67$$，右叶均值 $$+11$$；$$F_2 = [17.17, 17.17, 27.17, 34.50]$$，$$\\mathrm{SSE}_2 = 26.7+1.4+0.7+30.3 = \\mathbf{59.1}$$（较初始直降 **87.7%**！）。\n- 边界风险兜底：若线上网关故障导致大量正常客户突发 `device_id_missing = 1`（缺失机制由 MNAR 突变为技术性 MCAR），模型会把大批正常客户误判成高危欺诈！兜底方案：在生产监控中为所有缺失指示符配置**缺失率突增告警与 PSI 熔断**，一旦缺失率瞬时飙升即自动切回不含缺失指示符的备用模型或降级规则！",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "数据穿越识别与折内防泄漏 Time-Aware Pipeline 设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "在划分训练/验证集前做全表缩放或目标编码，未发现事后字段穿越与延迟标签成熟期问题。"
+            },
+            {
+              "level": 1,
+              "description": "能识别明显的事后字段和随机切分问题，但未把目标编码与缺失填补关进 Pipeline，或忽略 Embargo Gap。"
+            },
+            {
+              "level": 2,
+              "description": "能精准排查折外预处理、事后状态列与未成熟标签三类穿越，并用 Pipeline + TimeSeriesSplit(gap) 锁死零泄漏边界。"
+            }
+          ],
+          "remediation": "对照第 1、2 节检查每一处有状态变换是否严格只在折内训练集调用 `fit`，并核验所有特征的时点快照时间戳。",
+          "goalIds": [
+            "public-course-applied-tabular-modeling-and-uplift-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "GBDT 残差拟合推演、平滑目标编码与 MNAR 缺失机制",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 GBDT 当黑盒，误以为每棵树都直接拟合原始标签，或盲目用均值覆盖所有业务缺失值。"
+            },
+            {
+              "level": 1,
+              "description": "知道 GBDT 拟合残差且缺失可能有意义，但无法手算两轮残差更新或平滑目标编码公式。"
+            },
+            {
+              "level": 2,
+              "description": "能手算 GBDT 多轮残差与 SSE 下降、推导 m-Estimate 平滑编码，并清楚 MNAR 信号留存及采集故障突变的边界。"
+            }
+          ],
+          "remediation": "重演第 3 节 4 客户 GBDT 整数表格与平滑编码手算，再对照第 5 节复盘缺失机制突变风险。",
+          "goalIds": [
+            "public-course-applied-tabular-modeling-and-uplift-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与分析建模采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
+    },
+    "dataset": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-1-scenario",
+      "version": "3.0.0",
+      "title": "信贷风控与 SaaS 续费防穿越表格建模情境",
+      "provenance": "基于《ISLP》统计学习教材、scikit-learn 防数据泄漏指南与 LightGBM 工程实践构造的合成商业表格情境。",
+      "purpose": "检验数据穿越审计、Time-Aware Pipeline 构建、高基数平滑目标编码、MNAR 缺失信号利用与 GBDT 残差拟合原理。",
+      "grain": "按客户审批/观察时点（Point-in-Time Snapshot）组织的单客户一行宽表。",
+      "coverage": "覆盖数据穿越三宗罪、TimeSeriesSplit + gap、TargetEncoder 平滑、MissingIndicator 与 GBDT 梯度提升残差拟合。",
+      "timeSemantics": "严格按事件时间戳升序排列，训练截止日早于标签成熟窗口。",
+      "limitations": [
+        "本节聚焦排序/拟合与防穿越工程，预测概率虚标与商业利润阈值寻优将在下一节专门展开。",
+        "实际生产部署须配合特征库（Feature Store）的点时关联保障离线训练与在线推理一致。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 商业表格预测与防穿越工程：Time-Aware Pipeline、缺失机制编码与 GBDT 实战\n\n某互联网风控与 SaaS 续费团队用 LightGBM 构建客户违约/流失模型，离线 5 折交叉验证跑出惊艳的 **AUC = 0.94**；上线两周后，真实线上 **AUC 竟断崖跌至 0.58**（几近随机猜），团队紧急回滚！\n\n逐行审计揪出工业表格建模最常见的三宗“数据穿越（Data Leakage）”罪案：① 切分训练/验证集**之前**就对全量数据做了缩放与高基数目标编码，把未来验证集标签分布提前泄入特征；② 误将事后才更新的 `collection_sms_cnt`（逾期催收短信次数）放进特征表；③ 用中位数粗暴填平“拒填月收入”，抹杀了最具违约预警价值的商业行为信号！本节结合《ISLP》、scikit-learn 防穿越官方指南与 LightGBM 实践，帮你筑牢商业表格建模第一道防线。\n\n## 学完能做什么\n\n- 能识别折外预处理、高基数编码与未来状态列引发的数据穿越，用 **折内防泄漏 Time-Aware Pipeline** 保障线上线下指标一致。\n- 能手演 **GBDT 梯度提升残差拟合** 两轮算术，并运用平滑 **高基数目标编码防过拟合** 与 **缺失指示符与 MNAR 信号** 保留高价值业务特征。\n- 能写出可直接落地的 scikit-learn / LightGBM 时序流水线代码，隔离延迟标签成熟期（Embargo Gap）。\n\n## 【10 分钟速通卡】从决策树分裂到梯度提升（GBDT）残差拟合直觉\n\n零微积分背景，4 步打通统治商业表格建模的 **GBDT** 底层直觉：\n1. **单棵树 = 分箱求均器**：挑选最能降低组内方差的切分点（如 `逾期 >= 2`），把样本切入左右口袋并以袋内均值作预测。\n2. **单树的宿命权衡**：太浅欠拟合（高偏差），太深死记噪声（高方差）。\n3. **梯度提升 = 团队接力纠错**：第 0 轮全员先猜全局均值 $$F_0(x)$$；第 1 棵浅树**不去预测原标签 $$y$$，而专门拟合第 0 轮猜错的残差** $$r_i^{(1)} = y_i - F_0(x_i)$$，乘上学习率 $$\\eta$$（如 `0.05`）小步叠加 $$F_1 = F_0 + \\eta h_1$$；第 2 棵树继续清扫剩余残差 $$r_i^{(2)} = y_i - F_1(x_i)$$，步步逼近！\n4. **分类任务只需换尺子**：把平方损失换成对数损失（Log-Loss），每棵新树拟合的负梯度恰好就是 $$r_i^{(m)} = y_i - \\hat{p}_i^{(m-1)}$$——LightGBM 再用直方图分箱与 Leaf-wise 生长将这一接力提速数十倍！\n\n## 一、数据穿越三宗罪与折内防泄漏 Time-Aware Pipeline\n\n离线 0.94 跌成线上 0.58，几乎全栽在三类泄漏：① **折外预处理泄漏**（全表 `fit_transform` 标准化/填补/编码）；② **事后状态穿越**（宽表抓的是当前最新状态，把审批/下单后才发生的催收、退款字段塞进特征）；③ **跨时间随机洗牌**（用下月数据猜上月，且未留出标签成熟间隔）。\n\n**根治铁律：折内防泄漏 Time-Aware Pipeline**！数据先按事件时间严格升序，用 `TimeSeriesSplit(gap=embargo)` 滚动切分；所有有状态变换器（填补、目标编码、缩放）全数封装进 `Pipeline` + `ColumnTransformer`，确保每折仅在训练集 `.fit_transform()`，对验证折只读 `.transform()`。\n\n## 二、高基数目标编码防过拟合与缺失指示符与 MNAR 信号\n\n1. **高基数目标编码防过拟合（贝叶斯平滑 + 折内 OOF）**：3,000 个门店 ID 做 One-Hot 会维数爆炸；朴素目标编码又会让仅有 2 单、1 单违约的新门店（$$\\bar{y}_c=0.50$$）严重过拟合。工业标准采用 m-Estimate 平滑：\n\n$$\n\\tilde{x}_c = \\frac{n_c \\cdot \\bar{y}_c + m \\cdot \\bar{y}_{\\text{global}}}{n_c + m}\n$$\n\n手算实例：小众渠道 C 仅 $$n_c = 2$$ 人、1 人违约（$$\\bar{y}_c = 0.50$$），训练折全局违约率 $$\\bar{y}_{\\text{global}} = 0.10$$，取平滑强度 $$m = 10$$：\n\n$$\n\\tilde{x}_C = \\frac{2 \\times 0.50 + 10 \\times 0.10}{2 + 10} = \\frac{2.0}{12} \\approx \\mathbf{0.167}\n$$\n\n小样本温和拉回先验，大样本保留真实均值；且训练折内须做嵌套 Out-of-Fold（scikit-learn `TargetEncoder` 默认内置），防样本用自己的标签编码自己！\n2. **缺失指示符与 MNAR 信号**：商业宽表常见 **MNAR（非随机缺失）**——用户故意不填“月收入”或“在职单位”，缺失本身就释放强烈违约风险！盲目中位数填平会把高危拒填客伪装成普通中薪客。正解：显式追加二元列 `income_is_missing`（`add_indicator=True`），或让 LightGBM 原生保留 `NaN` 自动学习最优分流叶！\n\n## 三、慢动作手算：4 行客户样本完成 GBDT 两轮残差拟合\n\n取 4 位客户损失评分 $$y = [8, 16, 20, 36]$$、学习率 $$\\eta = 0.5$$、树深 `1`，手演 **GBDT 梯度提升残差拟合** 如何两轮把总平方误差（SSE）从 **416** 砍到 **80**！\n- **第 0 轮**：全局均值 $$F_0 = (8+16+20+36)/4 = \\mathbf{20}$$，残差 $$r^{(1)} = [-12, -4, 0, +16]$$，$$\\mathrm{SSE}_0 = \\mathbf{416}$$。\n- **第 1 轮（树 1 按 `逾期 >= 2` 分裂）**：左叶 `{C1,C2}` 均值 $$-8$$，右叶 `{C3,C4}` 均值 $$+8$$；$$F_1 = F_0 + 0.5 h_1 = [16, 16, 24, 24]$$，残差 $$r^{(2)} = [-8, 0, -4, +12]$$，$$\\mathrm{SSE}_1 = \\mathbf{224}$$！\n- **第 2 轮（树 2 捕获 `收入缺失 == 1` 的 MNAR 信号！）**：左叶 `{C1,C2,C3}` 均值 $$-4$$，右叶 `{C4}` 均值 $$+12$$；$$F_2 = F_1 + 0.5 h_2 = [14, 14, 22, 30]$$，残差缩至 $$[-6, +2, -2, +6]$$，$$\\mathrm{SSE}_2 = \\mathbf{80}$$（直降 **80.8%**）！\n\n| 客户 | 逾期数 | 收入缺失(MNAR) | 真实 $$y$$ | $$F_0$$ / $$r^{(1)}$$ | 树 1 / $$F_1$$ / $$r^{(2)}$$ | 树 2 / $$F_2$$ / $$r^{(3)}$$ |\n|---|---:|---:|---:|---:|---:|---:|\n| C1 | 0 | 0 | 8 | 20 / $$-12$$ | $$-8$$ / 16 / $$-8$$ | $$-4$$ / **14** / $$-6$$ |\n| C2 | 1 | 0 | 16 | 20 / $$-4$$ | $$-8$$ / 16 / $$0$$ | $$-4$$ / **14** / $$+2$$ |\n| C3 | 2 | 0 | 20 | 20 / $$0$$ | $$+8$$ / 24 / $$-4$$ | $$-4$$ / **22** / $$-2$$ |\n| C4 | 3 | **1** | 36 | 20 / $$+16$$ | $$+8$$ / 24 / $$+12$$ | $$+12$$ / **30** / $$+6$$ |\n\n## 四、可执行 Python 代码：零泄漏 Time-Aware Pipeline 与 GBDT 残差验证\n\n```python\n# 零依赖验证：4 客户 GBDT 两轮残差拟合 + 平滑目标编码\ny, overdue, inc_miss, eta = [8.0, 16.0, 20.0, 36.0], [0, 1, 2, 3], [0, 0, 0, 1], 0.5\nf = [sum(y) / len(y)] * 4\nprint(\"R0 SSE:\", sum((yi - fi) ** 2 for yi, fi in zip(y, f)))                  # 416.0\nf = [fi + eta * (-8.0 if x < 2 else 8.0) for fi, x in zip(f, overdue)]\nprint(\"R1 F1:\", f, \"SSE:\", sum((yi - fi) ** 2 for yi, fi in zip(y, f)))       # [16,16,24,24], 224.0\nf = [fi + eta * (-4.0 if m == 0 else 12.0) for fi, m in zip(f, inc_miss)]\nprint(\"R2 F2:\", f, \"SSE:\", sum((yi - fi) ** 2 for yi, fi in zip(y, f)))       # [14,14,22,30], 80.0\nprint(\"平滑目标编码:\", round((2 * 0.50 + 10 * 0.10) / (2 + 10), 4))           # 0.1667\n```\n\n生产级 scikit-learn / LightGBM 零泄漏流水线（所有编码与填补均关在每折训练集内，配合 `gap` 隔离延迟标签）：\n\n```python\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.model_selection import TimeSeriesSplit, cross_val_score\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import TargetEncoder\nfrom sklearn.ensemble import HistGradientBoostingClassifier  # 可无缝换 lightgbm.LGBMClassifier\n\npreprocess = ColumnTransformer([\n    (\"num\", SimpleImputer(strategy=\"median\", add_indicator=True), [\"overdue_cnt\", \"monthly_income\"]),\n    (\"cat\", TargetEncoder(smooth=\"auto\", cv=5, random_state=42), [\"store_id\", \"channel_code\"]),\n])\npipe = Pipeline([\n    (\"prep\", preprocess),\n    (\"gbdt\", HistGradientBoostingClassifier(learning_rate=0.05, max_depth=4, max_iter=200, random_state=42)),\n])\ntscv = TimeSeriesSplit(n_splits=5, gap=30)  # X/y 须按 event_time 升序；gap=30 隔离 30 天标签成熟期\n# scores = cross_val_score(pipe, X_time_sorted, y_time_sorted, cv=tscv, scoring=\"roc_auc\")\n```\n\n## 五、边界反例：事后特征伪装神技 & 遗漏标签成熟期\n\n1. **反例一：“催收短信次数”成特征重要性第一名**。离线 AUC 从 0.78 暴跳至 0.96，排查发现是逾期后才回写的事后字段——上线审批时该列恒为空，模型瞬间瘫痪！任何离奇高重要性特征，第一时间做**时点快照审计（Point-in-Time Audit）**。\n2. **反例二：预测“未来 30 天流失”，今天 5 月 1 日却把 4 月 20 日新客塞进训练集**。这批样本仅观察 11 天远未成熟，被错标成“未流失（0）”毒害模型，且与验证期重叠！训练终点须严格截断于 `today - label_horizon` 并设对应 `gap`。\n\n## 使用时注意\n\n- LightGBM 原生支持 `NaN` 自动分流与类别最优切分，但如需和线性模型对比或向合规方解释“拒填收入”风险，显式保留缺失指示列依然清晰稳妥。\n- 即使零泄漏 Pipeline 跑出真实 AUC = 0.86，**模型预测概率仍可能严重虚标**——下一节直击概率校准、利润曲线最优阈值与 Conformal 覆盖保证！\n\n参考权威来源：[An Introduction to Statistical Learning with Python (ISLP 官方开源教材)](https://www.statlearning.com/)；[scikit-learn Cross-Validation & Data Leakage Prevention（防穿越验证官方指南）](https://scikit-learn.org/stable/modules/cross_validation.html)；[Microsoft LightGBM 官方版本发布流（梯度提升树引擎演进）](https://github.com/microsoft/LightGBM/releases.atom)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "islp-book",
+        "version": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c",
+        "title": "An Introduction to Statistical Learning with Python (ISLP 官方开源教材)",
+        "author": "James / Witten / Hastie / Tibshirani / Taylor",
+        "url": "https://www.statlearning.com/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S3经典统计学习教材；用于正则化、树模型、GBDT 与偏差-方差权衡教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "sklearn-cross-val",
+        "version": "b8e9d3372d47e9bd766b08814fe452ff1b003155a4aeabc6898ede65b3ccc26d",
+        "title": "scikit-learn Cross-Validation & Data Leakage Prevention（防穿越验证官方指南）",
+        "author": "scikit-learn Developers",
+        "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2官方指南；用于 TimeSeriesSplit、分组验证与 Pipeline 折内防数据泄漏教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-lightgbm-releases",
+        "version": "ca5be75cead8fe33623d850015752be44a7e4b836c29472c0d92321e19d2d506",
+        "title": "Microsoft LightGBM 官方版本发布流（梯度提升树引擎演进）",
+        "author": "Microsoft LightGBM",
+        "url": "https://github.com/microsoft/LightGBM/releases.atom",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2梯度提升树里程碑演进流；追踪工业界表格 GBDT 核心算法与性能演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某高基数渠道字段中，一个刚上线的新渠道在训练折内仅有 2 位客户、其中 1 人违约（局部违约率 50%），而训练折全局违约率为 10%。采用贝叶斯平滑目标编码（平滑强度 m = 10）后，该渠道编码值约为多少？为何比直接填 0.50 更可靠？",
+    "options": [
+      "约 0.167（(2×0.50 + 10×0.10) / (2+10)），把极小样本的噪声波动温和拉回全局先验，防止树模型对新渠道严重过拟合",
+      "仍为 0.50，因为平滑参数 m 只对样本数大于 100 的大渠道生效",
+      "约 0.30（(0.50 + 0.10) / 2），无论样本量多少都固定取局部均值与全局均值的算术平均"
+    ],
+    "correctIndex": 0,
+    "explanation": "m-Estimate 平滑公式为 (n_c * y_bar_c + m * y_global) / (n_c + m) = (1.0 + 1.0) / 12 ≈ 0.1667。当样本量 n_c 极小时，平滑项 m 主导结果防止偶然 1 例违约误导模型；当 n_c 很大时则自然收敛至真实局部均值。"
+  },
+  "concepts": [
+    "折内防泄漏 Time-Aware Pipeline",
+    "高基数目标编码防过拟合",
+    "缺失指示符与 MNAR 信号",
+    "GBDT 梯度提升残差拟合"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D77 权威文档与经典教材核验、慢动作手算推演、可执行 SQL/Python 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:35:00.000Z",
+    "sourceHashes": {
+      "islp-book": "107e5c243e2e7fc62752c2ed5178d8bb8a36c08a5317062adb7eb70d5fc9533c",
+      "sklearn-cross-val": "b8e9d3372d47e9bd766b08814fe452ff1b003155a4aeabc6898ede65b3ccc26d",
+      "gh-lightgbm-releases": "ca5be75cead8fe33623d850015752be44a7e4b836c29472c0d92321e19d2d506"
+    },
+    "sourceUrls": {
+      "islp-book": "https://www.statlearning.com/",
+      "sklearn-cross-val": "https://scikit-learn.org/stable/modules/cross_validation.html",
+      "gh-lightgbm-releases": "https://github.com/microsoft/LightGBM/releases.atom"
+    },
+    "contractHash": "774512d82af1f9e7f11db5fab3776994742e9953636b3b9e5591a28520a77245"
+  }
+}

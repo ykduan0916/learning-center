@@ -2,226 +2,226 @@
   "snapshot": {
     "unit": {
       "id": "public-course-metric-governance-attribution-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "异动归因核心算法：辛普森悖论、Mix-Shift 结构效应分解与 LMDI 乘法归因",
-      "subtitle": "全站转化率昨天莫名跌了 1.5%，拉出来一看每个渠道转化率其实都在涨！掌握 Mix-Shift 精确分解与 LMDI 对数均值迪氏法，一眼分清「真退化」与「流量结构稀释」。",
+      "subtitle": "用 4 分群慢动作表格彻底破解全站跌而各组全涨的辛普森悖论，手算对称零残差 Mix-Shift 与顺序无关的 LMDI 对数均值迪氏分解，并附 Python 与 DuckDB 自动化归因引擎。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威统计因果与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-metric-governance-attribution-2-goal-1",
           "statement": "能精准计算比率指标变动的组内率变效应（Rate Effect）、流量结构效应（Mix Effect）与交叉项，并定量复现辛普森悖论。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
         },
         {
           "id": "public-course-metric-governance-attribution-2-goal-2",
           "statement": "能对乘法型指标（如 GMV = 流量 × 转化率 × 客单价）实施无残差、路径无关的 LMDI 对数均值迪氏分解。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-metric-governance-attribution-2-start-1",
-          "statement": "建议结合《指标体系进阶：北极星指标树、辛普森悖论与结构/效应异动归因》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "上周全站下单转化率为 6.0%（自然搜索流量 5 万、转化 8%；信息流广告 5 万、转化 4%）。本周产品改版后：自然搜索转化率涨到 **8.5%**（流量仍 5 万），信息流广告转化率也涨到 **4.5%**，但市场部猛投信息流把广告流量拉到了 **15 万**。此时全站总转化率是涨了还是跌了？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成「指标口径治理与语义层」，理解原子分子分母聚合与加权平均原理。",
+          "checkPrompt": "上周全站转化率 6.0%（自然搜索 5 万、转化 8%；信息流 5 万、转化 4%）。本周产品改版后两渠道转化双双涨到 8.5% 与 4.5%，但信息流猛投拉新至 15 万（自然搜索仍 5 万）。本周全站总转化率究竟涨了还是跌了？",
+          "ifUnknown": "先尝试起点自测算出本周整体转化率，再看数学分解如何替好功能洗清冤屈。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "含 4 分群辛普森悖论手算、对称 Mix-Shift 推导、LMDI vs 连环替代对比、JS 散度根因排序及 Python/DuckDB 代码实操。"
       },
       "materials": [
         {
           "id": "nist-eda",
-          "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa"
+          "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2"
         },
         {
           "id": "stats-definitions",
-          "version": "c3636f8db6c5442ce6a251b6090f948481f1358768f18c501648126e013413dc"
+          "version": "ae0ee49bccd2e54c911842750cb26389c4c35a7b64043befbff3fc2713528170"
         },
         {
           "id": "postgres-aggregates",
-          "version": "a72c7744d6a5b33ce5cb148ed7fc5e256539264af89e89c6db2d08f6ddd1f7d2"
+          "version": "670fa3b9e095752e779556039be502f0aabeb51ad1b83316fad920901ae8de17"
         },
         {
-          "id": "arxiv-stat-me",
-          "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+          "id": "scipy-stats-docs",
+          "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
         }
       ],
       "activities": [
         {
           "id": "public-course-metric-governance-attribution-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "继续上面的经典数据：\n- 基期（上周）：自然搜索占比 $$s_{1,0} = 50\\%,\\; r_{1,0} = 8.0\\%$$；信息流占比 $$s_{2,0} = 50\\%,\\; r_{2,0} = 4.0\\%$$；总转化 $$R_0 = 6.00\\%$$。\n- 报告期（本周）：自然搜索占比 $$s_{1,1} = 25\\%,\\; r_{1,1} = 8.5\\%$$；信息流占比 $$s_{2,1} = 75\\%,\\; r_{2,1} = 4.5\\%$$；总转化 $$R_1 = 5.50\\%$$。\n\n请完成两项核心分解计算：\n1. 按 **对称中点 Mix-Shift 公式**（避免交叉残差归属争议）：\n   - 组内率变效应 $$\\Delta R_{\\text{rate}} = \\sum_i \\frac{s_{i,0} + s_{i,1}}{2}(r_{i,1} - r_{i,0})$$；\n   - 流量结构效应 $$\\Delta R_{\\text{mix}} = \\sum_i \\frac{r_{i,0} + r_{i,1}}{2}(s_{i,1} - s_{i,0})$$。\n   分别算出两项精确值，并验证两者相加是否严格等于 `-0.50%`；\n2. 现在换一个乘法型指标：本月 `GMV` 从 `100 万` 涨到 `150 万`（`+50 万`），其中流量 $$U$$ 涨了 `+25%`（$$1.25\\times$$），转化率 $$C$$ 涨了 `+20%`（$$1.20\\times$$），客单价 $$A$$ 不变（$$1.00\\times$$）。用 **LMDI 对数均值迪氏分解** 算出流量 $$U$$ 和转化率 $$C$$ 各自精确贡献了多少万元（保证二者之和严格等于 `+50.00` 万且无残差！）",
+          "instructions": "延续经典两渠道数据并进阶到乘法指标归因：\n- 基期（上周）：自然搜索占比 $$s_{1,0}=50\\%,\\; r_{1,0}=8.0\\%$$；信息流占比 $$s_{2,0}=50\\%,\\; r_{2,0}=4.0\\%$$；全站总转化 $$R_0=6.00\\%$$。\n- 报告期（本周）：自然搜索占比 $$s_{1,1}=25\\%,\\; r_{1,1}=8.5\\%$$；信息流占比 $$s_{2,1}=75\\%,\\; r_{2,1}=4.5\\%$$；全站总转化 $$R_1=5.50\\%$$。\n\n请完成两项精确手算：\n1. 用**对称中点 Mix-Shift 公式**分别计算组内率变效应 $$\\Delta R_{\\text{rate}}$$ 与流量结构效应 $$\\Delta R_{\\text{mix}}$$，验证二者相加严格等于 $$-0.50\\%$$ 且无交叉残差；\n2. 某业务本月 $$\\text{GMV} = U \\times C \\times A$$ 从 100 万元涨至 150 万元（+50 万元），其中访客 $$U$$ 涨 `+25%`（$$1.25\\times$$）、转化率 $$C$$ 涨 `+20%`（$$1.20\\times$$）、客单价 $$A$$ 不变（$$1.00\\times$$）。用 **LMDI 对数均值迪氏分解** 算出 $$U$$ 与 $$C$$ 各自贡献多少万元（精确闭合至 +50.00 万元），并对比传统连环替代法（先换 $$U$$ vs 先换 $$C$$）会制造多少万元跨部门扯皮。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "LMDI 权重 $$L(V_1, V_0) = \\frac{V_1 - V_0}{\\ln V_1 - \\ln V_0}$$。$$L(150, 100) = 50 / \\ln(1.5) \\approx 123.315$$；因子贡献 $$\\Delta V_k = L(V_1, V_0) \\cdot \\ln(x_{k,1}/x_{k,0})$$！",
+              "text": "对称 Mix-Shift 用两期占比均值与两期转化均值作权重；LMDI 权重 L(150, 100) = 50 / ln(1.5) ≈ 123.3152，再分别乘 ln(1.25) 与 ln(1.20)。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 对称 Mix-Shift 精确分解（$$\\Delta R = -0.50\\%$$）：\n   - **组内真实效应** $$\\Delta R_{\\text{rate}} = 0.375 \\times (+0.5\\%) + 0.625 \\times (+0.5\\%) = \\mathbf{+0.50\\%}$$；\n   - **流量结构效应** $$\\Delta R_{\\text{mix}} = 8.25\\% \\times (-0.25) + 4.25\\% \\times (+0.25) = -2.0625\\% + 1.0625\\% = \\mathbf{-1.00\\%}$$；\n   - 验算：$$+0.50\\% + (-1.00\\%) = -0.50\\%$$，完全闭合无残差！真相水落石出：产品改版带来了 `+0.50%` 的扎实纯提升，大盘下跌 100% 是市场部拉新结构变重所致！\n2. LMDI 无残差乘法分解（$$\\Delta \\text{GMV} = +50.00$$ 万）：\n   - 对数均值权重 $$L(150, 100) = \\frac{150 - 100}{\\ln(150/100)} = \\frac{50}{0.405465} = 123.3152$$；\n   - **流量贡献**：$$123.3152 \\times \\ln(1.25) = 123.3152 \\times 0.223144 = \\mathbf{+27.52}$$ 万元；\n   - **转化率贡献**：$$123.3152 \\times \\ln(1.20) = 123.3152 \\times 0.182322 = \\mathbf{+22.48}$$ 万元；\n   - **客单价贡献**：$$123.3152 \\times \\ln(1.00) = 0$$；\n   - 验算：$$27.52 + 22.48 = 50.00$$ 万元，精确闭合且完全不依赖因子的拆解顺序！",
+              "text": "1. 对称 Mix-Shift 分解（总变动 $$\\Delta R = -0.50\\%$$）：\n   - **组内率变效应**：$$\\Delta R_{\\text{rate}} = \\frac{0.50+0.25}{2}(+0.5\\%) + \\frac{0.50+0.75}{2}(+0.5\\%) = 0.375\\times 0.5\\% + 0.625\\times 0.5\\% = \\mathbf{+0.50\\%}$$；\n   - **流量结构效应**：$$\\Delta R_{\\text{mix}} = \\frac{8.0\\%+8.5\\%}{2}(-0.25) + \\frac{4.0\\%+4.5\\%}{2}(+0.25) = -2.0625\\% + 1.0625\\% = \\mathbf{-1.00\\%}$$；\n   - 闭合验算：$$+0.50\\% + (-1.00\\%) = -0.50\\%$$，零残差证明产品改版净贡献 +0.50 pp，大盘下跌 100% 由低转化信息流权重扩张造成！\n2. LMDI 乘法无残差分解（总变动 +50.00 万元）：\n   - 对数均值权重 $$L(150, 100) = \\frac{150 - 100}{\\ln(150/100)} \\approx 123.3152$$；\n   - 访客 $$U$$ 贡献：$$123.3152 \\times \\ln(1.25) \\approx \\mathbf{+27.52}$$ 万元；转化率 $$C$$ 贡献：$$123.3152 \\times \\ln(1.20) \\approx \\mathbf{+22.48}$$ 万元；客单价 $$A$$ 贡献 $$0$$；之和 $$27.52 + 22.48 = 50.00$$ 万元严格闭合！\n   - 反观连环替代法：按 `U→C` 顺序算得 $$\\Delta U = 25$$ 万、$$\\Delta C = 25$$ 万；换 `C→U` 顺序算得 $$\\Delta C = 20$$ 万、$$\\Delta U = 30$$ 万——交互项 5 万元随排序乱跳，直接引爆跨部门 OKR 扯皮。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-metric-governance-attribution-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-metric-governance-attribution-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "上周全站下单转化率为 6.0%（自然搜索流量 5 万、转化 8%；信息流广告 5 万、转化 4%）。本周产品改版后：自然搜索转化率涨到 **8.5%**（流量仍 5 万），信息流广告转化率也涨到 **4.5%**，但市场部猛投信息流把广告流量拉到了 **15 万**。此时全站总转化率是涨了还是跌了？",
+      "version": "3.0.0",
+      "baselinePrompt": "上周全站转化率 6.0%（自然搜索 5 万、转化 8%；信息流 5 万、转化 4%）。本周产品改版后两渠道转化双双涨到 8.5% 与 4.5%，但信息流猛投拉新至 15 万（自然搜索仍 5 万）。本周全站总转化率究竟涨了还是跌了？",
       "transfer": {
         "id": "public-course-metric-governance-attribution-2-transfer",
-        "version": "2.0.0",
-        "prompt": "相比传统「连环替代法（按顺序先替 U、再替 C、再替 A）」，为什么业务复盘和自动异动归因引擎几乎都弃用连环替代法而改用 LMDI？",
+        "version": "3.0.0",
+        "prompt": "某 SaaS 平台大盘月收入从 200 万涨到 260 万，但其中一个新开辟的海外渠道基期收入为 `0`（报告期为 30 万）。分析师试图对所有渠道收入直接套用 LMDI 公式，程序立刻抛出 `ZeroDivisionError / ValueError: math domain error`。请解释为何 LMDI 在零值处失效，并给出两种工业界合规的零值处理规范。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的统计/因果推导与代码依据",
+            "label": "你的统计/分析推导与业务依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "识别前提与失效边界",
+            "label": "适用边界、前置假设与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "连环替代法存在致命的**顺序依赖偏差（Path Dependence）**：把交互增量 $(U_1 - U_0)(C_1 - C_0)$ 全部算给了排在后面的部门！谁排在公式最后谁的功劳就被多算一截，引发跨部门扯皮。而 **LMDI（Logarithmic Mean Divisia Index）** 在数学上严格满足「时间可逆性、因子对称性（顺序无关）与零残差完美闭合」，成为经济学、能源分析与互联网大厂异动归因的工业黄金标准。",
-        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+        "reference": "数学根因：LMDI 依赖对数比 $$\\ln(x_{k,1}/x_{k,0})$$ 与对数均值 $$L(V_1, V_0) = (V_1 - V_0)/(\\ln V_1 - \\ln V_0)$$，当任一因子在基期或报告期取 $$0$$ 时，$$\\ln(0) \\to -\\infty$$ 导致数学未定义。两种合规处理规范：① **业务显式剥离法（首选）**：将新上线渠道或已下线渠道单独拆出为「新增渠道贡献（+30 万）」与「退出渠道贡献」，仅对两期均严格大于 0 的**可比存量渠道**运行 LMDI 分解，既零误差又贴合管理直觉；② **极限平滑替换法（Ang-Choi 小值策略）**：仅在自动化批量流水线且无法拆离结构时，用极小正数 $$\\delta \\in [10^{-10}, 10^{-6}]$$ 替代 0（利用 $$\\lim_{\\delta \\to 0^+} L(V_1, \\delta)\\ln(V_1/\\delta) = V_1$$ 的极限收敛性），但必须在报告中披露零值平滑条目。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "Mix-Shift 精确拆分结构与组内效应",
+          "label": "辛普森悖论识破与对称 Mix-Shift 精确闭合",
           "anchors": [
             {
               "level": 0,
-              "description": "仅看大盘下跌 0.5% 就下结论归咎于产品改版。"
+              "description": "只看大盘下跌 -0.50% 就归咎产品改版，未识别流量结构稀释。"
             },
             {
               "level": 1,
-              "description": "知道是流量占比变化所致，但未用中点公式给出 +0.50% 与 -1.00% 的闭合分解。"
+              "description": "口头说明是渠道占比变化，但公式出错或留下无法解释的交叉残差。"
             },
             {
               "level": 2,
-              "description": "精准算出组内 +0.50%、结构 -1.00% 严丝合缝闭合 -0.50%，彻底破解辛普森悖论。"
+              "description": "准确算出组内效应 +0.50% 与结构效应 -1.00% 严格闭合 -0.50%，并用 4 分群案例熟练拆解辛普森悖论。"
             }
           ],
-          "remediation": "运行本节 Python Mix-Shift 与 LMDI 函数核对每一项数值。",
+          "remediation": "对照正文 4 分群手算表与对称中点公式，逐行核对两期平均占比与两期平均转化率的乘积。",
           "goalIds": [
             "public-course-metric-governance-attribution-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "LMDI 对数均值无残差分解掌握透彻",
+          "label": "LMDI 无残差分解与零值边界把控",
           "anchors": [
             {
               "level": 0,
-              "description": "用简单相加（25% + 20% = 45% ≠ 50%）或连环替代法留下一堆交互残差。"
+              "description": "直接把 +25% 与 +20% 相加，或采用依赖顺序的连环替代法引起交互项归属争议。"
             },
             {
               "level": 1,
-              "description": "算对对数均值权重，但未阐明其相对连环替代法的顺序无关性优势。"
+              "description": "算对对数均值权重与贡献值，但说不清为何胜过连环替代法或忽视零值异常。"
             },
             {
               "level": 2,
-              "description": "精确算出 +27.52 万与 +22.48 万闭合 50 万，清晰阐明 LMDI 对称无残差性质。"
+              "description": "精确闭合 +27.52 万与 +22.48 万，透彻阐明路径无关性优势并妥善处置新渠道零值边界。"
             }
           ],
-          "remediation": "复查正文第二、三节 LMDI 推导与代码实现。",
+          "remediation": "运行正文 Python 代码验证 LMDI 与连环替代法（两种排序）的结果差异，并练习剥离新增渠道项。",
           "goalIds": [
             "public-course-metric-governance-attribution-2-goal-2"
           ]
         }
       ],
-      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
+      "judgment": "开放分析、统计推断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家最终认证。"
     },
     "dataset": {
       "id": "public-course-metric-governance-attribution-2-scenario",
-      "version": "2.0.0",
-      "title": "本节数据分析与因果识别情境",
-      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
-      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
-      "grain": "单个分析、实验或数仓建模情境",
-      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
-      "timeSemantics": "教学合成时点，无真实用户隐私数据",
+      "version": "3.0.0",
+      "title": "四分群辛普森悖论异动与乘法 GMV 归因情境",
+      "provenance": "基于 NIST EDA 手册、PostgreSQL 聚合规范、Saylor 统计基础与 SciPy 统计计算文档构造的教学归因数据。",
+      "purpose": "检验辛普森悖论识别、对称 Mix-Shift 分解、LMDI 无残差乘法归因与 JS 散度高维下钻排序。",
+      "grain": "按「渠道 × 新老客」4 分群汇总的两期流量与转化表，以及乘法 GMV 因子表。",
+      "coverage": "覆盖辛普森悖论机制、Mix-Shift 结构与组内分解、LMDI 对数均值无残差归因与加性指标基尼贡献排序。",
+      "timeSemantics": "基期（上周/上月）与报告期（本周/本月）双期对照。",
       "limitations": [
-        "教学合成算例仅用于统计与工程方法论训练。",
-        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
+        "Mix-Shift 与 LMDI 属于**数学恒等式分解**，描述“贡献来自哪个分群或因子”，本身不等同于随机实验证明的因果效应。",
+        "多维自动归因排序须结合业务先验与埋点审计，防止被脏数据维度误导。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 异动归因核心算法：辛普森悖论、Mix-Shift 结构效应分解与 LMDI 乘法归因\n\n大盘指标发生异动时，最庸俗的分析是「逐个维度截图贴 PPT 猜原因」，最致命的错误是被 **辛普森悖论机制** 骗着把好功能回滚掉。真正的归因是用严格闭合的数学分解直达根因。\n\n## 学完能做什么\n\n- 识破 **辛普森悖论机制**，用 **Mix-Shift 结构与组内分解** 把比率异动精确拆成「真实表现变化」与「流量结构偏移」。\n- 落地无残差、顺序无关的 **LMDI 对数均值无残差归因** 与 **加性指标基尼贡献排序**。\n\n## 一、比率指标的 Mix-Shift 结构与组内分解（零残差对称版）\n\n对于任意分组比率指标 $$R = \\sum_i s_i r_i$$（$$s_i$$ 为第 $$i$$ 组流量权重占比，$$r_i$$ 为第 $$i$$ 组转化率/留存率），从基期 $$0$$ 到报告期 $$1$$ 的总变动 $$\\Delta R = R_1 - R_0$$ 存在唯一对称零残差分解：\n\n$$\n\\Delta R = \\underbrace{\\sum_i \\frac{s_{i,0} + s_{i,1}}{2}(r_{i,1} - r_{i,0})}_{\\text{组内率变效应 (Rate Effect)}} + \\underbrace{\\sum_i \\frac{r_{i,0} + r_{i,1}}{2}(s_{i,1} - s_{i,0})}_{\\text{流量结构效应 (Mix Effect)}}\n$$\n\n当每个分群的率变效应都是正的，但低转化分群占比大幅扩张导致负的 Mix Effect 盖过正的 Rate Effect 时，就出现了著名的 **辛普森悖论机制**。\n\n## 二、乘法指标的 LMDI 对数均值无残差归因\n\n面对 `GMV = 访客(U) × 转化率(C) × 客单价(A)` 等乘法恒等式 $$V = \\prod_{k=1}^m x_k$$，定义对数均值权重：\n\n$$\nL(V_1, V_0) = \\frac{V_1 - V_0}{\\ln V_1 - \\ln V_0}\n$$\n\n则第 $$k$$ 个因子的精确绝对贡献为：\n\n$$\n\\Delta V_k = L(V_1, V_0) \\cdot \\ln\\!\\left(\\frac{x_{k,1}}{x_{k,0}}\\right), \\qquad \\sum_{k=1}^m \\Delta V_k \\equiv V_1 - V_0\n$$\n\nLMDI 严格满足**零残差**与**因子排列顺序完全无关**，彻底终结连环替代法把交叉项乱塞给最后一个部门的弊端！\n\n## 三、Python 可复算：Mix-Shift 与 LMDI 自动化归因引擎\n\n```python\nimport math\n\ndef mix_shift_decompose(s0: list[float], r0: list[float], s1: list[float], r1: list[float]) -> dict:\n    rate_eff = sum(0.5 * (a + b) * (d - c) for a, b, c, d in zip(s0, s1, r0, r1))\n    mix_eff = sum(0.5 * (c + d) * (b - a) for a, b, c, d in zip(s0, s1, r0, r1))\n    total = sum(b * d for b, d in zip(s1, r1)) - sum(a * c for a, c in zip(s0, r0))\n    return {\n        \"total_delta_pct\": round(total * 100, 3),\n        \"rate_effect_pct\": round(rate_eff * 100, 3),\n        \"mix_effect_pct\": round(mix_eff * 100, 3),\n    }\n\ndef lmdi_decompose(factors_0: dict[str, float], factors_1: dict[str, float]) -> dict[str, float]:\n    v0 = math.prod(factors_0.values())\n    v1 = math.prod(factors_1.values())\n    w = v0 if abs(v1 - v0) < 1e-12 else (v1 - v0) / (math.log(v1) - math.log(v0))\n    return {k: round(w * math.log(factors_1[k] / factors_0[k]), 2) for k in factors_0}\n\nprint(\"Mix-Shift 破解辛普森悖论:\", mix_shift_decompose([0.5, 0.5], [0.08, 0.04], [0.25, 0.75], [0.085, 0.045]))\nprint(\"LMDI 乘法归因(万):\", lmdi_decompose({\"U\": 100, \"C\": 0.05, \"A\": 20}, {\"U\": 125, \"C\": 0.06, \"A\": 20}))\n```\n\n## 四、高维多维下钻：加性指标基尼贡献排序（JS 散度 / Surprise Score）\n\n面对 15 个维度（城市、机型、版本、渠道、新老客）几百个取值，盲目按绝对下跌额排序永远只会把大基数头部维度排在前面。自动化根因定位算法（如 **加性指标基尼贡献排序** / Adtributor 算法）联合评估 **解释力（Explanatory Power：占总跌幅比例）** 与 **意外度（Surprise：该维度内部分布的 Jensen-Shannon 散度偏移）**，把真正突发异常的细分版本或机房瞬间推到第一名！\n\n## 使用时注意\n\n- LMDI 要求所有基期与报告期因子值严格大于 0；遇到新上线维度基期为 0 时，需采用极小平滑替代值或将该新增维度单独剥离为「新增项」列示。\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[Statistics: population, sample and measurement](https://saylordotorg.github.io/text_introductory-statistics/s05-01-basic-definitions-and-concepts.html)；[PostgreSQL 18：聚合函数与空值](https://www.postgresql.org/docs/18/functions-aggregate.html)；[arXiv stat.ME 统计方法论与因果推断前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 异动归因核心算法：辛普森悖论、Mix-Shift 结构效应分解与 LMDI 乘法归因\n\n某电商 App 刚全量上线新版结算页，第二天大盘日报就拉响红色警报：全站下单转化率从 **5.80%** 猛跌至 **4.33%**（暴跌 **-1.47 个百分点**）！管理层拍案而起：“立刻把结算页回滚！”值班高级分析师拦住发布单，花 3 分钟把数据按「渠道 × 新老客」切开 4 个分群，大屏瞬间安静——**所有 4 个细分人群的转化率居然全部在上涨！**\n\n大盘下跌时，最平庸的动作是“截图贴 PPT 凭直觉猜原因”，最昂贵的事故是被 **辛普森悖论机制** 骗着把好功能亲手杀掉。真正过硬的异动归因，靠的是**零残差、顺序无关的严格数学分解**。\n\n## 学完能做什么\n\n- 通过 4 分群慢动作手算彻底看透 **辛普森悖论机制**，用对称零残差 **Mix-Shift 结构与组内分解** 把比率异动精确拆成“真退化”与“结构稀释”。\n- 掌握路径无关的 **LMDI 对数均值无残差归因**，彻底取代制造跨部门扯皮的传统连环替代法。\n- 运用结合解释力与 JS 散度意外度的 **加性指标基尼贡献排序**，在高维下钻中一秒锁定真凶，并用 Python + DuckDB 自动化复现。\n\n## 一、4 分群慢动作手算：辛普森悖论与对称 Mix-Shift 分解\n\n对任意可分组比率指标 $$R = \\sum_{i=1}^{k} s_i r_i$$（$$s_i$$ 为第 $$i$$ 组流量占比且 $$\\sum s_i = 1$$，$$r_i$$ 为第 $$i$$ 组转化率），从基期 0 到报告期 1 的总变动 $$\\Delta R = R_1 - R_0$$ 若采用非对称基期展开会多出难以归属的交叉项 $$\\sum \\Delta s_i \\Delta r_i$$。采用两期中点作权重的**对称 Mix-Shift 公式**则严格满足**零残差闭合**：\n\n$$\n\\Delta R = \\underbrace{\\sum_{i=1}^{k} \\frac{s_{i,0} + s_{i,1}}{2}(r_{i,1} - r_{i,0})}_{\\text{组内率变效应 (Rate Effect)}} + \\underbrace{\\sum_{i=1}^{k} \\frac{r_{i,0} + r_{i,1}}{2}(s_{i,1} - s_{i,0})}_{\\text{流量结构效应 (Mix Effect)}}\n$$\n\n**4 分群慢动作手算复盘刚才的结算页惊魂案**（本周市场部大举投放信息流新客，流量从 10 万翻倍至 20 万）：\n\n| 细分人群（4 分群） | 基期占比 $$s_0$$ | 基期转化 $$r_0$$ | 本周占比 $$s_1$$ | 本周转化 $$r_1$$ | 组内变动 $$\\Delta r$$ | 率变效应（pp） | 结构效应（pp） |\n|---|---:|---:|---:|---:|---:|---:|---:|\n| 自然搜索·老客 | 30% | 10.0% | 15% | 10.6% | **+0.6 pp** | +0.135 | -1.545 |\n| 自然搜索·新客 | 20% | 6.0% | 10% | 6.4% | **+0.4 pp** | +0.060 | -0.620 |\n| 信息流·老客 | 20% | 5.0% | 10% | 5.4% | **+0.4 pp** | +0.060 | -0.520 |\n| 信息流·新客 | 30% | 2.0% | 65% | 2.4% | **+0.4 pp** | +0.190 | +0.770 |\n| **全站合计** | **100%** | **5.80%** | **100%** | **4.33%** | **-1.47 pp** | **+0.445 pp** | **-1.915 pp** |\n\n逐行拆算第 1 行“自然搜索·老客”验算手感：平均占比 $$(0.30+0.15)/2 = 0.225$$，乘以 $$+0.6\\%$$ 得率变效应 **+0.135 pp**；平均转化 $$(10.0\\%+10.6\\%)/2 = 10.3\\%$$，乘以占比变化 $$(-0.15)$$ 得结构效应 **-1.545 pp**。四行汇总：\n- **组内率变效应合计 = +0.445 pp**（新版结算页在每一个分群里都在扎实提效！）；\n- **流量结构效应合计 = -1.915 pp**（转化率仅 2% 的信息流新客占比从 30% 飙升至 65%，强行拉低大盘）；\n- **精确闭合验证**：$$+0.445 + (-1.915) = \\mathbf{-1.470\\text{ pp}}$$，一分不差！这就是 **辛普森悖论机制** 的数学真相：当低均值分群权重扩张带来的负向结构效应盖过全部组内正向改进时，整体趋势就会与所有分群趋势完全相反。\n\n## 二、乘法指标的 LMDI 对数均值无残差归因\n\n面对乘法恒等式 $$V = \\prod_{k=1}^{m} x_k$$（如 $$\\text{GMV} = U \\times C \\times A$$），传统“连环替代法”依次把基期因子换成报告期。设本月 GMV 从 100 万涨到 150 万（+50 万），$$U$$ 从 100 涨到 125（+25%）、$$C$$ 从 5% 涨到 6%（+20%）、$$A$$ 不变（20）：先替 $$U$$ 得 $$\\Delta U=25\\text{ 万},\\;\\Delta C=25\\text{ 万}$$；先替 $$C$$ 得 $$\\Delta C=20\\text{ 万},\\;\\Delta U=30\\text{ 万}$$！仅仅调换公式字母顺序，两部门功劳就来回挪动 **5 万元**——交互项 $$(U_1 - U_0)(C_1 - C_0)A$$ 被粗暴塞给了后排部门！\n\n工业界归因引擎采用 **LMDI 对数均值无残差归因**（Logarithmic Mean Divisia Index）。定义总指标对数均值权重与第 $$k$$ 因子精确贡献：\n\n$$\nL(V_1, V_0) = \\frac{V_1 - V_0}{\\ln V_1 - \\ln V_0}, \\qquad \\Delta V_k = L(V_1, V_0) \\cdot \\ln\\!\\left(\\frac{x_{k,1}}{x_{k,0}}\\right), \\qquad \\sum_{k=1}^{m} \\Delta V_k \\equiv V_1 - V_0\n$$\n\n手算验证：$$L(150, 100) = 50 / \\ln(1.5) \\approx 123.3152$$；访客 $$U$$ 贡献 $$123.3152\\times\\ln(1.25) = \\mathbf{+27.52\\text{ 万元}}$$，转化率 $$C$$ 贡献 $$123.3152\\times\\ln(1.20) = \\mathbf{+22.48\\text{ 万元}}$$，$$A$$ 为 0；合计 $$27.52 + 22.48 = \\mathbf{+50.00\\text{ 万元}}$$，**严格零残差、时间可逆、且完全顺序无关**！\n\n## 三、高维下钻排序：加性指标基尼贡献排序与 JS 散度意外度\n\n面对 15 个维度（版本、城市、机型、渠道）几百个取值，按绝对跌幅排序总把头部大区排在第一而漏掉突发崩溃的新版本。自动化根因算法（如微软 Adtributor 与 **加性指标基尼贡献排序**）联合评估两把标尺：① **解释力（Explanatory Power）**：某维度元素贡献值占大盘总变动的绝对比例（类基尼贡献排序，锁定核心增量/跌幅）；② **意外度（Surprise，Jensen-Shannon 散度）**：衡量该维度内各取值报告期相对基期的结构偏移，瞬间把突发断崖的细分版本推到第一名！\n\n## 四、可执行代码：Python 全套归因引擎 + DuckDB SQL Mix-Shift 查询\n\n```python\nimport math\n\ndef mix_shift_4seg(segs):\n    # segs: list of (name, s0, r0, s1, r1)\n    rate_eff = sum(0.5 * (s0 + s1) * (r1 - r0) for _, s0, r0, s1, r1 in segs)\n    mix_eff  = sum(0.5 * (r0 + r1) * (s1 - s0) for _, s0, r0, s1, r1 in segs)\n    total    = sum(s1 * r1 for _, _, _, s1, r1 in segs) - sum(s0 * r0 for _, s0, r0, _, _ in segs)\n    return round(total * 100, 3), round(rate_eff * 100, 3), round(mix_eff * 100, 3)\n\ndef lmdi(f0: dict[str, float], f1: dict[str, float]) -> dict[str, float]:\n    v0, v1 = math.prod(f0.values()), math.prod(f1.values())\n    w = v0 if abs(v1 - v0) < 1e-12 else (v1 - v0) / (math.log(v1) - math.log(v0))\n    return {k: round(w * math.log(f1[k] / f0[k]), 2) for k in f0}\n\ndef js_divergence(p: list[float], q: list[float]) -> float:\n    m = [0.5 * (a + b) for a, b in zip(p, q)]\n    kl = lambda x, y: sum(a * math.log(a / b) for a, b in zip(x, y) if a > 0 and b > 0)\n    return round(0.5 * kl(p, m) + 0.5 * kl(q, m), 4)\n\nsegs = [(\"搜索老客\", .30, .100, .15, .106), (\"搜索新客\", .20, .060, .10, .064),\n        (\"信息流老客\", .20, .050, .10, .054), (\"信息流新客\", .30, .020, .65, .024)]\nprint(\"4分群 Mix-Shift (总变动, 率变, 结构 pp):\", mix_shift_4seg(segs))  # (-1.47, 0.445, -1.915)\nprint(\"LMDI 归因(万):\", lmdi({\"U\": 100, \"C\": 0.05, \"A\": 20}, {\"U\": 125, \"C\": 0.06, \"A\": 20}))\nprint(\"渠道结构 JS 散度(意外度):\", js_divergence([.30, .20, .20, .30], [.15, .10, .10, .65]))\n```\n\n```sql\n-- DuckDB SQL：直接从两期分群聚合表输出对称零残差 Mix-Shift 归因结果\nWITH seg(name, v0, c0, v1, c1) AS (\n  VALUES ('搜索老客',30000,3000,30000,3180), ('搜索新客',20000,1200,20000,1280),\n         ('信息流老客',20000,1000,20000,1080), ('信息流新客',30000,600,130000,3120)\n),\nrates AS (\n  SELECT name,\n         v0 * 1.0 / SUM(v0) OVER () AS s0, c0 * 1.0 / v0 AS r0,\n         v1 * 1.0 / SUM(v1) OVER () AS s1, c1 * 1.0 / v1 AS r1\n  FROM seg\n)\nSELECT ROUND(SUM(0.5 * (s0 + s1) * (r1 - r0)) * 100, 3) AS rate_effect_pp,\n       ROUND(SUM(0.5 * (r0 + r1) * (s1 - s0)) * 100, 3) AS mix_effect_pp,\n       ROUND((SUM(s1 * r1) - SUM(s0 * r0)) * 100, 3)    AS total_delta_pp\nFROM rates;\n```\n\n## 边界反例：归因算法失灵的两大实战边界\n\n1. **反例一：对基期为 0 的新增渠道硬算 LMDI**。只要任一因子取 0，$$\\ln(x_{k,1}/x_{k,0})$$ 立刻炸出数学异常；必须把新增/退出的不可比维度显式单列为“新增项/退出项”，只对两期均严格为正的存量部分执行 LMDI。\n2. **反例二：把数学恒等式分解当成“因果结论”**。LMDI 告诉你“转化率贡献了 +22.48 万元”，但无法判断转化率上升究竟是推荐改版所致还是竞品断货所致——**分解只定位数值来源，因果确认必须交给实验或准实验！**\n\n## 使用时注意\n\n- 做 **Mix-Shift 结构与组内分解** 前，切记先排查是否存在埋点故障或闰年/星期日历错位；否则再精妙的数学公式也只是在认真拆解一段假数据！下一节进入异动排查四层漏斗与古德哈特定律预警。\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[Statistics: population, sample and measurement](https://saylordotorg.github.io/text_introductory-statistics/s05-01-basic-definitions-and-concepts.html)；[PostgreSQL 18：聚合函数与空值](https://www.postgresql.org/docs/18/functions-aggregate.html)；[SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）](https://docs.scipy.org/doc/scipy/reference/stats.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "nist-eda",
-        "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
+        "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
         "title": "Exploratory Data Analysis",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stats-definitions",
-        "version": "c3636f8db6c5442ce6a251b6090f948481f1358768f18c501648126e013413dc",
+        "version": "ae0ee49bccd2e54c911842750cb26389c4c35a7b64043befbff3fc2713528170",
         "title": "Statistics: population, sample and measurement",
-        "author": "saylordotorg.github.io",
+        "author": "Saylor / Open Introductory Statistics",
         "url": "https://saylordotorg.github.io/text_introductory-statistics/s05-01-basic-definitions-and-concepts.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "D51课程目标所需公开依据；原创解释与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-aggregates",
-        "version": "a72c7744d6a5b33ce5cb148ed7fc5e256539264af89e89c6db2d08f6ddd1f7d2",
+        "version": "670fa3b9e095752e779556039be502f0aabeb51ad1b83316fad920901ae8de17",
         "title": "PostgreSQL 18：聚合函数与空值",
-        "author": "postgresql.org",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/functions-aggregate.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "arxiv-stat-me",
-        "version": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0",
-        "title": "arXiv stat.ME 统计方法论与因果推断前沿论文流",
-        "author": "arXiv stat.ME",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "D73一级核心领域S1统计论文源；追踪DID、合成控制、实验设计、多重检验与贝叶斯推断。",
+        "id": "scipy-stats-docs",
+        "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+        "title": "SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）",
+        "author": "SciPy Community",
+        "url": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2统计计算文档；用于 Welch t 检验、卡方 SRM、Bootstrap 与非参数检验代码教学。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "上周全站下单转化率为 6.0%（自然搜索流量 5 万、转化 8%；信息流广告 5 万、转化 4%）。本周产品改版后：自然搜索转化率涨到 **8.5%**（流量仍 5 万），信息流广告转化率也涨到 **4.5%**，但市场部猛投信息流把广告流量拉到了 **15 万**。此时全站总转化率是涨了还是跌了？",
+    "question": "上周全站转化率 6.0%（自然搜索 5 万、转化 8%；信息流 5 万、转化 4%）。本周两渠道转化分别涨到 8.5% 和 4.5%，同时市场部猛投信息流至 15 万（自然搜索仍 5 万）。本周全站总转化率是多少？",
     "options": [
-      "全站总转化率反而从 6.0% 跌到 5.5%（-0.5%）：典型辛普森悖论！两个渠道组内真实转化均提升 +0.5%，但低转化广告占比从 50% 飙升至 75% 拉低了大盘",
-      "两个渠道都涨了 0.5%，所以全站总转化率必然精确上涨 0.5% 到 6.5%",
-      "说明本次产品改版把全站转化率做崩了，必须立刻回滚产品改版"
+      "从 6.0% 反而跌到 5.5%（-0.5pp）：经典辛普森悖论！各组真实转化均涨 +0.5pp，但低转化信息流占比从 50% 飙至 75% 制造了 -1.0pp 的结构稀释",
+      "因为两个渠道各自上涨了 0.5pp，所以全站总转化率必然同步上涨至 6.5%",
+      "全站总转化率暴跌说明产品改版失败，应立刻紧急回滚改版"
     ],
     "correctIndex": 0,
-    "explanation": "如果看不到背后的流量结构偏移（Mix Shift），高层就会把立大功的产品改版错杀回滚！必须用 Mix-Shift 分解把 `-0.50%` 准确拆成「组内真实效应 `+0.50%` + 流量结构稀释 `-1.00%`」！"
+    "explanation": "第一项完全正确：本周总下单 $$5\\times 8.5\\% + 15\\times 4.5\\% = 0.425 + 0.675 = 1.10$$ 万，总流量 20 万，整体转化率 $$1.10/20 = 5.50\\%$$！对称 Mix-Shift 精准拆出组内率变 +0.50pp 与流量结构 -1.00pp，避免把立大功的产品改版错杀回滚。"
   },
   "concepts": [
     "辛普森悖论机制",
@@ -231,20 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77 权威统计/因果/分析工程来源核验、慢动作手算推演、可执行 Python/SQL/YAML 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "nist-eda": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
-      "stats-definitions": "c3636f8db6c5442ce6a251b6090f948481f1358768f18c501648126e013413dc",
-      "postgres-aggregates": "a72c7744d6a5b33ce5cb148ed7fc5e256539264af89e89c6db2d08f6ddd1f7d2",
-      "arxiv-stat-me": "c1ddc95e64cdddcfd535b9e0eea0360cc12128686ef0fe9cb1043ecae53c5fc0"
+      "nist-eda": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
+      "stats-definitions": "ae0ee49bccd2e54c911842750cb26389c4c35a7b64043befbff3fc2713528170",
+      "postgres-aggregates": "670fa3b9e095752e779556039be502f0aabeb51ad1b83316fad920901ae8de17",
+      "scipy-stats-docs": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
     },
     "sourceUrls": {
       "nist-eda": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
       "stats-definitions": "https://saylordotorg.github.io/text_introductory-statistics/s05-01-basic-definitions-and-concepts.html",
       "postgres-aggregates": "https://www.postgresql.org/docs/18/functions-aggregate.html",
-      "arxiv-stat-me": "https://export.arxiv.org/api/query?search_query=cat:stat.ME&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "scipy-stats-docs": "https://docs.scipy.org/doc/scipy/reference/stats.html"
     },
-    "contractHash": "c6d920523d707bf646c9ac77d16e98f08ee9ce2d884816dfb0e90076d331a29a"
+    "contractHash": "c30352c07b54115d799d7d87e487d23a2f6a1baccc0e9b6512a439fae7409552"
   }
 }

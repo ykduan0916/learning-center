@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-regression-diagnostics-practice-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "回归模型体检：残差 vs 拟合图、异方差诊断、杠杆值与 Cook 距离排雷",
-      "subtitle": "Anscombe 四重奏证明：四组截然不同的数据可以拥有完全相同的回归斜率、截距和 R²！只看 `summary()` 里的星号不画残差诊断图，就像闭着眼睛开车。",
+      "subtitle": "手算 5 点杠杆值与 Cook 距离敏感性表揭穿 Masking 伪装陷阱，画透残差 vs 拟合图谱区分异方差与非线性漏项，附 statsmodels Breusch-Pagan 与 Huber 稳健回归实战代码。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威标准与数据科学统计推断深度精编",
       "goals": [
         {
           "id": "public-course-regression-diagnostics-practice-1-goal-1",
@@ -16,7 +16,7 @@
         },
         {
           "id": "public-course-regression-diagnostics-practice-1-goal-2",
-          "statement": "能区分「普通离群值」「高杠杆点（Leverage $h_{ii}$）」与真正拽歪回归线的「强影响点（Cook 距离 $D_i$）」。",
+          "statement": "能区分「普通离群值」「高杠杆点（Leverage $$h_{ii}$$）」与真正拽歪回归线的「强影响点（Cook 距离 $$D_i$$）」。",
           "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
         }
       ],
@@ -24,33 +24,37 @@
         {
           "id": "public-course-regression-diagnostics-practice-1-start-1",
           "statement": "建议结合《回归诊断实战：异方差稳健标准误、共线性 VIF、内生性偏差与正则化预测》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "回归数据里出现一个异常观测点：它的自变量 $X$ 远离所有其他样本的中心（极高杠杆值 $h_{ii} = 0.65$），同时纵坐标 $Y$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
+          "checkPrompt": "回归数据里出现一个异常观测点：它的自变量 $$X$$ 远离所有其他样本的中心（极高杠杆值 $$h_{ii} = 0.65$$），同时纵坐标 $$Y$$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
           "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "含残差诊断图谱、Breusch-Pagan 检验原理、5 点高杠杆与 Cook 距离手算敏感性表、statsmodels 可执行诊断脚本与反例剖析。"
       },
       "materials": [
         {
           "id": "nist-eda",
-          "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa"
+          "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2"
+        },
+        {
+          "id": "statsmodels-docs",
+          "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663"
         },
         {
           "id": "the-effect-book",
-          "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b"
+          "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca"
         },
         {
           "id": "stanford-cs229",
-          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
+          "version": "528ca3f318d19ae0f877125dc9b033d7b46671158a5e05b3cbac85a5baa77041"
         }
       ],
       "activities": [
         {
           "id": "public-course-regression-diagnostics-practice-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "某分析团队用 200 家门店数据回归 `月营收 Y ~ 门店面积 X`，画出「残差 $$e_i$$ vs 拟合值 $$\\hat{Y}_i$$」散点图后看到明显的 **向右张开的喇叭口形状**（小店残差集中在 ±2 万，大店残差发散到 ±50 万）。\n\n请完成诊断与处置：\n1. 这个喇叭口图形说明违背了经典 OLS 的哪条假设？在该假设违背下，OLS 系数估计量 $$\\hat{\\beta}$$ **是否仍然无偏**？真正失效报错的是什么？（标准误、$$t$$ 值与 $$p$$ 值）；\n2. 给出 2 种互补的工程修正方案（例如：对数变换 `log(Y) ~ log(X)` 稳定方差、以及直接采用 **HC3 异方差稳健标准误**）；\n3. 如果剔除 1 家位于机场核心区的超级旗舰店（Cook 距离 $$D_i = 2.4 \\gg 4/n$$）后，斜率从 `+0.85 (p=0.002)` 暴跌到 `+0.12 (p=0.41)`，你该怎么写汇报结论？（直接偷偷删掉它，还是如何诚实汇报？）",
           "hints": [
@@ -67,19 +71,19 @@
           ],
           "evaluation": {
             "id": "public-course-regression-diagnostics-practice-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-regression-diagnostics-practice-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "回归数据里出现一个异常观测点：它的自变量 $X$ 远离所有其他样本的中心（极高杠杆值 $h_{ii} = 0.65$），同时纵坐标 $Y$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "回归数据里出现一个异常观测点：它的自变量 $$X$$ 远离所有其他样本的中心（极高杠杆值 $$h_{ii} = 0.65$$），同时纵坐标 $$Y$$ 严重偏离其余点的线性趋势。如果直接用普通最小二乘（OLS）拟合，会发生什么？",
       "transfer": {
         "id": "public-course-regression-diagnostics-practice-1-transfer",
-        "version": "2.0.0",
-        "prompt": "如果你发现「残差 $e_i$ vs 拟合值 $\\hat{Y}_i$」不是喇叭口，而是一条清晰的 **倒 U 型抛物线**（两端残差全为负，中间残差全为正），此时单纯换上 HC3 稳健标准误能解决问题吗？",
+        "version": "3.0.0",
+        "prompt": "如果你发现「残差 $$e_i$$ vs 拟合值 $$\\hat{Y}_i$$」不是喇叭口，而是一条清晰的 **倒 U 型抛物线**（两端残差全为负，中间残差全为正），此时单纯换上 HC3 稳健标准误能解决问题吗？",
         "fields": [
           {
             "id": "reasoning",
@@ -145,7 +149,7 @@
     },
     "dataset": {
       "id": "public-course-regression-diagnostics-practice-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节数据分析与因果识别情境",
       "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
       "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
@@ -159,40 +163,51 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 回归模型体检：残差 vs 拟合图、异方差诊断、杠杆值与 Cook 距离排雷\n\n在 Python 里调一行 `sm.OLS(y, X).fit()` 只需 0.01 秒，但盲信输出表里的三颗星 `***` 是数据分析最常见的翻车起点。每次跑完回归，都必须先做四项硬核体检。\n\n## 学完能做什么\n\n- 精通 **残差异方差诊断** 与 **非线性漏项诊断**，分清哪些问题影响系数无偏性、哪些只影响标准误。\n- 计算帽子矩阵杠杆值与 **Cook 距离排雷**，防止单一 **高杠杆与强影响点** 劫持整份商业结论。\n\n## 一、残差 vs 拟合值图：两秒识别两大结构病变\n\n| 残差图形特征 | 诊断出的病因 | 对 $$\\hat{\\beta}$$ 与 $$p$$ 值的影响 | 标准工程修复 |\n|---|---|---|---|\n| **U 型 / 倒 U 型弯曲** | **非线性漏项诊断**（函数形式误设） | 系数本身严重有偏，外推彻底失真 | 引入多项式 / 自然样条 / 对数变换 |\n| **向右张开喇叭口** | **残差异方差诊断**（方差随水平放大） | $$\\hat{\\beta}$$ 仍无偏，但默认标准误与 $$p$$ 值**失效** | 对数变换 + **默认启用 HC3 稳健标准误** |\n| **相邻残差连续同号** | 残差时间自相关（常见于时序/面板） | 标准误严重低估，假阳性泛滥 | 改用 Newey-West HAC 或聚类标准误 |\n\n## 二、高杠杆与强影响点：帽子矩阵 $$h_{ii}$$ 与 Cook 距离排雷\n\n设投影（帽子）矩阵 $$H = X(X^\\top X)^{-1}X^\\top$$，第 $$i$$ 个样本的**杠杆值（Leverage）**即对角元素 $$h_{ii} \\in [0, 1]$$（均值恒为 $$p/n$$）。衡量删掉第 $$i$$ 个样本会让整组预测值移动多远的黄金指标是 **Cook 距离**：\n\n$$\nD_i = \\frac{e_i^2}{p \\cdot \\hat{\\sigma}^2} \\cdot \\frac{h_{ii}}{(1 - h_{ii})^2}\n$$\n\n经验警报线：**$$D_i > 4 / n$$**（或绝对值 $$> 0.5 / 1.0$$）说明单个样本对回归线施加了不成比例的暴力拉扯！\n\n## 三、Python 可复算：单颗强影响点如何反转回归斜率与 Cook 距离预警\n\n```python\nimport numpy as np\n\ndef ols_cook_distance(x: np.ndarray, y: np.ndarray):\n    n = len(x)\n    X = np.column_stack([np.ones(n), x])\n    p = X.shape[1]\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ (X.T @ y)\n    e = y - X @ beta\n    h = np.einsum(\"ij,jk,ik->i\", X, XtX_inv, X)\n    mse = float((e @ e) / (n - p))\n    cook_d = (e ** 2 / (p * mse)) * (h / ((1.0 - h) ** 2))\n    return beta, h, cook_d\n\nrng = np.random.default_rng(1)\nx = np.linspace(1, 10, 29)\ny = 2.0 + 0.5 * x + rng.normal(0, 0.8, size=29)\n# 注入 1 颗高杠杆异常点 (x=35, y=-8)\nx_bad = np.append(x, 35.0)\ny_bad = np.append(y, -8.0)\n\nb_clean, _, _ = ols_cook_distance(x, y)\nb_bad, h_bad, d_bad = ols_cook_distance(x_bad, y_bad)\nprint(f\"干净数据斜率={b_clean[1]:+.3f} -> 混入1颗强影响点后斜率竟反转={b_bad[1]:+.3f}!\")\nprint(f\"异常点杠杆值 h={h_bad[-1]:.3f}, Cook距离 D={d_bad[-1]:.2f} (警戒线 4/n={4/len(x_bad):.2f})\")\n```\n\n## 使用时注意\n\n- 发现高 Cook 距离点后，**只允许修正确认的录入错误，绝不可为追求显著悄悄删真实业务大客户**；真实异常点恰恰代表了一个需要独立分层建模的高价值细分群体！\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)",
+    "lesson": "# 回归模型体检：残差 vs 拟合图、异方差诊断、杠杆值与 Cook 距离排雷\n\n某零售拓展部用 200 家门店跑了一行普通最小二乘回归 `月营收 Y ~ 门店面积 X`，结果亮眼：斜率 `+0.85 万元/平米`、$$R^2 = 0.61$$、$$p = 0.002$$。管理层据此在社区连签 12 家大店，开业半年集体亏损！事后画残差诊断图才惊觉：一方面残差呈向右张开的大喇叭口（大店方差是小店数十倍）；更致命的是，只要剔除唯一 1 家机场航站楼旗舰店（Cook 距离 $$D_i = 2.4$$），其余 199 家社区店的斜率瞬间跌至 `+0.12 (p = 0.41)`——亿元决议竟被 **1 颗数据点**绑架！\n\n经典 **Anscombe 四重奏** 早就警告：四组形态迥异的数据可以拥有一模一样的斜率、截距、$$R^2$$ 与 $$p$$ 值。不看残差体检就盲信 `summary()` 里的星号，无异于蒙眼开车。本节结合 NIST EDA 手册、`statsmodels` 文档、*The Effect* 与 Stanford CS229，带你做透四项硬核回归体检。\n\n## 学完能做什么\n\n- 看懂「残差 vs 拟合值」图形密码，精准完成 **残差异方差诊断**（含 Breusch-Pagan 检验）与 **非线性漏项诊断**，分清哪些病变破坏无偏性、哪些只破坏标准误。\n- 区分普通离群值与 **高杠杆与强影响点**，并用 **Cook 距离排雷** 识破 Masking 遮蔽陷阱。\n\n## 一、残差 vs 拟合值图谱：残差异方差诊断 vs 非线性漏项诊断\n\n跑完线性回归第一步必画横轴为拟合值 $$\\hat{Y}_i$$、纵轴为残差 $$e_i = Y_i - \\hat{Y}_i$$ 的散点图。健康残差应均匀水平散布在 0 线两侧；一旦出现系统性形状，就对应截然不同的病因与手术：\n\n| 残差图形特征 | 诊断病变 | 对 $$\\hat{\\beta}$$ 影响 | 对标准误 / $$p$$ 值影响 | 标准工程修复 |\n|---|---|---|---|---|\n| **向右张开喇叭口** | **残差异方差诊断**（方差随均值放大） | **仍无偏且一致！** | **失效**（常低估 SE 造假阳性） | 对数变换 `ln(Y)` + 默认 **HC3 稳健标准误** |\n| **U 型 / 倒 U 型弯曲** | **非线性漏项诊断**（如饱和边际递减） | **严重有偏！** | 失效（且 HC3 **救不了**偏误） | 补二次项 $$X^2$$、自然样条或 `ln(X)` |\n| **连续同号波浪** | 残差序列/组内自相关 | 仍无偏 | 严重低估 | Newey-West HAC 或聚类标准误 |\n| **孤立极值 / Q-Q 重尾** | 强影响点或重偏分布 | 斜率易被单点反转 | 区间失真 | **Cook 距离排雷** + 分层 / Huber 稳健回归 |\n\n**Breusch-Pagan 异方差检验直觉**：把原残差平方 $$e_i^2$$ 对自变量 $$X$$ 再跑一次辅助回归得 $$R_{e^2}^2$$；同方差原假设下 $$\\text{LM} = n R_{e^2}^2 \\sim \\chi_k^2$$，$$p_{\\text{BP}} < 0.05$$ 即确证异方差。工程上有两个常被忽略的细节：第一，营收、点击量等正偏商业指标天然呈「比例误差（波动与均值成正比）」，对 $$Y$$ 取对数 `ln(Y) ~ ln(X)` 往往既能一键拉平喇叭口，又让斜率获得清晰的**弹性系数**含义（面积每增 1%，营收增 $$\\beta\\%$$）；第二，即使 BP 检验未报显著，现代回归实务也默认启用 HC3 稳健标准误，绝不押注“碰巧同方差”的侥幸！\n\n**配套看第二张必查图——学生化残差正态 Q-Q 图**：用外部学生化残差 $$r_i = \\frac{e_i}{\\hat{\\sigma}_{(-i)}\\sqrt{1 - h_{ii}}}$$ 对比理论正态分位数。大样本下轻度非正态并不致命（CLT 兜底），但若 Q-Q 图两端大幅翘离 45 度参考线呈现极端重尾，意味着极少数大额异常值正在绑架最小二乘平方损失——此时必须立即启动下方 Cook 距离排雷，并同步核对 Huber 稳健回归或中位数分位数回归（Quantile Regression）。\n\n## 二、慢动作手算：5 点敏感性表看穿高杠杆与强影响点（Cook 距离排雷）\n\n为什么只查「残差超 3 倍标准差」抓不住最毒的异常点？因为 OLS 最小化残差平方和，横轴 $$X$$ 孤悬海外的高杠杆点会把回归线硬生生拉向自己，反而让**它自身的残差看起来很小（Masking 遮蔽效应）**！必须联用两把尺子：\n1. **帽子矩阵杠杆值**：投影矩阵 $$H = X(X^\\top X)^{-1}X^\\top$$ 的对角元素 $$h_{ii} = \\frac{1}{n} + \\frac{(x_i - \\bar{x})^2}{\\sum (x_j - \\bar{x})^2}$$（均值恒为 $$p/n$$，警戒线 $$2p/n$$）。高杠杆只看 $$X$$ 不看 $$Y$$！\n2. **Cook 距离（$$D_i$$）**：把残差偏离与杠杆撬动力相乘，度量删掉第 $$i$$ 点后全体拟合值的移动总量（警戒线 $$D_i > 4/n$$ 或 $$> 0.5 / 1.0$$）：\n\n$$\nD_i = \\frac{e_i^2}{p \\cdot \\hat{\\sigma}^2} \\cdot \\frac{h_{ii}}{(1 - h_{ii})^2}\n$$\n\n在 4 个干净基础点 `(1, 3.1), (2, 3.9), (3, 5.1), (4, 5.9)`（干净斜率 $$\\hat{\\beta}_1 = +0.960$$）上分别加入**第 5 点**，手算 4 种命运（警戒线 $$4/5 = 0.80$$）：\n\n| 第 5 点实验情境 | 坐标 $$(x_5, y_5)$$ | 新斜率 $$\\hat{\\beta}_1$$ | 杠杆 $$h_{55}$$ | 残差 $$e_5$$ | **Cook $$D_5$$** | 体检判定 |\n|---|---:|---:|---:|---:|---:|---|\n| 1. 正常顺势点 | (5.0, 6.9) | +0.960 | 0.600 | 0.00 | **0.00** | 正常健康 |\n| 2. 中心纵轴离群点 | (2.5, 9.5) | **+0.960（不变）** | 0.200 | **+4.00** | **0.37** | 普通离群值（只动截距） |\n| 3. 高杠杆顺势点 | (10.0, 11.7) | **+0.960（不变）** | **0.920** | 0.00 | **0.00** | 良性高杠杆（无害助降方差） |\n| **4. 高杠杆逆势点** | **(10.0, 2.0)** | **-0.204（反转！）** | **0.920** | **-0.78（很小！）** | **17.18（核警！）** | **致命强影响点（Masking！）** |\n\n情境 4 堪称教科书级排雷现场：因为 OLS 拼命缩小误差平方和，第 5 点凭着 $$h_{55} = 0.920$$ 的超高杠杆把整条直线硬生生拖向自己，结果它自身的残差缩水到不起眼的 `-0.78`（比情境 2 小 5 倍！），却把回归斜率从 **`+0.960` 彻底翻成 `-0.204`**，Cook 距离冲破 **`17.18`**（超警戒线 21 倍）！记住一句体检口诀：**普通离群值看残差，高杠杆看 $$h_{ii}$$，真正动摇商业决策根基的强影响点必须看两者的乘积——Cook 距离 $$D_i$$！**\n\n## 三、Python statsmodels 可复算：Breusch-Pagan、Cook 排雷、非线性修复与 Huber 对比\n\n```python\nimport numpy as np\nimport statsmodels.api as sm\nfrom statsmodels.stats.diagnostic import het_breuschpagan\n\n# 1. 复核 5 点表情境 4: Masking 残差仅 -0.78，斜率却翻成 -0.204，Cook D=17.18\nX5 = sm.add_constant(np.array([1.0, 2.0, 3.0, 4.0, 10.0]))\ny5 = np.array([3.1, 3.9, 5.1, 5.9, 2.0])\nm5 = sm.OLS(y5, X5).fit()\ninf5 = m5.get_influence()\nprint(f\"[5点情境4] 斜率={m5.params[1]:+.3f} | h={inf5.hat_matrix_diag[-1]:.3f} | e={m5.resid[-1]:+.2f} | Cook D={inf5.cooks_distance[0][-1]:.2f}\")\n\n# 2. 200 家门店仿真: 喇叭口异方差 + 机场旗舰强影响点 + Huber 稳健对照\nrng = np.random.default_rng(2026)\narea = rng.uniform(50, 300, 199)\nrev = 20.0 + 0.15 * area + rng.normal(0, 0.08 * area)\nX_s = sm.add_constant(np.append(area, 1800.0))\ny_s = np.append(rev, 1650.0)\n\nm_ols = sm.OLS(y_s, X_s).fit()\nm_hc3 = sm.OLS(y_s, X_s).fit(cov_type=\"HC3\")\nm_hub = sm.RLM(y_s, X_s, M=sm.robust.norms.HuberT()).fit()\n_, bp_p, _, _ = het_breuschpagan(m_ols.resid, X_s)\ncooks = m_ols.get_influence().cooks_distance[0]\nprint(f\"[门店OLS] 斜率={m_ols.params[1]:.3f} (SE={m_ols.bse[1]:.3f} vs HC3={m_hc3.bse[1]:.3f}) | BP p={bp_p:.3g}\")\nprint(f\"[Cook排雷] max D={cooks.max():.2f} (警戒 4/n={4/len(y_s):.3f}) | Huber稳健斜率={m_hub.params[1]:.3f}\")\n\n# 3. 非线性饱和漏项对比: 直线拟合 vs 补二次项\nad = np.linspace(1, 10, 80)\nsales = 5.0 + 3.0 * ad - 0.25 * ad**2 + rng.normal(0, 0.4, 80)\nr2_lin = sm.OLS(sales, sm.add_constant(ad)).fit().rsquared\nr2_quad = sm.OLS(sales, sm.add_constant(np.column_stack([ad, ad**2]))).fit().rsquared\nprint(f\"[非线性诊断] 直线 R2={r2_lin:.3f} -> 补二次项 R2={r2_quad:.3f}\")\n```\n\n## 边界反例：偷偷删掉真实大客户凑显著，以及拿 HC3 硬修倒 U 型残差\n\n1. **反例一：见 $$D_i > 4/n$$ 就悄悄删点**。只允许修正确认的录入脏数据；若该点是真实机场旗舰店，偷偷删除属于数据造假！诚实做法是并排报告全样本与分层（社区店 vs 枢纽店）斜率，或对照 Huber 稳健回归。\n2. **反例二：倒 U 型残差图企图靠 `HC3` 解决**。HC3 只修标准误不修均值函数偏误，必须先补二次项/样条/对数把残差曲率拉平再做稳健推断。\n\n## 使用时注意\n\n- 跑完 OLS 养成 3 秒肌肉记忆：看残差 vs 拟合图（查弯曲与喇叭口）→ 查最大 Cook 距离（排单点劫持）→ 做对数或 Huber 稳健对照。\n- 下一节直入多维面板与真实业务回归战场：HC3 vs 聚类标准误（Cluster SE），以及 OVB 符号翻转与 VIF 共线性治理。\n\n参考权威来源：[Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)；[statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）](https://www.statsmodels.org/stable/index.html)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "nist-eda",
-        "version": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
+        "version": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
         "title": "Exploratory Data Analysis",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH e-Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "statsmodels-docs",
+        "version": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+        "title": "statsmodels（OLS 稳健标准误 HC3、GLM 与回归诊断官方文档）",
+        "author": "statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/index.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D77 5号领域S2计量与统计建模文档；用于残差诊断、HC3/Cluster SE、VIF 与 GLM 实战教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "the-effect-book",
-        "version": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
+        "version": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
         "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
         "author": "Nick Huntington-Klein",
         "url": "https://theeffectbook.net/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D73一级核心领域S3因果研究设计教材；结合真实代码与识别假设图解。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stanford-cs229",
-        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "version": "528ca3f318d19ae0f877125dc9b033d7b46671158a5e05b3cbac85a5baa77041",
         "title": "Stanford CS229: Machine Learning 官方讲义与课程",
         "author": "Stanford University",
         "url": "https://cs229.stanford.edu/",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
         "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -216,18 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 权威统计手册、开源教材与官方文档核验、慢动作手算推演、可执行 Python/DuckDB/Vega-Lite 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "nist-eda": "9dd4dc8d4ab9bf8fb79f2c5284ed1bfdce5850567a45751f0aa4bcfa683806fa",
-      "the-effect-book": "50209c5d8fe153966b08b42d416eb669f63bc1029b81fd0ee0068e8fcd6d192b",
-      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
+      "nist-eda": "31593c1e84a03dfc803ad72ac3b6c4183785287741223531ce3bf746de9739c2",
+      "statsmodels-docs": "408dfd2a28cb56a2e35dc064fc7262dd128d6c81a9a1b225518812c306ccc663",
+      "the-effect-book": "1c0a07d8bf33fa55d79184bf569dba0e32218ccf026659ee57c6217baf4ef7ca",
+      "stanford-cs229": "528ca3f318d19ae0f877125dc9b033d7b46671158a5e05b3cbac85a5baa77041"
     },
     "sourceUrls": {
       "nist-eda": "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+      "statsmodels-docs": "https://www.statsmodels.org/stable/index.html",
       "the-effect-book": "https://theeffectbook.net/",
       "stanford-cs229": "https://cs229.stanford.edu/"
     },
-    "contractHash": "b29e0dc29f90d289ad46998f691e0c52f3bbfc86ec2500fb3e90c51ef8de5be7"
+    "contractHash": "28788b827db1f26a8c22b25c5e27a418f2cbc2b10a23296aa33f26d80802f5ce"
   }
 }

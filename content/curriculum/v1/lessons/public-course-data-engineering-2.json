@@ -2,226 +2,241 @@
   "snapshot": {
     "unit": {
       "id": "public-course-data-engineering-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "分析转换工程（dbt）：Staging→Marts 分层、SCD Type 2 历史保真与幂等增量回刷",
-      "subtitle": "如果昨天把「上海区」划给了「华东大区」，直接覆盖更新维度表会瞬间篡改过去 3 年全部历史财报！掌握 SCD Type 2 与幂等增量，让数仓随时敢重跑、历史永不篡改。",
+      "subtitle": "依据 dbt Best Practices 与 Semantic Layer 规范，手算 SCD Type 2 左闭右开历史归属拉链表，拆解迟到数据回看窗口 + unique_key 幂等合并，附完整 dbt 增量 SQL 与 MetricFlow 语义层 YAML。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威统计因果与现代分析工程深度精编",
+      "author": "学习中心 D77 权威因果推断与现代分析工程深度精编",
       "goals": [
         {
           "id": "public-course-data-engineering-2-goal-1",
           "statement": "能按 dbt 最佳实践组织 Staging（1:1 清洗改名）-> Intermediate（业务复用逻辑）-> Marts（星型事实/维度宽表）清晰血缘分层。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留存储/建模推演、可执行 SQL/YAML 代码与失效边界分析。"
         },
         {
           "id": "public-course-data-engineering-2-goal-2",
           "statement": "能设计 SCD Type 2 缓慢变化维留存历史真相，并写出支持失败重跑 0 重复行的幂等增量回刷 SQL（Delete+Insert / Merge + 迟到回看窗）。",
-          "evidence": "完成本节场景练习与迁移变式，保留统计推导与口径边界。"
+          "evidence": "完成本节场景练习与迁移变式，保留存储/建模推演、可执行 SQL/YAML 代码与失效边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-data-engineering-2-start-1",
-          "statement": "建议结合《现代分析数据工程：列式 Parquet/DuckDB/Polars、dbt 增量分层与数据质量契约》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某每日定时跑的增量 ETL 任务写成 `INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1`。某天凌晨调度异常重跑了 2 次，或者有一笔 3 天前下单、今天才完成支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成数据分析基础与上一节列存引擎课程，熟悉 SQL JOIN、主键粒度与星型事实/维度表概念。",
+          "checkPrompt": "某每日定时增量 ETL 写成 INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1。某天调度异常重跑了 2 次，且有一笔 3 天前下单、今天才支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
+          "ifUnknown": "先独立作答起点自测暴露工程盲区，再按正文章节逐一拆解；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按统计/因果推导、SQL/Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 dbt 三层+语义层架构图谱、SCD Type 2 拉链表手算、3 天迟到回看幂等推演及可执行 dbt SQL + MetricFlow YAML。"
       },
       "materials": [
         {
+          "id": "dbt-best-practices",
+          "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383"
+        },
+        {
+          "id": "dbt-semantic-layer",
+          "version": "c01b5b89e0e14ee5c29e703ffa5997e50ec96696437dfbb21071928756ba556c"
+        },
+        {
           "id": "gh-dbt-core-releases",
-          "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058"
+          "version": "e2ab9bff70f0853f3e0d49aa55d7ec973df31b2421210edbe45855bc413174ac"
         },
         {
           "id": "powerbi-star",
-          "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914"
-        },
-        {
-          "id": "postgres-plan-18",
-          "version": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3"
+          "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312"
         },
         {
           "id": "postgres-select-18",
-          "version": "2f8bb7aaee6e8f127ad7d066844d289b6a8a6987108e763af3137af35a096d21"
+          "version": "89d8ccd86804a9a0a285a66a58339ac06e27eb7e9ec3b268dc480bf25dc0d648"
         }
       ],
       "activities": [
         {
           "id": "public-course-data-engineering-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某 SaaS 客户 `C001` 在 2026-01-01 至 2026-06-30 归属于「华北销售大区（经理：张三）」，2026-07-01 组织调整后划归「华东销售大区（经理：李四）」。现在财务要按大区核算 **2026 年 Q1（1–3 月）与 Q3（7–9 月）历史绩效**。\n\n请完成建模与 SQL 实现：\n1. 对比 **SCD Type 1（直接覆盖更新）** 与 **SCD Type 2（有效时间区间拉链表 `valid_from / valid_to / is_current`）** 对 Q1 历史报表的影响：为什么用 SCD Type 1 会直接把张三 Q1 的业绩错划到李四名下？\n2. 写出基于 SCD Type 2 维度表 `dim_customer_scd2` 关联事实表 `fct_invoices`（按发票开票日 `invoice_date` 精确还原当时大区归属！）的标准 SQL `JOIN` 条件（注意边界开闭区间 `[valid_from, valid_to)` 避免边界日同一订单被匹配两次翻倍！）；\n3. 针对订单状态在下单后 7 天内可能发生「待支付 -> 已支付 -> 已退款」变动的事实表，写出符合 **dbt 幂等增量模型** 要求的 `incremental` 回刷逻辑（包括 `unique_key`、`incremental_strategy='merge'` 及 `updated_at >= max(updated_at) - 7 days` 回看窗口）。",
+          "instructions": "某 SaaS 客户 `C001` 在 `2026-01-01` 至 `2026-06-30` 归属「华北销售大区 / Silver 会员」，`2026-07-01` 组织调整后划归「华东销售大区 / Gold 会员」。该客户有两笔订单：`O1`（下单日 `2026-03-15`，金额 `120` 万）与 `O2`（下单日 `2026-08-10`，金额 `150` 万）。财务要复盘 **2026 年 Q1 与 Q3 各大区历史业绩**。\n\n请完成建模设计与 SQL 实现：\n① 对比 **SCD Type 1（直接覆盖更新）** 与 **SCD Type 2（有效区间拉链表）** 下，财务查到的 Q1 华北/华东业绩数字各是多少；\n② 写出 `dim_customers_scd2` 包含 `customer_sk, customer_id, region, vip_tier, valid_from, valid_to, is_current` 的 2 行物理记录，并写出 `fct_orders` 关联该维度表的**精确时间区间 JOIN 条件**（说明为何绝不能写成 `BETWEEN valid_from AND valid_to`）；\n③ 若某笔 `O3` 于 `2026-08-08` 下单但延迟到 `2026-08-10` 才完成支付回执，说明如何用 **迟到数据回看窗口 + 幂等增量合并** 做到不漏单、重跑 5 次零重复。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "边界必须采用**左闭右开 `[valid_from, valid_to)`**（`invoice_date >= d.valid_from AND (invoice_date < d.valid_to OR d.valid_to IS NULL)`）——若两边都用 `<=`，刚好发生在 2026-07-01 切换日的订单会撞上两条维度记录导致金额翻倍！",
+              "text": "SCD1 会把 Q1 的 120 万也错误搬给华东；SCD2 必须用左闭右开区间 order_date >= valid_from AND order_date < valid_to 防止 7 月 1 日当天双匹配翻倍！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. SCD Type 1 vs Type 2：Type 1 直接 `UPDATE dim_customer SET region='华东'` 会抹去全部历史痕迹，导致昨天跑的 Q1 财报和今天重跑的 Q1 财报彻底对不上账；**SCD Type 2（dbt `snapshot`）**保留两条带代理键（Surrogate Key）的记录：`[2026-01-01, 2026-07-01) 华北/张三` 与 `[2026-07-01, NULL) 华东/李四`，历史绩效永久保真！\n2. 左闭右开无重精确关联 SQL：\n   ```sql\n   SELECT f.invoice_id, f.invoice_date, d.region, d.owner_name, f.amount\n   FROM fct_invoices f\n   LEFT JOIN dim_customer_scd2 d\n     ON f.customer_id = d.customer_id\n    AND f.invoice_date >= d.valid_from\n    AND (f.invoice_date < d.valid_to OR d.valid_to IS NULL);\n   ```\n   （左闭右开严格保证每个时点每客户至多命中 1 行，彻底杜绝边界日 JOIN 膨胀！）。\n3. dbt 幂等增量回刷：按 `unique_key = 'order_id'` 与 `incremental_strategy = 'merge'`（或按 `order_date` 做 `delete+insert`），增量过滤条件取 `updated_at >= (SELECT MAX(updated_at) - INTERVAL '7 days' FROM {{ this }})`，既实现失败重跑 100% 幂等去重，又自动吸收过去 7 天内所有退款/补单迟到变更！",
+              "text": "① 口径对比：**SCD Type 1** 覆盖旧值后，`C001` 只剩“华东”一行，Q1 华北业绩被篡改成 `0`、华东虚增 `120` 万（与历史封账对不上）；**SCD Type 2** 精准保真：Q1 华北 `120` 万（Silver）、Q3 华东 `150` 万（Gold）。\n② 物理拉链表 2 行：`(sk=101, C001, 华北, Silver, 2026-01-01, 2026-07-01, false)` 与 `(sk=102, C001, 华东, Gold, 2026-07-01, 9999-12-31, true)`。精确时态 JOIN：`ON o.customer_id = d.customer_id AND o.order_date >= d.valid_from AND o.order_date < d.valid_to`（严禁 `BETWEEN`，否则 `2026-07-01` 下单会同时撞中旧版 `valid_to` 与新版 `valid_from`，订单金额瞬间翻倍！）。\n③ 幂等增量策略：增量任务配置 `unique_key = 'order_id'` 与 `incremental_strategy = 'merge'`，过滤条件设为 `updated_at >= (SELECT MAX(updated_at) - INTERVAL '3 days' FROM {{ this }})`；3 天回看窗抓回 `O3` 延迟支付更新，按主键 `MERGE` 覆盖同单旧态，重跑 5 次行数与总额一丝不变！",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-data-engineering-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-data-engineering-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某每日定时跑的增量 ETL 任务写成 `INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1`。某天凌晨调度异常重跑了 2 次，或者有一笔 3 天前下单、今天才完成支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
+      "version": "3.0.0",
+      "baselinePrompt": "某每日定时增量 ETL 写成 INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1。某天调度异常重跑了 2 次，且有一笔 3 天前下单、今天才支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
       "transfer": {
         "id": "public-course-data-engineering-2-transfer",
-        "version": "2.0.0",
-        "prompt": "在 dbt 分层架构里，为什么要死守「绝不在 Staging 层做跨表 JOIN 或复杂业务口径计算，也绝不让 Marts 层下游报表直接绕过 Staging 去查 Raw 原始库」的纪律？",
+        "version": "3.0.0",
+        "prompt": "在 **dbt 三层建模规范** 里，为什么工程规范严厉禁止「在 Staging 层做跨表 JOIN 或复杂业务口径计算」，也严厉禁止「让 Marts 报表层绕过 Staging 直接去查 Raw 原始库」？结合真实上线变更场景说明这一隔离纪律的价值。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的统计/因果推导与代码依据",
+            "label": "你的架构设计与代码依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "识别前提与失效边界",
+            "label": "工程边界与故障兜底",
             "type": "text"
           }
         ],
-        "reference": "这就是软件工程的**单一职责与变更隔离**：① Raw 原始库字段名混乱、时区不统一、含测试脏数据；Staging 层与 Raw 保持 1:1 映射，专注做好类型强转、UTC 时区对齐、空字符串转 NULL 和重命名，一处清洗全仓复用；② 若 20 张 Marts 报表各自直连 Raw 原始库并各自写 `WHERE status != 'test'`，一旦上游新增一个 `'sandbox'` 测试状态，20 张报表会同时漏改崩溃！分层 DAG 让口径修改只需改 1 个节点，并自动生成完整数据血缘图！",
-        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+        "reference": "Staging（`stg_`）层的核心定位是“源系统的 1:1 隔离防波堤”，只做字段重命名、类型强转、时区统一与源表主键去重，保持与单张 Raw 表严格 1:1 对应。一旦业务库升级把 `raw_orders.amt` 改名成 `amount_cents` 或换了状态码，团队**只需改 `stg_orders.sql` 这 1 个文件**，下游 30 张 `int_` 和 `fct_` 宽表全部零改动平稳过关！相反，若允许 Marts 绕过 Staging 直查 Raw，上游一个字段改名就会在 30 张宽表同时引爆 30 处故障；若把复杂多表 JOIN 塞进 Staging，则破坏了单一职责与可复用性，导致同一套关联逻辑在多处反复拷贝、埋下口径分裂隐患。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "SCD Type 2 左闭右开关联零翻倍精确",
+          "label": "dbt 三层分层治理与 Semantic Layer 单一口径建模",
           "anchors": [
             {
               "level": 0,
-              "description": "用 Type 1 覆盖维度，或用 `BETWEEN valid_from AND valid_to` 造成切换日重复膨胀。"
+              "description": "把清洗、多表关联和最终汇总全堆在一条 500 行大 SQL 里，直连原始库出报表。"
             },
             {
               "level": 1,
-              "description": "知道用 SCD Type 2，但漏掉了切换日左闭右开 `[valid_from, valid_to)` 防重细节。"
+              "description": "知道 Staging/Intermediate/Marts 名称，但说不清各层职责红线或 Semantic Layer 解决的口径分裂痛点。"
             },
             {
               "level": 2,
-              "description": "精准写出代理键拉链表左闭右开关联与 NULL 当前行处理，确保历史财报 100% 保真不翻倍。"
+              "description": "清晰界定三层职责边界与血缘隔离价值，并能用 MetricFlow YAML 固化企业级单一指标口径。"
             }
           ],
-          "remediation": "复查正文第一、二节 SCD Type 2 拉链表 SQL 实现。",
+          "remediation": "重读正文第一节三层职责对比表与 MetricFlow YAML 代码块，记住「Staging 绝不跨表 JOIN，Marts 绝不直查 Raw」。",
           "goalIds": [
             "public-course-data-engineering-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "幂等增量回刷与迟到回看窗规范完整",
+          "label": "SCD Type 2 左闭右开拉链表与幂等迟到回看增量设计",
           "anchors": [
             {
               "level": 0,
-              "description": "继续裸跑 `INSERT INTO` 追加且不处理跨天状态迟到变更。"
+              "description": "只会 SCD Type 1 覆盖维度表，增量脚本用裸 INSERT 导致重跑翻倍或漏掉迟到订单。"
             },
             {
               "level": 1,
-              "description": "知道用 MERGE 防重，但忘记加 3–7 天迟到数据回看窗口。"
+              "description": "知道加 valid_from/valid_to，但时间条件误用 BETWEEN 造成变更日双匹配，或漏设迟到回看窗口。"
             },
             {
               "level": 2,
-              "description": "完整落地 `unique_key + merge / delete+insert + 迟到回看窗` 与 dbt 三层变更隔离架构。"
+              "description": "准确设计左闭右开 SCD Type 2 拉链表，并写出带 3 天迟到回看窗与 unique_key MERGE 的完全幂等增量模型。"
             }
           ],
-          "remediation": "复查正文第二、三节 dbt 幂等增量模板。",
+          "remediation": "手工验算一遍 2026-07-01 当天订单在 BETWEEN vs 左闭右开区间下的匹配行数，并精读正文 dbt 增量 SQL。",
           "goalIds": [
             "public-course-data-engineering-2-goal-2"
           ]
         }
       ],
-      "judgment": "统计推断、因果识别与数据工程设计采用分项量规自评，程序检查提交完整度；教学示例用于方法论训练，不替代特定生产合规审计。"
+      "judgment": "分析数据工程架构、增量建模与质量契约采用分项量规自评，程序检查提交完整度；教学示例用于工程方法论训练，不替代生产安全合规审计。"
     },
     "dataset": {
       "id": "public-course-data-engineering-2-scenario",
-      "version": "2.0.0",
-      "title": "本节数据分析与因果识别情境",
-      "provenance": "基于公开统计手册、因果推断开源教材与现代数据工程实践构造的教学合成情境。",
-      "purpose": "检验口径治理、统计功效、因果假设核验与工程幂等可靠性",
-      "grain": "单个分析、实验或数仓建模情境",
-      "coverage": "聚焦本节目标对应的核心公式与高频业务排雷陷阱",
-      "timeSemantics": "教学合成时点，无真实用户隐私数据",
+      "version": "3.0.0",
+      "title": "SaaS 大区调整 SCD Type 2 拉链表与 3 天迟到支付增量回刷情境",
+      "provenance": "基于 dbt Best Practices、dbt Semantic Layer & MetricFlow、Microsoft Star Schema 指南与 PostgreSQL 官方文档构造的分析工程算例。",
+      "purpose": "检验 dbt 分层规范、SCD Type 2 历史归属保真、左闭右开时态连接与幂等迟到增量回刷。",
+      "grain": "客户有效时间段拉链表（每版本一行）与订单事实表（每订单一行）。",
+      "coverage": "覆盖 Staging→Intermediate→Marts、MetricFlow 语义指标、SCD Type 1 vs 2、左闭右开区间及 3 天回看 MERGE。",
+      "timeSemantics": "双时态建模：维度有效窗口 [valid_from, valid_to) 与事实业务日/系统更新时间戳。",
       "limitations": [
-        "教学合成算例仅用于统计与工程方法论训练。",
-        "实际业务上线须结合完整埋点审计、样本比例核查与领域合规约束。"
+        "若业务存在超长周期回溯修改（例如 60 天后才发生的跨境退单），3 天回看窗口将无法覆盖，需定期执行分区回刷或结合 CDC 变更流。",
+        "高并发海量事实表执行全表扫描式 MERGE 成本较高，生产中常配合分区裁剪谓词（incremental_predicates）仅扫描近 3 天目标分区。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 分析转换工程（dbt）：Staging→Marts 分层、SCD Type 2 历史保真与幂等增量回刷\n\n把零散的几百条裸 SQL 定时脚本升级为可测试、可追溯、可随时重跑的现代分析工程，靠的是 **dbt 三层建模规范**、**SCD Type 2 缓慢变化维** 与 **幂等增量回刷策略**。\n\n## 学完能做什么\n\n- 按 **dbt 三层建模规范**（Staging / Intermediate / Marts）构建清晰的 SQL DAG 血缘。\n- 落地防历史篡改的 **SCD Type 2 缓慢变化维** 与支持迟到更新、重跑零重复的 **幂等增量回刷策略**。\n\n## 一、dbt 三层建模规范（告别「面条式 SQL 脚本」）\n\n| 分层 | 命名约定 | 核心职责 | 严禁越界行为 |\n|---|---|---|---|\n| **Staging** | `stg_<source>__<entity>` | 与源表 1:1 对应；只做字段规范重命名、时区/数据类型强转、基础去空 | 严禁跨表 JOIN 与复杂业务口径汇总 |\n| **Intermediate** | `int_<domain>__<verb>` | 封装被多张集市复用的中间业务逻辑（如订单明细打平、归因会话切分） | 不直接暴露给 BI 终端业务用户 |\n| **Marts** | `fct_<event>` / `dim_<entity>` | 面向分析与 BI 的标准星型事实表与维度表，口径唯一、附带自动化测试 | 严禁跳过 Staging 直连 Raw 源库 |\n\n## 二、SCD Type 2 缓慢变化维与左闭右开时点关联\n\n当客户的会员等级、销售大区归属、商品类目随时间变更时，**SCD Type 2 缓慢变化维**（dbt 内置 `snapshot`）不会覆盖旧行，而是把旧行 `valid_to` 封口为变更时刻、插入新行并置 `valid_to = NULL`。关联历史事实表时**必须使用左闭右开区间 `[valid_from, valid_to)`**，严防切换日单笔订单撞上两行导致 GMV 翻倍！\n\n## 三、幂等增量回刷策略 + 迟到数据回看窗口（SQL / dbt 范例）\n\n```sql\n-- dbt 幂等增量模型 + 7天迟到数据回看窗口 (PostgreSQL / DuckDB 通用逻辑)\n-- 配置: materialized='incremental', unique_key='order_id', incremental_strategy='merge'\n\nWITH src AS (\n  SELECT\n    o.order_id,\n    o.customer_id,\n    o.order_date,\n    o.updated_at,\n    o.status,\n    o.net_amount,\n    -- 左闭右开精确关联历史归属大区 (SCD Type 2)\n    d.region AS region_at_order_time\n  FROM stg_erp__orders o\n  LEFT JOIN dim_customer_scd2 d\n    ON o.customer_id = d.customer_id\n   AND o.order_date >= d.valid_from\n   AND (o.order_date < d.valid_to OR d.valid_to IS NULL)\n  -- 增量模式回看最近 7 天变更，捕获迟到支付/退款，MERGE 保证重跑 100% 幂等!\n  WHERE o.updated_at >= (\n    SELECT COALESCE(MAX(updated_at), TIMESTAMP '1970-01-01') - INTERVAL '7 days'\n    FROM fct_orders\n  )\n)\nINSERT INTO fct_orders (order_id, customer_id, order_date, updated_at, status, net_amount, region_at_order_time)\nSELECT * FROM src\nON CONFLICT (order_id) DO UPDATE SET\n  updated_at = EXCLUDED.updated_at,\n  status = EXCLUDED.status,\n  net_amount = EXCLUDED.net_amount,\n  region_at_order_time = EXCLUDED.region_at_order_time;\n```\n\n## 使用时注意\n\n- 做全量历史重算（`dbt run --full-refresh`）前，务必确认原始表（Raw）仍完整留存全历史且未因 TTL 过期被清理，否则一次全刷可能永久丢失历史早期数据！\n\n参考权威来源：[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)",
+    "lesson": "# 分析转换工程（dbt）：Staging→Marts 分层、SCD Type 2 历史保真与幂等增量回刷\n\n季度复盘会上，财务总监猛拍桌子：“4 月底封账时华北 Q1 营收明明是 5,200 万，今天打开 BI 看板怎么凭空少了 420 万、华东恰好多了 420 万？而且昨天全站 GMV 还翻了一倍！”\n\n排查数仓只花了 10 分钟，揪出两起教科书级分析工程事故：① 客户维度表用了直接覆盖更新，7 月把大客户 `C001` 从华北划到华东后，顺手把 **Q1 历史业绩也全篡改成了华东**；② 订单增量 ETL 凌晨超时重跑了 2 次，裸 `INSERT INTO` 直接把昨天订单写了两遍！\n\n本节依托 **dbt Best Practices**、**dbt Semantic Layer（MetricFlow）** 与星型建模规范，带你系统掌握 **dbt 三层建模规范**、**SCD Type 2 缓慢变化维** 历史保真，以及融合 **迟到数据回看窗口** 的 **幂等增量回刷策略**。\n\n## 学完能做什么\n\n- 按 **dbt 三层建模规范**（Staging → Intermediate → Marts）划分清晰血缘边界，并用 Semantic Layer 终结跨部门指标口径打架。\n- 手算设计 **SCD Type 2 缓慢变化维** 有效区间拉链表，用左闭右开时态连接永久留存历史归属真相。\n- 落地带 **迟到数据回看窗口** 与主键合并的 **幂等增量回刷策略**，做到失败重跑 10 次零重复、延迟回执零漏单。\n\n## 一、dbt 三层建模规范与 Semantic Layer 指标一致性\n\n把“清洗、去重、多表关联、指标聚合”全揉进一条 600 行大 SQL，是数仓维护崩溃的万恶之源。dbt 官方最佳实践强制推行三层渐进血缘 + 统一语义层：\n\n| 层级与命名前缀 | 物化形态 | 核心职责边界 | 严禁红线 |\n|---|---|---|---|\n| **Staging（`stg_`）** | View | 与 Raw 源表严格 1:1：字段重命名、类型强转、时区归一化、源主键去重 | **绝不做跨表 JOIN 或复杂业务口径计算** |\n| **Intermediate（`int_`）** | Ephemeral / Table | 承载跨模块复用的中间关联与状态拼装（如订单关联支付与退款） | 不直接向外部 BI 看板开放直连 |\n| **Marts（`fct_`/`dim_`）** | Table / Incremental | 面向业务的星型事实表与维度宽表，主键粒度唯一、文档完备 | **绝不绕过 Staging 直接查询 Raw 源表** |\n| **Semantic Layer** | MetricFlow YAML | 统一声明实体 Join 关系、时间粒度与公式，供 BI 与 AI 问数共享 | 杜绝各部门在看板里手写私房 GMV 公式 |\n\n这套隔离立竿见影：上游把 `raw_orders.amt` 改名或换单位时，只需修 `stg_orders.sql` 这 1 处防波堤，下游 30 张宽表零改动平安渡劫！\n\n## 二、手算 SCD Type 2 缓慢变化维：如何让历史归属永远不被篡改？\n\n客户 `C001` 在 `2026-01-01` 至 `2026-06-30` 隶属华北/Silver，于 `2026-07-01` 划归华东/Gold；期间有两笔订单 `O1`（`2026-03-15`, 120 万）和 `O2`（`2026-08-10`, 150 万）。若维度表采用 **SCD Type 1**（直接 `UPDATE` 覆盖），`C001` 只剩“华东”一行，Q1 的 120 万立刻被错算进华东！\n\n**SCD Type 2 缓慢变化维**（dbt 内置 `dbt snapshot` 自动维护）绝不覆盖旧记录，而是将旧行闭链并追加新版本行，配合代理键 `customer_sk` 与**左闭右开有效时间窗 `[valid_from, valid_to)`**：\n\n| `customer_sk` | `customer_id` | `region` | `vip_tier` | `valid_from` | `valid_to` | `is_current` |\n|---:|---|---|---|---|---|---|\n| `101` | `C001` | 华北 | Silver | `2026-01-01` | `2026-07-01` | `false` |\n| `102` | `C001` | 华东 | Gold | `2026-07-01` | `9999-12-31` | `true` |\n\n关联事实表时严守左闭右开条件 `o.order_date >= d.valid_from AND o.order_date < d.valid_to`：\n- `O1`（`03-15`）精准命中 `sk=101` → **120 万永久锁定归属华北/Silver**；\n- `O2`（`08-10`）精准命中 `sk=102` → **150 万归属华东/Gold**；\n- 即使 `2026-07-01` 当天下单，也只命中 `sk=102`（因 `07-01 < 07-01` 为假），**绝不重复计数**！\n\n## 三、幂等增量回刷策略与迟到数据回看窗口\n\n全量每日重跑几十亿行成本太高，但裸写 `INSERT ... WHERE created_date = 昨天` 会同时踩爆两颗雷：重跑翻倍 + 漏掉迟到更新。**幂等增量回刷策略**遵循一条工程铁律：\n\n$$\nf\\big(f(\\text{Table},\\; \\text{Batch}_t),\\; \\text{Batch}_t\\big) \\equiv f(\\text{Table},\\; \\text{Batch}_t)\n$$\n\n无论同一天的调度任务重跑 1 次还是 10 次，目标表行数与金额一分不差！实现靠两大核心部件协同：\n1. **迟到数据回看窗口（Lookback Window）**：电商支付回调、跨境退款常滞后 1–3 天到达。增量过滤不能只取 `updated_at > max(updated_at)` 或死锁 `created_date = 昨天`，必须按 `updated_at >= MAX(updated_at) - INTERVAL '3 days'` 向前回看 3 天抓回迟到更新；\n2. **原子主键合并（`unique_key` + `MERGE` / 分区 `DELETE+INSERT`）**：回看 3 天必然重新读到前两天已入库的旧订单，通过 `unique_key='order_id'` 执行 `MERGE`（存在则原地覆盖最新状态、不存在则插入），彻底做到**零漏单、零重复**！\n\n## 四、可执行 dbt 增量建模 SQL 与 MetricFlow 语义层 YAML\n\n**① `models/marts/fct_orders.sql`：整合 3 天迟到回看窗口 + `MERGE` 幂等 + SCD2 左闭右开关联**\n\n```sql\n{{ config(\n    materialized='incremental',\n    unique_key='order_id',\n    incremental_strategy='merge',\n    on_schema_change='fail'\n) }}\n\nWITH staged_orders AS (\n    SELECT order_id, customer_id, order_date, updated_at, status,\n           gross_amount, discount_amount, (gross_amount - discount_amount) AS net_amount\n    FROM {{ ref('stg_orders') }}\n    {% if is_incremental() %}\n    -- 3 天迟到数据回看窗口：抓回 T-3 下单今天补支付/退款的延迟回执\n    WHERE updated_at >= (SELECT MAX(updated_at) - INTERVAL '3 days' FROM {{ this }})\n    {% endif %}\n)\nSELECT o.order_id, o.customer_id, d.customer_sk, d.region AS order_region,\n       d.vip_tier AS order_vip_tier, o.order_date, o.updated_at, o.status, o.net_amount\nFROM staged_orders AS o\nLEFT JOIN {{ ref('dim_customers_scd2') }} AS d\n  ON o.customer_id = d.customer_id\n AND o.order_date >= d.valid_from\n AND o.order_date <  d.valid_to;\n```\n\n**② `models/marts/sem_orders.yml`：dbt Semantic Layer（MetricFlow）单一指标契约**\n\n```yaml\nsemantic_models:\n  - name: orders_semantic\n    model: ref('fct_orders')\n    defaults:\n      agg_time_dimension: order_date\n    entities:\n      - name: order_id\n        type: primary\n      - name: customer\n        type: foreign\n        expr: customer_id\n    dimensions:\n      - name: order_date\n        type: time\n        type_params: { time_granularity: day }\n      - name: order_region\n        type: categorical\n      - name: order_vip_tier\n        type: categorical\n    measures:\n      - name: net_gmv_raw\n        agg: sum\n        expr: net_amount\n      - name: paid_orders_cnt\n        agg: count_distinct\n        expr: order_id\n\nmetrics:\n  - name: net_gmv\n    label: \"净成交额 (Net GMV)\"\n    type: simple\n    type_params:\n      measure: net_gmv_raw\n    filter: \"{{ Dimension('order_id__status') }} = 'paid'\"\n```\n\n## 边界反例：SCD2 误用 `BETWEEN` 翻倍惨案，与增量过滤漏看回溯窗\n\n1. **反例一：把 SCD2 时间条件写成双闭区间 `o.order_date BETWEEN d.valid_from AND d.valid_to`**。一旦订单正好落在变更切换日 `2026-07-01`，它会同时命中旧版 `valid_to = 2026-07-01` 和新版 `valid_from = 2026-07-01` 两行，瞬间把当天大区业绩凭空乘以 2！必须永远死守左闭右开 `[valid_from, valid_to)`。\n2. **反例二：给超长退货周期业务只开 1 天回看窗**。若跨境业务支持 30 天退货退款，仅回看 1–3 天会导致历史退款永远无法回写进增量表——务必依据业务 P99 延迟分布确定回看窗口，超长延迟叠加周级分区全刷或 CDC 流补齐。\n\n## 使用时注意\n\n- 在 dbt 增量模型中建议显式配置 `on_schema_change='fail'`（或配合契约守卫），防止上游悄悄加减列导致静默错位。\n- 即使建好了优雅的分层与幂等增量，如果上游把订单金额从“元”悄悄改成了“分”怎么办？下一节收官数据可靠性工程：**数据质量四类硬测试**、**Write-Audit-Publish 熔断模式** 与 **数据契约 Schema 守卫**！\n\n参考权威来源：[dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview)；[dbt Semantic Layer & MetricFlow 官方架构文档](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl)；[dbt Core 现代分析工程与指标转换发布流](https://github.com/dbt-labs/dbt/releases.atom)；[让业务报表建立在一致的数据粒度上](https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema)；[用查询回答一张表的问题](https://www.postgresql.org/docs/18/tutorial-select.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "dbt-best-practices",
+        "version": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+        "title": "dbt Best Practices: How We Structure Our dbt Projects（分析工程分层官方指南）",
+        "author": "dbt Labs",
+        "url": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D77 5号领域S2分析工程指南；用于 Staging→Intermediate→Marts 分层、增量模型与数据测试契约教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "dbt-semantic-layer",
+        "version": "c01b5b89e0e14ee5c29e703ffa5997e50ec96696437dfbb21071928756ba556c",
+        "title": "dbt Semantic Layer & MetricFlow 官方架构文档",
+        "author": "dbt Labs",
+        "url": "https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
+        "teachingUse": "D75本体与数据分析跨领域S2工程参考源；用于企业指标语义层、维度/实体Join契约与BI问数教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
         "id": "gh-dbt-core-releases",
-        "version": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
+        "version": "e2ab9bff70f0853f3e0d49aa55d7ec973df31b2421210edbe45855bc413174ac",
         "title": "dbt Core 现代分析工程与指标转换发布流",
         "author": "dbt Labs",
         "url": "https://github.com/dbt-labs/dbt/releases.atom",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "D73一级核心领域S2分析工程发布流；追踪语义层、数据血缘测试与增量建模演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "powerbi-star",
-        "version": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
+        "version": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
         "title": "让业务报表建立在一致的数据粒度上",
-        "author": "learn.microsoft.com",
+        "author": "Microsoft Learn",
         "url": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "postgres-plan-18",
-        "version": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3",
-        "title": "读懂 SQL 执行计划",
-        "author": "postgresql.org",
-        "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
-        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-select-18",
-        "version": "2f8bb7aaee6e8f127ad7d066844d289b6a8a6987108e763af3137af35a096d21",
+        "version": "89d8ccd86804a9a0a285a66a58339ac06e27eb7e9ec3b268dc480bf25dc0d648",
         "title": "用查询回答一张表的问题",
-        "author": "postgresql.org",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "参见公开权威统计手册/因果开源教材/数据引擎官方文档对应章节",
+        "locator": "参见文末「参考权威来源」链接与对应官方文档/教材章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某每日定时跑的增量 ETL 任务写成 `INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1`。某天凌晨调度异常重跑了 2 次，或者有一笔 3 天前下单、今天才完成支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
+    "question": "某每日定时增量 ETL 写成 INSERT INTO fct_orders SELECT * FROM raw_orders WHERE created_date = CURRENT_DATE - 1。某天调度异常重跑了 2 次，且有一笔 3 天前下单、今天才支付的订单更新了状态。这个写法会同时酿成哪两场灾难？",
     "options": [
-      "既违背幂等性（重跑导致数据翻倍重复），又漏掉跨天更新的迟到数据！必须改用按唯一键 MERGE（或按分区先删后插）并加 N 天迟到回看窗口（Lookback Window）",
-      "只要在数据库建一个定时任务，绝对不会出现重跑和跨天状态变更",
-      "在下游查报表时每次手动加 `SELECT DISTINCT *` 就能一劳永逸解决所有问题"
+      "重跑 2 次导致昨天订单整天翻倍（违反幂等性），且只按 created_date = 昨天过滤彻底漏掉了 3 天前下单今天补支付的迟到变更（缺迟到回看窗口）",
+      "数据库会自动按金额去重，并且自动回溯过去 30 天所有状态变更，不会出任何问题",
+      "只会让查询稍微变慢 10%，最终报表 GMV 与订单行数完全准确"
     ],
     "correctIndex": 0,
-    "explanation": "数据工程第一工程铁律是 **幂等性（Idempotency）**：同一个批处理任务跑 1 次和连跑 10 次，目标表的结果必须逐行 100% 完全一致！切忌裸 `INSERT` 追加，必须使用按业务主键的 `MERGE` 或按分区 `DELETE + INSERT` 配合迟到数据回看窗口！"
+    "explanation": "裸 INSERT 无去重合并机制，重跑几次数据就翻几倍；只切 created_date = 昨天则对 T-3 下单、T 日支付/退款的迟到更新视而不见！工业标准是「迟到回看窗口（如回看 3 天 updated_at）+ 按主键 unique_key 执行 MERGE 或按分区先删后插」。"
   },
   "concepts": [
     "dbt 三层建模规范",
@@ -231,20 +246,22 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21C 权威统计/因果/数据工程来源核验、SQL/Python 算例校验、练习量规与迁移任务编审；未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:40:00.000Z",
+    "note": "已完成 D77/M2-23 Apache Parquet/DuckDB/Polars/dbt 官方规范核验、I/O 与时态拉链表手算、可执行 SQL/Python/YAML 校验、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T10:30:00.000Z",
     "sourceHashes": {
-      "gh-dbt-core-releases": "9d5143cc929ef3baf0651bc02b62fd6b10dfb07541b9f3f1b9fa0b4aa7657058",
-      "powerbi-star": "5686a8654c1ce054256539664ee7681064dbafd68066a26e85f340cada1e9914",
-      "postgres-plan-18": "9381b234db1a3585de255555868c7719dd883d947e9c241e6a9f3823d2f9fab3",
-      "postgres-select-18": "2f8bb7aaee6e8f127ad7d066844d289b6a8a6987108e763af3137af35a096d21"
+      "dbt-best-practices": "50eda603635caf7351f7f9787966944a28ef1f5ec29edeb684ae6aeb65a2b383",
+      "dbt-semantic-layer": "c01b5b89e0e14ee5c29e703ffa5997e50ec96696437dfbb21071928756ba556c",
+      "gh-dbt-core-releases": "e2ab9bff70f0853f3e0d49aa55d7ec973df31b2421210edbe45855bc413174ac",
+      "powerbi-star": "981962d117afa80660089de3a93b53bcdff2d981aae5650e3b7fbab07c608312",
+      "postgres-select-18": "89d8ccd86804a9a0a285a66a58339ac06e27eb7e9ec3b268dc480bf25dc0d648"
     },
     "sourceUrls": {
+      "dbt-best-practices": "https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview",
+      "dbt-semantic-layer": "https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl",
       "gh-dbt-core-releases": "https://github.com/dbt-labs/dbt/releases.atom",
       "powerbi-star": "https://learn.microsoft.com/zh-cn/power-bi/guidance/star-schema",
-      "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
       "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html"
     },
-    "contractHash": "0c4664d61b74b7618f4b08543358bc72d74e408d5e25740128bcc9989055d224"
+    "contractHash": "c24b6b8c8ad14f3832d6d854e9b52e6d93f13ff265ea59468492cec0e06a9532"
   }
 }

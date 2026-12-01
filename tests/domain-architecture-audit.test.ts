@@ -113,12 +113,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75/D76 领域体系评估 Skill CLI 对 6 号本体、1 号 AI 与 2 号软件数据库三域严格体检 0 缺陷且含可折叠速通卡", async () => {
+test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 号软件数据库与 5 号数据分析四域严格体检 0 缺陷且含可折叠速通卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -140,6 +140,46 @@ test("D75/D76 领域体系评估 Skill CLI 对 6 号本体、1 号 AI 与 2 号�
       report.summary.minPureChars >= 4200,
       `expected all ${domainId} lessons pure prose >=4200 chars, got min=${report.summary.minPureChars}`,
     );
+  }
+
+  // Domain #5 (D77) structural, 6-ring loop, source & evolution stream invariants
+  const daCourses = curriculum.courses.filter((c) => c.domainId === "data-analysis");
+  assert.ok(daCourses.length >= 11, `expected >=11 data-analysis courses, got ${daCourses.length}`);
+  assert.ok(
+    daCourses.reduce((n, c) => n + c.lessons.length, 0) >= 33,
+    "expected >=33 data-analysis lessons",
+  );
+  assert.ok(courseById("growth-retention-and-bayesian-decisions"), "missing D77 growth/retention/Bayesian course");
+  assert.ok(courseById("applied-tabular-modeling-and-uplift"), "missing D77 commercial tabular modeling & uplift course");
+  const daActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("data-analysis") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(daActiveStreams.length, 9, `expected exactly 9 curated active evolution streams in data-analysis, got ${daActiveStreams.length}`);
+  for (const daSrcId of [
+    "openintro-stats",
+    "think-bayes-2",
+    "kohavi-trustworthy-exp",
+    "lifelines-survival",
+    "scipy-stats-docs",
+    "statsmodels-docs",
+    "islp-book",
+    "molnar-iml",
+    "sklearn-calibration",
+    "sklearn-cross-val",
+    "facure-causal-python",
+    "wilke-dataviz",
+    "vega-lite-docs",
+    "duckdb-docs",
+    "polars-user-guide",
+    "parquet-format-docs",
+    "dbt-best-practices",
+    "gh-scikit-learn-releases",
+    "gh-lightgbm-releases",
+    "gh-dowhy-releases",
+    "openalex-data-causal-exp",
+  ]) {
+    const src = registeredSources.find((s) => s.id === daSrcId);
+    assert.ok(src, `missing D77 verified source ${daSrcId}`);
   }
 
   // Domain #2 (D76) structural & source invariants
@@ -174,7 +214,7 @@ test("D75/D76 领域体系评估 Skill CLI 对 6 号本体、1 号 AI 与 2 号�
     assert.ok(src, `missing D76 verified source ${swSrcId}`);
   }
 
-  // Spot-check key bridge card parsing on real loaded packages across all 3 domains
+  // Spot-check key bridge card parsing on real loaded packages across all 4 domains
   for (const lessonId of [
     "public-course-knowledge-modeling-2",
     "public-course-semantic-query-1",
@@ -184,6 +224,11 @@ test("D75/D76 领域体系评估 Skill CLI 对 6 号本体、1 号 AI 与 2 号�
     "public-course-database-internals-and-operations-1",
     "public-course-software-architecture-2",
     "public-course-distributed-systems-and-resilience-1",
+    "public-course-growth-retention-and-bayesian-decisions-3",
+    "public-course-applied-tabular-modeling-and-uplift-1",
+    "public-course-applied-tabular-modeling-and-uplift-2",
+    "public-course-statistical-inference-2",
+    "public-course-quasi-experiment-did-2",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
