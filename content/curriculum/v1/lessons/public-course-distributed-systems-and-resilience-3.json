@@ -1,0 +1,235 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-distributed-systems-and-resilience-3",
+      "version": "3.0.0",
+      "title": "线上高可用弹性工程：Redis 缓存三害、限流熔断背压与 Google SRE 错误预算",
+      "subtitle": "手写防缓存穿透/击穿/雪崩代码，量化令牌桶限流、有界背压与 27 倍重试风暴，并用 Google SRE 错误预算指导发版与告警。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心课程工程编写，维护者按权威来源核对",
+      "goals": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-3-goal-1",
+          "statement": "能区分缓存穿透、击穿与雪崩的触发机理，写出结合布隆过滤器/空值缓存、Singleflight 合并回源与抖动 TTL 的防护代码。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-distributed-systems-and-resilience-3-goal-2",
+          "statement": "能手算令牌桶限流、带指数退避+Jitter 的熔断预算以及 99.9% SLO 对应的月度错误预算（43.2 分钟），避免无约束重试引发级联雪崩。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-3-start-1",
+          "statement": "理解缓存读写路径、HTTP 状态码与基本微服务调用链",
+          "checkPrompt": "某 3 层微服务链路中，每层都配置了“超时自动重试 3 次”，同时缓存热点键统一设在每天 00:00 过期，后台使用无界队列承接请求。零点促销来临后，请先预判这个架构会依次触发哪三场级联故障？",
+          "ifUnknown": "先尝试起点问题，再按本节的缓存三害、限流背压与 SRE 预算逐段校验；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 50,
+        "basis": "含缓存防护 TS 代码、令牌桶 Python 代码与 SRE 算账练习，尚未真人试学标定。"
+      },
+      "materials": [
+        {
+          "id": "redis-cache",
+          "version": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5"
+        },
+        {
+          "id": "google-sre-book",
+          "version": "2c477f1b3c560108e170d0a2d6aa3f7524b98a4550916191fb82b8be1d432675"
+        },
+        {
+          "id": "cloudflare-eng-rss",
+          "version": "dcf32cb0b23353dfc838cc0b861c420808a520a4d01ed6246f8f374b253b5c25"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为合成短视频 Feed 接口设计高可用弹性改造方案：\n\n情境：请求路径为 `App → BFF 网关 → 推荐服务 → 创作者资料服务 → Redis/Postgres`。近期出现三次线上事故：（1）爬虫批量扫描不存在的 `creator_id=-1..-100000` 导致数据库 CPU 飙到 95%；（2）某千万粉丝主播资料键到期瞬间，8,000 并发请求直接打垮数据库；（3）BFF 与推荐服务均配置了固定间隔 500 ms 的 3 次重试，且推荐服务内部使用无界任务队列，一次 3 秒网络抖动拖垮整个集群长达 20 分钟。\n\n任务 1：分别针对事故（1）（2）给出精准的缓存防护组合策略（说明为何不能只用单一策略）。\n任务 2：算出当前两层各 3 次尝试的最大重试放大倍数，设计限流+背压+熔断重试治理方案；并按月度 SLO = 99.95% 算出每月允许的错误预算（分钟），给出当月第 18 天预算烧光后的工程响应动作。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "把事故（1）（2）精准归类为穿透 vs 击穿；重试看层级相乘与无界队列利特尔法则；99.95% 对应 43,200 分钟乘以 0.0005。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "任务 1：事故（1）是缓存穿透——先在入口拒绝非法负数 ID，再用布隆过滤器拦掉海量随机不存在 ID，对极少数合法格式但查无此人的键写入 30–60 秒短 TTL 空值哨兵缓存，避免恶意爬虫用随机键撑爆 Redis 内存。事故（2）是热点缓存击穿——在资料服务引入 Singleflight 进程内合并回源（8,000 并发只放 1 次查库）并辅以逻辑过期异步刷新；同时给全量资料键加上 +0%~20% 随机抖动 TTL，顺带防止批量雪崩。\n\n任务 2：两层各尝试 3 次（首次 + 2 次重试或共 3 次重试），最坏放大倍数达 3×3 = 9 倍（若是首次+3次重试即 4×4 = 16 倍），且 500 ms 固定间隔造成同步惊群。改造：（a）只在 BFF 单层对幂等读做指数退避 + Full Jitter 重试，并设 10% 重试预算；（b）推荐服务去掉无界队列，改为有界并发信号量 + 令牌桶限流，超载立即返回 HTTP 429 + `Retry-After` 实现背压；（c）调用资料服务加熔断器（Open 时降级返回兜底精简资料）。错误预算：30 天共 43,200 分钟，99.95% 对应错误预算 = 43,200 × 0.0005 = 21.6 分钟/月。第 18 天预算归零后，应冻结非安全类新功能上线，集中完成限流压测、慢查询治理与回滚演练，直至滚动窗口恢复正预算。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-distributed-systems-and-resilience-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-distributed-systems-and-resilience-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某 3 层微服务链路中，每层都配置了“超时自动重试 3 次”，同时缓存热点键统一设在每天 00:00 过期，后台使用无界队列承接请求。零点促销来临后，请先预判这个架构会依次触发哪三场级联故障？",
+      "transfer": {
+        "id": "public-course-distributed-systems-and-resilience-3-transfer",
+        "version": "3.0.0",
+        "prompt": "换成在线票务抢购接口：入口令牌桶配置容量 C = 20、填充速率 r = 10 tokens/s。t=0.0s 时桶满，瞬间涌入 18 个请求；t=0.5s 时又涌入 12 个请求；同时下游检票服务在 3 层调用链里每层默认重试 3 次，业务方要求签下 99.99% 月度 SLO 但只愿投入单机房单主库预算。请完成：（1）手算 t=0.0s 和 t=0.5s 分别放行和拒绝（HTTP 429）的请求数及剩余令牌；（2）说明 3 层重试放大风险及改造措施；（3）算出 99.99% 月度错误预算（分钟），并论证为何单机房单主库架构无法兑现该 SLO。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "（1）令牌桶手算：t=0.0s 满桶 20 个令牌，到达 18 个请求，全部放行 18 个、拒绝 0 个，剩余 2 个令牌；t=0.5s 经过 0.5 秒补充 10 × 0.5 = 5 个令牌，可用令牌 min(20, 2+5) = 7 个，面对 12 个请求放行 7 个、返回 HTTP 429 拒绝 5 个，剩余 0 个令牌。\n（2）3 层各 3 倍尝试会把底部流量放大 3^3 = 27 倍引发重试风暴；应改为仅在最外层对幂等请求执行指数退避 + Full Jitter 重试、限制 10% 重试预算，内部服务用熔断器快速失败并用有界队列实施背压。\n（3）99.99% 月度错误预算 = 43,200 × 0.0001 = 4.32 分钟/月。单机房单主库一次普通故障手工切换、机房光纤抖动或数据库大表升级就极易超过 4.32 分钟，因此架构预算与 SLO 严重不匹配，要么下调 SLO 至 99.9%（43.2 分钟），要么追加预算建设多可用区自动秒级容灾。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "缓存三害精准归类与防护组合",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆穿透、击穿、雪崩，只回答“加大 Redis 内存”或“设永不过期”"
+            },
+            {
+              "level": 1,
+              "description": "能说出三种名词，但缺少 Singleflight 合并回源、随机抖动 TTL 或防空值占满内存的边界意识"
+            },
+            {
+              "level": 2,
+              "description": "能将穿透（布隆/短空值）、击穿（Singleflight/互斥）、雪崩（抖动 TTL/降级）逐一精准映射并落地代码边界"
+            }
+          ],
+          "remediation": "对照第 1 节缓存三害矩阵与 ResilientCache 代码，核对每类故障如何阻断回源放大。",
+          "goalIds": [
+            "public-course-distributed-systems-and-resilience-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "限流背压计算、重试风暴治理与 SRE 预算算账",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "未算出令牌桶数值或错误预算分钟数，且保留多层无约束固定间隔重试"
+            },
+            {
+              "level": 1,
+              "description": "能算对部分公式，但忽略 Full Jitter、单层重试预算或未把错误预算关联到发版治理策略"
+            },
+            {
+              "level": 2,
+              "description": "能准确手算令牌桶与 43.2/21.6/4.32 分钟错误预算，给出单层退避+抖动+有界背压方案，并用预算约束 SLO 与架构匹配度"
+            }
+          ],
+          "remediation": "重算令牌桶惰性填充公式、3^3 放大模型与 43,200 × (1 - SLO) 对照表。",
+          "goalIds": [
+            "public-course-distributed-systems-and-resilience-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-distributed-systems-and-resilience-3-scenario",
+      "version": "3.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成工程情境，不是真实公司线上数据。",
+      "purpose": "检验分布式架构机理推演、故障诊断与方案权衡",
+      "grain": "一个分布式工程情境",
+      "coverage": "仅覆盖本节给定网络拓扑、参数与故障条件",
+      "timeSemantics": "教学推演时间线，无实时线上监控数据",
+      "limitations": [
+        "本节代码示例采用单机内存演示 Singleflight 与令牌桶机理；分布式多实例精确限流与热点探测需结合 Redis Lua 或网关层实现。",
+        "错误预算时间口径与请求数口径在峰谷流量悬殊的系统上存在差异，实际 SRE 落地应结合业务核心路径 SLI 定义。",
+        "混沌演练与熔断阈值（失败率、最小样本量、半开探测数）必须在预发压测环境下标定，切勿直接照搬示例常量。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 线上高可用弹性工程：Redis 缓存三害、限流熔断背压与 Google SRE 错误预算\n\n大促零点，一款爆款手机的 Redis 键恰好到期，15,000 个并发请求同时击穿缓存砸向数据库；RT 从 8 ms 飙至 3 秒，上游网关、订单与推荐三层各自配置了“失败自动重试 3 次”，瞬间造出 27 倍自杀洪水；哪怕 10 秒后缓存重建，无界队列里堆积的数万僵尸请求已将应用全部拖死 OOM。高可用不是祈祷不出错，而是靠**缓存三害防护**、**限流算法**、**背压控制**、**熔断与重试风暴**治理及 **SRE 错误预算**，把局部故障锁在舱壁之内。\n\n## 学完能做什么\n\n- 能区分缓存穿透、击穿与雪崩机理，写出结合空值缓存/布隆过滤器、Singleflight 合并回源与抖动 TTL 的**缓存三害防护**代码。\n- 能手算令牌桶**限流算法**、基于利特尔法则的**背压控制**、带指数退避与 Jitter 的**熔断与重试风暴**预算，以及 99.9% SLO 对应的月度 **SRE 错误预算**（43.2 分钟）。\n\n## 缓存三害防护：穿透、击穿与雪崩的机理与代码落地\n\nRedis 失效时的回源放大常超百倍，三种灾害机理截然不同，必须对症设防：\n\n| 灾害类型 | 触发机理 | 线上症状 | 核心工程防线 |\n| --- | --- | --- | --- |\n| 缓存穿透 | 大量查询**根本不存在的键**（如 `id=-999`），缓存与 DB 均未命中 | DB 充斥返回 0 行的点查 | 参数边界校验 + 布隆过滤器 + 短 TTL 空值缓存（30–60s） |\n| 缓存击穿 | **单个超高频热点键**过期瞬间，上万并发同时回源 | 单张表主键点查打爆连接池 | 进程内 **Singleflight** 合并回源 + 逻辑过期异步刷新 |\n| 缓存雪崩 | **大批键同一时刻集中过期**或 Redis 宕机 | 全库周期性尖峰或全面瘫痪 | 随机抖动 TTL（`base + rand(0, 20%)`）+ L1 兜底 + 熔断降级 |\n\n下面 35 行 TypeScript 同时落地防击穿（`inFlight` 合并）、防穿透（短空值哨兵）与防雪崩（随机抖动 TTL）：\n\n```typescript\nconst NULL_TAG = \"__NULL__\";\n\nexport class ResilientCache<T> {\n  private store = new Map<string, { val: string; exp: number }>();\n  private inFlight = new Map<string, Promise<T | null>>();\n\n  async getOrLoad(key: string, loader: () => Promise<T | null>, baseTtlMs = 60_000, nullTtlMs = 5_000): Promise<T | null> {\n    const hit = this.store.get(key);\n    if (hit && hit.exp > Date.now()) return hit.val === NULL_TAG ? null : (JSON.parse(hit.val) as T);\n    if (this.inFlight.has(key)) return this.inFlight.get(key)!; // 1. Singleflight 防击穿\n\n    const p = (async () => {\n      try {\n        const data = await loader();\n        if (data === null) {\n          this.store.set(key, { val: NULL_TAG, exp: Date.now() + nullTtlMs }); // 2. 短空值防穿透\n          return null;\n        }\n        const jitter = Math.floor(Math.random() * baseTtlMs * 0.2); // 3. 抖动 TTL 防雪崩\n        this.store.set(key, { val: JSON.stringify(data), exp: Date.now() + baseTtlMs + jitter });\n        return data;\n      } finally { this.inFlight.delete(key); }\n    })();\n    this.inFlight.set(key, p);\n    return p;\n  }\n}\n```\n\n## 限流算法与背压控制：在系统过载前优雅拒单\n\n固定窗口计数（每分钟 100 次）在跨分钟边界 `00:59–01:00` 会放进 **2 倍**突发流量。生产常用**滑动窗口**消除边界毛刺，以及**令牌桶**在限均速的同时吸收受控突发。令牌桶按容量 $$C$$ 和填充率 $$r$$ 惰性结算可用令牌：\n\n$$\n\\text{tokens}(t) = \\min\\big(C,\\ \\text{tokens}(t_0) + r \\cdot (t - t_0)\\big)\n$$\n\n以 $$C=10$$、$$r=5\\text{ tokens/s}$$ 慢放手算：\n\n| 时刻 $$t$$ | 补充令牌 | 请求前令牌 | 到达请求 | 处理结果 | 剩余令牌 |\n| --- | --- | --- | --- | --- | --- |\n| $$0.0\\text{ s}$$ | — | 10（满桶） | 突发 8 个 | 全放行（吸收毛刺） | 2 |\n| $$0.4\\text{ s}$$ | $$5 \\times 0.4 = 2$$ | $$\\min(10, 4) = 4$$ | 到达 6 个 | 放行 4 个，**拒 2 个（HTTP 429）** | 0 |\n| $$1.0\\text{ s}$$ | $$5 \\times 0.6 = 3$$ | $$\\min(10, 3) = 3$$ | 到达 2 个 | 全放行 | 1 |\n\n入口限流之外，内部必须实施**背压控制**。由**利特尔法则（Little's Law）**：\n\n$$\nL = \\lambda \\cdot W\n$$\n\n当下游变慢使延迟 $$W$$ 暴涨 10 倍、入口速率 $$\\lambda$$ 不变时，内存并发数 $$L$$ 也会飙涨 10 倍。无界队列会囤积海量早已超时的僵尸请求直至 OOM；真正的**背压控制**用有界信号量 + 有界队列，超限立刻快速返回 `HTTP 429` 或 `503` 并带 `Retry-After` 头向上游传递减速信号。\n\n```python\nclass TokenBucket:\n    def __init__(self, cap: float, rate: float, now: float = 0.0):\n        self.cap, self.rate, self.tokens, self.last = cap, rate, cap, now\n\n    def allow(self, cost: float, now: float) -> tuple[bool, float]:\n        self.tokens = min(self.cap, self.tokens + max(0.0, now - self.last) * self.rate)\n        self.last = now\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True, 0.0\n        return False, round((cost - self.tokens) / self.rate, 3)\n\nif __name__ == \"__main__\":\n    tb = TokenBucket(cap=10, rate=5, now=0.0)\n    print(\"t=0.0 burst 8:\", tb.allow(8, 0.0))\n    print(\"t=0.4 ask 6:  \", tb.allow(6, 0.4))\n    print(\"t=1.0 ask 2:  \", tb.allow(2, 1.0))\n```\n\n## 熔断与重试风暴：为什么 3 层 × 3 次重试等于 27 倍自杀流量\n\n假设调用链 `网关 → 订单 → 库存` 每层失败都尝试 3 次，底层遭遇轻微过载时，流量会被指数级放大：\n\n$$\n\\text{Amplification} = 3 \\times 3 \\times 3 = 3^3 = 27\\times\n$$\n\n原本 1,000 QPS 变成 27,000 QPS 内生洪水，即使初始故障消除，重试积压也会把系统死锁在崩溃态（亚稳态故障）。治理**熔断与重试风暴**需要三把锁：\n1. **三态熔断器**：`Closed`（正常）→ 窗口错误率超阈跳入 `Open`（本地快速失败保护下游）→ 冷却后入 `Half-Open`（放行少量探测请求，成功恢复、失败复断）。\n2. **指数退避 + Full Jitter**：拒绝固定间隔齐射，改用随机抖动退避打散惊群：\n\n$$\n\\text{sleep} = \\text{random}\\Big(0,\\ \\min\\big(\\text{cap},\\ \\text{base} \\cdot 2^{\\text{attempt}}\\big)\\Big)\n$$\n\n3. **单层重试 + 重试预算**：仅在调用链**单一层级**对幂等请求重试，并限制重试占比不超过正常流量的 10%，超额立即放弃重试。\n\n## Google SRE 错误预算：用量化账本平衡发布速度与稳定性\n\nGoogle SRE 用 SLI（真实测量指标）、SLO（内部承诺目标）、SLA（合同赔付底线）和 **SRE 错误预算**把“求稳”与“求快”变成透明账本：\n\n$$\n\\text{Error Budget} = 1 - \\text{SLO}\n$$\n\n按每月 30 天（$$43{,}200$$ 分钟）换算，每多一个“9”，容错额直接砍掉 90%：\n\n| 目标 SLO | 错误预算占比 | 30 天允许不可用时长 | 典型工程投入 |\n| --- | --- | --- | --- |\n| **99.9%**（三个 9） | $$0.1\\%$$ | **43.2 分钟** | 单区主从自动切换；绝大多数常规业务 |\n| **99.95%** | $$0.05\\%$$ | **21.6 分钟** | 同城双活 + 灰度自动回滚；核心交易 |\n| **99.99%**（四个 9） | $$0.01\\%$$ | **4.32 分钟** | 必须全自动秒级容灾（人工来不及）；支付清算 |\n| **99.999%**（五个 9） | $$0.001\\%$$ | **25.92 秒** | 多活单元化 + 硬件冗余；骨干基础设施 |\n\n预算挂钩真实治理：预算充裕时放心高频发版；预算耗尽归零则自动冻结非安全类功能发布，全员还稳定性债。告警应看**消耗速率（Burn Rate）**——例如 1 小时烧掉全月 2% 预算（$$14.4\\times$$ 燃速）才半夜呼人，杜绝告警疲劳。\n\n## 边界反例：同步齐射重试、无限队列与 100% SLO 迷信\n\n1. **固定 1 秒同步重试**：5,000 个客户端同时在第 1.00 秒齐射，把刚喘过气的下游一秒再打趴，监控呈周期性心电图崩溃。\n2. **把无界队列当削峰神器**：客户端 5 秒早已放弃，无界队列里堆满 30 秒前的僵尸任务直到进程 OOM。削峰必须有界，超限即 429 拒单。\n3. **追求 100% SLO**：终端用户自身移动网络可用性往往不足 99.5%，服务端砸十倍成本硬卷 100% 会让错误预算清零、锁死一切产品迭代。\n\n## 使用时注意\n\n- Singleflight 仅适用于公共可共享热点键，切勿把带个人隐私数据的请求混用同一共享键以免串号。\n- 进程内存令牌桶在多实例集群下总上限会按实例数倍增，全局精确限流需下沉到 Redis Lua 或边缘网关。\n- 线上微服务建议同时核算时间口径与请求数口径错误预算，避免凌晨低谷抖动与晚高峰瘫痪被等权折算。\n\n参考权威来源：[Redis 客户端缓存与失效](https://redis.io/docs/latest/develop/reference/client-side-caching/)；[Google Site Reliability Engineering (SRE) 官方开源全书](https://sre.google/sre-book/table-of-contents/)；[Cloudflare Engineering 全球网络与系统架构博客流](https://blog.cloudflare.com/rss/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "redis-cache",
+        "version": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5",
+        "title": "Redis 客户端缓存与失效",
+        "author": "Redis Official",
+        "url": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "google-sre-book",
+        "version": "2c477f1b3c560108e170d0a2d6aa3f7524b98a4550916191fb82b8be1d432675",
+        "title": "Google Site Reliability Engineering (SRE) 官方开源全书",
+        "author": "Google SRE",
+        "url": "https://sre.google/sre-book/table-of-contents/",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D76 2号领域S3高可用与运维经典指南；用于SLI/SLO/错误预算、雪崩过载防护、限流背压与故障复盘教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "cloudflare-eng-rss",
+        "version": "dcf32cb0b23353dfc838cc0b861c420808a520a4d01ed6246f8f374b253b5c25",
+        "title": "Cloudflare Engineering 全球网络与系统架构博客流",
+        "author": "Cloudflare Engineering",
+        "url": "https://blog.cloudflare.com/rss/",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D73一级核心领域S2一线系统工程源；覆盖网络协议、分布式故障复盘、安全与边缘计算。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某系统承诺滚动 30 天（43,200 分钟）的 SLO 为 99.9%，且上游 3 层服务均配置了“失败后固定间隔 1 秒重试 3 次”。下列哪项判断同时在 SRE 预算和重试治理上都正确？",
+    "options": [
+      "99.9% 对应月度错误预算为 43.2 分钟；3 层无约束重试会产生最高 27 倍流量放大与同步惊群，应收敛到单层重试并加指数退避、Full Jitter 与重试预算。",
+      "99.9% 对应月度错误预算为 4.32 分钟；每层多加几次固定间隔重试有助于提升可用性达成 SLO。",
+      "为了达成高可用应直接把 SLO 提高到 100%，并在各层加上无界队列缓存全部超时请求。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 A 精确算出了 43,200 × 0.001 = 43.2 分钟，并点出 3^3 = 27 倍重试放大与固定间隔惊群，给出了单层 + 退避抖动 + 预算的正解。选项 B 把 99.9% 误算成 99.99% 且鼓吹多层重试；选项 C 踩中 100% SLO 和无界队列 OOM 两大反例。"
+  },
+  "concepts": [
+    "缓存三害防护",
+    "限流算法",
+    "熔断与重试风暴",
+    "背压控制",
+    "SRE 错误预算"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D76 高可用弹性工程新课首编，覆盖缓存三害、令牌桶限流、有界背压、27 倍重试风暴与 Google SRE 错误预算，引用 Redis、Google SRE 全书与 Cloudflare Engineering，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:30:00.000Z",
+    "sourceHashes": {
+      "redis-cache": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5",
+      "google-sre-book": "2c477f1b3c560108e170d0a2d6aa3f7524b98a4550916191fb82b8be1d432675",
+      "cloudflare-eng-rss": "dcf32cb0b23353dfc838cc0b861c420808a520a4d01ed6246f8f374b253b5c25"
+    },
+    "sourceUrls": {
+      "redis-cache": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+      "google-sre-book": "https://sre.google/sre-book/table-of-contents/",
+      "cloudflare-eng-rss": "https://blog.cloudflare.com/rss/"
+    },
+    "contractHash": "90d05fd378c98bf1ef36b3c92d33dde7d647623c4e8f3a0a5be97d5e95fca125"
+  }
+}

@@ -2,9 +2,9 @@
   "snapshot": {
     "unit": {
       "id": "public-course-application-security-1",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "威胁建模：先画清数据和信任边界",
-      "subtitle": "把业务流程转成可讨论的数据流图，标出资产、入口和信任边界，再把威胁落成有责任人、有验证证据的缓解控制与滥用案例。",
+      "subtitle": "把多租户 Web + DB + AI 后端拆成数据流与信任边界，用 STRIDE 矩阵落成可验证的滥用情境与 Origin/SSRF 服务端边界断言代码。",
       "domain": "软件与数据库",
       "status": "internal-draft",
       "author": "学习中心自动整理，维护者编辑核对",
@@ -42,13 +42,13 @@
       "materials": [
         {
           "id": "owasp-threat",
-          "version": "39a7bafe1bd061e29b6c93852cff92b83c90d039ee53d65cde54f71ea8108489"
+          "version": "ea079221bd09f9cb973b74dde905af7a81d01890f1af479ca7021b65c5ddda05"
         }
       ],
       "activities": [
         {
           "id": "public-course-application-security-1-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "针对下面的合成诊所预约系统，完成两项输出：1）标出至少 3 项资产、3 个入口和 3 条跨越信任边界的数据流，并选一条最需优先讨论的边界说明理由与假设；2）选一个信息泄露威胁和一个越权或篡改威胁，分别写成可实施控制与可检验的滥用案例，给出验证证据。\n\n合成情境：患者通过公开网页选择医生和时段，提交姓名、手机号、症状简述；网页调用预约 API，API 写入预约数据库，并调用外部短信服务发送确认码。前台护士在诊所内网用后台查看当日预约、标记到诊、修改手机号。医生在诊室终端查看症状简述。管理员可导出当日预约 CSV 到外部运营邮箱。数据库保存预约、手机号、症状简述；短信服务只接收手机号和确认码；运营邮箱由第三方托管。当前假设：预约 API 对患者入口无需登录，护士和医生需登录，管理员导出需登录但无二次审批。",
           "hints": [
@@ -65,18 +65,18 @@
           ],
           "evaluation": {
             "id": "public-course-application-security-1-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-application-security-1-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "给出一条“患者公开预约 → 预约 API → 短信服务 → 护士后台修改手机号”的流程：你会先标哪些资产、入口和信任边界？又怎样把“护士越权查看症状”变成可检验的滥用案例？",
       "transfer": {
         "id": "public-course-application-security-1-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "合成情境换成连锁健身房的课程预约与门禁。会员在 App 购买私教课并生成动态门禁二维码；前台平板扫描二维码核销；教练 App 显示会员伤病史备注；财务后台可发起退款；外部支付机构向支付回调接口发送结果；门店门禁控制器在本地网络，断网时允许缓存二维码离线核验。当前条件：二维码每 60 秒刷新但旧码在 5 分钟内仍可被缓存；教练只能看自己门店会员的备注；财务退款需登录但无金额分级审批。请完成：1）标出资产、入口、跨越信任边界的数据流，并指出离线核验带来的额外边界与假设；2）把“旧门禁码被重放”和“教练跨门店查看伤病史”分别转成可实施控制和可检验滥用案例。",
         "fields": [
           {
@@ -143,7 +143,7 @@
     },
     "dataset": {
       "id": "public-course-application-security-1-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -159,18 +159,18 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 威胁建模：先画清数据和信任边界\n\n把业务流程转成可讨论的数据流图，标出资产、入口和信任边界，再把威胁落成有责任人、有验证证据的缓解控制与滥用案例。\n\n## 学完能做什么\n\n- 从一个业务流程标出资产、入口和跨越的信任边界\n- 把威胁转为可实施控制和可检验的滥用案例\n\n## 从业务流程到数据流图：资产、入口与信任边界\n\n先不要从服务器清单开始，而从一个可观察的业务动作开始：谁提交什么，系统保存什么，谁有权改变什么。资产不是“服务器”本身，而是泄露、篡改或不可用后会伤害业务对象的信息与能力，例如手机号、症状描述、退款权限、库存数量。入口是数据或指令进入系统的位置：公开网页、登录后台、第三方回调、定时任务、批量导入和导出。把它们写成一句句流程，再画数据流图，比一上来画复杂架构更容易发现遗漏。\n\n数据流图的最小元素可以先用四类：外部实体、处理过程、数据存储、数据流；用虚线把“控制权或信任等级发生变化”的地方圈成信任边界。常见边界不是机房网线，而是浏览器与 API、应用与第三方支付、门店内网与云端后台、运营后台与批量导出之间。每跨一次边界，都要问：对方是谁、如何认证、能送什么、失败会怎样。\n\n步骤：1）列出资产和业务动作；2）列出所有入口和外部实体；3）画出数据从入口到存储、从存储到出口的路径；4）在每条路径上标信任边界；5）把不知道的事实写成假设，例如“短信服务只收到手机号，不收到症状”。表格式记录比漂亮大图更有用。\n\n| 对象 | 要问的问题 | 合成例子 |\n|---|---|---|\n| 资产 | 泄露、篡改或不可用会伤到什么 | 预约症状、退款权限 |\n| 入口 | 谁能把数据或指令送进来 | 公开预约 API、护士后台 |\n| 信任边界 | 哪里控制权改变 | 公网到 API、API 到外部短信服务 |\n| 数据流 | 什么数据经过哪里 | 患者表单 → API → 预约库 |\n\n如果业务人员多、术语不统一，先用头脑风暴对齐“预约”“到诊”“退款”等词，再把结果并入图。头脑风暴适合发现业务规则和依赖，但不能替代边界标注：讨论出的每条流程仍要落到资产、入口和跨越的信任边界上。\n\n依据：[Improved Visibility of Target of Evaluation (TOE)¶ / #improved-visibility-of-target-of-evaluation-toe](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html#improved-visibility-of-target-of-evaluation-toe)；[Improved Visibility of Target of Evaluation (TOE)¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 16](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 18](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 19](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 20](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n## 用 STRIDE 生成威胁，而不是生成一张吓人的清单\n\n有了图，才用 STRIDE 做提示。STRIDE 把威胁分成六类，并分别对应被破坏的安全属性：身份伪造对应认证，篡改对应完整性，抵赖对应审计与可追责，信息泄露对应机密性，拒绝服务对应可用性，权限提升对应授权。它不是“六个必须都写满”的表格，而是一组逐项追问的提示：这个入口、这条数据流、这个信任边界，分别可能怎样被利用。\n\n| 类别 | 被破坏的属性 | 针对模型时的问法 |\n|---|---|---|\n| 身份伪造 | 认证 | 攻击者能否冒充用户、店员或第三方回调 |\n| 篡改 | 完整性 | 请求、数据库记录或配置能否被改成非预期值 |\n| 抵赖 | 审计 | 关键动作是否有可信记录，谁能否认做过 |\n| 信息泄露 | 机密性 | 哪些响应、导出、日志或错误信息泄露了数据 |\n| 拒绝服务 | 可用性 | 哪个入口被大量请求或锁定后会影响正常业务 |\n| 权限提升 | 授权 | 低权限角色能否调用高权限操作或改自己的角色 |\n\n操作方法：拿一张图，逐个处理过程和数据流问六类问题；只记录“在本系统中有具体路径”的威胁，并写清影响哪个组件、数据流或信任边界。比如“登录接口可能被攻击”太空泛；“店员令牌被复制后可调用退款接口，因为退款只检查登录不检查角色”才可讨论。\n\n排序时，常见做法是先估计可能性与影响，再按两者乘积的相对高低排序；但这两项都难精确计算，而且修复成本不应悄悄塞进同一个分数。可把修复成本单列，记录为“高影响但难修”的单独议题。STRIDE 主要覆盖技术设计威胁，不完整覆盖业务规则滥用、隐私伤害或供应链问题；需要时再选用滥用案例、LINDDUN、攻击树等方法，并说明为什么选它、它没覆盖什么。不要为了显得全面而堆方法。\n\n依据：[Threat Identification¶ / 结构块 31](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Threat Identification¶ / 结构块 32](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Threat Identification¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Threat Identification¶ / 结构块 34](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Threat Identification¶ / 结构块 35](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Choosing a Threat Modeling Technique¶ / 结构块 36](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Choosing a Threat Modeling Technique¶ / 结构块 37](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Choosing a Threat Modeling Technique¶ / 结构块 38](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n## 从威胁到控制：响应、滥用案例与验证证据\n\n每个被记录的威胁都要有响应，不能停在“知道了”。响应有四类：缓解，降低威胁发生的可能性或后果；消除，直接去掉引发威胁的功能或组件；转移，通过合同或保险把责任转给另一方，但它本身不降低事件可能性或后果，所以要写清谁负责剩余控制和残余风险；接受，在业务约束下不采取前述动作，但要记录理由、所有者和复核时间。选择哪一种，取决于业务目标、影响和可执行性，而不是默认全部“加一个校验”。\n\n把缓解控制写成安全需求时，要能回答“在哪里执行、对谁执行、失败返回什么、留下什么证据”。例如“加强回调安全”不可实施；“支付回调必须验签、核对订单号与金额、对同一事件幂等处理；验签失败返回拒绝且不记账；记录事件号与处理结果”才可实施。控制要尽量放在服务端和不可绕过的位置，前端隐藏按钮不是授权控制。\n\n滥用案例把威胁变成可检验的测试场景。建议写：参与者、目标、前置条件、步骤、预期控制、证据。合成例子：参与者是持有店员账号的人；目标是给自己不拥有的订单退款；前置条件是已登录；步骤是修改请求中的订单号并调用退款接口；预期控制是服务端逐请求检查角色和订单归属；证据是拒绝响应、审计日志和未产生退款记录。这样，控制与测试不是两件事：测试正是在验证控制是否按声明工作。\n\n还要区分预防、检测和响应。日志能帮助发现和追责，但不能单独阻止越权；转移责任不等于系统已经安全；接受风险也不等于忽略风险。写完控制后，检查它是否可被现有测试环境复现，是否留下可观察证据，以及残余风险由谁确认。\n\n这里的幂等是指同一事件重复到达，业务效果仍只生效一次，例如重复支付通知不会让订单重复入账。\n\n依据：[Response and Mitigations¶ / 结构块 39](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 40](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 41](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 42](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 43](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 44](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 51](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n## 评审与维护：让图、威胁和控制保持可验证\n\n最后要回答“做得够不够好”，并让模型跟着系统变化。评审不应只由开发或安全团队完成；业务所有者、运维、测试和需要知情的人都要看。先检查数据流图是否仍准确：有没有新增的外部接口、管理后台、批量导出、第三方回调或云服务；信任边界是否因为托管、身份联合或网络变化而移动。图不准，后面的威胁和控制都会偏。\n\n用一组可留下证据的问题复核：每个资产是否有明确入口和出口；每个跨越信任边界的数据流是否说明认证与授权；每条威胁是否有响应、责任人和状态；每个缓解控制能否在测试环境触发成功与失败路径；每个被接受的风险是否有理由、所有者和复核日期；文档是否让需要知情的人拿得到。若控制只写成“加强”“注意”“遵循最佳实践”，说明还不能验证。\n\n| 评审问题 | 合格证据 | 常见缺口 |\n|---|---|---|\n| 图是否反映现状 | 最近一次变更记录和对应图 | 新增导出未画 |\n| 威胁是否具体 | 影响组件、路径和条件 | 只写“黑客攻击” |\n| 控制是否可执行 | 配置位置、代码位置或流程负责人 | 只有口号 |\n| 控制是否可检验 | 测试步骤、预期响应、日志或告警 | 无法判断失败 |\n| 残余风险是否被接受 | 接受人、理由、复核时间 | 默认忽略 |\n\n威胁建模不是一次性仪式：系统增加支付、开放接口、跨团队共享数据或更换托管方式时，都要更新。把评审并入正常交付流程，而不是等上线前补一张图。对于云环境，还要额外确认提供方与使用方各自负责哪些控制，以及身份、存储和动态基础设施的边界是否被画清。\n\n依据：[Overview¶ / 结构块 3](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Cloud Threat Modeling¶ / 结构块 21](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Cloud Threat Modeling¶ / 结构块 22](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Cloud Threat Modeling¶ / 结构块 27](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Cloud Threat Modeling¶ / 结构块 28](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / #review-and-validation](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html#review-and-validation)；[Review and Validation¶ / 结构块 45](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 46](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 47](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 48](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 49](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 51](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n## 合成推演：校园二手书自提与退款\n\n合成情境：某校园二手书平台允许买家在线下单、到店自提，店员核销取书码，运营处理退款。参与者有买家、卖家、店员、运营和外部支付机构；资产包括订单金额、手机号、取书码、退款权限和库存；入口包括买家小程序、店员后台、运营后台和支付回调接口。\n\n先把流程写清：买家小程序 → 订单 API（下单）；支付机构 → 支付回调 API → 订单库；店员后台 → 核销 API → 订单库；运营后台 → 退款 API → 支付机构。然后标边界：公网小程序与订单 API 之间；支付机构与支付回调 API 之间；门店内网与核销 API 之间；运营后台与退款 API 之间。这里的关键不是“都在云上所以可信”，而是每次跨越边界都要重新认证、授权和校验输入。\n\n中间结果一：资产与入口表。取书码是高价值资产，因为泄露后可冒领取书；支付回调是高风险入口，因为外部可达且直接影响订单金额；运营导出是另一个出口，因为手机号会离开系统。假设订单库不保存银行卡号，支付机构只回传订单号和结果。\n\n中间结果二：威胁到控制。威胁 A：攻击者伪造支付成功回调，让未付款订单变成已付款。响应为缓解；控制为验签、核对订单号与金额、按事件号幂等，失败不记账并告警。滥用案例：攻击者重放一条旧的支付成功回调；预期控制是旧事件被识别为重复，订单不重复入账；证据是拒绝记录、事件号和订单状态未变。\n\n威胁 B：店员账号被借用后调用退款接口，给自己不拥有的订单退款。响应为缓解；控制为服务端逐请求检查角色与订单归属，退款需二次审批或限额，记录操作者和订单号。滥用案例：店员修改请求中的订单号调用退款；预期控制是拒绝并产生审计事件；证据是拒绝响应、审批日志和未生成退款单。\n\n威胁 C：低权限运营导出包含手机号和取书码的 CSV。响应为缓解或消除；控制为默认不导出取书码、手机号脱敏、导出需专门权限和审批、下载链接短时有效并留审计。滥用案例：运营在无审批情况下尝试导出全量数据；预期控制是拒绝或转审批；证据是权限检查日志和审批状态。\n\n排序时，可把支付回调伪造和退款越权放在前面：前者直接影响金额且外部可达，后者影响资金和信任；但这只是基于当前假设的相对排序，不是精确概率。最后做验证：无效签名必须被拒绝；同一回调重复发送不能重复记账；店员调用退款接口应被拒绝；无审批导出应失败。若这些测试无法执行，就不能把控制标记为已验证。\n\n依据：[System Modeling¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Threat Identification¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 40](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 44](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 51](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n## 反例：部署图加大词不等于威胁建模\n\n合成反例：某团队只画了一张部署图，三个框是浏览器、Web 服务器、数据库，外面画一个大矩形写“内网可信”。他们列出十条 STRIDE 威胁，每条都写“加强安全”，然后宣布威胁建模完成。\n\n错在三点。第一，部署图没有显示资产、入口和具体数据流，也没有标出浏览器到 Web 服务器、管理后台到 API、应用数据库到备份导出之间的信任边界；“内网可信”把网络位置当成身份与授权，忽略了内网账号被借用的情况。第二，威胁没有落到具体组件和路径，无法判断哪条最相关。第三，控制停留在口号，没有责任人、执行位置、失败行为和验证证据，也没有滥用案例，因此无法知道控制是否真的生效。\n\n适用边界也要说清：如果系统确实没有外部输入、没有多角色、没有敏感数据，某些 STRIDE 类别可以被判为低相关；但这需要写出理由和假设，并把残余风险交给能负责的人确认。接受风险是合法响应，不是省略分析。反过来，也不是每条威胁都必须写技术控制；但“加强安全”不能算控制，“有日志”也不能替代授权检查。\n\n依据：[System Modeling¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[System Modeling¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Threat Identification¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 40](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Response and Mitigations¶ / 结构块 43](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)；[Review and Validation¶ / 结构块 51](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n## 使用时注意\n\n- 只覆盖以数据流图和 STRIDE 为主的基础威胁建模，不展开攻击树、PASTA、OCTAVE、LINDDUN 或云共享责任模型的完整用法。\n- 图中的边界和控制是否真实有效，需要结合部署、身份系统、日志和测试环境验证；仅凭流程描述不能证明系统安全。\n- 排序使用可能性与影响时，缺少组织数据和历史事件，只能做基于假设的相对排序，不能当成精确概率。\n- 涉及个人信息、医疗或金融数据时，还需核对适用法规、保留期和合同责任，这些不在本章展开。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 威胁建模：先画清数据和信任边界\n\n新上线了一套多租户知识库与 AI 问答 SaaS 后台，上线前评审会上团队把三层部署框图（浏览器 → 后端服务器 → 数据库）投到大屏上，画个红圈写上“VPC 内网可信”，再附一句“全接口加 WAF 和日志”，就宣布安全评审通过。两周后安全团队演练仅用 15 分钟就打穿了两条路径：一是利用 AI 网页抓取功能传入 `http://169.254.169.254/latest/meta-data/` 触发 SSRF 读取云实例临时凭证；二是借用低权限运营账号直接调用全量 CSV 导出接口，把多租户客户手机号带离系统。威胁建模不是贴口号，而是先用**数据流**画清**资产**、入口和**信任边界**，再用 STRIDE 把威胁落成可写代码、可写测试的缓解控制与**滥用情境**。\n\n## 学完能做什么\n\n- 从真实业务流程出发，准确标出核心**资产**、入口/出口以及控制权发生变化的**信任边界**，绘制可讨论的**数据流**清单。\n- 运用 STRIDE 威胁矩阵将具体攻击路径转化为可落地的服务端控制、可执行边界断言代码与可复现验证的**滥用情境**（滥用案例）。\n\n## 从业务流程到数据流：先标资产、入口与信任边界\n\n威胁建模绝不该从服务器数量或 IP 网段起步，而要从“谁送入什么、系统保存什么、谁能把它带出去”出发。\n\n- **资产**：一旦泄露、篡改或不可用就会伤害业务与用户的信息或关键能力（如客户手机号、云元数据凭证、多租户知识库正文、退款审批权），而非“一台 Linux 服务器”。\n- **入口与出口**：公开 Web/API、运营后台、Webhook 回调、定时同步任务、AI 外部网页抓取器以及批量 CSV 导出。出口往往比入口更容易被忽视。\n- **信任边界**：**控制权、身份可信度或数据所有权发生跳变的分界线**。常见边界不是物理网线，而是：公网浏览器 ↔ API 网关、租户 A ↔ 租户 B 数据、应用后端 ↔ AI 抓取的任意外部 URL、后端服务 ↔ 第三方大模型 API / 运营导出邮箱。每次跨越**信任边界**，都必须追问：对方是谁、如何验明身份、输入有何约束、越界失败时返回什么。\n\n以“多租户 Web + PostgreSQL + AI 知识库抓取后端”为例，先用四列表格把**数据流**定清：\n\n| 数据流编号 | 起点 → 终点 | 经过的资产 | 跨越的信任边界 | 必须记录的显式假设 |\n| --- | --- | --- | --- | --- |\n| DF-1 | 浏览器 → 业务 API | 会话凭据、查询参数 | 公网不可信客户端 ↔ 服务端 | 浏览器内任意 Header/Body 均可被伪造 |\n| DF-2 | 业务 API → PostgreSQL | 多租户文档、用户 PII | 应用逻辑 ↔ 持久化租户存储 | 所有 SQL 必须绑定 `tenant_id` 隔离条件 |\n| DF-3 | AI 抓取器 → 用户提交 URL | 内部网络拓扑、云元数据 | 服务端可控内网 ↔ 任意公网目标 | 用户可能提交内网 IP 或重定向到 `169.254.169.254` |\n| DF-4 | 业务 API → 外部 LLM API | 客户文档片段、Prompt | 自有租户控制域 ↔ 第三方模型商 | 发送前需脱敏 PII，且假定模型输出不可信 |\n| DF-5 | 运营后台 → CSV 下载 | 全量客户手机号 | 内部受控存储 ↔ 外部终端文件 | 导出需二级审批与短时签名链接 |\n\n## 用 STRIDE 威胁矩阵把威胁落成控制与滥用情境\n\n有了清晰的**数据流**表，再逐条套用 OWASP 推荐的 **STRIDE** 六维度追问——不是硬凑六条空话，而是只登记“在当前拓扑里有具体利用路径”的威胁，并强制指定四类响应之一：**缓解**（加技术/流程控制）、**消除**（砍掉高危功能）、**转移**（合同/保险，但不降低发生概率）或**接受**（写明责任人与复核日期）。\n\n| STRIDE 类别 | 破坏属性 | 针对多租户 Web + DB + AI 后端的具体威胁 | 响应与可实施服务端控制 | 可验证的**滥用情境**（滥用案例）与证据 |\n| --- | --- | --- | --- | --- |\n| **S** 身份伪造 | 认证 | 伪造第三方支付/通知 Webhook 回调修改订阅状态 | 缓解：HMAC-SHA256 验签 + 时间戳防重放 + 事件号幂等 | 重放 10 分钟前旧回调 → 返回 401/409 且订阅未重复续期，留审计日志 |\n| **T** 篡改 | 完整性 | 跨站表单伪造修改租户配置（跨越 DF-1 边界） | 缓解：严格白名单校验 `Origin` + CSRF Token + `SameSite=Lax` | 从 `https://evil.test` 发起跨站 POST → 服务端直接 403 拒单 |\n| **R** 抵赖 | 审计追责 | 管理员导出大客户资料后否认操作 | 缓解：不可篡改审计日志记录操作人、租户、导出字段与审批单号 | 触发导出后核验只追加审计表包含完整五元组 |\n| **I** 信息泄露 | 机密性 | 通过 AI 网址导入接口触发 SSRF 读取内网云元数据（DF-3） | 缓解：DNS 解析后阻断所有私网/回环/链路本地 CIDR + 禁用无校验 302 跳转 | 提交 `http://169.254.169.254/` 或解析到 `127.0.0.1` 的域名 → 拒绝请求且零出网包 |\n| **D** 拒绝服务 | 可用性 | 恶意提交 100 MB 超大文档撑爆 AI 切片与 LLM 额度 | 缓解：入口硬限体积（如 2 MB）+ 每租户令牌桶配额 + 解析超时 | 上传 10 MB 载荷 → 网关在解析前直接返回 413 |\n| **E** 权限提升 | 授权 | 租户 A 成员篡改请求中 `docId` 读取租户 B 知识库（DF-2） | 缓解：服务端逐请求校验 `session.tenantId === doc.tenantId` | 租户 A 会话请求租户 B `docId` → 返回 403/404 且响应体无任何正文片段 |\n\n注意：**优先级排序**需基于“可能性 × 影响”做相对排序并把修复成本单列；没有历史攻击数据时，不要假装能算出精确百分比，而应把“外部可达 + 直接影响资金/跨租户隔离/云凭证”的威胁排在最前。\n\n## 可运行代码：把信任边界落成服务端断言（Origin 校验 + SSRF 防护）\n\n威胁建模的产出绝不能停在 PPT 上，每一条高危**信任边界**都应映射到不可绕过的服务端校验代码。下面的 TypeScript 模块同时把守两条高危边界：跨站写请求的 `Origin` 严格白名单断言，以及 AI 网页抓取前对 DNS 解析结果执行私有 IP 封锁的 SSRF 防线：\n\n```typescript\nimport dns from \"node:dns/promises\";\nimport net from \"node:net\";\n\nconst ALLOWED_ORIGINS = new Set([\"https://app.studylab.example\", \"https://admin.studylab.example\"]);\n\n/** 边界 1（DF-1）：写操作强制校验浏览器 Origin，拒绝跨站伪造来源 */\nexport function assertTrustedOrigin(originHeader: string | undefined): void {\n  if (!originHeader || !ALLOWED_ORIGINS.has(originHeader)) {\n    throw new Error(`BLOCKED_UNTRUSTED_ORIGIN:${originHeader ?? \"missing\"}`);\n  }\n}\n\n/** 判断 IPv4/IPv6 是否属于回环、内网或云元数据保留段 */\nexport function isPrivateOrReservedIp(ip: string): boolean {\n  if (net.isIPv4(ip)) {\n    const [a, b] = ip.split(\".\").map(Number);\n    return (\n      a === 10 ||                                // 10.0.0.0/8 私网\n      a === 127 ||                               // 127.0.0.0/8 回环\n      a === 0 ||                                 // 0.0.0.0/8\n      (a === 169 && b === 254) ||                // 169.254.0.0/16 云元数据\n      (a === 172 && b >= 16 && b <= 31) ||       // 172.16.0.0/12 私网\n      (a === 192 && b === 168) ||                // 192.168.0.0/16 私网\n      (a === 100 && b >= 64 && b <= 127)         // 100.64.0.0/10 CGNAT\n    );\n  }\n  const lower = ip.toLowerCase();\n  return lower === \"::1\" || lower.startsWith(\"fc\") || lower.startsWith(\"fd\") || lower.startsWith(\"fe80:\");\n}\n\n/** 边界 2（DF-3）：AI 抓取外部 URL 前校验协议并解析全部 DNS 记录防 SSRF */\nexport async function assertSafeOutboundUrl(rawUrl: string): Promise<URL> {\n  const parsed = new URL(rawUrl);\n  if (parsed.protocol !== \"https:\" && parsed.protocol !== \"http:\") {\n    throw new Error(\"BLOCKED_UNSUPPORTED_PROTOCOL\");\n  }\n  const records = await dns.lookup(parsed.hostname, { all: true });\n  if (records.length === 0) throw new Error(\"BLOCKED_UNRESOLVED_HOST\");\n  for (const rec of records) {\n    if (isPrivateOrReservedIp(rec.address)) {\n      throw new Error(`BLOCKED_SSRF_PRIVATE_IP:${rec.address}`);\n    }\n  }\n  return parsed;\n}\n```\n\n在落地时还要注意**残余风险**与纵深防御：攻击者可能利用 DNS Rebinding（第一次解析返回公网 IP 通过检查，毫秒后第二次解析指向 `127.0.0.1`）或 HTTP `302 Redirect` 绕过前置校验，因此生产抓取器还应将校验后的已解析 IP 直接用于发包并禁用自动跨边界重定向，同时在网络出口安全组层做二次阻断。\n\n## 边界反例：把三框部署图和“加强安全”口号当成威胁建模\n\n1. **反例一：“VPC 内网一律可信”**。把物理网络位置等同于身份与授权，一旦内网某台运营机器、AI 插件或第三方依赖被攻破，缺乏对象级授权与内部边界认证的数据库就会被一锅端。\n2. **反例二：只写“加强 Webhook 安全、所有接口加日志”**。这类口号没有执行位置、没有失败状态码、没有可复现的**滥用情境**，测试工程师根本无从验收；日志属于事后检测与追责（防抵赖），绝不能替代事前的授权与验签拦截。\n3. **反例三：上线前一次性画图，之后永不更新**。当系统新增了“AI 网页抓取”“批量导出 CSV”或“第三方 OAuth 登录”时，旧数据流图已彻底失真，新增的高危信任边界完全处于盲区。威胁建模必须纳入重大架构变更的常态评审环节。\n\n## 使用时注意\n\n- 本节聚焦基于数据流图与 STRIDE 的核心应用威胁建模，未展开攻击树、PASTA、LINDDUN 隐私建模及云厂商共享责任矩阵的完整流程。\n- 风险排序在缺乏组织历史攻防数据时仅代表基于显式假设的相对优先级，涉及医疗、金融或个人隐私合规时需同步法务与合规复核。\n- 文中 SSRF 与 Origin 校验为边界防御起点，生产环境还需配合 DNS Rebinding 防护、禁用无校验重定向以及基础设施出网隔离策略。\n\n参考权威来源：[OWASP 威胁建模](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "owasp-threat",
-        "version": "39a7bafe1bd061e29b6c93852cff92b83c90d039ee53d65cde54f71ea8108489",
-        "title": "Threat Modeling - OWASP Cheat Sheet Series",
-        "author": "cheatsheetseries.owasp.org",
+        "version": "ea079221bd09f9cb973b74dde905af7a81d01890f1af479ca7021b65c5ddda05",
+        "title": "OWASP 威胁建模",
+        "author": "OWASP Foundation",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -188,23 +188,20 @@
   },
   "concepts": [
     "资产",
+    "数据流",
     "信任边界",
-    "数据流图",
-    "STRIDE",
-    "滥用案例",
-    "缓解控制",
-    "残余风险"
+    "滥用情境"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.021Z",
+    "note": "已完成 D76 威胁建模单元深度升级：清除老式结构块链接膨胀与 0 代码块缺陷，补充多租户 Web+DB+AI 后端 STRIDE 矩阵及 Origin/SSRF 边界断言代码，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:40:00.000Z",
     "sourceHashes": {
-      "owasp-threat": "39a7bafe1bd061e29b6c93852cff92b83c90d039ee53d65cde54f71ea8108489"
+      "owasp-threat": "ea079221bd09f9cb973b74dde905af7a81d01890f1af479ca7021b65c5ddda05"
     },
     "sourceUrls": {
       "owasp-threat": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html"
     },
-    "contractHash": "61eba2b3cad75f9710d255a4fc24399d657ec52685994f5b90c6a2f720877ce3"
+    "contractHash": "9dfa527eaab3d19debda87b30200a0b45f4607aed76a78348fb91de77494ba02"
   }
 }

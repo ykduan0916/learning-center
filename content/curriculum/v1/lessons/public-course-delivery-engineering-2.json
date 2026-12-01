@@ -2,86 +2,88 @@
   "snapshot": {
     "unit": {
       "id": "public-course-delivery-engineering-2",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "依赖与构建：让相同输入产生可核对产物",
-      "subtitle": "把锁文件、运行环境和构建输入拆成可核对的三类条件，设计干净安装、最小构建上下文与可追溯制品记录。",
+      "subtitle": "把锁文件、运行环境与容器构建输入拆成可核对的五元组，写出多阶段、固定摘要、非 root 的生产 Dockerfile，并落地基于 SPDX 的开源许可证供应链合规门禁。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与开源工程架构精编",
       "goals": [
         {
           "id": "public-course-delivery-engineering-2-goal-1",
-          "statement": "说明锁文件、运行环境和构建输入各自对复现的影响",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "说明锁文件、运行环境与容器构建输入各自对复现的影响，并运用 SPDX 识别主流开源许可证商用边界",
+          "evidence": "完成本节场景练习与迁移变式，保留五元组归因与许可证合规判断依据。"
         },
         {
           "id": "public-course-delivery-engineering-2-goal-2",
-          "statement": "设计最小构建上下文与缓存顺序，并验证制品可追溯",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "设计最小构建上下文、多阶段分层缓存与非 root 生产 Dockerfile，并验证制品摘要可追溯",
+          "evidence": "完成本节场景练习与迁移变式，保留 Dockerfile 改进方案与追溯字段设计。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-delivery-engineering-2-start-1",
-          "statement": "完成过 Git 提交、分支与合并的基本练习",
-          "checkPrompt": "同一 Git 提交在两次构建中得到不同镜像摘要时，你会先核对锁文件、运行环境和构建输入中的哪些证据，为什么？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
-        },
-        {
-          "id": "public-course-delivery-engineering-2-start-2",
-          "statement": "能读懂简单的 package.json 与 Dockerfile 文本",
-          "checkPrompt": "同一 Git 提交在两次构建中得到不同镜像摘要时，你会先核对锁文件、运行环境和构建输入中的哪些证据，为什么？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "完成过 Git 提交、分支与合并练习，能读懂基础 `package.json` 与 `Dockerfile` 文本。",
+          "checkPrompt": "同一 Git 提交在两次 CI 构建中产出不同镜像摘要，你会先按什么顺序核对锁文件、运行环境、构建上下文与基础镜像摘要？如果其中新增了一个 AGPL-3.0 传递依赖，闭源 SaaS 后端能直接上线吗？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战演练。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 25,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "按多阶段 Dockerfile 精读、构建漂移推演、SPDX 许可证矩阵与练习估算。"
       },
       "materials": [
         {
           "id": "npm-ci",
-          "version": "839902fbca575843e8ff0b75561b3258ba244e8ebbe09eee3a88c56d9fe4d35e"
+          "version": "f97d619a71bf1efae6513c555d6cbb14e0205e0cf0edc43850289dad03d11ab5"
         },
         {
           "id": "docker-build",
-          "version": "550355facc844c367242f471c151b764e2583bf3581b7031473621268de41ad1"
+          "version": "8b01669489489e5e79d09074fc71f11af0fe3f41670ed1bdd0e516dd2ed256a0"
+        },
+        {
+          "id": "spdx-license-list",
+          "version": "db9f8d9bc9fdcce02d7e522b76780973a9c7d939065082a518c7e2ed8b41e1a2"
+        },
+        {
+          "id": "gnu-gpl-faq",
+          "version": "de6ad93247a230656cc1e5ce68158e0250b571b6778eb2873fc8eaf73c40fc0f"
         }
       ],
       "activities": [
         {
           "id": "public-course-delivery-engineering-2-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "阅读下面的合成项目与两次构建记录，完成三件事：(1) 判断两次依赖安装是否应视为同输入，说明理由；(2) 指出构建上下文和缓存顺序中至少两个可改进点；(3) 列出让镜像可追溯至少需要补记的字段。\n\n项目 `checkout-demo`：\n- `package.json` 声明 `pkg-a: ^1.0.0`、`pkg-b: ^2.0.0`，`pkg-dev` 在 devDependencies 中。\n- `package-lock.json` 解析为 `pkg-a@1.4.2`、`pkg-b@2.1.0`，与 `package.json` 匹配。\n- `.npmrc` 写有 `legacy-peer-deps=true`，生成锁时也用了该配置。\n- Dockerfile：\n```\nFROM example/base:1\nCOPY . .\nRUN npm ci\nRUN npm run build\n```\n- `.dockerignore` 只写了 `.git` 和 `node_modules`。\n- 构建 A 记录基础镜像摘要 `D1`；构建 B 在同一提交和锁文件上记录基础摘要 `D2`。本轮构建尚未成功，CI 仅保留预定标签 `checkout:latest`，没有可核对的最终制品。\n- Dockerfile 中已经用 `ENV NODE_ENV=production` 设置 RUN 环境（不是仅在 CI 主机上设置），构建脚本需要 `pkg-dev` 才能通过。",
+          "instructions": "阅读下面的合成项目与两次构建记录，完成四件事：(1) 判断两次依赖安装是否属于完全相同的输入，解释 `NODE_ENV=production` 的影响；(2) 指出 Dockerfile 与 `.dockerignore` 中至少三处需要改进的工程缺陷（含缓存、权限与摘要固定）；(3) 列出让最终制品可追溯至少需要登记的六个字段；(4) 审查发现 `pkg-b@2.1.0` 的传递依赖 `pdf-core@1.2.0` 标注 SPDX 为 `AGPL-3.0-only`，而本项目是闭源商业 SaaS，给出合规处置决策。\n\n项目 `checkout-demo`：\n- `package.json` 声明 `pkg-a: ^1.0.0`、`pkg-b: ^2.0.0`，`typescript` 在 `devDependencies`。\n- `package-lock.json` 与 `package.json` 匹配，`.npmrc` 含 `legacy-peer-deps=true`。\n- Dockerfile：\n```dockerfile\nFROM node:22-slim\nENV NODE_ENV=production\nCOPY . .\nRUN npm ci\nRUN npm run build\nCMD [\"node\", \"dist/index.js\"]\n```\n- `.dockerignore` 只排除了 `.git` 和 `node_modules`。\n- 构建 A 基础镜像实际摘要为 `D1`，构建 B 同一 Commit 基础镜像摘要为 `D2`，CI 只保存了 `checkout:latest` 标签。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先分开看“装什么依赖”和“用什么基础镜像/上下文”，再检查记录能否把差异定位到其中一层。",
+              "text": "按五元组 (C, L, E, B, D) 逐层拆解；多阶段构建既解决 devDependencies 隔离又缩小运行镜像；AGPL 重点看网络交互条款。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "依赖层：锁与 package.json 匹配，且 `.npmrc` 与生成锁一致，所以 `npm ci` 的依赖解析应按锁执行；但 `NODE_ENV=production` 会让 `omit` 默认省略 dev，`pkg-dev` 仍在锁里却可能不装到磁盘，构建脚本需要它时会失败。应把构建阶段的安装改为显式包含 dev，例如使用 `--include=dev`，生产运行阶段再省略；或把构建拆到多阶段。\n\n构建层：`COPY . .` 会带入无关文件，`.dockerignore` 只排除了 `.git` 和 `node_modules`，应补排除文档、测试产物等不参与构建的内容；同时先复制包清单、锁文件与 `.npmrc`，执行 `npm ci`，再复制源码，才能让源码变化不打断依赖缓存。\n\n追溯层：只保存 `checkout:latest` 不够；至少记录提交、锁文件哈希、npm 配置、Dockerfile 与 `.dockerignore` 哈希、基础镜像摘要 `D1/D2`、输出镜像摘要 `I1/I2`、测试结果。本题在缺少开发依赖时会先构建失败，不能给它补写一个成功镜像摘要；修正并实际构建成功后再登记输出摘要。已有 D1/D2 表明基础镜像也不同，不能因为锁相同就认定完整输入相同。\n\n局限：这是合成推演；实际是否会因 dev 省略而失败，要看构建脚本和安装命令，需要在目标 CI 中复现。",
+              "text": "1. 依赖与环境层：锁文件与 `.npmrc` 虽一致，但 Dockerfile 提前写死了 `ENV NODE_ENV=production`，导致 `npm ci` 默认省略 `devDependencies`，编译脚本所需的 `typescript` 不会落盘而导致构建失败；应拆分为 builder 阶段显式 `npm ci --include=dev` 编译，runner 阶段再设置 `NODE_ENV=production` 并只保留生产依赖。\n2. Dockerfile 与上下文改进：① 基础镜像从浮动标签 `node:22-slim` 改为固定不可变摘要 `@sha256:...`；② 先复制 `package.json`、`package-lock.json`、`.npmrc` 执行 `npm ci`，再复制 `src/`，避免改源码打断依赖分层缓存；③ `.dockerignore` 补齐 `dist`、`docs`、`tests`、`.env*` 缩小构建上下文；④ runner 阶段新建并切换到非 root 用户 `USER appuser`。\n3. 可追溯字段：Git Commit SHA、锁文件 SHA-256、`.npmrc` 与安装参数、Dockerfile/`.dockerignore` 哈希、基础镜像摘要（`D1/D2`）、最终输出镜像摘要及 SBOM/扫描报告（仅记 `:latest` 无法反查差异）。\n4. 开源许可证处置：`AGPL-3.0-only` 属于网络强传染协议，闭源商业 SaaS 通过网络提供服务即触发公开对应源码的义务，**不可放行**。应立刻在 CI 许可证门禁阻断，评估替换为 `MIT / Apache-2.0` 替代库、拆离为独立采购商业授权组件，或提请法务复核隔离架构边界。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-delivery-engineering-2-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-delivery-engineering-2-rubric",
-      "version": "1.0.0",
-      "baselinePrompt": "同一 Git 提交在两次构建中得到不同镜像摘要时，你会先核对锁文件、运行环境和构建输入中的哪些证据，为什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "同一 Git 提交在两次 CI 构建中产出不同镜像摘要，你会先按什么顺序核对锁文件、运行环境、构建上下文与基础镜像摘要？如果其中新增了一个 AGPL-3.0 传递依赖，闭源 SaaS 后端能直接上线吗？",
       "transfer": {
         "id": "public-course-delivery-engineering-2-transfer",
-        "version": "1.0.0",
-        "prompt": "换到 monorepo 情境：仓库根有锁文件，`packages/api` 是要发布的服务，`packages/web` 是另一个 workspace。下面的 Dockerfile 在 api 构建中使用：\n```\nFROM example/runtime:2\nCOPY . .\nRUN npm ci\nRUN npm run build -w api\n```\n`.dockerignore` 只排除 `.git`。CI 在根执行安装，Dockerfile 中已经用 `ENV NODE_ENV=production` 设置 RUN 环境，而 api 的构建依赖 `pkg-dev`（devDependencies）。构建记录只保存 `api:latest` 标签。请完成：(1) 说明锁文件、运行环境和构建输入中哪些条件没有被固定；(2) 给出一个更小的构建上下文与缓存顺序；(3) 设计至少五个追溯字段，并解释为什么只存标签不够。",
+        "version": "3.0.0",
+        "prompt": "换到 Monorepo 情境：根仓库共享 `package-lock.json`，含 `packages/api`（需发布）与 `packages/web`。当前 `api` 的 Dockerfile 直接 `FROM node:22-slim`、`ENV NODE_ENV=production`、`COPY . .`、`RUN npm ci && npm run build -w api`，以默认 root 运行且只推 `api:latest`；CI 新增 SBOM 扫描发现一个间接依赖的 SPDX 表达式为 `(MIT OR GPL-3.0-only)`，另一个本地文档解析库为 `LGPL-2.1-only`（动态链接调用）。请给出：(1) 多阶段构建上下文与缓存重构要点；(2) 这两个 SPDX 许可证在闭源商业分发中的合规结论及必须满足的条件。",
         "fields": [
           {
             "id": "reasoning",
@@ -94,134 +96,156 @@
             "type": "text"
           }
         ],
-        "reference": "未固定项：锁文件在根且与根 `package.json` 匹配时，`npm ci` 可按锁安装整个项目；但 `NODE_ENV=production` 默认省略 dev，`pkg-dev` 虽在锁中却可能不落盘，构建会缺工具。基础镜像 `runtime:2` 是可变 tag，不是摘要；`COPY . .` 与只排除 `.git` 的 `.dockerignore` 让 web 源码、文档和产物都进入上下文，缓存容易被无关文件打断。只存 `api:latest` 无法反查提交、锁、配置和基础镜像。\n\n更小上下文与顺序：`.dockerignore` 排除 `.git`、`node_modules`、文档、测试产物和不参与 api 构建的源码；先复制根 `package.json`、根锁文件、`.npmrc` 和必要的 workspace 清单，执行带显式 dev 包含的安装（例如构建阶段 `--include=dev`），再复制 api 源码，最后构建。生产运行阶段可另设阶段并省略 dev。\n\n追溯字段至少包括：提交、根锁文件哈希、npm 配置与 include/omit、Dockerfile 与 `.dockerignore` 哈希、基础镜像摘要、输出镜像摘要、测试结果。标签只是可移动的名字，不能证明两次构建用了同一基础镜像或同一上下文。\n\n局限：workspace 的实际安装范围与脚本行为需在目标项目核对；这里给的是基于已知规则的设计，不宣称任何真实仓库已验证。\n\n构建上下文仍须包含 api 依赖的本地 workspace 和安装脚本所需文件；若安装生命周期脚本读取源码，不能只复制 package 清单就直接执行，必须先核对依赖及脚本再确定缓存分层。",
+        "reference": "1. 构建与追溯重构：① 用 `@sha256:...` 固定基础镜像；② `.dockerignore` 排除 `.git`、`node_modules`、`docs`、`.env*` 及无关产物；③ builder 阶段先复制根清单、根锁文件、`.npmrc` 与 `packages/api/package.json`（及 api 依赖的内部 workspace 清单），用 `npm ci --include=dev` 安装后再复制 `packages/api/src` 编译，避免 `packages/web` 变动打断缓存；④ runner 阶段切非 root 用户只拷编译产物与生产依赖，并记录 Commit、锁哈希、基础摘要与输出镜像摘要。\n2. 许可证合规判断：① `(MIT OR GPL-3.0-only)` 是双许可析取表达式，闭源商业项目可明确选择遵循 `MIT` 分支（保留版权与许可声明即可），合规可用；② `LGPL-2.1-only` 属弱传染协议，采用动态链接且不修改库源码时允许闭源集成，但**分发场景下必须保障最终用户能够自行替换该 LGPL 库版本**（并提供对应 LGPL 库源码或书面获取承诺），切忌静态打包进单一不可拆分二进制。复杂边界仍需法务确认。",
         "assistancePolicy": "查看示范后与独立作答分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "锁文件、运行环境与构建输入的区分",
+          "label": "五元组复现归因与开源许可证边界判定",
           "anchors": [
             {
               "level": 0,
-              "description": "只把 npm ci 成功当作可复现，未区分三类输入。"
+              "description": "把 npm ci 成功等同于镜像可复现，或完全忽略传递依赖的开源许可证传染风险。"
             },
             {
               "level": 1,
-              "description": "能说出锁文件作用，但漏掉 npm 配置、omit/include、脚本策略或基础镜像 tag。"
+              "description": "能区分锁文件与基础镜像摘要，或能说出 GPL 与 MIT 区别，但混淆 LGPL/AGPL 触发边界或漏掉 NODE_ENV。"
             },
             {
               "level": 2,
-              "description": "能用证据说明三者各自固定什么、不固定什么，并指出失效边界。"
+              "description": "准确按五元组定位构建差异，并依据 SPDX 清晰区分宽松型、LGPL 动态链接、GPL 分发与 AGPL 网络交互边界。"
             }
           ],
-          "remediation": "回到第 1、2 节，用同一提交的双构建记录分别标注锁、配置与基础镜像摘要。",
+          "remediation": "对照第 1、4 节重做五元组排查表，并手写一条拦截 GPL/AGPL 的 CI 检查规则。",
           "goalIds": [
             "public-course-delivery-engineering-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "最小构建上下文、缓存顺序与制品可追溯",
+          "label": "最小构建上下文、多阶段缓存与制品可追溯",
           "anchors": [
             {
               "level": 0,
-              "description": "直接 COPY 全部文件或无法解释缓存顺序；追溯时只记录标签。"
+              "description": "整仓 COPY、单阶段 root 运行，且仅记录 latest 标签。"
             },
             {
               "level": 1,
-              "description": "能设计 COPY 顺序，但追溯记录缺基础镜像摘要、锁哈希或配置。"
+              "description": "调整了 COPY 缓存顺序，但未固定基础镜像摘要、未切非 root 或追溯字段不全。"
             },
             {
               "level": 2,
-              "description": "能给出最小上下文与缓存顺序，并用提交、锁、配置、基础摘要、输出摘要和测试结果形成核对链。"
+              "description": "给出完整 .dockerignore、多阶段固定摘要非 root Dockerfile 及包含 SBOM 与双向摘要的可追溯链。"
             }
           ],
-          "remediation": "按第 3、4 节改写 Dockerfile，并补齐构建记录字段。",
+          "remediation": "按第 2 节生产模板逐行改造 Dockerfile 并补全六项制品追溯记录。",
           "goalIds": [
             "public-course-delivery-engineering-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断采用分项量规自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
     },
     "dataset": {
       "id": "public-course-delivery-engineering-2-scenario",
-      "version": "1.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于 npm 官方文档、Docker 构建最佳实践、SPDX 国际标准与 GNU GPL FAQ 构造的教学合成情境。",
+      "purpose": "检验确定性构建归因、多阶段容器优化与开源供应链合规判定能力",
+      "grain": "单个依赖构建与供应链合规设计情境",
+      "coverage": "覆盖 npm ci、Docker 多阶段分层缓存、摘要追溯与 SPDX/GPL/AGPL 边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "只讨论 npm ci 和 Docker 构建材料中可见的依赖安装、缓存和摘要问题；Node/npm 版本差异、私有 registry 认证、完整 CI 平台配置没有展开。",
-        "npm ci 成功只说明锁文件与 package.json 在当前配置下可执行，不证明镜像可复现或安全；基础镜像漏洞、脚本安全需要另行检查。",
-        "例子是合成的，摘要用 D1、D2 等标记，不代表真实镜像或真实构建结果；实际字段和命令要在目标项目核对。",
-        "workspace 的安装范围和脚本行为只按材料中的通用规则设计，具体项目可能还需核对未展开的配置。"
+        "开源许可证解读仅供工程风险识别教学，不替代正式企业法务或执业律师意见。",
+        "多架构镜像、私有 Registry 鉴权与制品密码学签名需在具体 CI 环境中补充验证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 依赖与构建：让相同输入产生可核对产物\n\n把锁文件、运行环境和构建输入拆成可核对的三类条件，设计干净安装、最小构建上下文与可追溯制品记录。\n\n## 学完能做什么\n\n- 说明锁文件、运行环境和构建输入各自对复现的影响\n- 设计最小构建上下文与缓存顺序，并验证制品可追溯\n\n## 锁文件只固定一部分输入\n\n锁文件解决的是“依赖解析结果是否固定”的一部分，不是全部。`npm ci` 要求项目已有 `package-lock.json` 或 `npm-shrinkwrap.json`；如果锁里的依赖与 `package.json` 不一致，它会报错退出，而不是改锁。它一次安装整个项目，不能顺手添加单个依赖；开始前会删掉已有的 `node_modules`；并且不会写 `package.json` 或锁文件。这些规则把依赖安装变成可判定的动作：锁匹配就按锁装，锁不匹配就失败。\n\n但“锁匹配”只说明依赖图与声明对齐，不说明运行环境相同，也不说明构建输入相同。可以把一次可复现构建看成若干输入：\n\n$$\nI = (C, L, E, B, D)\n$$\n\n其中 `C` 是提交，`L` 是锁文件，`E` 是会影响安装的 npm 配置与脚本策略，`B` 是构建上下文与 Dockerfile，`D` 是基础镜像解析出的摘要。锁文件主要固定 `L`；运行环境改变 `E`；构建输入改变 `B` 与 `D`。只要其中一项不同，就不能因为 `npm ci` 成功就宣布产物等价。\n\n边界也要说清：`npm ci` 适合自动化环境里的干净安装，不适合作为“添加依赖”的命令；它也不负责替你选择基础镜像或验证镜像安全。\n\n依据：[Description / 结构块 3](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 5](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 6](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 7](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 8](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 9](https://docs.npmjs.com/cli/v11/commands/npm-ci)\n\n## 运行环境怎样改变安装结果\n\n运行环境不是只有操作系统。对于依赖安装，至少有两类可见因素会改变结果：一是会改变依赖树形状的 npm 配置与标志；二是安装脚本是否运行。前者例如生成锁文件时用了 `--legacy-peer-deps` 或 `--install-links` 这类会影响依赖树形状的选项，之后执行 `npm ci` 也应提供同样选项，否则可能出错；项目级 `.npmrc` 是让团队共用这类配置的一种办法。后者会让“包已装到磁盘”与“包的脚本是否执行”分离：`--ignore-scripts` 会阻止 package.json 里的脚本运行，但 `npm start`、`npm test`、`npm run` 这类明确要运行某脚本的命令仍会运行目标脚本，只是不跑前置/后置脚本。\n\n`omit` 与 `include` 也会改变磁盘上的安装树。`NODE_ENV=production` 时 `omit` 默认省略 `dev`；被省略的依赖仍会解析并写进锁文件，只是不实际安装到磁盘。若同一类型同时出现在 `--include` 和 `--omit`，以包含为准。省略 `dev` 还会让生命周期脚本看到 `NODE_ENV=production`。因此，构建阶段需要开发依赖时，不能只看锁文件，必须核对安装命令与 CI 环境变量。\n\n脚本策略同样属于运行环境。对于项目级安装，命令行 `--allow-scripts` 是错误用法，团队策略应放在 `package.json` 的 `allowScripts` 或 `.npmrc`；`strict-allow-scripts` 可把未被策略覆盖的安装脚本从提示变成失败。这里的原则是：先记录配置，再解释安装差异；不要用“锁一样”掩盖环境不同。\n\n依据：[Description / 结构块 10](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 29](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 31](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 32](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 33](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 34](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[include / 结构块 39](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[ignore-scripts / 结构块 51](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[ignore-scripts / 结构块 52](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[allow-scripts / 结构块 72](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[strict-allow-scripts / 结构块 77](https://docs.npmjs.com/cli/v11/commands/npm-ci)\n\n## 最小构建上下文与缓存顺序\n\n构建上下文是 Docker 在构建时能看到的文件集合。把整个仓库不加区分地 `COPY . .` 会把 `.git`、本地 `node_modules`、文档和测试产物都送进构建上下文，既拖慢传输，也让缓存更容易被无关文件打断。`.dockerignore` 可以用类似 `.gitignore` 的模式排除与构建无关的文件。但“最小”不是“越少越好”：锁文件、包清单、构建脚本和源码必须进入上下文，否则安装或编译会缺输入。\n\n缓存顺序的目标是：依赖清单不变时复用安装层，源码变化时只重跑后面的构建。一个可推演的顺序是：先复制 `package.json`、锁文件和必要的 `.npmrc`，执行 `npm ci`；再复制源码并运行构建。可复做的骨架如下：\n\n```\nCOPY package.json package-lock.json .npmrc ./\nRUN npm ci\nCOPY src ./src\nRUN npm run build\n```\n\nDocker 按指令顺序检查缓存，前面的指令命中缓存时，后面的源码复制不会反过来让安装层失效。这样，改一个源文件不会无谓地重装全部依赖。\n\n同类原则也出现在系统包安装：把 `apt-get update` 和 `apt-get install` 分在不同 `RUN` 中，可能复用旧的 update 层，从而装到过期包；写成同一条 `RUN` 并清理缓存，才能让更新与安装一起失效、一起重跑。多阶段构建则把编译工具留在构建阶段，最终阶段只保留运行所需文件，既缩小镜像，也减少不必要的攻击面。\n\n边界：缓存命中不等于产物正确。基础镜像 tag 可能指向新镜像；缓存也可能让你复用旧结果。需要新鲜基础镜像时用 `--pull`，需要从零重跑所有层时用 `--no-cache`，二者目的不同，可以组合使用。\n\n依据：[Use multi-stage builds / 结构块 3](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Choose the right base image / 结构块 16](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Exclude with .dockerignore / 结构块 33](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Exclude with .dockerignore / 结构块 35](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Leverage build cache / 结构块 52](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[apt-get / 结构块 102](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[apt-get / 结构块 108](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --pull to get fresh base images / 结构块 24](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 28](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 29](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 30](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 把制品变成可核对记录\n\n可追溯不是给镜像起一个 `latest` 标签，而是能从产物反查到一组具体输入。至少应记录：Git 提交、锁文件内容标识（如哈希）、会改变依赖树的 npm 配置与脚本策略、Dockerfile 与 `.dockerignore` 的内容标识、基础镜像的解析摘要、最终镜像摘要，以及关键测试结果。这样当两个镜像摘要不同，你能判断是源码变了、锁变了、配置变了，还是基础镜像 tag 移动了。\n\n| 记录项 | 作用 |\n|---|---|\n| 提交 | 绑定源码版本 |\n| 锁文件哈希 | 绑定依赖解析结果 |\n| npm 配置 | 绑定 omit/include 与关键 flag |\n| 基础镜像摘要 | 绑定基础层 |\n| 输出镜像摘要 | 绑定最终制品 |\n\n基础镜像 tag 是可变的。发布方可以把 `3.21` 从旧补丁指向新补丁，同一份 Dockerfile 重新构建就可能得到不同基础层。把镜像固定到摘要可以保证每次拿到同一镜像，但代价是需要手动更新，而且会错过自动安全修复；因此常见做法是记录并审查摘要变化，或用自动化更新拉取请求来管理变化。`--pull` 会强制检查并下载更新的基础镜像，即使本地有缓存；`--no-cache` 则禁用构建缓存、从零重跑所有层，但它不会自动拉取新基础镜像。\n\n验证时可以做一个最小核对链：同一提交与同一锁文件，在相同 npm 配置下执行 `npm ci`；构建记录中基础镜像摘要一致；输出镜像摘要可重复或差异有解释；测试结果绑定到该镜像摘要。若其中一环缺失，结论应缩小为“依赖安装可复现”，而不是“制品可复现”。\n\n依据：[Rebuild your images often / 结构块 18](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --pull to get fresh base images / 结构块 24](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 28](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 29](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Use --no-cache for clean builds / 结构块 30](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 60](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 63](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 65](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 合成推演：锁相同、基础镜像 tag 移动\n\n合成项目 `orders-demo` 使用提交 `c1`，锁文件 `L1` 中解析出 `pkg-a@1.4.2`，`package.json` 写的是 `pkg-a: ^1.0.0`，两者匹配。`.npmrc` 记录 `legacy-peer-deps=true`，与生成锁时一致。CI 中两次都执行：\n\n```\nFROM example/runtime:2\nCOPY package.json package-lock.json .npmrc ./\nRUN npm ci\nCOPY src ./src\nRUN npm run build\n```\n\n第一次构建记录：基础镜像解析为摘要 `D1`，最终镜像摘要 `I1`。一个月后同一提交、同一锁文件、同一 `.npmrc` 再构建，Dockerfile 文字仍是 `example/runtime:2`，但发布方已把该 tag 指向新镜像，构建记录显示基础摘要 `D2`，最终镜像摘要 `I2`。中间结果：两次 `npm ci` 都应从锁文件安装 `pkg-a@1.4.2`，且都不改写锁文件；差异来自基础镜像输入，而不是依赖锁。若只记录 `I1` 与 `I2` 的 tag，就无法解释差异；记录 `c1`、`L1`、npm 配置、`D1/D2`、`I1/I2` 后才能把差异定位到基础镜像。这就是“锁文件固定一部分输入，构建输入固定另一部分”的具体含义。\n\n这里的 example/runtime 和摘要符号是合成输入，用于推演依赖与制品关系，不是可拉取的真实镜像。\n\n依据：[Description / 结构块 6](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 9](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 10](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Rebuild your images often / 结构块 18](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 反例：npm ci 成功就宣布镜像可复现\n\n错误判断：同一提交上 `npm ci` 两次都成功，于是认为两次构建的镜像等价。问题在于 `npm ci` 主要验证锁文件与 `package.json` 的一致性，并按锁安装、删除旧 `node_modules`、不写锁；它不验证基础镜像 tag 是否已移动，也不验证 CI 的 `NODE_ENV`、`omit/include` 或脚本策略是否相同。若第一次基础镜像解析为 `D1`，第二次解析为 `D2`，两次都可能安装同一批依赖，却产出不同镜像。\n\n不适用情形也要说明：如果团队只关心“依赖安装是否按锁执行”，`npm ci` 成功是有效证据；但不能把它扩展成“构建可复现”或“镜像安全”。反例的结论不是否定 `npm ci`，而是把它放回依赖安装这一层，并用基础镜像摘要、构建上下文和配置记录补上另外两层证据。\n\n依据：[Description / 结构块 6](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 8](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Description / 结构块 9](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[omit / 结构块 29](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Rebuild your images often / 结构块 18](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 55](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Pin base image versions / 结构块 59](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)\n\n## 使用时注意\n\n- 只讨论 npm ci 和 Docker 构建材料中可见的依赖安装、缓存和摘要问题；Node/npm 版本差异、私有 registry 认证、完整 CI 平台配置没有展开。\n- npm ci 成功只说明锁文件与 package.json 在当前配置下可执行，不证明镜像可复现或安全；基础镜像漏洞、脚本安全需要另行检查。\n- 例子是合成的，摘要用 D1、D2 等标记，不代表真实镜像或真实构建结果；实际字段和命令要在目标项目核对。\n- workspace 的安装范围和脚本行为只按材料中的通用规则设计，具体项目可能还需核对未展开的配置。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 依赖与构建：让相同输入产生可核对产物\n\n同一份 Git Commit 昨天在本地构建通过、今天推进 CI 却报错；或者上个月构建的镜像今天重跑一次，代码与锁文件一字未动，镜像哈希却变了。更棘手的是，临近商业交付做供应链审计，工具突然标红：某个二级传递依赖带了 `AGPL-3.0-only` 协议，闭源后端面临被迫开源风险。\n\n「在我机器上能跑」的根源在于只盯着源码，忽视了依赖锁、运行环境、基础层与许可证边界。本节把构建输入拆成可核对五元组，写出多阶段非 root 生产 Dockerfile，并建立基于 **SPDX** 的**开源许可证**合规防线。\n\n## 学完能做什么\n\n- 用五元组拆解**锁文件**、运行环境与容器构建输入各自固定什么，驾驭 `npm ci` 的严格安装语义。\n- 设计最小**构建上下文**、**分层缓存**顺序与固定摘要（Digest）、非 root 的多阶段 Dockerfile，构建可追溯**制品**。\n- 读懂 **SPDX** 标识符，区分 `MIT / Apache-2.0` 与 `LGPL / GPL / AGPL` 商用传染边界，并在 CI 自动拦截违规依赖。\n\n## 一、确定性构建五元组：锁文件只固定一环\n\n将影响构建结果的输入写为五元组：\n\n$$\nI = (C,\\; L,\\; E,\\; B,\\; D)\n$$\n\n其中 $$C$$ 是提交哈希，$$L$$ 是**锁文件**（`package-lock.json`），$$E$$ 是运行环境（Node/npm 版本、`.npmrc`、`NODE_ENV` 与脚本策略），$$B$$ 是**构建上下文**与 `Dockerfile`，$$D$$ 是基础镜像解析后的不可变摘要（`@sha256:...`）。\n\n自动化构建中固定 $$L$$ 必须用 `npm ci` 而非 `npm install`：① **严格校验匹配**：`package.json` 与锁冲突即报错退出；② **先清后装且只读锁**：开始前删除旧 `node_modules`，永不改写锁文件；③ **环境决定落盘树**：`ENV NODE_ENV=production` 会令 `npm ci` 默认省略 `devDependencies`，编译阶段须显式加 `--include=dev` 或使用多阶段构建；④ **配置与安全脚本**：改变树形状的 `legacy-peer-deps=true` 等须写进 `.npmrc` 入仓，安全流水线配合 `--ignore-scripts` 防止第三方 `postinstall` 投毒。\n\n## 二、最小构建上下文、分层缓存与多阶段 Dockerfile\n\n构建前务必配置 `.dockerignore`，把 `.git`、本地 `node_modules`、测试产物与本机 `.env*` 密钥挡在**构建上下文**之外，既缩小传输体积、减少缓存误失效，又防止密钥被打进镜像历史层：\n\n```text\n# .dockerignore\n.git\nnode_modules\ndist\ncoverage\ntests\ndocs\n.env*\n```\n\nDocker 自上而下核对**分层缓存**，须遵循「**低频在前、高频在后**」：先复制 `package.json / package-lock.json / .npmrc` 执行 `npm ci`，再复制 `src/` 编译；`apt-get update && apt-get install` 亦须写在同一条 `RUN` 中避免命中过期包索引。\n\n```dockerfile\n# syntax=docker/dockerfile:1.7\nFROM node:22.11.0-bookworm-slim@sha256:49a6f4c7d9e3f0f81b8e9a7b2c6f1d3e8a5c9b0d7e2f4a1c6b8d0e3f5a7c9b1d AS builder\nWORKDIR /app\nCOPY package.json package-lock.json .npmrc ./\nRUN --mount=type=cache,target=/root/.npm npm ci --include=dev --ignore-scripts\nCOPY tsconfig.json ./\nCOPY src ./src\nRUN npm run build && npm prune --omit=dev\n\nFROM node:22.11.0-bookworm-slim@sha256:49a6f4c7d9e3f0f81b8e9a7b2c6f1d3e8a5c9b0d7e2f4a1c6b8d0e3f5a7c9b1d AS runner\nWORKDIR /app\nENV NODE_ENV=production\nRUN groupadd --system appgroup && useradd --system --gid appgroup appuser\nCOPY --from=builder --chown=appuser:appgroup /app/package.json ./\nCOPY --from=builder --chown=appuser:appgroup /app/node_modules ./node_modules\nCOPY --from=builder --chown=appuser:appgroup /app/dist ./dist\nUSER appuser\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD node -e \"fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"\nCMD [\"node\", \"dist/server.js\"]\n```\n\n发布记录绝不能只记可变标签 `orders:latest`。可追溯**制品**记录须绑定六项证据：Commit SHA、锁文件 SHA-256、`.npmrc` 与安装标志、`Dockerfile` 哈希、基础镜像摘要及最终输出镜像摘要（`@sha256:...`）。\n\n## 三、慢动作推演：同提交为何产出不同镜像摘要\n\n合成项目 `orders-api` 在提交 `c1` 与锁文件 `L1` 上执行两次构建：\n\n| 核对维度 | 3 月 1 日构建 A | 4 月 2 日构建 B | 差异归因 |\n| --- | --- | --- | --- |\n| Commit $$C$$ / 锁 $$L$$ | `c1` / `sha256:L1` | `c1` / `sha256:L1` | 源码与依赖解析一致 |\n| 环境 $$E$$ | 未设 `NODE_ENV` | 注入 `NODE_ENV=production` | B 省略 dev 依赖，编译需显式 `--include=dev` |\n| Dockerfile 基础层写法 | `FROM node:22-slim` | `FROM node:22-slim` | 浮动标签背后已静默更新 |\n| 实际基础摘要 $$D$$ → 输出 | `D1` → `I1` | `D2` → `I2` | **基础层漂移导致产物不同** |\n\n钉死 `@sha256:...` 的代价是不会自动拿到安全补丁，工程最佳实践是**固定摘要 + 用 Renovate / Dependabot 定期自动提 PR 更新摘要并跑完整回归**。另外 `--pull` 强制拉取最新基础镜像，`--no-cache` 禁用层缓存重跑，二者目的不同。\n\n## 四、依赖供应链与开源许可证合规：SPDX 与商用边界\n\n项目里写 15 个直接依赖，传递展开常达数百个包。国际标准 **SPDX（ISO/IEC 5962）** 用唯一标识符及复合表达式消除歧义：`MIT OR GPL-3.0-only` 为双许可析取，闭源产品可选用 `MIT` 分支；而 `MIT AND GPL-3.0-only` 为合取，须同时满足两条协议义务。主流**开源许可证**商用边界如下：\n\n| 类别 | 典型 SPDX 标识符 | 闭源商用允许度 | 核心义务与传染触发点 |\n| --- | --- | --- | --- |\n| **宽松型** | `MIT`、`BSD-3-Clause`、`Apache-2.0` | 极高，可直接闭源集成 | 保留版权与许可声明；`Apache-2.0` 含显式**专利授权**及 `NOTICE` 保留义务 |\n| **弱传染型** | `LGPL-2.1-only`、`MPL-2.0` | 中等，满足隔离可闭源 | 改库须开源；LGPL 允许闭源主程序**动态链接**，但须保证用户可自行替换该库（静态链接触发传染） |\n| **强传染型** | `GPL-2.0-only`、`GPL-3.0-or-later` | 闭源分发受限 | 链接或融合构成衍生作品并**对外分发**时，整体须按 GPL 开源 |\n| **网络强传染** | `AGPL-3.0-only` | **SaaS 后端高危红线** | 不分发安装包，只要通过**网络交互**对外提供服务即触发源码公开义务 |\n\n将 SBOM 生成与 SPDX 许可证拦截门禁左移到 CI：\n\n```bash\nnpx --yes @cyclonedx/cyclonedx-npm --output-file sbom.cdx.json\nnode -e '\nconst sbom = require(\"./sbom.cdx.json\");\nconst BAD = /(AGPL|GPL-2|GPL-3|SSPL|UNLICENSED)/i;\nconst hits = (sbom.components || []).flatMap(c => {\n  const ids = (c.licenses || []).map(l => l.license?.id || l.expression || \"UNKNOWN\");\n  return (!ids.length || ids.some(x => BAD.test(x) || x === \"UNKNOWN\"))\n    ? [`${c.name}@${c.version} -> [${ids.join(\",\") || \"MISSING\"}]`] : [];\n});\nif (hits.length) { console.error(\"License Gate Blocked:\\n\" + hits.join(\"\\n\")); process.exit(1); }\nconsole.log(\"License Gate Passed:\", (sbom.components || []).length);\n'\n```\n\n## 边界反例：迷信 `npm ci` 等价复现，与「SaaS 不分发就不怕 AGPL」\n\n**反例一**：两次 CI 的 `npm ci` 都成功便宣称镜像完全等价，却忽视基础镜像标签已从 `D1` 飘到 `D2`。`npm ci` 只验证依赖安装层，不能覆盖基础镜像、环境与漏洞检查。\n\n**反例二**：闭源商业 SaaS 后端引入 `AGPL-3.0-only` 库，误以为「只提供 HTTP API 不发安装包就无需开源」。标准 GPL 通常以分发为触发条件，但 **AGPL-3.0 第 13 条专门针对网络服务增设网络交互条款**——外部用户远程调用即触发源码公开义务，团队最终被迫紧急替换或购买商业双许可。\n\n## 使用时注意\n\n- 多架构构建（`buildx`）与制品签名（Cosign / SLSA）需结合基础设施进一步配置。\n- 本节开源许可证解读属于工程风险识别常识，**不构成正式法律意见**；复杂双许可、专利与独立进程通信边界须经企业法务确认。\n- 镜像摘要与包名为合成教学标识，落地请在真实 CI 中核验。\n\n参考权威来源：[npm 可复现安装](https://docs.npmjs.com/cli/v11/commands/npm-ci)；[Docker 构建最佳实践](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[SPDX 国际标准开源许可证标识符与合规清单 (ISO/IEC 5962)](https://spdx.org/licenses/)；[GNU 自由软件基金会 GPL/LGPL/AGPL 许可证官方合规问答](https://www.gnu.org/licenses/gpl-faq.html)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "npm-ci",
-        "version": "839902fbca575843e8ff0b75561b3258ba244e8ebbe09eee3a88c56d9fe4d35e",
-        "title": "npm-ci | npm Docs",
-        "author": "docs.npmjs.com",
+        "version": "f97d619a71bf1efae6513c555d6cbb14e0205e0cf0edc43850289dad03d11ab5",
+        "title": "npm 可复现安装",
+        "author": "npm Official",
         "url": "https://docs.npmjs.com/cli/v11/commands/npm-ci",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "docker-build",
-        "version": "550355facc844c367242f471c151b764e2583bf3581b7031473621268de41ad1",
-        "title": "docs/content/manuals/build/building/best-practices.md at main · docker/docs · GitHub",
-        "author": "github.com",
+        "version": "8b01669489489e5e79d09074fc71f11af0fe3f41670ed1bdd0e516dd2ed256a0",
+        "title": "Docker 构建最佳实践",
+        "author": "Docker Official",
         "url": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "spdx-license-list",
+        "version": "db9f8d9bc9fdcce02d7e522b76780973a9c7d939065082a518c7e2ed8b41e1a2",
+        "title": "SPDX 国际标准开源许可证标识符与合规清单 (ISO/IEC 5962)",
+        "author": "Linux Foundation SPDX",
+        "url": "https://spdx.org/licenses/",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "D73二级专业领域S1国际标准开源供应链合规清单；支撑SBOM与传染性许可证兼容核查。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gnu-gpl-faq",
+        "version": "de6ad93247a230656cc1e5ce68158e0250b571b6778eb2873fc8eaf73c40fc0f",
+        "title": "GNU 自由软件基金会 GPL/LGPL/AGPL 许可证官方合规问答",
+        "author": "Free Software Foundation",
+        "url": "https://www.gnu.org/licenses/gpl-faq.html",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "D73二级专业领域S1开源传染性条款权威解释；支撑动态链接、SaaS网络交互与衍生作品边界判定。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "合成场景：项目已有匹配的锁文件，CI 两次 `npm ci` 都成功；两次 Dockerfile 都写 `FROM example/base:1`，但构建记录显示基础镜像摘要分别为 `D1` 和 `D2`，最终镜像摘要不同。若只想判断是否已经具备本节的两个目标，下面哪种做法最合理？",
+    "question": "某闭源 SaaS 项目两次 CI 的 `npm ci` 均绿灯通过，但基础镜像浮动标签解析出的摘要分别为 D1 与 D2；同时 SBOM 扫出新增了一个 `AGPL-3.0-only` 传递依赖。最合理的工程决策是？",
     "options": [
-      "npm ci 成功说明依赖层已固定，因此不需要再查 D1/D2。",
-      "先比较两次构建的锁文件、npm 配置、构建上下文和基础镜像摘要，再判断差异属于哪一层。",
-      "删除锁文件并重新 npm install，使两次构建都使用最新依赖。"
+      "npm ci 已通过说明产物可复现，且 SaaS 不分发安装包，可以直接放行上线。",
+      "分别按锁文件、运行环境与基础镜像摘要定位 D1/D2 差异并固定摘要，同时在许可证门禁阻断 AGPL-3.0-only 依赖，评估替换或商业授权。",
+      "删掉 package-lock.json 重跑 npm install 刷新全量依赖即可同时解决摘要差异与许可证问题。"
     ],
     "correctIndex": 1,
-    "explanation": "选项 0 把依赖安装证据扩大成完整复现证据，漏掉基础镜像；选项 2 改变了输入，反而破坏可追溯；选项 1 把锁、环境、构建输入分开核对，能判断差异来源。"
+    "explanation": "`npm ci` 只固定依赖安装层，不能覆盖基础镜像漂移；且 AGPL-3.0 第 13 条明确覆盖网络交互服务，闭源 SaaS 直接集成存在高合规风险，必须阻断并处置。"
   },
   "concepts": [
     "锁文件",
-    "npm ci",
-    "运行环境",
     "构建上下文",
-    "缓存顺序",
-    "基础镜像摘要",
-    "可追溯"
+    "分层缓存",
+    "制品",
+    "开源许可证"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.027Z",
+    "note": "已完成 D76 权威资料核验、多阶段 Dockerfile 与 SPDX 许可证门禁脚本校对、反例与量规修订；保留来源出处，未替代领域专家与法务最终认证。",
+    "reviewedAt": "2026-12-01T08:40:00.000Z",
     "sourceHashes": {
-      "npm-ci": "839902fbca575843e8ff0b75561b3258ba244e8ebbe09eee3a88c56d9fe4d35e",
-      "docker-build": "550355facc844c367242f471c151b764e2583bf3581b7031473621268de41ad1"
+      "npm-ci": "f97d619a71bf1efae6513c555d6cbb14e0205e0cf0edc43850289dad03d11ab5",
+      "docker-build": "8b01669489489e5e79d09074fc71f11af0fe3f41670ed1bdd0e516dd2ed256a0",
+      "spdx-license-list": "db9f8d9bc9fdcce02d7e522b76780973a9c7d939065082a518c7e2ed8b41e1a2",
+      "gnu-gpl-faq": "de6ad93247a230656cc1e5ce68158e0250b571b6778eb2873fc8eaf73c40fc0f"
     },
     "sourceUrls": {
       "npm-ci": "https://docs.npmjs.com/cli/v11/commands/npm-ci",
-      "docker-build": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md"
+      "docker-build": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md",
+      "spdx-license-list": "https://spdx.org/licenses/",
+      "gnu-gpl-faq": "https://www.gnu.org/licenses/gpl-faq.html"
     },
-    "contractHash": "54a2a3fe35695cba63a998b7d579611d1a0affcb5fc9cea3250a58478b60155f"
+    "contractHash": "996426c5707a455362e702c573d1a80dd345743f85dd94cb7acb4c985fc127c1"
   }
 }

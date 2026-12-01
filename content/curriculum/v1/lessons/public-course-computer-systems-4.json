@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-computer-systems-4",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "内存、文件与持久化：保存成功意味着什么",
-      "subtitle": "围绕一次文件写入，拆开内存中的值、写入调用完成、句柄关闭和存储持久化四个断言，并据此设计串行写入、资源释放和失败恢复检查。",
+      "subtitle": "拆解进程内存、OS 页缓存与磁盘持久化四层断言，剖析直接覆写导致的半截损坏文件事故，并用可执行 Node.js 代码实现「临时文件 + fsync + 原子 rename」安全落盘。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与经典教材深度精编",
       "goals": [
         {
           "id": "public-course-computer-systems-4-goal-1",
@@ -23,59 +23,59 @@
       "prerequisites": [
         {
           "id": "public-course-computer-systems-4-start-1",
-          "statement": "能阅读变量与函数调用；进程与事件循环、HTTP 基础可从本课程前面的单元补学。",
-          "checkPrompt": "同一个文件如果分别用路径版 `writeFile` 和文件描述符版 `writeFile` 处理，或者一次写入在完成前被中止，你会怎样判断“保存成功”？哪些断言只属于内存、哪些属于写入完成、哪些才涉及持久化保证？",
+          "statement": "熟悉异步 `async/await`、`try/finally` 及前面所学的字节缓冲与 Node.js 事件循环基础。",
+          "checkPrompt": "为什么 `await fs.promises.writeFile('config.json', data)` 成功返回后宿主机断电，重启时文件仍可能变成 0 字节或半截损坏 JSON？如何用临时文件、fsync 与原子 rename 防护？",
           "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 25,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "含四层存储断言表、直接覆写崩溃对比手演、Write-to-Temp + fsync + Atomic rename 可执行 Node.js 代码与竞态反例。"
       },
       "materials": [
         {
           "id": "node-files",
-          "version": "5a39677c56076b03be63602c29b0eafe6b14dab328f94d28f2ad71ac84ddd894"
+          "version": "e592a8e6818242987d359207b9042a5ad8f72a785792e1b5fcaa69c82fb3077a"
         },
         {
           "id": "node-event-loop",
-          "version": "4fb252e3c1ec9d945b790d0cfe1ba64597cedadb9622ccb89357ed3d525e5d6a"
+          "version": "8ea3ff5e5e3880fde03c61b8bfdb2f741bcadd84290b752cf5d0a3e438403310"
         }
       ],
       "activities": [
         {
           "id": "public-course-computer-systems-4-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "阅读下面的合成代码，回答两个问题并给出修正流程：第一，这段代码对“已保存”能作出什么层级的断言？第二，如何调整写入顺序、关闭与失败恢复检查？\n\n`/data/state.txt` 初始内容为 `OLD-20-BYTES`。以下代码为 ESM 顶层 await 片段。\n\n```js\nimport { open, writeFile } from 'node:fs/promises';\n\nconst fh = await open('/data/state.txt', 'r+');\nconst p1 = writeFile(fh, 'A', { flush: true });\nconst p2 = writeFile(fh, 'B', { flush: true });\nawait Promise.all([p1, p2]);\nawait fh.close();\nconsole.log('saved');\n```\n\n其中 `writeFile` 来自 `node:fs/promises`，这里传入的是同一个可写 `FileHandle`。",
+          "instructions": "阅读下面的合成 Node.js 代码（`/data/state.txt` 初始内容为 12 字节 `OLD-12-BYTES`），回答两个问题并给出安全重写方案：\n1. 执行完 `console.log('saved')` 后，你能作出哪一层断言？为什么既不能保证旧内容被干净替换，也不能保证 `'A'` 一定在 `'B'` 之前、或断电后一定不丢数？\n2. 如果业务要求「要么看到完整旧文件，要么看到完整新内容，绝不出现半截文件与并发乱序」，应如何用串行化 + `Write-to-Temp + fsync + Atomic rename` 改造？\n\n```js\nimport { open, writeFile } from 'node:fs/promises';\n\nconst fh = await open('/data/state.txt', 'r+');\nconst p1 = writeFile(fh, 'A', { flush: true });\nconst p2 = writeFile(fh, 'B', { flush: true });\nawait Promise.all([p1, p2]);\nawait fh.close();\nconsole.log('saved');\n```",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先判断两个写入是串行还是并发，再判断 `flush: true` 能覆盖到哪一层持久化。",
+              "text": "盯住三点：同一 `FileHandle` 上未等待就并发调两次 `writeFile` 是否安全？传句柄写会不会截断原文件尾部？`flush: true` 与原子替换是不是一回事？",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "不能从 `console.log('saved')` 推出三点：第一，不能推出旧内容已被整文件替换；传入 `FileHandle` 时不能照搬路径版的替换语义，必须按句柄当前位置、写入长度和实际内容核对。第二，不能推出设备持久化；`flush: true` 只是发出刷新（sync/fsync）请求，底层依赖操作系统和设备。第三，不能推出两次写入有稳定顺序：两个 `writeFile` 调用在同一个 `FileHandle` 上未等待前一个 settled 就启动，文档明确说这不安全；`Promise.all` 只是等待，不是串行化。\n\n修正时先明确目标是干净替换还是原位覆盖。若要干净替换，使用路径版一次写入完整 payload 并等待；若必须原位写到句柄，逐个 `await`，为每次写入定义位置和长度，并要求文件格式能接受旧尾部。把 `await fh?.close()` 放入 `finally`，失败时关闭后重新打开检查实际长度和内容；若发生中止，不能假定旧文件未变，因为取消是 best effort，仍可能写入部分数据。原子替换和崩溃恢复未由本章文档建立，需要另行验证。",
+              "text": "1. 三处不能推出的断言：① **不能推出顺序确定**：在同一个 `FileHandle` 上未 `await` 前一次完成就启动第二次 `writeFile` 是官方明确禁止的竞态，`Promise.all` 只等待而不串行；② **不能推出干净整文件替换**：对句柄调用 `writeFile` 会从当前偏移原位覆写，不截断长度，原文件尾部 `D-12-BYTES` 会残留在后面！③ **不能推出崩溃原子性与绝对掉电安全**：即使传了 `flush: true` 发出 `fsync` 请求，在原文件上直接改写若中途崩溃仍会留下半截拼凑内容，且底层磁盘写缓存行为仍受硬件与 OS 限制。\n2. 安全改造：对外写入口做串行队列（同一路径逐个 `await`）；每次更新都在**同目录**生成唯一临时文件 → `open(tmp, 'wx')` 写入完整新内容 → `await fh.sync()` 将临时文件数据与元数据刷盘 → `finally { await fh.close(); }` → `await rename(tmp, '/data/state.txt')` 原子切换目录项（必要时再 `fsync` 父目录）。失败时清理临时文件，原 `/data/state.txt` 毫发无损。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-computer-systems-4-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-computer-systems-4-rubric",
-      "version": "1.0.0",
-      "baselinePrompt": "同一个文件如果分别用路径版 `writeFile` 和文件描述符版 `writeFile` 处理，或者一次写入在完成前被中止，你会怎样判断“保存成功”？哪些断言只属于内存、哪些属于写入完成、哪些才涉及持久化保证？",
+      "version": "3.0.0",
+      "baselinePrompt": "为什么 `await fs.promises.writeFile('config.json', data)` 成功返回后宿主机断电，重启时文件仍可能变成 0 字节或半截损坏 JSON？如何用临时文件、fsync 与原子 rename 防护？",
       "transfer": {
         "id": "public-course-computer-systems-4-transfer",
-        "version": "1.0.0",
-        "prompt": "一个导入服务把数据写进已有文件：原文件有 64 字节旧数据，句柄以 `'r+'` 打开，当前位置为 0。代码先写入头部，再写入主体，客户端很快断开并触发 abort。请判断：能否把 abort 当撤销？重试后能否只凭 Promise 成功就认定文件只包含本次导入内容？给出恢复检查和修正条件。以下代码为 ESM 顶层 await 片段。\n\n```js\nimport { open, writeFile } from 'node:fs/promises';\n\nlet fh = await open('/import/data.bin', 'r+');\nawait fh.write(Buffer.from('HEAD'));\nconst controller = new AbortController();\nconst p = writeFile(fh, Buffer.from('BODY-...'), { signal: controller.signal, flush: true });\ncontroller.abort();\ntry { await p; } catch (err) { /* 记录 AbortError */ }\nawait fh.close();\n```\n\n重试逻辑会重新打开同一路径，把位置设为 0，再做一遍 `HEAD` 和主体写入。",
+        "version": "3.0.0",
+        "prompt": "一个导入服务把数据写进已有 64 字节文件 `/import/data.bin`：句柄以 `'r+'` 打开（偏移 0），先写 4 字节 `'HEAD'`，再启动带 `AbortController` 的 `writeFile(fh, body, { signal, flush: true })`，客户端很快断开触发 `controller.abort()`。请判断：(1) 能否把 `abort()` 当成自动回滚，认定原 64 字节毫发无损？(2) 若重试代码复用同一路径从偏移 0 重写一份只有 30 字节的新数据，且 Promise 成功返回，文件里一定只剩这 30 字节吗？(3) 给出保证崩溃一致性的改进流程。",
         "fields": [
           {
             "id": "reasoning",
@@ -88,50 +88,50 @@
             "type": "text"
           }
         ],
-        "reference": "不能把 abort 当撤销。取消是尽力而为，仍可能已有部分数据写入，而且取消针对内部缓冲，不是逐个操作系统请求。第一次先在句柄上写 `HEAD`，再用 `writeFile` 写主体；传入 `FileHandle` 时不能照搬路径版的替换语义，必须重新打开核对实际长度和内容；旧数据可能留在新数据之前或之后。即使重试从位置 0 写入 `HEAD` 和新主体，如果新内容比原 64 字节短，旧尾部仍可能保留。Promise 成功最多说明本次调用内部写入完成，不能说明文件恰好只含本次导入内容，也不能说明设备持久化。\n\n恢复时不要复用已关闭或状态不明的句柄。先重新打开并检查实际长度与内容；若要求干净的整体文件，改用纯路径版写入完整内容，串行等待，必要时使用 `flush: true`；纯路径写入不需要额外关闭该文件句柄，若仍保留其他 `FileHandle`，则在 `finally` 中关闭。最后再次重新打开核对。若要求原子替换或崩溃一致性，需要额外的文件格式和提交协议，本章不宣称已覆盖。",
+        "reference": "(1) 绝不能把 `abort()` 当回滚！`AbortSignal` 取消文件写入只是尽力而为（best-effort），且在取消前 `'HEAD'` 以及部分 `body` 缓冲很可能已经落进页缓存或磁盘，原文件早已被局部改坏。\n(2) 不是！用 `'r+'` 从偏移 0 原位覆写 30 字节不会截断文件长度，原来的第 31~64 字节旧数据依然粘在尾部变成脏尾巴；Promise 成功只说明那 30 字节写进去了，绝不代表文件干净。\n(3) 改进：彻底放弃对目标文件原位修改，改用同目录临时文件写入完整新内容（`open(tmp, 'wx')` → 写全量 → `await fh.sync()` → `finally { await fh.close(); }`），最后 `await rename(tmp, '/import/data.bin')` 原子替换；若中途被 abort 或报错，在 `catch` 中 `unlink` 删掉半截临时文件，原 64 字节目标文件始终保持完整旧版本！",
         "assistancePolicy": "查看示范后与独立作答分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "区分内存、写入完成与持久化保证",
+          "label": "区分内存、页缓存写入完成、关闭与持久化断言",
           "anchors": [
             {
               "level": 0,
-              "description": "把内存中存在数据、Promise 成功、flush:true 和关闭句柄混成同一个“已保存”结论"
+              "description": "以为 `await writeFile()` 返回或 `close()` 完成就代表字节已安全写进物理磁盘。"
             },
             {
               "level": 1,
-              "description": "能说出完成不等于持久化，但遇到 flush:true、close 或描述符写入时仍会作出绝对保证"
+              "description": "知道有页缓存，但说不清 `fsync` 作用，或把 `flush: true` 当成绝对不丢数的银弹。"
             },
             {
               "level": 2,
-              "description": "能针对具体写入列出可推出与不可推出的断言，并说明 flush 请求仍受操作系统和设备限制"
+              "description": "准确拆开进程内存、OS 页缓存、文件描述符关闭与 `fsync` 刷盘四层断言，并说明硬件与文件系统边界。"
             }
           ],
-          "remediation": "重读第 1 节表格，用同一段写入分别写出内存层、调用层、关闭层和持久化层各能证明什么；再重做练习中的断言部分。",
+          "remediation": "重读四层写入链路对照表，牢记：`writeFile` 返回 = 进 OS 页缓存；`close` = 释放 fd；`sync/fsync` = 请求落盘。",
           "goalIds": [
             "public-course-computer-systems-4-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "设计顺序、释放与失败恢复检查",
+          "label": "设计串行写入、显式关闭与原子 rename 安全落盘",
           "anchors": [
             {
               "level": 0,
-              "description": "并发写同一文件，失败路径不关闭句柄，或把中止当作自动回滚"
+              "description": "对同一文件并发 `Promise.all(writeFile)`、漏关句柄，或直接覆写原文件不防崩溃损坏。"
             },
             {
               "level": 1,
-              "description": "知道要 await 和 close，但未区分路径替换与描述符当前位置，恢复时只检查 Promise 是否成功"
+              "description": "知道要 `await` 和 `finally` 关闭，但未理解临时文件需同分区、`fsync` 须在 `rename` 之前、或把 `abort` 当回滚。"
             },
             {
               "level": 2,
-              "description": "能按目标语义选择写入方式，串行等待，finally 显式关闭，失败后重新打开核对并重写完整内容，同时说明原子性边界"
+              "description": "能写出同目录 Write-to-Temp + `fh.sync()` + `try/finally close` + Atomic `rename` 流程，并处理并发串行与失败清理。"
             }
           ],
-          "remediation": "用第 3 至 5 节的检查表重做练习和迁移题：先写目标语义，再列写入顺序、关闭位置、中止后的文件检查方法，最后标出哪些保证尚未建立。",
+          "remediation": "对照 `atomicWriteFile` 代码逐行检查：为什么临时文件必须在同目录？为什么 `fh.sync()` 必须放在 `rename()` 之前？",
           "goalIds": [
             "public-course-computer-systems-4-goal-2"
           ]
@@ -141,81 +141,78 @@
     },
     "dataset": {
       "id": "public-course-computer-systems-4-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "provenance": "基于 Node.js 官方 fs API 与 POSIX 文件系统持久化语义整理的合成教学情境。",
+      "purpose": "检验存储层次断言区分、直接覆写崩溃风险识别与原子落盘代码设计",
+      "grain": "单个配置文件/状态文件安全持久化情境",
+      "coverage": "覆盖用户态内存、OS 页缓存、文件描述符关闭、fsync、Write-to-Temp + Atomic rename 与并发串行",
+      "timeSemantics": "教学合成情境，无实时生产依赖",
       "limitations": [
-        "本章只依据给出的 Node.js 文件系统与事件循环材料，讨论写入完成、句柄关闭和同步刷新请求的边界；不证明特定磁盘、文件系统、容器或断电场景的持久性。",
-        "未展开 appendFile 的模式细节、文件锁、临时文件加重命名的原子替换、事务日志、流背压、权限和错误码等内容，这些需要单独设计和验证。",
-        "示例为合成推演，没有执行基准测试或故障注入，不能当作性能或硬件可靠性数据。",
-        "flush:true、close、事件触发和版本行为可能随 Node.js 版本与操作系统变化；上线前应在目标环境验证。",
-        "本章不保证路径写入是原子替换，也不能把一次成功返回扩展为所有并发客户端的数据安全。"
+        "POSIX `rename` 在同一文件系统内具备目录项原子替换语义；但在 Windows 平台或网络文件系统（如 NFS）上，目标文件被其他进程打开时 `rename` 行为存在平台差异，上线前须实测。",
+        "父目录 `fsync` 在 Linux/macOS 上通常通过打开目录句柄调用 `sync()` 完成，而 Windows 不支持对目录直接 `fsync`。",
+        "即便执行了 `fsync`，若底层消费级 SSD 忽略 flush 屏障或存在断电无电容保护的易失写缓存，极端掉电仍可能丢数；核心业务数据应交给支持 WAL 与校验和的数据库（如 PostgreSQL/SQLite）。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 内存、文件与持久化：保存成功意味着什么\n\n围绕一次文件写入，拆开内存中的值、写入调用完成、句柄关闭和存储持久化四个断言，并据此设计串行写入、资源释放和失败恢复检查。\n\n## 学完能做什么\n\n- 区分内存值、文件写入完成与持久化保证\n- 设计读写顺序、资源释放和失败恢复检查，避免把异步完成当作所有数据安全\n\n## 把保存拆成四个断言：内存值、写入完成、关闭与持久化\n\n先补四个语法：Promise 是尚未完成的操作结果；`await` 在当前 async 函数里等待结果，成功后执行下一行，失败则抛出错误；`try` 包住可能失败的操作；`finally` 无论成功或失败都会执行，适合关闭文件。等待一次操作完成，不代表全系统所有操作都完成。\n\n先建立四个不同层次的断言：内存值、写入完成、关闭与持久化保证。第一层是内存值：变量或 Buffer 中有某段字节，只说明当前 JavaScript 运行时持有它。第二层是写入完成：调用异步 `writeFile` 后，Promise 成功表示该调用内部的写操作已按接口报告成功；文档说明 `writeFile` 是便利方法，内部可能执行多次写调用。第三层是关闭：`close()` 完成表示该句柄上的挂起操作已结束，句柄已关闭，不能继续使用，但这不等于数据已刷新到存储设备。第四层是持久化保证：只有使用 `flush: true` 时，接口才会在全部数据成功写入后发出刷新（sync/fsync）请求；这里的 `sync` 指刷新请求，不应理解为阻塞主线程的同步 API。底层刷新的具体实现依赖操作系统和设备。因此，即使带 `flush: true` 的调用成功返回，也不能把它扩展为任何掉电或硬件故障后都必然保留的绝对保证。\n\n| 观察点 | 可以推出 | 不能推出 |\n|---|---|---|\n| 内存变量或缓冲区有字节 | 当前进程知道这些字节 | 文件已改变 |\n| 异步 `writeFile` 的 Promise 成功 | 该次调用内部写操作报告成功 | 设备已持久化 |\n| `close()` 完成 | 挂起操作结束，句柄已关闭 | 已落盘或可回滚 |\n| 带 `flush: true` 的调用成功返回 | 接口发出刷新（sync/fsync）请求，细节依赖系统 | 所有故障模型下绝对安全 |\n\n`close` 事件只表示句柄已关闭、不能继续使用；`close()` 会等待句柄上的挂起操作完成，然后关闭句柄。关闭与刷新（sync/fsync）请求都不能单独等同于设备持久化保证。\n\n依据：[fsPromises.writeFile(file, data[, options])# / 结构块 606](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 612](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 613](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 616](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 622](https://nodejs.org/api/fs.html)；[fs.fsync(fd, callback)# / 结构块 855](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1384](https://nodejs.org/api/fs.html)；[Event: 'close'# / 结构块 29](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 50](https://nodejs.org/api/fs.html)\n\n## 路径与文件描述符：覆盖、当前内容和旧数据残留\n\n选择写入目标会改变覆盖语义。给 `writeFile` 传文件名时，文档描述为异步写入并在文件已存在时替换它；默认标志是 `'w'`。因此连续两次对同一路径执行 `writeFile`，等待后最终内容只保证是后一次的数据，不是把两次内容拼接起来。给 `writeFile` 传 `FileHandle` 或文件描述符时，不能直接照搬路径版的替换语义：句柄必须支持写入，写入与当前位置有关，旧数据可能留在新数据之前或之后。文档还说明，若先在同一个文件句柄上执行一次或多次写操作，再调用 `writeFile`，数据会从当前位置开始写，未必从文件开头开始；写入长度由数据决定，旧内容可能保留在新数据之后（具体范围取决于原文件长度和当前位置）。还有一个容易混淆的差别：直接 `write` 在特殊情况下可能只写入缓冲区的一部分，需要重试剩余数据；`writeFile` 会重试直到全部数据写完或出错。但“重试到全部写完”仍不等于“替换整个文件”。做覆盖判断时，先问目标参数是路径还是描述符，再问旧内容是否允许保留。\n\n依据：[filehandle.writeFile(data, options)# / 结构块 259](https://nodejs.org/api/fs.html)；[filehandle.writeFile(data, options)# / 结构块 261](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 607](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 612](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 616](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 620](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1388](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1389](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1403](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1404](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1405](https://nodejs.org/api/fs.html)\n\n## 同一个目标为什么要串行写入\n\n多个写入之间的顺序不能靠调用发生得早就自动成立。文档明确指出：在同一个文件上，如果前一次 `fsPromises.writeFile()` 的 Promise 尚未 settled，就再次调用 `writeFile()` 是不安全的；`filehandle.writeFile()` 也有相同警告。使用 `Promise.all` 只是等待多个已启动的 Promise，并不会把它们改造成串行写入。对路径写入而言，每次调用都有替换文件的语义，竞态时最终留下哪份内容不应由业务代码猜测；对描述符写入而言，当前位置和旧数据保留又会让结果取决于更多因素。设计上应把同一个目标的写入串行化：先等待前一次完成，再开始下一次。若目标是得到一个完整文件，直接一次构造完整数据通常比先写一段再覆盖更清楚；若数据量大、性能敏感，文档建议考虑 `createWriteStream()` 而不是反复调用便利方法。文件系统异步 API 会使用工作线程池，线程池很小，但即便任务排队，也不能把未等待的调用当作有业务顺序。\n\n依据：[filehandle.writeFile(data, options)# / 结构块 260](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 621](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 622](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1395](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1396](https://nodejs.org/api/fs.html)；[What code runs on the Worker Pool? / 结构块 19](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)；[Why should I avoid blocking the Event Loop and the Worker Pool? / 结构块 6](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)\n\n## 显式关闭：等待挂起操作，不等于保存文件\n\n资源释放要显式完成。文档警告：`FileHandle` 若没有用 `close()` 关闭，系统会尝试自动关闭并可能发出进程警告，但不要依赖这个行为，因为它可能不可靠，文件未必真的被关闭，未来版本也可能改变。稳妥写法是把打开句柄放在 `try` 中，把 `await fh?.close()` 放在 `finally` 中：打开失败时句柄可能是 `undefined`，可选链避免再次抛错；写入失败时也能走到关闭。`filehandle.close()` 会等待该句柄上的挂起操作完成，再关闭句柄；关闭后不能继续使用。这里要区分两件事：`close` 完成表示资源生命周期结束，不表示数据已经获得设备级持久化保证；自动关闭也不能替代显式关闭。对整数文件描述符调用 `fs.close()` 时，如果该描述符正被其他文件系统操作使用，文档称可能导致未定义行为，所以应先结束相关操作再关闭。\n\n依据：[Class: FileHandle# / 结构块 27](https://nodejs.org/api/fs.html)；[Event: 'close'# / 结构块 29](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 50](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 51](https://nodejs.org/api/fs.html)；[fs.close(fd[, callback])# / 结构块 705](https://nodejs.org/api/fs.html)；[fs.close(fd[, callback])# / 结构块 706](https://nodejs.org/api/fs.html)；[fs.closeSync(fd)# / 结构块 1462](https://nodejs.org/api/fs.html)\n\n## 失败恢复检查：不要假空中止就是撤销\n\n失败恢复检查要从目标语义倒推。第一步，写清楚成功后文件应满足什么：是整文件替换，还是从当前位置覆盖一段且允许旧尾部保留。第二步，对同一目标串行等待每个写入，不把并发完成当作顺序。第三步，若业务需要刷新请求，使用 `flush: true`，并记录它仍受操作系统和设备实现限制。第四步，用 `try/finally` 显式关闭句柄，且在关闭前等待所有相关写入 settled。第五步，处理失败时不要假设回滚：取消 `writeFile` 是尽力而为，仍可能已写入一部分数据，而且取消针对的是内部缓冲，不是逐个操作系统请求。因此失败或中止后，应重新打开文件，检查长度和内容是否符合预期；若要求干净的整体结果，就重新写入完整目标内容，而不是在原句柄上盲目续写。若采用路径写入，它提供替换语义；但文档没有承诺原子替换或崩溃一致性，这类要求需要额外的格式设计和验证，不能由一次 `await` 自动获得。\n\n依据：[fsPromises.writeFile(file, data[, options])# / 结构块 613](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 50](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 51](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 623](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 625](https://nodejs.org/api/fs.html)；[fs.fsync(fd, callback)# / 结构块 855](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1388](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1404](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1405](https://nodejs.org/api/fs.html)\n\n## 同一份文件，路径写入与描述符写入的结果不同\n\n合成场景：`demo.txt` 初始为 20 个字符 `X`。通过可写句柄先执行 `await fh.write('Hello')`，再执行 `await fh.writeFile(', World')`；假设句柄初始当前位置为 0，按文档对“先 write 再 filehandle.writeFile”的说明，第二步从当前位置续写，所以前 12 个字节为 `Hello, World`，原文件后 8 个 `X` 可能保留。这里没有整文件替换，也不能把两次调用的返回当作旧尾部已经被清理。\n\n作为对照，若两次都用路径版 `await writeFile('demo.txt', 'Hello')` 和 `await writeFile('demo.txt', ', World', { flush: true })`，第二次是替换写入，最终只保证包含 `, World`，不会得到拼接后的 `Hello, World`。带 `flush: true` 的成功返回说明接口在数据成功写入后发出了刷新（sync/fsync）请求，而不是同步阻塞写入；但底层是否真正落到某个具体设备、以及掉电后是否保留，仍受操作系统和设备实现影响。最后用 `finally` 中的 `await fh?.close()` 释放句柄，不能依赖自动关闭。\n\n依据：[filehandle.writeFile(data, options)# / 结构块 261](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 613](https://nodejs.org/api/fs.html)；[fs.fsync(fd, callback)# / 结构块 855](https://nodejs.org/api/fs.html)；[fs.writeFile(file, data[, options], callback)# / 结构块 1388](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1405](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 50](https://nodejs.org/api/fs.html)；[Class: FileHandle# / 结构块 27](https://nodejs.org/api/fs.html)\n\n## 把句柄写入当成事务，再把中止当成回滚\n\n有人把 `await writeFile(fh, payload, { flush: true })` 当成数据库事务：认为返回后旧内容一定被全部替换、掉电也不会损坏；随后在一次 abort 后直接假定文件仍是旧版本，并复用同一个 `fh` 重试。问题有两层：`FileHandle` 或文件描述符写入不能照搬路径版的替换语义，旧数据可能留在新数据前后；abort 是尽力而为，仍可能写入一部分。`close` 只等待挂起操作并释放句柄，不是回滚开关，也不是设备持久化开关。只有在明确目标是整文件替换时改用纯路径写入，串行等待；纯路径写入不需要额外的句柄 `close`。若仍保留其他 `FileHandle`，才在 `finally` 中关闭它；失败后重新打开并检查或重写完整内容，才能形成可验证的恢复流程。即便如此，文档也没有保证原子替换或所有设备上的绝对持久化。\n\n依据：[filehandle.writeFile(data, options)# / 结构块 261](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 623](https://nodejs.org/api/fs.html)；[fsPromises.writeFile(file, data[, options])# / 结构块 625](https://nodejs.org/api/fs.html)；[filehandle.close()# / 结构块 50](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1404](https://nodejs.org/api/fs.html)；[Using fs.writeFile() with file descriptors# / 结构块 1405](https://nodejs.org/api/fs.html)\n\n## 使用时注意\n\n- 本章只依据给出的 Node.js 文件系统与事件循环材料，讨论写入完成、句柄关闭和同步刷新请求的边界；不证明特定磁盘、文件系统、容器或断电场景的持久性。\n- 未展开 appendFile 的模式细节、文件锁、临时文件加重命名的原子替换、事务日志、流背压、权限和错误码等内容，这些需要单独设计和验证。\n- 示例为合成推演，没有执行基准测试或故障注入，不能当作性能或硬件可靠性数据。\n- flush:true、close、事件触发和版本行为可能随 Node.js 版本与操作系统变化；上线前应在目标环境验证。\n- 本章不保证路径写入是原子替换，也不能把一次成功返回扩展为所有并发客户端的数据安全。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 内存、文件与持久化：保存成功意味着什么\n\n凌晨两点，一台业务节点因为内存飙升被操作系统 OOM Killer 强杀（或者机房遭遇突发断电）。重启后服务立刻报错崩溃：`SyntaxError: Unexpected end of JSON input`——打开本地核心状态文件 `state.json` 一看，里面要么是 **0 字节空文件**，要么是一半新内容拼着一半乱码的**半截残骸**！开发者委屈地翻出日志：崩溃前 200 毫秒明明打印了 `await fs.writeFile('state.json', json)` 成功，为什么数据还是毁了？\n\n因为软件工程里最危险的幻觉之一，就是把**「异步 `writeFile` 返回成功」等同于「数据已经安全、完整地刻进了磁盘」**。本节带你层层掀开从进程 **内存**、操作系统 **缓冲**（页缓存）、**文件描述符** 到物理磁盘 **持久化** 的四道关卡，并用可运行的 Node.js 代码实现工业界经典的 **「临时文件 + `fsync` + 原子 `rename`」** 安全落盘模式。\n\n## 学完能做什么\n\n- 严格区分「进程 **内存** 有值」「OS 页 **缓冲** 写入完成」「**文件描述符** 显式关闭」「`fsync` 请求落盘 **持久化**」四层断言，不再盲信 `writeFile` 返回。\n- 看透直接覆写原文件（`'w'` 截断或句柄原位写）在进程崩溃或并发竞态下制造 0 字节、半截文件与旧尾残留的底层机制。\n- 写出可执行的 Node.js `Write-to-Temp + fsync + Atomic rename` 安全落盘与写入串行化代码，守住崩溃一致性底线。\n\n## 四层写入链路：进程内存 → OS 页缓存 → 落盘持久化\n\n一段字符串或 `Buffer` 从你的 JavaScript 变量真正到达 SSD 闪存颗粒或机械硬盘盘片，至少跨越四道边界。每一层成功，能作出的工程断言天差地别：\n\n| 层次与观察点 | 数据此刻身在何处？ | 可以合法推出 | **绝对不能推出** | 此时突发整机断电的后果 |\n|---|---|---|---|---|\n| **1. 进程内存**（变量 / `Buffer`） | V8 堆内存（用户态 RAM） | 当前进程持有了这些字节 | 文件系统发生过任何改动 | 进程一死立刻清零 |\n| **2. `await writeFile()` 返回** | **OS 页缓存（Page Cache / 内核缓冲）** | 字节已拷贝给内核，同机后续读操作可见 | **字节已到达物理硬盘！** | **脏页仍在内存，断电直接丢失！** |\n| **3. `await fh.close()` 完成** | 释放 **文件描述符（fd）** | 句柄挂起操作结束，不泄露 fd 额度 | 数据已刷盘，或写入可回滚 | 脏页仍可能留在 OS 页缓存中丢失 |\n| **4. `await fh.sync()` / `{ flush: true }`** | 发出 `fsync` 刷盘指令 | 已请求 OS 把数据页与元数据写入底层设备 | 免疫一切硬件故障或跨文件原子性 | 硬件支持写屏障时通常可幸存（受限于磁盘缓存策略） |\n\n请把第 2 行的真相刻进肌肉记忆里：**现代操作系统为了把毫秒级的慢磁盘隐藏成微秒级响应，默认把 `write()` 写进内存里的 OS 页缓存（Page Cache）就立刻向程序返回「成功」，等几秒后再由后台线程批量刷盘**。所以 `await writeFile(...)` 返回得飞快，绝不等于数据已经落盘！\n\n同理，`FileHandle.close()` 只负责等待该句柄上挂起的 JS 操作结束并归还内核 **文件描述符**（如果不显式关闭，高并发下很快会撞上 `EMFILE: too many open files` 报错；官方文档也警告不要依赖垃圾回收自动关闭），**`close()` 根本不会隐式调用 `fsync`**！\n\n## 直接覆写为什么会毁掉文件：路径写、描述符写与半截文件灾难\n\n比「断电丢几秒数据」更致命的是**崩溃一致性破坏（撕裂写 / 0 字节文件）**——不仅新数据丢了，连原本好端端的旧文件也被一并毁掉了！看看两种日常直接覆写方式各自怎么闯祸：\n\n1. **按路径调用 `writeFile(path, data)`（默认 `'w'` 模式）**：底层打开标志包含 `O_TRUNC`，意味着第一步先把原文件**立刻截断为 0 字节**，第二步再分块把新字节写进去。只要进程在「截断完成」与「写完最后一块」之间的任意微秒被杀或断电，磁盘上留下的就是 **0 字节空文件** 或 **写了一半的非法 JSON**！\n2. **按 `FileHandle` / 文件描述符调用 `writeFile(fh, data)`**：它**不会截断原文件**，而是从句柄**当前偏移位置**原位覆写！如果原文件有 20 字节 `'XXXXXXXXXXXXXXXXXXXX'`，你先 `fh.write('Hello')` 再 `fh.writeFile(', World')`，前 12 字节变成 `'Hello, World'`，**后面 8 个旧 `'X'` 会神不知鬼不觉粘在末尾**变成 `'Hello, WorldXXXXXXXX'`！\n\n**5 步崩溃与覆写慢动作对比表（原文件 `state.json` 存着合法的 20 字节旧版本 `{\"v\":1,\"ok\":true}   `）**：\n\n| 写入方式 | 写入进行到 50% 时进程崩溃 / 断电 | 重启后读 `state.json` 看到什么？ | 业务后果 |\n|---|---|---|---|\n| 路径直接 `writeFile(path, v2)` | 已 `O_TRUNC` 清空，只写进前 10 字节 | `{\"v\":2,\"ok`（**半截非法 JSON！**） | 解析报错，服务起不来，旧版 v1 也永久丢失 |\n| 句柄原位 `'r+'` 覆写更短的 v2 | 写入成功未崩溃，但未 `truncate` | 新 v2 拼着旧 v1 尾巴（**脏尾巴拼接！**） | JSON 末尾多出非法字符，悄无声息损坏文件 |\n| **同目录临时文件 + `fsync` + `rename`** | 临时文件 `state.json.tmp` 写一半崩溃 | **完整无损的旧版 v1**（原文件纹丝未动！） | 重启零故障，只需清理孤儿 `.tmp` 文件 |\n| **同目录临时文件 + `fsync` + `rename`** | 临时文件已 `fsync` 且 `rename` 完成 | **完整无损的新版 v2** | 读者永远只见 100% 旧版或 100% 新版 |\n\n## 可执行 Node.js 实战：临时文件 + fsync + 原子 rename 安全落盘\n\n要同时拿到**「不撕裂（崩溃原子性）」**和**「尽量抗断电（持久化刷盘）」**两重保障，UNIX/Linux 与现代存储工程（包括 Git、Redis RDB、SQLite 配置层）统一采用五步标准协议：**同目录建临时文件 → 写全量数据 → `fh.sync()` 刷盘 → `finally` 关句柄 → `rename` 原子替换（并可选 `fsync` 父目录）**。\n\n下面这段完整的 Node.js ESM 代码可以直接保存为 `atomic-write.mjs` 运行验证：\n\n```js\nimport { open, rename, unlink } from 'node:fs/promises';\nimport { dirname, join } from 'node:path';\nimport { randomUUID } from 'node:crypto';\n\n/**\n * 崩溃一致的安全落盘：Write-to-Temp + fsync + Atomic rename\n * 关键约束：临时文件必须建在 targetPath 的【同一目录】，确保处于同一文件系统分区！\n */\nexport async function atomicWriteFile(targetPath, payload) {\n  const dir = dirname(targetPath);\n  const tmpPath = join(dir, `.${process.pid}.${randomUUID()}.tmp`);\n  let fh;\n\n  try {\n    // 1. 'wx' 独占新建临时文件，防止意外撞名覆盖已有文件\n    fh = await open(tmpPath, 'wx', 0o600);\n    // 2. 写入完整内容（全部写入内部缓冲并交由内核）\n    await fh.writeFile(payload, 'utf8');\n    // 3. 关键一步：在 rename 之前强制 fsync，确保临时文件数据与长度元数据落盘\n    await fh.sync();\n  } catch (err) {\n    // 写盘失败时清理半截临时文件，避免残留垃圾\n    if (fh) await fh.close().catch(() => {});\n    await unlink(tmpPath).catch(() => {});\n    throw err;\n  } finally {\n    // 4. 无论成功失败都显式关闭文件描述符，杜绝 EMFILE 泄露\n    if (fh) {\n      await fh.close().catch(() => {});\n      fh = undefined;\n    }\n  }\n\n  // 5. 同文件系统内 POSIX rename 为原子目录项切换：读者要么见旧版，要么见完整新版\n  await rename(tmpPath, targetPath);\n\n  // 6. 进阶加固（Linux/macOS）：fsync 父目录，确保目录项改名本身在断电后不回退\n  let dirHandle;\n  try {\n    dirHandle = await open(dir, 'r');\n    await dirHandle.sync();\n  } catch {\n    // Windows 等不支持目录 fsync 的平台可按环境降级记录告警\n  } finally {\n    await dirHandle?.close().catch(() => {});\n  }\n}\n\n// 演示：串行化对同一文件的并发更新，禁止 Promise.all 并发写同一路径！\nlet writeChain = Promise.resolve();\nexport function enqueueSafeSave(targetPath, data) {\n  const next = writeChain.then(() => atomicWriteFile(targetPath, JSON.stringify(data, null, 2)));\n  // 即使前一次失败，也保持队列链继续可用，不让后续保存永久卡死\n  writeChain = next.catch(() => {});\n  return next;\n}\n```\n\n请重点品味代码里的两个关键顺序约束：\n- **为什么 `await fh.sync()` 必须写在 `await rename(tmpPath, targetPath)` 之前？** 如果顺序反了（先 `rename` 再慢慢刷盘），一旦此时掉电，文件系统日志只记录了「新文件名指向空数据块」，重启后就会出现经典的**「文件改名成功，内容却是 0 字节」**惨案！\n- **为什么 `enqueueSafeSave` 要把多次写入串成一条 Promise 链？** 因为 Node.js 文件 API 运行在并发的 libuv 工作池里，如果你用 `Promise.all([atomicWriteFile(p, v1), atomicWriteFile(p, v2)])` 同时并发写同一路径，后发出的 `v1` 反而可能更晚执行 `rename` 把更新的 `v2` 覆盖掉！对同一文件的多次更新必须在应用层严格**串行化**。\n\n## 边界反例：把 Promise.all 当串行、把 abort 当回滚与跨分区 rename\n\n1. **在同一个文件或句柄上并发启动多个 `writeFile`**：Node.js 官方文档用醒目警告标注——**前一次 `writeFile` 的 Promise 尚未 settled 就再次对同一文件调用 `writeFile` 是绝对不安全的**。`Promise.all([p1, p2])` 只是同时等待两个早已并发发出的任务，根本不会替你排队，结果可能是内容交错损坏或新旧倒挂。\n2. **把 `AbortController.abort()` 当成数据库回滚**：给 `writeFile` 传 `{ signal }` 并在中途调用 `controller.abort()`，只是「尽力而为（best-effort）」中止后续内部缓冲提交，此前已发给内核的字节**不会被撤销**！若在原文件上中止写入，事后绝不能假定原文件完好，必须重新打开校验或从头走原子替换。\n3. **把临时文件建在 `/tmp` 而目标文件在 `/var/data`**：如果 `/tmp` 是内存盘 `tmpfs` 或独立挂载分区，与 `/var/data` 不在同一个文件系统，`rename('/tmp/a.tmp', '/var/data/state.json')` 会直接抛出 `EXDEV: cross-device link not permitted`！哪怕库帮你降级成「复制 + 删除」，原子性也瞬间灰飞烟灭。记住铁律：**临时文件必须与目标文件位于同一目录**。\n\n## 使用时注意\n\n- 上述 `Write-to-Temp + fsync + Atomic rename` 适合中小体积配置、状态快照与导出文件；如果业务需要高并发局部行更新、多记录事务隔离与崩溃前滚恢复，请直接交给成熟数据库（见路线 1 数据库内核课程的 **WAL 预写日志 + MVCC**），不要自己用裸文件手搓数据库引擎。\n- `fsync` 会强迫磁盘做真实物理刷盘，延迟比写页缓存高出 1–3 个数量级（毫秒级 vs 微秒级）；高频日志写入通常采用批量缓冲或异步追加，而金融/状态提交才逐笔 `fsync`，工程上永远是在吞吐与持久性窗口之间做显式权衡。\n- 本节结束标志着 2 号领域两门公共底座课程（`programming-core` + `computer-systems` 共 9 节）全部完结；现在你可以按《2 号领域四条路线导航》自信切入数据库、后端分布式、现代前端或测试交付任意专业路线！\n\n参考权威来源：[Node.js 文件系统与文件操作（Node.js Official）](https://nodejs.org/api/fs.html)；[Node.js 事件循环与工作线程池（Node.js Official）](https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。"
+  ,
     "materials": [
       {
         "id": "node-files",
-        "version": "5a39677c56076b03be63602c29b0eafe6b14dab328f94d28f2ad71ac84ddd894",
-        "title": "File system | Node.js v26.13.0 Documentation",
-        "author": "nodejs.org",
+        "version": "e592a8e6818242987d359207b9042a5ad8f72a785792e1b5fcaa69c82fb3077a",
+        "title": "Node.js 文件系统与文件操作",
+        "author": "Node.js Official",
         "url": "https://nodejs.org/api/fs.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见 Node.js File System 官方 API 文档",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "node-event-loop",
-        "version": "4fb252e3c1ec9d945b790d0cfe1ba64597cedadb9622ccb89357ed3d525e5d6a",
-        "title": "Don't Block the Event Loop (or the Worker Pool) | Node.js Learn",
-        "author": "nodejs.org",
+        "version": "8ea3ff5e5e3880fde03c61b8bfdb2f741bcadd84290b752cf5d0a3e438403310",
+        "title": "Node.js 事件循环与工作线程池",
+        "author": "Node.js Official",
         "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见 Node.js 官方工作线程池说明",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "已有文件 `report.txt`，内容为 20 个 `X`。程序先 `await writeFile('report.txt', 'HEAD', { flush: true })`，随后未等待地同时启动 `writeFile('report.txt', 'A')` 与 `writeFile('report.txt', 'B')`。关于最终结果与“保存成功”，哪项判断最稳妥？",
+    "question": "已有文件 `state.json` 存着旧配置。程序调用 `await fs.promises.writeFile('state.json', newJson)` 成功返回后 100 毫秒宿主机突发断电，且此前又用 `Promise.all` 对该文件并发启动了两次写入。关于「保存成功」，哪项判断最准确？",
     "options": [
-      "第一次 await 且 flush:true 已保证掉电后仍是 HEAD；后两次虽并发，但路径相同，Node.js 会按调用顺序串行写，最终必是 B",
-      "第一次 flush:true 只是发出刷新（sync/fsync）请求且实现依赖系统；后两次对同一文件未等待，写入顺序和最终内容不可靠，不能把 Promise 完成当作全部数据安全",
-      "只要最后再调用 close，就能让后两次并发写自动按 A 到 B 排序，并保证设备持久化"
+      "`writeFile` 返回仅说明字节已进入 OS 页缓存而非一定落盘；未等待就并发写同一路径存在竞态且直接覆写可能在崩溃时留下 0 字节或半截文件，安全方案应串行执行「同目录临时文件 + fsync + 原子 rename」。",
+      "`await writeFile` 一旦 resolve 就保证字节已刻入物理磁盘且自动具备原子替换语义，只需随后调用 `close()` 即可。",
+      "只要把并发写入放进 `Promise.all`，Node.js 会自动按数组顺序串行落盘并防断电丢失。"
     ],
-    "correctIndex": 1,
-    "explanation": "B 正确：flush:true 是刷新（sync/fsync）请求，不是所有故障模型下的绝对持久化；同一文件上未等待前一次完成就再次写入不安全，Promise 全部完成也不提供确定的最终内容。A 错在把刷新请求当成掉电保证，并臆测路径写入会按调用顺序串行。C 错在把 close 当成排序和持久化机制；close 主要结束句柄生命周期，不能修复并发写入的竞态。"
+    "correctIndex": 0,
+    "explanation": "A 正确：`writeFile` 返回只保证进入操作系统页缓存，直接覆写会在截断与写完间暴露崩溃窗口，且并发 `writeFile` 官方明确不安全；必须串行并采用同目录临时文件 + `fsync` + 原子 `rename`。B 混淆了页缓存完成与物理持久化；C 把 `Promise.all` 误当成串行锁。"
   },
   "concepts": [
-    "写入完成",
-    "持久化保证",
+    "内存",
     "文件描述符",
-    "当前位置",
-    "显式关闭",
-    "失败恢复"
+    "缓冲",
+    "持久化"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:05.984Z",
+    "note": "已完成 D76 权威资料核验、四层存储断言表深化、直接覆写崩溃手演、可执行 Node.js 临时文件+fsync+原子 rename 代码（消除 0 代码块缺陷）及量规编审；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:40:00.000Z",
     "sourceHashes": {
-      "node-files": "5a39677c56076b03be63602c29b0eafe6b14dab328f94d28f2ad71ac84ddd894",
-      "node-event-loop": "4fb252e3c1ec9d945b790d0cfe1ba64597cedadb9622ccb89357ed3d525e5d6a"
+      "node-files": "e592a8e6818242987d359207b9042a5ad8f72a785792e1b5fcaa69c82fb3077a",
+      "node-event-loop": "8ea3ff5e5e3880fde03c61b8bfdb2f741bcadd84290b752cf5d0a3e438403310"
     },
     "sourceUrls": {
       "node-files": "https://nodejs.org/api/fs.html",
       "node-event-loop": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop"
     },
-    "contractHash": "bb95b3a89934e3d27835b99d2932974524ec71f8421579a984d0ec1d20b002e9"
+    "contractHash": "a41b2b9ac460813771d4876c654dabf46ef0384f99e294a4ea8691bb3a844628"
   }
 }

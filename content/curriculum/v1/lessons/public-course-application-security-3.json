@@ -2,9 +2,9 @@
   "snapshot": {
     "unit": {
       "id": "public-course-application-security-3",
-      "version": "1.0.0",
-      "title": "分清校验、编码与参数化：为不可信输入设计阻断点",
-      "subtitle": "围绕一个接口从请求到页面或数据库的路径，分清输入校验、上下文输出编码和参数化查询各自能防什么、不能防什么，并练习为不可信数据设置阻断点与回归检查。",
+      "version": "3.0.0",
+      "title": "代码级注入与前端攻击阻断：参数化防 SQL 注入、XSS 上下文编码与 CSRF 防护",
+      "subtitle": "分清输入校验、参数化防 SQL 注入（含动态 ORDER BY 白名单）、多上下文 XSS 输出编码与 CSP/CSRF 阻断机制，落地代码级防线与回归验证。",
       "domain": "软件与数据库",
       "status": "internal-draft",
       "author": "学习中心自动整理，维护者编辑核对",
@@ -48,17 +48,21 @@
       "materials": [
         {
           "id": "owasp-input",
-          "version": "af53fbb588352c9c2bb6c0bbb45d204c5c17fe0b8160430f788ee10dcf8bbec0"
+          "version": "c35c03d3541d52dc0bff0d0d9bdfced885668433670001e953a88f17cd8dbb5e"
         },
         {
           "id": "owasp-xss",
-          "version": "3940adf520f10995881ba0a71880d20b5307a1d3d6886e293cf6ce2c67a4ed03"
+          "version": "051db9a3e51f8a5cdbaf391a7be2c7042c80d3efdfa1d1fba1a40308ff2d5dba"
+        },
+        {
+          "id": "owasp-sqli",
+          "version": "703ebe057e7a72392a098a754ddea16007ec8274eee32fd963c1894a87811d66"
         }
       ],
       "activities": [
         {
           "id": "public-course-application-security-3-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "阅读下面的合成接口片段，完成两项任务：（1）分别指出输入校验、参数化查询和上下文输出编码应放在哪里，并说明它们不能互相替代的原因；（2）画出从请求到页面/SQL 的数据流，标出一个阻断点和一个回归检查，说明各自验证什么。\n\n接口接收 JSON：{\"nickname\":\"Léa <3\",\"bio\":\"[带有 alert(1) 的脚本标签，作为恶意输入示意]\",\"accountId\":\"7\",\"tags\":[\"new\",\"vip\"]}。页面把 nickname 放在 &lt;div&gt; 文本中，把 bio 放在普通 &lt;div&gt; 中，把 accountId 放进查询 account 表的 SQL，把 tags 显示为逗号分隔文本。现有代码：前端限制 nickname 长度 20；后端用正则 ^[A-Za-z]+$ 校验 nickname；bio 直接存入数据库并在页面用 &lt;div&gt; 插值；accountId 通过字符串拼接进入 SELECT * FROM account WHERE id = ...；tags 不校验数组长度。调用者已登录，但代码没有检查其是否有权访问 accountId。",
           "hints": [
@@ -75,18 +79,18 @@
           ],
           "evaluation": {
             "id": "public-course-application-security-3-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-application-security-3-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "先不看资料，判断并说明理由：某接口对 amount 做了“必须是数字”的正则校验，随后把 amount 直接拼进 SQL，并在页面的内联脚本字符串中输出。开发者认为“已经校验过，所以查询和输出都安全”。这个判断忽略了哪些边界？",
       "transfer": {
         "id": "public-course-application-security-3-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "换一个情境：内部运营后台从消息队列消费合作伙伴发来的订单事件。事件 JSON 包含 merchantNote（在运营页面普通 &lt;div&gt; 中展示）、orderId（用于查询 orders 表）、callbackUrl（放入 &lt;a href&gt; 并同时作为 CSS background-image 的值）、items（数组，每项含 sku 和 qty）。请完成：（1）说明三类防线分别应放在哪些位置，并指出至少两个不能靠输入校验解决的风险；（2）设计一条从队列消息到页面/查询的数据流，给出一个阻断点和一个回归检查，并说明内部队列为什么仍要校验。",
         "fields": [
           {
@@ -153,7 +157,7 @@
     },
     "dataset": {
       "id": "public-course-application-security-3-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -161,37 +165,47 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "本节只讨论输入校验、参数化查询和上下文输出编码的主要边界，不覆盖所有注入类型与具体框架配置。",
-        "示例均为合成场景，未经过真实系统或实验验证；上线前需按实际技术栈验证解析器、编码器和数据库驱动的行为。",
-        "富文本清洗、文件上传内容检测、邮件所有权验证等只说明需要专门控制，未展开实现细节。",
-        "未覆盖日志注入的完整编码策略和安全监控指标阈值；引用材料只支持所引短块范围，不表示已对真实应用做安全审计。"
+        "本节覆盖核心 SQL 注入、多上下文 XSS 与 CSRF 阻断机制，未展开所有注入类型（如命令注入、LDAP/模板注入）及具体框架配置细节。",
+        "富文本 HTML 清洗需采用持续维护的专用 Sanitizer（如 DOMPurify），切勿自写正则替代；上线前须结合目标数据库驱动与模板引擎实测验证。",
+        "示例为合成教学代码，未覆盖完整文件上传内容检测、日志注入编码及安全监控告警阈值。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 分清校验、编码与参数化：为不可信输入设计阻断点\n\n围绕一个接口从请求到页面或数据库的路径，分清输入校验、上下文输出编码和参数化查询各自能防什么、不能防什么，并练习为不可信数据设置阻断点与回归检查。\n\n## 学完能做什么\n\n- 区分输入校验、上下文输出编码和参数化查询各解决的问题\n- 追踪不可信数据进入HTML或查询的位置，设计阻断与回归检查\n\n## 三种防线回答不同问题\n\n先把三个问题分开：输入校验问“这个值是否符合本应用对该字段的要求”；参数化查询问“数据库能否把用户值当作数据而不是 SQL 语法”；上下文输出编码问“当这个值进入 HTML、属性、脚本、CSS 或 URL 时，怎样让它保持为文本或合法数据”。OWASP 的主动控制 C3 明确把校验与后续防护分开：校验降低畸形数据、非法业务操作和资源消耗风险，但不能替代 SQL 参数化、上下文输出编码和独立授权检查。\n\n三者的关系可以用一条判断链表示：\n\n1. **能否接收**：先按协议解码，限制请求大小和解析深度，再用 schema 或字段规则做语法与语义校验；不合法就整体拒绝。\n2. **能否执行**：涉及数据库时使用参数化查询，把 SQL 结构与值分离；校验过“是整数”只说明类型，不说明数量合理，更不说明可以拼接进查询。\n3. **能否展示**：按最终输出位置选择编码。HTML 文本用实体编码，带引号的属性用属性编码，内联脚本字符串要同时满足 JavaScript 字符串和 HTML 脚本上下文，CSS 值用受限的 CSSOM 写法，URL 参数值用百分号编码。\n\n边界是：输入校验不是“清洗掉危险字符”；删除单引号既会误伤合法姓名，也不能让拼接查询变安全。输出编码也不是授权：一个格式合法的账户标识，不代表调用者有权访问该账户。反过来，参数化查询只保护数据库查询这一处，不会自动保护同一字段在页面上的展示。三件事要分别落地，再在数据流上组合。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Introduction¶ / 结构块 2](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Introduction¶ / 结构块 3](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Input Validation Strategies¶ / 结构块 4](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Allowlist vs Denylist¶ / 结构块 7](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)\n\n## 输入校验：先安全解析，再检查语法与语义\n\n输入校验的核心不是列出“坏字符”，而是先定义应用接受什么，再拒绝规则之外的值。规则要同时覆盖语法和语义：语法是类型、格式、长度、取值范围；语义是这个值对该操作是否有意义，例如预订的结束日期必须晚于开始日期，相关字段之间要一致。字段规则可按形态分层：固定选项做精确集合成员检查，包括下拉菜单提交值；数字和日期检查类型、格式、最小值和最大值；字符串检查长度和字段所需字符或结构；对象检查允许字段、必填字段以及缺失或空值规则；数组检查条目数量上下限，并逐项校验，包括嵌套对象。\n\n实现顺序很关键：\n\n1. **先限制再解析**：在缓冲或解析前设置请求大小上限，并配置解析器的嵌套深度、数字范围等限制。schema 校验发生在解析之后，保护不了已经被解析器耗尽资源的请求。\n2. **按协议解码一次**：先按协议解码，再检查字段规则；校验实际会被使用的那种表示，并避免下游再次解码，否则两次解码可能让早先的检查失效。\n3. **用维护中的解析器**：对预期格式使用维护中的解析器，处理解析失败，再校验结果值。文本转成整数只建立类型，不建立可接受的数量。\n4. **结构校验与业务校验并列**：JSON 等结构化数据要明确配置必填字段和额外字段；只列出一个属性，既不会要求它出现，也不会拒绝未知字段。嵌套对象、数组条目 schema 和数组长度限制都要覆盖。业务检查如日期先后不能省。\n5. **整体拒绝**：无效请求返回清晰错误，不继续使用部分校验过的数据；只把预期字段绑定到应用对象，避免多余字段被批量赋值。\n\n允许列表与拒绝列表的差别在这里显现：允许列表定义可接受集合，适合固定选项、格式明确的标识符和受限字段；拒绝列表试图识别所有恶意字符串，容易漏，也会误伤。自由文本评论不需要限制成字母数字，可以允许较宽泛的 Unicode 文本，同时限制长度。正则适合简单结构化字段：要求整个值匹配，例如使用 fullmatch 一类 API；匹配前限制长度，避免灾难性回溯，设置超时并把超时视为校验失败，测试有效、无效和近似匹配值。\n\n边界也要说清：富文本 HTML 不能靠输入校验或正则替代维护中的 HTML 清洗库；文件名和内容类型是不可信元数据，允许的扩展名不等于内容安全；邮箱格式校验不证明邮箱归提交者所有。Unicode 规范化只在字段确实需要一致比较时定义并统一应用，它不是清洗，也不替代输出编码。\n\n依据：[Input Validation Strategies¶ / 结构块 4](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Input Validation Strategies¶ / 结构块 6](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Allowlist vs Denylist¶ / 结构块 7](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Parse Safely, Then Validate¶ / 结构块 8](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Parse Safely, Then Validate¶ / 结构块 9](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Parse Safely, Then Validate¶ / 结构块 10](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Validate Structured Data¶ / 结构块 11](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Validate Structured Data¶ / 结构块 12](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Validating Free-form Unicode Text¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Regular Expressions (Regex)¶ / 结构块 14](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Regular Expressions (Regex)¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Validating Rich User Content¶ / 结构块 16](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[File Upload Validation¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Email Address Validation¶ / 结构块 18](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)\n\n## 上下文输出编码：按最终落点选编码\n\n输出编码要回答的是：值最终落在哪里，那个位置的解析器会怎样解释它。浏览器分别解析 HTML、属性、JavaScript、CSS 和 URL，错误的方法可能既不安全又破坏功能。先说 HTML 文本上下文：把变量放在两个基本标签之间时，用 HTML 实体编码，把 &、<、>、引号和单引号转成对应实体。若在 JavaScript 中更新普通元素，优先用 textContent 之类文本 sink：它创建文本节点，不解析 HTML，也不需要预先做 HTML 编码；不要把不可信内容放进 script 或 style 元素的 textContent。\n\n属性上下文要加引号：把数据放进 title、value 这类普通文本属性时，用框架或库的属性编码器，并用双引号或单引号包住属性值。引号内的空格不会结束属性值，所以不必编码每个空格或每个非字母数字字符。属性名要固定，不要让用户决定属性名。事件处理器属性是另一层上下文：HTML 解析器会先解码字符引用，再解释 JavaScript；仅做 HTML 属性编码不能保护 onclick 里的不可信代码。应优先用 addEventListener() 注册可信处理函数，把用户值作为数据传递。\n\n内联脚本上下文里，服务端模板把字符串数据插入脚本时，要用同时为 JavaScript 字符串和外围 HTML script 上下文设计的编码器；不要插入不可信代码、标识符或表达式，也不要手工转义引号或套用通用 \\xHH 规则。编码器保护的是字符串放置，不保护后续把值传给 eval() 等代码解释点。JSON 响应还要确认 Content-Type 是 application/json，而不是 text/html。\n\nCSS 上下文不要直接把不可信数据插进选择器、属性名或声明块；即使放在属性值里，输入也可能改变 CSS 语法。需要动态样式时，用 element.style.setProperty() 配合固定属性名，并按该属性做允许列表约束；像 background-image 这类能加载资源的属性，还要单独校验 URL 协议和目标。URL 上下文里，参数值用百分号编码，属性值要完整加引号；不要编码整个 URL 或路径片段。Base64url 只是在接收方期望时使用，它不是输出编码的替代品；解码后仍要按目标上下文处理。\n\n危险上下文要尽量消除，而不是“编得更狠”：直接把数据放进 script、HTML 注释、style，或把不可信值作为事件处理器代码、eval/setInterval/setTimeout 的代码参数，都不是靠一次编码就能稳妥解决的场景。已有 HTML 时用维护中的 sanitizer，并持续更新。选择安全 sink 时，优先让值保持为文本，而不是交给会解释标记或代码的接口。\n\n依据：[XSS Defense Philosophy¶ / 结构块 16](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[XSS Defense Philosophy¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding¶ / 结构块 21](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Contexts”¶ / 结构块 26](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Contexts”¶ / 结构块 28](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Attribute Contexts”¶ / 结构块 30](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Attribute Contexts”¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Attribute Contexts”¶ / 结构块 34](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Attribute Contexts”¶ / 结构块 35](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “JavaScript Contexts”¶ / 结构块 36](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “JavaScript Contexts”¶ / 结构块 38](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “JavaScript Contexts”¶ / 结构块 39](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “JavaScript Contexts”¶ / 结构块 40](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “CSS Contexts”¶ / 结构块 41](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “CSS Contexts”¶ / 结构块 43](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “URL Contexts”¶ / 结构块 44](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “URL Contexts”¶ / 结构块 46](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Common Mistake¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Dangerous Contexts¶ / 结构块 52](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Dangerous Contexts¶ / 结构块 56](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Dangerous Contexts¶ / 结构块 57](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Dangerous Contexts¶ / 结构块 58](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[HTML Sanitization¶ / 结构块 65](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Safe Sinks¶ / 结构块 67](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Safe Sinks¶ / 结构块 68](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Safe Sinks¶ / 结构块 74](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)\n\n## 追踪数据流：把阻断点放在使用之前\n\n在真实系统里，风险往往不是某一个函数写错，而是数据从入口流到使用点时，防线被跳过。追踪时先列 source：HTTP 参数、请求头、上传文件元数据、内部 API 响应、队列消息、数据库里被再次使用的记录，都可以携带不可信值。再列 sink：HTML 文本、属性、内联脚本、CSS、URL、SQL/查询接口、日志。关键是看数据在跨信任边界后有没有被重新解释；内部传输本身不证明值满足接收方的规则。\n\n一条可复做的追踪步骤：\n\n1. **标出边界**：数据从浏览器、合作伙伴、队列或存储进入本组件时，标为不可信，直到证明相反。\n2. **记录解码与解析**：在边界处按协议解码一次，限制大小和解析深度，用维护中的解析器；失败就拒绝。\n3. **标出校验点**：字段级 schema 检查必填、类型、范围、未知字段、数组长度和嵌套项；业务规则单独检查。校验通过只说明“可接收”，不说明“可授权”或“可安全拼接”。\n4. **标出授权点**：每个涉及具体资源标识的请求，在使用该标识访问数据前检查调用者权限；合法账户标识不等于可访问。\n5. **标出 sink 防护**：SQL 用参数化查询；HTML 文本用实体编码；属性用带引号的属性编码；脚本字符串用对应上下文编码；CSS 用固定属性名加允许列表；URL 参数值用百分号编码。\n\n阻断与回归检查要分开设计。阻断是运行路径上的强制措施：参数绑定、上下文编码、schema 校验、授权检查、整体拒绝无效请求。回归检查是发现防线退化的机制：单元测试覆盖有效、无效、边界和近似匹配值；集成测试检查嵌套对象、超长数组、缺失字段、被拒绝的范围；对日志中的校验失败做聚合观察，但不要原样记录敏感输入或完整请求体，保留值时要按日志格式转义以防日志注入。\n\n统一在 HTTP 拦截器里做一次编码看似省事，但至少有三个问题：同一种编码不能适配所有 URI 路径的最终上下文；重复或不当编码会破坏渲染，例如合法姓名被二次转义，进而促使团队关闭过滤器；拦截器也管不到 DOM 型 XSS，因为数据可能在浏览器端才进入 sink。更稳妥的做法是把编码放在每个输出点，把参数化放在每个查询点，把校验放在每个跨边界的输入点。\n\n依据：[Introduction¶ / 结构块 3](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Common Pitfalls¶ / 结构块 19](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Common Pitfalls¶ / 结构块 20](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Common Pitfalls¶ / 结构块 21](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Common Pitfalls¶ / 结构块 22](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Common Pitfalls¶ / 结构块 25](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Problem 1 - Encoding for specific context not satisfactory for all URI paths¶ / 结构块 107](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Problem 2 - Interceptor approach can lead to broken rendering caused by improper or double encoding¶ / #problem-2-interceptor-approach-can-lead-to-broken-rendering-caused-by-improper-or-double-encoding](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#problem-2-interceptor-approach-can-lead-to-broken-rendering-caused-by-improper-or-double-encoding)；[Problem 2 - Interceptor approach can lead to broken rendering caused by improper or double encoding¶ / 结构块 108](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Problem 2 - Interceptor approach can lead to broken rendering caused by improper or double encoding¶ / 结构块 109](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Problem 3 - Interceptors not effective against DOM-based XSS¶ / #problem-3-interceptors-not-effective-against-dom-based-xss](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#problem-3-interceptors-not-effective-against-dom-based-xss)\n\n## 合成推演：活动报名接口的三种防线\n\n设有一个合成活动报名接口，接收 JSON：`{\"displayName\":\"Ana O'Hara\",\"note\":\"<b>早到</b>\",\"teamId\":\"42\",\"seats\":\"3\"}`。页面在 `<div>` 中显示 note，在元素文本和 title 属性中显示 displayName，用 teamId 查询 team 表。\n\n步骤 1：请求体大小上限设为 8 KB，JSON 解析器嵌套深度上限 5。\n步骤 2：本接口明确允许把纯十进制字符串 seats 解析为整数，拒绝不能完整解析的值，然后再进入 schema。schema 要求 displayName 必填、长度 1–80；note 允许 Unicode 文本，长度 0–500；teamId 必须匹配 `^[0-9]{1,6}$`；seats 是整数 1–6；拒绝未知字段。解析后 seats 从字符串 `\"3\"` 转成整数 3，类型通过，但还要检查 1–6。\n步骤 3：从服务器已有活动配置读取两个日期，业务规则检查报名截止日期早于活动日期（示例中截止日期 2026-05-01，活动日期 2026-05-10，通过）。\n步骤 4：teamId 通过格式校验后，先做授权检查，确认调用者可访问该团队；合法 teamId 不等于可访问。查询仍用参数化：`SELECT name FROM team WHERE id = ?`，绑定 42；不能因为 teamId 是数字就拼接。\n步骤 5：note 进入 `<div>` 时做 HTML 实体编码，`<b>早到</b>` 显示为文本而不是加粗；displayName 的 O'Hara 放进 title 属性时用属性编码并由模板加双引号，页面显示正常。\n步骤 6：无效请求整体拒绝：若 seats=9，返回 400，不插入部分记录；若请求带未知字段 role=admin，schema 拒绝。\n步骤 7：回归测试覆盖 seats=9、未知字段 role=admin、displayName 含 O'Hara、note 含标记四类输入，断言拒绝或按文本显示，而不是只测正常值。\n\n结果：校验、参数化、输出编码各自在自己的位置起作用；如果只做其中一项，另外两个风险仍在。\n\n依据：[Introduction¶ / 结构块 2](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Introduction¶ / 结构块 3](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Input Validation Strategies¶ / 结构块 4](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Input Validation Strategies¶ / 结构块 6](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Allowlist vs Denylist¶ / 结构块 7](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Parse Safely, Then Validate¶ / 结构块 8](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Parse Safely, Then Validate¶ / 结构块 9](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Validate Structured Data¶ / 结构块 11](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Validate Structured Data¶ / 结构块 12](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Output Encoding for “HTML Contexts”¶ / 结构块 26](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “HTML Attribute Contexts”¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)\n\n## 反例：把删除单引号和统一过滤器当成万能防线\n\n常见错误判断是：前端限制长度、后端删除单引号、所有输出统一做一次 HTML 实体编码，于是认为 SQL 和 XSS 都安全。问题在于：删除单引号会误伤 O'Hara 这类合法姓名，而且不会让字符串拼接查询变安全；SQL 结构与数据混合后，仍可能被其他构造改变语义。HTML 实体编码只适合 HTML 文本上下文；把同一个值放进内联脚本字符串或事件处理器属性时，浏览器会先解码字符引用，再解释 JavaScript，第二层上下文没有被覆盖。统一过滤器还容易造成重复编码：已经按 JavaScript 上下文编码的值再被 HTML 编码，合法姓名的引号可能显示成转义形式，渲染被破坏，团队可能因此关闭过滤器。它也无法覆盖只在浏览器端进入 sink 的 DOM 型 XSS。适用边界：如果查询已全部参数化、每个输出点按自己的上下文编码、富文本用维护中的 sanitizer，并且有回归测试，那么“删除单引号”不是必要控制；反过来，输入校验仍不能替代这些控制。\n\n依据：[Allowlist vs Denylist¶ / 结构块 7](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Common Pitfalls¶ / 结构块 21](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[Output Encoding for “HTML Attribute Contexts”¶ / 结构块 34](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Output Encoding for “JavaScript Contexts”¶ / 结构块 38](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Dangerous Contexts¶ / 结构块 58](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Problem 1 - Encoding for specific context not satisfactory for all URI paths¶ / 结构块 107](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Problem 2 - Interceptor approach can lead to broken rendering caused by improper or double encoding¶ / #problem-2-interceptor-approach-can-lead-to-broken-rendering-caused-by-improper-or-double-encoding](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#problem-2-interceptor-approach-can-lead-to-broken-rendering-caused-by-improper-or-double-encoding)；[Problem 2 - Interceptor approach can lead to broken rendering caused by improper or double encoding¶ / 结构块 108](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[Problem 3 - Interceptors not effective against DOM-based XSS¶ / #problem-3-interceptors-not-effective-against-dom-based-xss](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html#problem-3-interceptors-not-effective-against-dom-based-xss)\n\n## 使用时注意\n\n- 本节只讨论输入校验、参数化查询和上下文输出编码的主要边界，不覆盖所有注入类型与具体框架配置。\n- 示例均为合成场景，未经过真实系统或实验验证；上线前需按实际技术栈验证解析器、编码器和数据库驱动的行为。\n- 富文本清洗、文件上传内容检测、邮件所有权验证等只说明需要专门控制，未展开实现细节。\n- 未覆盖日志注入的完整编码策略和安全监控指标阈值；引用材料只支持所引短块范围，不表示已对真实应用做安全审计。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 代码级注入与前端攻击阻断：参数化防 SQL 注入、XSS 上下文编码与 CSRF 防护\n\n一位后端开发给订单查询接口加了正则校验“`status` 不能含单引号”，又给整站挂了个全局过滤器把所有输入字符统一做 HTML 转义，自信地宣布“**SQL 注入**和 XSS 都防住了”。结果安全扫描当场打穿三处漏洞：第一，动态排序参数 `sortBy` 被直接拼进 `ORDER BY`，攻击者无需单引号就注入了子查询拖出密码哈希；第二，用户昵称里合法的 `O'Hara` 被全局过滤器提前转义成 `O&#39;Hara` 存进库里，放进内联 `<script>` 字符串后既毁了显示又照样被 `</script>` 闭合执行 XSS；第三，接口靠浏览器自动携带的 Cookie 鉴权却没做 CSRF 防护，受害者点开外部钓鱼页就被静默改掉了绑定邮箱。代码级攻防的精髓在于：**校验、参数化查询与上下文输出编码各司其职、互不替代，且必须在每个数据落点（Sink）就地阻断。**\n\n## 学完能做什么\n\n- 清晰区分输入**校验**、**参数化查询**与按**上下文**选择的**输出编码**各自解决的安全问题，消除“校验过就能拼接”的致命误区。\n- 能写出安全的参数化防 **SQL 注入**（含动态 `ORDER BY` 列名白名单）、多上下文 XSS 防护 + CSP 策略以及同步令牌 CSRF 防御代码，并设计覆盖边界与恶意载荷的回归检查。\n\n## 三道防线各守各的门：为什么不能互相替代\n\n数据从外部进入应用到最终被数据库或浏览器解释，会穿越完全不同的解析器，因此三道防线回答的是三个正交问题：\n\n| 防线 | 回答的问题 | 防什么 / 不防什么 | 正确落地位置 |\n| --- | --- | --- | --- |\n| 输入**校验** | 这个值符合业务语法与语义吗？（类型、长度、枚举、日期先后） | 阻断畸形载荷、超大数组 DoS 与非法业务状态；**不能替代 SQL 参数化、XSS 编码或对象授权** | 跨信任边界入口：先限请求体积与解析深度，再用严格 Schema 校验并拒绝未知字段 |\n| **参数化查询** | 数据库是否把用户输入严格当“数据值”而非“SQL 语法”？ | 从根源阻断数据位 **SQL 注入**；**不负责校验权限，也无法直接参数化表名/列名** | 每一条数据库查询调用点（配合动态标识符严格白名单） |\n| **上下文****输出编码** | 当数据落入 HTML、属性、JS、CSS 或 URL 时如何保持纯数据？ | 阻断跨站脚本（XSS）；**选错上下文照样被绕过，且绝不能在入库前统一预编码** | 每一个最终渲染或拼接输出点（Sink），配安全 DOM API 与 CSP 兜底 |\n\n特别牢记两点工程常识：一是**所有跨越边界的数据都是不可信源**，不仅包括浏览器表单，还包括消息队列、合作伙伴 Webhook 以及数据库里存过的历史文本；二是“输入校验过是纯数字”只能证明格式合法，既不证明调用者有权访问该 `accountId`（那是对象级授权的事），也不代表可以破例把它字符串拼接进 SQL。\n\n## 参数化防 SQL 注入与动态 `ORDER BY` 白名单\n\n**SQL 注入**的本质是“代码结构与不可信数据混在同一个字符串里”，让数据库解析器把用户输入误当成 SQL 指令执行。来看最经典的反差对比——当攻击者传入 `email = \"' OR '1'='1' --\"` 或 `sortBy = \"(CASE WHEN (1=1) THEN id ELSE total END)\"` 时：\n\n```typescript\n// ❌ 漏洞代码：字符串拼接直接把用户输入变成 SQL 语法\nasync function searchOrdersVulnerable(db: PgClient, tenantId: string, keyword: string, sortBy: string) {\n  const sql =\n    \"SELECT id, amount_cents, note FROM orders \" +\n    \"WHERE tenant_id = '\" + tenantId + \"' AND note LIKE '%\" + keyword + \"%' \" +\n    \"ORDER BY \" + sortBy; // 攻击者无需单引号即可注入布尔盲注或子查询！\n  return db.query(sql);\n}\n\n// ✅ 安全代码：值位置 100% 参数化占位符 + 动态标识符严格映射白名单\nconst ORDER_BY_ALLOWLIST: Record<string, string> = {\n  createdAt: \"created_at\",\n  amount: \"amount_cents\",\n  status: \"status\",\n};\n\nexport async function searchOrdersSafe(\n  db: PgClient,\n  tenantId: string,\n  keyword: string,\n  sortBy: string,\n  sortDir: string\n) {\n  // 1. 标识符不能用 $1 参数化，必须映射为服务端硬编码常量（严格白名单）\n  const safeColumn = ORDER_BY_ALLOWLIST[sortBy];\n  if (!safeColumn) throw new Error(\"INVALID_SORT_COLUMN\");\n  const safeDir = sortDir.toUpperCase() === \"ASC\" ? \"ASC\" : \"DESC\";\n\n  // 2. 所有外部数据值全部走 $1, $2 参数绑定，数据库预编译结构与数据物理分离\n  const sql = `\n    SELECT id, amount_cents, note\n      FROM orders\n     WHERE tenant_id = $1\n       AND note ILIKE $2\n     ORDER BY ${safeColumn} ${safeDir}\n     LIMIT 50\n  `;\n  return db.query(sql, [tenantId, `%${keyword}%`]);\n}\n```\n\n为什么动态 `ORDER BY` 最容易出洞？因为 PostgreSQL / MySQL 的参数占位符 `$1` / `?` **只接受标量值，不接受列名或表名**。很多平时坚持用 ORM 或参数化的开发者，一遇到前端要求“按用户点选的列排序”，就顺手拼进了 `ORDER BY ${req.query.sort}`，一举击穿整张表。用静态 `Record` 白名单把前端逻辑名映射到硬编码真实列名，彻底封死所有注入路径。\n\n## 按上下文选择 XSS 输出编码、安全 Sink 与 CSP 纵深防御\n\n浏览器内置了至少五套不同的解析器（HTML 文档、HTML 属性、JavaScript、CSS、URL）。把 HTML 实体编码套在错误**上下文**里，照样会被轻松绕过：\n- **HTML 普通文本**：将 `& < > \" '` 转为实体，或在浏览器端直接用安全 Sink `el.textContent = userInput`（纯文本节点，永不解析 HTML 标签；切忌写入 `innerHTML`）。\n- **HTML 属性**：始终用双引号包裹属性并做属性编码；**严禁**把不可信数据放进 `onclick=\"...\"` 这类事件属性（HTML 解析器先解码实体再交给 JS 引擎执行！），应改用 `addEventListener`。\n- **URL（`<a href>`）**：仅做 HTML 编码拦不住 `javascript:alert(1)`！必须先解析 URL 并用白名单限定协议只能为 `https:` 或 `http:`。\n- **内联 `<script>` JSON 数据**：除了用 `JSON.stringify` 序列化，还必须把 `<` 替换成 `\\u003c`，防止用户字符串里的 `</script><script>evil()` 提前闭合外围脚本标签！\n\n```typescript\n/** HTML 文本与带引号属性上下文编码 */\nexport function escapeHtml(raw: string): string {\n  return raw\n    .replaceAll(\"&\", \"&amp;\")\n    .replaceAll(\"<\", \"&lt;\")\n    .replaceAll(\">\", \"&gt;\")\n    .replaceAll('\"', \"&quot;\")\n    .replaceAll(\"'\", \"&#39;\");\n}\n\n/** URL 上下文防 javascript: 协议注入 */\nexport function sanitizeHttpUrl(rawUrl: string): string {\n  const u = new URL(rawUrl);\n  if (u.protocol !== \"https:\" && u.protocol !== \"http:\") {\n    throw new Error(\"UNSAFE_URL_PROTOCOL\");\n  }\n  return u.toString();\n}\n\n/** 安全向内联 <script> 注入 JSON 数据，阻断 </script> 闭合逃逸 */\nexport function serializeJsonForScriptTag(payload: unknown): string {\n  return JSON.stringify(payload).replaceAll(\"<\", \"\\u003c\").replaceAll(\">\", \"\\u003e\");\n}\n```\n\n在此基础上，响应头配置严格的 **Content-Security-Policy（CSP）** 作为第二道防线——即便某处业务代码不慎漏掉编码，浏览器也会拒绝执行未携带一次性 `nonce` 的内联脚本：\n\n```http\nContent-Security-Policy: default-src 'self'; script-src 'nonce-9f3a8c21' 'strict-dynamic'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'\n```\n\n## 阻断跨站请求伪造（CSRF）：`SameSite` + 同步令牌 + 常量时间比对\n\n如果应用使用 Cookie 承载登录态，受害者在登录状态下访问恶意网站，恶意页只需提交一个隐藏 `<form method=\"POST\" action=\"https://bank.example/email\">`，浏览器就会自动附上受害者的 Cookie！纵深防护 CSRF 组合三招：（1）会话 Cookie 设置 `SameSite=Lax` 阻断跨站 POST 自动附带；（2）服务端写操作校验 `Origin` 属于可信站点；（3）对敏感状态变更附加不可预测的 **Synchronizer CSRF Token**，并在服务端用常量时间 `crypto.timingSafeEqual` 核验防时序侧信道：\n\n```typescript\nimport crypto from \"node:crypto\";\n\nexport function verifyCsrfToken(sessionToken: string, submittedToken: string | undefined): boolean {\n  if (!submittedToken) return false;\n  const a = Buffer.from(sessionToken, \"utf8\");\n  const b = Buffer.from(submittedToken, \"utf8\");\n  if (a.length !== b.length) return false;\n  return crypto.timingSafeEqual(a, b);\n}\n```\n\n## 边界反例：删除单引号、全局预编码与把 CORS 误当 CSRF 防线\n\n1. **反例一：靠“删掉单引号/关键词黑名单”防 SQL 注入**。既会把 `Ana O'Hara` 等合法姓名改坏，又挡不住无单引号的数字型注入、`ORDER BY` 子查询注入以及大小写/注释变形绕过。参数化 + 白名单才是正道。\n2. **反例二：在 HTTP 入口拦截器里统一做一次 HTML 编码**。同一字段存入数据库后可能既要展示在页面 HTML、又要输出为 JSON/CSV 或放进 `<script>`：入口预编码既会导致合法文本被双重转义破坏渲染（逼得团队关掉过滤器），又完全防不住浏览器端发生的 DOM 型 XSS。编码必须推迟到**最终输出上下文**执行。\n3. **反例三：以为没开 `Access-Control-Allow-Origin: *` 就不会中 CSRF**。CORS 拦的是跨站 JS **读取响应**，拦不住浏览器直接发出的简单跨站 `<form POST>` 请求！请求早已到达后端把钱转走或改完邮箱，浏览器只是事后隐藏了返回值而已。\n\n## 使用时注意\n\n- 若业务必须允许用户输入富文本 HTML（如文章编辑器），切勿自写正则清洗，应选用持续维护的 HTML Sanitizer（如 DOMPurify）并保持版本更新。\n- 正则校验只适合简单结构化字段，匹配前必须限制输入最大长度并设超时，避免回溯灾难（ReDoS）造成拒绝服务；校验失败时聚合记录指标，切勿把完整敏感载荷原样打入日志或造成日志注入。\n- 回归测试不仅要验证恶意载荷（`' OR 1=1--`、`javascript:alert(1)`、`</script>`、非法 `sortBy`）被阻断，还要验证合法特殊字符（如 `Ana O'Hara`、`Léa <3`）完整保留不被误伤。\n\n参考权威来源：[OWASP 输入校验](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)；[OWASP 跨站脚本防护](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)；[OWASP SQL Injection Prevention Cheat Sheet 防 SQL 注入指南](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "owasp-input",
-        "version": "af53fbb588352c9c2bb6c0bbb45d204c5c17fe0b8160430f788ee10dcf8bbec0",
-        "title": "Input Validation - OWASP Cheat Sheet Series",
-        "author": "cheatsheetseries.owasp.org",
+        "version": "c35c03d3541d52dc0bff0d0d9bdfced885668433670001e953a88f17cd8dbb5e",
+        "title": "OWASP 输入校验",
+        "author": "OWASP Foundation",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owasp-xss",
-        "version": "3940adf520f10995881ba0a71880d20b5307a1d3d6886e293cf6ce2c67a4ed03",
-        "title": "Cross Site Scripting Prevention - OWASP Cheat Sheet Series",
-        "author": "cheatsheetseries.owasp.org",
+        "version": "051db9a3e51f8a5cdbaf391a7be2c7042c80d3efdfa1d1fba1a40308ff2d5dba",
+        "title": "OWASP 跨站脚本防护",
+        "author": "OWASP Foundation",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "owasp-sqli",
+        "version": "703ebe057e7a72392a098a754ddea16007ec8274eee32fd963c1894a87811d66",
+        "title": "OWASP SQL Injection Prevention Cheat Sheet 防 SQL 注入指南",
+        "author": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D76 2号领域S1安全规范参考源；用于参数化查询、预编译语句与动态标识符白名单防护教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -208,26 +222,26 @@
     "explanation": "A 错在把输入校验和输出编码当成参数化查询与上下文编码的替代；删除单引号还会误伤合法姓名，HTML 实体编码也不能保护内联脚本的第二上下文。B 正确区分三种防线，并指出校验不建立授权或查询安全。C 错在把字符限制当成通用安全措施，且直接拼接 accountId 仍会让 SQL 结构与数据混合。"
   },
   "concepts": [
-    "输入校验",
+    "校验",
+    "输出编码",
     "参数化查询",
-    "上下文输出编码",
-    "信任边界",
-    "允许列表",
-    "安全 sink",
-    "回归检查"
+    "上下文",
+    "SQL 注入"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.024Z",
+    "note": "已完成 D76 代码级注入与前端攻击阻断深度升级：彻底清除 10.9k 结构块链接膨胀与 0 代码块缺陷，新增参数化查询与 ORDER BY 白名单、多上下文 XSS 编码/CSP 及常量时间 CSRF 验证代码，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:40:00.000Z",
     "sourceHashes": {
-      "owasp-input": "af53fbb588352c9c2bb6c0bbb45d204c5c17fe0b8160430f788ee10dcf8bbec0",
-      "owasp-xss": "3940adf520f10995881ba0a71880d20b5307a1d3d6886e293cf6ce2c67a4ed03"
+      "owasp-input": "c35c03d3541d52dc0bff0d0d9bdfced885668433670001e953a88f17cd8dbb5e",
+      "owasp-xss": "051db9a3e51f8a5cdbaf391a7be2c7042c80d3efdfa1d1fba1a40308ff2d5dba",
+      "owasp-sqli": "703ebe057e7a72392a098a754ddea16007ec8274eee32fd963c1894a87811d66"
     },
     "sourceUrls": {
       "owasp-input": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
-      "owasp-xss": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+      "owasp-xss": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "owasp-sqli": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
     },
-    "contractHash": "dbeaec992ba6806424f1b50dddeafba8825972932a27777acf5eaf63e6e93e71"
+    "contractHash": "7572042fc774299ead592f72c20de74eff1ac674e3928921001884fb08d71e67"
   }
 }

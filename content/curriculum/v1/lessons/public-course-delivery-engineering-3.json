@@ -2,80 +2,88 @@
   "snapshot": {
     "unit": {
       "id": "public-course-delivery-engineering-3",
-      "version": "1.0.0",
-      "title": "CI 与发布：质量门槛、灰度和回退",
-      "subtitle": "把构建、测试和发布前检查串成有停止语义的流水线，再用分批灰度与健康证据决定继续、暂停或恢复，并分开判断程序回退与数据兼容性。",
+      "version": "3.0.0",
+      "title": "CI/CD、Kubernetes 滚动发布与安全回退：质量门禁、就绪探针与灰度止损",
+      "subtitle": "把构建、测试、安全与契约串成失败即停止的持续集成流水线，落地 Kubernetes 声明式滚动升级、就绪/存活探针与急速回退，并用灰度止损与数据双向兼容守住生产底线。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与开源工程架构精编",
       "goals": [
         {
           "id": "public-course-delivery-engineering-3-goal-1",
-          "statement": "把构建、测试和发布检查串为失败即停止的流水线",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "把构建、测试、安全与契约串为失败即停止的持续集成流水线，并按不可变摘要完成制品晋级",
+          "evidence": "完成本节场景练习与迁移变式，保留流水线门禁与晋级依据。"
         },
         {
           "id": "public-course-delivery-engineering-3-goal-2",
-          "statement": "区分程序回退与数据兼容性，设计发布验证及停止条件",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "配置 Kubernetes 滚动升级与探针健康边界，区分程序回退与数据双向兼容性并设计灰度止损条件",
+          "evidence": "完成本节场景练习与迁移变式，保留探针/回退判断与停止阈值设计。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-delivery-engineering-3-start-1",
-          "statement": "建议能读懂提交、分支、构建产物和测试结果的基本含义；这些是起点建议，不是本节要重新教授的内容。",
-          "checkPrompt": "给定一条 CI 结果、一份灰度计划和一次数据库迁移说明，你如何判断发布应继续、停止或回退？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "已掌握 Git 协作与 Docker 不可变镜像摘要构建，能读懂基础 YAML 配置。",
+          "checkPrompt": "给定一条包含高危依赖的 CI 结果、一份把数据库检测写进 livenessProbe 的 Kubernetes 配置和一次准备删列的迁移方案，你会分别在哪些环节亮红灯？",
+          "ifUnknown": "先尝试起点自测，再借助文首【10 分钟速通卡】平稳衔接 Kubernetes 交付模型。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 25,
+        "max": 50,
+        "basis": "按速通卡、CI YAML、K8s Deployment 清单精读与灰度/回退练习估算。"
       },
       "materials": [
         {
           "id": "github-ci",
-          "version": "a00ebf310bc364b2580e80158f232d45e99771872ada5d659b12d4ef5e7ad16c"
+          "version": "d1c631c16044174e45f8ad8a3de341fcbd6c532bd02aec973dc2dddb7385d5d1"
         },
         {
           "id": "azure-safe-deploy",
-          "version": "7afbdac7ac9f35bb04f7d5d6cc810bbd0ec9ad87f80c08b0e3e7282064697c49"
+          "version": "6ac0cde29de4eabd437b0d848c89e2e15fc8791b9d08fcf00ccceb3aa650edf1"
+        },
+        {
+          "id": "k8s-concepts",
+          "version": "eceb960849e968382b317060e29a1c46ecf1b4564169c0ea820be371c39ad779"
+        },
+        {
+          "id": "gh-kubernetes-releases",
+          "version": "5e8d8f60cc05af5b21a9db15a863071f18460903d4c84b27ca9bc7d7fdfb08d9"
         }
       ],
       "activities": [
         {
           "id": "public-course-delivery-engineering-3-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "合成场景：库存服务 stock-api 准备从 v17 发到 v18。请写出：①这条流水线在何处必须停止、修复后要补跑哪些门槛；②给出灰度验证、停止条件与数据回退判断。\n\n变更包含：新增 available_qty 列并双写（v18 同时写 qty 与 available_qty），读取规则为 available_qty 有值则用、缺失则回退读 qty；旧列 qty 暂不删除，计划 24 小时后清理；接口新增可选字段，旧客户端可忽略；CI 结果：构建通过，单元测试 80/80，lint 通过，安全扫描发现 1 个高危依赖，合约测试尚未运行；发布计划：修复后直接 25% 流量 15 分钟，再全量；健康面板只有 CPU 和内存，无错误率、延迟、库存不一致数；回退方案：重新部署 v17。",
+          "instructions": "合成场景：库存服务 `stock-api`（Kubernetes 4 副本 Deployment）准备从 v17 晋级到 v18。请完成三件事：(1) 指出当前 CI 流水线在哪一步必须停止、修复后要补跑哪些门槛及如何保证制品晋级不可变；(2) 指出下方 Kubernetes 配置中的两处高危隐患并给出正确改法；(3) 给出灰度批次、停止条件以及本次迁移的数据双向兼容与回退安全性判断。\n\n变更信息：\n- 数据库新增 `available_qty` 列并双写（v18 同写 `qty` 与 `available_qty`，读取时优先 `available_qty` 缺失则回退读 `qty`）；旧列 `qty` 计划 24 小时后自动清理。\n- CI 状态：构建通过，单测 80/80，lint 通过，安全扫描发现 1 个高危依赖，契约测试未运行。\n- K8s 配置摘要：`replicas: 4`、`maxUnavailable: 2`、`image: stock-api:latest`、`livenessProbe` 指向 `/health`（内部会执行主库 `SELECT 1`），未配置 `readinessProbe`。\n- 发布计划：修复后直接 25% 流量 15 分钟再全量；监控面板只有 CPU 和内存。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先看哪个必需门槛已经把发布挡住，再检查数据库变更是否允许旧版本继续运行，以及新版能否读取旧版写入。",
+              "text": "同时检查四个维度：CI 阻断与不可变摘要、K8s 探针职责与可用容量、灰度观察窗与业务健康指标、新旧版本双向读写兼容窗口。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "当前必须停在安全扫描：高危依赖未清，合约测试也不应被跳过，更不应进入部署。修复依赖后要重跑构建、单测、lint、安全扫描和合约测试，并在贴近生产的预发布环境完成验证；不能只重跑安全扫描而跳过契约检查，因为契约验证接口是否仍兼容。\n\n数据方面，新增列并双写、保留旧列 qty，且 v18 读取时 available_qty 有值则用、缺失回退 qty。必须用预发布验证两个方向：v17 写入 qty 后，v18 能回退读到 qty；v18 双写后，v17 仍能读 qty。这个双向兼容窗口存在，但“24 小时后清理旧列”不能和本次发布绑定：还要确认 available_qty 已完整回填、v18 读取不再依赖 qty、旧版本完全退场且无其他依赖，才可作为单独变更执行。若清理与发布同批完成，只回退 v17 就不安全。\n\n发布方面，25% 流量 15 分钟不足以形成可靠观察。应改为内部或小流量批次起步，每批设置以小时或天计的 bake time，并补充错误率、p95 延迟、库存不一致计数、关键业务成功率和业务使用量。停止条件可以是：用户影响告警、错误率超过按基线设定的阈值、延迟越过门槛、库存不一致计数大于 0，或使用量显著下跌；这些阈值是合成示例，必须按真实流量校准。出现停止信号时，先停止扩大并关闭功能开关，再判断数据是否兼容；兼容则回退 v17，不兼容则修复数据或前滚修复，不能只回退程序。",
+              "text": "1. CI 阻断与制品晋级：必须停在安全扫描（高危 CVE 未清）且补跑被跳过的契约测试；修复后重跑全套门禁，产出带不可变 `@sha256:...` 摘要的镜像晋级，严禁在 K8s 清单里使用可变 `:latest` 标签。\n2. Kubernetes 配置纠偏：① 立即把数据库连通性检查从 `livenessProbe` 移出（避免 DB 抖动引发全集群重启风暴），`livenessProbe` 只检进程存活，并补上专门的 `readinessProbe` 负责未就绪摘流；② 将 `maxUnavailable` 从 `2`（瞬间损失一半容量）改为 `0` 并设 `maxSurge: 1`，配合 `preStop` 排空连接保障零停机。\n3. 灰度与数据兼容性：25% 流量 15 分钟且只看 CPU/内存无法验证业务健康；改为 1% 内部 → 10% → 50% 阶梯灰度配小时级 Bake Time，监控错误率、p95 延迟、库存不一致计数与请求量。数据层因采用新增列双写与缺失回退读，在预发验证「v17 写 v18 读」和「v18 写 v17 读」双向成立后，短期内执行 `kubectl rollout undo` 安全；但「24 小时自动清理旧列」绝不能与本次发布绑定，必须等历史全量回填、v17 彻底退场且确认不再回滚后作为独立变更执行。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-delivery-engineering-3-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-delivery-engineering-3-rubric",
-      "version": "1.0.0",
-      "baselinePrompt": "给定一条 CI 结果、一份灰度计划和一次数据库迁移说明，你如何判断发布应继续、停止或回退？",
+      "version": "3.0.0",
+      "baselinePrompt": "给定一条包含高危依赖的 CI 结果、一份把数据库检测写进 livenessProbe 的 Kubernetes 配置和一次准备删列的迁移方案，你会分别在哪些环节亮红灯？",
       "transfer": {
         "id": "public-course-delivery-engineering-3-transfer",
-        "version": "1.0.0",
-        "prompt": "合成场景：合作伙伴报表 API v3 准备发布。变更内容：响应中新增 summary 对象，保留旧字段；数据库新增 summary_json 列并回填，旧版本忽略新列；CI 中构建、单测、lint、合约测试通过，安全扫描配置为“建议”，发现 1 个中危问题；发布计划：先向 100 个合作伙伴租户开放 30 分钟，随后全量；健康面板有总体错误率、p95，但没有按租户或接口维度的错误和回填校验；回退方案：部署 v2 应用。开放后合作伙伴 A 报告其批量导出接口返回 500，总体错误率 0.4%，告警阈值 1%。请判断发布前门槛、灰度停止条件与回退安全性，并说明总体错误率未超阈值时应怎么办。",
+        "version": "3.0.0",
+        "prompt": "合成场景：合作伙伴报表 API v3 在 Kubernetes 上发布。响应新增可选 `summary` 对象并保留旧字段；数据库新增 `summary_json` 列并异步回填，旧版 v2 忽略新列。CI 构建、单测、lint、契约测试通过，安全扫描标记为「仅警告」并检出 1 个中危漏洞；发布计划先向 100 个合作伙伴租户开放 30 分钟后全量。开放第 20 分钟，合作伙伴 A 反馈批量导出接口持续报 500，但全局总体错误率仅 0.4%（低于 1% 全局告警线）。请判断：(1) 总体错误率未越线时是否应停止扩大灰度？为何？(2) 回退到 v2 前必须核验哪两个方向的读写兼容？若发现回填脚本污染了旧字段该如何恢复？",
         "fields": [
           {
             "id": "reasoning",
@@ -88,132 +96,156 @@
             "type": "text"
           }
         ],
-        "reference": "发布前不能把安全扫描当作“建议”就无声略过：中危问题是否阻塞要按组织规则明确判断并留下记录；合约测试通过只说明接口形状可能兼容，仍需行为测试与回填校验。100 个租户开放 30 分钟不足以覆盖不同使用模式，应补充按租户/接口的错误率、延迟、调用量和数据一致性指标，并设置更合理的观察窗口。\n\n合作伙伴 A 的 500 是具体的用户影响信号，即使总体错误率 0.4% 低于 1% 告警线，也应暂停扩大并调查；总体指标会掩盖单个租户的故障。应检查该租户请求、接口维度错误和回填数据是否正确，再决定继续、回退或前滚。\n\n回退安全性取决于双向数据兼容性：本次是新增列且保留旧字段，必须验证两个方向——v3 读取 v2 写入时对 summary_json 缺失有回退或空值处理；v2 读取 v3 写入时能忽略 summary_json 并继续使用旧字段。若这两条没有验证，即使列还在，也不能只凭“新增列”判断可回退。若回填改变了旧字段含义、写入不兼容数据，或 v3 删除了旧字段，只回退应用就不够。此时应停止扩大、关闭功能开关或限制租户暴露，保留现场；代码缺陷可回退 v2，数据错误则需修复数据或前滚兼容修复，并在验证旧版本可读后再继续。停止条件应包括按租户的 5xx、契约错误、数据校验失败、延迟越界和关键使用量异常下跌。",
+        "reference": "1. 必须立即暂停扩大灰度并调查：总体错误率 0.4% 极易掩盖单个租户或低频重接口（批量导出）的 100% 故障，具体用户影响信号优先级高于全局平均值。同时安全扫描中危问题应按组织规则留存审批/例外记录，不可静默忽略；健康面板必须补充按租户与接口维度的错误率、延迟和回填校验指标。\n2. 双向兼容与恢复路径：仅「新增列」不自动等于可安全回退，必须验证两个方向——v3 读取 v2 写入的行时对 `summary_json` 为空有安全回退，且 v2 读取 v3 写入的行时能忽略新列继续使用旧字段。若只是 v3 代码缺陷且旧字段完好，执行 `kubectl rollout undo` 回退至 v2 即可；但如果异步回填脚本已污染或覆盖了旧字段语义，单纯回退程序无法恢复，必须立即停写止损、保留现场，通过数据修复脚本或前滚兼容热修（Roll-Forward）解决。",
         "assistancePolicy": "查看示范后与独立作答分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "质量门槛与失败即停止",
+          "label": "CI 失败即停止门槛与不可变制品晋级",
           "anchors": [
             {
               "level": 0,
-              "description": "不足：只列测试名称，不说明哪些失败会阻塞，或构建失败后仍继续部署。"
+              "description": "只看单测通过就放行，或在生产环境重新编译/使用 latest 标签部署。"
             },
             {
               "level": 1,
-              "description": "部分做到：能写出门槛，但把单测当全部，缺少安全、契约或审批证据，或没有区分必需与建议检查。"
+              "description": "列出了多阶段检查，但未说明阻塞语义或漏掉契约测试与不可变摘要晋级。"
             },
             {
               "level": 2,
-              "description": "充分做到：能把构建、必需测试、安全/契约检查、审批和发布检查串成有顺序的停止链，并说明失败证据如何阻断后续阶段。"
+              "description": "清晰串联构建、测试、安全与契约阻塞门禁，严格用不可变镜像摘要跨环境晋级。"
             }
           ],
-          "remediation": "用一条真实或合成的提交，逐一标注每个阶段的输入、输出、阻塞条件和责任人，补跑被遗漏的检查。",
+          "remediation": "对照第 1 节 GitHub Actions YAML，为每个阶段补写 `needs` 阻断条件与输出摘要传递。",
           "goalIds": [
             "public-course-delivery-engineering-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "回退、数据兼容性与停止条件",
+          "label": "Kubernetes 探针/滚动发布与数据双向兼容回退",
           "anchors": [
             {
               "level": 0,
-              "description": "不足：把重新部署旧程序等同于回退全部变更，忽略数据库或状态变更；或只验证旧版能读当前数据，不验证新版能读旧版写入，也没有可执行的停止条件。"
+              "description": "混淆 readiness/liveness 探针，或默认部署旧镜像就能回退破坏性 schema 变更。"
             },
             {
               "level": 1,
-              "description": "部分做到：能说出灰度停止，也检查一个方向的兼容，但未验证新旧混跑的双向读写，或未说明回退与前滚的取舍。"
+              "description": "知道做灰度和加探针，但未区分双向读写兼容窗口或未识别局部租户故障被均值掩盖。"
             },
             {
               "level": 2,
-              "description": "充分做到：能区分程序回退与数据恢复，分别验证旧版写后新版读、新版写后旧版读的兼容窗口，给出用户影响、关键指标、数据错误等停止条件，并选择回退、前滚或重建基础设施恢复。"
+              "description": "准确配置探针与零停机滚动预算，用双向兼容判断程序回退 vs 前滚修复，并设分维度止损条件。"
             }
           ],
-          "remediation": "选一个含 schema 变更的合成发布，画出旧版/新版与数据状态的组合表，逐项写明两个方向的读写兼容、可回退、不可回退和需要人工确认的条件。",
+          "remediation": "重看第 2 节探针辨析与第 3 节双向兼容矩阵，为一次含 schema 变更的发布补全回退前置核查表。",
           "goalIds": [
             "public-course-delivery-engineering-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断采用分项量规自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
     },
     "dataset": {
       "id": "public-course-delivery-engineering-3-scenario",
-      "version": "1.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于 GitHub Actions 文档、Azure 安全部署架构指南与 CNCF Kubernetes 官方概念构造的教学合成情境。",
+      "purpose": "检验 CI 门禁、Kubernetes 探针滚动发布、灰度止损与数据双向兼容决策能力",
+      "grain": "单个持续交付与容器编排发布情境",
+      "coverage": "覆盖 Fail-Fast CI、不可变摘要晋级、K8s Deployment/Probes、Canary/Blue-Green 与回退兼容边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "示例、阈值和批次均为合成，不能直接当成你所在组织的发布标准；真实阈值需依据流量、基线和风险校准。",
-        "本稿没有展开具体平台的流水线 YAML、数据库迁移工具语法、SLO 统计方法和事故指挥流程；这些需要在对应环境中另行验证。",
-        "紧急发布、回退演练和数据恢复方案需要结合组织审批与系统实际做桌面推演，不能只凭清单判断安全。"
+        "灰度比例、Bake Time 与错误率止损线均为合成示例，生产需按业务基线与流量规模校准。",
+        "不展开服务网格高级流量镜像、集群 RBAC 及多集群联邦运维细节。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# CI 与发布：质量门槛、灰度和回退\n\n把构建、测试和发布前检查串成有停止语义的流水线，再用分批灰度与健康证据决定继续、暂停或恢复，并分开判断程序回退与数据兼容性。\n\n## 学完能做什么\n\n- 把构建、测试和发布检查串为失败即停止的流水线\n- 区分程序回退与数据兼容性，设计发布验证及停止条件\n\n## 质量门槛的停止语义\n\nCI 的价值不只是“跑一下测试”，而是让每次提交都产生可核对的证据：构建是否成功、必需测试是否通过、安全与接口契约检查是否通过、审批是否完成。频繁提交会缩小排错范围并降低合并冲突，但前提是这些检查绑定在提交或合并请求上，而不是靠人工记忆。\n\n可以把发布门槛写成一条顺序链：\n\n| 阶段 | 产物/证据 | 失败后的动作 |\n|---|---|---|\n| 构建 | 可核对的构建产物或镜像 | 停止，不进入测试 |\n| 自动测试 | lint、单元、功能、覆盖等结果 | 任一必需项失败即停止 |\n| 安全与契约 | 安全扫描、接口契约/行为检查 | 未通过则不进入发布 |\n| 发布前检查 | 审阅、审批、环境检查 | 缺证据则不扩大发布 |\n\n“失败即停止”指必需门槛失败后，后续阶段不得继续，更不能用“先上线再补检查”绕过。不是所有检查都必须阻塞，但阻塞项要显式声明；把单测当全部质量，会漏掉安全、接口兼容和运行环境风险。不同测试捕捉不同故障：契约稳定性检查接口形状是否兼容，行为测试检查功能是否正确，不能互相替代。\n\n依据：[About continuous integration / 结构块 4](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration / 结构块 5](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration using {% data variables.product.prodname_actions %} / 结构块 8](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration using {% data variables.product.prodname_actions %} / 结构块 9](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration using {% data variables.product.prodname_actions %} / 结构块 10](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[Architecture strategies for safe deployment practices / 结构块 5](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 34](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)\n\n## 灰度发布与 bake time：让风险按组暴露\n\n生产变更都带风险，灰度发布的作用是先把风险限制在小范围，再根据健康证据扩大。常见做法是 canary：先让一小群内部或外部用户使用新版本，确认无问题后逐步扩大；blue-green 则准备两套能承载生产负载的环境，把流量从旧池逐步切到新池。两者的共同点不是“慢”，而是每一批都要有观察窗口和停止条件。\n\n可执行顺序：1）按用户、租户或流量比例定义批次；2）每批观察 bake time，窗口应以小时或天计，并随批次扩大而延长；3）检查用户影响告警、错误率、延迟、关键业务成功率和使用量；4）只有窗口满足且健康门槛通过，才进入下一批；5）任一用户影响告警出现，立即停止扩大并调查。\n\n健康模型不能只看 CPU：缺少错误率、延迟和使用量时，“没人报告问题”可能只是没人使用。功能开关可用来快速关闭新功能，但不能替代数据兼容性和回退演练。低流量服务可能无法在短窗口获得统计证据，此时应延长观察、增加合成检查或缩小变更范围，而不是假装灰度已经验证。\n\n依据：[Architecture strategies for safe deployment practices / 结构块 9](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Architecture strategies for safe deployment practices / 结构块 10](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Architecture strategies for safe deployment practices / 结构块 11](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Adopt a progressive exposure model / 结构块 15](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Adopt a progressive exposure model / 结构块 16](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Adopt a progressive exposure model / 结构块 17](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Develop robust workload health models / 结构块 22](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 32](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)\n\n## 失败处置：回退、前滚与数据兼容性\n\n发布出问题时，第一动作是停止扩大并保留现场，然后判断恢复路径。可选路径包括：回退到上一版应用、前滚修复当前版本、或用最后已知可用配置重建基础设施。关键区别是：程序回退只改变运行代码，数据兼容性决定灰度期间新旧版本能否安全混跑。混跑要检查两个方向：旧版写入后新版能否正确读取；新版写入后旧版能否正确读取或安全忽略。两个方向都成立，才存在真正的回退窗口。数据库、schema 或其他有状态组件的变更往往更难回退，不能默认“部署旧版”就恢复全部状态。\n\n做回退判断时，至少检查四件事：上一版产物是否可取得且版本明确；当前数据是否仍能被上一版正确读取；本次变更是否已经产生不可逆写入；新版能否读取旧版写入的数据。若迁移只是新增列并保留旧列，旧版可能仍可运行；但若新版读取新列且旧版不会写入新列，新版必须对缺失值有明确回退规则（例如回退读旧列），否则混跑时可能读错。若删除、重命名列或改变数据含义，只回退程序可能造成新的错误。此时应优先停止写入、修复数据或前滚兼容修复，并单独安排清理动作。\n\n停止条件要写成可观察的门槛：出现用户影响告警、关键健康指标越界、数据一致性校验失败、接口契约错误或安全/合规阻断时，停止扩大。前滚不是绕过流程的借口，它仍需按正常变更验证；回退也不等于数据回退，数据恢复方案要单独设计。\n\n依据：[Implement failure-detection mechanisms / 结构块 23](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 24](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 25](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 26](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 27](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 28](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 32](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 34](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)\n\n## 可复做的发布判断清单\n\n把上述判断固化成可复做的发布清单，比临场争论更可靠。建议按以下顺序做：\n\n1. 列出变更面：应用代码、配置、接口契约、数据库迁移和功能开关分别改了什么，哪一步不可逆。\n2. 定义必需质量门槛：构建、lint、单元/功能测试、安全扫描、契约/行为测试、审阅与审批；标明哪些失败会阻塞。\n3. 准备与生产接近的预发布环境，运行发布前检查；接口形状或流量规则有变化时，不能只看静态检查。\n4. 设计分批灰度：批次、每批 bake time、健康指标、停止阈值和责任人。\n5. 预写恢复方案：程序回退、数据修复、前滚修复分别由谁触发，验证哪些兼容条件。\n6. 发布后记录每批的门槛证据和异常；失败时停止扩大，完成调查后再决定继续、回退或前滚。\n\n清单不是形式：每个阻塞项都要有证据，每个停止条件都要能由监控或人工告警触发。紧急发布可以加速审批或缩短 bake time，但仍要保留最低限度的测试和恢复能力。\n\n依据：[Architecture strategies for safe deployment practices / 结构块 5](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Ensure safety and consistency of deployments / 结构块 13](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Ensure safety and consistency of deployments / 结构块 14](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Develop robust workload health models / 结构块 22](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 23](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 27](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 28](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 33](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 34](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Emergency SDP protocols / 结构块 40](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)\n\n## 合成推演：订单查询服务从 CI 阻断到灰度停止\n\n合成场景：订单查询服务 order-api 从 v41 发到 v42。变更包含新增可选字段和新增可空列 delivery_note，旧版本会忽略新列；v42 读取 delivery_note 时按可空处理，旧版本写入的行没有该列值也能正常返回。发布计划是 1% 内部用户 2 小时、10% 外部用户 4 小时、50% 8 小时、全量。\n\n第一次 CI：构建通过，单元测试 120/120，lint 通过，但安全扫描发现 1 个高危依赖，契约测试尚未运行。按失败即停止，流水线停在安全门槛，不生成可发布结论，也不进入灰度。修复依赖后重跑构建、单测、lint、安全扫描和契约测试，全部通过，再在贴近生产的预发布环境完成冒烟验证，才允许 1% 批次。\n\n1% 批次 2 小时健康；10% 批次第 2 小时出现 5xx 2.4%，基线约 0.4%，预设停止线为 1.0%，同时 p95 延迟 950ms，超过 800ms 门槛。此时停止扩大，关闭新功能开关，保留日志和指标快照。因为数据库只是新增可空列且没有删除或重命名旧列，v41 仍能读写当前数据；v42 也能读取 v41 写入的旧行（新列为空），双向混跑兼容已在预发布验证，因此程序回退到 v41 是可行的；如果本次迁移已经删除旧列，就不能只回退应用，需要先修复数据兼容或前滚修复。团队回退应用后验证错误率恢复，再修复缺陷并重新走完整门槛。\n\n依据：[About continuous integration / 结构块 5](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration using {% data variables.product.prodname_actions %} / 结构块 9](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration using {% data variables.product.prodname_actions %} / 结构块 10](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[Adopt a progressive exposure model / 结构块 15](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Adopt a progressive exposure model / 结构块 17](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Develop robust workload health models / 结构块 22](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 24](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 27](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 28](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 32](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 33](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)\n\n## 反例：单测通过、全量发布、只回退程序\n\n反例：团队认为单元测试通过就足够，跳过安全与契约检查，直接把新版本全量推给所有用户；出问题后只重新部署上一版应用，却在此前执行了删除旧列的迁移。结果旧版应用找不到所需列，错误继续扩大。\n\n错误有三层：把单测当成全部质量证据；没有灰度批次和停止条件，导致影响面一次放大；把程序回退误当成数据回退。适用边界是：如果变更完全不涉及状态、且故障能在极小范围内被发现，灰度批次可以调整，但仍不能省略关键验证；只要涉及 schema、数据写入或外部契约，就必须先验证新旧版本兼容，再决定能否回退。\n\n依据：[About continuous integration / 结构块 5](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[About continuous integration using {% data variables.product.prodname_actions %} / 结构块 10](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[Architecture strategies for safe deployment practices / 结构块 11](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Adopt a progressive exposure model / 结构块 15](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 24](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Implement failure-detection mechanisms / 结构块 27](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 32](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Establish deployment safety guardrails / 结构块 33](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)\n\n## 使用时注意\n\n- 示例、阈值和批次均为合成，不能直接当成你所在组织的发布标准；真实阈值需依据流量、基线和风险校准。\n- 本稿没有展开具体平台的流水线 YAML、数据库迁移工具语法、SLO 统计方法和事故指挥流程；这些需要在对应环境中另行验证。\n- 紧急发布、回退演练和数据恢复方案需要结合组织审批与系统实际做桌面推演，不能只凭清单判断安全。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# CI/CD、Kubernetes 滚动发布与安全回退：质量门禁、就绪探针与灰度止损\n\n订单服务 `v42` 单测 120/120 全绿，研发跳过安全扫描直接全量上线。新容器刚启动 3 秒还没预热完连接池就被切入生产流量，线上瞬间满屏 502；值班同学紧急回滚旧镜像 `v41`，却发现刚跑完的数据库迁移已把旧列删掉，旧代码彻底崩盘，错误率从 4% 飙到 100%。\n\n安全发布是一条环环相扣的止损链：上游靠**持续集成**的失败即停止门禁拦住坏包，中游靠 **Kubernetes** 声明式滚动升级与就绪探针保障零中断，下游靠渐进式灰度与数据双向兼容留出随时可**回退**的安全窗口。\n\n## 学完能做什么\n\n- 编写带失败即停止语义的 GitHub Actions CI 流水线，落实「一次构建、按不可变摘要**制品晋级**」的**发布门槛**。\n- 编写 **Kubernetes** `Deployment` 与 `Service` 清单，区分 `readinessProbe` 与 `livenessProbe`，手算 `maxUnavailable / maxSurge` 实现零停机滚动升级及 `kubectl rollout undo` 急速回退。\n- 设计分批灰度（Canary / Blue-Green）与 Bake Time 止损条件，并严格区分程序回退与数据双向兼容窗口。\n\n## 【10 分钟速通卡】从单个容器到 Kubernetes 交付核心对象\n\n| Kubernetes 对象 | 一句话本质 | 解决的交付痛点 |\n| --- | --- | --- |\n| **Pod** | 集群最小调度单元（通常封装 1 个应用容器） | 提供独立 IP、挂载卷与同生命周期网络空间 |\n| **Deployment** | 声明式副本与版本控制器（管理多代 ReplicaSet） | 声明期望副本数，自动执行分批滚动升级与版本回退 |\n| **Service** | 稳定虚拟入口（ClusterIP / LoadBalancer） | 屏蔽 Pod 重建后的 IP 变化，**只把流量转给 Ready Pod** |\n| **Probe（探针）** | 周期健康检查（Startup / Readiness / Liveness） | 决定何时摘流接流（Readiness）与何时重启死锁容器（Liveness） |\n\n## 一、持续集成质量门禁与不可变制品晋级\n\n**持续集成（CI）** 的核心是每次提交产出可审计的阻断证据：必需的**发布门槛**（编译/Lint → 单测/契约测试 → 高危 CVE 与许可证扫描 → 审批）任一失败立即停止，严禁先上线再补查。**制品晋级**必须遵守「Build Once, Promote Many」——CI 只构建一次，把同一个不可变 `image@sha256:...` 摘要依次晋级到预发、灰度与生产，绝不在不同环境重编代码。\n\n```yaml\n# .github/workflows/ci-release-gate.yml\nname: CI Quality Gates & Promotion\non: [pull_request, push]\njobs:\n  lint-unit:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: \"22.11.0\", cache: \"npm\" }\n      - run: npm ci --include=dev --ignore-scripts && npm run lint && npm test -- --ci\n  security-contract:\n    runs-on: ubuntu-latest\n    needs: [lint-unit]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: \"22.11.0\", cache: \"npm\" }\n      - run: npm ci --include=dev --ignore-scripts && npm audit --audit-level=high && npm run test:contract\n  publish-artifact:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    needs: [security-contract] # 全部门槛绿灯才出包晋级\n    steps:\n      - uses: actions/checkout@v4\n      - uses: docker/build-push-action@v6\n        with: { push: true, tags: \"registry.example.com/orders/order-api:${{ github.sha }}\" }\n```\n\n## 二、Kubernetes 零停机滚动升级：探针与滚动预算\n\n把 4 个 `v41` 副本平滑升级到 `v42` 且全程零丢包，靠三组核心机制：\n\n1. **三类探针职责边界**：`startupProbe` 保护慢启动；`readinessProbe` 控制 Service 接流与摘流，**失败只摘流不重启**，用于检查连接池/缓存预热；`livenessProbe` 检测进程死锁，**失败会杀容器重启**，绝不能串联探测下游数据库。\n2. **滚动预算手算**：设副本数 $$R = 4$$，配置 `maxSurge: 1` 与 `maxUnavailable: 0`，则升级全程可用健康副本始终满足 $$R_{\\text{ready}} \\ge R - \\text{maxUnavailable} = 4$$，瞬时峰值不超过 $$R + \\text{maxSurge} = 5$$ 个 Pod；新副本通过 `readinessProbe` 后才下线旧副本。\n3. **优雅下线**：Endpoints 摘除与 `SIGTERM` 异步并行，配合 `preStop: sleep 5` 给负载均衡器留出刷新路由窗口，消除滚动瞬间 502。\n\n```yaml\n# k8s/order-api-deployment.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: order-api, namespace: production }\nspec:\n  replicas: 4\n  revisionHistoryLimit: 10\n  strategy:\n    type: RollingUpdate\n    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }\n  selector: { matchLabels: { app: order-api } }\n  template:\n    metadata: { labels: { app: order-api, version: v42 } }\n    spec:\n      terminationGracePeriodSeconds: 30\n      containers:\n        - name: order-api\n          image: registry.example.com/orders/order-api@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\n          ports: [{ containerPort: 3000 }]\n          readinessProbe:\n            httpGet: { path: /readyz, port: 3000 }\n            initialDelaySeconds: 3\n            periodSeconds: 5\n            failureThreshold: 2\n          livenessProbe:\n            httpGet: { path: /livez, port: 3000 }\n            initialDelaySeconds: 10\n            periodSeconds: 10\n            failureThreshold: 3\n          lifecycle:\n            preStop: { exec: { command: [\"sh\", \"-c\", \"sleep 5\"] } }\n---\napiVersion: v1\nkind: Service\nmetadata: { name: order-api, namespace: production }\nspec:\n  selector: { app: order-api }\n  ports: [{ port: 80, targetPort: 3000 }]\n```\n\n```bash\nkubectl -n production apply -f k8s/order-api-deployment.yaml\nkubectl -n production rollout status deployment/order-api --timeout=180s\nkubectl -n production rollout undo deployment/order-api   # 触发止损线时秒级回退上一健康版本\n```\n\n## 三、渐进式灰度与数据双向兼容窗口\n\n**Canary** 按 1% 内部 → 10% → 50% → 100% 扩量，每批设小时级 **Bake Time** 与业务健康止损线（错误率、p95、关键成功率与流量，绝不单看 CPU）；**Blue-Green** 维护双套满配池切流更快，但需双倍资源。\n\n最关键原则是**程序回退 ≠ 数据回退**：灰度与滚动期间新旧版本同时读写同一张表，只有当「旧写新读」与「新写旧读」**双向兼容**同时成立，`kubectl rollout undo` 才安全。凡涉及删列、改名或改语义的迁移，必须按 **Expand-Contract** 拆成独立阶段——本次只新增可空列并双写，待旧版彻底退场确认不再回滚后再单独清理旧列。\n\n## 四、慢动作推演：`order-api` `v41 → v42` 从阻断到止损\n\n变更含新增可选响应字段及可空列 `delivery_note`（`v41` 忽略新列；`v42` 缺值回退空串）。\n\n| 阶段 | 观察到的证据 | 工程动作 | 依据 |\n| --- | --- | --- | --- |\n| T1：初次 CI | 单测 120/120，但 `npm audit` 报 1 个高危 CVE，契约未跑 | **立即阻断** | 失败即停止：单测不能替代安全与契约 |\n| T2：修复晋级 | 全门禁绿灯，推送摘要 `sha256:9f86...`，Staging 验证双向读写 | 晋级同摘要至 1% 内部灰度 | 不可变制品晋级 + 双向兼容预演 |\n| T3：1% 灰度 2h | 5xx 0.35%（基线 0.40%），p95 390ms，流量正常 | 推进至 10% 外部批次 | 满足 Bake Time 且业务健康 |\n| T4：10% 第 2h | 5xx 飙至 **2.4%**（超 1.0% 线），p95 达 **950ms**（超 800ms） | **停止扩量、关功能开关、留现场** | 明确用户影响告警触发止损 |\n| T5：恢复裁决 | 核验迁移仅新增可空列，`v41` 可安全读写当前表 | 执行 `kubectl rollout undo` 恢复 `v41` | 双向兼容窗口成立，程序回退安全 |\n\n## 边界反例：拿 `livenessProbe` 查主库，与删列后盲目回滚\n\n**反例一（探针重启风暴）**：把数据库 `SELECT 1` 写进 `livenessProbe`。主库切换抖动 12 秒，40 个健康 Pod 集体探针失败被 kubelet 杀掉重启，恢复瞬间 40 个容器同时冷启动疯狂建连再次打挂数据库。下游抖动只应由 `readinessProbe` 摘流或熔断降级，`livenessProbe` 只检进程死锁。\n\n**反例二（删列后盲目回退）**：发布同批执行 `DROP COLUMN legacy_fee`，上线出错后立即 `kubectl rollout undo`，旧镜像每条 SQL 查不到旧列导致错误率飙到 100%。破坏兼容后已无程序回退窗口，只能停写、数据修复或前滚兼容热修（Roll-Forward）。\n\n## 使用时注意\n\n- 网格流量切分（Gateway API / Istio）、Argo Rollouts 与 StatefulSet 运维需在目标集群专项演练。\n- 示例阈值与 Bake Time 为合成值，生产须按业务流量基线校准；低流量服务应拉长观察窗或补合成拨测。\n- 紧急热修可加速审批，但绝不可跳过基础安全与数据双向兼容核验。\n\n参考权威来源：[GitHub Actions 持续集成](https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md)；[Azure Well-Architected 安全部署实践](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)；[Kubernetes Official Concepts 云原生容器编排核心概念文档](https://kubernetes.io/docs/concepts/overview/)；[Kubernetes 官方云原生编排发布流](https://github.com/kubernetes/kubernetes/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "github-ci",
-        "version": "a00ebf310bc364b2580e80158f232d45e99771872ada5d659b12d4ef5e7ad16c",
-        "title": "docs/content/actions/get-started/continuous-integration.md at main · github/docs · GitHub",
-        "author": "github.com",
+        "version": "d1c631c16044174e45f8ad8a3de341fcbd6c532bd02aec973dc2dddb7385d5d1",
+        "title": "GitHub Actions 持续集成",
+        "author": "GitHub Docs",
         "url": "https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "azure-safe-deploy",
-        "version": "7afbdac7ac9f35bb04f7d5d6cc810bbd0ec9ad87f80c08b0e3e7282064697c49",
-        "title": "Architecture strategies for safe deployment practices - Microsoft Azure Well-Architected Framework | Microsoft Learn",
-        "author": "learn.microsoft.com",
+        "version": "6ac0cde29de4eabd437b0d848c89e2e15fc8791b9d08fcf00ccceb3aa650edf1",
+        "title": "Azure Well-Architected 安全部署实践",
+        "author": "Microsoft Learn Architecture",
         "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "k8s-concepts",
+        "version": "eceb960849e968382b317060e29a1c46ecf1b4564169c0ea820be371c39ad779",
+        "title": "Kubernetes Official Concepts 云原生容器编排核心概念文档",
+        "author": "CNCF Kubernetes",
+        "url": "https://kubernetes.io/docs/concepts/overview/",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "D76 2号领域S2云原生交付参考源；用于Pod/Deployment/Service、探针健康检查、声明式滚动发布与回滚教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-kubernetes-releases",
+        "version": "5e8d8f60cc05af5b21a9db15a863071f18460903d4c84b27ca9bc7d7fdfb08d9",
+        "title": "Kubernetes 官方云原生编排发布流",
+        "author": "CNCF / Kubernetes",
+        "url": "https://github.com/kubernetes/kubernetes/releases.atom",
+        "locator": "参见公开权威标准、官方文档与发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2基础设施发布流；追踪调度器、安全策略与分布式集群演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某服务准备发布：CI 只有单元测试；数据库迁移会删除旧列；发布计划一次性全量；回退方案是重新部署上一版应用。以下哪项判断最准确？",
+    "question": "某 Kubernetes 服务准备上线：CI 只有单测；清单把主库连通性写进 `livenessProbe`；迁移脚本同批次删除旧列；策略是一次全量。以下哪项判断最准确？",
     "options": [
-      "应先补齐构建、安全、契约等必需门槛，改为分批灰度并保留旧列兼容窗口；否则程序回退不能保证恢复。",
-      "只要单元测试通过且上一版应用能部署，就可以全量发布；数据问题等回退失败后再处理。",
-      "删除旧列后只要备份数据库，就不需要验证旧版本应用是否还能运行。"
+      "须补齐安全与契约阻塞门禁并晋级不可变摘要；把依赖检查移出 livenessProbe 并配 readinessProbe；拆离删列操作保留双向兼容窗口后再分批灰度。",
+      "只要单测全过且保留了上一版镜像，出问题执行 `kubectl rollout undo` 就能 100% 自动恢复全部状态。",
+      "把主库检测放进 `livenessProbe` 能更快发现数据库故障，可以提升系统整体可用性。"
     ],
     "correctIndex": 0,
-    "explanation": "正确项同时处理两个目标：先用必需门槛阻断不完整证据，再用分批灰度和兼容窗口控制影响。第二项把单测当成全部质量并跳过数据兼容，错误；第三项把备份当成兼容性验证，备份不等于旧应用可读当前 schema。"
+    "explanation": "选项 A 同时修复了 CI 门禁缺失、探针重启风暴隐患、破坏性迁移阻断回退窗口以及全量暴露四大缺陷；B 忽视了删列后旧代码不可读；C 会因数据库瞬时抖动触发全集群重启雪崩。"
   },
   "concepts": [
-    "质量门槛",
-    "灰度发布",
-    "bake time",
-    "数据兼容性",
+    "持续集成",
+    "发布门槛",
+    "制品晋级",
     "回退",
-    "前滚"
+    "Kubernetes"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.028Z",
+    "note": "已完成 D76 权威资料核验、GitHub Actions 与 Kubernetes Deployment/Probe YAML 校对、反例与量规升级；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:40:00.000Z",
     "sourceHashes": {
-      "github-ci": "a00ebf310bc364b2580e80158f232d45e99771872ada5d659b12d4ef5e7ad16c",
-      "azure-safe-deploy": "7afbdac7ac9f35bb04f7d5d6cc810bbd0ec9ad87f80c08b0e3e7282064697c49"
+      "github-ci": "d1c631c16044174e45f8ad8a3de341fcbd6c532bd02aec973dc2dddb7385d5d1",
+      "azure-safe-deploy": "6ac0cde29de4eabd437b0d848c89e2e15fc8791b9d08fcf00ccceb3aa650edf1",
+      "k8s-concepts": "eceb960849e968382b317060e29a1c46ecf1b4564169c0ea820be371c39ad779",
+      "gh-kubernetes-releases": "5e8d8f60cc05af5b21a9db15a863071f18460903d4c84b27ca9bc7d7fdfb08d9"
     },
     "sourceUrls": {
       "github-ci": "https://github.com/github/docs/blob/main/content/actions/get-started/continuous-integration.md",
-      "azure-safe-deploy": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments"
+      "azure-safe-deploy": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments",
+      "k8s-concepts": "https://kubernetes.io/docs/concepts/overview/",
+      "gh-kubernetes-releases": "https://github.com/kubernetes/kubernetes/releases.atom"
     },
-    "contractHash": "2f1a1ff3db80e0c1931ede3455f93966a2327b62eb1a585abecf339cdeb23848"
+    "contractHash": "cdadc3be0c6f076c6ce312178b70f67fcc85e16c3507d7243e911eb33ec8225d"
   }
 }

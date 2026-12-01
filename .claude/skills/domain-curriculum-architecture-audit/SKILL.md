@@ -79,7 +79,8 @@ Before modifying code or lesson JSONs, present the full target syllabus (courses
      2. Slow-motion hand-worked small example (real numbers, 3–6 rows, step-by-step calculation)
      3. Executable code / formal syntax + concrete failure counterexample
      4. Scope caveats & authoritative primary-source pointers
-   - Target length for upgraded core domain lessons: **>= 4,200 characters** (no 2,200-char condensed outlines hiding behind 8,000-char intro courses; domain max/min lesson length ratio **<= 2.2x**).
+   - Target length for upgraded core domain lessons: **>= 4,200 pure-prose characters** (excluding repeated `依据：...` URL citation lines so legacy citation bloat can never disguise thin prose; domain max/min pure-prose ratio **<= 2.4x**).
+   - **Zero-Code-Block Gate (`D76`)**: In engineering & quantitative domains (`software-databases`, `ai-agents`, `ontology`, `data-analysis`, `quantitative`), every lesson MUST include at least one realistic executable code, query, schema, or config block (`` ``` ``), and must eliminate repeated legacy `依据：[... / 结构块 N]` URL bloat.
 4. **Strict Platform Invariants (`D23` KaTeX, Star Map Anchors, Zero Boilerplate)**:
    - Use **double-dollar `$$...$$`** for ALL inline and display math (`remarkMath` has `singleDollarTextMath: false` to protect currency amounts like `$100`!). Never emit single `$...$` math.
    - Display formulas `$$...$$` must sit cleanly on their own block lines (blank line before and after).

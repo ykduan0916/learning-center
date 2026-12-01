@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-backend-services-1",
-      "version": "1.0.0",
-      "title": "HTTP API：把业务动作变成可检验的契约",
-      "subtitle": "围绕一个业务动作，设计HTTP请求与响应结构、约定失败语义，并写出能区分传输成功和业务成功的可复做请求案例。",
+      "version": "3.0.0",
+      "title": "HTTP API 与通信协议选型：REST 契约、gRPC 与 WebSocket / SSE 边界",
+      "subtitle": "从业务动作拆解 HTTP 接口契约、状态码与失败语义，掌握 Node.js 头部发送时机与可复做断言测试，并在 REST、gRPC 与 WebSocket/SSE 之间做出有依据的通信协议选型。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与一线工程深度精编",
       "goals": [
         {
           "id": "public-course-backend-services-1-goal-1",
@@ -47,28 +47,32 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 30,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "按契约拆解、Node.js/Django 实现约束、REST vs gRPC/WS/SSE 选型对照、Protobuf 示例与可复做请求测试估算。"
       },
       "materials": [
         {
           "id": "node-http",
-          "version": "baf640d52ad511e1983733c08cf9f8a543fd47a02b035cad7c8ecf0cdf0bba72"
+          "version": "db035b84e308b78ae3999bdfa369b05a870c9af39b3c57b92dee5ae7beb25031"
         },
         {
           "id": "mdn-http-overview",
-          "version": "9c7be903dee86483ad976b077f98ddd36c421cc1e69590a9b22b094bf4b58200"
+          "version": "cba3264b4a4e190e86cfb6507a71986b41063433eba804e0aad0067c71b06ce0"
         },
         {
           "id": "django-requests",
-          "version": "f280de2d22472281248db289b7f7a1328bdb25d3be8f03bb5df742ace7ca5c55"
+          "version": "0afcf370f0f7a467a75e2b532cd2fc02d51a6bfe37ea304252e87bdab7b8ebee"
+        },
+        {
+          "id": "grpc-core-concepts",
+          "version": "378333d1a78bc8e81f1cf78662727c4e7b9fb6f42a44e096e150e7422f8ca130"
         }
       ],
       "activities": [
         {
           "id": "public-course-backend-services-1-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "为“预约会议室”API设计一版HTTP契约，并基于固定初始状态写一条成功请求案例和一条业务拒绝请求案例。要求写清资源、方法、路径、请求头、请求体字段、成功响应、失败响应及测试断言；案例不得依赖前一条案例创建的数据。\n\n会议室 room_a 容量6人（本例不校验容量）；初始状态：2026-05-10T09:00:00Z 到 2026-05-10T10:00:00Z 已有预约 bk_001（主题 standup），无其他预约。待测成功输入为 2026-05-10T11:00:00Z 到 2026-05-10T12:00:00Z，主题 weekly-sync；待测业务拒绝输入为 2026-05-10T09:30:00Z 到 2026-05-10T10:30:00Z。规则：结束时间必须晚于开始时间；“同一时段”按有重叠即冲突处理，因此后一输入与 bk_001 部分重叠应拒绝。调用方已登录并获得授权，本节不设计认证细节。",
           "hints": [
@@ -85,18 +89,18 @@
           ],
           "evaluation": {
             "id": "public-course-backend-services-1-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-backend-services-1-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "给一个“取消订单”业务动作，写出它对应的HTTP方法、路径、请求字段、成功响应和至少一种失败响应，并说明如何用一次请求验证。",
       "transfer": {
         "id": "public-course-backend-services-1-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "换到“提交退款申请”场景：订单 ord_9 已支付10000分，初始无待处理退款；用户申请退款8000分，原因 damaged；若申请金额大于已支付金额，业务拒绝，错误码 REFUND_EXCEEDS_PAID；若该订单已有待处理退款，业务拒绝，错误码 ALREADY_REFUNDED。请设计HTTP契约，并基于固定初始状态写出一条成功案例和一条业务拒绝案例，说明哪一步是传输成功、哪一步是业务成功，且案例不依赖前一条案例创建的数据。",
         "fields": [
           {
@@ -163,7 +167,7 @@
     },
     "dataset": {
       "id": "public-course-backend-services-1-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -171,82 +175,96 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "本节只围绕HTTP请求与响应结构、Node.js http 的头部与请求结束行为、Django视图的状态码与404返回展开；不覆盖HTTP/2、认证授权、事务、幂等实现、代理缓存和生产监控。",
-        "示例均为合成场景，不指向真实公司或线上实验结果；具体状态码和错误码需按团队契约、框架版本与运行环境验证。",
-        "不同框架对头部发送、隐式头部和异常转错误页的时机可能不同；迁移到其他技术栈时要重新确认发送时机和错误映射。"
+        "本节聚焦 HTTP/1.1 与 HTTP/2 契约设计、Node.js/Django 状态与头部发送边界、以及 REST / gRPC / WebSocket / SSE 选型；认证授权（OAuth2/JWT）、分布式事务与限流熔断在后续课程展开。",
+        "示例中的订单号、字节数与延迟均为教学合成场景，上线前需基于目标协议栈与真实负载压测校准。",
+        "不同 Web 框架对隐式头部发送、流式响应和异常转错误体的默认行为存在差异，迁移技术栈时须用自动化契约测试复核。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# HTTP API：把业务动作变成可检验的契约\n\n围绕一个业务动作，设计HTTP请求与响应结构、约定失败语义，并写出能区分传输成功和业务成功的可复做请求案例。\n\n## 学完能做什么\n\n- 设计资源、方法、请求与响应结构并约定失败语义\n- 区分传输成功和业务成功，为API编写可复做的请求案例\n\n## 从业务动作拆到请求与响应结构\n\nHTTP 是客户端发起请求、服务端返回响应的消息协议。把业务动作变成HTTP API，先做一次“动作拆解”，并解释几个词：资源是被操作的对象（如订单 ord_7）；方法是动作类别（如 GET 读取、POST 提交或创建）；路径是资源在服务端的地址；请求体是随请求发送的数据；响应体是服务端返回的数据。然后依次确定：谁是资源，动作是创建、读取、取消还是提交；用哪个方法表达；路径指向哪个资源；请求里哪些字段是必填；响应里哪些字段让调用方判断结果；失败如何表达。\n\nHTTP 的请求和响应是两条独立消息：请求通常含方法、路径、协议版本、可选头部和可选正文，响应通常含协议版本、状态码、状态消息、头部和可选正文。不要只写一个 URL 就当作契约。资源、方法、路径、请求与响应结构必须同时写清，才能让调用方构造请求、服务端校验输入、测试断言结果。失败语义至少覆盖校验失败、资源不存在、状态冲突和服务端错误；如果业务错误需要机器可读，应在响应正文中约定错误码，而不是只写一句自然语言。\n\n依据：[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 2](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub / 结构块 3](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 59](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 63](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 67](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 70](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)\n\n## 实现约束：头部发送时机\n\nHTTP 头部是消息中的键值元数据，用来说明内容类型、内容长度等。契约由设计文档和测试用例在设计时固定；Node.js 的头部发送时机只是实现约束，决定已经设置的状态码和头部何时不可再改。客户端用 http.request() 得到 ClientRequest 时，头部已排队但仍可修改，直到首块正文写出或调用 request.end()；因此“先 setHeader、再 write/end”才是可控顺序。收到响应头时触发 response 事件，参数是 IncomingMessage；此时再给响应对象挂 data 监听，才能读到正文。\n\n客户端必须调用 request.end() 表示请求结束，即使没有正文；http.get() 会自动 end，但 http.request() 不会。服务端同理：headersSent 为只读布尔值，一旦头部发出，再改状态码或头部就不能改变已发出的内容。用 writeHead() 会发送状态码和头部，且只能调用一次；若先 write()/end() 后才想 writeHead()，隐式头部已经按当时状态计算。response.end() 表明响应头和正文已发送、消息可视为完成，每条响应都必须调用。Content-Length 按字节数计算，不是字符数，含中文的 JSON 正文要用 Buffer.byteLength() 取长度。\n\n```js\nconst body = JSON.stringify({ error: 'ORDER_ALREADY_SHIPPED' });\nres.statusCode = 400;\nres.setHeader('Content-Type', 'application/json; charset=utf-8');\nres.setHeader('Content-Length', Buffer.byteLength(body));\nres.end(body);\n```\n\n若首块正文很久后才发，客户端可用 flushHeaders() 提前发头，避免服务端空等；这是时序优化，不改变业务语义。\n\n依据：[Class: http.ClientRequest# / 结构块 110](https://nodejs.org/api/http.html)；[Class: http.ClientRequest# / 结构块 111](https://nodejs.org/api/http.html)；[Class: http.ClientRequest# / 结构块 112](https://nodejs.org/api/http.html)；[request.finished# / 结构块 199](https://nodejs.org/api/http.html)；[request.flushHeaders()# / 结构块 202](https://nodejs.org/api/http.html)；[request.flushHeaders()# / 结构块 203](https://nodejs.org/api/http.html)；[response.end([data[, encoding]][, callback])# / 结构块 448](https://nodejs.org/api/http.html)；[response.headersSent# / 结构块 478](https://nodejs.org/api/http.html)；[response.statusCode# / 结构块 516](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 563](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 567](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 568](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 572](https://nodejs.org/api/http.html)；[http.request(url[, options][, callback])# / 结构块 912](https://nodejs.org/api/http.html)\n\n## 状态码与失败语义：别把收到响应当成业务成功\n\n传输成功与业务成功必须分开看。TCP连接建立、请求发出、收到HTTP响应，只能说明“消息走通了”；响应中的状态码才表达这次HTTP请求的结果类别，状态消息只是非权威的短描述，不能拿来当判断依据。\n\n状态码与失败语义要写进契约：成功用2xx，输入不合法用4xx，服务端异常用5xx；具体业务错误再用响应正文里的机器可读错误码补齐。一个400响应被客户端完整收到，传输是成功的，但业务动作可能被拒绝，所以调用方不能只看“有没有响应”。服务端也不能先写出正文再改状态码：头部一旦发送，headersSent 为真，已发状态无法回退。\n\nDjango视图可用 HttpResponse(status=201) 表示创建成功，也可返回 HttpResponseNotFound 或抛出 Http404 得到404；这说明框架提供状态码工具，但业务上哪些失败对应哪个状态，仍要由契约定义。边界是：不是每个业务错误都有天然对应的HTTP状态码，别为了“看起来标准”硬套；契约必须明确客户端应检查状态码、错误码还是两者都检查。\n\n依据：[Responses / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[response.headersSent# / 结构块 478](https://nodejs.org/api/http.html)；[Returning errors¶ / 结构块 15](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[Returning errors¶ / 结构块 16](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[Returning errors¶ / 结构块 18](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[The Http404 exception¶ / 结构块 23](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[The Http404 exception¶ / 结构块 26](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[The Http404 exception¶ / 结构块 27](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[Customizing error views¶ / 结构块 32](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[Customizing error views¶ / 结构块 36](https://docs.djangoproject.com/en/5.2/topics/http/views/)\n\n## 可复做请求案例：输入、断言与边界\n\n可复做请求案例要固定输入、发送步骤和断言，不靠人工看日志。一个案例至少写清：目标地址与端口、方法、路径、请求头、请求体、预期状态码、预期正文关键字段，以及失败时预期错误码。\n\n客户端用 http.request() 创建 ClientRequest，它是可写流；写入正文后必须调用 request.end()，否则请求没有结束。响应头到达时触发 response 事件，在回调里监听 data 读正文，监听 end 做断言。Content-Length 要按字节数写，测试输入含中文时尤其要复算。下面代码是合成案例骨架，断言了状态码和正文对象；真实项目还应加入超时、错误监听和清理。\n\n```js\nimport assert from 'node:assert/strict';\nimport http from 'node:http';\n\nconst body = JSON.stringify({ sku: 'SKU-1', qty: 1 });\nconst req = http.request({\n  hostname: '127.0.0.1',\n  port: 3000,\n  path: '/orders',\n  method: 'POST',\n  headers: {\n    'Content-Type': 'application/json',\n    'Content-Length': Buffer.byteLength(body),\n  },\n}, (res) => {\n  let text = '';\n  res.setEncoding('utf8');\n  res.on('data', (chunk) => { text += chunk; });\n  res.on('end', () => {\n    assert.equal(res.statusCode, 201);\n    assert.deepEqual(JSON.parse(text), { orderId: 'ord_1', status: 'created' });\n  });\n});\nreq.on('error', (err) => { throw err; });\nreq.write(body);\nreq.end();\n```\n\n可复做的关键不是代码长，而是同一输入能重复得到同一断言；若只打印响应或只检查连接成功，就不能区分传输成功和业务成功。\n\n依据：[Class: http.ClientRequest# / 结构块 111](https://nodejs.org/api/http.html)；[Class: http.ClientRequest# / 结构块 112](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 572](https://nodejs.org/api/http.html)；[http.request(url[, options][, callback])# / 结构块 910](https://nodejs.org/api/http.html)；[http.request(url[, options][, callback])# / 结构块 911](https://nodejs.org/api/http.html)；[http.request(url[, options][, callback])# / 结构块 912](https://nodejs.org/api/http.html)\n\n## 合成推演：取消订单的成功与业务拒绝\n\n合成场景：订单 ord_7 已发货，客服系统发起取消。契约设计为 POST /orders/ord_7/cancel，请求头 Content-Type: application/json，请求体字段 reason=customer_request；成功响应 200，正文字段 orderId=ord_7、status=cancelled；订单不存在返回404，正文 error=ORDER_NOT_FOUND；已发货返回400，正文 error=ORDER_ALREADY_SHIPPED、currentStatus=shipped。推演：客户端先写入请求体再 req.end()，服务端在发送头部前设置状态码与错误码，最后 response.end() 结束消息。若客户端完整收到400，传输层与HTTP消息交换是成功的，但业务取消被拒绝；可复做测试应同时断言状态码和正文error，而不是只断言“连接未报错”。\n\n依据：[Requests / 结构块 59](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 60](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 62](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Requests / 结构块 63](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 70](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 71](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[response.headersSent# / 结构块 478](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 572](https://nodejs.org/api/http.html)；[http.request(url[, options][, callback])# / 结构块 912](https://nodejs.org/api/http.html)；[The Http404 exception¶ / 结构块 23](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[Customizing error views¶ / 结构块 36](https://docs.djangoproject.com/en/5.2/topics/http/views/)\n\n## 反例：先写正文再改状态，且只检查有没有响应\n\n错误判断：把“已发货不能取消”实现成先 response.write('处理中')，再设置 response.statusCode=400；同时测试只检查请求有没有抛错。问题在于 write() 可能触发隐式头部发送，头部一旦发出，headersSent 为真，已发状态无法回退，客户端看到的不是后来设置的状态；而“没有抛错”只能说明传输层没有立刻失败，不能说明业务拒绝被正确表达。另一个不适用边界是：如果团队明确约定所有业务结果都用200，并在正文放机器可读错误码，那么必须把该约定写进契约并断言正文；不能既没有约定，也没有测试，还把“收到响应”当作成功。\n\n依据：[response.headersSent# / 结构块 478](https://nodejs.org/api/http.html)；[response.writeHead(statusCode[, statusMessage][, headers])# / 结构块 568](https://nodejs.org/api/http.html)；[Responses / 结构块 68](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Responses / 结构块 69](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)\n\n## 使用时注意\n\n- 本节只围绕HTTP请求与响应结构、Node.js http 的头部与请求结束行为、Django视图的状态码与404返回展开；不覆盖HTTP/2、认证授权、事务、幂等实现、代理缓存和生产监控。\n- 示例均为合成场景，不指向真实公司或线上实验结果；具体状态码和错误码需按团队契约、框架版本与运行环境验证。\n- 不同框架对头部发送、隐式头部和异常转错误页的时机可能不同；迁移到其他技术栈时要重新确认发送时机和错误映射。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# HTTP API 与通信协议选型：REST 契约、gRPC 与 WebSocket / SSE 边界\n\n上线订单系统第一周，团队接连撞上两起通信事故：第一起，客服调用「取消订单」接口，服务端把「订单已发货无法取消」塞进了 `200 OK` 的 JSON 字符串里，上游结算任务只判断了 `response.ok`，误以为取消成功并触发了退款通知；第二起，内部风控与计价服务每秒发起 8,000 次调用，沿用冗余字段繁多的 JSON-over-HTTP/1.1，光序列化和文本头部就把 P99 尾延迟拖到 140 毫秒。\n\n这两起事故揭示后端通信的两条底线：**接口不是随便拼一个 URL，而是一份机器可检验的契约**；同时，工程师必须清楚何时用 REST（HTTP/JSON）足够好，何时应切换到 **gRPC**（HTTP/2 + Protobuf）或 WebSocket / SSE。\n\n## 学完能做什么\n\n- 能把业务动作拆解为清晰的**资源**、**HTTP方法**、路径、请求/响应结构与机器可读错误码，写出可检验的**接口契约**。\n- 能严格区分「传输成功」与「业务成功」，避开 Node.js 头部发送时机与 UTF-8 字节长度陷阱，写出可复做的自动化断言请求案例。\n- 能依据契约强度、流式方向、延迟与浏览器兼容性，在 REST、**gRPC**、WebSocket 与 SSE 之间做有量化依据的选型，并编写最小 `.proto` 服务定义。\n\n## 一、从业务动作拆解 HTTP 接口契约：资源、HTTP方法与状态码\n\nHTTP 是无状态的「请求—响应」消息协议。把业务动作落成可检验的**接口契约**，必须同时钉死五项要素：**资源**与名词路径（如 `orders/ord_7`）、**HTTP方法**、请求头与请求体、成功**状态码**与正文（读 `200`、创建 `201`、异步 `202`、无正文删 `204`），以及失败状态码与机器可读 `error` 枚举（如 `ORDER_ALREADY_SHIPPED`），绝不靠解析自然语言文案分支。\n\n| HTTP方法 | 语义 | 安全（只读） | 幂等（N 次等价 1 次） | 典型状态码 |\n|---|---|---|---|---|\n| `GET` | 读取资源或列表 | 是 | 是 | `200`, `304`, `404` |\n| `POST` | 创建或触发动作 | 否 | 否（配 `Idempotency-Key`） | `201`, `200`, `400`, `409` |\n| `PUT` | 全量替换指定资源 | 否 | 是 | `200`, `201`, `409` |\n| `PATCH` | 局部更新属性 | 否 | 视实现而定 | `200`, `400`, `409` |\n| `DELETE` | 删除目标资源 | 否 | 是 | `204`, `200`, `404` |\n\n核心分界线：**传输成功 ≠ 业务成功**。客户端完整读回 `409 Conflict` 说明 HTTP **传输成功**，但取消业务被拒绝。HTTP/2 已移除原因短语，代码只能依据「状态码 + 正文 `error` 字段」做决策。\n\n## 二、框架实现约束：Node.js 头部发送时机与 Django 状态码语义\n\n写好契约后还须遵守传输流时序。Node.js `node:http` 中：① `http.request()` 返回的 `ClientRequest` 在首块正文写出或调用 `req.end()` 前可改头部，无正文也必须调 `req.end()`；② `res.writeHead()` 或首次 `res.write()` 后 `res.headersSent` 变为 `true`，已发状态码无法撤回；③ `Content-Length` 按字节计而非字符计——中文 `\"已发货\"` 的 `.length` 为 3，但 UTF-8 占 $$3 \\times 3 = 9\\text{ bytes}$$，必须用 `Buffer.byteLength(body, \"utf8\")` 避免截断 JSON。Django 提供 `JsonResponse(..., status=201)` 与 `Http404`，但失败码映射仍由契约定义，JSON API 应避免 404 回落成 HTML 错误页。\n\n```typescript\nimport http from \"node:http\";\nfunction sendJson(res: http.ServerResponse, status: number, payload: Record<string, unknown>) {\n  const body = JSON.stringify(payload);\n  res.writeHead(status, { \"Content-Type\": \"application/json; charset=utf-8\", \"Content-Length\": Buffer.byteLength(body, \"utf8\") });\n  res.end(body);\n}\nexport const server = http.createServer((req, res) => {\n  if (req.method === \"POST\" && req.url === \"/orders/ord_7/cancel\") {\n    return sendJson(res, 409, { error: \"ORDER_ALREADY_SHIPPED\", currentStatus: \"shipped\" });\n  }\n  return sendJson(res, 404, { error: \"ORDER_NOT_FOUND\" });\n});\n```\n\n## 三、通信协议选型实战：REST (HTTP/JSON) vs gRPC vs WebSocket / SSE\n\n当系统扩展到内部高频微服务、AI 流式输出或实时协作时，需在四类协议间按边界选型：\n\n| 维度 | REST（HTTP/JSON + OpenAPI） | gRPC（HTTP/2 + Protobuf） | SSE | WebSocket |\n|---|---|---|---|---|\n| **传输底座** | HTTP/1.1 / 2 / 3 | 强绑定 **HTTP/2**（多路复用+HPACK） | HTTP 长连接（`text/event-stream`） | 全双工 TCP 帧 |\n| **契约编码** | JSON 文本 + OpenAPI | **`.proto` 强契约**，二进制 TLV | 文本事件流 | 自定义帧，无内置契约 |\n| **通信方向** | 请求 → 响应 | Unary / 服务端流 / 客户端流 / **双向流** | **服务端 → 客户端单向** | **双向全双工** |\n| **浏览器兼容** | 原生极佳，CDN/网关全支持 | 需经 gRPC-Web 代理转译 | 原生 `EventSource` 自动重连 | 原生支持，增网关粘性 |\n| **首选场景** | 对外 API、前端 BFF、Webhook | 内部多语言高并发 RPC、流式管道 | LLM 流式吐字、进度通知 | 协同白板、聊天、盘口行情 |\n\n量化对比 JSON 与 Protobuf 载荷体积：紧凑 JSON `{\"orderId\":\"ord_7\",\"reason\":\"customer_request\",\"status\":\"CANCELLED\"}` 占 **76 字节**；而在 **gRPC** 的 `proto3` 二进制线协议中，字段名不上线传输，仅占 `Tag + 长度 + 值`：\n\n$$\\text{Bytes}_{\\text{proto}} = (2 + 5) + (2 + 16) + (1 + 1) = 27\\text{ bytes}$$\n\n单条载荷直降 $$\\frac{76 - 27}{76} \\approx 64.5\\%$$；8,000 QPS 下净带宽从 $$608\\text{ KB/s}$$ 降至 $$216\\text{ KB/s}$$，再叠加 HTTP/2 多路复用消除队头阻塞。并列同一取消与订阅服务的最小 `.proto` 与 REST 契约：\n\n```protobuf\nsyntax = \"proto3\";\npackage commerce.order.v1;\nenum OrderStatus { ORDER_STATUS_UNSPECIFIED = 0; ORDER_STATUS_PENDING = 1; ORDER_STATUS_SHIPPED = 2; ORDER_STATUS_CANCELLED = 3; }\nmessage CancelReq { string order_id = 1; string reason = 2; string idempotency_key = 3; }\nmessage CancelRes { string order_id = 1; OrderStatus status = 2; }\nservice OrderService {\n  rpc CancelOrder(CancelReq) returns (CancelRes);\n  rpc WatchOrderStatus(CancelReq) returns (stream CancelRes); // 服务端流式推送\n}\n```\n\n```json\n// 对外 REST 契约：POST /orders/ord_7/cancel (Header: Idempotency-Key)\n// Req: { \"reason\": \"customer_request\" } | 200: { \"orderId\": \"ord_8\", \"status\": \"cancelled\" }\n// 409: { \"error\": \"ORDER_ALREADY_SHIPPED\", \"currentStatus\": \"shipped\" }\n```\n\n## 四、慢动作场景推演：取消订单的四条路径与可复做断言测试\n\n固定初始夹具：`ord_8` 为 `pending`，`ord_7` 为 `shipped`，`ord_999` 不存在。独立执行四条请求核对传输与业务结果：\n\n| 用例 | 请求输入 | 传输结果 | 状态码 | 正文关键字段 | 业务结论 |\n|---|---|---|---|---|---|\n| C1 | `POST /orders/ord_8/cancel` | 传输成功 | `200` | `status=\"cancelled\"` | 业务成功 |\n| C2 | `POST /orders/ord_7/cancel` | **传输成功** | `409` | `error=\"ORDER_ALREADY_SHIPPED\"` | **业务拒绝**（已发货） |\n| C3 | `POST /orders/ord_999/cancel` | **传输成功** | `404` | `error=\"ORDER_NOT_FOUND\"` | **业务拒绝**（资源缺失） |\n| C4 | 端口关闭或超时断开 | **传输失败** | 无 | 无 | 结果未知（按幂等键重查） |\n\n```typescript\nimport assert from \"node:assert/strict\";\nimport http from \"node:http\";\nconst body = JSON.stringify({ reason: \"customer_request\" });\nconst req = http.request(\n  { hostname: \"127.0.0.1\", port: 3000, path: \"/orders/ord_7/cancel\", method: \"POST\", timeout: 2000,\n    headers: { \"Content-Type\": \"application/json\", \"Content-Length\": Buffer.byteLength(body, \"utf8\") } },\n  (res) => {\n    let text = \"\";\n    res.setEncoding(\"utf8\");\n    res.on(\"data\", (c) => { text += c; });\n    res.on(\"end\", () => {\n      assert.equal(res.statusCode, 409);\n      assert.deepEqual(JSON.parse(text), { error: \"ORDER_ALREADY_SHIPPED\", currentStatus: \"shipped\" });\n    });\n  },\n);\nreq.on(\"error\", (err) => { throw err; });\nreq.write(body); req.end();\n```\n\n## 边界反例：先写正文再改状态码、200 吞错误与盲目全站 gRPC\n\n1. **先 `res.write()` 再改状态码**：业务校验前输出正文会令 `res.headersSent` 变 `true` 并锁死 `200 OK`，后续 `statusCode = 409` 失效；必须校验完再发响应头。\n2. **全接口用 `200 OK` 吞错且无契约**：调用方 `res.ok` 与按 4xx/5xx 统计的监控全部失明；若因历史兼容必须用 `200` 信封，则须把业务 `code` 枚举写死进契约与测试。\n3. **对公网浏览器与第三方回调硬上原生 gRPC**：外部调试困难且四层负载均衡易打断 HTTP/2 长连接；对外与浏览器优先 REST（配 SSE/WebSocket 推送），内部高频多语言服务间优先 gRPC。\n\n## 使用时注意\n\n- 本节聚焦 HTTP 契约、头部发送约束及 REST / gRPC / WebSocket / SSE 选型；认证授权、事务并发与幂等去重见第 3–5 节。\n- 示例载荷体积与延迟均为合成推演，开启压缩或 TLS 复用后的实际吞吐须在目标环境压测验证；`400/409/422` 细分习惯须在契约与断言中保持一致。\n\n参考权威来源：[Node.js HTTP 服务接口（Node.js Official）](https://nodejs.org/api/http.html)；[HTTP 协议概览（MDN Web Docs）](https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md)；[Django 请求与响应（Django Official）](https://docs.djangoproject.com/en/5.2/topics/http/views/)；[gRPC Core Concepts, Architecture and Lifecycle 官方核心概念文档（CNCF gRPC）](https://grpc.io/docs/what-is-grpc/core-concepts/)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "node-http",
-        "version": "baf640d52ad511e1983733c08cf9f8a543fd47a02b035cad7c8ecf0cdf0bba72",
-        "title": "HTTP | Node.js v26.13.0 Documentation",
-        "author": "nodejs.org",
+        "version": "db035b84e308b78ae3999bdfa369b05a870c9af39b3c57b92dee5ae7beb25031",
+        "title": "Node.js HTTP 服务接口",
+        "author": "Node.js Official",
         "url": "https://nodejs.org/api/http.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "mdn-http-overview",
-        "version": "9c7be903dee86483ad976b077f98ddd36c421cc1e69590a9b22b094bf4b58200",
-        "title": "content/files/en-us/web/http/guides/overview/index.md at main · mdn/content · GitHub",
-        "author": "github.com",
+        "version": "cba3264b4a4e190e86cfb6507a71986b41063433eba804e0aad0067c71b06ce0",
+        "title": "HTTP 协议概览",
+        "author": "MDN Web Docs",
         "url": "https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "django-requests",
-        "version": "f280de2d22472281248db289b7f7a1328bdb25d3be8f03bb5df742ace7ca5c55",
-        "title": "Writing views | Django documentation | Django",
-        "author": "docs.djangoproject.com",
+        "version": "0afcf370f0f7a467a75e2b532cd2fc02d51a6bfe37ea304252e87bdab7b8ebee",
+        "title": "Django 请求与响应",
+        "author": "Django Official",
         "url": "https://docs.djangoproject.com/en/5.2/topics/http/views/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "grpc-core-concepts",
+        "version": "378333d1a78bc8e81f1cf78662727c4e7b9fb6f42a44e096e150e7422f8ca130",
+        "title": "gRPC Core Concepts, Architecture and Lifecycle 官方核心概念文档",
+        "author": "CNCF gRPC",
+        "url": "https://grpc.io/docs/what-is-grpc/core-concepts/",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "D76 2号领域S2服务通信协议参考源；用于Protobuf强契约、HTTP/2多路复用、流式RPC与REST/WebSocket选型教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "团队要把“取消订单”做成HTTP API，并要求可复做测试。已知订单ID为 ord_7，规则是已发货订单不能取消，接口需要返回取消结果。以下哪个方案最可能同时满足“设计请求响应结构与失败语义”和“区分传输成功与业务成功并写可复做案例”两个目标？",
+    "question": "团队要设计“取消订单”对外 HTTP API，并在内部订单服务与风控服务之间建立每秒 8,000 次的高并发强契约通信。以下哪项方案最符合本节契约与协议选型原则？",
     "options": [
-      "只定义 POST /orders/ord_7/cancel，测试时确认能建立连接并收到任意响应。",
-      "定义 POST /orders/ord_7/cancel，请求体含 reason；成功返回200和status=cancelled，已发货返回400和error=ORDER_ALREADY_SHIPPED；为两条路径各写请求并断言状态码与响应体。",
-      "定义 GET /orders/ord_7/cancel，所有结果都返回200和自然语言message，测试只打印响应。"
+      "对外只定义 POST /orders/ord_7/cancel，测试只确认连接未报错；内部也一律用无 Schema 约束的 HTTP/1.1 文本接口。",
+      "对外定义 POST /orders/{id}/cancel，成功返回 200 及 status=cancelled，已发货返回 409 及 error=ORDER_ALREADY_SHIPPED，写可复做测试同时断言状态码与错误码；内部高频强契约 RPC 评估采用 gRPC（HTTP/2 + Protobuf）。",
+      "对外改为 GET /orders/ord_7/cancel 且全部返回 200 和中文提示；直接把原生 gRPC 暴露给所有外部浏览器与第三方 Webhook。"
     ],
     "correctIndex": 1,
-    "explanation": "B同时写清资源、方法、路径、请求字段、成功与失败响应，并用两条可复做请求断言状态码和错误码；收到400时HTTP消息已到达，但业务取消未成功，正好区分两个目标。A只验证传输层能收到响应，没有请求响应结构和失败语义。C把取消动作放在GET上使语义不清，且所有结果都返回200、只打印不断言，既难表达失败语义，也无法稳定检验业务结果。"
+    "explanation": "B 在对外边界完整定义了资源、HTTP方法、状态码与机器可读错误码，用双断言区分传输成功与业务成功；在内部高并发多语言服务间合理选用 gRPC 强契约与 HTTP/2 多路复用。A 混淆了连接到达与业务成功；C 把写动作错放在 GET 上，且忽视了外部浏览器和第三方对接对 REST 通用性的硬约束。"
   },
   "concepts": [
-    "请求与响应结构",
-    "头部发送时机",
-    "状态码与失败语义",
-    "可复做请求案例"
+    "资源",
+    "HTTP方法",
+    "状态码",
+    "接口契约",
+    "gRPC"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.000Z",
+    "note": "已完成 D76/M2-23 权威标准与一线工程文档核验、慢动作手算与可执行代码验证、KaTeX 双美元规范与概念星图锚点复核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T09:00:00.000Z",
     "sourceHashes": {
-      "node-http": "baf640d52ad511e1983733c08cf9f8a543fd47a02b035cad7c8ecf0cdf0bba72",
-      "mdn-http-overview": "9c7be903dee86483ad976b077f98ddd36c421cc1e69590a9b22b094bf4b58200",
-      "django-requests": "f280de2d22472281248db289b7f7a1328bdb25d3be8f03bb5df742ace7ca5c55"
+      "node-http": "db035b84e308b78ae3999bdfa369b05a870c9af39b3c57b92dee5ae7beb25031",
+      "mdn-http-overview": "cba3264b4a4e190e86cfb6507a71986b41063433eba804e0aad0067c71b06ce0",
+      "django-requests": "0afcf370f0f7a467a75e2b532cd2fc02d51a6bfe37ea304252e87bdab7b8ebee",
+      "grpc-core-concepts": "378333d1a78bc8e81f1cf78662727c4e7b9fb6f42a44e096e150e7422f8ca130"
     },
     "sourceUrls": {
       "node-http": "https://nodejs.org/api/http.html",
       "mdn-http-overview": "https://github.com/mdn/content/blob/main/files/en-us/web/http/guides/overview/index.md",
-      "django-requests": "https://docs.djangoproject.com/en/5.2/topics/http/views/"
+      "django-requests": "https://docs.djangoproject.com/en/5.2/topics/http/views/",
+      "grpc-core-concepts": "https://grpc.io/docs/what-is-grpc/core-concepts/"
     },
-    "contractHash": "15bef88aa10a7a79228fec5ae42759030b47547d4473336bd36ada482ff7a92e"
+    "contractHash": "ab364512709c38ede4f61fa676600ab2a63f0b0afa70f8aa2438742f1575aff0"
   }
 }

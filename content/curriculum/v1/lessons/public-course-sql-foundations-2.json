@@ -2,234 +2,226 @@
   "snapshot": {
     "unit": {
       "id": "public-course-sql-foundations-2",
-      "version": "2.0.0",
-      "title": "连接后的筛选与计数：保留零匹配行并避免误计",
-      "subtitle": "把业务问题先落成结果粒度，再选择主表、连接方向、过滤位置和计数表达式，避免左连接后用错 WHERE 或 COUNT(*) 导致零匹配行丢失或被误计。",
+      "version": "3.0.0",
+      "title": "筛选、连接与聚合：保留零匹配行并避免误计",
+      "subtitle": "拆解 SQL 逻辑执行流水线与 ON/WHERE 两道工序，衔接 Lab 1 实时沙盒手算零匹配行保留与 COUNT/SUM/FILTER 精准聚合。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与数据库工程深度精编",
       "goals": [
         {
           "id": "public-course-sql-foundations-2-goal-1",
           "statement": "能根据业务问题先声明输出粒度，选择主表、连接方向和分组键，保留需要出现的零匹配行。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-sql-foundations-2-goal-2",
-          "statement": "能把右表状态条件放入 ON、把左表范围条件放入 WHERE，并用 COUNT(右表键) 等表达式避免把空扩展行计为真实子行。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能把右表状态条件放入 ON、把左表范围条件放入 WHERE，并用 COUNT(右表键) 或 FILTER 子句避免把空扩展行计为真实子行。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-sql-foundations-2-start-1",
-          "statement": "能读懂 SELECT ... FROM ... WHERE 的基本结构。",
-          "checkPrompt": "若要统计每位客户的已支付订单数并保留没有已支付订单的客户，你会把 status = 'paid' 放在 ON 还是 WHERE？计数用 COUNT(*) 还是 COUNT(o.order_id)？先写出判断和理由。",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
-        },
-        {
-          "id": "public-course-sql-foundations-2-start-2",
-          "statement": "知道主键和外键用于标识行与表达表间关系。",
+          "statement": "能读懂 SELECT ... FROM ... WHERE 与基础主键、外键及一对多连接概念。",
           "checkPrompt": "若要统计每位客户的已支付订单数并保留没有已支付订单的客户，你会把 status = 'paid' 放在 ON 还是 WHERE？计数用 COUNT(*) 还是 COUNT(o.order_id)？先写出判断和理由。",
           "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 25,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "含 SQL 逻辑执行顺序、ON vs WHERE 慢动作表推演、Lab 1 DuckDB 沙盒三组对照实验与练习。"
       },
       "materials": [
         {
           "id": "postgres-plan-18",
-          "version": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f"
+          "version": "df72ec5df449f1c4024184112579e0004a5b48fcf7143bc9419b7484414a07cc"
         },
         {
           "id": "postgres-select-18",
-          "version": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4"
+          "version": "746ad71e5cf2088a4af8f7b5f7bd936652622d4802322adb32a89d0f946191b6"
         },
         {
           "id": "postgres-joins",
-          "version": "2016ce9b6d611a58817c54e78d4cd414b0b125bba53a3e488bced3c1beb6e201"
+          "version": "157211aa6ef0f60a6b93dc9f8ffac4d46dfd3fc8d3e3bf1b2b2b24f56bc4f99e"
         },
         {
           "id": "postgres-aggregates",
-          "version": "c12259b913c2460be583e01e301d3275da3961ea0641b10bd3eff08e0498e7dc"
+          "version": "cc757b3668e67118faeae5f042ad6e6772790300aa5482d504185dc7b7b61f94"
         }
       ],
       "activities": [
         {
           "id": "public-course-sql-foundations-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "写一条查询，列出每个 active = true 的团队的 active 成员数，包括没有 active 成员的团队；输出 team_id, active_cnt，按 team_id 排序。同时用一两句话说明 m.status = 'active' 和 t.active = true 各应放在哪里，以及为什么这样计数。\n\n合成表：\nteams(team_id, team_name, active)\nt1 A true\nt2 B true\nt3 C false\nt4 D true\n\nmembers(member_id, team_id, status)\nm1 t1 active\nm2 t1 inactive\nm3 t2 active\nm4 t2 active\nm5 t3 active",
+          "instructions": "写一条 PostgreSQL 查询，列出每个 `active = true` 的团队的 `active` 成员数，**必须保留没有 active 成员的活跃团队**（显示为 0）；已停用团队（`active = false`）不要出现。输出 `team_id, active_cnt`，按 `team_id` 升序排列。同时说明 `m.status = 'active'` 和 `t.active = true` 各应放在哪里，以及为什么不能用 `COUNT(*)`。\n\n合成表：\nteams(team_id, team_name, active)：\n- t1 / A / true\n- t2 / B / true\n- t3 / C / false\n- t4 / D / true\n\nmembers(member_id, team_id, status)：\n- m1 / t1 / active\n- m2 / t1 / inactive\n- m3 / t2 / active\n- m4 / t2 / active\n- m5 / t3 / active",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先问：没有 active 成员的团队，左连接后右表列会是什么？",
+              "text": "先区分两个条件过滤的对象：一个筛左表“哪些团队要上报表”，一个筛右表“哪些成员算有效配对”。再看没有 active 成员的 t4 在左连接后右表列是什么值。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "```\nSELECT t.team_id, COUNT(m.member_id) AS active_cnt\nFROM teams t\nLEFT JOIN members m\n  ON t.team_id = m.team_id\n AND m.status = 'active'\nWHERE t.active = true\nGROUP BY t.team_id\nORDER BY t.team_id;\n```\n\n预期结果：t1=1，t2=2，t4=0；t3 因团队本身 active=false 被 WHERE 排除，不出现。m.status='active' 放 ON，才能让没有 active 成员的团队保留为空扩展行；t.active=true 放 WHERE，因为它筛的是左表团队范围，目的是整体排除 inactive 团队。用 COUNT(m.member_id) 而不是 COUNT(*)，避免把空扩展行计为 1。局限：这里假定 status 只有 active/inactive 两种非空值；若存在 NULL 或大小写差异，需要先明确业务规则。",
+              "text": "```sql\nSELECT t.team_id,\n       COUNT(m.member_id) AS active_cnt\nFROM teams AS t\nLEFT JOIN members AS m\n  ON t.team_id = m.team_id\n AND m.status = 'active'\nWHERE t.active = true\nGROUP BY t.team_id\nORDER BY t.team_id;\n```\n预期结果：t1=1，t2=2，t4=0；t3 因团队本身 `active = false` 被 `WHERE` 排除，不出现。`m.status = 'active'` 放 `ON`，确保没有活跃成员的 t4 生成空扩展行被保留；`t.active = true` 放 `WHERE`，筛的是左表主实体范围。用 `COUNT(m.member_id)`（或 `COUNT(*) FILTER (WHERE m.member_id IS NOT NULL)`）避免把 t4 的空扩展行误计为 1。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-sql-foundations-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-sql-foundations-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "若要统计每位客户的已支付订单数并保留没有已支付订单的客户，你会把 status = 'paid' 放在 ON 还是 WHERE？计数用 COUNT(*) 还是 COUNT(o.order_id)？先写出判断和理由。",
       "transfer": {
         "id": "public-course-sql-foundations-2-transfer",
-        "version": "2.0.0",
-        "prompt": "换一个情境：写查询列出每个未停用供应商的已收货配送数，包括没有已收货配送的供应商；停用供应商不出现。输出 supplier_id, received_cnt，按 supplier_id 排序。输入如下：\n\nsuppliers(supplier_id, supplier_name, enabled)\ns1 甲 true\ns2 乙 true\ns3 丙 false\ns4 丁 true\n\ndeliveries(delivery_id, supplier_id, status)\nd1 s1 received\nd2 s1 pending\nd3 s2 received\nd4 s2 received\nd5 s3 received",
+        "version": "3.0.0",
+        "prompt": "换一个供应链情境：写一条查询列出每个**未停用供应商**（`enabled = true`）的**已收货配送数**（`status = 'received'`）以及**已收货总金额**（无收货显示 0 而非 NULL）；停用供应商不出现，未停用但没有已收货配送的供应商必须保留并显示 0。输出 `supplier_id, received_cnt, received_amt`，按 `supplier_id` 排序。\n\nsuppliers(supplier_id, supplier_name, enabled)：\ns1/甲/true、s2/乙/true、s3/丙/false、s4/丁/true\n\ndeliveries(delivery_id, supplier_id, status, amount)：\nd1/s1/received/300、d2/s1/pending/150、d3/s2/received/400、d4/s2/received/250、d5/s3/received/500",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "```\nSELECT s.supplier_id, COUNT(d.delivery_id) AS received_cnt\nFROM suppliers s\nLEFT JOIN deliveries d\n  ON s.supplier_id = d.supplier_id\n AND d.status = 'received'\nWHERE s.enabled = true\nGROUP BY s.supplier_id\nORDER BY s.supplier_id;\n```\n\n预期结果：s1=1，s2=2，s4=0；s3 因 enabled=false 被 WHERE 排除，不出现。d.status='received' 必须在 ON 中，才能保留没有已收货配送的供应商；s.enabled=true 在 WHERE 中，用于筛左表范围。计数用 COUNT(d.delivery_id)，空扩展行不计入。若业务要求把停用供应商也列出，则应去掉或调整 WHERE s.enabled=true，那是另一个粒度问题。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "```sql\nSELECT s.supplier_id,\n       COUNT(d.delivery_id) AS received_cnt,\n       COALESCE(SUM(d.amount), 0) AS received_amt\nFROM suppliers AS s\nLEFT JOIN deliveries AS d\n  ON s.supplier_id = d.supplier_id\n AND d.status = 'received'\nWHERE s.enabled = true\nGROUP BY s.supplier_id\nORDER BY s.supplier_id;\n```\n预期结果：s1(1, 300)、s2(2, 650)、s4(0, 0)；s3 因 `enabled = false` 被 `WHERE` 过滤不出现。`d.status = 'received'` 必须放进 `ON` 才能保留零匹配供应商 s4；`COUNT(d.delivery_id)` 忽略空扩展行的 NULL 返回 0；`SUM(d.amount)` 对全 NULL 组返回 NULL，外层须用 `COALESCE(..., 0)` 兜底。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "目标1：结果粒度与连接方向",
+          "label": "结果粒度、连接方向与 ON/WHERE 分工",
           "anchors": [
             {
               "level": 0,
-              "description": "说不清输出的一行代表什么，选择右表为主表或用内连接，导致没有已支付订单的客户被丢掉。"
+              "description": "说不清输出一行代表什么，选错主表或把右表状态条件放进 WHERE，导致零匹配行静默消失。"
             },
             {
               "level": 1,
-              "description": "能说出“一位客户一行”，但连接方向、左表选择和是否保留零匹配行判断不稳定。"
+              "description": "能选对左表并写出 LEFT JOIN，但分不清左表过滤条件与右表配对条件各自该放 ON 还是 WHERE。"
             },
             {
               "level": 2,
-              "description": "先明确输出粒度，选择 customers 为左表左连接 orders，并能解释未匹配行如何被保留。"
+              "description": "先声明输出粒度，正确选主表与左连接；把右表配对条件放 ON、左表范围条件放 WHERE，并能用三值逻辑解释差异。"
             }
           ],
-          "remediation": "回到第1节，用两个客户和三笔订单画出连接前后的行数，再重写主表、连接类型和分组键。",
+          "remediation": "在 Lab 1 实时沙盒中把 `o.status = 'paid'` 在 ON 和 WHERE 之间来回切换，盯着中间表里 c3、c4 的空扩展行什么时候出现、什么时候消失。",
           "goalIds": [
             "public-course-sql-foundations-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "目标2：过滤位置与计数表达式",
+          "label": "分组计数表达式、NULL 处理与口径边界",
           "anchors": [
             {
               "level": 0,
-              "description": "把右表状态条件放 WHERE 后仍声称保留零匹配客户，或用 COUNT(*) 把空扩展行计成 1。"
+              "description": "在 LEFT JOIN 后直接用 COUNT(*) 导致空扩展行被计成 1，或漏写 COALESCE 让零订单金额显示为 NULL。"
             },
             {
               "level": 1,
-              "description": "能选对 ON 或 WHERE 之一，但计数表达式、左表条件位置或适用边界解释不完整。"
+              "description": "知道用 COUNT(右表键) 得到 0，但对 SUM/AVG 空值行为、FILTER 条件聚合或何时该用 INNER JOIN 边界不清。"
             },
             {
               "level": 2,
-              "description": "右表状态条件放 ON，左表范围条件放 WHERE，用 COUNT(右表键) 得到 0，并能说明何时可改用内连接。"
+              "description": "熟练使用 COUNT(右表键)、COALESCE(SUM(...), 0) 与 FILTER 子句精确计数，并能说明多对多重复与业务口径变化时的调整边界。"
             }
           ],
-          "remediation": "重做第2、3节的对比查询，分别列出连接后行数与分组计数，找出差异并解释每个 NULL 的来源。",
+          "remediation": "用 c1–c4 小表手算 `COUNT(*)`、`COUNT(o.order_id)`、`SUM(o.amount)` 与 `AVG(o.amount)` 的差异。",
           "goalIds": [
             "public-course-sql-foundations-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
     },
     "dataset": {
       "id": "public-course-sql-foundations-2-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "客户与订单状态教学微数据集（衔接 Lab 1 orders_joined.csv）",
+      "provenance": "基于 PostgreSQL 18 官方文档与本站 Lab 1 实时沙盒构造的合成表。",
+      "purpose": "检验 LEFT JOIN 中 ON/WHERE 位置差异、空扩展行识别与精确分组计数。",
+      "grain": "目标输出粒度为「一位客户一行」，包含无已支付订单的零匹配客户。",
+      "coverage": "覆盖 SQL 逻辑执行顺序、ON vs WHERE、COUNT/SUM/AVG/FILTER 与 HAVING。",
+      "timeSemantics": "静态教学订单状态快照。",
       "limitations": [
-        "只围绕内连接、左外连接和按组计数展开，不展开右/全外连接、窗口函数、执行计划成本与事务隔离。",
-        "示例均为合成数据，用于推演连接与计数语义；真实数据库中的 NULL、类型转换和排序稳定性需要在本机验证。",
-        "不宣称覆盖所有 SQL 方言；部分索引、NULLS NOT DISTINCT 等约束细节未在本题展开。",
-        "若业务定义不是“所有客户”而是“有已支付订单的客户”，结论边界会变化，需要重新定义输出粒度。"
+        "本节围绕内连接、左外连接与分组聚合展开；窗口函数放在第 3 节，索引与执行计划深入分析在进阶课展开。",
+        "若业务需求本身是“仅列出产生过已支付订单的客户”，应改用 INNER JOIN，而非强行套用 LEFT JOIN。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 连接后的筛选与计数：保留零匹配行并避免误计\n\n把业务问题先落成结果粒度，再选择主表、连接方向、过滤位置和计数表达式，避免左连接后用错 WHERE 或 COUNT(*) 导致零匹配行丢失或被误计。\n\n## 学完能做什么\n\n- 能根据业务问题先声明输出粒度，选择主表、连接方向和分组键，保留需要出现的零匹配行。\n- 能把右表状态条件放入 ON、把左表范围条件放入 WHERE，并用 COUNT(右表键) 等表达式避免把空扩展行计为真实子行。\n\n## 先把问题变成一行一条的记录\n\n写查询前先确定输出的一行代表什么。若问题是“每位客户的已支付订单数”，输出粒度就是一位客户一行；即使某位客户没有已支付订单，也要保留这一行并显示 0。这个粒度决定两件事：主表应选客户表，订单表通过外键接入；计数时只数真实匹配到的订单键，而不是数连接后产生的占位行。连接会按连接条件把两个表的行配对，未配对的客户行在普通内连接中会被丢掉；左外连接则保留左表行，并用空值补右表列。\n\n```\ncustomers(customer_id, city)\nc1 北京\nc2 上海\nc3 广州\nc4 深圳\n\norders(order_id, customer_id, amount, status)\no1 c1 100 paid\no2 c1 50 cancelled\no3 c1 200 paid\no4 c2 80 paid\no5 c2 30 pending\no6 c3 70 cancelled\n```\n\n这里 c4 没有任何订单，c3 只有非已支付订单；两者都应在“保留所有客户”的问题中出现。\n\n依据：[2.6. Joins Between Tables # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 16](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## ON 负责配对，WHERE 负责最后筛选\n\n连接条件写在 ON 中；对左外连接而言，ON 决定右表哪些行可以配对，未配对时仍保留左表行并用空值补右表列。WHERE 在连接结果上再筛选，它看到的是已经补过空值的行。因此，把 o.status = 'paid' 放在 ON 中，c3、c4 这类没有已支付订单的客户仍会留下；放在 WHERE 中，右表列为空的行会被条件排除，零匹配客户就消失。内连接时这种差异通常不改变结果，因为未配对行本来就会被丢掉；外连接时必须区分。\n\n```\n-- 保留所有客户：状态条件在 ON\nSELECT c.customer_id, COUNT(o.order_id) AS paid_cnt\nFROM customers c\nLEFT JOIN orders o\n  ON c.customer_id = o.customer_id\n AND o.status = 'paid'\nGROUP BY c.customer_id;\n\n-- 会丢掉 c3、c4：状态条件在 WHERE\nSELECT c.customer_id, COUNT(o.order_id) AS paid_cnt\nFROM customers c\nLEFT JOIN orders o\n  ON c.customer_id = o.customer_id\nWHERE o.status = 'paid'\nGROUP BY c.customer_id;\n```\n\n若业务只要求“有已支付订单的客户”，第二条查询或内连接并不是错误；关键是先确认问题是否要求保留零匹配行。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 53](https://www.postgresql.org/docs/18/using-explain.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 16](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## 计数表达式决定空扩展行算不算\n\n左连接后，c3 与 c4 仍会出现，但 o.order_id 为 NULL。COUNT(*) 数的是结果行数，会把这条占位行算成 1；COUNT(o.order_id) 只数非空的订单键，所以得到 0。若用 COUNT(*) 又想要 0，就必须让空扩展行不进入计数，或改用能区分匹配的表达式；更直接的做法是数右表的主键或外键。对于一对多连接，分组前连接会放大左表行数，计数表达式必须对准“真实子行”。可以记成：每位客户的已支付订单数等于该客户分组内非空 o.order_id 的个数。\n\n```\n应用 ON 条件后的连接结果（示意）：\nc1 o1 paid\nc1 o3 paid\nc2 o4 paid\nc3 NULL\nc4 NULL\n```\n\n按 c.customer_id 分组并用 COUNT(o.order_id) 计数，得到 c1=2、c2=1、c3=0、c4=0。\n\n依据：[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 16](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-join.html)；[9.21. Aggregate Functions # / 结构块 6](https://www.postgresql.org/docs/18/functions-aggregate.html)；[9.21. Aggregate Functions # / 结构块 7](https://www.postgresql.org/docs/18/functions-aggregate.html)；[Note / 结构块 16](https://www.postgresql.org/docs/18/functions-aggregate.html)\n\n## 四步落地与结果核对\n\n可复做的四步是：1）写清输出粒度；2）选主表与连接类型；3）把右表状态条件放进 ON，把左表范围条件放进 WHERE；4）选 COUNT(右表键) 并分组。核对时先看连接后每个客户的行数，再看分组计数，最后看结果是否包含零匹配客户。若只按客户号左连接、先不加状态条件，连接后行数为 c1 三行、c2 两行、c3 一行、c4 一行；本查询把 o.status = 'paid' 放进 ON 后，配对阶段只保留已支付订单，连接后行数变为 c1 两行、c2 一行、c3 一行、c4 一行。c1 的两行都是真实匹配，c2 的一行是真实匹配，c3 和 c4 各是一行空扩展行；按 c.customer_id 分组并用 COUNT(o.order_id) 计数，得到 2、1、0、0。若要固定输出顺序，可加 ORDER BY c.customer_id；排序只影响展示顺序，不改变分组和计数。\n\n```\nSELECT c.customer_id,\n       COUNT(o.order_id) AS paid_cnt\nFROM customers c\nLEFT JOIN orders o\n  ON c.customer_id = o.customer_id\n AND o.status = 'paid'\nGROUP BY c.customer_id\nORDER BY c.customer_id;\n```\n\n边界：如果左表也要筛选，例如只保留 active 客户，条件应放在 WHERE，它不会把零匹配客户误删；但若把右表状态条件放 WHERE，就会改变外连接语义。\n\n依据：[2.5. Querying a Table # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 18](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 19](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 20](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 21](https://www.postgresql.org/docs/18/tutorial-select.html)；[14.1.1. EXPLAIN Basics # / 结构块 53](https://www.postgresql.org/docs/18/using-explain.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 16](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## 合成例：保留无已支付订单客户的计数\n\n合成输入如下。customers 有 c1 北京、c2 上海、c3 广州、c4 深圳；orders 有 o1(c1, paid, 100)、o2(c1, cancelled, 50)、o3(c1, paid, 200)、o4(c2, paid, 80)、o5(c2, pending, 30)、o6(c3, cancelled, 70)。问题：统计每位客户的已支付订单数，并保留没有已支付订单的客户。\n\n第一步，确定粒度：输出一位客户一行，所以 customers 是左表。第二步，左连接 orders，把 o.status = 'paid' 写进 ON，这样 c3、c4 未配对时仍保留。第三步，连接结果中 c1 匹配 o1、o3；c2 匹配 o4；c3 和 c4 得到空扩展行。第四步，按 c.customer_id 分组，用 COUNT(o.order_id) 只数真实订单键，得到 c1=2、c2=1、c3=0、c4=0。\n\n```\nSELECT c.customer_id, COUNT(o.order_id) AS paid_cnt\nFROM customers c\nLEFT JOIN orders o\n  ON c.customer_id = o.customer_id\n AND o.status = 'paid'\nGROUP BY c.customer_id\nORDER BY c.customer_id;\n\n-- 结果\ncustomer_id | paid_cnt\nc1          | 2\nc2          | 1\nc3          | 0\nc4          | 0\n```\n\n这个推演的关键不是记住一条 SQL，而是每一步都能说出：哪一行是真实订单，哪一行只是外连接补出的空值。\n\n依据：[2.6. Joins Between Tables # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[14.1.1. EXPLAIN Basics # / 结构块 53](https://www.postgresql.org/docs/18/using-explain.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 16](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.5. Querying a Table # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 18](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 19](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 20](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 21](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 反例：把空扩展行当订单，或让 WHERE 删掉零匹配客户\n\n错误判断一：左连接后直接用 COUNT(*)，并声称 c3、c4 的已支付订单数为 1。原因是空扩展行不是订单，COUNT(*) 数的是结果行；应改为 COUNT(o.order_id)。错误判断二：把 o.status = 'paid' 放在 WHERE，却仍声称保留所有客户。WHERE 在空值补齐之后执行，右表为 NULL 的行会被排除，c3、c4 消失。\n\n适用边界：如果问题改成“只列出有已支付订单的客户”，内连接或 WHERE 过滤是合理的，不能把上面的反例机械套用。另一个边界是业务是否把取消、待支付算作订单；本反例只针对“已支付”计数。\n\n依据：[14.1.1. EXPLAIN Basics # / 结构块 53](https://www.postgresql.org/docs/18/using-explain.html)；[2.6. Joins Between Tables # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 15](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 16](https://www.postgresql.org/docs/18/tutorial-join.html)；[2.6. Joins Between Tables # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-join.html)\n\n## 使用时注意\n\n- 只围绕内连接、左外连接和按组计数展开，不展开右/全外连接、窗口函数、执行计划成本与事务隔离。\n- 示例均为合成数据，用于推演连接与计数语义；真实数据库中的 NULL、类型转换和排序稳定性需要在本机验证。\n- 不宣称覆盖所有 SQL 方言；部分索引、NULLS NOT DISTINCT 等约束细节未在本题展开。\n- 若业务定义不是“所有客户”而是“有已支付订单的客户”，结论边界会变化，需要重新定义输出粒度。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 筛选、连接与聚合：保留零匹配行并避免误计\n\n周一早上，运营同事拿着报表找上门：“客户表明明有北、上、广、深 4 位客户，为什么‘每位客户已支付订单数’报表只剩 2 行？”修完丢人问题后再跑一遍，广州和深圳客户又凭空各多了 1 单——可广州客户只有取消单，深圳客户一笔单都没下过！\n\n两次事故背后是同一个根因：**没分清 SQL 逻辑执行顺序里“配对工序（`ON`）”与“筛选工序（`WHERE`）”的分工，也没分清 `COUNT(*)` 与 `COUNT(右表键)` 的区别**。本节直接衔接 **Lab 1（SQL 左连接两道工序实时沙盒）**，文中的 `orders_joined` 微数据集可直接在沙盒的 DuckDB-Wasm 引擎中实时改写验错。\n\n## 学完能做什么\n\n- 按 SQL 真实的逻辑执行流水线（`FROM / JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY`）推演中间结果。\n- 精准区分 `ON` 与 `WHERE` 在左外连接中的职责：右表配对条件放 `ON`，左表范围条件放 `WHERE`，稳妥保留零匹配行。\n- 运用 `COUNT(右表键)`、`COALESCE(SUM(...), 0)` 与 `FILTER (WHERE ...)` 完成精准 **分组计数**，彻底消除 **空扩展行** 误计。\n\n## 一、SQL 逻辑执行流水线：书写顺序不等于执行顺序\n\nSQL 书写时 `SELECT` 排第一行，但逻辑执行是一条严格先后接力的流水线：\n\n| 步骤 | 子句 | 这一步做什么？ | 典型误区 |\n|---:|---|---|---|\n| 1 | `FROM / JOIN ON` | 按 `ON` 配对；`LEFT JOIN` 对未匹配左表行补右表全 `NULL` 的 **空扩展行** | 以为 `ON` 和 `WHERE` 无差别 |\n| 2 | `WHERE` | 对第 1 步中间表逐行过滤，只放行 `TRUE` | 在 `WHERE` 筛右表列，把空扩展行全删光 |\n| 3 | `GROUP BY` | 按分组键折叠为每组一行 | `SELECT` 散列未分组报错 |\n| 4 | `HAVING` | 对分组聚合后指标过滤 | 试图在 `WHERE` 写聚合函数 |\n| 5 | `SELECT` | 计算聚合表达式并赋别名 | 在 `WHERE` 引用刚起的别名 |\n| 6 | `ORDER BY / LIMIT` | 排定最终展示顺序并截断 | 误以为 `GROUP BY` 保证排序 |\n\n盯紧第 1、2 步：**`ON` 在补 `NULL` 之前决定配对；`WHERE` 在补 `NULL` 之后决定留存。**\n\n## 二、ON vs WHERE：左连接“吞掉零匹配行”的慢动作拆解\n\n看与 **Lab 1** 同源的 4 客户、6 订单微数据集：`customers` 含 `(c1,北京)`、`(c2,上海)`、`(c3,广州)`、`(c4,深圳)`；`orders` 含 `o1(c1,100,paid)`、`o2(c1,50,cancelled)`、`o3(c1,200,paid)`、`o4(c2,80,paid)`、`o5(c2,30,pending)`、`o6(c3,70,cancelled)`。目标是：**统计每位客户的已支付订单数，4 人全保留，无已支付订单显示 0**（`c3` 仅取消单，`c4` 无单）。\n\n- **错放 `WHERE o.status = 'paid'`**：第 1 步左连得 7 行；第 2 步 `WHERE` 看到 `c3` 为 `'cancelled'`（`FALSE`）、`c4` 为 `NULL`（`UNKNOWN`），双双被删！PostgreSQL `EXPLAIN` 甚至会把此 `LEFT JOIN` 静默降级为 `INNER JOIN`！\n- **挪进 `ON ... AND o.status = 'paid'`**：第 1 步仅放 `paid` 订单配对，`c3, c4` 匹配不到，左连接各留 1 行 **空扩展行**：\n\n| 中间表行 | `c.customer_id` | `c.city` | `o.order_id` | `o.amount` | `o.status` | 行性质 |\n|---:|---|---|---|---:|---|---|\n| 1 | `c1` | 北京 | `o1` | 100 | `paid` | 真实已支付订单 |\n| 2 | `c1` | 北京 | `o3` | 200 | `paid` | 真实已支付订单 |\n| 3 | `c2` | 上海 | `o4` | 80 | `paid` | 真实已支付订单 |\n| 4 | `c3` | 广州 | `NULL` | `NULL` | `NULL` | **空扩展行（占位）** |\n| 5 | `c4` | 深圳 | `NULL` | `NULL` | `NULL` | **空扩展行（占位）** |\n\n## 三、分组计数与空值陷阱：COUNT(*)、COUNT(col)、SUM 与 FILTER\n\n紧接着对这 5 行按 `c.customer_id` 做 **分组计数**。记住一句话：**空扩展行只是给客户占的座位，不是一笔订单！** 对照不同聚合函数在 `c3, c4` 上的真实输出：\n\n| 聚合表达式 | `c1`（100, 200） | `c2`（80） | `c3`（`NULL` 占位） | `c4`（`NULL` 占位） | 语义解释 |\n|---|---:|---:|---:|---:|---|\n| `COUNT(*)` | 2 | 1 | **1（错！）** | **1（错！）** | 数“组内行数”，把空扩展行算了进去 |\n| `COUNT(o.order_id)` | 2 | 1 | **0（对）** | **0（对）** | 只数“组内 `o.order_id` 非空行数” |\n| `SUM(o.amount)` | 300 | 80 | `NULL` | `NULL` | 全 `NULL` 求和返回 `NULL` |\n| `COALESCE(SUM(o.amount), 0)` | 300 | 80 | **0（对）** | **0（对）** | 无订单金额显式兜底为 0 |\n| `AVG(o.amount)` | 150 | 80 | `NULL` | `NULL` | 分母只计非 `NULL`，不把空值当 0 |\n\n若业务一次要看多种订单状态，PostgreSQL 18 与 DuckDB 原生支持的 `FILTER (WHERE ...)` 条件聚合比冗长的 `CASE WHEN` 更清晰：\n\n```sql\nSELECT c.customer_id,\n       c.city,\n       COUNT(o.order_id) FILTER (WHERE o.status = 'paid')          AS paid_cnt,\n       COUNT(o.order_id) FILTER (WHERE o.status = 'cancelled')     AS cancelled_cnt,\n       COALESCE(SUM(o.amount) FILTER (WHERE o.status = 'paid'), 0) AS paid_amount\nFROM customers AS c\nLEFT JOIN orders AS o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.city\nORDER BY c.customer_id;\n-- 输出：c1(2,1,300)、c2(1,0,80)、c3(0,1,0)、c4(0,0,0)\n```\n\n## 四、左表筛选 vs 右表筛选：四步落地法与 HAVING 过滤\n\n如果需求升级为“只统计北京、上海、深圳中，已支付订单少于 2 笔的活跃客户”，按固定四步拆分条件：\n1. **定粒度**：一客户一行且保留零匹配 → `customers` 左表 `LEFT JOIN orders`；\n2. **分条件**：**左表范围条件**（`c.city IN ('北京','上海','深圳')`）放 **`WHERE`**（广州 `c3` 直接剔除，深圳 `c4` 保留）；**右表配对条件**（`o.status = 'paid'`）放 **`ON`**！切忌把左表条件写进 `LEFT JOIN ON`——否则 `c3` 仍会作为空扩展行混入结果！\n3. **选聚合**：用 `COUNT(o.order_id)` 与 `COALESCE(SUM(o.amount), 0)`；\n4. **组后筛**：在 **`HAVING`** 中写 `HAVING COUNT(o.order_id) < 2`（筛出 `c2=1` 与 `c4=0`，剔除 `c1=2`）。\n\n```sql\nSELECT c.customer_id, c.city,\n       COUNT(o.order_id) AS paid_cnt,\n       COALESCE(SUM(o.amount), 0) AS paid_amount\nFROM customers AS c\nLEFT JOIN orders AS o\n  ON c.customer_id = o.customer_id AND o.status = 'paid'\nWHERE c.city IN ('北京', '上海', '深圳')\nGROUP BY c.customer_id, c.city\nHAVING COUNT(o.order_id) < 2\nORDER BY c.customer_id;\n```\n\n## 五、衔接 Lab 1 实时沙盒：三组对照实验亲手验错\n\n在 **Lab 1（SQL 左连接两道工序实时沙盒）** 已预加载 `orders_joined.csv`。把下面这段 DuckDB SQL 粘贴运行，一屏对比「错放 WHERE」「错用 COUNT(*)」与「正确写法」的分叉：\n\n```sql\nWITH c AS (SELECT DISTINCT customer_id, city FROM orders_joined),\n     o AS (SELECT customer_id, order_id, status FROM orders_joined WHERE order_id IS NOT NULL),\n     w AS (SELECT c.customer_id, COUNT(o.order_id) cnt FROM c LEFT JOIN o ON c.customer_id=o.customer_id WHERE o.status='paid' GROUP BY 1),\n     s AS (SELECT c.customer_id, COUNT(*) cnt FROM c LEFT JOIN o ON c.customer_id=o.customer_id AND o.status='paid' GROUP BY 1),\n     ok AS (SELECT c.customer_id, COUNT(o.order_id) cnt FROM c LEFT JOIN o ON c.customer_id=o.customer_id AND o.status='paid' GROUP BY 1)\nSELECT c.customer_id, c.city, w.cnt AS wrong_where, s.cnt AS wrong_star, ok.cnt AS correct_paid\nFROM c LEFT JOIN w USING(customer_id) LEFT JOIN s USING(customer_id) LEFT JOIN ok USING(customer_id)\nORDER BY c.customer_id;\n-- 输出：wrong_where 吞掉 c3/c4；wrong_star 把 c3/c4 错计为 1；correct_paid 精准输出 2, 1, 0, 0\n```\n\n## 边界反例：机械套用 LEFT JOIN、三表扇出重复与否定条件 NULL 坑\n\n1. **反例一：把 `LEFT JOIN + ON` 当教条**。如果业务明确问“只拉出产生过已支付订单的付费客户”，零订单客户本就不该出现，直接写 `INNER JOIN` 语义更直白，也能让规划器自由选小表驱动。对错由业务声明的结果粒度决定。\n2. **反例二：左连 `orders` 后再左连 `order_items`，`COUNT(o.order_id)` 照样虚高**。一旦继续连入更细的 $$1:N$$ 表，`o.order_id` 会重复出现，必须先预聚合明细或改用 `COUNT(DISTINCT o.order_id)`（且金额绝不能用 `SUM(DISTINCT ...)`，会把两笔同价订单误合并！）。\n3. **反例三：在 `ON` 中写 `AND o.status <> 'cancelled'` 却误丢 `status IS NULL` 的历史单**。遇到可空状态列且希望包含未填状态行时，须改写为 `AND o.status IS DISTINCT FROM 'cancelled'`。\n\n## 使用时注意\n\n- 生产排查 `LEFT JOIN` 是否被误降级，只需运行 `EXPLAIN`：若计划树显示 `Hash Join` 而非 `Hash Left Join`，说明你的 `WHERE` 条件隐含拒绝了右表 `NULL`，优化器已将其化简为内连接。\n- 当业务既要保留原始明细行、又要同时附加组内排名与累计汇总时，请进入下一节《窗口计算与结果核验》。\n\n参考权威来源：[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题](https://www.postgresql.org/docs/18/tutorial-select.html)；[PostgreSQL Joins](https://www.postgresql.org/docs/18/tutorial-join.html)；[PostgreSQL 18：聚合函数与空值](https://www.postgresql.org/docs/18/functions-aggregate.html)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "postgres-plan-18",
-        "version": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f",
-        "title": "PostgreSQL: Documentation: 18: 14.1. Using EXPLAIN",
-        "author": "www.postgresql.org",
+        "version": "df72ec5df449f1c4024184112579e0004a5b48fcf7143bc9419b7484414a07cc",
+        "title": "读懂 SQL 执行计划",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-select-18",
-        "version": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4",
-        "title": "PostgreSQL: Documentation: 18: 2.5. Querying a Table",
+        "version": "746ad71e5cf2088a4af8f7b5f7bd936652622d4802322adb32a89d0f946191b6",
+        "title": "用查询回答一张表的问题",
         "author": "www.postgresql.org",
         "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-joins",
-        "version": "2016ce9b6d611a58817c54e78d4cd414b0b125bba53a3e488bced3c1beb6e201",
-        "title": "PostgreSQL: Documentation: 18: 2.6. Joins Between Tables",
-        "author": "www.postgresql.org",
+        "version": "157211aa6ef0f60a6b93dc9f8ffac4d46dfd3fc8d3e3bf1b2b2b24f56bc4f99e",
+        "title": "PostgreSQL Joins",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/tutorial-join.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-aggregates",
-        "version": "c12259b913c2460be583e01e301d3275da3961ea0641b10bd3eff08e0498e7dc",
-        "title": "PostgreSQL: Documentation: 18: 9.21. Aggregate Functions",
+        "version": "cc757b3668e67118faeae5f042ad6e6772790300aa5482d504185dc7b7b61f94",
+        "title": "PostgreSQL 18：聚合函数与空值",
         "author": "www.postgresql.org",
         "url": "https://www.postgresql.org/docs/18/functions-aggregate.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在 customers(customer_id 主键) 与 orders(order_id 主键, customer_id) 中，要统计“每位客户的订单数并保留没有订单的客户”，哪条语句的分组粒度与问题一致？",
+    "question": "在 customers(customer_id 主键) 与 orders(order_id 主键, customer_id, status) 中，要统计「每位客户的已支付订单数并保留没有已支付订单的客户」，哪条写法正确？",
     "options": [
-      "以 customers 为左表左连接 orders，按 customers.customer_id 分组，用 COUNT(orders.order_id) 计数。",
-      "以 orders 为左表左连接 customers，按 orders.order_id 分组，用 COUNT(*) 计数。",
-      "两表内连接后按 customers.customer_id 分组，用 COUNT(*) 计数。"
+      "以 customers 为左表 LEFT JOIN orders，把 o.status = 'paid' 放进 ON，按 c.customer_id 分组并用 COUNT(o.order_id) 计数",
+      "以 customers 为左表 LEFT JOIN orders，把 o.status = 'paid' 放进 WHERE，按 c.customer_id 分组并用 COUNT(o.order_id) 计数",
+      "以 customers 为左表 LEFT JOIN orders，把 o.status = 'paid' 放进 ON，按 c.customer_id 分组并用 COUNT(*) 计数"
     ],
     "correctIndex": 0,
-    "explanation": "选项 0 以 customers 为左表，左连接保留没有订单的客户，按 customer_id 分组并用 COUNT(orders.order_id) 只数真实订单。选项 1 以 orders 为主表且按 order_id 分组，粒度变成一单一行，不是一客户一行。选项 2 用内连接，会丢掉没有订单的客户，无法满足“保留”要求。"
+    "explanation": "选项 0 同时做对了过滤位置与计数口径。选项 1 把右表状态条件放进 WHERE，会在左连接补出 NULL 之后把零匹配客户整行删掉，使 LEFT JOIN 退化为 INNER JOIN；选项 2 虽然留住了空扩展行，但 COUNT(*) 把 NULL 占位行算成了 1 单。"
   },
   "concepts": [
     "ON",
@@ -240,13 +232,13 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.470Z",
+    "note": "已完成 D76/M2-23 权威文档与顶校课程核验、慢动作手算推演、可执行 SQL/Python 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:45:00.000Z",
     "sourceHashes": {
-      "postgres-plan-18": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f",
-      "postgres-select-18": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4",
-      "postgres-joins": "2016ce9b6d611a58817c54e78d4cd414b0b125bba53a3e488bced3c1beb6e201",
-      "postgres-aggregates": "c12259b913c2460be583e01e301d3275da3961ea0641b10bd3eff08e0498e7dc"
+      "postgres-plan-18": "df72ec5df449f1c4024184112579e0004a5b48fcf7143bc9419b7484414a07cc",
+      "postgres-select-18": "746ad71e5cf2088a4af8f7b5f7bd936652622d4802322adb32a89d0f946191b6",
+      "postgres-joins": "157211aa6ef0f60a6b93dc9f8ffac4d46dfd3fc8d3e3bf1b2b2b24f56bc4f99e",
+      "postgres-aggregates": "cc757b3668e67118faeae5f042ad6e6772790300aa5482d504185dc7b7b61f94"
     },
     "sourceUrls": {
       "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
@@ -254,6 +246,6 @@
       "postgres-joins": "https://www.postgresql.org/docs/18/tutorial-join.html",
       "postgres-aggregates": "https://www.postgresql.org/docs/18/functions-aggregate.html"
     },
-    "contractHash": "5b2a138f68c33b03e9da5914d184418e2d5a59d00dff5ef40b1cac1a7f16ae02"
+    "contractHash": "cf2a4d3a4451c94bb6a78cece54b42aa2e404fa76c5a11a2922887733d3e5ab4"
   }
 }

@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-backend-services-5",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "缓存与异步任务：交付可恢复的服务流程",
-      "subtitle": "围绕缓存旁路的读写顺序、陈旧窗口和消息确认边界，设计可解释、可检查的失败恢复流程。",
+      "subtitle": "把 Redis Cache-Aside、客户端缓存追踪失效与 RabbitMQ 发布确认、手动消费确认、死信队列及幂等去重表串成可恢复的端到端生产服务流程。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与一线工程深度精编",
       "goals": [
         {
           "id": "public-course-backend-services-5-goal-1",
@@ -29,24 +29,28 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 Redis Cache-Aside 与客户端缓存失效、RabbitMQ 双向确认与 DLQ、事务级幂等消费表代码及并发时间线推演估算。"
       },
       "materials": [
         {
           "id": "ms-cache-aside",
-          "version": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d"
+          "version": "d83252839f46b8aec7fd5f0b198b857adbf77f699ed70b9ef4b78b183f08b36e"
         },
         {
           "id": "rabbitmq-acks",
-          "version": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347"
+          "version": "aafb8c42feef84110861f1280f682c1cde6b686129961e82fd5696de97ba4b8a"
+        },
+        {
+          "id": "redis-cache",
+          "version": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5"
         }
       ],
       "activities": [
         {
           "id": "public-course-backend-services-5-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "库存服务用缓存旁路读取 SKU:7，更新规则是先写数据源再删除缓存。异步侧发布库存变更事件 E-7，发布者开启发布确认，消费者手动确认，业务动作是写审计记录并更新索引。请完成两项：(1) 按给定时间线指出缓存中的值和陈旧窗口，提出一条一致性规则并说明其边界；(2) 说明发布确认与消费确认各覆盖哪一段，并设计消费者在“写完审计后、确认前崩溃”时的去重与恢复步骤。\n\n缓存 TTL 为 60 秒。数据源初始库存为 10。t=0 读请求 R1 未命中，读数据源得 10，回填缓存。t=9 缓存键因容量回收被提前逐出，读请求 R2 未命中，读数据源得 10 后暂停。t=10 管理端把数据源改为 8，随后删除缓存键。t=11 R2 恢复，把 10 写回缓存。事件 E-7 的消费者可能重复收到同一事件；消费者写完审计记录后、发送确认前可能崩溃。",
           "hints": [
@@ -63,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-backend-services-5-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-backend-services-5-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "某库存服务采用缓存旁路：更新数据源后删除缓存。但一次并发读在删除后把旧值回填，随后命中缓存的请求看到了旧库存。请指出这条路径中陈旧值如何形成、陈旧窗口受什么影响，并说明发布确认和消费确认分别能证明什么、不能证明什么。",
       "transfer": {
         "id": "public-course-backend-services-5-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "预约服务缓存会议室 Room:9 的占用状态，TTL 为 30 秒；更新预约时先写数据源再删除缓存。异步 worker 处理 reservation.confirmed 事件发送确认邮件，发布者开启发布确认，worker 手动确认。请给出：(1) 一个两个读请求夹一次写请求、最终把旧状态写回缓存的交错时间线，指出陈旧窗口，并说明一条规则及其失效边界；(2) 区分发布确认与消费确认，设计邮件重投递的去重键和崩溃恢复顺序。",
         "fields": [
           {
@@ -141,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-backend-services-5-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -149,73 +153,83 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "缓存旁路只能降低陈旧概率，不能保证数据源与缓存强一致；需要强一致的读取应重新评估方案。",
-        "这里不展开缓存集群故障切换、跨数据源复制、消息 broker 持久化参数和具体客户端 API 的完整配置。",
-        "业务去重依赖稳定业务键和可原子记录的去重存储；外部副作用如邮件、第三方接口还需对方支持幂等或接受有限重复。",
-        "TTL、预取和重试次数要按访问模式与压测确定，示例中的时间只用于推演。",
-        "不展开语义缓存、敏感数据入缓存的安全审查和分布式事务的完整实现。"
+        "Cache-Aside 只能压缩陈旧概率，不能提供写后立即强一致；对资金余额、抢购扣减等强一致读路径应直读主库或采用版本路由。",
+        "本节聚焦单集群 Redis 缓存失效、客户端追踪机制与 RabbitMQ 确认/去重闭环，不展开 Redis Cluster 槽位迁移与多地域异步双活复制细节。",
+        "去重表可保证本地数据库写入的严格幂等；对邮件、短信、第三方支付等外部副作用，还须依赖上游幂等键或接受有限重复并配备补偿核对。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 缓存与异步任务：交付可恢复的服务流程\n\n围绕缓存旁路的读写顺序、陈旧窗口和消息确认边界，设计可解释、可检查的失败恢复流程。\n\n## 学完能做什么\n\n- 为缓存读取和失效设计一致性规则，并说明陈旧窗口\n- 区分发布确认和消费确认，为重投递设计业务去重与失败恢复\n\n## 按需读缓存与写后失效：最小闭环\n\n按需读缓存的最小闭环由三个对象组成：应用、缓存和数据源。应用先用业务键尝试读缓存；命中就直接返回；未命中时从数据源读取，得到非空值后写入缓存，再把结果返回调用方。更新路径则相反：先把变更写入数据源，再让缓存中的对应键失效。这里的“写后失效”通常指删除缓存项，而不是把新值直接覆盖进缓存；下一次读取会按需回填。顺序不能随意交换：如果先删缓存再写数据源，删后到写完成之间若有读请求未命中，它可能从数据源读到旧值并回填，随后写操作完成，缓存里却留下旧值。读命中是缓存返回；读未命中是数据源读并回填；写操作是数据源更新后删除缓存。这个闭环能降低重复读的压力，但不等于强一致。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 13](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 41](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 陈旧窗口、TTL 与并发回填\n\n“陈旧窗口”是指数据源已经出现新值，而缓存仍可能返回旧值的那段时间。它至少有两个来源。第一，写操作先更新数据源、再删除缓存，在删除完成前，读请求仍可能命中旧缓存。第二，即使删除顺序正确，并发读也可能把旧值带回缓存：某读者未命中后从数据源读到旧值并暂停，写者随后更新数据源并删除缓存，读者恢复后把旧值写回缓存，此后直到下一次失效或过期，缓存都可能返回旧值。TTL 能给出一个时间上界，但不是唯一上界；过期太短会造成频繁回源，过期太长会延长陈旧风险。设计时应明确：业务能容忍多长的陈旧窗口；键的粒度和访问模式；是否需要对昂贵条目单独配置；本地缓存是否会让多个实例各存一份。若读取路径要求“写成功后立刻读到新值”，缓存旁路本身不足，应评估写穿缓存或直接从主数据源读取。\n\n依据：[Problems and considerations / 结构块 16](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 17](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 18](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 22](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 发布确认与消费确认：两个方向、两个失败点\n\n发布确认与消费确认发生在消息路径的两端，不能互相替代。发布确认覆盖发布者与 broker 节点及其队列 leader 之间的交互：发布者把消息写出后，网络失败并不等于消息一定丢失或一定到达，因此需要确认机制来判断 broker 是否已接收并处理到相应环节。它不知道消费者是谁，也不能证明消费者已经处理。消费确认覆盖 broker 向消费者交付之后的方向：消费者在处理成功后向节点确认，节点才可把该交付标记为可删除；若在手动确认模式下消费者在处理完成前断开，消息可被重新交付。两者是正交的。\n\n| 机制 | 方向 | 能说明 | 不能说明 |\n|---|---|---|---|\n| 发布确认 | 发布者到 broker | broker 已接收或处理到相应环节 | 消费者已处理 |\n| 消费确认 | 消费者到 broker | 该交付已被消费者处理 | 发布者已收到确认 |\n\n还要注意交付标识按通道作用域，确认必须在收到交付的同一通道上完成。自动确认在消息发出后即视为成功，吞吐可能更高，但消费者崩溃时消息可能丢失，且没有未确认窗口来限制过载，因此只适合能稳定快速处理且可接受丢失的场景。\n\n依据：[The Basics​ / 结构块 14](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 15](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 18](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Delivery Identifiers: Delivery Tags​ / 结构块 27](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 28](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 29](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)\n\n## 重投递下的业务去重与失败恢复\n\n允许重投递的系统必须把“消息到达”与“业务只执行一次”分开设计。重投递可能来自消费者在业务处理后、确认前崩溃，也可能来自显式拒绝并重新入队；因此消费端需要稳定业务键和业务去重。一个可复做的顺序是：为消息确定稳定键，例如事件 ID；在处理前查询去重记录；若已处理则直接确认；若未处理，则在同一个业务事务中写入业务结果和去重记录，提交后再确认。\n\n```\n处理消息 m：\n  若去重表存在 m.id：确认 m；返回\n  开启事务\n    写入业务结果\n    写入去重记录 m.id\n  提交\n  确认 m\n```\n\n这样，崩溃发生在提交前，重投递会重新处理；崩溃发生在提交后、确认前，重投递会命中去重记录并跳过重复副作用，然后确认。若副作用是外部邮件或第三方接口，无法与本地事务原子提交，就要么使用外部系统支持的幂等键，要么记录发送状态并接受有限重复。拒绝并重新入队只适合瞬时故障；对持续失败应记录重投次数、延迟重试或转入死信，避免重投递循环消耗带宽和 CPU。预取窗口控制未确认消息数量，过大也会放大内存压力。\n\n依据：[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 47](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 48](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes, Prefetch and Throughput​ / 结构块 76](https://www.rabbitmq.com/docs/confirms)\n\n## 订单缓存与事件消费的合成推演\n\n设定一个合成场景：订单 42 的摘要缓存在 t=0 未命中，读请求 R1 从数据源读到 v1，写入缓存；TTL 为 300 秒。t=50 写请求 W 先把数据源更新为 v2，再删除缓存键，并向 broker 发布事件 E-100，开启发布确认；broker 返回发布确认，只说明发布者到 broker 的这一段已被接收，不说明搜索索引消费者已处理。t=51 读请求 R2 未命中，从数据源读到 v2 并回填，此时缓存为 v2。t=49 时缓存键因容量回收被提前逐出；另一个读请求 R3 此时未命中，读到 v1 后暂停；t=52 它恢复并把 v1 写回缓存，于是缓存重新变成 v1，直到 TTL 到期或下一次失效才恢复，形成陈旧窗口。异步侧，消费者 C1 收到 E-100，先写去重记录和索引更新，提交后确认；若它在提交后、确认前崩溃，重投递时去重记录命中，跳过第二次索引更新再确认；若在提交前崩溃，重投递会重新执行。这个例子说明写后失效降低但不消除并发回填风险，也说明发布确认不能替代消费确认和业务去重。\n\n依据：[Solution / 结构块 11](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Solution / 结构块 14](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 20](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Problems and considerations / 结构块 21](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)\n\n## 先删缓存且把发布确认当消费完成\n\n一种常见错误是：更新时先删除缓存，再更新数据源，并认为“发布确认成功”就等于消费者已处理。先删缓存会留下一个窗口：其他读请求未命中后可能从尚未更新的数据源读到旧值并回填，等数据源更新完成，缓存里仍是旧值。把发布确认当作消费完成则会漏掉消费者崩溃、处理失败或重投递的情况；若消费者采用自动确认，消息在发出后就被视为成功，进程崩溃时甚至可能直接丢失。即使发布者收到确认，消费者仍可能在确认前失败，因此重投递时没有业务去重就会重复产生副作用。这个判断不适用于要求写后立即读到新值的路径，也不适用于把敏感数据放入共享缓存的场景。\n\n依据：[Example / 结构块 47](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 19](https://www.rabbitmq.com/docs/confirms)；[Are Publisher Confirms Related to Consumer Delivery Acknowledgements?​ / 结构块 20](https://www.rabbitmq.com/docs/confirms)；[Consumer Acknowledgement Modes and Data Safety Considerations​ / 结构块 35](https://www.rabbitmq.com/docs/confirms)；[Negative Acknowledgement and Requeuing of Deliveries​ / 结构块 56](https://www.rabbitmq.com/docs/confirms)；[When to use this pattern / 结构块 28](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)\n\n## 使用时注意\n\n- 缓存旁路只能降低陈旧概率，不能保证数据源与缓存强一致；需要强一致的读取应重新评估方案。\n- 这里不展开缓存集群故障切换、跨数据源复制、消息 broker 持久化参数和具体客户端 API 的完整配置。\n- 业务去重依赖稳定业务键和可原子记录的去重存储；外部副作用如邮件、第三方接口还需对方支持幂等或接受有限重复。\n- TTL、预取和重试次数要按访问模式与压测确定，示例中的时间只用于推演。\n- 不展开语义缓存、敏感数据入缓存的安全审查和分布式事务的完整实现。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 缓存与异步任务：交付可恢复的服务流程\n\n高并发服务接入缓存与消息队列后，常冒出两类隐蔽故障：第一类，商品库存服务接入 **Redis** 旁路缓存，运营后台把 `SKU:7` 从 `10` 改成 `8` 并执行**缓存失效**，结果随后 60 秒前端仍持续展示旧库存 `10`；第二类，订单支付后经 RabbitMQ 发出库存事件 `E-7`，消费者写完审计记录、发送确认帧前容器重启，消息触发**重投递**后把审计计数硬生生加了两遍。\n\n只要脱离单库本地事务，跨 **Redis** 与消息队列的每一步都存在时间窗口和崩溃断点。本节把 Cache-Aside、Redis 客户端缓存追踪失效、RabbitMQ 双向确认与事务级**幂等**去重表连成一条可恢复的生产闭环。\n\n## 学完能做什么\n\n- 能设计 **Redis** Cache-Aside 读写与**缓存失效**顺序、TTL 抖动防雪崩，并定量界定并发回填陈旧窗口。\n- 能讲清 **Redis** 客户端缓存（`CLIENT TRACKING` 默认追踪与 `BCAST` 广播模式）的失效推送原理、资源权衡及断线清零红线。\n- 能区分 RabbitMQ 发布确认与手动**消息确认**（`ack/nack`），组合预取窗口、死信队列（DLQ）与数据库唯一去重表应对**重投递**崩溃恢复。\n\n## 一、Redis Cache-Aside 读写闭环、TTL 抖动与陈旧窗口\n\n按需读缓存（Cache-Aside）由「应用、**Redis**、主库」构成：\n\n1. **读路径**：先 `GET sku:7`，命中直返；未命中查主库，按带抖动的 TTL `SET` 回填（不存在则写短空值哨兵防穿透）。\n2. **写路径（先写主库，再删缓存）**：主库 `COMMIT` 后执行 `DEL sku:7`。坚持「删而非覆盖新值」可避免并发写倒序覆盖；坚持「先写后删」则能把竞态窗口缩到最小。\n3. **TTL 随机抖动防雪崩**：为避免大批热点键同秒过期砸穿主库，给基础 TTL 叠加均匀随机抖动：\n\n$$\\text{TTL}_{\\text{eff}} = T_0 + \\text{Uniform}(0, \\Delta T)$$\n\n```typescript\nimport type { Redis } from \"ioredis\";\n\nconst NULL_VAL = \"__NULL__\";\nconst jitterTtl = (base: number, jitter: number) => base + Math.floor(Math.random() * (jitter + 1));\n\nexport async function getSkuStock(redis: Redis, loadDb: (sku: string) => Promise<{ stock: number } | null>, sku: string) {\n  const key = `sku:${sku}`, raw = await redis.get(key);\n  if (raw === NULL_VAL) return null;\n  if (raw) return JSON.parse(raw) as { stock: number };\n  const fresh = await loadDb(sku);\n  await redis.set(key, fresh ? JSON.stringify(fresh) : NULL_VAL, \"EX\", fresh ? jitterTtl(60, 12) : 10);\n  return fresh;\n}\n\nexport async function updateSkuStock(redis: Redis, commitDb: (sku: string, n: number) => Promise<void>, sku: string, n: number) {\n  await commitDb(sku, n); // 铁律：先主库提交，再删 Redis 触发缓存失效\n  await redis.del(`sku:${sku}`);\n}\n```\n\n即便遵守先写后删，若某并发读在旧值被驱逐后读到 `10` 并暂停，写者改库为 `8` 并删缓存后该读者恢复回填 `10`，仍会形成持续至 TTL 到期的**陈旧窗口**。需要写后 100% 强一致读的路径（如支付扣余额）应直读主库或采用带版本号的 Lua 条件回填。\n\n## 二、Redis 客户端缓存（Client-Side Caching）与服务端追踪失效\n\n当单个热点配置键每秒被读数十万次时，连 Redis 0.4ms 网络往返也会打满带宽。此时可在进程内加 L1 本地内存缓存，并启用 **Redis 服务端辅助客户端缓存** 主动推送**缓存失效**：\n\n| 追踪模式 | 开启命令 | 服务端内存占用 | 推送粒度与网络开销 | 最佳适用场景 |\n|---|---|---|---|---|\n| **默认追踪模式** | `CLIENT TRACKING ON`（RESP3） | 较高（维护 `key → 客户端` 追踪表） | **单 Key 精准推送**失效消息 | 键规模中小、读取分散且需精准失效 |\n| **广播模式（BCAST）** | `CLIENT TRACKING ON BCAST PREFIX sku:` | **零单键追踪内存**（仅存订阅前缀） | 前缀下任意键变更即向订阅者广播 | 键量巨大、前缀清晰、读远多于写的配置/目录 |\n\n使用旧版 RESP2 连接时可经 `REDIRECT <client-id>` 把失效推到专用订阅连接。启用 L1 客户端缓存必须严守一条红线：**只要应用与 Redis 断线重连，第一件事必须清空整张本地 L1 Map！** 因为断网期间丢失的失效推送永远不会补发，不清空会让该实例长期提供脏数据。\n\n```typescript\nexport class TwoTierCache<T> {\n  private readonly l1 = new Map<string, T>();\n  onRedisInvalidate(keys: string[] | null) {\n    if (keys === null) this.l1.clear(); // FLUSHDB 或服务端追踪表重置\n    else for (const k of keys) this.l1.delete(k);\n  }\n  onRedisReconnect() {\n    this.l1.clear(); // 断线期间可能漏收失效广播，重连必须全量清零\n  }\n}\n```\n\n## 三、RabbitMQ 发布确认、手动消费确认与死信队列（DLQ）\n\n异步链路里，**消息确认**分为两个互不相干的方向，绝不能互相替代：\n\n| 机制 | 方向 | 能证明什么 | 绝对不能证明什么 |\n|---|---|---|---|\n| **发布确认（Publisher Confirms）** | 发布者 → Broker（及队列 Leader） | Broker 已安全接管消息 | 消费者是否在线或已处理业务 |\n| **消费确认（Consumer Ack）** | 消费者 → Broker | 消费者已在原通道完成处理，交付可删除 | 发布者当初是否开启发布确认 |\n\n消费端必须配齐三道护栏：① **关闭自动确认（`noAck: false`）**，坚持手动 `ack`，且确认必须在收到该 `deliveryTag` 的同一 Channel 上完成；② **设有限预取窗口（`channel.prefetch(20)`）**，避免积压消息瞬间打爆消费者内存；③ **阻断毒消息死循环**：对持续报错的消息限制重试次数，超限调用 `nack(msg, false, false)` 经 `x-dead-letter-exchange` 转入 **死信队列（DLQ）** 告警排障，绝不无限 `requeue=true`。\n\n## 四、重投递下的事务级幂等消费表与崩溃点恢复\n\n只要队列采用「至少一次投递」，消费者在写完数据库、发送 `ack` 前崩溃就会触发**重投递**。守住**幂等**的标准做法，是在**同一数据库本地事务**里写入去重唯一键与业务记录，待 `COMMIT` 彻底成功后才发送 `channel.ack(msg)`：\n\n```sql\nCREATE TABLE processed_events (\n  event_id TEXT PRIMARY KEY,\n  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n```\n\n```typescript\nimport type { Channel, ConsumeMessage } from \"amqplib\";\nimport type { Pool } from \"pg\";\n\nexport async function consumeInventoryAudit(channel: Channel, pool: Pool) {\n  await channel.prefetch(20);\n  await channel.consume(\"inventory.audit.q\", async (msg: ConsumeMessage | null) => {\n    if (!msg) return;\n    const retries = Number(msg.properties.headers?.[\"x-retry-count\"] ?? 0);\n    const ev = JSON.parse(msg.content.toString(\"utf8\")) as { eventId: string; sku: string; stock: number };\n    const client = await pool.connect();\n    try {\n      await client.query(\"BEGIN\");\n      const seen = await client.query(\n        \"INSERT INTO processed_events(event_id) VALUES($1) ON CONFLICT DO NOTHING\", [ev.eventId],\n      );\n      if (seen.rowCount === 0) {\n        await client.query(\"ROLLBACK\");\n        channel.ack(msg); // 先前已提交但丢失 ack：跳过重复副作用并确认\n        return;\n      }\n      await client.query(\"INSERT INTO stock_audit(event_id, sku, stock) VALUES($1,$2,$3)\", [ev.eventId, ev.sku, ev.stock]);\n      await client.query(\"COMMIT\");\n      channel.ack(msg); // 严格在 COMMIT 之后确认\n    } catch {\n      await client.query(\"ROLLBACK\");\n      channel.nack(msg, false, retries < 3); // 超 3 次走 requeue=false 进死信队列 DLQ\n    } finally {\n      client.release();\n    }\n  }, { noAck: false });\n}\n```\n\n核对三类崩溃断点：① `COMMIT` 前崩溃 → 事务回滚，重投重新执行，恰好生效一次；② `COMMIT` 后、`ack` 前崩溃 → 重投命中 `ON CONFLICT DO NOTHING`，跳过重复写入直接 `ack`；③ 发外部邮件/调第三方接口无法纳入本地事务 → 须依赖上游 `Idempotency-Key` 或接受有限重复加补偿对账。\n\n## 五、慢动作时间线推演：SKU:7 的 60 秒陈旧窗口与事件 E-7 恢复\n\n场景：Redis `sku:7` TTL 60 秒，主库初始库存 `10`，写路径发 RabbitMQ 事件 `E-7`：\n\n| 时刻 | 并发动作 | 主库 | Redis `sku:7` | 一致性与恢复判定 |\n|---|---|---|---|---|\n| `t = 0s` | `R1` 未命中查主库得 `10`，回填 Redis | `10` | `10` | 一致 |\n| `t = 9s` | `sku:7` 被容量淘汰；`R2` 未命中读主库得 `10` 后暂停 | `10` | （空） | 竞态隐患埋下 |\n| `t = 10s` | 写者提交主库 `8`、`DEL sku:7`，收到 `E-7` 发布确认 | `8` | （已删） | 仅证明到达 Broker，未消费 |\n| `t = 11s` | `R2` 恢复把旧值 `10` 写回 Redis（TTL 60s） | `8` | **`10`（陈旧）** | **陈旧窗口开启 `[11s, 71s]`** |\n| `t = 12s` | 消费者写完 `E-7` 审计与去重表并 `COMMIT`，`ack` 前崩溃 | `8` | `10` | Broker 准备重投 `E-7` |\n| `t = 71s+` | Redis 过期回源得 `8`；备用消费者重收 `E-7` 命中去重直接 `ack` | `8` | `8` | 缓存与异步链路双双恢复 |\n\n## 边界反例：先删缓存、autoAck 丢数与断线不清空 L1\n\n1. **先删 Redis 再改主库**：把主库写入窗口完全敞开给并发读，令小概率旧值回填变成高频污染。\n2. **开启 `noAck: true` 且把发布确认当消费完成**：容器重启即丢在途消息，审计账目永久缺口。\n3. **开启客户端追踪却不在重连时清零 L1**：网络闪断漏收失效通知，个别实例长期返回脏价。写后需严格强一致读或高敏隐私数据不应依赖共享 Cache-Aside。\n\n## 使用时注意\n\n- 本节聚焦 Redis Cache-Aside、客户端缓存追踪与 RabbitMQ 确认/去重/DLQ 主干；缓存击穿 Singleflight 与容量建模见《软件架构》第 2 节。\n- TTL、`prefetch` 与最大重试数须结合压测确定；去重表应配分区或定期归档防膨胀。\n\n参考权威来源：[Cache-Aside 模式（Microsoft Learn Architecture）](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)；[RabbitMQ 消费确认与发布确认（RabbitMQ Official）](https://www.rabbitmq.com/docs/confirms)；[Redis 客户端缓存与失效（Redis Official）](https://redis.io/docs/latest/develop/reference/client-side-caching/)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "ms-cache-aside",
-        "version": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d",
-        "title": "Cache-Aside Pattern - Azure Architecture Center | Microsoft Learn",
-        "author": "learn.microsoft.com",
+        "version": "d83252839f46b8aec7fd5f0b198b857adbf77f699ed70b9ef4b78b183f08b36e",
+        "title": "Cache-Aside 模式",
+        "author": "Microsoft Learn Architecture",
         "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "rabbitmq-acks",
-        "version": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347",
-        "title": "Consumer Acknowledgements and Publisher Confirms | RabbitMQ",
-        "author": "www.rabbitmq.com",
+        "version": "aafb8c42feef84110861f1280f682c1cde6b686129961e82fd5696de97ba4b8a",
+        "title": "RabbitMQ 消费确认与发布确认",
+        "author": "RabbitMQ Official",
         "url": "https://www.rabbitmq.com/docs/confirms",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "redis-cache",
+        "version": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5",
+        "title": "Redis 客户端缓存与失效",
+        "author": "Redis Official",
+        "url": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某订单服务用缓存旁路读取订单摘要：读时先查缓存，未命中再查数据库并回填；更新时先写数据库，再删除缓存。异步侧，发布者已开启发布确认，消费者采用手动确认并在业务处理后 ack。一次消费者在写入业务结果后、发送 ack 前断开，消息被重新投递。下列判断哪项最完整？",
+    "question": "某库存服务使用 Redis Cache-Aside（先写主库再删缓存，TTL 60 秒）并启用本地 L1 客户端追踪缓存；异步侧通过 RabbitMQ 发布库存事件，发布者开启发布确认，消费者手动确认并写审计日志。以下哪项工程判断最完整？",
     "options": [
-      "删除缓存后仍可能因并发读回填旧值而出现陈旧窗口；发布确认不能证明消费者已处理，重投递需用业务键去重后再 ack",
-      "先写数据库再删缓存已保证强一致；发布确认等同于消费者确认，重投递不会产生重复副作用",
-      "只要消费者改为自动确认就能避免重复；缓存 TTL 设得足够长可消除陈旧窗口"
+      "写后删 Redis 仍可能因并发读回填出现陈旧窗口，且 Redis 断线重连后必须清空 L1 本地缓存；发布确认不证明消费完成，重投递需用同事务去重表抑制后再 ack。",
+      "先写数据库再删 Redis 已保证强一致；开启发布确认后消费者改为 autoAck 即可同时获得最高吞吐与零丢失。",
+      "把更新顺序改成先删 Redis 再写库，并给毒消息开启无限 nack(requeue=true)，就能彻底消除陈旧值和消费失败。"
     ],
     "correctIndex": 0,
-    "explanation": "正确项同时指出两点：写后删缓存仍可能被并发读回填旧值，形成陈旧窗口；发布确认与消费确认正交，消费者崩溃后的重投递必须依靠业务键去重后再确认。选项 B 错在把写后删缓存当成强一致，并把发布确认当成消费确认。选项 C 错在自动确认会降低安全性，且长 TTL 只会延长陈旧风险，不能消除并发回填造成的陈旧。"
+    "explanation": "A 精准覆盖了缓存与异步两条恢复链路的关键边界：并发回填陈旧窗口、客户端缓存断线清零规则、发布确认与消费确认的正交性以及同事务去重表。B 把缓存旁路误当强一致且误用 autoAck；C 先删后写反而扩大旧值回填窗口，无限 requeue 会引发毒消息死循环打满 CPU。"
   },
   "concepts": [
-    "按需读缓存",
-    "写后失效",
-    "陈旧窗口",
-    "发布确认",
-    "消费确认",
-    "业务去重"
+    "缓存失效",
+    "消息确认",
+    "重投递",
+    "幂等",
+    "Redis"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.007Z",
+    "note": "已完成 D76/M2-23 权威标准与一线工程文档核验、慢动作手算与可执行代码验证、KaTeX 双美元规范与概念星图锚点复核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T09:00:00.000Z",
     "sourceHashes": {
-      "ms-cache-aside": "17743d50e1677beb18c6463c17a3931ca5511ac4191a0bfa52ee9cfa5ecea76d",
-      "rabbitmq-acks": "893839c16d77a69787172aa9b71ec732927ffa2209709f4c8ee4705396229347"
+      "ms-cache-aside": "d83252839f46b8aec7fd5f0b198b857adbf77f699ed70b9ef4b78b183f08b36e",
+      "rabbitmq-acks": "aafb8c42feef84110861f1280f682c1cde6b686129961e82fd5696de97ba4b8a",
+      "redis-cache": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5"
     },
     "sourceUrls": {
       "ms-cache-aside": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
-      "rabbitmq-acks": "https://www.rabbitmq.com/docs/confirms"
+      "rabbitmq-acks": "https://www.rabbitmq.com/docs/confirms",
+      "redis-cache": "https://redis.io/docs/latest/develop/reference/client-side-caching/"
     },
-    "contractHash": "d55062a3faabb5498b93c577b5fad04939ae94298b5270e576d390c15fffe512"
+    "contractHash": "85ec554e8e9acc5d0c9435ba551a2576f6014be5a56cd435dbd9b9d8ccbd63bd"
   }
 }

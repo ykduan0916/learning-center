@@ -23,6 +23,14 @@ if (!targetDomain && !auditAll) {
   process.exit(2);
 }
 
+const CODE_REQUIRED_DOMAINS = new Set([
+  "software-databases",
+  "ai-agents",
+  "ontology",
+  "data-analysis",
+  "quantitative",
+]);
+
 const catalogPath = path.join(repoRoot, "content/curriculum/v1/catalog.json");
 const tracksPath = path.join(repoRoot, "content/curriculum/v1/tracks.json");
 const registryPath = path.join(repoRoot, "content/sources/registry.json");
@@ -34,7 +42,6 @@ const tracks = tracksRaw.tracks || tracksRaw;
 const registryRaw = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const sources = Array.isArray(registryRaw) ? registryRaw : registryRaw.sources || [];
 
-// Optional KaTeX validation if installed in node_modules
 let katex = null;
 try {
   const mod = await import(path.join(repoRoot, "node_modules/katex/dist/katex.mjs"));
@@ -62,6 +69,17 @@ function parseChapters(markdown) {
   }));
 }
 
+/**
+ * D76 pure prose length: excludes repeated legacy `依据：[... / 结构块 N](https://...)` URL dump lines
+ * so verbose citation repetition can never mask thin readable prose.
+ */
+function pureProseLength(md) {
+  return String(md || "")
+    .replace(/^依据：.*$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim().length;
+}
+
 function stripCodeBlocks(md) {
   return md
     .replace(/```[\s\S]*?```/g, "")
@@ -72,20 +90,17 @@ function checkKatex(md) {
   const stripped = stripCodeBlocks(md);
   const errors = [];
 
-  // 1. Check single-dollar math leaks (e.g. $\alpha$, $O(n)$, $x_1$, excluding prices like $100 or $50万)
   const withoutDouble = stripped.replace(/\$\$[\s\S]*?\$\$/g, "");
   const singleMathRegex = /(?<!\$)\$(?!\$)([^$\n]{1,120})(?<!\$)\$(?!\$)/g;
   let m;
   while ((m = singleMathRegex.exec(withoutDouble)) !== null) {
     const inner = m[1].trim();
-    // Ignore obvious currency pairs in same line like "$10 到 $20"
     if (/^\d/.test(inner) && !/[\\^_{}=<>]/.test(inner)) continue;
     if (/[\\^_{}=<>α-ωΑ-Ω]/.test(inner) || /^[a-zA-Z](\([a-zA-Z0-9,\s]+\))?$/.test(inner)) {
       errors.push({ kind: "single_dollar_math_leak", snippet: m[0].slice(0, 60) });
     }
   }
 
-  // 2. Validate every $$...$$ expression with KaTeX
   const doubleRegex = /\$\$([\s\S]*?)\$\$/g;
   while ((m = doubleRegex.exec(stripped)) !== null) {
     const expr = m[1].trim();
@@ -136,17 +151,19 @@ function auditDomain(domainId) {
     (s) => s.domainId === domainId || (s.domainIds || []).includes(domainId),
   );
   const allSourceById = new Map(sources.map((s) => [s.id, s]));
+  const requireCode = CODE_REQUIRED_DOMAINS.has(domainId);
 
   const findings = {
-    typeA: [], // source exists but unorganized / uncited
-    typeB: [], // source hygiene / missing metadata / duplicate URL / PDF-as-HTML
-    typeC: [], // pedagogical / length imbalance / DAG / KaTeX / anchor / boilerplate
+    typeA: [],
+    typeB: [],
+    typeC: [],
   };
 
-  // Track cited sources
   const citedSourceIds = new Set();
   const lessonMetrics = [];
   let bridgeCardLessons = 0;
+  let missingCodeLessons = 0;
+  let legacyBlockBloatLessons = 0;
 
   for (const course of domCourses) {
     for (const sId of course.sourceIds || []) {
@@ -162,6 +179,8 @@ function auditDomain(domainId) {
       }
       const pack = JSON.parse(fs.readFileSync(fpath, "utf8"));
       const body = pack.snapshot?.lesson || "";
+      const pureLen = pureProseLength(body);
+      const urlBloatChars = body.length - pureLen;
       const mats = (pack.snapshot?.unit?.materials || []).map((m) => m.id);
       for (const mid of mats) {
         citedSourceIds.add(mid);
@@ -178,6 +197,22 @@ function auditDomain(domainId) {
       if (hasBridge) bridgeCardLessons++;
 
       const hasCode = body.includes("```");
+      if (requireCode && !hasCode) {
+        missingCodeLessons++;
+        findings.typeC.push(
+          `工程类单元 ${l.id} 缺少可执行代码/语法块（0 个 fenced code block）`,
+        );
+      }
+
+      // Flag legacy D52 massive repeated `依据：[... / 结构块 N]` URL bloat (> 2500 chars of repeated citation links)
+      const blockCiteCount = (body.match(/\/ 结构块 \d+\]/g) || []).length;
+      if (urlBloatChars > 2500 && blockCiteCount >= 12) {
+        legacyBlockBloatLessons++;
+        findings.typeC.push(
+          `单元 ${l.id} 存在老式重复「结构块」长链接膨胀（重复链接占 ${urlBloatChars} 字、共 ${blockCiteCount} 处，纯正文仅 ${pureLen} 字）`,
+        );
+      }
+
       const hasBoilerplate = /围绕《.*》掌握.*口径粒度/.test(body);
       if (hasBoilerplate) {
         findings.typeC.push(`单元 ${l.id} 检测到模板套话残余`);
@@ -202,9 +237,9 @@ function auditDomain(domainId) {
         );
       }
 
-      if (body.length < minChars) {
+      if (pureLen < minChars) {
         findings.typeC.push(
-          `单元 ${l.id} 篇幅偏薄（${body.length} 字 < 阈值 ${minChars} 字，存在前厚后薄风险）`,
+          `单元 ${l.id} 纯正文篇幅偏薄（纯正文 ${pureLen} 字 < 阈值 ${minChars} 字；含出处总长 ${body.length} 字）`,
         );
       }
 
@@ -213,6 +248,7 @@ function auditDomain(domainId) {
         lessonId: l.id,
         title: pack.snapshot?.unit?.title || l.title,
         chars: body.length,
+        pureChars: pureLen,
         chapters: chapters.length,
         hasCode,
         hasBridge,
@@ -221,31 +257,33 @@ function auditDomain(domainId) {
     }
   }
 
-  // Front-heavy / back-thin ratio
-  const charCounts = lessonMetrics.map((m) => m.chars);
-  const minLen = charCounts.length ? Math.min(...charCounts) : 0;
-  const maxLen = charCounts.length ? Math.max(...charCounts) : 0;
-  const avgLen = charCounts.length
-    ? Math.round(charCounts.reduce((a, b) => a + b, 0) / charCounts.length)
+  const pureCounts = lessonMetrics.map((m) => m.pureChars);
+  const rawCounts = lessonMetrics.map((m) => m.chars);
+  const minPure = pureCounts.length ? Math.min(...pureCounts) : 0;
+  const maxPure = pureCounts.length ? Math.max(...pureCounts) : 0;
+  const avgPure = pureCounts.length
+    ? Math.round(pureCounts.reduce((a, b) => a + b, 0) / pureCounts.length)
     : 0;
-  const imbalanceRatio = minLen > 0 ? Number((maxLen / minLen).toFixed(2)) : 0;
+  const minRaw = rawCounts.length ? Math.min(...rawCounts) : 0;
+  const maxRaw = rawCounts.length ? Math.max(...rawCounts) : 0;
+  const avgRaw = rawCounts.length
+    ? Math.round(rawCounts.reduce((a, b) => a + b, 0) / rawCounts.length)
+    : 0;
+  const imbalanceRatio = minPure > 0 ? Number((maxPure / minPure).toFixed(2)) : 0;
   if (imbalanceRatio > 2.4) {
     findings.typeC.push(
-      `领域篇幅前厚后薄比达 ${imbalanceRatio}x（最长 ${maxLen} 字 / 最短 ${minLen} 字，建议 <= 2.4x）`,
+      `领域纯正文前厚后薄比达 ${imbalanceRatio}x（最长 ${maxPure} 字 / 最短 ${minPure} 字，建议 <= 2.4x）`,
     );
   }
 
-  // Prerequisite DAG cycle check
   const cycles = checkCycles(catalog.courses);
   for (const cyc of cycles) {
     findings.typeC.push(`课程先修 DAG 存在循环依赖：${cyc}`);
   }
 
-  // Source hygiene & Type A / Type B checks
   const urlMap = new Map();
   for (const s of domSources) {
     const normUrl = String(s.url || "").replace(/\/+$/, "").toLowerCase();
-    // Ignore deprecated alias entries that explicitly declare supersededBy or scopeNote
     if (!s.supersededBy) {
       if (urlMap.has(normUrl)) {
         findings.typeB.push(
@@ -292,9 +330,14 @@ function auditDomain(domainId) {
       sources: domSources.length,
       citedSources: domSources.filter((s) => citedSourceIds.has(s.id)).length,
       bridgeCardLessons,
-      minChars: minLen,
-      avgChars: avgLen,
-      maxChars: maxLen,
+      missingCodeLessons,
+      legacyBlockBloatLessons,
+      minChars: minRaw,
+      avgChars: avgRaw,
+      maxChars: maxRaw,
+      minPureChars: minPure,
+      avgPureChars: avgPure,
+      maxPureChars: maxPure,
       imbalanceRatio,
       defectCounts: {
         typeA: findings.typeA.length,
@@ -312,7 +355,9 @@ function auditDomain(domainId) {
         trackId: c.trackId,
         prerequisiteCourseIds: c.prerequisiteCourseIds,
         lessonChars: items.map((i) => i.chars),
+        lessonPureChars: items.map((i) => i.pureChars),
         bridgeCards: items.filter((i) => i.hasBridge).length,
+        missingCode: items.filter((i) => !i.hasCode).length,
       };
     }),
   };
@@ -334,7 +379,7 @@ if (asJson) {
       `Tracks: ${s.tracks} | Courses: ${s.courses} | Lessons: ${s.lessons} | Sources: ${s.sources} (cited: ${s.citedSources})`,
     );
     console.log(
-      `Lesson Length: min=${s.minChars} / avg=${s.avgChars} / max=${s.maxChars} (ratio ${s.imbalanceRatio}x) | Bridge Cards: ${s.bridgeCardLessons}`,
+      `Pure Prose Length: min=${s.minPureChars} / avg=${s.avgPureChars} / max=${s.maxPureChars} (ratio ${s.imbalanceRatio}x) | Raw: ${s.minChars}-${s.maxChars} | Bridge Cards: ${s.bridgeCardLessons} | 0-Code: ${s.missingCodeLessons} | Legacy-Bloat: ${s.legacyBlockBloatLessons}`,
     );
     console.log(
       `Defects -> [A类 源有未整理]: ${s.defectCounts.typeA} | [B类 来源缺陷]: ${s.defectCounts.typeB} | [C类 教学/结构]: ${s.defectCounts.typeC} | Total: ${s.defectCounts.total}`,
@@ -343,7 +388,7 @@ if (asJson) {
       console.log("\nCourses:");
       for (const c of r.courses) {
         console.log(
-          `  - ${c.id} (${c.title}) | prereqs=${JSON.stringify(c.prerequisiteCourseIds)} | chars=[${c.lessonChars.join(", ")}] | bridges=${c.bridgeCards}`,
+          `  - ${c.id} (${c.title}) | prereqs=${JSON.stringify(c.prerequisiteCourseIds)} | pure=[${c.lessonPureChars.join(", ")}] | bridges=${c.bridgeCards} | 0-code=${c.missingCode}`,
         );
       }
       for (const [label, list] of [

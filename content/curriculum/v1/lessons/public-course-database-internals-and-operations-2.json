@@ -1,0 +1,251 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-database-internals-and-operations-2",
+      "version": "3.0.0",
+      "title": "并发与崩溃恢复内核：MVCC 快照可见性、WAL 预写日志与 VACUUM 膨胀排雷",
+      "subtitle": "用行版本表 (ctid, xmin, xmax) 慢动作推演无锁快照可见性，追踪 WAL 与 Checkpoint 断电 REDO 恢复，掌握线上 VACUUM 膨胀与 32 位事务回卷排查 SQL。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心 D76 权威标准与数据库工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-database-internals-and-operations-2-goal-1",
+          "statement": "能用行版本表 (ctid, xmin, xmax) 与事务快照手演 MVCC 读不阻塞写的可见性判定规则，并追踪 WAL 预写日志与检查点 Checkpoint 如何保障断电 REDO 恢复。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-database-internals-and-operations-2-goal-2",
+          "statement": "能诊断长事务阻塞 autovacuum 导致的 VACUUM 膨胀与 32 位事务回卷（XID Wraparound）风险，给出可执行的 PostgreSQL 排查 SQL 与安全参数治理方案。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-database-internals-and-operations-2-start-1",
+          "statement": "理解隔离级别（Read Committed / Repeatable Read）与 8KB 数据页、缓冲池基本机制。",
+          "checkPrompt": "一张只有 50 万活跃行、正常不到 200 MB 的高频更新表，磁盘体积却暴涨到 35 GB，且手动执行 VACUUM 后空间依然一字节没回收。你首先会去查 PostgreSQL 的哪个视图找元凶？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 MVCC 行版本手算表、WAL/Checkpoint 断电恢复追踪、3 条生产诊断 SQL 与 VACUUM FULL 反例。"
+      },
+      "materials": [
+        {
+          "id": "cmu-15445-db",
+          "version": "1eca7c2c2d7fa8103ebe95e58d22777b933e01976a5eee6370e4cd78a0361b13"
+        },
+        {
+          "id": "pg-mvcc-wal",
+          "version": "d58ed263c327926cc29b7d66abdf4abb72765711a9bdc050a378341419855581"
+        },
+        {
+          "id": "pg-vacuum-wal",
+          "version": "20bdc7ed70fe365c2178c5aaf8ff378951a0da19ccf638243a2da0890493e743"
+        },
+        {
+          "id": "gh-postgres-releases",
+          "version": "dfce5c7ac47c8aad4725fa5939fdbc7235aefa84d873261cb499349f0a2fa943"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-database-internals-and-operations-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某支付网关 PostgreSQL 18 实例告警：核心表 `merchant_balances` 仅 30 万活跃行，磁盘却暴涨至 42 GB；执行普通 `VACUUM VERBOSE` 提示：`0 dead row versions removed, 18400000 dead row versions cannot be removed yet`。\n\n请完成：① 解释为何高频 `UPDATE` 会制造 1,840 万死元组且普通 `VACUUM` 一条都删不掉；② 写出排查僵尸长事务与监控 32 位 **事务回卷** 倒计时的 PostgreSQL SQL；③ 指出白天高峰执行 `VACUUM FULL` 的致命风险与安全替代方案。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "只要全库还有一个古老事务没结束，比它新的死元组都可能被该快照读取，VACUUM 绝不敢删！注意 `VACUUM FULL` 持有最高级锁。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① PostgreSQL 多版本堆表每次 `UPDATE` 都保留旧版标 `xmax` 并写入新版；`VACUUM` 只能回收早于全库最老活跃快照 `xmin` 的死元组。`cannot be removed yet` 表明存在挂起十余小时的 `idle in transaction` 僵尸事务或失效复制槽卡住了全局 `xmin`。② 查 `pg_stat_activity`（按 `age(backend_xmin) DESC`）与 `pg_replication_slots` 找阻塞者；查 `pg_class` 的 `age(relfrozenxid)` 监控距 20 亿强制停机红线百分比。③ 高峰严禁 `VACUUM FULL`，它会持 **`AccessExclusiveLock`** 彻底阻断该表全部读写数十分钟！应先终止僵尸事务并设 `idle_in_transaction_session_timeout = '5min'`，再跑普通 `VACUUM` 复用页内空隙，确需归还磁盘给 OS 时用仅毫秒级切表锁的 **`pg_repack`**。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-database-internals-and-operations-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-database-internals-and-operations-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一张只有 50 万活跃行、正常不到 200 MB 的高频更新表，磁盘体积却暴涨到 35 GB，且手动执行 VACUUM 后空间依然一字节没回收。你首先会去查 PostgreSQL 的哪个视图找元凶？",
+      "transfer": {
+        "id": "public-course-database-internals-and-operations-2-transfer",
+        "version": "3.0.0",
+        "prompt": "设 PostgreSQL 堆表 `inventory` 有行 `(ctid=(0,1), sku='A1', stock=50, xmin=200, xmax=0)`（tx 200 已提交）。随后：`t1` 时 `T205`（`REPEATABLE READ`）拿快照 `[xmin_snap=205, xmax_snap=207, xip={205,206}]`；`t2` 时 `T206` 更新 `stock=40`（生新版 `(0,2), xmin=206, xmax=0`，把 `(0,1)` 标 `xmax=206`）并 `COMMIT`；`t3` 时 `T208` 拿快照 `[205, 209, {205}]`；`t4` 时脏页尚未刷盘机房突然断电！\n问：① 断电前 `T205` 与 `T208` 各自读到多少？写出 `(0,1)` 与 `(0,2)` 的判定依据；② 重启后 `stock=40` 会丢吗？若另一事务 `T209` 更新了但未提交，重启后会留脏数据吗？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "① **`T205` 读 `50`**：`(0,1)` 的 `xmin=200<205` 且 `xmax=206` 在 `xip` 中（删除不可见）→ 可见；`(0,2)` 的 `xmin=206` 在 `xip` 中 → 不可见。**`T208` 读 `40`**：`(0,1)` 的 `xmax=206<209` 且已提交不在 `xip` → 不可见；`(0,2)` 的 `xmin=206` 已提交且 `xmax=0` → 可见。② **`stock=40` 绝不丢**：`T206` 提交返回前 WAL 已顺序 `fsync` 落盘，重启从最近 Checkpoint `Redo LSN` 向后重放即可在内存中无损复原 `(0,2)`；未提交的 `T209` 因无 `COMMIT` 记录被 CLOG/MVCC 判定对所有查询不可见，零脏数据污染。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "MVCC 行版本可见性与 WAL/Checkpoint 崩溃恢复推导",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只背概念，不会用 xmin/xmax 与快照推演可见性，说不清脏页延迟刷盘为何不丢数。"
+            },
+            {
+              "level": 1,
+              "description": "懂 xmin/xmax 含义，但对 xip 活跃集判定或 Checkpoint Redo LSN 缩短恢复时间解释不全。"
+            },
+            {
+              "level": 2,
+              "description": "能手演 (ctid, xmin, xmax) 堆表版本与快照可见性，完整追踪 WAL fsync、Full-Page Writes 与 Checkpoint 恢复。"
+            }
+          ],
+          "remediation": "重画 `(0,1)` 与 `(0,2)` 对照 `T101` 和 `T105` 快照的判定表，并牢记 WAL 两条落盘铁律。",
+          "goalIds": [
+            "public-course-database-internals-and-operations-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "VACUUM 膨胀、XID 事务回卷诊断与安全治理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误在高峰执行 VACUUM FULL 引发锁表，或不知道 32 位事务回卷为何会触发紧急停机。"
+            },
+            {
+              "level": 1,
+              "description": "知道 autovacuum 清理死元组，但排查只调参数却忽略僵尸长事务与复制槽阻塞。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用系统视图定位膨胀与回卷根因，综合配置超时护栏、fillfactor/HOT 与在线重组工具。"
+            }
+          ],
+          "remediation": "分清普通 `VACUUM`、`VACUUM FREEZE`、`VACUUM FULL` 与 `pg_repack` 的锁级别边界，背熟三条排查 SQL。",
+          "goalIds": [
+            "public-course-database-internals-and-operations-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
+    },
+    "dataset": {
+      "id": "public-course-database-internals-and-operations-2-scenario",
+      "version": "3.0.0",
+      "title": "MVCC 行版本快照、WAL 恢复与 VACUUM 膨胀诊断情境",
+      "provenance": "基于 CMU 15-445、PostgreSQL 18 MVCC 与 WAL 官方文档构造的内核推演与生产排障情境。",
+      "purpose": "检验行版本可见性手算、断电恢复推演与线上膨胀/事务回卷排障能力。",
+      "grain": "以单个堆表物理元组 (ctid, xmin, xmax) 及 WAL LSN 记录为分析粒度。",
+      "coverage": "覆盖 MVCC 快照可见性、HOT 更新、WAL 预写日志、Checkpoint、Full-Page Writes、VACUUM 膨胀与 XID 回卷。",
+      "timeSemantics": "事务 ID 单调递增序列与 WAL LSN 顺序日志流。",
+      "limitations": [
+        "PostgreSQL 17/18 重构了 VACUUM 内部 TidStore 内存结构，具体参数表现以目标大版本发布说明为准。",
+        "MySQL InnoDB 采用 Undo Log + 原地更新实现 MVCC，长事务同样会导致 Undo 表空间暴涨与 Purge 积压。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 并发与崩溃恢复内核：MVCC 快照可见性、WAL 预写日志与 VACUUM 膨胀排雷\n\n某 SaaS 核心订单表仅 50 万活跃行（正常 300 MB），磁盘却暴涨到 **48 GB**、主键查询慢了 20 倍；同一晚机房意外断电重启，刚提交的 3,000 笔支付账单却**一笔未丢**！这两件事的幕后主角，正是数据库最核心的三大内核机制：**MVCC**、**WAL 预写日志** 与 **VACUUM**。\n\n## 学完能做什么\n\n- 用物理行版本表 `(ctid, xmin, xmax)` 与事务快照手演 **MVCC** 无锁可见性判定，并辨析 PostgreSQL 堆表与 MySQL Undo Log 路线。\n- 追踪 **WAL 预写日志** 与 **检查点 Checkpoint** 如何实现“脏页延迟刷盘 + 断电零丢数”。\n- 写出生产级排查 SQL 诊断 **VACUUM 膨胀**、僵尸长事务阻塞与 32 位 **事务回卷** 风险，避开 `VACUUM FULL` 锁表灾难。\n\n## 一、MVCC 多版本并发控制：读不阻塞写的底层真相\n\n**MVCC** 用“保留同一逻辑行的多个历史版本”替代粗暴读锁，让读事务按开局领到的时间快照读取旧版、写事务同时写入新版，实现**读不阻塞写、写不阻塞读**。工业界有两大流派：\n- **Undo Log 派（MySQL InnoDB）**：新版本原地覆盖数据页，旧版抄入回滚段串成链表；表不因更新膨胀，但长事务撑爆 Undo 空间且回滚慢。\n- **Append-Only 多版本堆表派（PostgreSQL）**：**新旧版本并排存于同一张堆表！** 每次 `UPDATE` 等价于给旧版打失效标记再插新版，回滚瞬间完成，代价是旧版滞留成为**死元组（Dead Tuples）**，需靠 `VACUUM` 回收。\n\nPostgreSQL 每行自带三个隐藏系统列：**`ctid`**（物理页槽坐标如 `(0,1)`）、**`xmin`**（创建事务 ID）、**`xmax`**（淘汰它的事务 ID，仍活跃记 `0`）。\n\n## 二、慢动作手演：(ctid, xmin, xmax) 行版本表与快照可见性判定\n\n设 `accounts` 初态有一条 `txid=98` 提交的行 `(id=42, balance=100)`。\n- `t1`：`T101`（`REPEATABLE READ`）冻结快照 **`[xmin_snap=101, xmax_snap=103, xip={101, 102}]`**——凡 `<101` 已提交者可见，凡 `>=103` 或在活跃集 `xip` 中者**一律不可见**！\n- `t2`：`T102` 执行 `UPDATE accounts SET balance = 250 WHERE id = 42;` 并 **`COMMIT`**！堆表瞬间并存两个版本：\n\n| `ctid` | `id` | `balance` | `xmin` | `xmax` | 物理状态 | `T101` 快照 `[101,103,{101,102}]` | `T105` 快照 `[105,106,{}]` |\n|---|---|---:|---:|---:|---|---|---|\n| `(0,1)` | 42 | **100** | 98 | **102** | 旧版本（死元组） | **可见！**（`xmin=98<101` 且 `xmax=102` 在 `xip` 删除不可见） | **不可见**（`xmax=102<105` 已提交删） |\n| `(0,2)` | 42 | **250** | **102** | 0 | 最新活跃版 | **不可见**（`xmin=102` 在 `xip` 创建不可见） | **可见！**（`xmin=102<105` 且 `xmax=0`） |\n\n全程**零读锁**，`T101` 稳读 `100`、`T105` 稳读 `250`！你可在终端亲自观测 `ctid` 随更新迁移：\n\n```sql\nCREATE TEMP TABLE accounts (id int PRIMARY KEY, balance int);\nINSERT INTO accounts VALUES (42, 100);\nSELECT ctid, xmin, xmax, id, balance FROM accounts; -- (0,1)\nUPDATE accounts SET balance = 250 WHERE id = 42;\nSELECT ctid, xmin, xmax, id, balance FROM accounts; -- (0,2)\n```\n\n**HOT（Heap-Only Tuple）优化**：若被 `UPDATE` 的列未建索引且同一 8KB 页尚有空隙（如设 `fillfactor=80`），PostgreSQL 在页内直接把 `(0,1) → (0,2)` 串链，**所有二级索引一字不改**，大幅压低写放大！\n\n## 三、WAL 预写日志、检查点 Checkpoint 与断电崩溃恢复\n\n高并发每笔 `COMMIT` 都随机刷 8KB 脏页会打爆磁盘。按照 CMU 15-445 的 **ARIES（STEAL / NO-FORCE）** 框架，**WAL 预写日志** 用纯顺序追加守住两条铁律：① **日志先行**：脏页落盘前对应 WAL 必先落盘（$$\\text{pageLSN} \\le \\text{flushedLSN}$$）；② **提交落日志**：`COMMIT` 返回前只需把极短的提交 WAL 顺序 `fsync` 落盘，脏数据页由后台平滑刷盘。\n\n**慢动作断电崩溃恢复追踪**：\n\n| WAL `LSN` | 日志内容 | 脏页已刷盘？ | 断电重启后的恢复动作 |\n|---|---|---|---|\n| `0/1A00` | **`CHECKPOINT`** | 此前脏页全已落盘 | 设为本次恢复的 **Redo 扫描起点** |\n| `0/1A40` | `T201: UPDATE id=42 -> 250` | 否（仍在内存） | 从 `0/1A00` 向后扫描，**REDO 重放**恢复！ |\n| `0/1A80` | `T201: COMMIT`（已 `fsync`） | — | 确认已提交，**一笔不丢！** |\n| `0/1AC0` | `T202: UPDATE id=99 -> 999` | 否（且无 `COMMIT`） | 无提交记录，CLOG 判中止，MVCC 直接判定**不可见**！ |\n\n**检查点 Checkpoint** 定期推进 `Redo LSN` 控制重启恢复时长，并通过 `checkpoint_completion_target = 0.9` 摊平刷脏 I/O 尖峰；同时 `full_page_writes = on` 在检查点后首次改页时记录完整 8KB 页像，彻底防止操作系统半截断电的撕裂页损坏。\n\n## 四、生产排雷：VACUUM 膨胀、长事务阻塞与 32 位事务回卷\n\n**为何爆发 48 GB VACUUM 膨胀？** 后台 `autovacuum` 有一条不敢逾越的可见性底线：只要全库还挂着一个古老事务（如忘了关闭的 `idle in transaction` 连接或断联复制槽）拖住最老快照 `xmin`，任何比它晚淘汰的死元组 **一条都不敢回收**，高频更新表便在几小时内撑爆磁盘！\n\n更凶险的定时炸弹是 32 位 **事务回卷（XID Wraparound）**：PostgreSQL XID 共 $$2^{32} \\approx 42.9\\text{ 亿}$$ 个编号，环形比较仅允许单向跨越半圈：\n\n$$\n\\text{安全事务年龄上限} = 2^{31} \\approx 21.4\\text{ 亿次写事务}\n$$\n\n若老行长期未被 `VACUUM FREEZE` 冻结，一旦 XID 绕圈回卷，老数据在环形比较下会突然变成“来自未来”而人间蒸发！逼近 20 亿时 PostgreSQL 会**强制拒绝一切写入紧急停库**自保。线上三段排雷 SQL 务必常备：\n\n```sql\n-- 1. 定位死元组最多的膨胀表与清理延迟\nSELECT relname, n_live_tup, n_dead_tup,\n       ROUND(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 1) AS dead_pct,\n       pg_size_pretty(pg_total_relation_size(relid)) AS total_size, last_autovacuum\nFROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 10;\n\n-- 2. 揪出拖住全局 xmin 地平线的僵尸长事务与断联复制槽\nSELECT pid, usename, state, backend_xmin, now() - xact_start AS xact_age, LEFT(query, 70)\nFROM pg_stat_activity WHERE backend_xmin IS NOT NULL\nORDER BY age(backend_xmin) DESC LIMIT 10;\n\nSELECT slot_name, slot_type, active, xmin, catalog_xmin\nFROM pg_replication_slots WHERE active = false;\n\n-- 3. 监控 32 位事务回卷倒计时，并对高频更新表定制 autovacuum 与 HOT 预留空间\nSELECT relname, age(relfrozenxid) AS xid_age,\n       ROUND(100.0 * age(relfrozenxid) / 2000000000.0, 2) AS pct_to_shutdown\nFROM pg_class WHERE relkind = 'r' ORDER BY age(relfrozenxid) DESC LIMIT 10;\n\nALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.02, fillfactor = 80);\n```\n\n## 边界反例：高峰执行 VACUUM FULL 锁死全站，以及狂调参数却放任僵尸事务\n\n1. **反例一：白天高峰直接敲 `VACUUM FULL orders;` 想立刻把 48 GB 缩回 300 MB**。普通 `VACUUM` 不阻塞读写但只页内复用空间；`VACUUM FULL` 虽能缩文件，却全程持有 **`AccessExclusiveLock`** 彻底卡死全表所有读写长达数十分钟，直接引爆 P0 宕机！在线物理瘦身应使用仅需毫秒级切表锁的 **`pg_repack`**。\n2. **反例二：把 `autovacuum_vacuum_scale_factor` 调极小，却未配 `idle_in_transaction_session_timeout`**。只要有一个脚本挂着 `idle in transaction` 过夜，`autovacuum` 会疯狂空转吃满 I/O 却**回收 0 行死元组**！生产必须配置 `idle_in_transaction_session_timeout = '5min'` 从源头斩断僵尸快照。\n\n## 使用时注意\n\n- PostgreSQL 17/18 在 `VACUUM` 中重构了 `TidStore` 内存结构，大幅降低大表清理内存溢出与多趟扫索引开销；严禁在生产关闭 `fsync` 或 `full_page_writes` 换跑分。\n- 下一节收官进入现代生产实战：千万大表零停机迁移、表分区、全文 + `pgvector` 混合检索与 DuckDB 列存选型。\n\n参考权威来源：[CMU 15-445/645: Database Systems 数据库内核公开课](https://15445.courses.cs.cmu.edu/fall2024/)；[PostgreSQL 18 Concurrency Control & MVCC 官方内核文档](https://www.postgresql.org/docs/18/mvcc.html)；[PostgreSQL 18 Write-Ahead Logging (WAL) 预写日志与崩溃恢复官方文档](https://www.postgresql.org/docs/18/wal-intro.html)；[PostgreSQL 官方版本标签与内核发布流](https://github.com/postgres/postgres/tags.atom)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "cmu-15445-db",
+        "version": "1eca7c2c2d7fa8103ebe95e58d22777b933e01976a5eee6370e4cd78a0361b13",
+        "title": "CMU 15-445/645: Database Systems 数据库内核公开课",
+        "author": "Carnegie Mellon University",
+        "url": "https://15445.courses.cs.cmu.edu/fall2024/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D73一级核心领域S3顶级大学课程；覆盖缓冲池、B+树、MVCC并发控制与ARIES崩溃恢复。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "pg-mvcc-wal",
+        "version": "d58ed263c327926cc29b7d66abdf4abb72765711a9bdc050a378341419855581",
+        "title": "PostgreSQL 18 Concurrency Control & MVCC 官方内核文档",
+        "author": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/18/mvcc.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S2数据库内核参考源；用于MVCC快照可见性、行版本、死元组与隔离级别底层机制教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "pg-vacuum-wal",
+        "version": "20bdc7ed70fe365c2178c5aaf8ff378951a0da19ccf638243a2da0890493e743",
+        "title": "PostgreSQL 18 Write-Ahead Logging (WAL) 预写日志与崩溃恢复官方文档",
+        "author": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/18/wal-intro.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S2数据库内核参考源；用于WAL预写日志、Checkpoint检查点、REDO崩溃恢复与主从物理复制教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-postgres-releases",
+        "version": "dfce5c7ac47c8aad4725fa5939fdbc7235aefa84d873261cb499349f0a2fa943",
+        "title": "PostgreSQL 官方版本标签与内核发布流",
+        "author": "PostgreSQL Global Dev",
+        "url": "https://github.com/postgres/postgres/tags.atom",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D73一级核心领域S2数据库发布流；追踪PostgreSQL大版本与安全修复演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "为什么 PostgreSQL 在执行 `COMMIT` 时，不需要先把内存缓冲池里改脏的 8 KB 数据页立刻随机刷回磁盘，却依然能承诺“断电不丢已提交数据”？",
+    "options": [
+      "因为 WAL 预写日志把变更以纯顺序追加方式在 COMMIT 返回前 fsync 落盘；断电重启后引擎只需从最近检查点 Checkpoint 起点重放 WAL 即可无损恢复脏页",
+      "因为操作系统断电时会自动把全部内存内容持久化写入硬盘，数据库无需做日志处理",
+      "因为 MVCC 每次更新都保留了旧版本，断电后直接恢复到旧版本即可满足已提交事务的持久性"
+    ],
+    "correctIndex": 0,
+    "explanation": "WAL（Write-Ahead Logging）+ STEAL/NO-FORCE 策略把随机刷脏页解耦到后台 Checkpoint，只在 COMMIT 返回前顺序追加并 fsync 极短的 WAL 日志，重启后从最近检查点 Redo LSN 向后重放即可无损还原所有已提交变更。"
+  },
+  "concepts": [
+    "MVCC",
+    "WAL 预写日志",
+    "VACUUM 膨胀",
+    "检查点 Checkpoint",
+    "事务回卷"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D76/M2-23 权威文档与顶校课程核验、慢动作手算推演、可执行 SQL/Python 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:45:00.000Z",
+    "sourceHashes": {
+      "cmu-15445-db": "1eca7c2c2d7fa8103ebe95e58d22777b933e01976a5eee6370e4cd78a0361b13",
+      "pg-mvcc-wal": "d58ed263c327926cc29b7d66abdf4abb72765711a9bdc050a378341419855581",
+      "pg-vacuum-wal": "20bdc7ed70fe365c2178c5aaf8ff378951a0da19ccf638243a2da0890493e743",
+      "gh-postgres-releases": "dfce5c7ac47c8aad4725fa5939fdbc7235aefa84d873261cb499349f0a2fa943"
+    },
+    "sourceUrls": {
+      "cmu-15445-db": "https://15445.courses.cs.cmu.edu/fall2024/",
+      "pg-mvcc-wal": "https://www.postgresql.org/docs/18/mvcc.html",
+      "pg-vacuum-wal": "https://www.postgresql.org/docs/18/wal-intro.html",
+      "gh-postgres-releases": "https://github.com/postgres/postgres/tags.atom"
+    },
+    "contractHash": "14bb9eac27fd723f95267e8c62b4c6972b646df7d055a20d832141abebe6c780"
+  }
+}

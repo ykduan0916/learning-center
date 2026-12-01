@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-backend-services-4",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "事务与并发：让多步业务保持不变量",
-      "subtitle": "在多步写入和并发请求下，先定义业务不变量，再确定事务边界、竞争控制与提交后动作的位置。",
+      "subtitle": "从多步业务不变量出发划定数据库事务与提交边界，掌握 PostgreSQL 隔离级别、悲观行锁 SELECT FOR UPDATE 与乐观版本锁的重试边界，以及 Django atomic/on_commit 隔离外部副作用的实践规范。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与一线工程深度精编",
       "goals": [
         {
           "id": "public-course-backend-services-4-goal-1",
@@ -41,28 +41,28 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 30,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "按多步业务不变量、PG 隔离级别矩阵、悲观/乐观锁 SQL+TS 代码、Django 保存点与 on_commit 推演估算。"
       },
       "materials": [
         {
           "id": "django-transactions",
-          "version": "b32a3fedfce9ac76be709d33568264b959f7e4fbd76ed3732abfba9edc7f9b0c"
+          "version": "caafdf7f746dfdaf9a0c610dac48ca80977cf24af925a41e727e04856f82ac90"
         },
         {
           "id": "postgres-transactions",
-          "version": "7a18a597e1a7eb440fa1b251d7635b2d861d748afaa0b7525b63465a3349cb19"
+          "version": "e2906621865c0b14245ec85495d82c848e80b27a71b48f6e0e99884cf112867c"
         },
         {
           "id": "postgres-isolation",
-          "version": "3cc687bf80ad227376ea801a9adde2b2982a4048db6edcf250e2de57caea8e1f"
+          "version": "dd9531fbac9f7a743d357bd6aa987ea6b13b35ca102ddcf37788f6fe337e62ad"
         }
       ],
       "activities": [
         {
           "id": "public-course-backend-services-4-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "阅读下面的兑换码场景，写出不变量、事务边界、一个会导致重复兑换的交错顺序，并给出唯一约束或锁方案；说明兑换成功后的 webhook 应在何处触发。\n\n合成场景：`coupon(id, code, status)` 中有一行 `(7, 'C7', 'unused')`；`redemption(id, coupon_id, order_id)` 初始为空，且尚未声明唯一约束。两个请求 R1、R2 同时兑换 C7，分别创建 order_id 101、102。应用逻辑为：读 coupon 状态；若为 unused，插入 redemption；把 coupon.status 更新为 used；最后调用外部 webhook。数据库为 PostgreSQL 默认 Read Committed。",
           "hints": [
@@ -79,18 +79,18 @@
           ],
           "evaluation": {
             "id": "public-course-backend-services-4-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-backend-services-4-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "一个创建订单接口要执行：检查库存、写订单、扣库存、发确认邮件。你会如何划分数据库事务边界？并发请求可能怎样交错？邮件应放在哪里？",
       "transfer": {
         "id": "public-course-backend-services-4-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "换到注册场景：`users` 表有 username 唯一约束，初始没有 alice；`profiles(user_id)` 初始为空。两个请求 R1、R2 同时注册用户名 alice，每个请求都要插入 user、插入 profile，并发送欢迎短信。数据库为 PostgreSQL 默认 Read Committed。请给出事务边界、竞争交错、约束或锁方案，并说明短信应放在哪里，以及一个请求失败时数据库和短信分别应处于什么状态。",
         "fields": [
           {
@@ -157,7 +157,7 @@
     },
     "dataset": {
       "id": "public-course-backend-services-4-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -165,48 +165,47 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "只围绕 Django 的 atomic、ATOMIC_REQUESTS、on_commit 与 PostgreSQL 隔离级别的基础行为；不展开分布式事务、消息队列投递保证、死锁检测和多数据库路由。",
-        "示例均为合成推演，未在真实服务上压测；上线前需要在目标数据库版本和连接配置下复现并发交错。",
-        "on_commit 只能把回调推迟到提交后，不能单独保证外部短信、webhook 或缓存动作恰好执行一次；需要重试、去重或补偿时要另做设计。",
-        "未展开 savepoint=False、durable=True、低层事务 API 和测试中 captureOnCommitCallbacks 的完整用法，这些需结合项目代码进一步验证。"
+        "本节聚焦单数据库内的多步事务、行锁/乐观版本锁、PostgreSQL 隔离级别与 Django atomic/on_commit；跨库分布式事务（Outbox/Saga）与消息队列幂等在后续章节展开。",
+        "on_commit 只能将外部副作用推迟到数据库提交之后，不能单独保证进程崩溃后恰好投递一次；高可靠通知需配合事务性发件箱或补偿任务。",
+        "示例中的并发交错与重试次数均为教学合成情境，上线前须在目标 PostgreSQL 版本与真实热点并发下做压测复现。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 事务与并发：让多步业务保持不变量\n\n在多步写入和并发请求下，先定义业务不变量，再确定事务边界、竞争控制与提交后动作的位置。\n\n## 学完能做什么\n\n- 按业务不变量划分事务并分析竞争请求的交错顺序\n- 结合数据库约束或锁说明提交、回滚和外部副作用的边界\n\n## 先写不变量，再划事务边界\n\n先把**业务不变量**写成一句可检查的话，再决定**事务边界**。例如转账场景要求：一笔转账中 A 的减少量与 B 的增加量相等，即 $$\\Delta A + \\Delta B = 0$$，并且扣款后 A 的余额不能为负。事务把多条 SQL 绑成一个全有或全无的操作：中间状态对其他事务不可见；只要有一条失败，已经执行的步骤也不应影响数据库；成功提交后，结果才持久化。\n\n因此，划分边界时不要按“控制器方法有多长”来切，而要问：哪些读写必须一起成功或一起失败？读余额、写 A、写 B 通常要在同一事务里；发邮件、调 webhook 不是数据库写入，不能靠回滚收回，应另行处理。事务块可以用 BEGIN/COMMIT 表示，取消则用 ROLLBACK。边界太小会留下半成品，边界太大则把无关工作拖长，增加锁等待和失败面。\n\n依据：[3.4. Transactions # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[3.4. Transactions # / 结构块 5](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[3.4. Transactions # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[3.4. Transactions # / 结构块 7](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[3.4. Transactions # / 结构块 8](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[3.4. Transactions # / 结构块 10](https://www.postgresql.org/docs/18/tutorial-transactions.html)\n\n## 并发交错：隔离级别决定你会看到什么\n\n并发请求不是按你写的顺序执行。以 PostgreSQL 默认的读已提交（Read Committed）为例，一条 SELECT 只看到查询开始前已提交的数据；同一事务里连续两条 SELECT 之间，如果别的请求提交了，它们可能看到不同结果。UPDATE、DELETE、SELECT FOR UPDATE 会先找目标行；若目标行已被并发事务更新，它会等待，然后基于更新后的行重新判断 WHERE 条件。**可重复读**（Repeatable Read）把快照提前到事务的第一条非事务控制语句，连续读更稳定，但更新冲突可能以序列化失败结束，应用必须准备重试。Serializable 更严格，会监控可能破坏串行效果的读写依赖，也可能让事务失败。\n\n关键边界：隔离级别保护的是数据库可见性和冲突检测，不会自动修复应用层的“先读后判断再写”。两个请求都读到余额 100，不代表第二个请求写入时还能按 100 来判断。需要行锁、带条件的更新并检查影响行数，或唯一约束等数据库机制来兜底。\n\n依据：[13.2.1. Read Committed Isolation Level # / 结构块 21](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.1. Read Committed Isolation Level # / 结构块 22](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.2. Repeatable Read Isolation Level # / 结构块 35](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.2. Repeatable Read Isolation Level # / 结构块 36](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.2. Repeatable Read Isolation Level # / 结构块 37](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 48](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.3. Serializable Isolation Level # / 结构块 61](https://www.postgresql.org/docs/18/transaction-iso.html)\n\n## Django 的请求事务：包裹范围与嵌套\n\nDjango 的 ATOMIC_REQUESTS 会在调用视图函数前开启事务：视图正常返回就提交，视图抛出异常就回滚。它只包住视图执行本身，中间件和模板响应渲染在事务之外；流式响应期间也不建议写数据库，因为响应开始发送后很难再处理错误。嵌套的 atomic 内层不会独立提交：进入内层时建立**保存点**；内层正常结束时释放保存点，内层抛出异常时回滚到该保存点；外层之后抛异常仍可把内层已写入的效果一起回滚。\n\n这给出一个实用判断：请求级事务适合“这个视图的数据写入要么全成要么全败”的场景，但不要把中间件、模板渲染和外部调用误认为在同一个可回滚范围。若某个视图确实不该自动包事务，可用 non_atomic_requests 标在视图本身上；若要精确控制，用 atomic 装饰器或上下文管理器围住真正的业务写入。\n\n依据：[Tying transactions to HTTP requests¶ / 结构块 9](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 10](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 11](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 16](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 18](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 19](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 20](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Tying transactions to HTTP requests¶ / 结构块 22](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 25](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 26](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 39](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 40](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 41](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 42](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)\n\n## 错误、约束与提交后动作：别把不可回滚的副作用塞进事务\n\n数据库错误要按事务状态处理。若在 atomic 块内部捕获 IntegrityError 后继续查询，Django 可能已经认为事务中断，后续查询会触发 TransactionManagementError；正确做法是把可能失败的写入放进内层 atomic，在它外面捕获异常，让保存点回滚，而外层已完成的写入仍可保留。回滚也不会自动还原 Python 对象字段、缓存或全局变量，代码不能假设对象状态随数据库一起恢复。\n\n**外部副作用**不应在提交前执行。用 **on_commit** 注册回调：事务成功提交后才调用；事务回滚时回调丢弃；没有打开事务时则立即执行。在自动提交关闭且不在 atomic 内调用会报错，因此不要把它当成任意上下文都可用的延迟队列。若一个回调未捕获异常，同一事务中后续回调不会执行；需要让后续回调继续时可使用 robust 参数，但要接受错误被记录而不是静默成功。测试中 TestCase 常把每个测试包在回滚事务里，因此 on_commit 回调不会自然执行，需要用 captureOnCommitCallbacks 捕获。on_commit 只是把动作推迟到提交后，不是外部短信或 webhook 的“恰好一次”保证；提交后进程崩溃、回调丢失仍需补偿设计。\n\n```python\nfrom django.db import IntegrityError, transaction\n\ntry:\n    with transaction.atomic():\n        create_redemption()\n        transaction.on_commit(send_webhook)\nexcept IntegrityError:\n    return conflict_response()\n```\n\n这里捕获在 atomic 外面，避免事务中断后继续查询；提交后回调才发送 webhook。可复做的检查顺序：先写不变量；再圈出必须同成败的数据库写入；列出两个竞争请求的读、写、提交时点；选择行锁、条件更新或唯一约束；把外部动作移到 on_commit；最后为回滚路径写清返回值和日志。\n\n依据：[Controlling transactions explicitly¶ / 结构块 33](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 34](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 35](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Performing actions after commit¶ / 结构块 58](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Performing actions after commit¶ / 结构块 63](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Performing actions after commit¶ / 结构块 64](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Performing actions after commit¶ / 结构块 65](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Exception handling¶ / 结构块 75](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Timing of execution¶ / 结构块 78](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Timing of execution¶ / 结构块 80](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Use in tests¶ / 结构块 82](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Use in tests¶ / 结构块 83](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Why no rollback hook?¶ / 结构块 88](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)\n\n## 两个 80 元扣款请求：不加锁时的交错与加锁后的结果\n\n这是合成场景，不对应真实账户。账户 A 初始 100 元，B 初始 0 元；业务不变量是每笔转账满足 $$\\Delta A + \\Delta B = 0$$，且 A 的余额不为负。两个请求 R1、R2 都想从 A 转 80 元到 B。每个请求先读 A 余额，判断不少于 80，再执行 A 减 80、B 加 80，最后登记一条通知。\n\n| 步骤 | R1 | R2 | 数据库可见结果 |\n| --- | --- | --- | --- |\n| 1 | 读 A=100，判断通过 | — | A=100 |\n| 2 | — | 读 A=100，判断通过 | A=100 |\n| 3 | A=A-80，B=B+80，提交 | — | A=20，B=80 |\n| 4 | — | A=A-80，B=B+80，提交 | A=-60，B=160 |\n\n在第 2 步 R2 使用的是旧快照里的 100，第 4 步写入时没有重新保护“A 不少于 80”。结果 A 为负，业务不变量被破坏。\n\n安全做法一：事务一开始用 `SELECT ... FOR UPDATE` 锁住 A 行；R2 会等 R1 提交，然后读到 A=20，发现不够 80 就回滚。安全做法二：把条件写进更新语句，例如 `UPDATE accounts SET balance = balance - 80 WHERE id = 'A' AND balance >= 80`，并检查影响行数；在读已提交下，更新会等待并基于新行重新判断条件，若影响 0 行就回滚。通知用 `transaction.on_commit(...)` 登记：R1 提交后才执行，R2 回滚则丢弃；若通知已经在事务中发出，数据库回滚不能把它收回。\n\n依据：[3.4. Transactions # / 结构块 2](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[3.4. Transactions # / 结构块 5](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[13.2.1. Read Committed Isolation Level # / 结构块 21](https://www.postgresql.org/docs/18/transaction-iso.html)；[13.2.1. Read Committed Isolation Level # / 结构块 22](https://www.postgresql.org/docs/18/transaction-iso.html)；[Performing actions after commit¶ / 结构块 63](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Why no rollback hook?¶ / 结构块 88](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)\n\n## 把异常吞在 atomic 里，再在事务内发邮件\n\n错误判断是：只要在视图里用 try/except 捕获 IntegrityError，事务就会继续，欢迎邮件也可以马上发送。数据库完整性错误发生后，当前事务可能已经中断；如果捕获发生在 atomic 块内部且没有内层 atomic 保存点，后续数据库查询可能触发 TransactionManagementError。即使外层最终回滚，已经发出的邮件也收不回来，因为外部动作不参与数据库回滚。\n\n正确做法是把可能违反约束的写入放进内层 atomic，在它外面捕获异常，让该内层保存点回滚；邮件使用 on_commit 延迟到提交后。这个反例不适用于已经把每次危险写入放进独立内层 atomic 并在外层继续安全写入的代码，也不适用于业务明确允许重复通知的场景。\n\n依据：[Controlling transactions explicitly¶ / 结构块 33](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 34](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Controlling transactions explicitly¶ / 结构块 35](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Performing actions after commit¶ / 结构块 63](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[Why no rollback hook?¶ / 结构块 88](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)\n\n## 使用时注意\n\n- 只围绕 Django 的 atomic、ATOMIC_REQUESTS、on_commit 与 PostgreSQL 隔离级别的基础行为；不展开分布式事务、消息队列投递保证、死锁检测和多数据库路由。\n- 示例均为合成推演，未在真实服务上压测；上线前需要在目标数据库版本和连接配置下复现并发交错。\n- on_commit 只能把回调推迟到提交后，不能单独保证外部短信、webhook 或缓存动作恰好执行一次；需要重试、去重或补偿时要另做设计。\n- 未展开 savepoint=False、durable=True、低层事务 API 和测试中 captureOnCommitCallbacks 的完整用法，这些需结合项目代码进一步验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 事务与并发：让多步业务保持不变量\n\n大促零点，某爆款 SKU 只剩 1 件库存。两买家请求 `R1`、`R2` 同毫秒抵达，都查出 `stock = 1` 并各自扣减 1 件、各记一条流水，导致库里出现 `stock = -1` 超卖；另一笔回滚的订单因把发确认邮件写在事务内，订单未落盘买家却收到了成功通知。守住多步一致性的关键是：**先写清业务不变量，再定准事务边界、并发锁与提交后动作位置**。\n\n## 学完能做什么\n\n- 能从多步业务不变量出发划定数据库**事务**范围，并将不可回滚的外部副作用严格隔离在**提交边界**之外。\n- 能对照 PostgreSQL 隔离级别矩阵分析**并发异常**，清楚隔离级别能拦什么、为何拦不住应用层「先读后写」。\n- 能在库存扣减 + 流水记账中落地悲观行锁（`SELECT ... FOR UPDATE`）、乐观版本锁（`WHERE version = expected`）与重试边界，并正确使用 Django 嵌套保存点与 `on_commit`。\n\n## 一、先写清业务不变量，再圈定事务与提交边界\n\n划分**事务**边界的唯一标准是**哪些数据库读写必须同成同败**。动手前先用公式锁死不变量——转账守恒 $$\\Delta A + \\Delta B = 0 \\land B_A' \\ge 0$$，库存与流水一致 $$\\text{stock}_{\\text{rem}} + \\sum \\text{ledger} = \\text{stock}_{\\text{init}} \\land \\text{stock}_{\\text{rem}} \\ge 0$$。读库存、扣库存与记流水必须包进同一事务；发邮件、调 Webhook 等不可回滚且耗时长的外部 I/O 严禁放进事务，必须移到**提交边界**之后。\n\n## 二、PostgreSQL 隔离级别与并发异常矩阵\n\nPostgreSQL 基于 MVCC 提供隔离保障，不同级别的快照时机与**并发异常**防御边界如下：\n\n| 隔离级别 | PostgreSQL 实际行为 | 脏读 | 不可重复读 | 幻读 | 写偏斜 | 应用层要求 |\n|---|---|---|---|---|---|---|\n| `Read Committed`（默认） | **每条语句**取最新已提交快照；`UPDATE`/`FOR UPDATE` 遇锁等待后按最新行重判 `WHERE` | 无 | 可能 | 可能 | 可能 | 须用行锁、条件更新或唯一**约束**兜底 |\n| `Repeatable Read` | **首条查询**固定事务快照；同写一行后提交者报 `40001` | 无 | 无 | PG 无 | 可能 | 捕获 `40001` 并有限重试 |\n| `Serializable` | SSI 监测跨行读写依赖环，破坏串行等价报 `40001` | 无 | 无 | 无 | **无** | 须具备幂等重放与 `40001` 重试 |\n\n**隔离级别绝不自动修复应用层「先 `SELECT` 到内存判断再无条件 `UPDATE`」**——必须由行锁、条件更新或 `CHECK (stock >= 0)` 数据库**约束**守底线。\n\n## 三、悲观行锁 SELECT FOR UPDATE vs 乐观版本锁实战\n\n| 维度 | 悲观行锁（`SELECT ... FOR UPDATE`） | 乐观版本锁（`WHERE version = expected`） |\n|---|---|---|\n| **策略** | 读行即加排他锁，竞争者串行排队 | 读时不加锁，提交时凭版本 `rowCount` 验冲突 |\n| **场景** | 热点 SKU 秒杀、高频扣款（短事务高争用） | 低中争用实体更新（工单、配置编辑） |\n| **风险** | 多行乱序加锁致死锁（须按 ID 升序） | 热点高争用重撞放大，须设严格重试上限 |\n\n先落表级硬**约束**，再对比悲观锁与有界重试乐观锁的 TypeScript（`pg`）实现：\n\n```sql\nCREATE TABLE inventory (sku TEXT PRIMARY KEY, stock INT NOT NULL CHECK (stock >= 0), version INT NOT NULL DEFAULT 0);\nCREATE TABLE inventory_ledger (order_id TEXT PRIMARY KEY, sku TEXT NOT NULL REFERENCES inventory(sku), delta INT NOT NULL CHECK (delta < 0));\n```\n\n再对照 TypeScript（`pg`）中悲观行锁与带重试边界的乐观版本锁实现：\n\n```typescript\nimport type { Pool } from \"pg\";\n\n// 1. 悲观行锁 SELECT FOR UPDATE（高争用热点 SKU 首选）\nexport async function deductPessimistic(pool: Pool, oid: string, sku: string, qty: number) {\n  const c = await pool.connect();\n  try {\n    await c.query(\"BEGIN\");\n    const { rows } = await c.query<{ stock: number }>(\"SELECT stock FROM inventory WHERE sku=$1 FOR UPDATE\", [sku]);\n    if (!rows[0] || rows[0].stock < qty) { await c.query(\"ROLLBACK\"); return \"OUT_OF_STOCK\"; }\n    await c.query(\"UPDATE inventory SET stock=stock-$2 WHERE sku=$1\", [sku, qty]);\n    await c.query(\"INSERT INTO inventory_ledger VALUES($1,$2,$3)\", [oid, sku, -qty]);\n    await c.query(\"COMMIT\"); return \"OK\";\n  } catch (e) { await c.query(\"ROLLBACK\"); throw e; } finally { c.release(); }\n}\n\n// 2. 乐观版本锁 + 有界重试（超 3 次返冲突，严禁无限自旋）\nexport async function deductOptimistic(pool: Pool, oid: string, sku: string, qty: number, max = 3) {\n  for (let i = 1; i <= max; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"BEGIN\");\n      const { rows } = await c.query<{ stock: number; version: number }>(\"SELECT stock,version FROM inventory WHERE sku=$1\", [sku]);\n      if (!rows[0] || rows[0].stock < qty) { await c.query(\"ROLLBACK\"); return \"OUT_OF_STOCK\"; }\n      const u = await c.query(\"UPDATE inventory SET stock=stock-$2,version=version+1 WHERE sku=$1 AND stock>=$2 AND version=$3\", [sku, qty, rows[0].version]);\n      if (u.rowCount === 1) { await c.query(\"INSERT INTO inventory_ledger VALUES($1,$2,$3)\", [oid, sku, -qty]); await c.query(\"COMMIT\"); return \"OK\"; }\n      await c.query(\"ROLLBACK\");\n      if (i === max) return \"CONFLICT_RETRY_EXHAUSTED\";\n      await new Promise((r) => setTimeout(r, 15 * 2 ** (i - 1) + Math.floor(Math.random() * 15)));\n    } catch (e) { await c.query(\"ROLLBACK\"); throw e; } finally { c.release(); }\n  }\n  return \"CONFLICT_RETRY_EXHAUSTED\";\n}\n```\n\n若无需前置版本检查，单步条件更新 `UPDATE inventory SET stock=stock-$2 WHERE sku=$1 AND stock>=$2` 在 `Read Committed` 下同样原子安全。\n\n## 四、保存点与外部副作用提交边界：Django `atomic` 与 `on_commit`\n\nDjango 的 `ATOMIC_REQUESTS` 仅包裹视图函数本身（不含中间件与流式渲染）。显式控制事务须守两条铁律：① **保存点与异常捕获**：内层 `with transaction.atomic():` 创建保存点，`try/except IntegrityError` 必须包在内层 `atomic()` 外侧，在块内吞异常后继续查询会触发 `TransactionManagementError`，且数据库回滚不会还原 Python 对象字段；② **`on_commit` 隔离外部动作**：回调在最外层 `COMMIT` 后才执行，回滚则丢弃（但不保证提交瞬间断电时的恰好一次投递，高可靠通知须配合下节发件箱与去重）。\n\n```python\nfrom django.db import IntegrityError, transaction\n\ndef redeem_coupon(coupon_id: int, order_id: int, send_webhook):\n    with transaction.atomic():\n        coupon = Coupon.objects.select_for_update().get(pk=coupon_id)\n        if coupon.status != \"unused\": return {\"ok\": False, \"code\": \"USED\"}\n        try:\n            with transaction.atomic():  # 建立保存点，在外层捕获唯一约束冲突\n                Redemption.objects.create(coupon=coupon, order_id=order_id)\n        except IntegrityError:\n            return {\"ok\": False, \"code\": \"DUPLICATE\"}\n        coupon.status = \"used\"; coupon.save(update_fields=[\"status\"])\n        transaction.on_commit(lambda: send_webhook(coupon_id, order_id))\n        return {\"ok\": True}\n```\n\n## 五、慢动作并发交错推演：两笔 ¥80 扣款的 4 步失守与锁保护\n\n账户 `A = ¥100`、`B = ¥0`，不变量 $$\\Delta A + \\Delta B = 0 \\land B_A' \\ge 0$$。请求 `R1`、`R2` 并发从 `A` 转 ¥80 到 `B` 并登记通知：\n\n| 步骤 | 请求 R1 | 请求 R2 | 数据库可见状态 | 判定 |\n|---|---|---|---|---|\n| 1 | 读 `A=100`，判定通过 | — | `A=100, B=0` | 合法快照 |\n| 2 | — | 读 `A=100`，判定通过 | `A=100, B=0` | 同持旧快照 |\n| 3 | `A-80, B+80`，`COMMIT` | — | `A=20, B=80` | `R1` 提交 |\n| 4 | — | `A-80, B+80`，`COMMIT` | **`A=-60, B=160`** | **击穿不变量** |\n\n改用 `SELECT ... FOR UPDATE`（或条件更新 `WHERE id='A' AND balance >= 80`）配 `on_commit` 后：`R1` 锁行提交 `A=20, B=80` 并发出 1 次通知；阻塞的 `R2` 唤醒重读最新 `A=20` 后回滚并丢弃其 `on_commit` 回调，资金守恒且零幽灵通知。\n\n## 边界反例：atomic 内部吞异常、事务内发信与热点乐观锁风暴\n\n1. **在 `atomic()` 内部吞 `IntegrityError` 后继续查库**：连接已处于中断事务态，立刻引爆 `TransactionManagementError`；必须套独立保存点并在外侧捕获。\n2. **事务内同步发信/调网关**：回滚收不回网络包，慢 I/O 拖死行锁与连接池。\n3. **热点 SKU 设 50 次乐观锁自旋**：200 并发争同一版本触发 $$O(N^2)$$ 冲突重撞打爆 CPU；热点行切悲观行锁或条件更新，乐观锁重试严格封顶 2–3 次带抖动。\n\n## 使用时注意\n\n- 本节覆盖单库事务边界、PG 隔离级别、悲观/乐观锁及 `on_commit`；跨库一致性与消息幂等见下节。\n- 多行加锁必须统一按主键升序（`ORDER BY id ASC FOR UPDATE`）防死锁；Django `TestCase` 测试 `on_commit` 须用 `captureOnCommitCallbacks(execute=True)`。\n\n参考权威来源：[Django 数据库事务（Django Official）](https://docs.djangoproject.com/en/5.2/topics/db/transactions/)；[PostgreSQL 事务基础（PostgreSQL Global Development Group）](https://www.postgresql.org/docs/18/tutorial-transactions.html)；[PostgreSQL Transaction Isolation（PostgreSQL Global Development Group）](https://www.postgresql.org/docs/18/transaction-iso.html)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "django-transactions",
-        "version": "b32a3fedfce9ac76be709d33568264b959f7e4fbd76ed3732abfba9edc7f9b0c",
-        "title": "Database transactions | Django documentation | Django",
-        "author": "docs.djangoproject.com",
+        "version": "caafdf7f746dfdaf9a0c610dac48ca80977cf24af925a41e727e04856f82ac90",
+        "title": "Django 数据库事务",
+        "author": "Django Official",
         "url": "https://docs.djangoproject.com/en/5.2/topics/db/transactions/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-transactions",
-        "version": "7a18a597e1a7eb440fa1b251d7635b2d861d748afaa0b7525b63465a3349cb19",
-        "title": "PostgreSQL: Documentation: 18: 3.4. Transactions",
-        "author": "www.postgresql.org",
+        "version": "e2906621865c0b14245ec85495d82c848e80b27a71b48f6e0e99884cf112867c",
+        "title": "PostgreSQL 事务基础",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/tutorial-transactions.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方资料用于本站原创事务教学与例子核验。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-isolation",
-        "version": "3cc687bf80ad227376ea801a9adde2b2982a4048db6edcf250e2de57caea8e1f",
-        "title": "PostgreSQL: Documentation: 18: 13.2. Transaction Isolation",
-        "author": "www.postgresql.org",
+        "version": "dd9531fbac9f7a743d357bd6aa987ea6b13b35ca102ddcf37788f6fe337e62ad",
+        "title": "PostgreSQL Transaction Isolation",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -223,27 +222,25 @@
     "explanation": "选项 B 同时处理了两个目标：先定义不变量，再让事务覆盖必须一起成功或失败的数据写入；并发竞争由唯一约束或锁阻止；webhook 不参与数据库回滚，放在提交后。选项 A 错在 ATOMIC_REQUESTS 只包视图执行，中间件和模板渲染不在事务内，外部 webhook 也不会随数据库回滚。选项 C 错在没有可靠的撤销钩子，已经发出的外部动作不能靠数据库回滚收回，先发后撤销会制造新的不一致。"
   },
   "concepts": [
-    "业务不变量",
-    "事务边界",
-    "可重复读",
-    "保存点",
-    "on_commit",
-    "外部副作用"
+    "事务",
+    "并发异常",
+    "约束",
+    "提交边界"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.005Z",
+    "note": "已完成 D76/M2-23 权威标准与一线工程文档核验、慢动作手算与可执行代码验证、KaTeX 双美元规范与概念星图锚点复核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T09:00:00.000Z",
     "sourceHashes": {
-      "django-transactions": "b32a3fedfce9ac76be709d33568264b959f7e4fbd76ed3732abfba9edc7f9b0c",
-      "postgres-transactions": "7a18a597e1a7eb440fa1b251d7635b2d861d748afaa0b7525b63465a3349cb19",
-      "postgres-isolation": "3cc687bf80ad227376ea801a9adde2b2982a4048db6edcf250e2de57caea8e1f"
+      "django-transactions": "caafdf7f746dfdaf9a0c610dac48ca80977cf24af925a41e727e04856f82ac90",
+      "postgres-transactions": "e2906621865c0b14245ec85495d82c848e80b27a71b48f6e0e99884cf112867c",
+      "postgres-isolation": "dd9531fbac9f7a743d357bd6aa987ea6b13b35ca102ddcf37788f6fe337e62ad"
     },
     "sourceUrls": {
       "django-transactions": "https://docs.djangoproject.com/en/5.2/topics/db/transactions/",
       "postgres-transactions": "https://www.postgresql.org/docs/18/tutorial-transactions.html",
       "postgres-isolation": "https://www.postgresql.org/docs/18/transaction-iso.html"
     },
-    "contractHash": "44783c2f640b454c031899b7e953872278e931bae8af592a30729b674fc34737"
+    "contractHash": "c5258b229490d310dc32731060fe6247479680be813eb61faecc866a32bdfb7f"
   }
 }

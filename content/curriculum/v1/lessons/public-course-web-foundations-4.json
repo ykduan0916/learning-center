@@ -2,22 +2,22 @@
   "snapshot": {
     "unit": {
       "id": "public-course-web-foundations-4",
-      "version": "1.0.0",
-      "title": "请求状态、取消与旧响应处理",
-      "subtitle": "为前端数据请求建立可复做的状态模型：分清网络异常、HTTP 失败与成功，并处理取消和过期响应，避免旧结果覆盖新界面。",
+      "version": "3.0.0",
+      "title": "请求与反馈：加载、成功、失败和取消",
+      "subtitle": "建立异步 Fetch 有限状态机，区分网络异常、HTTP 响应状态与解析失败，并用 AbortController 与递增请求令牌彻底消除慢旧请求覆盖新结果的请求竞态。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与现代前端工程精编",
       "goals": [
         {
           "id": "public-course-web-foundations-4-goal-1",
           "statement": "区分网络异常、HTTP失败与成功响应，设计对应界面状态",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-web-foundations-4-goal-2",
           "statement": "处理取消与过期响应，避免较慢的旧请求覆盖新结果",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
@@ -29,24 +29,24 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 25,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "按核心概念精读、慢动作手算推演、代码实操与迁移练习估算。"
       },
       "materials": [
         {
           "id": "mdn-fetch",
-          "version": "95cb1edbd3460d34dd2564cede81ae5594af4bcbeaf2f89730e2a307aa8853e0"
+          "version": "74fedc1dd99a979979ed0a83c37d16255b4535e5ccfd9e9e5203f4702776b21b"
         },
         {
           "id": "react-effects",
-          "version": "24d22ecc39e00629012f8d8b5b987dff87fcd0696608d85a8e305649fe53c978"
+          "version": "a781b5db8e78be67a9d8bb7b23efca5730d34fcce570acd0f07e31bbe0094da2"
         }
       ],
       "activities": [
         {
           "id": "public-course-web-foundations-4-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "为“课程目录”写一个 `loadCourses(keyword, render)` 的 JS 伪代码，并使用下面的合成网络条件。要求：显示 loading；区分成功、HTTP 失败、网络异常、取消；快速连续输入时旧响应不覆盖新结果。写出关键时间点的状态，并说明取消按钮取消的是哪一个请求。\n\n合成接口 `fakeFetch(keyword)`：css 900ms 后 ok 200，JSON `{count:3}`；html 200ms 后 ok 200，JSON `{count:5}`；pdf 600ms 后 ok 200，JSON `{count:2}`；missing 100ms 后 ok false 404；offline 立即 reject `TypeError('Failed to fetch')`。所有延迟从各自请求开始计。用户事件：0ms 输入 css；100ms 输入 html；350ms 输入 pdf；400ms 点击取消；500ms 输入 missing；700ms 输入 offline。",
           "hints": [
@@ -63,18 +63,18 @@
           ],
           "evaluation": {
             "id": "public-course-web-foundations-4-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-web-foundations-4-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "用户点击“加载评论”后，页面如何区分仍在加载、请求失败、HTTP 404 与成功拿到数据？连续切换筛选条件时，怎样保证旧响应不覆盖新结果？",
       "transfer": {
         "id": "public-course-web-foundations-4-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "仓库扫码查库存。每次扫码调用 `lookup(code, render)`，请求 `/api/stock?code=...`。要求用请求令牌和取消处理连扫；停止按钮只取消当前请求；旧请求的 404 不能覆盖新请求的网络错误。写出各时刻状态，并回答点击停止后 B 的结果是否应显示。\n\n合成接口：A 800ms 后 ok 200，JSON `{qty:10}`；B 250ms 后 ok 200，JSON `{qty:4}`；C 100ms 后 ok false 404；D 立即 reject `TypeError('Failed to fetch')`。全部延迟从各自请求开始计。事件：0ms 扫 A；50ms 扫 B；150ms 点击停止；200ms 扫 C；250ms 扫 D。",
         "fields": [
           {
@@ -141,7 +141,7 @@
     },
     "dataset": {
       "id": "public-course-web-foundations-4-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -149,70 +149,69 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "只覆盖单次请求的基本状态、取消和旧响应丢弃；未展开缓存、重试退避、认证、CORS、Service Worker 和 React 组件细节。",
-        "示例使用合成延迟与合成响应；真实浏览器中的网络时序、AbortError 名称和响应头可见性需要实测。",
-        "取消表示客户端不再需要结果，服务端是否停止处理要单独验证；HTTP 200 但业务 JSON 表示失败的情况还需另加业务判断。"
+        "本节覆盖 Fetch 响应状态分层、单次流读取、有限状态机、AbortController 取消与请求令牌防竞态；不展开指数退避重试、CORS 预检、认证刷新与分布式缓存策略。",
+        "客户端 abort() 仅中止前端等待与响应读取，无法保证自动回滚已抵达服务端的非幂等写请求。",
+        "所有毫秒时序推演与模拟接口均为教学合成情境，实际浏览器网络波动与响应头暴露受跨域配置影响，须实测核验。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 请求状态、取消与旧响应处理\n\n为前端数据请求建立可复做的状态模型：分清网络异常、HTTP 失败与成功，并处理取消和过期响应，避免旧结果覆盖新界面。\n\n## 学完能做什么\n\n- 区分网络异常、HTTP失败与成功响应，设计对应界面状态\n- 处理取消与过期响应，避免较慢的旧请求覆盖新结果\n\n## 先分清三类结果：网络异常、HTTP 失败与成功\n\n先认识异步结果：`fetch()` 立即返回 Promise，代表稍后成功或失败的结果。把函数写成 `async function` 后，`await fetch(url)` 会暂停这个函数后续步骤，直到得到响应；页面仍可处理其他事件。请求失败会进入 `catch`。读取响应正文 `await response.json()` 也是异步步骤，并可能因格式无效而失败。\n\n先建立判断顺序。调用 `fetch()` 得到的是一个 Promise；网络层失败（例如断网、地址协议错误）会让 Promise 拒绝，进入 `catch`。但服务器返回 404 时，Promise 仍会以 `Response` 兑现，所以不能把“拿到了 response”当成成功。判断成功要看 `response.ok`，它在状态码 200–299 时为 true；`response.status` 给出数字状态码。\n\n| 情况 | fetch 的行为 | 先看什么 | 界面建议 |\n| --- | --- | --- | --- |\n| 网络异常 | Promise 拒绝 | 进入 catch | 显示连接失败与重试入口 |\n| HTTP 失败 | Promise 兑现为 Response | `response.ok` 为 false | 显示状态码与重试入口 |\n| 成功响应 | Promise 兑现为 Response | `response.ok` 为 true | 读取响应体后渲染数据 |\n\n界面上至少要有“加载中”“成功”“失败”三类状态，失败还要区分网络异常和 HTTP 失败。HTTP 失败时响应体仍可能存在，例如一段错误 JSON；应先看状态，再决定是否读取错误信息。边界是：`response.ok` 为 true 只表示 HTTP 层成功，如果业务 JSON 里有自己的错误码，仍需业务层再判断。\n\n依据：[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 6](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 10](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 97](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)\n\n## 检查 ok、内容类型与只读一次的响应体\n\n拿到 `Response` 后，状态和响应头通常已经可读，而响应体可能还在传输。先检查 `response.ok`，再按 `content-type` 选择读取方法。`response.json()` 是异步的，响应体不是合法 JSON 时会拒绝；这既不是网络异常，也不一定是 HTTP 失败，应单独归为解析失败。\n\n响应体只能读一次：请求体和响应体都是流，读取 `json()`、`text()` 或 `blob()` 会消耗流；对同一个响应再次读取会抛错。若确实要读两次，应在第一次读取前调用 `response.clone()`，然后把原响应和克隆分别读取。\n\n```js\nconst res = await fetch(url);\nif (!res.ok) throw new Error(`HTTP ${res.status}`);\nconst type = res.headers.get('content-type') ?? '';\nif (!type.includes('application/json')) {\n  throw new Error('不是 JSON 响应');\n}\nconst data = await res.json();\n```\n\n如果只需要读一次，不要为了“保险”而克隆，克隆会增加内存和状态管理成本。大文件或需要边到边处理时，才考虑流式读取。\n\n依据：[Handling the response / 结构块 94](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 97](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking headers / 结构块 112](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking headers / 结构块 113](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Reading the response body / 结构块 114](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Reading the response body / 结构块 124](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Streaming the response body / 结构块 126](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Locked and disturbed streams / 结构块 142](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Locked and disturbed streams / 结构块 143](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Locked and disturbed streams / 结构块 144](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)\n\n## 用 AbortController 取消当前请求，并分清取消与失败\n\n取消请求用 `AbortController`。创建 controller，把 `controller.signal` 放进 fetch 的 `signal` 选项；需要取消时调用 `controller.abort()`。fetch 会以 `AbortError` 拒绝；如果响应已经兑现但还没读 body，之后读 body 也会以 `AbortError` 拒绝。\n\n```js\nlet controller;\nasync function load(url) {\n  controller?.abort();\n  controller = new AbortController();\n  try {\n    const res = await fetch(url, { signal: controller.signal });\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    return await res.json();\n  } catch (e) {\n    if (e.name === 'AbortError') return { state: 'canceled' };\n    return { state: 'error', message: e.message };\n  }\n}\n```\n\n取消不是网络失败。用户主动取消，或新请求替换旧请求时，界面应显示“已取消”或安静地保留旧数据，而不是弹出“网络异常”。如果同一个 controller 被多个请求共用，调用 `abort()` 会一起取消；要只取消最新请求，应为每次请求创建新的 controller。取消主要影响客户端对结果的等待与读取，服务端是否停止处理要另行验证。\n\n依据：[Canceling a request / 结构块 88](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 89](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 91](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)\n\n## 用请求令牌与取消共同防止旧响应覆盖新结果\n\n过期响应指旧请求的结果在新请求开始后才回来。仅靠取消不一定彻底：响应可能已经到达、body 可能正在解析，或者取消发生在读取之后。因此要用请求令牌做最后一道门。每次请求递增 `latest`，拿到结果后先比较 `id === latest`，不相等就 return；`catch` 里也要比较，否则旧请求的 404 或网络错误会覆盖新界面。\n\n```js\nlet latest = 0;\nlet controller = null;\nasync function load(q, render) {\n  const id = ++latest;\n  controller?.abort();\n  controller = new AbortController();\n  render({ state: 'loading', q });\n  try {\n    const res = await fetch(`/api/items?q=${encodeURIComponent(q)}`, {\n      signal: controller.signal,\n    });\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    const data = await res.json();\n    if (id !== latest) return;\n    render({ state: 'success', data });\n  } catch (e) {\n    if (id !== latest) return;\n    if (e.name === 'AbortError') {\n      render({ state: 'canceled', q });\n      return;\n    }\n    render({ state: 'error', message: e.message });\n  }\n}\n```\n\n| 事件 | 令牌关系 | 处理 |\n| --- | --- | --- |\n| 旧请求晚到 | 旧 id ≠ latest | 丢弃，不渲染 |\n| 当前请求 404 | id = latest | 显示 HTTP 失败 |\n| 当前请求被取消 | id = latest 且 AbortError | 显示取消，不显示网络异常 |\n| 新请求开始 | latest 更新并 abort 旧请求 | 旧结果即使到达也丢弃 |\n\n取消和令牌职责不同：取消减少继续等待，令牌保证界面只接受当前结果。两者一起用，才能稳定处理快速切换筛选条件、连续搜索等场景。\n\n依据：[Checking response status / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 97](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 88](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 89](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 91](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Fetching data / 结构块 122](https://react.dev/learn/synchronizing-with-effects)\n\n## 合成推演：先查 alpha 再查 beta，慢的 alpha 不能覆盖 beta\n\n设资料目录只有三个合成查询：alpha 在 800ms 后返回 200 和 3 条；beta 在 200ms 后返回 200 和 5 条；missing 在 150ms 后返回 404。下面用请求令牌加取消：每次查询先递增 latest，再取消上一个请求；结果回来时只有 id 仍等于 latest 才允许渲染。\n\n```js\nlet latest = 0;\nlet controller = null;\n\nasync function search(keyword, render) {\n  const id = ++latest;\n  controller?.abort();\n  controller = new AbortController();\n  render({ state: 'loading', keyword });\n\n  try {\n    const res = await fakeFetch(keyword, controller.signal);\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    const data = await res.json();\n    if (id !== latest) return;\n    render({ state: 'success', keyword, data });\n  } catch (e) {\n    if (id !== latest) return;\n    if (e.name === 'AbortError') {\n      render({ state: 'canceled', keyword });\n    } else {\n      render({ state: 'error', keyword, message: e.message });\n    }\n  }\n}\n\nfunction fakeFetch(keyword, signal) {\n  const delays = { alpha: 800, beta: 200, missing: 150 };\n  const count = keyword === 'alpha' ? 3 : 5;\n  return new Promise((resolve, reject) => {\n    const timer = setTimeout(() => {\n      if (signal.aborted) {\n        reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));\n        return;\n      }\n      if (keyword === 'missing') {\n        resolve({ ok: false, status: 404, json: async () => ({ error: 'not found' }) });\n        return;\n      }\n      resolve({ ok: true, status: 200, json: async () => ({ keyword, count }) });\n    }, delays[keyword] ?? 100);\n\n    signal.addEventListener('abort', () => {\n      clearTimeout(timer);\n      reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));\n    });\n  });\n}\n```\n\n推演：0ms 调用 `search('alpha')`，id=1，显示 loading alpha；50ms 调用 `search('beta')`，id=2，先 abort alpha，alpha 的 AbortError 因 1≠2 被丢弃，显示 loading beta；250ms beta 返回 ok，id=2 仍等于 latest，显示 success beta（5 条）。如果没有及时取消，alpha 在 800ms 才返回，id=1 已不等于 latest，同样被 return 丢弃，不会覆盖 beta。若在 beta 之后单独查 missing，id=3 等于 latest，404 进入 HTTP 失败分支，显示“HTTP 404”，而不是网络异常。这个推演只说明客户端状态；真实网络和取消时机仍需在浏览器中验证。\n\n依据：[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 10](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 88](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 89](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 97](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Fetching data / 结构块 122](https://react.dev/learn/synchronizing-with-effects)\n\n## 反例：只看有没有 response、再直接 setData\n\n错误写法是：`const res = await fetch(url); const data = await res.json(); setData(data);`。它没有检查 `res.ok`。服务器返回 404 且带一段 JSON 错误对象时，fetch 仍会兑现，页面可能把错误对象当数据渲染；这不是网络异常，而是 HTTP 失败。若 404 返回的是 HTML 页面，`json()` 又会失败，但代码仍可能把它误报成网络问题。\n\n第二个错误是连续查 alpha、beta：alpha 慢，最后 `setData(alpha)` 覆盖 beta。因为代码没有请求令牌，也不知道哪个响应已经过期。第三个错误是把 AbortError 一律显示为“网络错误”；用户主动取消或新请求替换旧请求时，界面会误导。反例说明：响应对象存在不等于成功；取消不等于网络故障；旧响应必须丢弃。\n\n依据：[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 10](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub / 结构块 11](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 96](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Checking response status / 结构块 97](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 89](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Canceling a request / 结构块 91](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[Fetching data / 结构块 122](https://react.dev/learn/synchronizing-with-effects)\n\n## 使用时注意\n\n- 只覆盖单次请求的基本状态、取消和旧响应丢弃；未展开缓存、重试退避、认证、CORS、Service Worker 和 React 组件细节。\n- 示例使用合成延迟与合成响应；真实浏览器中的网络时序、AbortError 名称和响应头可见性需要实测。\n- 取消表示客户端不再需要结果，服务端是否停止处理要单独验证；HTTP 200 但业务 JSON 表示失败的情况还需另加业务判断。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 请求与反馈：加载、成功、失败和取消\n\n用户在搜索框先键入「react」，60 毫秒后迅速改搜「rust」。后台网络从不保证先发先到：「rust」命中热缓存 120ms 返回 5 条结果并渲染完毕；到 800ms 时，早已过期的「react」慢响应姗姗来迟，一行简单 `setItems(data)` 直接把屏幕上的「rust」列表刷回「react」——输入框写着「rust」，列表显示的却是「react」，这就是破坏用户信任的 **请求竞态（Race Condition）**。\n\n第二个高频暗坑是错误处理：服务器返回 HTTP 404 或 500 时，许多开发者以为代码会自动进 `catch`，结果 **Fetch** 照常兑现了 Promise，页面把报错 JSON 当正常数组渲染导致崩溃。本节用状态机、**AbortController** 与递增令牌把异步请求改造成确定性流程。\n\n## 学完能做什么\n\n- 区分网络异常、HTTP 失败 **响应状态**、解析失败与主动取消，设计覆盖 `idle / loading / success / error / canceled` 的互斥状态机。\n- 用 **AbortController** 与递增请求令牌防范 **请求竞态**，杜绝慢旧响应或过期报错覆盖最新界面。\n\n## 【10 分钟速通卡】Promise、`async/await` 与 `AbortSignal`\n\n1. **`fetch(url)` 返回 Promise**：不阻塞主线程；`await fetch(url)` 等待响应头，页面仍可打字和点「取消」。\n2. **两段异步等待**：第一段 `await fetch()` 等状态码与头；第二段 `await res.json()` 消费正文流，两段均可中止。\n3. **`AbortController` 是一次性红灯**：传入 `{ signal: ctrl.signal }`，调用 `ctrl.abort()` 立刻以 `AbortError` 拒绝在途请求。\n\n## 一、Fetch 响应状态分层与有限状态机\n\n使用原生 **Fetch** 必须牢记核心语义：**仅在断网、DNS 失败、CORS 拦截或请求中止时 Promise 才 reject 进入 `catch`；只要服务端发回任何 HTTP 报文（哪怕 404/500），Promise 仍会 resolve 兑现为 `Response`！** 判别 **响应状态** 须过四层漏斗：\n\n| 结果类别 | `fetch()` Promise | 判定信号 | 状态机落点 | 界面反馈 |\n| --- | --- | --- | --- | --- |\n| **网络异常** | Rejected (`catch`) | `err.name !== \"AbortError\"` | `error (network)` | 「网络连接失败」+ 重试 |\n| **主动取消** | Rejected (`catch`) | `err.name === \"AbortError\"` | `canceled` / 忽略 | 手动停止显「已取消」；被新查顶掉则静默 |\n| **HTTP 失败** | **Resolved (`try`)** | `res.ok === false`（非 200–299） | `error (http)` | 「HTTP 404/500」+ 状态码与重试 |\n| **解析失败** | `res.json()` 拒绝 | 非 JSON `content-type` 或语法错 | `error (parse)` | 「响应格式异常」+ 上报 |\n| **成功响应** | Resolved 且 `res.ok` | 2xx 且 JSON 合法 | `success` | 渲染数据与结果数 |\n\n注意 **响应体流只能读一次**：`Response.body` 是单向流，调完 `json() / text() / blob()` 即消耗，再读抛 `TypeError`；确需读两次才在首读前调用 `res.clone()`。用互斥有限状态机 `idle | loading | success | error | canceled` 替代零散布尔值，每次原子替换整个状态，杜绝「加载中」与「旧报错」同屏。\n\n## 二、消除请求竞态的双保险：AbortController + 递增请求令牌\n\n防 **请求竞态** 需两道防线协同：\n1. **第一道（`AbortController` 尽早止损）**：每次新搜索前先调用 `prevController?.abort()`，再为本次创建**全新** `new AbortController()`（绝不让多个并发请求共用同一个 controller）。它能立刻中断下载、释放浏览器连接槽位。\n2. **第二道（递增令牌 `reqId === latestId` 最终守门）**：若旧响应正文恰在 `abort()` 前读完并排进微任务队列，仅靠取消已拦不住后续渲染。因此在**每个 `await` 之后以及 `catch` 内部**都必须校验 `if (reqId !== latestId) return;`，确保过期结果与过期 404 永不触碰 UI。\n\n## 三、慢动作毫秒时间线：Query A（800ms）晚于 Query B（120ms）\n\n设合成接口：Query A（`\"react\"`）800ms 返回 200（3 条）；Query B（`\"rust\"`）120ms 返回 200（5 条）；Query C（`\"missing\"`）100ms 返回 404；Query D 600ms。逐帧追踪 `0ms—1100ms`：\n\n| 时刻 | 事件 | `latestId` | `reqId` | `AbortController` 与令牌校验 | 最终 UI 状态 |\n| --- | --- | --- | --- | --- | --- |\n| **0ms** | 输入 `\"react\"`（A） | `1` | `1` | 新建 `ctrl#1` 发 A，`1 === 1` | `loading (\"react\")` |\n| **60ms** | 改输 `\"rust\"`（B） | `2` | `2` | **`ctrl#1.abort()`**，新建 `ctrl#2` 发 B | `loading (\"rust\")` |\n| **61ms** | A 抛出 `AbortError` | `2` | `1`（旧） | **`1 !== 2` 静默丢弃** | 保持 `loading (\"rust\")` |\n| **180ms** | B（60+120ms）返回 200 | `2` | `2` | **`2 === 2` 放行** | `success (\"rust\", 5 条)` |\n| **800ms** | 假设 A 未取消而晚到 | `2` | `1`（旧） | **`1 !== 2` 令牌拦截丢弃** | 稳守 `success (\"rust\")` |\n| **900ms** | 输入 `\"missing\"`（C） | `3` | `3` | 1000ms 返回 404，`3 === 3` | `error (HTTP 404，可重试)` |\n| **1100ms** | 搜 D 途中点击「停止」 | `4` | `4` | 手动 `ctrl#4.abort()`，`4 === 4` 且 AbortError | `canceled`（非断网） |\n\n## 四、可运行 TypeScript 控制器与 React 集成实现\n\n框架无关的 TypeScript 异步状态控制器（含互斥状态、`content-type` 核验、**AbortController** 与递增令牌）：\n\n```ts\nexport type FetchState<T> =\n  | { kind: \"idle\" }\n  | { kind: \"loading\"; query: string }\n  | { kind: \"success\"; query: string; items: T[] }\n  | { kind: \"canceled\"; query: string }\n  | { kind: \"error\"; query: string; reason: \"network\" | \"http\" | \"parse\"; msg: string };\n\nexport function createSearchClient<T>(emit: (s: FetchState<T>) => void) {\n  let latestId = 0;\n  let active: AbortController | null = null;\n\n  async function search(query: string) {\n    const id = ++latestId;\n    active?.abort();\n    const ctrl = new AbortController();\n    active = ctrl;\n    emit({ kind: \"loading\", query });\n\n    try {\n      const res = await fetch(`/api/resources?q=${encodeURIComponent(query)}`, { signal: ctrl.signal });\n      if (!res.ok) {\n        if (id === latestId) emit({ kind: \"error\", query, reason: \"http\", msg: `HTTP ${res.status}` });\n        return;\n      }\n      if (!(res.headers.get(\"content-type\") ?? \"\").includes(\"application/json\")) throw new SyntaxError(\"非 JSON\");\n      const data = (await res.json()) as { items: T[] };\n      if (id === latestId) emit({ kind: \"success\", query, items: data.items });\n    } catch (err: unknown) {\n      if (id !== latestId) return;\n      if (err instanceof DOMException && err.name === \"AbortError\") {\n        emit({ kind: \"canceled\", query });\n      } else {\n        const reason = err instanceof SyntaxError ? \"parse\" : \"network\";\n        emit({ kind: \"error\", query, reason, msg: reason === \"parse\" ? \"格式解析失败\" : \"网络连接异常\" });\n      }\n    }\n  }\n  return { search, cancel: () => active?.abort() };\n}\n```\n\n在 React `useEffect` 中，利用清理函数同时执行 `ignore = true` 与 `ctrl.abort()` 止损竞态：\n\n```tsx\nuseEffect(() => {\n  if (!query.trim()) return setState({ kind: \"idle\" });\n  const ctrl = new AbortController();\n  let ignore = false;\n  setState({ kind: \"loading\", query });\n\n  fetch(`/api/resources?q=${encodeURIComponent(query)}`, { signal: ctrl.signal })\n    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))\n    .then((d: { items: Item[] }) => { if (!ignore) setState({ kind: \"success\", query, items: d.items }); })\n    .catch((e: unknown) => {\n      if (ignore || (e instanceof DOMException && e.name === \"AbortError\")) return;\n      setState({ kind: \"error\", query, reason: \"network\", msg: String(e) });\n    });\n\n  return () => { ignore = true; ctrl.abort(); };\n}, [query]);\n```\n\n## 边界反例：不查 `res.ok`、缺失取消并把 `AbortError` 当断网\n\n```js\n// 反例：404 被当成功 + 慢旧响应覆盖新列表 + 主动取消误报断网\nasync function badSearch(q) {\n  try {\n    const data = await (await fetch(`/api/resources?q=${q}`)).json();\n    renderList(data.items);\n  } catch { showError(\"网络已断开\"); }\n}\n```\n\n三处漏洞：HTTP 404 不进 `catch`，`data.items` 为 `undefined` 直接崩溃；连查 `alpha`（800ms）与 `beta`（120ms），后到 `alpha` 覆盖结果；主动取消产生的 `AbortError` 被误报断网。另记边界：**客户端 `abort()` 只中止前端等待，不能回滚已到服务端的非幂等写请求**，下单防重须靠禁用态与后端幂等键。\n\n## 使用时注意\n\n- 若接口采用「HTTP 200 但业务 JSON 返回错误码」约定，须在 `res.ok` 后追加业务码与 Schema 检查。\n- 高频搜索可叠加 150–300ms 防抖降频，但防抖**绝不能替代**取消与令牌。\n- 跨页缓存、指数退避重试与窗口聚焦重刷建议交给 TanStack Query 或框架内置加载机制处理。\n\n参考权威来源：[Fetch API 使用](https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md)；[React Effect 同步与清理](https://react.dev/learn/synchronizing-with-effects)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "mdn-fetch",
-        "version": "95cb1edbd3460d34dd2564cede81ae5594af4bcbeaf2f89730e2a307aa8853e0",
-        "title": "content/files/en-us/web/api/fetch_api/using_fetch/index.md at main · mdn/content · GitHub",
-        "author": "github.com",
+        "version": "74fedc1dd99a979979ed0a83c37d16255b4535e5ccfd9e9e5203f4702776b21b",
+        "title": "Fetch API 使用",
+        "author": "MDN Web Docs",
         "url": "https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布说明对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "react-effects",
-        "version": "24d22ecc39e00629012f8d8b5b987dff87fcd0696608d85a8e305649fe53c978",
-        "title": "Synchronizing with Effects – React",
-        "author": "react.dev",
+        "version": "a781b5db8e78be67a9d8bb7b23efca5730d34fcce570acd0f07e31bbe0094da2",
+        "title": "React Effect 同步与清理",
+        "author": "React Official",
         "url": "https://react.dev/learn/synchronizing-with-effects",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布说明对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某页面的搜索框先输入 alpha，随后输入 beta。alpha 请求 900ms 后返回 404，beta 请求 200ms 后返回 200 和 5 条数据。以下哪种处理最符合本节目标？",
+    "question": "用户先搜索 alpha（800ms 后返回 HTTP 404 JSON），60ms 后改搜 beta（120ms 后返回 HTTP 200 与 5 条数据）。下面哪种 Fetch 处理策略能够完全避免过期响应覆盖与状态误报？",
     "options": [
-      "只要 fetch 有返回就渲染；alpha 后到会覆盖 beta，但至少显示了数据",
-      "先检查 response.ok；用请求序号只接受最新的 beta；alpha 的 404 即使后到也不覆盖 beta；网络拒绝显示可重试错误",
-      "对 alpha 调用 abort 后，把所有 AbortError 都显示为网络异常，并继续渲染 alpha 的错误对象"
+      "为每次搜索递增 latestId 并用新的 AbortController 中止旧请求；显式检查 response.ok；在每个 await 后与 catch 内均校验 reqId === latestId，丢弃 alpha 晚到的 AbortError 或 404，保留 beta 的成功结果",
+      "只要 fetch() 没有进入 catch 就直接调用 res.json() 渲染；不加 AbortController，让两个请求自然先后渲染",
+      "所有请求共用同一个全局 AbortController，并在 catch 中把所有 AbortError 统一弹窗提示为「网络连接失败」"
     ],
-    "correctIndex": 1,
-    "explanation": "正确项同时处理 HTTP 状态和过期响应，并把网络拒绝另作错误状态。选项 0 混淆“响应存在”与“成功”，且旧响应会覆盖新结果。选项 2 把取消当网络故障，且仍渲染旧错误对象，没有做到过期响应丢弃。"
+    "correctIndex": 0,
+    "explanation": "第一项用 AbortController + 递增令牌双重防线挡住了慢旧请求 alpha 覆盖 beta，检查 response.ok 区分了 HTTP 失败与成功，并在 catch 中校验令牌避免旧请求错误或 AbortError 污染界面。第二项忽略了 HTTP 404 不会让 fetch 拒绝的事实且放任竞态覆盖。第三项共用 controller 会误杀并发请求，且把主动取消错报成断网。"
   },
   "concepts": [
-    "网络异常",
-    "HTTP 失败",
+    "Fetch",
+    "响应状态",
     "AbortController",
-    "过期响应",
-    "响应体只能读一次"
+    "请求竞态"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:05.991Z",
+    "note": "已完成 D76 现代 Web 前端线权威文档核验、可执行代码与慢动作推演重构、去除老式结构块链接膨胀并完成量规复核；仍待独立领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:50:00.000Z",
     "sourceHashes": {
-      "mdn-fetch": "95cb1edbd3460d34dd2564cede81ae5594af4bcbeaf2f89730e2a307aa8853e0",
-      "react-effects": "24d22ecc39e00629012f8d8b5b987dff87fcd0696608d85a8e305649fe53c978"
+      "mdn-fetch": "74fedc1dd99a979979ed0a83c37d16255b4535e5ccfd9e9e5203f4702776b21b",
+      "react-effects": "a781b5db8e78be67a9d8bb7b23efca5730d34fcce570acd0f07e31bbe0094da2"
     },
     "sourceUrls": {
       "mdn-fetch": "https://github.com/mdn/content/blob/main/files/en-us/web/api/fetch_api/using_fetch/index.md",
       "react-effects": "https://react.dev/learn/synchronizing-with-effects"
     },
-    "contractHash": "59e01f45b36b379b098e2e1c2ea639bfdb2331b2f3c8e8613d0d4b2a69e04ceb"
+    "contractHash": "960274e1e745e7819aac162c13177d7ef4a29a1d37628fb0d1da038ed5d11708"
   }
 }

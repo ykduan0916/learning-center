@@ -113,12 +113,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75 领域体系评估 Skill CLI 对 6 号本体与 1 号 AI 双域严格体检 0 缺陷且含可折叠速通卡", async () => {
+test("D75/D76 领域体系评估 Skill CLI 对 6 号本体、1 号 AI 与 2 号软件数据库三域严格体检 0 缺陷且含可折叠速通卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -130,22 +130,60 @@ test("D75 领域体系评估 Skill CLI 对 6 号本体与 1 号 AI 双域严格�
       0,
       `${domainId} strict audit failed with defects: ${JSON.stringify(report.findings, null, 2)}`,
     );
+    assert.equal(report.summary.missingCodeLessons, 0, `${domainId} should have 0 missing-code lessons`);
+    assert.equal(report.summary.legacyBlockBloatLessons, 0, `${domainId} should have 0 legacy URL-bloat lessons`);
     assert.ok(
       report.summary.bridgeCardLessons >= 2,
       `expected >=2 collapsible bridge/optional cards in ${domainId}, got ${report.summary.bridgeCardLessons}`,
     );
     assert.ok(
-      report.summary.minChars >= 4200,
-      `expected all ${domainId} lessons >=4200 chars, got min=${report.summary.minChars}`,
+      report.summary.minPureChars >= 4200,
+      `expected all ${domainId} lessons pure prose >=4200 chars, got min=${report.summary.minPureChars}`,
     );
   }
 
-  // Spot-check key bridge card parsing on real loaded packages
+  // Domain #2 (D76) structural & source invariants
+  const swCourses = curriculum.courses.filter((c) => c.domainId === "software-databases");
+  assert.ok(swCourses.length >= 14, `expected >=14 software-databases courses, got ${swCourses.length}`);
+  assert.ok(
+    swCourses.reduce((n, c) => n + c.lessons.length, 0) >= 52,
+    "expected >=52 software-databases lessons",
+  );
+  assert.ok(courseById("database-internals-and-operations"), "missing D76 database internals course");
+  assert.ok(courseById("distributed-systems-and-resilience"), "missing D76 distributed systems course");
+  for (const swSrcId of [
+    "pg-mvcc-wal",
+    "pg-vacuum-wal",
+    "pg-partitioning",
+    "pg-fulltext",
+    "gh-pgvector-releases",
+    "use-the-index-luke",
+    "google-sre-book",
+    "otel-docs",
+    "owasp-sqli",
+    "owasp-session",
+    "oauth2-rfc9700",
+    "nextjs-rsc-docs",
+    "raft-visualization",
+    "grpc-core-concepts",
+    "open-data-structures",
+    "k8s-concepts",
+    "openalex-db-distributed",
+  ]) {
+    const src = registeredSources.find((s) => s.id === swSrcId);
+    assert.ok(src, `missing D76 verified source ${swSrcId}`);
+  }
+
+  // Spot-check key bridge card parsing on real loaded packages across all 3 domains
   for (const lessonId of [
     "public-course-knowledge-modeling-2",
     "public-course-semantic-query-1",
     "public-course-machine-learning-1",
     "public-course-deep-learning-1",
+    "public-course-computer-systems-1",
+    "public-course-database-internals-and-operations-1",
+    "public-course-software-architecture-2",
+    "public-course-distributed-systems-and-resilience-1",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);

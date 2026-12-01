@@ -542,8 +542,14 @@ test("软件八方向可筛选，真实模块与多层补学贯通，星图方�
   await login(page);
   await profile(page, "前端应用", "new");
   await page.setViewportSize({ width: 1440, height: 960 });
+  const expectedSwCourses = curriculum.courses.filter(
+    (c) => c.domainId === "software-databases",
+  ).length;
+  expect(expectedSwCourses).toBeGreaterThanOrEqual(14);
   await page.goto("/courses?domain=software-databases");
-  await expect(page.locator(".curriculum-course")).toHaveCount(12);
+  await expect(page.locator(".curriculum-course")).toHaveCount(
+    expectedSwCourses,
+  );
   await expect(
     page
       .getByRole("navigation", { name: "按学习方向浏览" })
@@ -585,7 +591,7 @@ test("软件八方向可筛选，真实模块与多层补学贯通，星图方�
     .click();
   await expect(
     page.locator('.sgm-domains button[aria-pressed="true"]'),
-  ).toContainText("12 门课");
+  ).toContainText(`${expectedSwCourses} 门课`);
   await page.getByLabel("学习方向", { exact: true }).selectOption("frontend");
   await page.getByRole("button", { name: "知识列表", exact: true }).click();
   await expect(page.locator(".sgm-list a")).toHaveCount(2);
@@ -619,59 +625,62 @@ test("软件八方向可筛选，真实模块与多层补学贯通，星图方�
   expect(expectedQuantCourses).toBeGreaterThanOrEqual(6);
   await shot(page, "20-量化领域多课矩阵", false);
 });
-test("新增40篇教材的示范深读、长代码与手机视图逐页核查", async ({ page }) => {
+test("软件与数据库全部52篇教材的代码、来源、速通卡与手机视图逐页核查", async ({
+  page,
+}) => {
   firstOnly();
   test.setTimeout(240000);
   await login(page);
   const rows: any[] = [];
-  const ids = new Set([
-    "programming-core",
-    "computer-systems",
-    "web-foundations",
-    "frontend-applications",
-    "backend-services",
-    "software-architecture",
-    "software-testing",
-    "application-security",
-    "delivery-engineering",
-    "client-applications",
-  ]);
-  for (const c of curriculum.courses.filter((c) => ids.has(c.id)))
+  const swCourses = curriculum.courses.filter(
+    (c) => c.domainId === "software-databases",
+  );
+  for (const c of swCourses)
     for (const l of c.lessons) {
-      const d = JSON.parse(
-        await readFile(
-          `work/software-curriculum-20261111/drafts/${l.id}.json`,
-          "utf8",
-        ),
-      ).drafts[0];
       await page.setViewportSize({ width: 1440, height: 960 });
       await page.goto(`/learn/topics/${l.id}`);
-      const example = page.getByRole("heading", {
-        level: 2,
-        name: d.example.title,
-        exact: true,
-      });
-      await example.scrollIntoViewIfNeeded();
-      await shot(page, `example-${l.id}`, false);
-      const section = page.locator(".lesson-chapter").filter({ has: example });
-      await section.locator(".lesson-evidence summary").click();
-      await expect(section.locator(".lesson-evidence a").first()).toBeVisible();
-      await section.locator(".lesson-evidence summary").click();
-      await page.setViewportSize({ width: 390, height: 844 });
-      await example.scrollIntoViewIfNeeded();
-      await shot(page, `example-mobile-${l.id}`, false);
+      await expect(page.locator("h1").first()).toBeVisible();
       await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+      const preCount = await page.locator(".study-reading pre").count();
+      expect(preCount, `${l.id} 必须含可执行代码块`).toBeGreaterThanOrEqual(1);
+      const sourceLinks = await page
+        .locator('.study-reading a[href^="http"]')
+        .count();
+      expect(sourceLinks, `${l.id} 必须含权威来源外链`).toBeGreaterThanOrEqual(
+        1,
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+        ),
+        `${l.id} 桌面端横向溢出`,
+      ).toBe(true);
+      const bridgeCards = page.locator(".lesson-bridge-card");
+      const bridgeCount = await bridgeCards.count();
+      if (bridgeCount > 0) {
+        const firstBridge = bridgeCards.first();
+        await firstBridge.locator("> summary.lesson-bridge-summary").click();
+        await expect(firstBridge).toHaveAttribute("open", "");
+        await firstBridge.locator("> summary.lesson-bridge-summary").click();
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+        ),
+        `${l.id} 手机端 390px 横向溢出`,
+      ).toBe(true);
       rows.push({
         lesson: l.id,
-        exampleTitle: d.example.title,
-        pre: await section.locator("pre").count(),
+        pre: preCount,
+        bridges: bridgeCount,
         tables: await page.locator(".study-reading table").count(),
-        sourceLinks: await section.locator(".lesson-evidence a").count(),
+        sourceLinks,
       });
     }
-  expect(rows).toHaveLength(40);
+  expect(rows).toHaveLength(52);
   await writeFile(
-    `${report}/new-example-coverage.json`,
+    `${report}/software-db-52-coverage.json`,
     JSON.stringify(
       {
         source: JSON.parse(

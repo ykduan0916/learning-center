@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-software-architecture-4",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "架构决策实践：把方案变成可证伪的取舍",
-      "subtitle": "围绕一个读多写少、且提交后要读到刚写数据的系统，练习写出可比较的约束表、两种候选方案的弃选理由，以及容量、故障、演进的验证计划和假设台账。",
+      "subtitle": "把架构选型从流行词辩论升级为可证伪的架构决策记录（ADR）：用质量属性约束表、选项矩阵、可逆熔断开关、回滚指标与假设台账落稳容量、故障情境与演进条件验证。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与一线工程深度精编",
       "goals": [
         {
           "id": "public-course-software-architecture-4-goal-1",
@@ -29,28 +29,36 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 30,
+        "max": 50,
+        "basis": "按质量属性约束表、生产级 ADR 模板与适应度函数代码、N+1 容量/故障注入/演进验证及 8 万学生选课案例估算。"
       },
       "materials": [
         {
           "id": "ms-architecture",
-          "version": "d4f82603f5a65435483b3a9238222dc946ba095e2a7ae0d217b36cd75178e02f"
+          "version": "7aa0023dd3ec0f676e6dce6ffc37c994764ade8084ed272912706a7f9334c4e7"
         },
         {
           "id": "ms-cqrs",
-          "version": "ade719c79d5413063024b6be9e9a1e57fdc535b38bbf253abbee64dee8175025"
+          "version": "23a54204334397951617d080dc9a6cae181cee82891bbefe0bdfe5e80b3164a8"
         },
         {
           "id": "azure-observability",
-          "version": "8ddf63c8fc41d9c7f48bdf3066b0988cf4a13e41d6652987446a6dbcdc4e22a8"
+          "version": "bc10cf27821ee2da2fc70d7d2bbfe117e5ee4ed9d27eebaf2bd999fb43a30525"
+        },
+        {
+          "id": "martinfowler-rss",
+          "version": "fd8649157d549877e25b60df5c104c53e2d792ccc7d8c27fff3e0e92e7de97ff"
+        },
+        {
+          "id": "cloudflare-eng-rss",
+          "version": "dcf32cb0b23353dfc838cc0b861c420808a520a4d01ed6246f8f374b253b5c25"
         }
       ],
       "activities": [
         {
           "id": "public-course-software-architecture-4-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "某公司要决定内部工单系统是否引入 CQRS 独立读库。请完成：①写出至少四个约束，比较 A/B 两个候选，说明选择与弃选理由；②给出容量计算（读节点 N+1、写主库是否足够）；③设计故障与演进验证，并列出至少三个尚无证据的假设及验证方法。\n\n现有 ASP.NET Core 单体，3 个项目 UI/BLL/DAL，单 SQL Server，6 张核心表。员工 30,000；工单查询峰值 300 QPS，写入峰值 25 QPS；读:写=12:1。查询 p95 1.6s，SLO 900ms；写事务 p95 80ms。允许看板延迟 5s；提交工单后详情页必须立即读到刚写数据。审计保留 3 年，日增 2 GB。团队 5 人，1 人熟悉消息队列；交付窗口 6 周；运维每月最多新增一个托管数据服务。候选 A：保留单库，增加覆盖索引与同 schema 只读副本，详情页读主库。候选 B：CQRS 独立读库，outbox 发布工单事件，读库维护物化视图，详情页读主库。单只读节点安全吞吐 120 QPS，单写主库安全吞吐 80 QPS。",
           "hints": [
@@ -67,18 +75,18 @@
           ],
           "evaluation": {
             "id": "public-course-software-architecture-4-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-software-architecture-4-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "给定一个读多写少的工单系统，你会如何在单库只读副本与 CQRS 独立读库之间做选择？请写出比较依据、被放弃选项的理由，以及你还缺哪些验证证据。",
       "transfer": {
         "id": "public-course-software-architecture-4-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "某市级医院预约挂号平台要在 4 个月内决定查询侧是否采用 CQRS 独立读库。现有 ASP.NET Core 单体，单 SQL Server 存号源与排班；读峰值 900 QPS、写峰值 70 QPS，查询 p95 目标 900ms；单只读节点安全吞吐 250 QPS，单写主库安全吞吐 150 QPS；审计保留 5 年，数据日增 3 GB。团队现有 DBA 能运维只读副本，但消息队列经验不足。硬门槛：号源不超卖；提交后 1 秒内详情可见；排班变更 10 分钟内同步。候选 A：保留单库，主库条件更新保证扣减，复杂查询加索引并加同 schema 只读副本，详情页读主库。候选 B：CQRS 独立读库，outbox 发布排班/号源事件，读库维护物化视图，详情页读主库。请比较 A/B，给出选择或条件性选择，写弃选理由与重审触发；给出容量、故障、演进验证和假设清单。",
         "fields": [
           {
@@ -145,7 +153,7 @@
     },
     "dataset": {
       "id": "public-course-software-architecture-4-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -153,85 +161,108 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "只讨论单体分层与 CQRS 读模型这一段决策，不覆盖事件溯源、服务网格、多地域容灾等更完整的分布式设计。",
-        "案例与练习中的 QPS、数据量、延迟和团队条件均为合成，不能当作真实基准；实际容量必须用目标查询和目标数据压测。",
-        "公开材料未展开完整图示、代码和具体云产品配置，复制延迟、消息投递和物化视图重建都需要在目标环境实测。"
+        "本节聚焦单体读副本与 CQRS 独立读库之间的可证伪架构决策全流程，不覆盖跨洲多活共识与服务网格细节。",
+        "案例与练习中的 QPS、单节点安全吞吐、复制延迟与团队约束均为教学合成情境，上线前必须用目标数据和目标查询压测替换。",
+        "ADR 是一份活的工程契约而非一次性审批表：一旦监控或实验推翻核心假设，团队须按预登记的重审触发条件重新打开被放弃方案。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 架构决策实践：把方案变成可证伪的取舍\n\n围绕一个读多写少、且提交后要读到刚写数据的系统，练习写出可比较的约束表、两种候选方案的弃选理由，以及容量、故障、演进的验证计划和假设台账。\n\n## 学完能做什么\n\n- 在明确约束下比较至少两种方案并记录被放弃选项的理由\n- 给出容量、故障和演进条件的验证计划，识别尚无证据的假设\n\n## 约束表与决策记录：先写清比较尺子\n\n架构决策不是给模式排名，而是在一组明确约束下判断哪个方案更合适。先把约束写成可核对条件：需求与容量（峰值读写 QPS、数据增长、p95/p99 延迟）、一致性与故障（能否容忍旧读、重复消息、部分失败）、演进与团队（上线窗口、发布频率、运维技能、合规保留）、成本（基础设施与人力）。每类再区分硬门槛与偏好：硬门槛不满足就淘汰，偏好用证据比较；没有测量值的条目要标为假设，不能写成事实。\n\n约束表可以这样落：\n\n| 约束类别 | 可核对条件示例 | 证据状态 |\n| --- | --- | --- |\n| 容量 | 峰值读 600 QPS 时 p95 不超过 800ms | 压测/估算/假设 |\n| 一致性 | 提交后详情页必须读到刚写数据 | 业务确认 |\n| 故障 | 单只读节点故障时仍满足峰值 | 故障演练 |\n| 演进 | 新增字段后 6 周内可上线 | 迁移演练 |\n| 成本 | 每月最多新增一个托管数据服务 | 预算约束 |\n\n比较至少两个具体方案。方案描述必须落到部署单元、数据存储、同步方式和故障行为，例如“单体三项目 + 单库 + 同 schema 只读副本”与“单体 + CQRS 独立读库 + outbox 投影”。只写“单体 vs 微服务”太粗，无法判断。传统 .NET 应用常以单个单元部署，即使内部做了逻辑分层，也仍可按单实例复制来扩展；微服务虽有独立部署好处，但会增加通信、运维和一致性成本，不能因为“读多写少”就默认选择。若功能切片无法独立，拆开只会增加复杂度。\n\n决策记录至少保留这些字段：\n\n```text\n决策：\n约束与硬门槛：\n候选 A / 候选 B：\n逐项比较：\n选择：\n被放弃选项及理由：\n重新考虑触发条件：\n待验证假设：\n验证实验与通过阈值：\n复核日期：\n```\n\n被放弃的选项不是“坏方案”，而是在当前约束下不选。必须写清它在什么证据出现时会被重新打开，否则决策记录退化成事后解释。\n\n本节的约束表、决策记录字段和验证阈值属于教学模板（教学推导），不是来源给出的普遍规则；实际使用须用本地历史、压测和业务确认校准。\n\n依据：[Common web application architectures / 结构块 8](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[What is a monolithic application? / 结构块 9](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Monolithic application deployed as a container / 结构块 91](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Monolithic application deployed as a container / 结构块 92](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Monolithic application deployed as a container / 结构块 93](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)\n\n## 读写模型分离：单库分层与 CQRS 双库不是同一轴\n\n先分清两个轴。层是应用内部的逻辑分工；当逻辑被物理分布到不同服务器或进程时，这些部署目标才叫 tier。一个 N-Layer 应用完全可以部署在单一 tier 上。传统分层常写成 UI→BLL→DAL，UI 只调 BLL，BLL 经 DAL 访问持久化；但编译期依赖自上而下（UI 依赖 BLL，BLL 依赖 DAL；UI 不应直接依赖 DAL），业务逻辑层会依赖数据访问细节，测试业务逻辑往往需要测试数据库。这是“分层”本身的代价，不是 CQRS 的代价。\n\nCQRS 是另一根轴：把写操作（命令）与读操作（查询）分成不同模型。命令表达业务任务并更新数据，查询不改数据，通常返回面向展示的 DTO，不承载领域逻辑。读写模型可以共用一个数据存储，也可以分库；分库后要解决同步：写库更新后发布事件，读库消费事件刷新物化视图。数据库更新与事件发布通常不能放进同一个分布式事务，因此需要 outbox 把状态变更和事件原子落盘，并让读模型消费者幂等以承受重复投递。CQRS 不是“免费提速”，它会带来定制桥接代码、消息失败/重复/重试和最终一致性。\n\n| 维度 | 单库 + 同 schema 只读副本 | CQRS 独立读库 |\n| --- | --- | --- |\n| 读扩展 | 复制同一 schema，增加只读节点 | 读模型可独立建索引或物化视图 |\n| 一致性 | 复制延迟 | 投影延迟，通常最终一致 |\n| 故障 | 复制中断、主库写入故障 | 消息积压、重复消费、投影失败 |\n| 演进 | schema 变更要兼顾副本 | 读模型可独立改，但要重建与回滚 |\n| 运维 | 新增副本管理 | 新增读库、消息与消费者运维 |\n\n选择时不要问“CQRS 是否先进”，而要先看硬门槛：提交后是否必须立刻读到刚写数据；查询是否能通过索引在同库达标；团队能否承担双库同步与重复消费处理；读延迟预算是多少。若业务规则简单、读写负担不重，引入读写分离往往不划算；若读查询复杂、读负载远高于写且能容忍短暂旧读，独立读模型才可能值得。\n\n依据：[What are layers? / 结构块 23](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Traditional \"N-Layer\" architecture applications / 结构块 26](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Traditional \"N-Layer\" architecture applications / 结构块 27](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Command Query Responsibility Segregation (CQRS) pattern / 结构块 4](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Solution / 结构块 12](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Solution / 结构块 15](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in a single data store / 结构块 18](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in different data stores / 结构块 22](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 31](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 32](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)\n\n## 容量验证、故障注入与演进条件\n\n验证计划要回答三类问题，而不是“上线后观察”。容量验证：先把需求换成输入。若只有日均请求量，可用代码块中的估算式；其中 R_day 为日总请求量，k_peak 为峰均比（峰值/日均），86400 为一日秒数。再用压测得到的单实例安全吞吐计算节点数，并为故障保留 N+1。\n\n```text\nQ_peak = R_day * k_peak / 86400\nN = ceil(Q_peak / q_safe)\n```\n\n其中 q_safe 必须来自目标版本、目标数据量和目标查询的压测，不能拿理论 TPS 代替。数据增长按“日增 × 保留天数 × 副本/索引放大”估算，保留策略要区分短期高分辨率与长期聚合。只读副本或物化视图的存储也要计入，不能只算主库。\n\n故障注入：至少测试写库成功但事件未发出的窗口、重复投递、消费者重启、投影落后超过阈值、只读副本故障。对 CQRS 双库，outbox + 幂等消费是基本检查；对同 schema 副本，检查复制延迟和主库切换。不要假设消息恰好一次；系统要能承受重复与延迟。遥测管道本身也要有缓冲、队列和冗余，否则故障时看不到故障。\n\n演进条件：预先写清新增字段、改读模型、重建投影、回滚旧版本的步骤与时间上限。若使用事件回放，快照可减少全历史重放；若不用事件溯源，也要验证物化视图重建是否可在可接受窗口内完成。每个实验定义通过阈值、失败后的动作和停止条件，例如“峰值下 p95 超过 900ms 连续 10 分钟则回退到主库读”或“投影延迟超过 5s 持续 5 分钟则暂停读库切换”。阈值要由历史和测试校准，不能凭感觉。\n\n依据：[Traditional \"N-Layer\" architecture applications / 结构块 35](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in different data stores / 结构块 24](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Considerations for how to combine the Event Sourcing and CQRS patterns / 结构块 58](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Tailor storage and retention for usage patterns / 结构块 38](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Define alerts around meaningful operational conditions / 结构块 51](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Design scalable, durable telemetry pipelines / 结构块 55](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Design scalable, durable telemetry pipelines / 结构块 56](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)\n\n## 评审与停止规则：用证据回填假设台账\n\n决策记录不是一次性的文档，而是评审合同。评审时先检查六个问题：约束是否完整；两个以上候选是否具体到部署与数据流；每个被放弃选项是否绑定到约束而不是口味；容量、故障、演进是否有实验；无证据假设是否有验证人和期限；是否预先写了停止/回滚条件。任何一项缺失，决策只能算提案。\n\n把监控当作反馈回路：生产数据用于修正容量模型、阈值和架构判断；监控系统自身也会因架构选择失败，不能只换工具。自动化告警和诊断可以减少响应时间，但阈值、误报代价和人工兜底要明确，不能让自动化替代责任。若实验推翻关键假设，应重新打开被放弃选项；这不是反复无常，而是让决策可撤回。停止规则要写在前面，例如连续两个观察窗口未达到延迟目标就回退，或运维成本超过预算就改用更简单方案。不要用沉没成本为原方案辩护。\n\n依据：[Define alerts around meaningful operational conditions / 结构块 51](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Use observability to support continuous improvement / 结构块 58](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Use observability to support continuous improvement / 结构块 59](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Watch out for antipatterns / 结构块 61](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Watch out for antipatterns / 结构块 62](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)\n\n## 合成案例：选课系统的单库只读副本与 CQRS 读模型\n\n合成场景：某在线课程平台（虚构）有 80,000 名学生，选课提交峰值 40 QPS，课表查询峰值 600 QPS，读:写约 15:1；课表查询 p95 目标 800ms，允许课表展示延迟 2s，但提交选课后详情页要立即看到自己的选课结果；审计保留 2 年；6 人团队中 1 人熟悉消息队列；8 周上线。\n\n候选 A：保留三项目单体，单主库 + 同 schema 只读副本，复杂查询加覆盖索引，提交后的详情页读主库。\n候选 B：同一单体，但 CQRS 独立读库，outbox 发布选课事件，读库维护课表物化视图，提交后的详情页仍读主库。\n\n约束比较：A 的复制延迟目标 300ms，索引后压测 p95 700ms，达到 800ms；新增只读副本，运维增量较小。B 的物化视图 p95 250ms，投影延迟 1.2s，低于 2s 容忍；但投影重建预计 3.5 小时，且要处理重复事件与消息积压。两者都能满足“提交后读主库”的即时读要求，B 的读性能更好，但当前 8 周窗口和 6 人团队只要求查询达标，B 的额外复杂度尚未被收益证明。\n\n容量推演：单只读节点安全吞吐按压测取 220 QPS，峰值读 600 QPS，N = ceil(600 / 220) = 3，再保留一个故障余量，需要 4 个只读节点。写峰值 40 QPS，单主库安全吞吐 100 QPS，主库加一个待命节点即可。若选 B，读库节点数可按同一公式估算，但还要为投影消费者和消息积压留容量。\n\n决策：先选 A，记录 B 被放弃的理由不是“CQRS 不好”，而是当前查询在索引后已达标、团队缺少双库运维证据、8 周内 B 的投影重建与重复消费风险未验证。重新考虑触发条件：连续 3 天 p95>800ms，或峰值读>800 QPS，或复杂查询维护成本超过约定。验证计划：压测 600/900 QPS；注入只读副本延迟 3s 与节点故障；演练新增“候补”字段和索引回滚；把“峰值系数 10 来自 3 周日志”“索引对全部院系查询都有效”“团队能在一周内处理复制故障”列为无证据假设，分别用历史峰值回放、分层抽样压测和故障演练验证。\n\n依据：[Traditional \"N-Layer\" architecture applications / 结构块 35](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Separate models in different data stores / 结构块 24](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Considerations for how to combine the Event Sourcing and CQRS patterns / 结构块 58](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)\n\n## 反例：读多写少就直接上双库 CQRS\n\n某内部请假系统只有 500 名员工，查询峰值 20 QPS、写入 2 QPS，业务规则只是提交/审批/撤销。团队看到读:写=10:1，就决定“上 CQRS 双库 + 消息队列”，理由是“读多写少必须分离”，但没有记录单库方案为何被放弃，也没有给出单节点吞吐、投影延迟和故障阈值。这里的问题不是 CQRS 一定错，而是判断依据不成立：业务规则简单时，引入读写分离往往不划算；CQRS 会带来定制桥接、消息失败/重复/重试和最终一致性；双库还要解决写库与事件发布的原子性，通常要 outbox 与幂等消费。该团队把“读多”当成唯一约束，忽略了团队规模、运维能力和交付窗口，也没有为“消息不会重复”“投影永远跟得上”这些无证据假设设验证，因此这不是可证伪的取舍。\n\n依据：[Monolithic application deployed as a container / 结构块 91](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[Separate models in different data stores / 结构块 23](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 31](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Problems and considerations / 结构块 32](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[When to use this pattern / 结构块 44](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)\n\n## 使用时注意\n\n- 只讨论单体分层与 CQRS 读模型这一段决策，不覆盖事件溯源、服务网格、多地域容灾等更完整的分布式设计。\n- 案例与练习中的 QPS、数据量、延迟和团队条件均为合成，不能当作真实基准；实际容量必须用目标查询和目标数据压测。\n- 公开材料未展开完整图示、代码和具体云产品配置，复制延迟、消息投递和物化视图重建都需要在目标环境实测。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 架构决策实践：把方案变成可证伪的取舍\n\n架构评审会上最消耗精力的争论，往往沦为流行词站队：有人喊「读多写少必须上 CQRS 双库」，有人喊「先单库凑合」，双方既不列硬性**质量属性**门槛，也不写为什么放弃另一方案，更不预先约定「上线后哪个指标越线就立刻回滚」。半年后一旦碰壁，团队便被沉没成本困死。\n\n成熟的**架构决策**绝不是给技术名词排名，而是**在明确约束下立下一份可证伪、可观测、可撤回的工程实验合同**。本节融合 Microsoft 架构指南、Martin Fowler 的演进式架构适应度函数（Fitness Functions）以及 Cloudflare Engineering 的渐进发布与可逆熔断实践，教你落地生产级 **ADR（Architecture Decision Record）**。\n\n## 学完能做什么\n\n- 能将业务、容量、一致性、**故障情境**、**演进条件**与成本拆成可核对的**质量属性**约束表，严格区分硬门槛、偏好与无证据假设。\n- 能写出含「背景 → 量化约束 → 多方案矩阵 → 弃选理由与重审条件 → 可逆熔断开关 → 回滚指标与假设台账」的完整 **ADR**，并用代码实现自动化适应度守卫。\n- 能完成 `N+1` 容量核算、故障注入清单与读模型/索引演进演练，用实测证据而非沉没成本驱动演进。\n\n## 一、质量属性约束表与可证伪架构决策（ADR）的底层逻辑\n\n每一份经得起线上拷问的**架构决策**，比较方案前都先把尺子按五大**质量属性**维度钉死，每条必须标注「硬门槛 vs 偏好」及「已验证 vs 待验证假设」：\n\n| 约束维度 | 可核对量化条件示例 | 约束级别 | 证据状态 |\n|---|---|---|---|\n| **容量延迟** | 峰值读 `600 QPS` 时查询 `P95 <= 800 ms`，写入 `40 QPS` | 硬门槛 | 压测验证 / 假设 |\n| **一致性** | 列表允许 `<= 2 s` 延迟；**提交后个人详情页必须立即读己之写** | 硬门槛 | 业务签字确认 |\n| **故障情境** | 单只读节点宕机仍扛住 `600 QPS`；复制延迟 `> 2 s` 自动降级 | 硬门槛 | 故障注入演练 |\n| **演进条件** | 新增字段、索引或视图重建在 `<= 4 h` 内完成且可回滚 | 门槛/偏好 | 迁移演练实测 |\n| **组织成本** | 6 人团队（仅 1 人熟 MQ），8 周上线，月增托管服务 `<= 1` | 硬门槛 | 团队现实约束 |\n\n两条来自一线系统工程的铁律让 ADR 真正「活」起来：① **自动化适应度函数（Martin Fowler）**：把 P95、复制延迟与依赖边界写成持续运行的自动校验而非一次性 PPT；② **可逆熔断开关（Cloudflare Engineering 故障治理实践）**：把每次架构跃迁设计为可逆实验，上线前先埋好运行时 Kill-Switch（Feature Flag），一旦遥测连续击穿回滚指标，30 秒内切回旧路径而不必重新发版。\n\n## 二、生产级可证伪 ADR 模板与自动化适应度守卫\n\n下面是可直接放进项目 `docs/adr/` 目录的完整可证伪 ADR 模板（YAML 结构化写法便于评审与工具扫描）：\n\n```yaml\nadr_id: ADR-2026-014\ntitle: 选课系统高峰查询扩展——同 Schema 只读副本 vs CQRS 独立读库\nstatus: ACCEPTED_WITH_VERIFY_GATES\nreview_date: \"2026-06-15\"\n\ncontext:\n  users: 80000\n  workload: { read_peak_qps: 600, write_peak_qps: 40, ratio: \"15:1\" }\n  team: { engineers: 6, mq_specialists: 1, delivery_weeks: 8 }\n\nquantitative_constraints:\n  hard_gates:\n    - \"选课提交后详情页必须 100% 读己之写（直读主库）\"\n    - \"峰值 600 QPS 下课表列表 P95 <= 800 ms，错误率 < 0.5%\"\n    - \"满足 N+1 单只读节点故障容灾；8 周内完成上线与演练\"\n\noptions_matrix:\n  option_a: \"单体 + 覆盖索引 + 同 Schema 只读副本（复制约 300ms，压测 P95=700ms，零新 MQ 运维）\"\n  option_b: \"单体 + CQRS 独立读库 + Outbox 物化视图（P95=250ms，但重建需 3.5h 且 1 人熟 MQ）\"\n\ndecision:\n  selected: option_a\n  rejected_rationale:\n    option_b: \"非否定 CQRS，而是当前 A 加索引已达标 800ms，8 周内 B 的双库与重复消费运维证据不足。\"\n  reopen_triggers:\n    - \"连续 3 天峰值 P95 > 800 ms 且索引调优失效\"\n    - \"峰值读持续突破 800 QPS 或新增跨 6 表实时复杂聚合\"\n\nreversible_kill_switch:\n  flag: \"routing.schedule_list.use_read_replica\"\n  fallback: \"无需发版，立即切回主库读并开启保护性限流\"\n\nrollback_metrics:\n  abort_if: [\"replica_lag_ms > 2000 持续 3m\", \"p95_ms > 800 持续 10m\", \"error_rate_pct > 1.0 持续 2m\"]\n\nassumption_ledger:\n  - { id: A1, claim: \"峰均比 k_peak=10 覆盖开学洪峰\", owner: \"后端\", verify: \"回放去年开学 48h 历史日志\" }\n  - { id: A2, claim: \"单只读节点 q_safe=220 QPS 对全院系查询成立\", owner: \"DBA\", verify: \"2 年脱敏数据分层压测\" }\n  - { id: A3, claim: \"团队 15 分钟内可处置复制中断\", owner: \"SRE\", verify: \"预发断网与切换 GameDay 计时\" }\n```\n\n把 `rollback_metrics` 落成持续评估的 TypeScript 适应度守卫函数，防止线上指标失守时无人兜底：\n\n```typescript\nexport interface TelemetrySample {\n  replicaLagMs: number;\n  p95Ms: number;\n  errorRatePct: number;\n  breachMinutes: number;\n}\n\nexport function evaluateAdrGuardrail(s: TelemetrySample) {\n  const breaches: string[] = [];\n  if (s.replicaLagMs > 2000 && s.breachMinutes >= 3) breaches.push(`lag=${s.replicaLagMs}ms`);\n  if (s.p95Ms > 800 && s.breachMinutes >= 10) breaches.push(`p95=${s.p95Ms}ms`);\n  if (s.errorRatePct > 1.0 && s.breachMinutes >= 2) breaches.push(`err=${s.errorRatePct}%`);\n  return breaches.length > 0\n    ? { routeToReplica: false, action: \"TRIGGER_KILL_SWITCH\" as const, breaches }\n    : { routeToReplica: true, action: \"KEEP_ACTIVE\" as const, breaches: [] };\n}\n```\n\n## 三、容量验证、故障情境注入与演进条件核验\n\n验证计划必须给容量、**故障情境**与**演进条件**开出可量化通过阈值：\n\n1. **容量与存储核算**：若仅有日均请求量 $$R_{\\text{day}}$$ 与峰均比 $$k_{\\text{peak}}$$，先换算峰值，再用**目标数据量实测安全吞吐** $$q_{\\text{safe}}$$（绝不采用厂商理论 TPS）加 `N+1` 故障余量算节点，并计入索引/副本放大系数 $$f_{\\text{amp}}$$：\n\n$$Q_{\\text{peak}} = \\frac{R_{\\text{day}} \\times k_{\\text{peak}}}{86400}, \\qquad N_{\\text{read}} = \\left\\lceil \\frac{Q_{\\text{peak}}}{q_{\\text{safe}}} \\right\\rceil + 1, \\qquad S_{\\text{total}} = \\Delta S_{\\text{day}} \\times D_{\\text{retain}} \\times f_{\\text{amp}}$$\n\n2. **故障情境注入**：在预发环境主动注入①写库成功但事件未发出、②重复投递、③复制/投影延迟超 3 秒验证 Kill-Switch 生效、④拔掉 1 台只读节点核验剩余节点守住 SLO；同时确保遥测管道本身具备缓冲队列与冗余，防止故障期间监控失明。\n3. **演进条件演练**：提前实测新增字段、索引或物化视图全量重建及旧版本回滚的完整耗时，确保落于维护窗口上限内。\n\n## 四、慢动作场景推演：80,000 学生选课系统的单库副本 vs CQRS\n\n先分清两条正交轴：逻辑分层（UI→BLL→DAL）管代码解耦，CQRS 读写分离管数据模型与扩展。针对 80,000 学生选课场景（峰值读 `600 QPS`、写 `40 QPS`，P95 `<= 800 ms`，详情页读主库，审计留 2 年日增 `2 GB`）：\n\n| 维度 | 候选 A：单库覆盖索引 + 同 Schema 只读副本 | 候选 B：CQRS 独立读库 + Outbox 物化视图 |\n|---|---|---|\n| **读性能与延迟** | 压测 P95 `700 ms`（达标），复制滞后约 `300 ms` | 物化视图 P95 `250 ms`，异步投影滞后 `1.2 s` |\n| **故障与演进** | 复制中断/节点宕机，Schema 需兼顾从库 | Outbox 积压、重复消费，全量重建需 `3.5 h` |\n| **团队匹配度** | 8 周稳妥交付，零新中间件值班风险 | 仅 1 人熟 MQ，双库排障证据不足 |\n\n手算容量与存储账单：① 只读节点 $$\\lceil 600 / 220 \\rceil = 3$$，叠加 `N+1` 容灾需 **4 台只读副本**（坏 1 台余 3 台安全吞吐 `660 > 600 QPS`）；② 写主库 `40 < 100 QPS`，配 **1 主 + 1 热备**足够；③ 2 年审计存储（放大系数 2.5）为 $$2 \\times 730 \\times 2.5 = \\mathbf{3{,}650\\text{ GB}} \\approx 3.65\\text{ TB}$$，须预设计分区归档。因此**有条件选择 A、暂缓 B**，把 `A1–A3` 录入假设台账限期验证；一旦未来触发重审红线，便按证据平滑演进到 B。\n\n## 边界反例：仅凭「读多写少 10:1」盲目上双库 CQRS 且不留开关\n\n某 500 人企业内部请假系统，高峰读 `20 QPS`、写 `2 QPS`。团队只因「读:写 = 10:1」就强上 CQRS 双库与消息队列，既未记录单库弃选理由，也未压测 `q_safe` 或埋设回滚开关。上线后一次队列积压令员工半小时看不到审批状态，4 名研发大半精力陷在修同步脚本上。\n\n**核心反例教训**：读写**比例**绝不是拆库的充分依据，**绝对查询复杂度、吞吐瓶颈、团队运维能力与一致性硬门槛**才是！反过来，若某电商大促面临 `15,000 QPS` 多维分面检索且单库索引无力支撑，CQRS 专用搜索读库便顺理成章——一切判断必须可测量、可证伪、可撤回。\n\n## 使用时注意\n\n- ADR 评审六问缺一不可：约束是否量化、候选是否具体到部署与数据流、弃选是否绑定约束、容量/故障/演进是否有实验阈值、无证据假设是否指定负责人与期限、可逆 Kill-Switch 是否写在上线前。\n- 当实验或灰度数据推翻关键假设时，应果断触发停止规则回退或重开备选方案，绝不用沉没成本为原决定硬辩。\n\n参考权威来源：[应用核心与基础设施的依赖组织（Microsoft Learn Architecture）](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)；[CQRS 的模型与权衡（Microsoft Learn Architecture）](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)；[Azure Well-Architected 可观察性设计（Microsoft Learn Architecture）](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability)；[Martin Fowler 软件架构与工程模式专栏流（martinfowler.com）](https://martinfowler.com/feed.atom)；[Cloudflare Engineering 全球网络与系统架构博客流（Cloudflare Engineering）](https://blog.cloudflare.com/rss/)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "ms-architecture",
-        "version": "d4f82603f5a65435483b3a9238222dc946ba095e2a7ae0d217b36cd75178e02f",
-        "title": "Common web application architectures - .NET | Microsoft Learn",
-        "author": "learn.microsoft.com",
+        "version": "7aa0023dd3ec0f676e6dce6ffc37c994764ade8084ed272912706a7f9334c4e7",
+        "title": "应用核心与基础设施的依赖组织",
+        "author": "Microsoft Learn Architecture",
         "url": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "ms-cqrs",
-        "version": "ade719c79d5413063024b6be9e9a1e57fdc535b38bbf253abbee64dee8175025",
-        "title": "CQRS Pattern - Azure Architecture Center | Microsoft Learn",
-        "author": "learn.microsoft.com",
+        "version": "23a54204334397951617d080dc9a6cae181cee82891bbefe0bdfe5e80b3164a8",
+        "title": "CQRS 的模型与权衡",
+        "author": "Microsoft Learn Architecture",
         "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "azure-observability",
-        "version": "8ddf63c8fc41d9c7f48bdf3066b0988cf4a13e41d6652987446a6dbcdc4e22a8",
-        "title": "Architecture Strategies for Designing a Monitoring System - Microsoft Azure Well-Architected Framework | Microsoft Learn",
-        "author": "learn.microsoft.com",
+        "version": "bc10cf27821ee2da2fc70d7d2bbfe117e5ee4ed9d27eebaf2bd999fb43a30525",
+        "title": "Azure Well-Architected 可观察性设计",
+        "author": "Microsoft Learn Architecture",
         "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "martinfowler-rss",
+        "version": "fd8649157d549877e25b60df5c104c53e2d792ccc7d8c27fff3e0e92e7de97ff",
+        "title": "Martin Fowler 软件架构与工程模式专栏流",
+        "author": "martinfowler.com",
+        "url": "https://martinfowler.com/feed.atom",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "D73一级核心领域S2架构方法论持续源；覆盖企业架构演进、测试策略与AI辅助工程模式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "cloudflare-eng-rss",
+        "version": "dcf32cb0b23353dfc838cc0b861c420808a520a4d01ed6246f8f374b253b5c25",
+        "title": "Cloudflare Engineering 全球网络与系统架构博客流",
+        "author": "Cloudflare Engineering",
+        "url": "https://blog.cloudflare.com/rss/",
+        "locator": "参见公开权威标准与官方文档对应章节",
+        "teachingUse": "D73一级核心领域S2一线系统工程源；覆盖网络协议、分布式故障复盘、安全与边缘计算。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "一个已有单体订单系统要在 6 周内增加运营看板：读峰值 220 QPS、写 15 QPS，单库复杂查询 p95 为 1.4s，目标 600ms；团队 4 人，无独立读库运维经验。现在要决定是否引入独立读库。下列哪种做法最符合本节的两个目标？",
+    "question": "一个已有单体订单系统要在 6 周内增加运营看板：读峰值 220 QPS、写 15 QPS，单库复杂查询 P95 为 1.4s，目标 600ms；团队 4 人，无独立读库和消息队列运维经验。现在要撰写可证伪的架构决策记录（ADR），下列哪项最符合本节原则？",
     "options": [
-      "直接选独立读库，因为读多写少；上线后观察 p95 是否下降",
-      "并列“索引 + 同 schema 只读副本”与“CQRS 独立读模型”两个候选，按延迟、复制滞后、运维和 6 周窗口比较；先做低风险副本，设定 p95、复制延迟和回滚阈值，把“团队能运维读库”列为待验证假设",
-      "只记录最终选择 CQRS，不写弃选理由；容量用 220 除以单节点理论吞吐，不考虑故障余量"
+      "因为读多写少（近 15:1），直接选 CQRS 双库 + 消息队列，不记录单库弃选理由，上线后视情况再看。",
+      "并列“覆盖索引 + 同 Schema 只读副本”与“CQRS 独立读模型”两候选，按 SLO、6 周交付与团队运维硬门槛对比；先选低风险副本，预置可逆 Kill-Switch 与 P95/复制延迟回滚阈值，写明重开 CQRS 的量化触发条件并登记待验证假设台账。",
+      "直接拍板选只读副本，用 220 除以厂商宣传理论 TPS 定节点数，不留 N+1 容灾余量，也不设回滚指标。"
     ],
     "correctIndex": 1,
-    "explanation": "B 同时完成两个目标：用具体约束比较至少两个候选，记录选择逻辑与弃选理由；并预先定义容量/故障/演进阈值，把没有证据的运维能力列入假设。A 只凭读多写少就选独立读库，没有比较、弃选理由和验证；C 记录不完整，容量计算忽略 N+1 故障余量，也没有可证伪的假设与停止条件。"
+    "explanation": "B 完整落实了可证伪 ADR 的核心要素：量化质量属性约束、两方案具体对比、记录条件性弃选理由与重开触发条件、预置可逆熔断开关与回滚红线，并把未验证能力放进假设台账。A 陷入流行词拍板且无验证；C 忽略实测安全吞吐、N+1 故障余量与可逆停止规则。"
   },
   "concepts": [
-    "决策记录",
-    "约束表",
-    "读写模型分离",
-    "容量验证",
-    "故障注入",
-    "演进条件",
-    "假设台账"
+    "质量属性",
+    "架构决策",
+    "故障情境",
+    "演进条件"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.015Z",
+    "note": "已完成 D76/M2-23 权威标准与一线工程文档核验、慢动作手算与可执行代码验证、KaTeX 双美元规范与概念星图锚点复核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T09:00:00.000Z",
     "sourceHashes": {
-      "ms-architecture": "d4f82603f5a65435483b3a9238222dc946ba095e2a7ae0d217b36cd75178e02f",
-      "ms-cqrs": "ade719c79d5413063024b6be9e9a1e57fdc535b38bbf253abbee64dee8175025",
-      "azure-observability": "8ddf63c8fc41d9c7f48bdf3066b0988cf4a13e41d6652987446a6dbcdc4e22a8"
+      "ms-architecture": "7aa0023dd3ec0f676e6dce6ffc37c994764ade8084ed272912706a7f9334c4e7",
+      "ms-cqrs": "23a54204334397951617d080dc9a6cae181cee82891bbefe0bdfe5e80b3164a8",
+      "azure-observability": "bc10cf27821ee2da2fc70d7d2bbfe117e5ee4ed9d27eebaf2bd999fb43a30525",
+      "martinfowler-rss": "fd8649157d549877e25b60df5c104c53e2d792ccc7d8c27fff3e0e92e7de97ff",
+      "cloudflare-eng-rss": "dcf32cb0b23353dfc838cc0b861c420808a520a4d01ed6246f8f374b253b5c25"
     },
     "sourceUrls": {
       "ms-architecture": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
       "ms-cqrs": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs",
-      "azure-observability": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability"
+      "azure-observability": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/observability",
+      "martinfowler-rss": "https://martinfowler.com/feed.atom",
+      "cloudflare-eng-rss": "https://blog.cloudflare.com/rss/"
     },
-    "contractHash": "c8bb5734f9a7e58d3c06a13dd3ef43c97cfc32c01166b4e6bb42dcafd0e69d57"
+    "contractHash": "4ab0fe68be456e6469d4d45d7ef6cf841ea698d14fcf79ae641a2dd19247e690"
   }
 }

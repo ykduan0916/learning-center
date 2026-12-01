@@ -1,0 +1,235 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-distributed-systems-and-resilience-2",
+      "version": "3.0.0",
+      "title": "分布式事务与最终一致落地：Transactional Outbox、Saga 补偿与 Redis 分布式锁坑点",
+      "subtitle": "用 Transactional Outbox 与幂等消费消除双写撕裂，设计 Saga 语义补偿状态机，并拆解 Redis 分布式锁 GC 停顿陷阱与 Fencing Token 防护。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心课程工程编写，维护者按权威来源核对",
+      "goals": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-2-goal-1",
+          "statement": "能用本地数据库事务 + Outbox 表 + 幂等消费端彻底根治“写库成功但发 MQ 失败”的双写撕裂，并设计带逆向补偿语义的 Saga 状态机。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        },
+        {
+          "id": "public-course-distributed-systems-and-resilience-2-goal-2",
+          "statement": "能复现客户端 GC 停顿导致 Redis 锁 TTL 过期后的并发写覆写事故，并用单调递增 Fencing Token 在存储层完成真正互斥。",
+          "evidence": "完成本节练习与变式，保留判断及其依据。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-2-start-1",
+          "statement": "理解主从复制、网络分区及数据库本地 ACID 事务基础",
+          "checkPrompt": "某支付系统把“更新订单已支付”写入数据库后，再调用 MQ 通知积分服务加积分；同时为了防止定时对账任务重复入账，用 Redis `SET NX EX 10` 加锁。请先判断这两处设计在进程崩溃或 GC 停顿时分别会出什么事故？",
+          "ifUnknown": "先尝试起点问题，再按本节的 Outbox、Saga 与 Fencing Token 逐段核对；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 50,
+        "basis": "含 Outbox SQL/TS 代码、Saga 状态表与 Fencing Token 推演，尚未真人试学标定。"
+      },
+      "materials": [
+        {
+          "id": "mit-6824-distributed",
+          "version": "fe5d76f4dba72e9e44c0e5d5eafa473848476be6eac53d96db4a1a80e12a6469"
+        },
+        {
+          "id": "redis-cache",
+          "version": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5"
+        },
+        {
+          "id": "martinfowler-rss",
+          "version": "fd8649157d549877e25b60df5c104c53e2d792ccc7d8c27fff3e0e92e7de97ff"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "为合成机票预订系统设计分布式一致性与并发防护方案：\n\n情境：用户下单预订机票需依次完成（1）订单服务落单；（2）航司库存服务锁座；（3）支付服务扣款。当前系统在订单库提交后直接异步发 Kafka 消息通知锁座，消费端先 `SELECT` 检查再锁座；另外，为防止两个后台结账进程同时修改同一笔航司结算单，开发使用 Redis `SET lock:settle-99 1 NX PX 15000` 加锁，结束时执行 `DEL lock:settle-99`。\n\n任务 1：改造订单到锁座的投递与消费链路（写出核心表与事务边界），并设计支付扣款失败时的 Saga 补偿状态流转（需说明如何防止空回滚）。\n任务 2：指出当前结算单 Redis 锁的两处致命缺陷，并用 Fencing Token 改造存储层写入条件。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "把问题拆成三块检查：写侧双写原子性、读侧唯一键同事务防并发重放、锁到期后迟到写入如何被存储层物理拒绝。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "任务 1：写侧采用 Transactional Outbox——在同一本地事务内写 `flight_orders` 和 `outbox_events(event_id, payload)`，由 Relay 用 `FOR UPDATE SKIP LOCKED` 或 CDC 至少一次投递 Kafka。消费侧去掉事务外 `SELECT`，改为在同一事务中执行 `INSERT INTO processed_events(event_id) ON CONFLICT DO NOTHING`，插入成功才锁座，避免并发重投双锁。支付失败触发 Saga 补偿：逆序发送幂等 `ReleaseSeat(order_id)` 释放预占座位，再将订单置为 `CANCELLED`；库存侧对 `order_id` 记录 `ABORTED` 终态碑，既保证空回滚幂等成功，也拒绝网络乱序迟到的锁座请求（防悬挂）。\n\n任务 2：结算单 Redis 锁有两大缺陷：（a）用固定值 `1` 且直接 `DEL` 释放锁，若进程 A 因 GC 停顿超过 15 秒锁过期，苏醒后会误删进程 B 持有的新锁；（b）即便加上 Lua 校验删锁，停顿苏醒后的 A 仍会向数据库提交旧结算数据覆写 B 的修改。正确改造：改由共识存储/序列在获锁时分配严格递增 `fence_token`，结算单表增加 `last_fence_token` 列，所有更新强制带条件 `WHERE settlement_id = $id AND last_fence_token < $token`，由存储层直接拒绝迟到的旧令牌写入。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-distributed-systems-and-resilience-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-distributed-systems-and-resilience-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某支付系统把“更新订单已支付”写入数据库后，再调用 MQ 通知积分服务加积分；同时为了防止定时对账任务重复入账，用 Redis `SET NX EX 10` 加锁。请先判断这两处设计在进程崩溃或 GC 停顿时分别会出什么事故？",
+      "transfer": {
+        "id": "public-course-distributed-systems-and-resilience-2-transfer",
+        "version": "3.0.0",
+        "prompt": "换成跨境电商会员储值与优惠券发放场景：用户充值 ¥500 后，钱包服务更新余额并通知营销服务发 3 张满减券。当前做法是先发 MQ 再改钱包余额，且营销服务消费后直接发券不记去重表；此外，定时对账脚本用 30 秒 TTL 的 Redis 锁控制单实例运行，但实测高峰期单次对账耗时偶发达到 42 秒。请重构充值发券一致性方案与对账互斥控制，并指出哪些风险不能单靠加长 Redis TTL 根治。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与仍不确定的地方",
+            "type": "text"
+          }
+        ],
+        "reference": "充值发券不应先发 MQ 再改余额（余额写入失败会凭空发券）。应改为钱包服务在同一本地事务中更新钱包余额并写入 `outbox_events(event_id)`；营销服务在发券同一事务内先向 `processed_events(event_id)` 插入唯一键防重，若营销服务因风控拒绝则触发 Saga 补偿或人工核销退款。定时对账脚本不能只靠把 Redis TTL 从 30 秒拉长到 60 秒：因为容器停顿、慢查询或网络分区仍可能突破任意固定超时。若对账涉及余额修正，必须由序列/协调器签发单调递增 Fencing Token，在账务表更新语句中强制检查 `last_fence_token < $token`；释放锁也必须使用随机令牌 + Lua 脚本原子删除，同时对单批对账加幂等批次号。",
+        "assistancePolicy": "查看示范后与独立作答分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Outbox、幂等消费与 Saga 补偿设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仍保留“写库后发 MQ”或事务外查重，未设计语义补偿"
+            },
+            {
+              "level": 1,
+              "description": "使用了 Outbox 或去重表，但未把去重与业务写入放进同一事务，或漏掉补偿幂等/空回滚"
+            },
+            {
+              "level": 2,
+              "description": "能给出本地同事务 Outbox、唯一约束同事务幂等消费，并完整设计带逆向语义与防悬挂的 Saga 状态机"
+            }
+          ],
+          "remediation": "对照第 1、2 节 SQL/TS 示例，检查写侧与消费侧是否各自严格收敛到单个本地 ACID 事务。",
+          "goalIds": [
+            "public-course-distributed-systems-and-resilience-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Redis 分布式锁陷阱诊断与 Fencing Token 落地",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "以为调大 TTL 或使用看门狗就能绝对保证存储层数据互斥"
+            },
+            {
+              "level": 1,
+              "description": "能指出 GC 停顿或误删他人锁风险，但未在存储层落地条件写校验"
+            },
+            {
+              "level": 2,
+              "description": "能完整推演停顿覆写时间线，区分效率锁与正确性锁，并用单调递增 Fencing Token 在存储层物理拦截旧写"
+            }
+          ],
+          "remediation": "重看 13 秒 GC 停顿时间线，把存储层 `WHERE last_fence_token < $token` 补进数据更新语句。",
+          "goalIds": [
+            "public-course-distributed-systems-and-resilience-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+    },
+    "dataset": {
+      "id": "public-course-distributed-systems-and-resilience-2-scenario",
+      "version": "3.0.0",
+      "title": "本节合成教学情境",
+      "provenance": "本站整理的合成工程情境，不是真实公司线上数据。",
+      "purpose": "检验分布式架构机理推演、故障诊断与方案权衡",
+      "grain": "一个分布式工程情境",
+      "coverage": "仅覆盖本节给定网络拓扑、参数与故障条件",
+      "timeSemantics": "教学推演时间线，无实时线上监控数据",
+      "limitations": [
+        "本节以关系型数据库本地事务实现 Outbox 与幂等表为例，NoSQL 或跨库 CDC（Debezium）配置细节需按具体中间件验证。",
+        "Saga 补偿无法提供 ACID 中的隔离性（Isolation），高并发资金场景还需配合业务预占池、语义锁或对账兜底。",
+        "Fencing Token 需要存储引擎具备原子条件更新能力，无法直接作用于不支持版本比较的外部第三方 API。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 分布式事务与最终一致落地：Transactional Outbox、Saga 补偿与 Redis 分布式锁坑点\n\n周五晚大促峰值，下单服务把订单写入 PostgreSQL 后正要发 Kafka 扣库存，容器突然 OOM 重启——用户付了钱，仓库却毫不知情。开发改为“先发 MQ 再写库”，结果数据库唯一键冲突回滚，消息却已发出，库存凭空少了一件。另一边，为防两个定时任务重复扣账，团队用 Redis `SET NX PX 10000` 加了一把**分布式锁**，却在一次 12 秒 GC 停顿后眼睁睁看着两个进程同时覆写同一余额。跨服务原子性与跨进程互斥不能靠单机直觉硬拼。\n\n## 学完能做什么\n\n- 能用本地数据库事务 + **Transactional Outbox** 发件箱表 + 消费端**幂等消费**根治“写库成功但发 MQ 失败”的双写撕裂，并设计带逆向语义的 **Saga 补偿**状态机。\n- 能复现客户端 GC 停顿导致 Redis **分布式锁** TTL 过期后的并发覆写事故，并用单调递增 **Fencing Token** 在存储层实现真正写互斥。\n\n## 为什么“先写库再发 MQ”必然撕裂：Transactional Outbox 与幂等消费\n\n跨越关系数据库与消息队列两个独立存储时，只要不走同一原子提交协议，任何顺序都有撕裂窗口：\n\n| 执行顺序 | 崩溃位置 | 业务灾难 |\n| --- | --- | --- |\n| 先写 DB，再发 MQ | DB 已提交，发 MQ 前进程宕机 | 订单落库但下游永远失联（丢消息） |\n| 先发 MQ，再写 DB | MQ 已发出，DB 事务回滚或死锁 | 仓库已扣库存，订单表却查无此单（幽灵消息） |\n| DB 事务内同步发 MQ | MQ 已发出，DB 提交超时回滚 | 同样幽灵消息，且外部抖动长时间霸占 DB 连接 |\n\n2PC/XA 会在网络 RTT 期间长持数据库锁且怕协调者宕机，高并发微服务极少采用。工业界最稳健的解法是 **Transactional Outbox + 幂等消费**：\n\n1. **本地单事务写双表**：业务服务在插入 `orders` 表的**同一个 ACID 事务**内，把带全局唯一 `event_id` 的事件写入同库 `outbox_events` 表——要么全落盘，要么全回滚，双写撕裂从根源消灭。\n2. **Relay 至少一次中继**：后台进程用 `FOR UPDATE SKIP LOCKED` 轮询 `outbox_events`（或 Debezium CDC 读 WAL），发往 MQ 确认后再更新 `published_at`。\n3. **消费侧数据库级幂等**：若 Relay 发完消息、标记 `published_at` 前崩溃，重启会重投同条 `event_id`。下游必须按**至少一次投递**设防：在扣库存的**同一本地事务**内向 `processed_events(event_id PRIMARY KEY)` 抢占插入唯一键，冲突即跳过，实现真正**幂等消费**。\n\n```sql\nCREATE TABLE outbox_events (\n  event_id UUID PRIMARY KEY,\n  aggregate_id UUID NOT NULL,\n  event_type TEXT NOT NULL,\n  payload JSONB NOT NULL,\n  published_at TIMESTAMPTZ\n);\nCREATE TABLE processed_events (\n  event_id UUID PRIMARY KEY,\n  processed_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n```\n\n```typescript\n// 写侧：业务行与 Outbox 同事务提交\nasync function createOrder(db: PgClient, orderId: string, eventId: string, sku: string, qty: number) {\n  await db.query(\"BEGIN\");\n  try {\n    await db.query(\"INSERT INTO orders(id, amount_cents, status) VALUES ($1, 19900, 'PENDING')\", [orderId]);\n    await db.query(\n      \"INSERT INTO outbox_events(event_id, aggregate_id, event_type, payload) VALUES ($1, $2, 'OrderCreated', $3)\",\n      [eventId, orderId, JSON.stringify({ orderId, sku, qty })]\n    );\n    await db.query(\"COMMIT\");\n  } catch (e) { await db.query(\"ROLLBACK\"); throw e; }\n}\n\n// 消费侧：唯一键占位与业务扣减同事务，天然防并发重投\nasync function consumeOrderCreated(db: PgClient, eventId: string, sku: string, qty: number) {\n  await db.query(\"BEGIN\");\n  try {\n    const r = await db.query(\n      \"INSERT INTO processed_events(event_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING event_id\",\n      [eventId]\n    );\n    if (r.rowCount === 0) { await db.query(\"ROLLBACK\"); return \"DUPLICATE_SKIPPED\"; }\n    await db.query(\"UPDATE inventory SET available = available - $1 WHERE sku = $2 AND available >= $1\", [qty, sku]);\n    await db.query(\"COMMIT\");\n    return \"APPLIED\";\n  } catch (e) { await db.query(\"ROLLBACK\"); throw e; }\n}\n```\n\n## 跨服务长事务怎么回滚：Saga 补偿状态机\n\n当流程串联“订单 → 库存 → 支付”时，即便每段都用了 Outbox，第 3 步扣款失败仍会留下第 2 步已扣库存。**Saga 补偿**将长事务拆成一串本地事务 $$T_1 \\to T_2 \\to T_3$$，并为前置可撤销步骤预定义语义补偿 $$C_2 \\to C_1$$。慢放支付遭拒时的逆序状态机：\n\n| 步骤 | 服务 | 正向动作 $$T_i$$ | 失败补偿 $$C_i$$ | 订单状态流转 |\n| --- | --- | --- | --- | --- |\n| 1 | 订单服务 | 创建订单 `ORD-801` | 置为 `CANCELLED`（留存审计，不物理删除） | `PENDING` |\n| 2 | 库存服务 | 预占 SKU-42 共 2 件 | 释放预占 +2（按 `orderId` 幂等释放） | `RESERVED` |\n| 3 | 支付服务 | 银行卡扣款 ¥199 | **枢轴步骤失败**（余额不足）→ 逆向触发 $$C_2, C_1$$ | `COMPENSATING` → `CANCELLED` |\n\n牢记两条 Saga 工程铁律：**语义补偿不是数据库回滚**——第 2 步提交后中间态 `RESERVED` 已对其他事务可见（缺乏 ACID 隔离性），因此要用业务预占池隔离并发，并接受退款单/取消单的显式留痕；此外**枢轴事务（Pivot）**（如扣款成功）一旦跨过就只进不退，后续发货仅重试直至成功，而所有补偿 $$C_i$$ 自身必须幂等且可重放。\n\n## Redis 分布式锁的致命陷阱：GC 停顿时间线与 Fencing Token\n\n用 Redis `SET lock:sku42 <uid> NX PX 10000` 加**分布式锁**时，为了防宕机死锁必须设租约 TTL（如 10 秒）。然而只要存在进程停顿或网络抖动，客户端侧的锁租约就无法守住数据正确性。慢放一次 13 秒覆写事故：\n\n| 时刻 | 客户端 A（遭遇停顿） | Redis 锁状态（TTL=10s） | 客户端 B（正常执行） | 存储层余额 |\n| --- | --- | --- | --- | --- |\n| $$t=0.0\\text{ s}$$ | 获锁成功，读出余额 `100` | 归属 `A`（剩 10s） | 等待中 | `100` |\n| $$t=1.0\\text{ s}$$ | 进入 **12 秒 STW GC 停顿** | 归属 `A`（剩 9s） | 等待中 | `100` |\n| $$t=10.0\\text{ s}$$ | 停顿中，看门狗续约线程一并冻结 | **TTL 过期自动释放！** | 重试获锁 | `100` |\n| $$t=10.2\\text{ s}$$ | 仍在停顿 | 归属 `B`（新租约） | 获锁读 `100`，扣 20 写入 `80` | `80`（合法） |\n| $$t=13.0\\text{ s}$$ | **GC 结束苏醒**，以为仍持锁，提交旧结果 `90`！ | 归属 `B` | 已完成或继续写 | **`90`（B 被静默覆写！）** |\n\n哪怕挂了看门狗自动续约，只要整个进程 STW 停顿、宿主机 CPU 饿死或网络分断超 10 秒，续约照样失灵。因此必须区分**效率锁**（偶发重复执行无害，Redis 锁够用）与**正确性锁**（严禁脏写覆盖）：正确性互斥必须由协调器在获锁时颁发严格单调递增的 **Fencing Token**（如 A 得 33，B 得 34），并由**底层存储亲自验牌拒绝旧写**：\n\n```sql\n-- B(token=34) 已先写入 last_fence_token=34；\n-- 迟到的 A(token=33) 发来更新时 34 < 33 为假，受影响行数=0，被物理拦下！\nUPDATE account_balances\n   SET balance_cents = $1, last_fence_token = $2\n WHERE account_id = $3 AND last_fence_token < $2;\n```\n\n即便是效率锁，释放时也绝不能裸跑 `DEL`，必须用 Redis Lua 原子核验“只删自己持有的随机值”，避免醒来的 A 误删 B 的锁：\n\n```lua\nif redis.call(\"GET\", KEYS[1]) == ARGV[1] then\n  return redis.call(\"DEL\", KEYS[1])\nelse\n  return 0\nend\n```\n\n## 边界反例：事务外查重、裸 DEL 删锁与 Saga 空回滚\n\n1. **在事务外先 `SELECT` 查重再开事务扣款**：两条重复消息相隔 2 毫秒并发到达两台消费实例时，两者同时查到“未处理”并双倍扣款。幂等占位必须依靠数据库唯一键在同事务原子抢占。\n2. **直接 `DEL lock:sku42` 释放过期锁**：上文 $$t=13\\text{ s}$$ 苏醒的 A 写脏数据后顺手 `DEL`，一把删掉正在干活的 B 的锁，引来 C 形成三方混战。必须使用 Lua 原子脚本校验删锁。\n3. **忽视 Saga 空回滚与悬挂**：网络乱序时，支付失败发出的 `Release(ORD-801)` 可能比超时重传的 `Reserve(ORD-801)` 先到库存库。若直接报错则补偿卡死（空回滚）；若不留痕，迟到的 `Reserve` 稍后又把库存锁死（悬挂）。库存侧应为 `ORD-801` 记下 `ABORTED` 终态碑，既让空回滚幂等返回，又拒绝迟到的正向预占。\n\n## 使用时注意\n\n- Transactional Outbox 带来毫秒至秒级异步窗口，强同步需求应留在同一本地事务而非强拆服务。\n- Fencing Token 要求底层存储支持条件写；面对不支持版本校验的外部第三方接口（如短信），需用业务幂等键而非分布式锁防重。\n- Redis 主从异步复制在主节点刚加锁即掉电切换时会丢锁状态，资金级互斥应优先采用数据库行锁/乐观锁或 Raft 协调器。\n\n参考权威来源：[MIT 6.5840 (6.824): Distributed Systems 公开课与论文集](https://pdos.csail.mit.edu/6.824/)；[Redis 客户端缓存与失效](https://redis.io/docs/latest/develop/reference/client-side-caching/)；[Martin Fowler 软件架构与工程模式专栏流](https://martinfowler.com/feed.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-6824-distributed",
+        "version": "fe5d76f4dba72e9e44c0e5d5eafa473848476be6eac53d96db4a1a80e12a6469",
+        "title": "MIT 6.5840 (6.824): Distributed Systems 公开课与论文集",
+        "author": "MIT CSAIL",
+        "url": "https://pdos.csail.mit.edu/6.824/",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D73一级核心领域S3顶级大学课程；覆盖MapReduce、Raft、Spanner与分布式一致性经典论文。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "redis-cache",
+        "version": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5",
+        "title": "Redis 客户端缓存与失效",
+        "author": "Redis Official",
+        "url": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "martinfowler-rss",
+        "version": "fd8649157d549877e25b60df5c104c53e2d792ccc7d8c27fff3e0e92e7de97ff",
+        "title": "Martin Fowler 软件架构与工程模式专栏流",
+        "author": "martinfowler.com",
+        "url": "https://martinfowler.com/feed.atom",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D73一级核心领域S2架构方法论持续源；覆盖企业架构演进、测试策略与AI辅助工程模式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "客户端 A 拿到 10 秒 TTL 的 Redis 分布式锁后陷入 12 秒 GC 停顿；锁过期后客户端 B 拿锁并把库存从 10 更新为 9；第 13 秒 A 苏醒继续把旧值写回存储。哪种机制能从根本上阻止 A 覆写 B 的数据？",
+    "options": [
+      "获锁时颁发严格单调递增的 Fencing Token（如 A=33, B=34），并由底层存储校验 `last_fence_token < $token` 才允许写入，从而物理拒绝迟到的 A。",
+      "把 Redis 锁释放逻辑改成先 `GET` 再 `DEL` 的两步代码，即可阻止 A 覆写存储。",
+      "给客户端 A 开启后台线程自动续约 TTL，就能保证进程 STW 停顿期间锁绝不过期。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 A 抓住了本质：互斥的最终裁判必须在存储层，用单调递增 Fencing Token 直接拒掉旧令牌写入。选项 B 既不原子也无法拦住释放前的脏写；选项 C 在整个进程发生 STW GC 停顿或网络分区时续约线程同样停摆。"
+  },
+  "concepts": [
+    "Transactional Outbox",
+    "Saga 补偿",
+    "分布式锁",
+    "Fencing Token",
+    "幂等消费"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D76 分布式事务与锁工程新课首编，覆盖 Transactional Outbox、Saga 补偿、幂等消费、GC 停顿时间线与 Fencing Token，引用 MIT 6.824、Redis 官方与 Martin Fowler，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:30:00.000Z",
+    "sourceHashes": {
+      "mit-6824-distributed": "fe5d76f4dba72e9e44c0e5d5eafa473848476be6eac53d96db4a1a80e12a6469",
+      "redis-cache": "00bffb991472acd3d4354d74d18ac2bf903ddc598cd5981640476f7eaacc47f5",
+      "martinfowler-rss": "fd8649157d549877e25b60df5c104c53e2d792ccc7d8c27fff3e0e92e7de97ff"
+    },
+    "sourceUrls": {
+      "mit-6824-distributed": "https://pdos.csail.mit.edu/6.824/",
+      "redis-cache": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+      "martinfowler-rss": "https://martinfowler.com/feed.atom"
+    },
+    "contractHash": "54cb098ee815318df3aa1e9ba4e236075762707d0821f1deefd2bf003c1cf2ac"
+  }
+}

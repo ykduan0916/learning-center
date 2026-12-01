@@ -3,7 +3,7 @@
   "courses": [
     {
       "id": "sql-foundations",
-      "version": "2.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "title": "SQL：从问题到正确结果",
       "topic": "SQL",
@@ -120,7 +120,7 @@
     },
     {
       "id": "sql-engineering",
-      "version": "2.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "title": "数据库：模型、事务与执行计划",
       "topic": "数据库",
@@ -206,7 +206,8 @@
           "level": "advanced",
           "concepts": [],
           "sourceIds": [
-            "postgres-plan-18"
+            "postgres-plan-18",
+            "use-the-index-luke"
           ],
           "searchTerms": [
             "explain",
@@ -224,10 +225,166 @@
       "sourceIds": [
         "postgres-constraints",
         "postgres-isolation",
-        "postgres-plan-18"
+        "postgres-plan-18",
+        "use-the-index-luke"
       ],
       "tier": 1,
       "trackId": "databases"
+    },
+    {
+      "id": "database-internals-and-operations",
+      "version": "2026-12-01.1",
+      "domainId": "software-databases",
+      "trackId": "databases",
+      "title": "数据库内核、存储引擎与生产运维：B+树/LSM、MVCC/WAL 与多模演进",
+      "topic": "B+树 vs LSM-Tree、MVCC 与 WAL 崩溃恢复、VACUUM 排雷、零停机迁移、全文与 pgvector 混合检索及 DuckDB OLAP",
+      "question": "数据库底层如何用 B+树或 LSM-Tree 落盘、靠 MVCC 与 WAL 保证并发和断电不丢数？线上千万级大表如何零停机迁移、分区并融合全文、向量与列存分析？",
+      "outcome": "能够讲透存储引擎读写放大、MVCC 快照可见性与 WAL/VACUUM 运维机制，设计零停机 Expand-Contract 迁移与分区方案，并合理选型 PG 混合检索、SQLite 与 DuckDB 列存分析。",
+      "scopeLimit": "面向数据库工程实战与内核原理解构，不要求手写 C/C++ 存储引擎；前置建议先完成 SQL 与数据库基础。",
+      "keywords": [
+        "B+树",
+        "LSM-Tree",
+        "MVCC",
+        "WAL",
+        "VACUUM",
+        "零停机迁移",
+        "pgvector",
+        "全文检索",
+        "DuckDB",
+        "OLAP"
+      ],
+      "prerequisiteCourseIds": [
+        "sql-engineering"
+      ],
+      "sourceIds": [
+        "cmu-15445-db",
+        "use-the-index-luke",
+        "pg-mvcc-wal",
+        "pg-vacuum-wal",
+        "pg-partitioning",
+        "pg-fulltext",
+        "gh-pgvector-releases",
+        "gh-postgres-releases",
+        "gh-duckdb-releases",
+        "sqlite-release-history",
+        "openalex-db-distributed"
+      ],
+      "tier": 1,
+      "modules": [
+        {
+          "id": "db-internals-m1",
+          "title": "存储引擎底层：B+树 vs LSM-Tree",
+          "level": "foundation",
+          "lessonIds": [
+            "public-course-database-internals-and-operations-1"
+          ]
+        },
+        {
+          "id": "db-internals-m2",
+          "title": "并发与崩溃恢复：MVCC、WAL 与 VACUUM",
+          "level": "application",
+          "lessonIds": [
+            "public-course-database-internals-and-operations-2"
+          ]
+        },
+        {
+          "id": "db-internals-m3",
+          "title": "零停机迁移、分区、多模检索与 OLTP/OLAP 选型",
+          "level": "advanced",
+          "lessonIds": [
+            "public-course-database-internals-and-operations-3"
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "id": "public-course-database-internals-and-operations-1",
+          "title": "存储引擎底层：B+树（页分裂与覆盖索引）vs LSM-Tree（读写放大权衡）",
+          "level": "foundation",
+          "concepts": [
+            "B+树",
+            "LSM-Tree",
+            "写放大",
+            "缓冲池",
+            "覆盖索引"
+          ],
+          "sourceIds": [
+            "cmu-15445-db",
+            "use-the-index-luke",
+            "sqlite-release-history"
+          ],
+          "searchTerms": [
+            "b+tree",
+            "lsm-tree",
+            "buffer pool",
+            "write amplification",
+            "covering index"
+          ],
+          "expectedGoals": [
+            "能通过页大小、扇出系数与树高估算手算 B+树随机点查与页分裂代价，并解释覆盖索引如何消除回表 I/O。",
+            "能对比 B+树原地更新与 LSM-Tree（MemTable + SSTable + Compaction + Bloom Filter）的读/写/空间放大三角权衡。"
+          ]
+        },
+        {
+          "id": "public-course-database-internals-and-operations-2",
+          "title": "并发与崩溃恢复内核：MVCC 快照可见性、WAL 预写日志与 VACUUM 膨胀排雷",
+          "level": "application",
+          "concepts": [
+            "MVCC",
+            "WAL 预写日志",
+            "VACUUM 膨胀",
+            "检查点 Checkpoint",
+            "事务回卷"
+          ],
+          "sourceIds": [
+            "cmu-15445-db",
+            "pg-mvcc-wal",
+            "pg-vacuum-wal",
+            "gh-postgres-releases"
+          ],
+          "searchTerms": [
+            "mvcc",
+            "xmin xmax",
+            "wal",
+            "checkpoint",
+            "postgres vacuum bloat"
+          ],
+          "expectedGoals": [
+            "能用 xmin/xmax 与事务快照手演 MVCC 读不阻塞写的可见性判定规则，并追踪 WAL 顺序写如何保障断电 REDO 恢复。",
+            "能诊断长事务阻塞 autovacuum 导致的表/索引膨胀与 XID 回卷风险，并给出可执行的排查 SQL 与参数治理方案。"
+          ]
+        },
+        {
+          "id": "public-course-database-internals-and-operations-3",
+          "title": "现代数据库生产运维与多模存储：零停机迁移、表分区、pgvector 混合检索与 DuckDB 列存",
+          "level": "advanced",
+          "concepts": [
+            "零停机迁移",
+            "表分区",
+            "pgvector",
+            "全文检索",
+            "OLAP 列存"
+          ],
+          "sourceIds": [
+            "pg-partitioning",
+            "pg-fulltext",
+            "gh-pgvector-releases",
+            "gh-duckdb-releases",
+            "openalex-db-distributed"
+          ],
+          "searchTerms": [
+            "zero downtime migration",
+            "expand contract",
+            "partitioning",
+            "pgvector",
+            "duckdb olap"
+          ],
+          "expectedGoals": [
+            "能用 Expand-Contract 四步法与 CONCURRENTLY 索引/NOT VALID 约束设计大表零停机迁移，规避 AccessExclusiveLock 锁表事故。",
+            "能在 PostgreSQL 中组合 GIN 全文检索与 pgvector HNSW 向量检索，并清晰划定 OLTP 行存（PG/SQLite）与 OLAP 列存（DuckDB）的工程边界。"
+          ]
+        }
+      ]
     },
     {
       "id": "analysis-foundations",
@@ -3843,7 +4000,7 @@
     },
     {
       "id": "programming-core",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "programming-systems",
       "title": "编程：从数据到可验证的程序",
@@ -3923,11 +4080,13 @@
             "数组",
             "映射",
             "集合",
-            "去重"
+            "去重",
+            "哈希表"
           ],
           "sourceIds": [
             "mdn-js-indexed",
-            "mdn-js-keyed"
+            "mdn-js-keyed",
+            "open-data-structures"
           ],
           "expectedGoals": [
             "按查询、去重和分组需求选择数组、Map或Set",
@@ -3953,12 +4112,14 @@
             "线性查找",
             "二分查找",
             "比较器",
-            "复杂度"
+            "复杂度",
+            "时间复杂度"
           ],
           "sourceIds": [
             "mdn-js-indexed",
             "mdn-js-keyed",
-            "python-bisect"
+            "python-bisect",
+            "open-data-structures"
           ],
           "expectedGoals": [
             "对线性查找与有序数据上的二分查找给出步骤和比较次数",
@@ -4014,7 +4175,8 @@
         "mdn-js-indexed",
         "mdn-js-keyed",
         "mdn-js-modules",
-        "python-bisect"
+        "python-bisect",
+        "open-data-structures"
       ],
       "modules": [
         {
@@ -4048,7 +4210,7 @@
     },
     {
       "id": "computer-systems",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "programming-systems",
       "title": "计算机与网络：程序如何运行",
@@ -4214,7 +4376,7 @@
     },
     {
       "id": "web-foundations",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "frontend",
       "title": "Web 前端：从页面到交互",
@@ -4356,12 +4518,14 @@
             "键盘导航",
             "可访问名称",
             "布局稳定性",
-            "性能测量"
+            "性能测量",
+            "WCAG 2.2"
           ],
           "sourceIds": [
             "mdn-a11y",
             "mdn-web-performance",
-            "mdn-responsive"
+            "mdn-responsive",
+            "w3c-wcag22"
           ],
           "expectedGoals": [
             "整合语义、布局、事件和数据请求完成资料目录的验收清单",
@@ -4392,7 +4556,8 @@
         "mdn-dom-events",
         "mdn-fetch",
         "react-effects",
-        "mdn-web-performance"
+        "mdn-web-performance",
+        "w3c-wcag22"
       ],
       "modules": [
         {
@@ -4426,7 +4591,7 @@
     },
     {
       "id": "frontend-applications",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "frontend",
       "title": "前端应用：类型、组件与状态",
@@ -4456,7 +4621,8 @@
             "运行时校验"
           ],
           "sourceIds": [
-            "typescript-everyday"
+            "typescript-everyday",
+            "gh-typescript-releases"
           ],
           "expectedGoals": [
             "用联合类型表达互斥状态并通过收窄安全访问字段",
@@ -4527,18 +4693,21 @@
           ]
         },
         {
-          "title": "导航与状态恢复：完成一个可用的单页应用",
+          "title": "单页导航与现代全栈渲染：URL 历史状态、SSR 与 React Server Components（RSC）",
           "level": "advanced",
           "concepts": [
             "URL状态",
             "History",
             "深链接",
-            "后退恢复"
+            "后退恢复",
+            "Server Components"
           ],
           "sourceIds": [
             "mdn-history",
             "react-state",
-            "mdn-a11y"
+            "mdn-a11y",
+            "nextjs-rsc-docs",
+            "gh-nextjs-releases"
           ],
           "expectedGoals": [
             "划分URL、组件与持久化状态，让分享链接和后退恢复一致",
@@ -4563,7 +4732,10 @@
         "react-state",
         "react-effects",
         "mdn-history",
-        "mdn-a11y"
+        "mdn-a11y",
+        "gh-typescript-releases",
+        "nextjs-rsc-docs",
+        "gh-nextjs-releases"
       ],
       "modules": [
         {
@@ -4589,7 +4761,7 @@
     },
     {
       "id": "backend-services",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "backend",
       "title": "后端服务：从接口到业务一致性",
@@ -4613,18 +4785,20 @@
       "tier": 1,
       "lessons": [
         {
-          "title": "HTTP API：把业务动作变成可检验的契约",
+          "title": "HTTP API 与通信协议选型：REST 契约、gRPC 与 WebSocket / SSE 边界",
           "level": "foundation",
           "concepts": [
             "资源",
             "HTTP方法",
             "状态码",
-            "接口契约"
+            "接口契约",
+            "gRPC"
           ],
           "sourceIds": [
             "node-http",
             "mdn-http-overview",
-            "django-requests"
+            "django-requests",
+            "grpc-core-concepts"
           ],
           "expectedGoals": [
             "设计资源、方法、请求与响应结构并约定失败语义",
@@ -4737,11 +4911,13 @@
             "缓存失效",
             "消息确认",
             "重投递",
-            "幂等"
+            "幂等",
+            "Redis"
           ],
           "sourceIds": [
             "ms-cache-aside",
-            "rabbitmq-acks"
+            "rabbitmq-acks",
+            "redis-cache"
           ],
           "expectedGoals": [
             "为缓存读取和失效设计一致性规则，并说明陈旧窗口",
@@ -4771,7 +4947,9 @@
         "postgres-transactions",
         "postgres-isolation",
         "ms-cache-aside",
-        "rabbitmq-acks"
+        "rabbitmq-acks",
+        "grpc-core-concepts",
+        "redis-cache"
       ],
       "modules": [
         {
@@ -4805,7 +4983,7 @@
     },
     {
       "id": "software-architecture",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "architecture",
       "title": "软件架构：边界、容量与分布式取舍",
@@ -4835,7 +5013,8 @@
             "耦合"
           ],
           "sourceIds": [
-            "ms-architecture"
+            "ms-architecture",
+            "martinfowler-rss"
           ],
           "expectedGoals": [
             "按共同变化和业务规则划分模块，画出依赖方向",
@@ -4922,7 +5101,9 @@
           "sourceIds": [
             "ms-architecture",
             "ms-cqrs",
-            "azure-observability"
+            "azure-observability",
+            "martinfowler-rss",
+            "cloudflare-eng-rss"
           ],
           "expectedGoals": [
             "在明确约束下比较至少两种方案并记录被放弃选项的理由",
@@ -4948,7 +5129,9 @@
         "ms-cache-aside",
         "azure-observability",
         "ms-cqrs",
-        "rabbitmq-acks"
+        "rabbitmq-acks",
+        "martinfowler-rss",
+        "cloudflare-eng-rss"
       ],
       "modules": [
         {
@@ -4973,8 +5156,156 @@
       "scopeLimit": "覆盖模块边界、容量和异步一致性的决策方法；共识算法、跨地域容灾和复杂分布式协议需要后续专项。"
     },
     {
+      "id": "distributed-systems-and-resilience",
+      "version": "2026-12-01.1",
+      "domainId": "software-databases",
+      "trackId": "architecture",
+      "title": "分布式系统、共识与高可用弹性工程：复制、Raft、Outbox/Saga 与 SRE 防护",
+      "topic": "主从复制与一致性哈希分片、Raft 共识直觉、Outbox/Saga 与 Redis 分布式锁、缓存三害防护、限流熔断背压与 SRE 错误预算",
+      "question": "单机数据库与单体服务扛不住流量或遇到机房网络分区时，系统为什么会脑裂、丢单或雪崩？如何用 Raft 直觉、Outbox/Saga、Redis 弹性防护与 SRE 指标守住高可用？",
+      "outcome": "能够分析主从复制延迟、分片迁移与 Raft 多数派脑裂防护，落地 Outbox/Saga 与带 Fencing Token 的分布式锁，并用缓存防护、限流熔断背压与 SRE 错误预算防止级联雪崩。",
+      "scopeLimit": "聚焦工业界最常踩坑的分布式数据与高可用工程模式，不要求手写形式化 TLA+ 证明。",
+      "keywords": [
+        "主从复制",
+        "一致性哈希",
+        "Raft",
+        "Outbox",
+        "Saga",
+        "分布式锁",
+        "限流熔断",
+        "背压",
+        "错误预算"
+      ],
+      "prerequisiteCourseIds": [
+        "sql-engineering",
+        "software-architecture"
+      ],
+      "sourceIds": [
+        "mit-6824-distributed",
+        "raft-visualization",
+        "redis-cache",
+        "google-sre-book",
+        "cloudflare-eng-rss",
+        "martinfowler-rss",
+        "openalex-db-distributed"
+      ],
+      "tier": 1,
+      "modules": [
+        {
+          "id": "dist-resilience-m1",
+          "title": "复制、分片与 Raft 共识直觉",
+          "level": "foundation",
+          "lessonIds": [
+            "public-course-distributed-systems-and-resilience-1"
+          ]
+        },
+        {
+          "id": "dist-resilience-m2",
+          "title": "分布式事务：Outbox、Saga 与分布式锁防翻车",
+          "level": "application",
+          "lessonIds": [
+            "public-course-distributed-systems-and-resilience-2"
+          ]
+        },
+        {
+          "id": "dist-resilience-m3",
+          "title": "高可用弹性：缓存三害、限流熔断背压与 SRE 错误预算",
+          "level": "advanced",
+          "lessonIds": [
+            "public-course-distributed-systems-and-resilience-3"
+          ]
+        }
+      ],
+      "lessons": [
+        {
+          "id": "public-course-distributed-systems-and-resilience-1",
+          "title": "复制、分片与共识直觉：主从延迟、一致性哈希与 Raft 多数派防脑裂",
+          "level": "foundation",
+          "concepts": [
+            "主从复制",
+            "一致性哈希",
+            "Raft 共识",
+            "脑裂防护",
+            "读己之写"
+          ],
+          "sourceIds": [
+            "mit-6824-distributed",
+            "raft-visualization",
+            "openalex-db-distributed"
+          ],
+          "searchTerms": [
+            "replication lag",
+            "consistent hashing",
+            "raft consensus",
+            "split brain",
+            "quorum"
+          ],
+          "expectedGoals": [
+            "能诊断异步主从复制延迟引起的“写完立刻查不到”异常，并用会话粘性/LSN 水位实现读己之写，以及用带虚拟节点的一致性哈希手算扩缩容迁移比例。",
+            "能通过 5 节点网络分区推演理解 Raft 任期（Term）、多数派投票与日志提交规则如何物理杜绝双主脑裂。"
+          ]
+        },
+        {
+          "id": "public-course-distributed-systems-and-resilience-2",
+          "title": "分布式事务与最终一致落地：Transactional Outbox、Saga 补偿与 Redis 分布式锁坑点",
+          "level": "application",
+          "concepts": [
+            "Transactional Outbox",
+            "Saga 补偿",
+            "分布式锁",
+            "Fencing Token",
+            "幂等消费"
+          ],
+          "sourceIds": [
+            "mit-6824-distributed",
+            "redis-cache",
+            "martinfowler-rss"
+          ],
+          "searchTerms": [
+            "transactional outbox",
+            "saga pattern",
+            "distributed lock",
+            "fencing token",
+            "idempotent consumer"
+          ],
+          "expectedGoals": [
+            "能用本地数据库事务 + Outbox 表 + 幂等消费端彻底根治“写库成功但发 MQ 失败”的双写撕裂，并设计带逆向补偿语义的 Saga 状态机。",
+            "能复现客户端 GC 停顿导致 Redis 锁 TTL 过期后的并发写覆写事故，并用单调递增 Fencing Token 在存储层完成真正互斥。"
+          ]
+        },
+        {
+          "id": "public-course-distributed-systems-and-resilience-3",
+          "title": "线上高可用弹性工程：Redis 缓存三害、限流熔断背压与 Google SRE 错误预算",
+          "level": "advanced",
+          "concepts": [
+            "缓存三害防护",
+            "限流算法",
+            "熔断与重试风暴",
+            "背压控制",
+            "SRE 错误预算"
+          ],
+          "sourceIds": [
+            "redis-cache",
+            "google-sre-book",
+            "cloudflare-eng-rss"
+          ],
+          "searchTerms": [
+            "cache stampede",
+            "token bucket rate limit",
+            "circuit breaker",
+            "backpressure",
+            "sre error budget"
+          ],
+          "expectedGoals": [
+            "能区分缓存穿透、击穿与雪崩的触发机理，写出结合布隆过滤器/空值缓存、Singleflight 合并回源与抖动 TTL 的防护代码。",
+            "能手算令牌桶限流、带指数退避+Jitter 的熔断预算以及 99.9% SLO 对应的月度错误预算（43.2 分钟），避免无约束重试引发级联雪崩。"
+          ]
+        }
+      ]
+    },
+    {
       "id": "software-testing",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "quality-security",
       "title": "软件测试：从规则到可信回归",
@@ -5108,7 +5439,7 @@
     },
     {
       "id": "application-security",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "quality-security",
       "title": "应用安全：从信任边界到防护验证",
@@ -5155,16 +5486,20 @@
           "prerequisiteLessonIds": []
         },
         {
-          "title": "身份与权限：每次请求都检查什么",
+          "title": "现代身份认证与权限工程：Session / Cookie、JWT、OAuth 2.0 / OIDC 与越权防护",
           "level": "application",
           "concepts": [
             "最小权限",
             "默认拒绝",
             "对象级授权",
-            "权限矩阵"
+            "权限矩阵",
+            "OAuth 2.0",
+            "JWT"
           ],
           "sourceIds": [
-            "owasp-authorization"
+            "owasp-authorization",
+            "owasp-session",
+            "oauth2-rfc9700"
           ],
           "expectedGoals": [
             "建立角色、动作与资源归属的权限矩阵",
@@ -5183,17 +5518,19 @@
           ]
         },
         {
-          "title": "不可信输入与输出：校验、编码和参数化的边界",
+          "title": "代码级注入与前端攻击阻断：参数化防 SQL 注入、XSS 上下文编码与 CSRF 防护",
           "level": "advanced",
           "concepts": [
             "校验",
             "输出编码",
             "参数化查询",
-            "上下文"
+            "上下文",
+            "SQL 注入"
           ],
           "sourceIds": [
             "owasp-input",
-            "owasp-xss"
+            "owasp-xss",
+            "owasp-sqli"
           ],
           "expectedGoals": [
             "区分输入校验、上下文输出编码和参数化查询各解决的问题",
@@ -5217,7 +5554,10 @@
         "owasp-threat",
         "owasp-authorization",
         "owasp-input",
-        "owasp-xss"
+        "owasp-xss",
+        "owasp-session",
+        "oauth2-rfc9700",
+        "owasp-sqli"
       ],
       "modules": [
         {
@@ -5242,7 +5582,7 @@
     },
     {
       "id": "delivery-engineering",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "delivery",
       "title": "工程交付：从 Git 到发布与观测",
@@ -5296,11 +5636,14 @@
             "锁文件",
             "构建上下文",
             "分层缓存",
-            "制品"
+            "制品",
+            "开源许可证"
           ],
           "sourceIds": [
             "npm-ci",
-            "docker-build"
+            "docker-build",
+            "spdx-license-list",
+            "gnu-gpl-faq"
           ],
           "expectedGoals": [
             "说明锁文件、运行环境和构建输入各自对复现的影响",
@@ -5319,17 +5662,20 @@
           ]
         },
         {
-          "title": "CI 与发布：质量门槛、灰度和回退",
+          "title": "CI/CD、Kubernetes 滚动发布与安全回退：质量门禁、就绪探针与灰度止损",
           "level": "application",
           "concepts": [
             "持续集成",
             "发布门槛",
             "制品晋级",
-            "回退"
+            "回退",
+            "Kubernetes"
           ],
           "sourceIds": [
             "github-ci",
-            "azure-safe-deploy"
+            "azure-safe-deploy",
+            "k8s-concepts",
+            "gh-kubernetes-releases"
           ],
           "expectedGoals": [
             "把构建、测试和发布检查串为失败即停止的流水线",
@@ -5349,17 +5695,21 @@
           ]
         },
         {
-          "title": "运行观测：从用户症状到可靠性证据",
+          "title": "云原生可观测性与 SRE 告警：OpenTelemetry 三支柱、SLI/SLO 与排障证据",
           "level": "advanced",
           "concepts": [
             "延迟",
             "流量",
             "错误率",
-            "饱和度"
+            "饱和度",
+            "OpenTelemetry"
           ],
           "sourceIds": [
             "azure-observability",
-            "node-event-loop"
+            "node-event-loop",
+            "otel-docs",
+            "gh-otel-spec-releases",
+            "google-sre-book"
           ],
           "expectedGoals": [
             "按用户可见行为选择延迟、错误、流量和饱和度指标",
@@ -5385,7 +5735,14 @@
         "github-ci",
         "azure-safe-deploy",
         "azure-observability",
-        "node-event-loop"
+        "node-event-loop",
+        "spdx-license-list",
+        "gnu-gpl-faq",
+        "k8s-concepts",
+        "gh-kubernetes-releases",
+        "otel-docs",
+        "gh-otel-spec-releases",
+        "google-sre-book"
       ],
       "modules": [
         {
@@ -5411,7 +5768,7 @@
     },
     {
       "id": "client-applications",
-      "version": "1.0.0",
+      "version": "2026-12-01.1",
       "domainId": "software-databases",
       "trackId": "mobile-desktop",
       "title": "移动与桌面：生命周期、离线与权限",

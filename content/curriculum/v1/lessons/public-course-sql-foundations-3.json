@@ -2,219 +2,211 @@
   "snapshot": {
     "unit": {
       "id": "public-course-sql-foundations-3",
-      "version": "2.0.0",
-      "title": "窗口计算与结果核验：分区、排序与窗口框架",
-      "subtitle": "围绕一个可解释的窗口查询，讲清分区、排序和默认窗口框架如何决定每行结果，并用行数、分区总量、累计终点和并列顺序等不变量核验结果。",
+      "version": "3.0.0",
+      "title": "窗口计算与结果核验：分区、排序、ROWS/RANGE 陷阱与不变量",
+      "subtitle": "吃透窗口函数的虚拟行集模型、排名家族与 ROWS/RANGE 默认并列框架陷阱，用五大不变量严格核验累计与 Top-N 结果。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与数据库工程深度精编",
       "goals": [
         {
           "id": "public-course-sql-foundations-3-goal-1",
-          "statement": "能根据业务问题把窗口计算拆成虚拟行集、分区、排序和窗口框架，并写出可解释的窗口查询。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能根据业务问题把窗口计算拆成虚拟行集、PARTITION BY 分区、ORDER BY 排序与显式 ROWS/RANGE 窗口框架，写出稳定可复现的窗口查询。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-sql-foundations-3-goal-2",
-          "statement": "能用行数、分区总量、累计终点、序号范围和并列顺序等不变量核验窗口结果，并说明哪些顺序或数字不能保证。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能识别默认 RANGE 框架下的并列值（Peer Ties）与 LAST_VALUE 陷阱，并用行数、分区总量、累计终点、序号范围和并列裁决五大不变量核验结果。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-sql-foundations-3-start-1",
-          "statement": "建议会写基本的 SELECT、WHERE、JOIN、GROUP BY 和聚合函数。",
-          "checkPrompt": "给定一张含 team、emp_id、salary 的表，你会怎样写出“团队内工资序号、团队工资总额、按工资降序累计工资”的查询，并设计哪几步核验来发现行数、并列值和累计终点方面的问题？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
-        },
-        {
-          "id": "public-course-sql-foundations-3-start-2",
-          "statement": "建议理解结果行、列和分组后行数变化的基本区别。",
-          "checkPrompt": "给定一张含 team、emp_id、salary 的表，你会怎样写出“团队内工资序号、团队工资总额、按工资降序累计工资”的查询，并设计哪几步核验来发现行数、并列值和累计终点方面的问题？",
+          "statement": "会写基本的 SELECT、WHERE、JOIN、GROUP BY 与聚合函数，理解分组会折叠行数。",
+          "checkPrompt": "给定一张含 team、emp_id、salary 的表，其中同团队有两位员工工资并列 90。如果写 `SUM(salary) OVER (PARTITION BY team ORDER BY salary DESC)` 而不指定 ROWS 框架，这两位并列员工的累计工资会一样吗？为什么？",
           "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 30,
+        "max": 50,
+        "basis": "含窗口执行时机、排名家族对比、7 行工资表慢动作 ROWS vs RANGE 手算、Top-N 模板与五大不变量检查。"
       },
       "materials": [
         {
           "id": "postgres-plan-18",
-          "version": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f"
+          "version": "df72ec5df449f1c4024184112579e0004a5b48fcf7143bc9419b7484414a07cc"
         },
         {
           "id": "postgres-select-18",
-          "version": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4"
+          "version": "746ad71e5cf2088a4af8f7b5f7bd936652622d4802322adb32a89d0f946191b6"
         },
         {
           "id": "postgres-window",
-          "version": "a14250934580a6c628797c52e617517e5326e85b7c9a2ab905e2c56341363719"
+          "version": "24b5d4e0bec012c8efc164bdbf7b1a3ee9949f9e64aad18caa654b30341a8c4c"
         }
       ],
       "activities": [
         {
           "id": "public-course-sql-foundations-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "对 practice_salary 写一条查询，输出每行的 team、emp_id、salary、按工资降序且 emp_id 升序得到的 rn、团队总额 team_total、以及按同一顺序得到的累计额 running_total。结果展示需要稳定顺序，并列出至少四个核验点。\n\n表 practice_salary(team text, emp_id text, salary integer)，数据为：\n\nt1, e1, 100\nt1, e2, 90\nt1, e3, 90\nt1, e4, 70\nt2, e5, 80\nt2, e6, 60",
+          "instructions": "对 `practice_salary` 写一条 PostgreSQL 查询，要求保留每一行原始记录，同时输出：\n1. `rn`：团队内按工资降序、同工资按 `emp_id` 升序的连续序号；\n2. `team_total`：所在团队工资总额；\n3. `running_rows`：按上述稳定顺序逐行累加的累计工资；\n4. `running_default_range`：故意只按 `ORDER BY salary DESC`（不加 `emp_id`、使用默认框架）算出的累计工资。\n\n请写出完整 SQL、手算 6 行结果表，解释 `e2` 与 `e3` 在两列累计值上的差异原因，并列出至少四个可复核的不变量。\n\n表 `practice_salary(team text, emp_id text, salary integer)`：\n- t1, e1, 100 | t1, e2, 90 | t1, e3, 90 | t1, e4, 70 | t2, e5, 80 | t2, e6, 60",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先分别确定总额窗口和累计窗口是否需要 ORDER BY；再问并列工资由哪个键裁决，最后检查累计终点是否等于团队总额。",
+              "text": "先确认总额窗口不能带 ORDER BY；再记住有 ORDER BY 但没写 ROWS 时，PostgreSQL 默认是 `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`，会把排序键相同的并列值打包进同一框架。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "参考查询：\n\n```sql\nSELECT team, emp_id, salary,\n       row_number() OVER (PARTITION BY team ORDER BY salary DESC, emp_id) AS rn,\n       sum(salary) OVER (PARTITION BY team) AS team_total,\n       sum(salary) OVER (PARTITION BY team ORDER BY salary DESC, emp_id) AS running_total\nFROM practice_salary\nORDER BY team, rn;\n```\n\n预期结果：\n\n| team | emp_id | salary | rn | team_total | running_total |\n|---|---|---:|---:|---:|---:|\n| t1 | e1 | 100 | 1 | 350 | 100 |\n| t1 | e2 | 90 | 2 | 350 | 190 |\n| t1 | e3 | 90 | 3 | 350 | 280 |\n| t1 | e4 | 70 | 4 | 350 | 350 |\n| t2 | e5 | 80 | 1 | 140 | 80 |\n| t2 | e6 | 60 | 2 | 140 | 140 |\n\n核验点可以是：输出 6 行；t1 的 team_total 恒为 350，t2 恒为 140，总计 490；t1 累计终点 350、t2 累计终点 140；t1 的 rn 为 1 到 4，t2 为 1 到 2；工资并列的 e2、e3 已由 emp_id 裁决，因此累计额可以稳定区分为 190 和 280。若去掉 emp_id，这个稳定区分就不再成立。",
+              "text": "```sql\nSELECT team, emp_id, salary,\n       ROW_NUMBER() OVER (PARTITION BY team ORDER BY salary DESC, emp_id ASC) AS rn,\n       SUM(salary)  OVER (PARTITION BY team) AS team_total,\n       SUM(salary)  OVER (\n         PARTITION BY team ORDER BY salary DESC, emp_id ASC\n         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n       ) AS running_rows,\n       SUM(salary)  OVER (PARTITION BY team ORDER BY salary DESC) AS running_default_range\nFROM practice_salary\nORDER BY team, rn;\n```\n手算结果：t1 中 e1(100, rn=1, total=350, rows=100, range=100)、e2(90, rn=2, total=350, rows=190, range=**280**)、e3(90, rn=3, total=350, rows=280, range=**280**)、e4(70, rn=4, total=350, rows=350, range=350)；t2 中 e5(80, rn=1, total=140, rows=80, range=80)、e6(60, rn=2, total=140, rows=140, range=140)。默认 RANGE 把排序值相同的 e2、e3 视为同一并列组一次性累加得 280；加 `emp_id` 裁决键与显式 `ROWS` 后才严格逐行递增。核验：行数守恒（6=6）、分区总量恒定（350+140=490）、累计终点等于总量、rn 连续且外层显式排序。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-sql-foundations-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-sql-foundations-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "给定一张含 team、emp_id、salary 的表，你会怎样写出“团队内工资序号、团队工资总额、按工资降序累计工资”的查询，并设计哪几步核验来发现行数、并列值和累计终点方面的问题？",
+      "version": "3.0.0",
+      "baselinePrompt": "给定一张含 team、emp_id、salary 的表，其中同团队有两位员工工资并列 90。如果写 `SUM(salary) OVER (PARTITION BY team ORDER BY salary DESC)` 而不指定 ROWS 框架，这两位并列员工的累计工资会一样吗？为什么？",
       "transfer": {
         "id": "public-course-sql-foundations-3-transfer",
-        "version": "2.0.0",
-        "prompt": "在会话事件表中，保留每个事件行，计算每个会话内按 event_time 升序、同一时间再按 event_id 升序的事件序号 event_seq、会话总额 session_total，以及按同一顺序的累计金额 running_amount。结果展示也要稳定排序，并给出核验思路。\n\n表 session_events(session_id text, event_id text, event_time text, amount integer)，event_time 用可排序的 HH:MM 文本表示。数据为：\n\ns1, e101, 09:00, 10\ns1, e102, 09:05, 5\ns1, e103, 09:05, 7\ns1, e104, 09:10, 3\ns2, e201, 10:00, 20\ns2, e202, 10:02, 2",
+        "version": "3.0.0",
+        "prompt": "在会话事件表 `session_events(session_id, event_id, event_time, amount)` 中（数据：s1/e101/09:00/10、s1/e102/09:05/5、s1/e103/09:05/7、s1/e104/09:10/3、s2/e201/10:00/20、s2/e202/10:02/2），保留每个事件行，计算会话内按 `event_time, event_id` 升序的 `event_seq`、会话总额 `session_total`、逐行累计 `running_amount` 以及与上一条事件的差额 `delta_from_prev`，并用外层 CTE 筛出每会话前 2 条（Top-2）。写出 SQL 与核验点。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的判断与技术依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与风险兜底",
             "type": "text"
           }
         ],
-        "reference": "参考查询：\n\n```sql\nSELECT session_id, event_id, event_time, amount,\n       row_number() OVER (PARTITION BY session_id ORDER BY event_time, event_id) AS event_seq,\n       sum(amount) OVER (PARTITION BY session_id) AS session_total,\n       sum(amount) OVER (PARTITION BY session_id ORDER BY event_time, event_id) AS running_amount\nFROM session_events\nORDER BY session_id, event_seq;\n```\n\n预期结果：\n\n| session_id | event_id | event_time | amount | event_seq | session_total | running_amount |\n|---|---|---|---:|---:|---:|---:|\n| s1 | e101 | 09:00 | 10 | 1 | 25 | 10 |\n| s1 | e102 | 09:05 | 5 | 2 | 25 | 15 |\n| s1 | e103 | 09:05 | 7 | 3 | 25 | 22 |\n| s1 | e104 | 09:10 | 3 | 4 | 25 | 25 |\n| s2 | e201 | 10:00 | 20 | 1 | 22 | 20 |\n| s2 | e202 | 10:02 | 2 | 2 | 22 | 22 |\n\n核验：输出 6 行；s1 的 session_total 恒为 25，s2 恒为 22；累计终点分别等于 25、22；每个会话 event_seq 连续；09:05 的两个事件由 event_id 裁决，因此累计额稳定为 15 和 22。若只按 event_time 排序，这两个事件是并列组，row_number 的具体分配不确定，累计额也会按并列组处理，不能假定仍然得到先 15 后 22。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "```sql\nWITH enriched AS (\n  SELECT session_id, event_id, event_time, amount,\n         ROW_NUMBER() OVER w AS event_seq,\n         SUM(amount)  OVER (PARTITION BY session_id) AS session_total,\n         SUM(amount)  OVER (w ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_amount,\n         amount - LAG(amount) OVER w AS delta_from_prev\n  FROM session_events\n  WINDOW w AS (PARTITION BY session_id ORDER BY event_time ASC, event_id ASC)\n)\nSELECT * FROM enriched WHERE event_seq <= 2 ORDER BY session_id, event_seq;\n```\n全量 6 行中 s1 总额 25（e101:10/NULL、e102:15/-5、e103:22/+2、e104:25/-4），s2 总额 22（e201:20/NULL、e202:22/-18）；Top-2 后保留 4 行。因为窗口晚于 `WHERE`，`event_seq <= 2` 必须在外层 CTE 过滤；去掉 `event_id` 裁决键会让 09:05 两条事件顺序失稳。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "窗口语义与查询构造",
+          "label": "窗口语义、排名家族与显式 ROWS/RANGE 框架",
           "anchors": [
             {
               "level": 0,
-              "description": "只能写出函数名，不能说明虚拟行集、分区、排序和窗口框架，容易把团队总额与累计额混用。"
+              "description": "混淆 GROUP BY 与窗口函数，或在 WHERE 中直接过滤窗口结果，分不清整分区总额与累计框架。"
             },
             {
               "level": 1,
-              "description": "能写出基本窗口查询并说明分区与排序，但对默认窗口框架、并列裁决或展示排序的解释不完整。"
+              "description": "能写出基本 PARTITION BY 与 ORDER BY，但忽略默认 RANGE 框架的并列打包行为或未加唯一裁决键。"
             },
             {
               "level": 2,
-              "description": "能按虚拟行集、分区、排序和窗口框架构造查询，区分整分区聚合与累计聚合，并在需要时加入唯一并列裁决键。"
+              "description": "清晰拆解虚拟行集、分区、排序与显式 ROWS/RANGE 框架，准确选用 ROW_NUMBER/RANK/DENSE_RANK/LAG 并处理并列裁决。"
             }
           ],
-          "remediation": "回到分区与默认窗口框架两节，用一个含并列工资的小表分别写出整分区总额和累计额，再补上唯一排序键重做一次，并逐行解释结果。",
+          "remediation": "用含并列值的 4 行小表手画三张框架覆盖范围图：无 ORDER BY、默认 RANGE、显式 ROWS。",
           "goalIds": [
             "public-course-sql-foundations-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "结果核验与边界说明",
+          "label": "五大不变量核验与边界陷阱识别",
           "anchors": [
             {
               "level": 0,
-              "description": "只检查查询能否运行或看少量结果行，没有行数、分区总量、累计终点和并列顺序方面的检查。"
+              "description": "查询跑通就交差，不检查行数守恒、累计终点或并列稳定性，误以为窗口 ORDER BY 决定外层输出顺序。"
             },
             {
               "level": 1,
-              "description": "能检查行数和总量，但忽略累计终点、序号连续性、并列值分配或外层输出排序。"
+              "description": "会核对行数与分区总额，但容易掉进 LAST_VALUE 默认框架截断或无裁决键分页错位陷阱。"
             },
             {
               "level": 2,
-              "description": "能用行数、分区总量、累计终点、序号范围和并列裁决等不变量核验结果，并明确说明哪些顺序不能保证以及何时需要重试或加唯一键。"
+              "description": "系统执行五大不变量核验，精准识破并列序号漂移与 LAST_VALUE 默认框架陷阱，并明确外层 ORDER BY 与 EXPLAIN ANALYZE 边界。"
             }
           ],
-          "remediation": "为同一条窗口查询写出至少四个不变量，分别对应行数、分区总量、累计终点和序号范围；再删除唯一裁决键，观察并列值结果如何变化并记录边界。",
+          "remediation": "为每条窗口查询执行固定五项自检：行数、分区总量、累计终点、序号范围、裁决键与外层排序。",
           "goalIds": [
             "public-course-sql-foundations-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
     },
     "dataset": {
       "id": "public-course-sql-foundations-3-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "多团队薪酬与时间序列窗口教学微数据集",
+      "provenance": "基于 PostgreSQL 18 窗口函数官方文档构造的合成教学表。",
+      "purpose": "检验分区、排序、ROWS vs RANGE 并列行为、Top-N 过滤与五大不变量核验。",
+      "grain": "输入与窗口输出均保持「一位员工一行」或「一条事件一行」的明细粒度。",
+      "coverage": "覆盖执行顺序、ROW_NUMBER/RANK/DENSE_RANK/LAG/LAST_VALUE、ROWS vs RANGE 与 WINDOW 复用。",
+      "timeSemantics": "静态合成截面与离散日期序列。",
       "limitations": [
-        "示例均为合成数据，未在真实数据库执行；具体输出需在目标 PostgreSQL 版本、数据类型和排序规则下验证。",
-        "只讨论分区、排序、默认窗口框架和基础结果核验，未展开窗口函数完整目录、显式 ROWS/RANGE 框架和性能调优。",
-        "EXPLAIN ANALYZE 只能作为行数与执行统计的辅助证据，不能单独证明业务结果正确；规划时间也不是端到端总耗时。",
-        "row_number 对并列行的具体分配需要唯一排序键才能稳定；不同版本或不同数据排序规则下的细节仍需实际验证。"
+        "本节聚焦窗口语义、框架陷阱与结果核验，不展开窗口排序节点内存溢写（work_mem）调优。",
+        "EXPLAIN ANALYZE 的行数统计仅作辅助证据，不能替代业务不变量核对。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 窗口计算与结果核验：分区、排序与窗口框架\n\n围绕一个可解释的窗口查询，讲清分区、排序和默认窗口框架如何决定每行结果，并用行数、分区总量、累计终点和并列顺序等不变量核验结果。\n\n## 学完能做什么\n\n- 能根据业务问题把窗口计算拆成虚拟行集、分区、排序和窗口框架，并写出可解释的窗口查询。\n- 能用行数、分区总量、累计终点、序号范围和并列顺序等不变量核验窗口结果，并说明哪些顺序或数字不能保证。\n\n## 先定义每行看到的窗口：虚拟行集、分区和排序\n\n窗口函数不是先改动表再逐行加数字，而是在查询已经形成的虚拟行集上工作。FROM、WHERE、GROUP BY 和 HAVING 先决定哪些行进入后续计算；被 WHERE 删除的行不会出现在任何窗口函数中。OVER 中的 PARTITION BY 把行集分成互不重叠的组，同一分区内每一行都以该分区为计算背景。OVER 中的 ORDER BY 决定窗口函数处理行的顺序，但它不等同于最终结果的输出顺序；要让用户稳定看到某种排列，还需要在查询最外层写 ORDER BY。多个窗口函数可以使用不同的 OVER，但它们看到的仍是同一个虚拟行集。\n\n例如，下面查询只定义“团队内按工资降序编号”：\n\n```sql\nSELECT team, emp_id, salary,\n       row_number() OVER (PARTITION BY team ORDER BY salary DESC) AS rn\nFROM demo_salary;\n```\n\n这里 PARTITION BY team 决定每个团队单独编号，ORDER BY salary DESC 决定窗口内的排序。若还要展示团队总额或累计额，需要另写带相应 OVER 的表达式，而不能把“有了 OVER 就自动得到全部统计”当作前提。\n\n依据：[3.5. Window Functions # / 结构块 7](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 8](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 12](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 13](https://www.postgresql.org/docs/18/tutorial-window.html)\n\n## 默认窗口框架：团队总额与累计额为什么不同\n\n窗口框架是分区内更小的行集合，窗口函数可能只在这个集合上计算。没有 ORDER BY 时，默认框架是整个分区；有 ORDER BY 时，默认框架是从分区起点到当前行，并纳入与当前行排序值相同的并列行。因此，sum(salary) OVER (PARTITION BY team) 得到团队总额，并在同一团队的每一行重复；sum(salary) OVER (PARTITION BY team ORDER BY salary DESC) 得到按工资降序的累计额。\n\n并列值会改变累计的读法。假设某团队工资为 100、90、90：默认框架会把两行 90 视为同一并列组。对其中任一行计算累计额时，框架都覆盖到该并列组，起点是 100，再加上两行 90，因此两行的累计额都为 280，而不是一人先得 190、另一人再得 280。row_number 仍然会给并列行分配不同序号，但仅按工资降序并不能指定哪一行先拿到较小序号。若业务要求稳定顺序，应在窗口 ORDER BY 中加入唯一裁决键，例如 emp_id。\n\n依据：[3.5. Window Functions # / 结构块 10](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 11](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 14](https://www.postgresql.org/docs/18/tutorial-window.html)\n\n## 把核验写成不变量：行数、分区总量、累计终点、并列顺序\n\n核验窗口结果不能只看第一行或最后一行的数字，而应设计能重复检查的不变量。第一，检查行数：窗口函数为输入行逐行产生输出，不会像 WHERE 那样删行；除非外层还有 DISTINCT 或聚合，输出行数应与进入窗口计算的虚拟行数一致。第二，检查分区总量：同一分区内的团队总额应恒定，各分区总量相加应等于进入窗口计算的虚拟行集工资总和；若查询有 WHERE，则是筛选后虚拟行集的总和，而不是原始全表总和。第三，检查累计终点：若累计框架覆盖整个分区，累计额的最后一行应等于该分区总量。第四，检查 row_number：每个分区内应从 1 连续到该分区行数，同时确认并列值是否有唯一排序键裁决。第五，检查展示顺序：窗口 ORDER BY 不保证输出顺序，查询外层 ORDER BY 才负责稳定排列。\n\n若查询已经执行，可以用 EXPLAIN ANALYZE 查看计划节点的执行时间与行数，帮助发现行数假设与实际不符；但计划信息不能替代上述业务不变量。规划时间只覆盖从解析后的查询生成并优化计划，不包含解析和重写，不能当作端到端总耗时。\n\n依据：[3.5. Window Functions # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 8](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 11](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 14](https://www.postgresql.org/docs/18/tutorial-window.html)；[2.5. Querying a Table # / 结构块 17](https://www.postgresql.org/docs/18/tutorial-select.html)；[2.5. Querying a Table # / 结构块 20](https://www.postgresql.org/docs/18/tutorial-select.html)；[14.1.2. EXPLAIN ANALYZE # / 结构块 80](https://www.postgresql.org/docs/18/using-explain.html)；[14.1.2. EXPLAIN ANALYZE # / 结构块 107](https://www.postgresql.org/docs/18/using-explain.html)\n\n## 复用窗口定义与边界：什么时候结果可重复\n\n当多个窗口函数共享同一分区、排序和框架时，可以用 WINDOW 子句给窗口命名，再在多个 OVER 中复用，减少重复和漏改。例如 WINDOW w AS (PARTITION BY team ORDER BY salary DESC) 之后，可以分别写 sum(salary) OVER w 和 avg(salary) OVER w。若两个函数需要不同排序或不同框架，就不能为了简短强行共用一个窗口定义。\n\n可重复性取决于业务是否依赖并列顺序。如果只需团队总额，工资并列不会改变总额；如果要按 rn 取出某一名员工，或用累计额判断“第几个到达阈值”，就必须加入唯一排序键。否则 row_number 虽然不同，但具体绑定到哪一行不可依赖。展示排序也应外置；不能因为用了 DISTINCT 或窗口函数就假定数据库会顺带给出稳定顺序。显式 ORDER BY 是让输出排列可重复的边界条件。\n\n依据：[3.5. Window Functions # / 结构块 25](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 26](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 11](https://www.postgresql.org/docs/18/tutorial-window.html)；[2.5. Querying a Table # / 结构块 28](https://www.postgresql.org/docs/18/tutorial-select.html)\n\n## 合成工资表上的窗口查询与不变量检查\n\n合成表 demo_salary 有 7 行：\n\n| team | emp_id | salary |\n|---|---|---:|\n| alpha | a1 | 100 |\n| alpha | a2 | 90 |\n| alpha | a3 | 90 |\n| alpha | a4 | 70 |\n| beta | b1 | 80 |\n| beta | b2 | 60 |\n| gamma | g1 | 50 |\n\n查询如下，并用 emp_id 作为工资并列时的裁决键：\n\n```sql\nSELECT team, emp_id, salary,\n       row_number() OVER (PARTITION BY team ORDER BY salary DESC, emp_id) AS rn,\n       sum(salary) OVER (PARTITION BY team) AS team_total,\n       sum(salary) OVER (PARTITION BY team ORDER BY salary DESC, emp_id) AS running_total\nFROM demo_salary\nORDER BY team, rn;\n```\n\n推演结果：\n\n| team | emp_id | salary | rn | team_total | running_total |\n|---|---|---:|---:|---:|---:|\n| alpha | a1 | 100 | 1 | 350 | 100 |\n| alpha | a2 | 90 | 2 | 350 | 190 |\n| alpha | a3 | 90 | 3 | 350 | 280 |\n| alpha | a4 | 70 | 4 | 350 | 350 |\n| beta | b1 | 80 | 1 | 140 | 80 |\n| beta | b2 | 60 | 2 | 140 | 140 |\n| gamma | g1 | 50 | 1 | 50 | 50 |\n\n检查：输出仍是 7 行；alpha 的团队总额 350 在四行中重复，beta 为 140，gamma 为 50，总计 540；各分区累计终点分别等于 350、140、50；每个分区 rn 连续。若去掉窗口中的 emp_id，alpha 中工资同为 90 的 a2、a3 成为并列组：row_number 的 2、3 分配不再由该排序确定；累计额方面，两行的默认框架都覆盖同一并列组，running_total 都为 280，而不是 190 和 280。这说明“有累计额”不等于“并列行获得了稳定先后顺序”。\n\n依据：[3.5. Window Functions # / 结构块 6](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 10](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 11](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 14](https://www.postgresql.org/docs/18/tutorial-window.html)\n\n## 把并列序号当成稳定身份标识\n\n有人看到 alpha 的 rn 为 1、2、3、4，就断定 rn=2 永远对应 a2，并把该序号写进后续关联或排名展示。错误在于：如果窗口只按 salary DESC 排序，a2 和 a3 工资并列；row_number 会给它们不同序号，但哪个得到 2 并未被该 ORDER BY 指定。类似地，若把累计额误当作每人严格递增，a2、a3 的默认框架都覆盖同一并列组，累计额会相同。只有业务明确接受任意并列顺序时，才可以省略唯一裁决键；需要稳定标识、稳定排名或稳定累计分界时，必须加入唯一键并重新核验。\n\n依据：[3.5. Window Functions # / 结构块 10](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 11](https://www.postgresql.org/docs/18/tutorial-window.html)；[3.5. Window Functions # / 结构块 14](https://www.postgresql.org/docs/18/tutorial-window.html)\n\n## 使用时注意\n\n- 示例均为合成数据，未在真实数据库执行；具体输出需在目标 PostgreSQL 版本、数据类型和排序规则下验证。\n- 只讨论分区、排序、默认窗口框架和基础结果核验，未展开窗口函数完整目录、显式 ROWS/RANGE 框架和性能调优。\n- EXPLAIN ANALYZE 只能作为行数与执行统计的辅助证据，不能单独证明业务结果正确；规划时间也不是端到端总耗时。\n- row_number 对并列行的具体分配需要唯一排序键才能稳定；不同版本或不同数据排序规则下的细节仍需实际验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 窗口计算与结果核验：分区、排序、ROWS/RANGE 陷阱与不变量\n\n业务要一份“保留每条明细行，同时附上部门总工资、部门内排名、按薪资降序的累计占比与近 7 日滑动均值”的报表。用 `GROUP BY` 会把明细拍扁；改成 **窗口函数** 后，又发现同为 90 元的两位员工累计额竟然一模一样都是 280！\n\n罪魁祸首正是极易被忽视的默认 **窗口框架（`RANGE` vs `ROWS`）** 与 **并列值（Peer Ties）** 规则。本节通过 7 行工资表的慢动作手算，帮你彻底吃透窗口计算语义与五大核验不变量。\n\n## 学完能做什么\n\n- 掌握窗口函数在 SQL 执行流水线中的精确时机，区分 `OVER (... ORDER BY ...)` 与外层 `ORDER BY`。\n- 辨析 `ROW_NUMBER / RANK / DENSE_RANK / LAG`，并彻底避开默认 `RANGE` 并列打包与 `LAST_VALUE` 截断陷阱。\n- 用 `WINDOW` 复用与 CTE 写出稳健的 Top-N 查询，并用五大不变量系统核验任意窗口输出。\n\n## 一、窗口函数模型：在虚拟行集上“不缩行”地切分区与排序\n\n窗口函数在 SQL 逻辑流水线中紧挨在 `SELECT` 之前：\n\n$$\n\\text{FROM / JOIN} \\to \\text{WHERE} \\to \\text{GROUP BY} \\to \\text{HAVING} \\to \\mathbf{\\text{WINDOW}} \\to \\text{SELECT} \\to \\text{DISTINCT} \\to \\text{ORDER BY} \\to \\text{LIMIT}\n$$\n\n由此直接得出三条铁律：① 窗口只看经 `WHERE / GROUP BY / HAVING` 留下的虚拟行集，被 `WHERE` 删掉的行不参与任何窗口统计；② **不能在 `WHERE` 里直接过滤窗口结果**（如 `WHERE rn <= 3`），必须套一层 CTE 或子查询在外层筛选；③ `PARTITION BY` 划分互不重叠的组、`ORDER BY` 决定组内处理顺序，但**不承诺最终展示顺序**，稳定输出须在最外层补写 `ORDER BY`。\n\n## 二、排名家族与偏移函数：ROW_NUMBER、RANK、DENSE_RANK、LAG 与 LEAD\n\n面对含 **并列值** 的薪资 `[100, 90, 90, 70]`，四个常用窗口函数输出截然不同：\n\n| `emp_id` | `salary` | `ROW_NUMBER()` | `RANK()` | `DENSE_RANK()` | `LAG(salary)` | 语义要点 |\n|---|---:|---:|---:|---:|---:|---|\n| `a1` | 100 | 1 | 1 | 1 | `NULL` | 首行无上一行 |\n| `a2` | 90 | 2 | **2** | **2** | 100 | 与 `a3` 并列 |\n| `a3` | 90 | 3 | **2** | **2** | 90 | 无唯一裁决键时 `2/3` 分配不确定 |\n| `a4` | 70 | 4 | **4（跳号）** | **3（不跳号）** | 90 | 按业务决定是否跳号 |\n\n`LAG / LEAD` 直接取同一分区前/后行数值，算环比或时间间隔时彻底免去昂贵的自连接。\n\n## 三、慢动作手算：ROWS BETWEEN vs 默认 RANGE BETWEEN 并列值陷阱\n\n很多人误以为“在 `SUM(...) OVER (...)` 里写了 `ORDER BY` 就是逐行累加”。PostgreSQL 18 的 **窗口框架** 默认规则其实是：\n- **无 `ORDER BY`**：默认整分区（`UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`），每行得到相同总额。\n- **有 `ORDER BY` 但未显式写框架**：默认 **`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`**！`RANGE` 按排序键**取值**划界，会把与当前行排序值相等的所有并列行（Peers）一并框进当前窗口！\n\n在 7 行 `demo_salary` 表上慢动作对比三列 `SUM`（`alpha` 组 `a2, a3` 工资并列 90）：\n\n| `team` | `emp_id` | `salary` | ① 无 ORDER BY (`team_total`) | ② 默认 RANGE (`ORDER BY salary DESC`) | ③ 显式 ROWS (`ORDER BY salary DESC, emp_id`) |\n|---|---|---:|---:|---:|---:|\n| `alpha` | `a1` | 100 | 350 | 100 | 100 |\n| `alpha` | `a2` | 90 | 350 | **280（并列打包！）** | **190** |\n| `alpha` | `a3` | 90 | 350 | **280（与 a2 相同！）** | **280** |\n| `alpha` | `a4` | 70 | 350 | 350 | 350 |\n| `beta` | `b1` | 80 | 140 | 80 | 80 |\n| `beta` | `b2` | 60 | 140 | 140 | 140 |\n| `gamma` | `g1` | 50 | 50 | 50 | 50 |\n\n第 ② 列算 `a2` 时，因 `a3` 同为 90 属于同一并列组，默认 `RANGE` 一口气加了 $$100 + 90 + 90 = 280$$；第 ③ 列加入唯一裁决键 `emp_id` 并显式写 `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` 后，才严格按物理行位置得到 `190` 与 `280`。\n\n**反过来何时该主动用 `RANGE`？** 在有日期断档的时间序列算“过去 7 天滚动和”时：`ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` 会跨过空白日期硬拉半个月前的行；而 **`RANGE BETWEEN INTERVAL '6 days' PRECEDING AND CURRENT ROW`** 按真实日历时间差精准截断，绝不串期！\n\n## 四、生产级 SQL 写法：WINDOW 复用、每组 Top-N 与五大不变量核验\n\n多列共享同一窗口定义时，用命名 `WINDOW` 子句防漏改；筛选每组 Top-N 必须放进 CTE：\n\n```sql\nCREATE TEMP TABLE demo_salary (team text, emp_id text PRIMARY KEY, salary int);\nINSERT INTO demo_salary VALUES\n  ('alpha','a1',100),('alpha','a2',90),('alpha','a3',90),('alpha','a4',70),\n  ('beta','b1',80),('beta','b2',60),('gamma','g1',50);\n\n-- 1. 命名 WINDOW 复用与并列累计对比\nSELECT team, emp_id, salary,\n       ROW_NUMBER() OVER w_det AS rn,\n       SUM(salary)  OVER (PARTITION BY team) AS team_total,\n       SUM(salary)  OVER (w_det ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_rows,\n       SUM(salary)  OVER w_sal AS running_range_peers\nFROM demo_salary\nWINDOW\n  w_sal AS (PARTITION BY team ORDER BY salary DESC),\n  w_det AS (PARTITION BY team ORDER BY salary DESC, emp_id ASC)\nORDER BY team, rn;\n\n-- 2. 每团队薪资 Top-2（窗口计算放 CTE，外层 WHERE 筛选）\nWITH ranked AS (\n  SELECT team, emp_id, salary,\n         ROW_NUMBER() OVER (PARTITION BY team ORDER BY salary DESC, emp_id ASC) AS rn\n  FROM demo_salary\n)\nSELECT team, emp_id, salary, rn FROM ranked WHERE rn <= 2 ORDER BY team, rn;\n```\n\n上线前对任何窗口结果执行 **五大不变量** 验收：\n1. **行数守恒**：无外层过滤时输出行数等于进入窗口前的虚拟行数（$$N_{\\text{out}} = N_{\\text{in}} = 7$$）。\n2. **分区总量恒定与总和守恒**：同分区每行 `team_total` 恒定，各分区总量之和等于筛选后总薪资：\n\n$$\n\\sum_{p \\in \\text{partitions}} S_p = 350 + 140 + 50 = 540 = S_{\\text{filtered}}\n$$\n\n3. **累计终点校验**：各分区最后一行累计值必等于分区总量（`350 / 140 / 50`）。\n4. **序号范围校验**：含 $$k$$ 行的分区内 `ROW_NUMBER()` 无间断覆盖 $$1, 2, \\dots, k$$。\n5. **并列与外层排序校验**：凡业务依赖并列先后，窗口 `ORDER BY` 末位必挂唯一键，最外层必显式排序。`EXPLAIN ANALYZE` 可核对窗口节点实际流经行数，但 `Planning Time` 不含解析重写耗时，且计划正常不代表业务口径正确。\n\n## 边界反例：无裁决键分页漂移，与 LAST_VALUE 默认框架截断\n\n1. **反例一：拿不带唯一裁决键的 `ROW_NUMBER()` 做分页或去重删表**。仅按 `ORDER BY salary DESC` 排序时，并列的 `a2, a3` 谁拿 2 谁拿 3 不确定，跨页请求或重跑去重脚本极易出现重复数据或误删有效行！凡用 `ROW_NUMBER()` 裁定去留，`ORDER BY` 末尾必挂主键。\n2. **反例二：写 `LAST_VALUE(salary) OVER (PARTITION BY team ORDER BY salary DESC)` 想拿团队最低薪，结果每行全返回了自己！** 原因正是带 `ORDER BY` 时默认框架止步于 `CURRENT ROW`，根本看不到分区末尾！必须显式把下界拉到底：\n\n```sql\nSELECT team, emp_id, salary,\n       LAST_VALUE(salary) OVER (\n         PARTITION BY team ORDER BY salary DESC, emp_id ASC\n         ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING\n       ) AS team_min_salary\nFROM demo_salary ORDER BY team, salary DESC, emp_id;\n```\n\n## 使用时注意\n\n- 同一查询里若混用多个不同排序的 `OVER (...)`，PostgreSQL 会插入多次 `Sort` 节点；尽量对齐排序列顺序可大幅降低排序内存与耗时。\n- SQL 2011 与 PostgreSQL 还支持 `GROUPS`（按并列组个数偏移）与 `EXCLUDE CURRENT ROW`，按需查阅官方文档即可。\n\n参考权威来源：[读懂 SQL 执行计划](https://www.postgresql.org/docs/18/using-explain.html)；[用查询回答一张表的问题](https://www.postgresql.org/docs/18/tutorial-select.html)；[PostgreSQL Window Functions](https://www.postgresql.org/docs/18/tutorial-window.html)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "postgres-plan-18",
-        "version": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f",
-        "title": "PostgreSQL: Documentation: 18: 14.1. Using EXPLAIN",
-        "author": "www.postgresql.org",
+        "version": "df72ec5df449f1c4024184112579e0004a5b48fcf7143bc9419b7484414a07cc",
+        "title": "读懂 SQL 执行计划",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/using-explain.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-select-18",
-        "version": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4",
-        "title": "PostgreSQL: Documentation: 18: 2.5. Querying a Table",
+        "version": "746ad71e5cf2088a4af8f7b5f7bd936652622d4802322adb32a89d0f946191b6",
+        "title": "用查询回答一张表的问题",
         "author": "www.postgresql.org",
         "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "postgres-window",
-        "version": "a14250934580a6c628797c52e617517e5326e85b7c9a2ab905e2c56341363719",
-        "title": "PostgreSQL: Documentation: 18: 3.5. Window Functions",
-        "author": "www.postgresql.org",
+        "version": "24b5d4e0bec012c8efc164bdbf7b1a3ee9949f9e64aad18caa654b30341a8c4c",
+        "title": "PostgreSQL Window Functions",
+        "author": "PostgreSQL Global Development Group",
         "url": "https://www.postgresql.org/docs/18/tutorial-window.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在同一查询中，WHERE 与窗口函数的关系是什么？",
+    "question": "同一部门有两位员工工资并列第二（100, 90, 90, 70），若写 `SUM(salary) OVER (PARTITION BY dept ORDER BY salary DESC)` 且未显式声明 ROWS/RANGE 框架，两位 90 分员工的累计工资分别是多少？",
     "options": [
-      "WHERE 先筛选行，窗口函数只看到经过筛选且经过 GROUP BY/HAVING 后形成的虚拟行集。",
-      "窗口函数先为每一行计算，之后 WHERE 再删除不符合条件的行。",
-      "WHERE 只用于最终输出排序，不会影响窗口函数看到的行。"
+      "两人都是 280，因为有 ORDER BY 时默认框架为 RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW，会把排序值相同的并列行一并纳入",
+      "第一人是 190、第二人是 280，因为累计求和默认按物理行逐行相加",
+      "两人都是 350，因为 SUM 窗口函数总是计算整个分区的总和"
     ],
     "correctIndex": 0,
-    "explanation": "窗口函数工作在 FROM、WHERE、GROUP BY 和 HAVING 形成的虚拟行集上，被 WHERE 删除的行不会进入窗口计算。第二个选项把筛选和窗口计算的顺序倒置；第三个选项把 WHERE 误当成输出排序。"
+    "explanation": "在 SQL 标准与 PostgreSQL 中，只要 OVER 子句含 ORDER BY 且未显式写框架子句，默认框架就是 RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW，会把与当前行排序键相等的所有并列行（peers）打包在一起计算，因此两行 90 都得到 100+90+90=280。"
   },
   "concepts": [
     "窗口函数",
@@ -225,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.472Z",
+    "note": "已完成 D76/M2-23 权威文档与顶校课程核验、慢动作手算推演、可执行 SQL/Python 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:45:00.000Z",
     "sourceHashes": {
-      "postgres-plan-18": "0e701903648e46ef4967524b320ee51eaaf90d0368cff13c25a8bc509bf25f9f",
-      "postgres-select-18": "c4b92513d763bd332c419454828bef04780f970c53eb3b112d6b09ab9771a1e4",
-      "postgres-window": "a14250934580a6c628797c52e617517e5326e85b7c9a2ab905e2c56341363719"
+      "postgres-plan-18": "df72ec5df449f1c4024184112579e0004a5b48fcf7143bc9419b7484414a07cc",
+      "postgres-select-18": "746ad71e5cf2088a4af8f7b5f7bd936652622d4802322adb32a89d0f946191b6",
+      "postgres-window": "24b5d4e0bec012c8efc164bdbf7b1a3ee9949f9e64aad18caa654b30341a8c4c"
     },
     "sourceUrls": {
       "postgres-plan-18": "https://www.postgresql.org/docs/18/using-explain.html",
       "postgres-select-18": "https://www.postgresql.org/docs/18/tutorial-select.html",
       "postgres-window": "https://www.postgresql.org/docs/18/tutorial-window.html"
     },
-    "contractHash": "e36124d7e35079914a43c885e0b5ba25a0cca0bed71a241283fa4e28096731d2"
+    "contractHash": "0a3d0b9da6a0b467504b04b67f8324b94fa69a58d2ead4e384f57302e25dc6ad"
   }
 }

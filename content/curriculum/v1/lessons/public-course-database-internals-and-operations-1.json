@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-database-internals-and-operations-1",
+      "version": "3.0.0",
+      "title": "存储引擎底层：B+树（页分裂与覆盖索引）vs LSM-Tree（读写放大权衡）",
+      "subtitle": "自带 10 分钟磁盘页与缓冲池速通卡，手算 8KB 页扇出与 3 层 B+树 6400 万行定位，正面拆解 UUIDv4 页分裂写放大与 LSM-Tree 读/写/空间放大三角权衡。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心 D76 权威标准与数据库工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-database-internals-and-operations-1-goal-1",
+          "statement": "能通过页大小、扇出系数与树高估算手算 B+树随机点查与页分裂代价，并解释覆盖索引如何消除回表 I/O。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-database-internals-and-operations-1-goal-2",
+          "statement": "能对比 B+树原地更新与 LSM-Tree（MemTable + SSTable + Compaction + Bloom Filter）的读/写/空间放大三角权衡，并依据业务读写特征选型。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-database-internals-and-operations-1-start-1",
+          "statement": "已完成 SQL 基础与执行计划课程，了解主键、索引与 EXPLAIN 扫描方式；无需 C/C++ 或操作系统内核背景，正文首章附「10 分钟速通卡」快速建立磁盘页与缓冲池直觉。",
+          "checkPrompt": "一张 5,000 万行的订单表把主键从单调递增 BIGINT 改成了完全随机的 UUIDv4，结果写入 TPS 腰斩、索引膨胀了 40%、磁盘 IOPS 飙升数倍。底层最直接触发了 B+树的什么机制？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟磁盘页速通卡（可折叠）、8KB 扇出手算、UUIDv4 vs UUIDv7 写放大模拟代码与 RUM 权衡矩阵。"
+      },
+      "materials": [
+        {
+          "id": "cmu-15445-db",
+          "version": "1eca7c2c2d7fa8103ebe95e58d22777b933e01976a5eee6370e4cd78a0361b13"
+        },
+        {
+          "id": "use-the-index-luke",
+          "version": "d31c29bf20b4ed1875d014309095e2663efe76452b27b7d3d0cccd7d74f48ab6"
+        },
+        {
+          "id": "sqlite-release-history",
+          "version": "db53bc046e596220e86fc28c16556db331599354a36153f5c8ecec8deddf9d16"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-database-internals-and-operations-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某车联网平台承接两类工作负载：\n- **负载 A（交易账户库）**：3,000 万账户，`85% 读 / 15% 写`，高频按主键点查或按 `(user_id, created_at)` 查近 20 条账单，要求 P99 < 5 ms；此前误用随机 UUIDv4 作主键致缓冲池命中率跌至 61%。\n- **负载 B（车载遥测写入库）**：每秒持续写入 40 万条传感器数据，几乎无随机单行更新，按天批量读取。\n\n请完成：① 8 KB 页单条 20 B，手算 3 层 B+树容量并解释为何换 `UUIDv7 / BIGINT` 能拯救命中率与写放大；② 为账单列表查询设计消除回表的 **覆盖索引**；③ 分别为负载 A、B 选型 B+树还是 LSM-Tree，并用读/写/空间放大说明理由。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先用 8000 / 20 = 400 算扇出与 3 层容量；再分析随机插入砸向冷页引发 50/50 页分裂 vs 顺序追加只碰最右热页；最后对照 RUM 三角权衡。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① 8 KB 页净空间约 8,000 B，单条目 20 B 则扇出 $$F = 400$$，3 层 B+树覆盖 $$400^3 = 64\\text{M}$$（6,400 万行），点查仅 3 次页定位且上两层常驻缓冲池。随机 UUIDv4 把插入打散到全部冷叶子页，引发缓冲池抖动、50/50 页分裂（填充率跌至 ~69%）与 WAL 全页写放大；换用时间有序 `UUIDv7 / BIGINT` 后写入集中在最右热页，填充率回升至 ~90%。② 建覆盖索引 `CREATE INDEX idx_bills_cov ON bills (user_id, created_at DESC) INCLUDE (amount, status);`，把 20 次随机回表压缩为 1 次叶子页顺序读。③ 负载 A 读多写少且求极稳低 P99，选 **B+树**（PostgreSQL/InnoDB）；负载 B 是 40 万/秒持续高吞吐写入，选 **LSM-Tree**（RocksDB/时序 LSM）化随机写为顺序 `MemTable + WAL` 并配 Bloom Filter。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-database-internals-and-operations-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-database-internals-and-operations-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一张 5,000 万行的订单表把主键从单调递增 BIGINT 改成了完全随机的 UUIDv4，结果写入 TPS 腰斩、索引膨胀了 40%、磁盘 IOPS 飙升数倍。底层最直接触发了 B+树的什么机制？",
+      "transfer": {
+        "id": "public-course-database-internals-and-operations-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某边缘计算网关（单核 ARM、1 GB 内存、低耐久 eMMC 闪存）需本地暂存状态，负载为 `150 写/秒` + `5,000 读/秒` 及少量 SQL 范围聚合。应在本地选 **SQLite（B+树 + WAL 模式）** 还是 **RocksDB（Leveled LSM-Tree）**？结合 **写放大**、闪存寿命与内存占用来论证，并给出 2 项落地优化配置。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "首选 **SQLite（WAL 模式）**：150 写/秒远未触及 B+树写入瓶颈，5,000 读/秒恰好发挥 B+树零多层级读放大与原生 SQL 优势；而 Leveled LSM-Tree 在 1 GB 小内存设备上频繁多层 Compaction 反而制造 10x–30x 后台写放大加速损耗 eMMC。落地优化：① `PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;` 化随机写为顺序追加并批量事务提交摊薄 `fsync`；② 对纯主键窄表使用 `WITHOUT ROWID` 聚簇组织或覆盖索引消除回表。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "B+树页扇出估算、页分裂与覆盖索引原理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把索引当黑盒，不会用 8KB 页估算扇出与树高，说不清 UUIDv4 为什么伤性能。"
+            },
+            {
+              "level": 1,
+              "description": "知道 B+树按页存储且 UUIDv4 会页分裂，但缺少定量扇出估算或未解释缓冲池与覆盖索引消回表。"
+            },
+            {
+              "level": 2,
+              "description": "能手算 8KB 页扇出与 3 层容量，清晰串联随机键页分裂、填充率下降、缓冲池抖动与覆盖索引零回表机制。"
+            }
+          ],
+          "remediation": "重算 8000 B / 20 B = 400 的 3 层容量，画出最右追加 90% 填充 vs 随机插入 50/50 分裂的对比图。",
+          "goalIds": [
+            "public-course-database-internals-and-operations-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "LSM-Tree 内核与 RUM 放大三角权衡选型",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只背“LSM 写快、B+树读快”，说不清 MemTable、SSTable、Compaction 与 Bloom Filter 的协作。"
+            },
+            {
+              "level": 1,
+              "description": "能描述 LSM 写入链路，但忽略 Compaction 导致的写放大、空间放大及 Write Stall 尾延迟风险。"
+            },
+            {
+              "level": 2,
+              "description": "透彻拆解 MemTable → SSTable → Leveled/Tiered Compaction + Bloom Filter，并用 RUM 矩阵做有边界选型。"
+            }
+          ],
+          "remediation": "对照 RUM 对比表，逐行复述 B+树、Leveled LSM 与 Tiered LSM 各自牺牲了哪一角、换来了哪一角。",
+          "goalIds": [
+            "public-course-database-internals-and-operations-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
+    },
+    "dataset": {
+      "id": "public-course-database-internals-and-operations-1-scenario",
+      "version": "3.0.0",
+      "title": "B+树 8KB 页分裂与 LSM-Tree 放大权衡分析情境",
+      "provenance": "基于 CMU 15-445 数据库系统公开课、Use The Index, Luke! 与 SQLite 官方文档构造的工程分析与模拟实验。",
+      "purpose": "检验存储页扇出定量估算、主键值分布对页分裂的影响分析及 B+树/LSM-Tree 架构选型。",
+      "grain": "以 8 KB 磁盘数据页与 SSTable 层级为单位的存储引擎工作机制。",
+      "coverage": "覆盖 8KB 数据页、缓冲池、B+树扇出与页分裂、覆盖索引、LSM-Tree、Compaction 与 Bloom Filter。",
+      "timeSemantics": "静态内核模型与 Python 确定性页分裂仿真。",
+      "limitations": [
+        "真实引擎页头、指针宽度与前缀压缩各有差异，扇出手算用于建立数量级直觉而非字节级精确计量。",
+        "SSD 固件自身亦存在 FTL 闪存写放大，生产压测须结合 iostat 与引擎指标联合观测。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 存储引擎底层：B+树（页分裂与覆盖索引）vs LSM-Tree（读写放大权衡）\n\n同样是每秒 5 万次写入的核心服务，为什么仅仅把主键从自增 `BIGINT` 换成随机 `UUIDv4`，上线三天磁盘 IOPS 就暴涨 4 倍、索引体积凭空膨胀 40%、P99 延迟剧烈抖动？而 Cassandra、RocksDB 这些海量写入引擎，又为何干脆放弃了统治关系库半个世纪的 **B+树**，转投 **LSM-Tree**？\n\n答案全藏在 8 KB 磁盘页与两大存储引擎迥异的落盘哲学里。本节结合 CMU 15-445 公开课、*Use The Index, Luke!* 与 SQLite 演进实践，用慢动作算术带你彻底看透引擎盖下的 **写放大** 权衡。\n\n## 学完能做什么\n\n- 建立磁盘 8 KB 数据页与 **缓冲池** 的直观物理模型，能手算 **B+树** 扇出、树高与千万级数据点查 I/O。\n- 拆解随机 `UUIDv4` 引爆页分裂与 **写放大** 的机制，对比 `BIGINT / UUIDv7` 与 **覆盖索引** 消回表收益。\n- 讲透 **LSM-Tree**（`MemTable → SSTable → Compaction + Bloom Filter`），用读/写/空间放大矩阵精准选型。\n\n## 【10 分钟速通卡】磁盘 8KB 数据页、缓冲池与索引定位直觉\n\n零操作系统内核背景也完全不用慌，四个日常类比 3 分钟打通底层直觉：\n1. **磁盘只按「书页（Page）」整页搬运**：哪怕只查 100 字节的一行，引擎也要整页读盘（PostgreSQL 默认 **8 KB**，SQLite 默认 **4 KB**，InnoDB 默认 **16 KB**）；改 1 字节也往往要落盘整页 8 KB——这是一切 **写放大** 的物理起点。\n2. **缓冲池（Buffer Pool）= 厨师面前的小案板**：磁盘是远处冷库，内存 **缓冲池** 是案板。引擎把热门页留在案板上，满时用 Clock-Sweep / LRU-K 淘汰冷页换出——**热页稳留案板，查询才快！**\n3. **顺序读 vs 随机读**：大块连续顺读远快于零散随机寻页，且操作系统预读只对顺序读生效。\n4. **索引 = 多级字典目录**：让你跳翻 3 页精确定位 6,400 万行，替代翻遍全库。\n\n## 一、B+树存储内核：8KB 页扇出、树高估算与覆盖索引消除回表\n\nPostgreSQL、InnoDB 与 SQLite 默认索引均采用 **B+树**：每个树节点恰好装满 1 个 8 KB 磁盘页；非叶子页只存“键 + 下层页指针”追求极高扇出，叶子页存有序键与行指针，并用双向链表串起加速范围扫描。\n\n**慢动作手算 3 层 B+树容量**：页大小 $$P = 8\\text{ KB} = 8{,}192\\text{ B}$$，扣页头约 $$192\\text{ B}$$ 得净空间 $$8{,}000\\text{ B}$$；每条 `BIGINT` 键 + 指针约 $$20\\text{ B}$$，单页扇出系数：\n\n$$\nF = \\left\\lfloor \\frac{8{,}000\\text{ B}}{20\\text{ B}} \\right\\rfloor = 400\n$$\n\n| 层级 | 页数规模 | **缓冲池** 常驻率 | 累计覆盖条目（按每叶 400 条计） |\n|---|---:|---|---:|\n| 第 1 层（Root 根页） | $$1$$ 页（8 KB） | 100% 钉驻内存 | 指向 $$400$$ 个中间页 |\n| 第 2 层（Internal 分支页） | $$400$$ 页（3.2 MB） | 99%+ 常驻内存 | 指向 $$400^2 = 160{,}000$$ 个叶子页 |\n| 第 3 层（Leaf 叶子页） | $$160{,}000$$ 页（1.28 GB） | 热叶常驻、冷叶按需读盘 | $$F^3 = 400^3 = \\mathbf{64\\text{M}}$$（**6,400 万行**！） |\n\n**奇迹就在这里**：6,400 万行大表，主键点查最多 **3 次页定位**，上两层总共才 3.2 MB 常驻内存，真落磁盘往往仅 **1 次读页**！若再查某客户最近 500 笔订单：普通二级索引顺扫 2 个叶子页后，最坏要发起 **500 次随机回表读堆页**；而 **覆盖索引** `(customer_id, created_at) INCLUDE (amount, status)` 走 `Index Only Scan`，直接顺序读 3–4 个叶子页、**0 次回表**，I/O 暴降百倍！\n\n## 二、慢动作拆解：随机 UUIDv4 主键如何引爆 B+树页分裂与写放大\n\n- **单调递增键（`BIGINT` / PostgreSQL 18 原生 `UUIDv7`）**：新记录永远追加到全树最右端 1 个热叶子页，写满后 90/10 右偏分裂，平均页填充率 **~90%**，**缓冲池** 极稳。\n- **完全随机键（`UUIDv4`）**：新记录像撒胡椒面砸进 16 万个随机叶子页——① 不断把冷页换进缓冲池挤爆热页（命中率雪崩）；② 砸满中间页反复触发 50/50 **页分裂**，平均填充率跌至 $$\\ln 2 \\approx \\mathbf{69\\%}$$（多占 40% 空间）；③ 一次 100 B 插入改写 3–4 个 8 KB 页并叠加 WAL 全页写，物理 **写放大** 飙升数十倍！\n\n下面用零依赖 Python 仿真 20,000 条顺序键 vs 随机键的叶子页分裂与填充率差距，并附 PostgreSQL 实测 SQL：\n\n```python\nimport bisect, random\n\ndef sim_btree_leaves(keys: list[int], cap: int = 100) -> dict[str, float]:\n    pages, bounds, splits = [[]], [float(\"inf\")], 0\n    for k in keys:\n        i = min(bisect.bisect_left(bounds, k), len(pages) - 1)\n        bisect.insort(pages[i], k)\n        if len(pages[i]) > cap:\n            splits += 1\n            cut = int(cap * 0.9) if (i == len(pages) - 1 and k == pages[i][-1]) else len(pages[i]) // 2\n            left, right = pages[i][:cut], pages[i][cut:]\n            pages[i] = left; pages.insert(i + 1, right)\n            bounds[i] = left[-1]; bounds.insert(i + 1, right[-1] if i + 1 < len(pages) - 1 else float(\"inf\"))\n    return {\"pages\": len(pages), \"splits\": splits, \"fill_pct\": round(len(keys) / (len(pages) * cap) * 100, 1)}\n\nrandom.seed(42); seq = list(range(20_000)); rnd = seq.copy(); random.shuffle(rnd)\nprint(\"顺序 BIGINT/UUIDv7:\", sim_btree_leaves(seq))  # pages=223, fill_pct=89.7%\nprint(\"随机 UUIDv4:       \", sim_btree_leaves(rnd))  # pages=291, fill_pct=68.7% (+30.5% 页!)\n```\n\n```sql\n-- PostgreSQL 18 实测索引树高与叶子填充密度（原生支持 uuidv7() 替代随机 uuid）\nCREATE EXTENSION IF NOT EXISTS pgstattuple;\nSELECT tree_level, leaf_pages, ROUND(avg_leaf_density::numeric, 1) AS fill_pct\nFROM pgstatindex('orders_pkey');\n```\n\n## 三、LSM-Tree（Log-Structured Merge-Tree）内核：把随机写变成顺序写\n\n**LSM-Tree**（RocksDB、Cassandra）换了彻底不同的落盘哲学：**写入绝不原地找旧页，统统变成顺序追加，日后后台归并整理！**\n1. **写路径**：新写入（更新与墓碑删除 Tombstone）顺序写盘 `WAL` 并插入内存有序 **`MemTable`** 即刻返回；写满冻结为 **`Immutable MemTable`**，顺序刷盘成不可变 **`L0 SSTable`**；后台 **`Compaction`** 逐层归并 `L0 → L1 → L2`，清理旧版与墓碑。\n2. **读路径与 Bloom Filter 救场**：因同一 Key 可能散落多层，点查需从新到旧逐层探查（读放大）。每个 SSTable 在内存中挂一块 **布隆过滤器（Bloom Filter）**——说“不在”100% 准确直接跳过磁盘文件，说“可能在”的假阳性率：\n\n$$\np \\approx \\left(1 - e^{-k n / m}\\right)^k\n$$\n\n每 Key 仅花 $$m/n = 10\\text{ bits}$$、$$k = 7$$ 哈希，假阳性率低至 $$0.8\\%$$，挡掉 **99.2%** 无效读盘！\n\n**RUM 猜想（读/写/空间放大三角权衡）对比表**：\n\n| 维度 | **B+树**（PG / InnoDB / SQLite） | **Leveled LSM-Tree**（RocksDB） | **Tiered LSM-Tree**（Cassandra） |\n|---|---|---|---|\n| **核心更新** | 原地改 8KB/16KB 页 + WAL | 追加写 + 分层归并（同层不重叠） | 追加写 + 同量级合并（允许重叠） |\n| **读放大** | **极优**（1 棵树 3–4 页直达） | 中等（Bloom Filter 救点查） | 较高（同层多文件并行查） |\n| **写放大** | 高（随机改整页 + 页分裂 + WAL） | 中高（逐层重写常达 **10x–30x**） | **最低**（约 4x–10x，极限写吞吐） |\n| **空间放大** | ~1.3x–1.5x（填充率 69%–90%） | **极优**（~1.11x） | 较高（合并期临时达 **2x**） |\n| **典型主场** | 通用 OLTP、复杂 SQL、嵌入式 | 高写 KV、分布式底座（TiKV） | 海量日志、时序遥测写密集 |\n\n## 边界反例：踩中 LSM Write Stall 雪崩，以及低估 SQLite 工程边界\n\n1. **反例一：迷信“LSM 写无敌”却忽视 Compaction 尾延迟雪崩**。LSM 只是把前端随机写**赊账**挪到后台 Compaction！若写入速率长期超过后台归并带宽，`L0` 文件堆积触发 **Write Stall** 强制限流，P99 延迟会从 2 ms 瞬间暴涨至数秒！上线 LSM 必须为后台 Compaction 留足磁盘带宽余量。\n2. **反例二：把 SQLite 当玩具，或反过来拿它扛多机高并发写**。现代 SQLite 开启 `WAL` 模式与 `WITHOUT ROWID` 聚簇表后，单机零网络开销读并发极强，是边缘与嵌入式利器；但受单写者模型所限，跨机高并发写集群必须选用 PostgreSQL 或分布式引擎。\n\n## 使用时注意\n\n- PostgreSQL 18 原生内置 **`uuidv7()`**，需要分布式全局唯一主键时请直接替换随机 `UUIDv4`，立省 30%–40% 索引空间与页分裂写放大。\n- 搞清数据如何落盘后，下一节直入并发与崩溃恢复核心：MVCC 行版本可见性、WAL 断电恢复与 VACUUM 膨胀排雷。\n\n参考权威来源：[CMU 15-445/645: Database Systems 数据库内核公开课](https://15445.courses.cs.cmu.edu/fall2024/)；[Use The Index, Luke!（SQL 索引与 B+树执行计划权威开源指南）](https://use-the-index-luke.com/)；[SQLite 官方版本演进与工程变更日志](https://www.sqlite.org/changes.html)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "cmu-15445-db",
+        "version": "1eca7c2c2d7fa8103ebe95e58d22777b933e01976a5eee6370e4cd78a0361b13",
+        "title": "CMU 15-445/645: Database Systems 数据库内核公开课",
+        "author": "Carnegie Mellon University",
+        "url": "https://15445.courses.cs.cmu.edu/fall2024/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D73一级核心领域S3顶级大学课程；覆盖缓冲池、B+树、MVCC并发控制与ARIES崩溃恢复。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "use-the-index-luke",
+        "version": "d31c29bf20b4ed1875d014309095e2663efe76452b27b7d3d0cccd7d74f48ab6",
+        "title": "Use The Index, Luke!（SQL 索引与 B+树执行计划权威开源指南）",
+        "author": "Markus Winand",
+        "url": "https://use-the-index-luke.com/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S3经典索引实践指南；用于B+树页查找、复合索引最左前缀、回表代价与覆盖索引直觉教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "sqlite-release-history",
+        "version": "db53bc046e596220e86fc28c16556db331599354a36153f5c8ecec8deddf9d16",
+        "title": "SQLite 官方版本演进与工程变更日志",
+        "author": "SQLite Consortium",
+        "url": "https://www.sqlite.org/changes.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D73一级核心领域S2嵌入式数据库演进源；覆盖查询优化器、WAL与可靠性实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "假设某 B+树存储引擎采用 8 KB 数据页，扣除页头后每页可用约 8,000 字节，内部节点每条「键值 + 子页指针」占 20 字节（扇出 F = 400）。一棵 3 层（根 → 中间层 → 叶子层）的 B+树，理论上大约能索引多少行数据？",
+    "options": [
+      "约 6,400 万行（400 的 3 次方），每次随机主键查找只需最多 3 次页定位",
+      "约 12 万行（400 × 300），因为 B+树每层只能线性叠加而不能指数级扇出",
+      "约 1,200 行（400 × 3），因此千万行大表需要超过 20 层树高"
+    ],
+    "correctIndex": 0,
+    "explanation": "B+树每下降一层，覆盖页数按扇出 F 呈指数级增长：根页指 400 个中间页，中间层指 400² = 160,000 个叶子页，3 层即可覆盖 400³ = 64,000,000（6,400 万）行！高扇出矮树高是 B+树能用极少磁盘 I/O 驾驭海量数据的根基。"
+  },
+  "concepts": [
+    "B+树",
+    "LSM-Tree",
+    "写放大",
+    "缓冲池",
+    "覆盖索引"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D76/M2-23 权威文档与顶校课程核验、慢动作手算推演、可执行 SQL/Python 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:45:00.000Z",
+    "sourceHashes": {
+      "cmu-15445-db": "1eca7c2c2d7fa8103ebe95e58d22777b933e01976a5eee6370e4cd78a0361b13",
+      "use-the-index-luke": "d31c29bf20b4ed1875d014309095e2663efe76452b27b7d3d0cccd7d74f48ab6",
+      "sqlite-release-history": "db53bc046e596220e86fc28c16556db331599354a36153f5c8ecec8deddf9d16"
+    },
+    "sourceUrls": {
+      "cmu-15445-db": "https://15445.courses.cs.cmu.edu/fall2024/",
+      "use-the-index-luke": "https://use-the-index-luke.com/",
+      "sqlite-release-history": "https://www.sqlite.org/changes.html"
+    },
+    "contractHash": "1bbe99e941502050851de9ca4eb101753ade1e14f4076464221dcaffb5bb85f2"
+  }
+}

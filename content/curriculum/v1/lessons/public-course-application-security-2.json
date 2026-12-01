@@ -2,9 +2,9 @@
   "snapshot": {
     "unit": {
       "id": "public-course-application-security-2",
-      "version": "1.0.0",
-      "title": "身份与权限：每次请求都检查什么",
-      "subtitle": "围绕权限矩阵、直接对象引用和权限变更，训练在服务端逐请求做授权判断并设计拒绝测试。",
+      "version": "3.0.0",
+      "title": "现代身份认证与权限工程：Session / Cookie、JWT、OAuth 2.0 / OIDC 与越权防护",
+      "subtitle": "对比 Session/Cookie、JWT 与 OAuth 2.0/OIDC (PKCE) 的选型与吊销机制，并用权限矩阵与服务端对象级授权代码阻断横纵向越权。",
       "domain": "软件与数据库",
       "status": "internal-draft",
       "author": "学习中心自动整理，维护者编辑核对",
@@ -42,13 +42,21 @@
       "materials": [
         {
           "id": "owasp-authorization",
-          "version": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2"
+          "version": "10c2347db109ea1ef3f575219377d1e8bdd9fcbe5bd1a0c8152a07298021ea70"
+        },
+        {
+          "id": "owasp-session",
+          "version": "7fa0f5ed50b5392110758438065403200ddd4d29595fcc6cbeebe404f07e4f29"
+        },
+        {
+          "id": "oauth2-rfc9700",
+          "version": "4e6d674bf887d330a06da3538994dcc8a2ffd4a0808be46f5c5f5801f59f6579"
         }
       ],
       "activities": [
         {
           "id": "public-course-application-security-2-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "请完成两件事：1）按“主体—资源—动作—条件—决策—理由”建立权限矩阵，至少覆盖 technician 读他人名下工单、dispatcher 读发票、auditor 改状态、跨租户读工单；2）为直接对象引用和权限变更设计服务端拒绝测试，列出前置状态、请求、期望结果和关键断言。\n\n合成维修工单系统。租户：T_A、T_B。角色：technician、dispatcher、auditor。资源字段：work_order(id, tenantId, assigneeId, teamId, status)；attachment(id, workOrderId, content)；invoice(id, workOrderId, amount)；用户字段：id、tenantId、teamId、roles。动作：read、update_status、upload_attachment、read_invoice。业务草案：technician 可读/更新自己名下工单，可上传附件到自己名下工单；dispatcher 可读本团队工单并更新状态，不可读发票；auditor 可读本租户工单和发票，不可改状态、不可读附件内容；跨租户一律拒绝。权限变更：工单从技术员 A 转派给 B；技术员离职撤销角色。",
           "hints": [
@@ -65,18 +73,18 @@
           ],
           "evaluation": {
             "id": "public-course-application-security-2-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-application-security-2-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "某员工已登录并拥有 employee 角色，服务端收到读取同租户另一员工报销单的请求。仅凭“已登录”和“角色”这两个条件，能决定放行吗？如果不能，还需要哪些对象归属信息和拒绝测试？",
       "transfer": {
         "id": "public-course-application-security-2-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "请为课程资料平台完成权限矩阵并设计服务端拒绝测试，覆盖直接对象引用和权限变更。\n\n合成课程平台。用户：学生 S1、助教 T1、教师 I1、校外审计 A1。课程：C1、C2。资源字段：material(id, courseId, visibleToEnrolled)；submission(id, courseId, studentId, content)；grade(id, courseId, studentId, value)；report(courseId, aggregateOnly)。关系：S1 选修 C1；T1 被分配到 C1；I1 教授 C1；A1 无课程关系。规则：学生只能读已选课程且 visibleToEnrolled 的资料、自己的提交和自己的成绩；助教可读所分配课程的提交和成绩，可写反馈，但不能改最终成绩；教师可读/改本课程成绩，可读本课程提交；校外审计只能读聚合报告，不能读个人成绩或提交；跨课程、跨角色默认拒绝。权限变更：S1 退选 C1；T1 被移出 C1。",
         "fields": [
           {
@@ -143,7 +151,7 @@
     },
     "dataset": {
       "id": "public-course-application-security-2-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -151,58 +159,84 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "本稿只讨论授权决策、权限矩阵和测试设计，不展开具体框架的过滤器或中间件配置、令牌格式和渗透测试流程。",
-        "示例矩阵为教学合成，实际允许项需结合业务负责人确认，不能仅凭角色名推断。",
-        "期望状态码可因团队约定不同，但拒绝必须由服务端执行并保持一致。"
+        "本节代码示例用于阐明安全 Cookie、JWT 算法锁定/版本号吊销与对象级授权的核心逻辑；生产环境应采用成熟维护中的身份协议库处理完整 JWS/JWKS 与 PKCE 细节。",
+        "示例权限矩阵为教学合成情境，实际允许项与拒绝状态码（403 或 404）需结合业务负责人确认，切勿仅凭角色名猜测。",
+        "自动化拒绝测试能发现常见越权与吊销缺陷，但不能替代专业安全审计与渗透测试。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 身份与权限：每次请求都检查什么\n\n围绕权限矩阵、直接对象引用和权限变更，训练在服务端逐请求做授权判断并设计拒绝测试。\n\n## 学完能做什么\n\n- 建立角色、动作与资源归属的权限矩阵\n- 为直接对象引用和权限变更设计服务端拒绝测试\n\n## 身份验证之后，授权还要决定什么\n\n授权不是再一次确认“你是谁”，而是针对一次具体请求回答“这个主体能否对这个资源做这个动作”。身份验证解决身份，授权解决权限；已登录不等于可访问所有资源，未登录也可能被允许访问公开资源。把一次请求拆成主体、动作、资源、环境四部分：主体来自服务端可信的会话或令牌，动作是读取、修改、审批等，资源要带租户和归属，环境可包括时间或网络条件。每次请求都必须得到一个明确决策，不能因为“没有规则匹配”就保持中立；安全默认是拒绝，只有能说明理由的允许才放行。这样，后续的权限矩阵和测试才有可执行的判断对象。\n\n依据：[Introduction¶ / 结构块 1](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 把权限写成矩阵：角色、动作、资源归属和条件\n\n建立权限矩阵时，先把主体类型列出来，再把资源、动作和条件列出来。主体可以是角色，也可以是角色加属性或关系；资源要区分类型和具体对象；动作要写成可执行动词；条件写清租户、归属、团队、时间等。每一格只填“允许”或“拒绝”，并给允许项写理由。纵向控制处理层级差异，例如管理员能做的普通用户不能做；横向控制处理同级差异，例如两个员工都只能读自己的报销单。最小权限要求只授予完成工作所需的最小集合，且默认拒绝。设计时按“主体—资源—动作—条件—决策—理由”逐行推演，尤其要覆盖同类型对象之间的归属差异；如果使用属性或关系模型，也要把归属、租户、项目成员等条件显式写进矩阵，不能只写角色名。\n\n依据：[Enforce Least Privileges¶ / 结构块 6](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Enforce Least Privileges¶ / 结构块 9](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 15](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Prefer Attribute and Relationship Based Access Control over RBAC¶ / 结构块 33](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Prefer Attribute and Relationship Based Access Control over RBAC¶ / 结构块 35](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 每次请求和每个对象：直接对象引用为何危险\n\n很多越权发生在直接对象引用上：请求把内部对象标识放在查询参数、路径变量或隐藏字段里，例如账户交易地址带 acct_id。标识难猜或不可篡改，并不能替代授权。服务端要在每次请求中重新取会话主体，再按矩阵检查该具体对象的租户、归属或关系；不能因为用户能访问“某一类资源”就允许访问该类中的每一个对象。检查应尽量放在全局入口或统一中间件中，避免只给部分方法加检查而漏掉 AJAX、后台任务或其他入口。默认拒绝意味着缺少会话、租户不匹配、归属不匹配或动作未授权时都应拒绝，并安全终止，不继续执行数据库写入。对象级授权是服务端职责，前端隐藏链接只能改善体验，不能作为安全边界。\n\n依据：[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 44](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 45](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 48](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 为拒绝路径和权限变更写测试\n\n服务端拒绝测试要围绕权限矩阵中的允许格和拒绝格分别写。正向测试证明该放行的请求能成功；拒绝测试至少覆盖：未登录或会话缺失、同租户但访问他人对象、跨租户访问、角色缺少动作、角色被撤销、对象转派或用户退课后的再次访问。每个用例写清前置状态、请求、期望结果和断言点：不仅断言 HTTP 状态或错误码，还要断言响应为拒绝且业务数据未变。权限变更后要复测旧权限是否按设计失效（例如撤销角色、转派、退选后旧请求应被拒绝），并检查是否存在缓存或会话残留；部署后还应定期复核权限，防止权限蔓延。单元测试适合验证决策函数，集成测试适合验证过滤器、中间件和真实路由是否都调用同一检查；它们能发现常见漏洞，但不能替代专门的安全测试或渗透测试。\n\n依据：[Enforce Least Privileges¶ / 结构块 10](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 66](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 67](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Enforce Least Privileges¶ / 结构块 11](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 合成报销系统：同一角色也要按对象归属放行\n\n合成场景：租户 T1 的报销系统有三个角色：employee、manager、finance。权限矩阵规定：employee 仅可读自己提交的报销单；manager 可读并审批本团队成员的报销单，但不审批自己提交的报销单以免自批；finance 可读租户内所有报销单但不能审批。用户 Alice 是 T1 的 employee，提交了 EXP-1042；Bob 是她的同团队同事，提交了 EXP-2048。Alice 已登录。请求一：GET /expenses/EXP-1042。服务端取会话中的 tenant=T1、userId=Alice，查 EXP-1042 得 tenant=T1、owner=Alice；矩阵条件“employee + read + own”成立，放行。请求二：GET /expenses/EXP-2048。虽同租户且同为 employee，但 owner=Bob，条件不成立；默认拒绝，返回 403。请求三：POST /expenses/EXP-1042/approve。employee 在矩阵中无 approve 动作，拒绝。测试设计：正向用例 Alice 读 EXP-1042 应 200；对象级拒绝 Alice 读 EXP-2048 应 403；越权动作 Alice 审批 EXP-1042 应 403；权限变更后把 Alice 改为 manager 且团队匹配，再测其审批 Bob 的 EXP-2048 应 200；撤销 manager 后对 EXP-2048 的同一审批请求应 403；另测 Alice 作为 manager 审批自己的 EXP-1042 应 403（矩阵明确禁止自批）。关键中间结果是每次决策都依赖服务端读取的会话、资源和归属，而不是 URL 中的 ID 或前端隐藏按钮。\n\n依据：[Enforce Least Privileges¶ / 结构块 9](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 66](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Create Unit and Integration Test Cases for Authorization Logic¶ / 结构块 67](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 把隐藏按钮或难猜 ID 当作授权\n\n错误判断：页面不显示审批按钮，或 URL 使用 UUID，就认为员工不能审批、不能读别人的报销单。反例：Alice 已登录，前端不显示 EXP-2048 链接，但攻击者直接发 GET /expenses/EXP-2048；若服务端只检查“已登录”和“角色是 employee”，就会放行，因为缺少对象归属检查。UUID 只增加猜测难度，不改变授权逻辑；如果某个合法 ID 被泄露或被替换，服务端仍必须校验。另一个错误是只在页面加载时检查一次，后续 AJAX 请求不再检查。适用边界：公开资源可匿名访问，但仍需明确其允许的动作；若业务确实允许 employee 读同租户所有报销单，则应在矩阵中显式写明并给出理由，而不是靠默认放行。\n\n依据：[Deny by Default¶ / 结构块 13](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 48](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Ensure Lookup IDs are Not Accessible Even When Guessed or Cannot Be Tampered With¶ / 结构块 50](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[Validate the Permissions on Every Request¶ / 结构块 17](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)\n\n## 使用时注意\n\n- 本稿只讨论授权决策、权限矩阵和测试设计，不展开具体框架的过滤器或中间件配置、令牌格式和渗透测试流程。\n- 示例矩阵为教学合成，实际允许项需结合业务负责人确认，不能仅凭角色名推断。\n- 期望状态码可因团队约定不同，但拒绝必须由服务端执行并保持一致。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 现代身份认证与权限工程：Session / Cookie、JWT、OAuth 2.0 / OIDC 与越权防护\n\n某多租户 SaaS 团队为了追求“无状态高并发”，把用户登录态做成有效期 7 天的 **JWT** 直接塞进浏览器 `localStorage`；后端权限校验只写了一句 `if (!req.user) return 401`，觉得“已经登录且前端藏起了别人的按钮就够了”。结果一周内连踩三个深坑：某员工离职后账号被禁用，但手里的无状态 JWT 还能继续访问 6 天半；一处富文本评论 XSS 顺手把管理员 `localStorage` 里的 JWT 打包偷走；普通员工把 URL 里的 `/expenses/EXP-1042` 改成 `EXP-2048`，轻松看光了全公司同事的报销单。现代身份与权限工程必须同时答好两道题：**怎么安全地证明“你是谁”（Session / JWT / OAuth 2.0）**，以及**每次请求怎么在服务端按最小权限与默认拒绝逐对象裁决“你能不能做”**。\n\n## 学完能做什么\n\n- 能依据吊销即时性、攻击面与跨域委托需求，在 **Session / Cookie**、**JWT** 与 **OAuth 2.0 / OIDC** 之间做出清醒架构选型，并避开令牌泄露与算法混淆坑点。\n- 能按“主体—资源—动作—条件—决策—理由”建立**权限矩阵**，落地遵循**最小权限**与**默认拒绝**的服务端**对象级授权**守卫与自动化拒绝测试。\n\n## 认证选型决策矩阵：Session / Cookie vs 无状态 JWT vs OAuth 2.0 / OIDC\n\n很多团队误以为 JWT 全面优于传统 Session，或者把 OAuth 2.0 当作登录协议本身。三者定位完全不同：\n\n| 对比维度 | 服务端 Session + 安全 Cookie | 无状态 **JWT**（JWS 签名令牌） | **OAuth 2.0** / OIDC（Authorization Code + PKCE） |\n| --- | --- | --- | --- |\n| 核心定位 | 浏览器 ↔ 第一方后端的经典会话 | 跨微服务短生命周期自包含身份声明 | **第三方委托授权**（OAuth 2.0）与**联合单点登录**（OIDC） |\n| 状态与存储 | 服务端存会话（Redis/DB），Cookie 只放随机不透明 `sid` | 载荷经 Base64URL 编码 + 签名，客户端持令牌 | 授权服务器签发短 `access_token` + 轮换 `refresh_token`（OIDC 另发 `id_token`） |\n| 即时吊销（员工离职/盗号） | **极佳**：服务端 `DEL sid` 毫秒级全球失效 | **天生短板**：到期前无法单凭验签作废，须靠短有效期（5–15 min）+ 吊销列表/版本号 | 靠短 `access_token` + 服务端撤销 `refresh_token` 家族 |\n| 前端攻击面 | 配 `HttpOnly; Secure; SameSite=Lax` 抗 XSS 窃取，需防 CSRF | 存 `localStorage` 遇任意 XSS 即全盘失窃；存安全 Cookie 才抗 XSS | RFC 9700 强制授权码 + **PKCE** 防拦截，禁用旧 Implicit 模式 |\n| 最佳适用场景 | 绝大多数第一方 Web 应用与管理后台（首选！） | 内部网关转发给下游微服务、短时机器对机器凭据 | “用 Google/GitHub 登录”、开放平台 API 授权、原生 App/SPA 接入独立 IdP |\n\n落地现代认证有四条硬规矩（对齐 OWASP Session Management 与 IETF RFC 9700）：\n1. **第一方 Web 优先用安全 Cookie 承载会话**：必须同时设置 `HttpOnly`（JS 不可读，阻断 XSS 窃取）、`Secure`（仅 HTTPS 传输）、`SameSite=Lax`（阻断绝大多数跨站 POST 携带），且**登录成功瞬间必须重新生成新 `sessionId`**，彻底根治会话固定（Session Fixation）攻击。\n2. **慎用长寿无状态 JWT**：绝不把密码或敏感信息放进 JWT Payload（它只是编码而非加密，任何人都能解码明文）；验签时必须**服务端硬编码锁定算法白名单**（如只允许 `RS256`），杜绝 `alg: none` 与公钥被当成 HMAC 密钥的算法混淆漏洞；且访问令牌有效期应压短至 5–15 分钟。\n3. **OAuth 2.0 必须走 Authorization Code + PKCE（RFC 9700）**：客户端先生成随机 `code_verifier`，把它的 SHA-256 摘要 `code_challenge` 发往授权端点；换取令牌时再交出原始 `code_verifier` 核验，即使授权码被恶意应用截获也无法换出令牌。同时校验 `state` 防登录 CSRF，并对 Refresh Token 启用**轮换与重用检测**（旧刷新令牌被再次使用立即作废整条令牌家族）。\n4. **分清 OAuth 2.0 与 OIDC**：OAuth 2.0 解决的是“允许日历 App 读取我的日程”这种**委托授权**，不能仅凭收到 `access_token` 就认定用户身份；做“第三方登录”认证必须使用建立在其上的 **OIDC** 并严格校验签名后的 `id_token`（`iss / aud / exp / nonce`）。\n\n## 权限矩阵与对象级授权：每次请求都检查什么\n\n认证只回答“你是谁”，授权才回答“你能否对这个具体对象做这个动作”。按照 OWASP Authorization 规范，每条业务路由都必须落实四项原则：\n- **默认拒绝（Deny by Default）**：任何未在策略中显式允许的动作，或会话缺失、租户不匹配、归属不匹配，一律服务端直接拒绝。\n- **最小权限（Least Privilege）**：只授予完成职责所需的最小动作与最小对象集合。\n- **逐请求校验**：不能只在页面加载时检查一次，后续 AJAX、导出、WebSocket 每次请求都必须重新在服务端裁决。\n- **对象级授权（防 IDOR / BOLA）**：纵向越权指普通员工调用管理员审批接口；横向越权（直接对象引用 IDOR）指同为 `employee` 角色的 Alice 篡改 URL 读取同事 Bob 的报销单 `EXP-2048`。仅凭“已登录 + 角色匹配”绝不能放行，必须核验**租户归属 + 对象关系（ABAC/ReBAC）**！\n\n以多租户报销系统（租户 `T1`，角色 `employee / manager / finance`）为例，先写出可执行的六列**权限矩阵**：\n\n| 主体角色 | 资源 | 动作 | 对象与关系条件 | 决策 | 业务理由 |\n| --- | --- | --- | --- | --- | --- |\n| `employee` | `expense` | `read` | 同租户且 `ownerId === actor.id` | **允许** | 仅可查看本人报销单 |\n| `employee` | `expense` | `read` | 同租户但 `ownerId !== actor.id` | **拒绝** | 阻断横向越权（IDOR） |\n| `employee` | `expense` | `approve` | 任意 | **拒绝** | 阻断纵向越权 |\n| `manager` | `expense` | `approve` | 同租户、同团队且 `ownerId !== actor.id` | **允许** | 仅审批本团队下属，禁止自批 |\n| `finance` | `expense` | `read` | 同租户任意报销单 | **允许** | 财务全量稽核只读 |\n| 任意角色 | 任意资源 | 任意动作 | `resource.tenantId !== actor.tenantId` 或未匹配行 | **拒绝** | 跨租户隔离与**默认拒绝** |\n\n## 可运行代码：安全会话/JWT 吊销守卫与对象级授权校验\n\n下面两段 TypeScript 代码把认证与授权落到不可绕过的服务端边界——涵盖安全 Cookie 签发、防算法混淆与 `tokenVersion` 即时吊销的 **JWT** 核验，以及按**权限矩阵**执行的**对象级授权**守卫：\n\n```typescript\nimport crypto from \"node:crypto\";\n\n/** 1. 签发安全 Session Cookie（防 XSS/CSRF，登录后轮换 sid 防会话固定） */\nexport function issueSessionCookie(setHeader: (k: string, v: string) => void): string {\n  const sid = crypto.randomBytes(32).toString(\"base64url\");\n  setHeader(\"Set-Cookie\", `sid=${sid}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600`);\n  return sid;\n}\n\n/** 2. JWT 核验 + 服务端版本号即时吊销 */\nexport interface JwtClaims { sub: string; tenantId: string; ver: number; iss: string; aud: string; exp: number; }\n\nexport async function verifyJwt(\n  alg: string, claims: JwtClaims, getActiveVer: (uid: string) => Promise<number | null>\n): Promise<JwtClaims> {\n  if (alg !== \"RS256\") throw new Error(\"DISALLOWED_ALG\");\n  if (claims.iss !== \"https://auth.example\" || claims.aud !== \"api\") throw new Error(\"BAD_ISS_AUD\");\n  if (claims.exp * 1000 <= Date.now()) throw new Error(\"TOKEN_EXPIRED\");\n  if ((await getActiveVer(claims.sub)) !== claims.ver) throw new Error(\"TOKEN_REVOKED\");\n  return claims;\n}\n```\n\n```typescript\n// 3. 服务端对象级授权守卫（默认拒绝 + 租户隔离 + 防横向 IDOR + 禁自批）\nexport interface Actor { id: string; tenantId: string; teamId: string; role: \"employee\" | \"manager\" | \"finance\"; }\nexport interface Expense { id: string; tenantId: string; teamId: string; ownerId: string; }\n\nexport function authorizeExpense(actor: Actor | null, exp: Expense, action: \"read\" | \"approve\"): boolean {\n  if (!actor || actor.tenantId !== exp.tenantId) return false;\n  if (action === \"read\") {\n    return actor.role === \"finance\"\n      || (actor.role === \"manager\" && actor.teamId === exp.teamId)\n      || exp.ownerId === actor.id;\n  }\n  if (action === \"approve\") {\n    return actor.role === \"manager\" && actor.teamId === exp.teamId && exp.ownerId !== actor.id;\n  }\n  return false;\n}\n```\n\n围绕该守卫的服务端拒绝测试需“每次只变一个条件”，覆盖正向放行、同租户跨对象 IDOR（Alice 读 Bob 报销单 → 403）、纵向越权（Alice 审批 → 403）、跨租户（403）、经理自批（403），以及权限变更后复测（撤销 `manager` 角色或转派后旧请求立即 403 且数据未变）。\n\n## 边界反例：把 JWT 存进 `localStorage`、隐藏按钮与迷信 UUID\n\n1. **JWT 存 `localStorage` 且长效 30 天**：一处 XSS 即可直接窃取令牌，且离职后服务端无力即时吊销；第一方 Web 应首选 `HttpOnly` Cookie 或 BFF 托管。\n2. **前端隐藏按钮或换 UUIDv4 当授权**：攻击者直接 `curl` 接口或从日志拿到 UUID 即可越权，无法替代服务端**对象级授权**。\n3. **权限变更后不失效旧令牌**：离职或降权后缓存/JWT 里旧角色仍生效，必须同步递增 `tokenVersion` 或销毁服务端会话。\n\n## 使用时注意\n\n- 生产环境应使用成熟协议库（如 `jose`、`openid-client` 或 Better Auth）处理完整 JWS/JWKS 轮换与 PKCE，切勿手写密码学验签。\n- 未授权跨对象访问可按团队约定统一返回 `403` 或防探测 `404`，前提是由服务端执行且绝不泄露目标字段；自动化拒绝测试不能替代上线前安全渗透测试。\n\n参考权威来源：[OWASP 授权设计](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)；[OWASP Session Management Cheat Sheet 会话安全与 Cookie 规范](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)；[IETF RFC 9700: Best Current Practice for OAuth 2.0 Security](https://www.rfc-editor.org/rfc/rfc9700.html)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "owasp-authorization",
-        "version": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2",
-        "title": "Authorization - OWASP Cheat Sheet Series",
-        "author": "cheatsheetseries.owasp.org",
+        "version": "10c2347db109ea1ef3f575219377d1e8bdd9fcbe5bd1a0c8152a07298021ea70",
+        "title": "OWASP 授权设计",
+        "author": "OWASP Foundation",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "owasp-session",
+        "version": "7fa0f5ed50b5392110758438065403200ddd4d29595fcc6cbeebe404f07e4f29",
+        "title": "OWASP Session Management Cheat Sheet 会话安全与 Cookie 规范",
+        "author": "OWASP Foundation",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D76 2号领域S1安全规范参考源；用于HttpOnly/Secure/SameSite Cookie、会话固定防护与吊销机制教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "oauth2-rfc9700",
+        "version": "4e6d674bf887d330a06da3538994dcc8a2ffd4a0808be46f5c5f5801f59f6579",
+        "title": "IETF RFC 9700: Best Current Practice for OAuth 2.0 Security",
+        "author": "IETF RFC",
+        "url": "https://www.rfc-editor.org/rfc/rfc9700.html",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D76 2号领域S1国际协议标准；用于OAuth 2.0 / OIDC授权码+PKCE、令牌轮换与JWT使用边界教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "合成场景：文档服务中，用户 Lin 是租户 T1 的普通成员，角色 member，拥有文档 D1 的 ownerId。权限矩阵规定：member 可读自己拥有的文档，不能读同租户他人文档；admin 可读租户内全部文档。Lin 请求 GET /docs/D2（同租户，owner 为他人）。下列哪一种做法同时体现“按矩阵决定”和“可验证的拒绝测试”？",
+    "question": "某多租户 SaaS 系统用 JWT 承载登录态，并把 JWT 存在浏览器 `localStorage` 中、有效期 14 天；后端读取 `/expenses/:id` 时仅检查 `req.user` 非空且 `role === 'employee'`。以下哪项整改方案同时修补了认证与授权两层漏洞？",
     "options": [
-      "服务端在每次请求中检查 tenant、owner 与角色；允许 D1，拒绝 D2；测试覆盖 Lin 读 D1、Lin 读 D2、撤销 Lin 角色后读 D1，均断言服务端响应。",
-      "UI 隐藏 D2 链接，并假设 UUID 不可猜，因此服务端直接返回 D2；测试只验证页面不显示链接。",
-      "只要 Lin 已登录就允许读取同租户所有文档；测试只检查登录成功。"
+      "第一方 Web 改为 `HttpOnly; Secure; SameSite=Lax` Cookie 会话（或短效令牌 + 服务端 `tokenVersion` 吊销），且每次请求都在服务端按权限矩阵校验 `tenantId` 与 `ownerId` 归属，辅以对象级拒绝与权限变更复测。",
+      "把 `/expenses/:id` 的数字 ID 换成 UUIDv4，并在前端隐藏他人报销单入口，即可在不改后端鉴权的情况下防止越权。",
+      "把 JWT 改成对称 HS256 签名并继续保存在 `localStorage`，再把过期时间延长到 30 天即可兼顾安全与免登录体验。"
     ],
     "correctIndex": 0,
-    "explanation": "选 A：它按矩阵检查租户、归属与角色，D1 放行、D2 默认拒绝，并把正向、对象级拒绝和撤销角色后的拒绝都放在服务端断言，覆盖两个目标。B 依赖前端隐藏和 ID 难猜，服务端没有对象级检查；C 把已登录当成有权访问，混淆身份验证与授权。"
+    "explanation": "选项 A 同时解决了两层核心风险：用安全 Cookie/短效令牌+服务端版本号解决 XSS 盗号与离职吊销盲区，并在服务端逐请求执行租户与对象归属检查阻断 IDOR。选项 B 把难猜 ID 和前端隐藏误当授权；选项 C 加剧了 XSS 窃取与无法吊销风险。"
   },
   "concepts": [
-    "权限矩阵",
-    "直接对象引用",
+    "最小权限",
     "默认拒绝",
     "对象级授权",
-    "服务端拒绝测试",
-    "权限变更"
+    "权限矩阵",
+    "OAuth 2.0",
+    "JWT"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:06.022Z",
+    "note": "已完成 D76 现代身份认证与权限工程大幅扩展升级：清除结构块链接膨胀与 0 代码块缺陷，融合 OWASP 授权、OWASP 会话规范与 IETF RFC 9700，新增选型矩阵、PKCE/JWT 吊销与对象级授权代码，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:40:00.000Z",
     "sourceHashes": {
-      "owasp-authorization": "1f0e070daa2401cd431e9c136fb0e8b3d9c430d03989404268a7a6601e2507d2"
+      "owasp-authorization": "10c2347db109ea1ef3f575219377d1e8bdd9fcbe5bd1a0c8152a07298021ea70",
+      "owasp-session": "7fa0f5ed50b5392110758438065403200ddd4d29595fcc6cbeebe404f07e4f29",
+      "oauth2-rfc9700": "4e6d674bf887d330a06da3538994dcc8a2ffd4a0808be46f5c5f5801f59f6579"
     },
     "sourceUrls": {
-      "owasp-authorization": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      "owasp-authorization": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "owasp-session": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+      "oauth2-rfc9700": "https://www.rfc-editor.org/rfc/rfc9700.html"
     },
-    "contractHash": "fd4ccaba6c5ab9b2c5d916af1d7cb3726f2b351fec2673559cece289d822d8d3"
+    "contractHash": "ba76892942e955808395140b40b350b38cb4bf8076b19dac7df86336f50bfb04"
   }
 }

@@ -30,7 +30,10 @@ const homeAvatarAdminOnly = process.argv.includes("--home-avatar-admin-only");
 const flagshipLabsOnly = process.argv.includes("--flagship-labs-only");
 const tutorBotOnly = process.argv.includes("--tutor-bot-only");
 const d75Only = process.argv.includes("--d75-only");
-const suites = d75Only
+const d76Only = process.argv.includes("--d76-only");
+const suites = d76Only
+  ? ["d76-software-databases.spec.ts"]
+  : d75Only
   ? ["d75-dual-domain-upgrade.spec.ts"]
   : tutorBotOnly
   ? ["tutor-bot.spec.ts"]

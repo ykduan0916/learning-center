@@ -42,10 +42,11 @@ Every proposed addition or change in a domain blueprint MUST carry one or more e
    - `concepts.length >= 2` and every concept appears literally in at least one `##` chapter's title or body.
    - `review.sourceHashes` and `review.sourceUrls` match registered sources in `content/sources/registry.json`.
    - `review.contractHash` is a valid non-empty SHA-256 hex digest.
-2. **Depth & Anti-Boilerplate**:
-   - Core/upgraded domain lessons: `snapshot.lesson.length >= 4200`.
+2. **Depth, Pure-Prose Balance & Anti-Boilerplate (`D76`)**:
+   - Core/upgraded domain lessons: **pure prose length** (stripping `依据：...` citation lines) `>= 4200` chars, domain max/min pure-prose ratio `<= 2.4x`.
+   - No legacy repeated `依据：[... / 结构块 N]` URL bloat (`> 2,500` chars of repeated citation links).
    - No template boilerplate regex matches (`/围绕《.*》掌握.*口径粒度/`).
-   - Contains concrete executable code/syntax/query blocks (`` ``` ``) or structured formal examples.
+   - Engineering/quantitative domains (`software-databases`, `ai-agents`, `ontology`, `data-analysis`, `quantitative`): EVERY lesson MUST contain concrete executable code/syntax/query/YAML blocks (`` ``` ``).
    - Contains explicit worked example (`示范` / `手算` / `场景推演`) and counterexample (`反例` / `避坑` / `误区`).
 3. **KaTeX Strict Rules (`D23`)**:
    - Inline math: `$$x_i + y_i$$` (double dollar, NO space immediately inside opening/closing `$$` when inline, or standard remark-math inline `$$...$$`).

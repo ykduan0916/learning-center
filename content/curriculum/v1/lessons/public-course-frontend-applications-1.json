@@ -2,22 +2,22 @@
   "snapshot": {
     "unit": {
       "id": "public-course-frontend-applications-1",
-      "version": "1.0.0",
-      "title": "TypeScript：联合类型收窄与外部输入运行时检查",
-      "subtitle": "学会用联合类型表达互斥状态，在收窄分支中安全访问字段；同时看清类型断言不能校验外部网络数据，并能用运行时检查把不可信输入变成受检状态。",
+      "version": "3.0.0",
+      "title": "TypeScript：类型承诺与运行时数据边界",
+      "subtitle": "用可辨识联合类型与 switch/never 穷尽性类型收窄杜绝非法状态组合；看清类型擦除原理，以 unknown 接住外部输入并用 Zod 或类型守卫守住运行时校验防线。",
       "domain": "软件与数据库",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D76 权威标准与现代前端工程精编",
       "goals": [
         {
           "id": "public-course-frontend-applications-1-goal-1",
           "statement": "用联合类型表达互斥状态并通过收窄安全访问字段",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-frontend-applications-1-goal-2",
           "statement": "说明类型断言不能校验网络数据，并为外部输入设计运行时检查",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
@@ -29,20 +29,24 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
+        "min": 25,
         "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "basis": "按核心概念精读、慢动作手算推演、代码实操与迁移练习估算。"
       },
       "materials": [
         {
           "id": "typescript-everyday",
-          "version": "fee4dd12896729e44d172ddaba0dccb9897ceb889af69416040cba8d82f5b4a2"
+          "version": "1ec6ef05cd7c0c000f509401aaade5a6994ad0d44e3a6fa580600698939cbd37"
+        },
+        {
+          "id": "gh-typescript-releases",
+          "version": "850ee6250ac60d4c594aeb73d257195f0889ff4d46361bade61513d87f2dc2e5"
         }
       ],
       "activities": [
         {
           "id": "public-course-frontend-applications-1-practice",
-          "version": "1.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "为搜索模块完成三件事：(1) 定义 `SearchState`，包含 idle、results、error 三个互斥状态；results 有 `query: string` 和 `count: number`，error 有 `reason: string`；(2) 写 `label(state: SearchState): string`，在 results 分支用 `count.toFixed()` 格式化数字，在 error 分支用 reason；(3) 写 `readSearchState(raw: any): SearchState | null`，并给出 rawA 与 rawB 的结果。不要用 as 代替检查。\n\n```ts\nrawA = { kind: 'results', query: 'ts', count: 3 }\nrawB = { kind: 'results', query: 'ts', count: '3' }\n```",
           "hints": [
@@ -59,18 +63,18 @@
           ],
           "evaluation": {
             "id": "public-course-frontend-applications-1-rubric",
-            "version": "1.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-frontend-applications-1-rubric",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "如果外部输入经过 `as` 后 TypeScript 不再报错，你会不会直接把该值交给使用字段的函数？请先写出你的判断，以及一条能在运行时拦住错误数据的检查方案。",
       "transfer": {
         "id": "public-course-frontend-applications-1-transfer",
-        "version": "1.0.0",
+        "version": "3.0.0",
         "prompt": "上传模块要处理 queued、uploaded、rejected 三种状态。queued 有 `filename: string`，uploaded 有 `url: string`，rejected 有 `code: number`。请定义 `UploadState`，写 `describe(state: UploadState): string`（在 rejected 分支用 `code.toFixed()`），再写 `readUpload(raw: any): UploadState | null`，并给出 rawA 和 rawB 的结果。说明为什么 `as UploadState` 不能替代这些检查。\n\n```ts\nrawA = { tag: 'uploaded', url: 'https://example.test/a.png' }\nrawB = { tag: 'rejected', code: '403' }\n```",
         "fields": [
           {
@@ -137,7 +141,7 @@
     },
     "dataset": {
       "id": "public-course-frontend-applications-1-scenario",
-      "version": "1.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -145,60 +149,69 @@
       "coverage": "仅覆盖本节给定条件",
       "timeSemantics": "教学情境，无实时时点数据",
       "limitations": [
-        "只围绕联合类型、收窄、断言和扁平对象的运行时检查展开，未展开泛型、枚举、bigint、Promise 返回类型等知识。",
-        "手写运行时检查只验证示例中列出的字段和基本类型，不验证嵌套对象、数组元素、URL 有效性或业务语义。",
-        "类型断言并非一律禁用；在你控制且能保证结构、并能说清依据的场景仍可使用，但外部输入不能靠断言代替检查。",
-        "strictNullChecks 等编译配置会影响 null 和 undefined 的可见性，实际项目需要按自己的配置验证行为。"
+        "本节聚焦可辨识联合类型、switch + never 穷尽收窄、unknown 与 Zod/手写运行时校验边界；不展开高级条件类型、映射类型与编译插件生态。",
+        "运行时 Schema 校验确保数据形状合规，但不替代服务端业务规则校验与权限控制。",
+        "strictNullChecks、noImplicitAny 与 exactOptionalPropertyTypes 等编译选项会改变编译器严格度，团队应在 tsconfig.json 中统一开启 strict 模式。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# TypeScript：联合类型收窄与外部输入运行时检查\n\n学会用联合类型表达互斥状态，在收窄分支中安全访问字段；同时看清类型断言不能校验外部网络数据，并能用运行时检查把不可信输入变成受检状态。\n\n## 学完能做什么\n\n- 用联合类型表达互斥状态并通过收窄安全访问字段\n- 说明类型断言不能校验网络数据，并为外部输入设计运行时检查\n\n## 先分清值与类型：注解、对象和可选属性\n\n先建立三个最小概念。变量名后面的 `: string` 是类型注解，表示这个变量应保存字符串，例如 `let myName: string = 'Alice';`。读对象时，类型要列出属性名和属性类型，例如点坐标对象 `{ x: number; y: number }`；属性之间可用逗号或分号分隔，最后一个分隔符可以省略。注意：如果对象类型里的某个属性没有写类型，它会被当作 any，检查会被削弱。\n\n可选属性用问号表示：`{ first: string; last?: string }` 中 `last` 可以缺席，读取时可能是 undefined。因此不能直接写 `obj.last.toUpperCase()`，要先判断 `obj.last !== undefined`，或使用可选链 `obj.last?.toUpperCase()`。类型别名用 `type Point = { x: number; y: number };` 给重复出现的类型起名字；它也能给联合类型命名，例如 `type ID = number | string;`。类型别名只给类型起名字，不要把它当成运行时对象。\n\n这一节的最小操作是：给变量或参数写注解、访问对象字段、处理可选字段、用类型别名复用类型。读到 undefined 时先判断再访问，是后面安全收窄的基础。\n\n依据：[Type Annotations on Variables / #type-annotations-on-variables](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-annotations-on-variables)；[Type Annotations on Variables / 结构块 18](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Object Types / 结构块 40](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Object Types / 结构块 43](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Object Types / 结构块 44](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Optional Properties / 结构块 48](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Aliases / 结构块 68](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Aliases / 结构块 71](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)\n\n## 用联合类型表达互斥状态，再靠收窄安全访问字段\n\n联合类型由两个或更多类型组成，表示值可以是其中任意一个成员，例如 `type ID = number | string;`。给函数传值很容易：传数字或字符串都可以；传对象则不行。难的是拿到联合类型的值后怎么使用。TypeScript 只允许对联合的每个成员都合法的操作，所以 `string | number` 不能直接调用 `toUpperCase()`，因为 number 没有这个方法。\n\n解决办法是用代码把范围收窄。`if (typeof id === 'string')` 分支里 id 是 string，可以调用 `toUpperCase()`；`else` 分支里就只剩 number。数组和字符串的联合可以用 `Array.isArray(x)` 区分：数组分支用 `join`，else 分支就是字符串。如果联合的每个成员都有同名且兼容的方法，也可以不分支直接调用，例如数组和字符串都有 `slice`；这体现的是“联合类型可用的公共能力取交集”，而不是把所有成员的方法合并。这就是类型收窄：代码结构让编译器推断出更具体的类型。\n\n要表达互斥状态，可以把字面量类型放进对象联合，并用一个共同字段区分。例如：\n\n```ts\ntype PaymentState =\n  | { phase: 'idle' }\n  | { phase: 'done'; receiptId: string }\n  | { phase: 'failed'; message: string };\n\nfunction label(s: PaymentState): string {\n  if (s.phase === 'done') return '收据：' + s.receiptId.toUpperCase();\n  if (s.phase === 'failed') return '失败：' + s.message;\n  return '等待中';\n}\n```\n\n`'done'`、`'failed'` 是字面量类型；`phase` 是判别字段。进入 `done` 分支后，TypeScript 才允许访问 `receiptId`；在分支外直接访问会报错。这个安全来自声明类型加上分支分析，但它只在编译期推理中成立，不能替代对外部数据的运行时检查。\n\n依据：[Defining a Union Type / 结构块 50](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Defining a Union Type / 结构块 52](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 55](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 56](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 57](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 58](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 60](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 62](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 63](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 64](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 65](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 66](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Literal Types / 结构块 104](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Literal Types / 结构块 105](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Literal Types / 结构块 110](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)\n\n## 类型断言与 any：编译期的承诺，不是运行时验证\n\n类型断言用 `as` 写法，例如 `const myCanvas = document.getElementById('main_canvas') as HTMLCanvasElement;`。它表达的是“我掌握的信息比编译器多，请把这个值看成更具体的类型”。但断言在编译后会被移除，运行时不会做检查；断言错了也不会在断言那一行抛异常或生成 null。`!` 非空断言也一样，它只是从类型里去掉 null 和 undefined，不会验证值真的存在。\n\n断言还有方向限制：通常只允许断言为更具体或更宽泛的版本；`'hello' as number` 会被拒绝，因为两边几乎没有重叠。若确实需要强制，可以先转成 `any` 再转目标类型，但这只是让编译器闭嘴，风险仍由你承担。`any` 本身会关闭后续检查：访问任意属性、当函数调用、赋给任意类型都可以通过；没写类型且无法推断时也会默认成 any，`noImplicitAny` 可以把这种隐式 any 报成错误。\n\n关键边界：外部网络数据进入代码时，`const p = raw as PaymentState` 只能改变编译器看到的类型，不能验证 `phase` 是否合法、`receiptId` 是否真是字符串。编译通过不等于运行时数据可靠。`strictNullChecks` 关闭时 null 和 undefined 更容易被随意访问和赋值，往往掩盖问题；开启后，`string | null` 这类值必须先检查 null 才能安全使用。\n\n依据：[Type Assertions / #type-assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)；[Type Assertions / 结构块 87](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 89](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 90](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 93](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 94](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 95](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 96](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 97](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 128](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 129](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 130](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[any / 结构块 11](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[any / 结构块 12](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[any / 结构块 13](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[noImplicitAny / 结构块 15](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[noImplicitAny / 结构块 16](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[strictNullChecks off / 结构块 125](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[strictNullChecks on / 结构块 127](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)\n\n## 给外部输入加运行时检查：步骤、代码与边界\n\n为外部输入设计运行时检查，目标不是证明数据绝对正确，而是确保在使用前，值至少满足你声明的那部分形状。可以按四步做：\n\n1. 先查根值。如果 `raw` 不是对象或等于 null，就返回 `null`；null 没有可读字段，必须单独排除。\n2. 用判别字段分支。只接受已知的 `phase` 值，未知值返回 `null`。\n3. 进入分支后逐字段检查类型。字符串用 `typeof x === 'string'`，数字用 `typeof x === 'number'`，可选字段还要允许 undefined 或不进入该状态。\n4. 检查通过后重建对象，只复制已检查字段，并返回 `PaymentState | null`；调用方必须处理 null，不能再用 `!` 把它抹掉。\n\n```ts\ntype PaymentState =\n  | { phase: 'idle' }\n  | { phase: 'done'; receiptId: string }\n  | { phase: 'failed'; message: string };\n\nfunction readPayment(raw: any): PaymentState | null {\n  if (typeof raw !== 'object' || raw === null) return null;\n  if (raw.phase === 'idle') return { phase: 'idle' };\n  if (raw.phase === 'done') {\n    if (typeof raw.receiptId === 'string') {\n      return { phase: 'done', receiptId: raw.receiptId };\n    }\n    return null;\n  }\n  if (raw.phase === 'failed') {\n    if (typeof raw.message === 'string') {\n      return { phase: 'failed', message: raw.message };\n    }\n    return null;\n  }\n  return null;\n}\n```\n\n这段代码对 `{ phase: 'done', receiptId: 42 }` 返回 null，而不是把 42 当成字符串。边界也要说清：检查只覆盖写出来的字段和当前层级；嵌套对象、数组元素、URL 是否有效、业务是否允许该状态，都需要另外设计检查。外部入口可以用 any 接住，但应尽快转成受检类型；`noImplicitAny` 能抓隐式 any，抓不住你显式写下的 any，所以仍要靠边界纪律。\n\n依据：[Optional Properties / 结构块 48](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 58](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 60](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 62](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / #type-assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)；[Type Assertions / 结构块 93](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 128](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 130](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[any / 结构块 12](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[any / 结构块 13](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[noImplicitAny / 结构块 15](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[noImplicitAny / 结构块 16](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[strictNullChecks off / 结构块 125](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[strictNullChecks on / 结构块 127](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)\n\n## 把外部响应安全地转成互斥支付状态\n\n假设外部数据解码后得到两个值：`rawA = { phase: 'done', receiptId: 'a-17' }` 与 `rawB = { phase: 'done', receiptId: 42 }`。前者字段类型正确，后者把数字标成了收据号。\n\n```ts\ntype PaymentState =\n  | { phase: 'idle' }\n  | { phase: 'done'; receiptId: string }\n  | { phase: 'failed'; message: string };\n\nfunction render(s: PaymentState): string {\n  if (s.phase === 'done') return '收据：' + s.receiptId.toUpperCase();\n  if (s.phase === 'failed') return '失败：' + s.message;\n  return '等待中';\n}\n\nfunction readPayment(raw: any): PaymentState | null {\n  if (typeof raw !== 'object' || raw === null) return null;\n  if (raw.phase === 'idle') return { phase: 'idle' };\n  if (raw.phase === 'done') {\n    if (typeof raw.receiptId === 'string') {\n      return { phase: 'done', receiptId: raw.receiptId };\n    }\n    return null;\n  }\n  if (raw.phase === 'failed') {\n    if (typeof raw.message === 'string') {\n      return { phase: 'failed', message: raw.message };\n    }\n    return null;\n  }\n  return null;\n}\n```\n\n推演结果：`readPayment(rawA)` 返回 `{ phase: 'done', receiptId: 'a-17' }`，再调用 `render` 得到 `收据：A-17`，因为 `toUpperCase` 把字母转成了大写。`readPayment(rawB)` 返回 `null`，因为 `receiptId` 不是字符串，调用方应显示错误或重试。\n\n如果跳过检查，写成 `const bad = rawB as PaymentState; render(bad)`，TypeScript 在 rawB 为 any 时可能不报错；断言行也不会抛异常。但运行到 `done` 分支时，`42.toUpperCase()` 并不存在，程序会报错。对比可见：收窄让 `render` 在编译期知道 `done` 分支的 `receiptId` 是 string，但只有运行时检查能保证实际数据真的是 string。\n\n依据：[Working with Union Types / 结构块 58](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Working with Union Types / 结构块 60](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 93](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Literal Types / 结构块 104](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Literal Types / 结构块 105](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 128](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 130](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)\n\n## 把编译通过当成数据校验\n\n错误判断：`raw as PaymentState` 编译通过，所以数据已经是 PaymentState；或者用 `raw.receiptId!` 就能去掉 undefined，不需要写检查。问题在于 as 和 ! 在编译后都会消失，断言行不会抛异常，也不会把 42 转成字符串。若 `rawB` 的 `receiptId` 是数字，断言后直接调用 `toUpperCase` 仍会失败。\n\n另一种错误是只检查一半：检查了 `phase === 'done'`，却没有检查 `receiptId` 的类型。此时分支虽然能进入，字段仍可能不适合使用。正确做法是把它当外部数据，先用 typeof 和 null 检查，再在分支里访问字段；返回 null 时由调用方显示错误或重试。\n\n断言并非永远不能用：当值来自你自己控制且能保证的结构，例如页面里明确存在某个 canvas 元素，可以用断言表达更具体的 DOM 类型。但“我知道”仍应能说清依据；若运行时可能缺失或来自网络，就不能用断言替代检查。\n\n依据：[any / 结构块 13](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / #type-assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)；[Type Assertions / 结构块 87](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 89](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Type Assertions / 结构块 93](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 128](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[Non-null Assertion Operator (Postfix !) / 结构块 130](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)\n\n## 使用时注意\n\n- 只围绕联合类型、收窄、断言和扁平对象的运行时检查展开，未展开泛型、枚举、bigint、Promise 返回类型等知识。\n- 手写运行时检查只验证示例中列出的字段和基本类型，不验证嵌套对象、数组元素、URL 有效性或业务语义。\n- 类型断言并非一律禁用；在你控制且能保证结构、并能说清依据的场景仍可使用，但外部输入不能靠断言代替检查。\n- strictNullChecks 等编译配置会影响 null 和 undefined 的可见性，实际项目需要按自己的配置验证行为。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# TypeScript：类型承诺与运行时数据边界\n\nCI 里的 `tsc --noEmit` 全绿零报错，合并发布十分钟后支付结果页却突然白屏，控制台抛出 `TypeError: state.receiptId.toUpperCase is not a function`。翻开提交记录，元凶仅是一行看似规范的断言：\n\n`const state = (await res.json()) as PaymentState;`\n\n后端升级把 `receiptId` 从字符串 `\"a-17\"` 误改成了数字 `42`，而 TypeScript 编译器毫无察觉——因为 **所有 TypeScript 类型在编译生成 JavaScript 的瞬间就彻底擦除**。真正稳健的前端类型工程必须双线并进：系统内部用 **联合类型** 与穷尽 **类型收窄** 杜绝非法状态组合；外部 I/O 边界用 **`unknown`** 与 **运行时校验**（Zod 或手写类型守卫）把不可信 JSON 转化为受检数据。\n\n## 学完能做什么\n\n- 用可辨识 **联合类型**（Discriminated Union）建模互斥状态，结合 `switch` 与 `never` 穷尽检查实现安全 **类型收窄**。\n- 讲清 TypeScript 编译期类型擦除原理与 `unknown` vs `any` 差异，杜绝把 `as` 断言当校验，并能用 Zod 或类型守卫构建外部输入 **运行时校验** 边界。\n\n## 【10 分钟速通卡】为什么 TypeScript 类型在运行时完全消失\n\n对比开发期 `.ts` 源码与浏览器真正执行的 `.js` 产物，就能瞬间看清静态类型的能力边界：\n\n```ts\n// 源码 (.ts)：包含类型别名、as 断言与非空断言 !\ntype Order = { id: string; amount: number };\nfunction format(raw: unknown): string {\n  const order = raw as Order;\n  return order.id!.toUpperCase();\n}\n```\n\n```js\n// 转译产物 (.js)：type、as、! 全部被擦除，零字节运行时校验！\nfunction format(raw) {\n  const order = raw;\n  return order.id.toUpperCase();\n}\n```\n\n结论极简：**TypeScript 验证内部模块间契约是否自洽，绝不能替你在运行时拦截来自网络、存储或 URL 的畸形输入。**\n\n## 一、可辨识联合类型与穷尽性类型收窄（`switch` + `never`）\n\n把互斥状态写成可选字段大杂烩（`{ loading?: boolean; receiptId?: string; error?: string }`）会让 `{ loading: true, error: \"超时\" }` 这种矛盾状态合法通过编译。正确建模是 **可辨识联合类型**——每个成员共享字面量判别字段 `phase`，只携带本状态专属属性：\n\n```ts\ntype PaymentState =\n  | { phase: \"idle\" }\n  | { phase: \"loading\"; orderId: string }\n  | { phase: \"done\"; receiptId: string; paidAt: string }\n  | { phase: \"failed\"; message: string; retryable: boolean };\n\nfunction assertNever(x: never): never {\n  throw new Error(`未处理的状态分支: ${JSON.stringify(x)}`);\n}\n\nfunction renderBanner(s: PaymentState): string {\n  switch (s.phase) {\n    case \"idle\":\n      return \"等待发起支付\";\n    case \"loading\":\n      return `正在确认订单 ${s.orderId}…`;\n    case \"done\":\n      return `支付成功：${s.receiptId.toUpperCase()}（${s.paidAt}）`;\n    case \"failed\":\n      return s.retryable ? `失败（可重试）：${s.message}` : `失败：${s.message}`;\n    default:\n      return assertNever(s); // 未来新增分支若漏写 case，此处立刻编译报错！\n  }\n}\n```\n\n控制流 **类型收窄**（Narrowing，含 `typeof`、`Array.isArray`、`in` 与字面量判别）让编译器在 `case \"done\"` 内精准确认 `s.receiptId` 必为 `string`，分支外访问则立即报错；配合 `default: return assertNever(s)` 的 `never` 穷尽检查，半年后只要新增 `{ phase: \"refunded\" }` 却漏改仓库中任何一处 `switch`，TypeScript 5.x 编译器会在构建前第一时间标红定位。\n\n## 二、`unknown` vs `any`：守住外部边界底线\n\n外部 JSON 经 `JSON.parse()` 或 `res.json()` 进入代码时，务必拒绝 `any`、拥抱 **`unknown`**：\n\n| 维度 | `any`（关闭类型检查） | `unknown`（类型安全的顶层类型） |\n| --- | --- | --- |\n| **直接读写属性 / 调方法** | **允许**（错误直通线上崩溃） | **禁止编译！** 必须先收窄或校验 |\n| **类型污染扩散** | 极高：可静默赋给任何具体类型 | 为零：未收窄前不能赋给具体类型 |\n| **适用场景** | 仅极端旧代码迁移止血（需配 `noImplicitAny`） | **所有外部入口**（API 响应、`catch (e: unknown)`、`JSON.parse`） |\n\n在 `tsconfig.json` 中强制开启 `\"strict\": true`（联动启用 `strictNullChecks` 与 `noImplicitAny`），把隐式空值与隐式 `any` 拦在提交前。\n\n## 三、慢动作推演：四组外部载荷穿越运行时校验边界\n\n观察四组真实线上常见的畸形/合法 JSON 分别遇到 `as PaymentState` 与 **运行时校验** 的命运差异：\n\n| 载荷样本 | 原始 JSON 数据 | 使用 `raw as PaymentState` 后果 | 经运行时校验的返回值 | 工程判定 |\n| --- | --- | --- | --- | --- |\n| **`rawA`** | `{ phase: \"done\", receiptId: \"a-17\", paidAt: \"2026-12-01\" }` | 编译通过，返回 `\"支付成功：A-17\"` | `{ ok: true, data }` | 合法数据正常放行 |\n| **`rawB`** | `{ phase: \"done\", receiptId: 42, paidAt: \"2026-12-01\" }` | **编译通过！** 延迟至 `toUpperCase()` 抛 `TypeError` 白屏 | `{ ok: false, error: \"receiptId 需为 string\" }` | **入口精准拦下并降级提示** |\n| **`rawC`** | `null` 或 `{ phase: \"pending\" }` | **编译通过！** 读 `s.phase` 抛空指针崩溃 | `{ ok: false, error: \"非法 phase 枚举\" }` | 排除 `null` 与未知枚举 |\n| **`rawD`** | `{ phase: \"failed\", message: \"余额不足\" }`（缺 `retryable`） | **编译通过！** `retryable` 变 `undefined` 误走不可重试分支 | `{ ok: false, error: \"缺少 retryable\" }` | 防止隐性逻辑错误 |\n\n## 四、可运行工程实现：Zod Schema 边界校验与零依赖手写守卫\n\n生产项目首选 **Zod**，将「运行时校验规则」与「编译期静态类型」合为单一事实源（`z.infer` 自动同步类型，永不漂移）：\n\n```ts\nimport { z } from \"zod\";\n\nexport const PaymentStateSchema = z.discriminatedUnion(\"phase\", [\n  z.object({ phase: z.literal(\"idle\") }),\n  z.object({ phase: z.literal(\"loading\"), orderId: z.string().min(1) }),\n  z.object({ phase: z.literal(\"done\"), receiptId: z.string().min(1), paidAt: z.string().min(1) }),\n  z.object({ phase: z.literal(\"failed\"), message: z.string().min(1), retryable: z.boolean() }),\n]);\n\nexport type PaymentState = z.infer<typeof PaymentStateSchema>;\n\nexport function parsePayment(raw: unknown):\n  | { ok: true; data: PaymentState }\n  | { ok: false; error: string } {\n  const parsed = PaymentStateSchema.safeParse(raw);\n  if (!parsed.success) {\n    const first = parsed.error.issues[0];\n    return { ok: false, error: `${first?.path.join(\".\") || \"root\"}: ${first?.message ?? \"invalid\"}` };\n  }\n  return { ok: true, data: parsed.data };\n}\n```\n\n无第三方依赖时可按四步手写类型守卫（先排 `null`/非对象 -> 判别字段分支 -> 逐字段 `typeof` -> 重建纯净对象）：\n\n```ts\nfunction isRecord(v: unknown): v is Record<string, unknown> {\n  return typeof v === \"object\" && v !== null && !Array.isArray(v);\n}\n\nexport function readPaymentManual(raw: unknown): PaymentState | null {\n  if (!isRecord(raw)) return null;\n  if (raw.phase === \"idle\") return { phase: \"idle\" };\n  if (raw.phase === \"done\" && typeof raw.receiptId === \"string\" && typeof raw.paidAt === \"string\") {\n    return { phase: \"done\", receiptId: raw.receiptId, paidAt: raw.paidAt };\n  }\n  if (raw.phase === \"failed\" && typeof raw.message === \"string\" && typeof raw.retryable === \"boolean\") {\n    return { phase: \"failed\", message: raw.message, retryable: raw.retryable };\n  }\n  return null;\n}\n```\n\n## 边界反例：拿 `as` 与 `!` 糊弄外部接口\n\n```ts\n// 反例：res.json() 默认返回 any；as 与 ! 零校验放行脏数据至下游崩溃\nasync function loadUnsafe(url: string) {\n  const raw = await (await fetch(url)).json();\n  const s = raw as PaymentState;\n  return s.phase === \"done\" ? s.receiptId!.toUpperCase() : \"未完成\";\n}\n```\n\n`as` 并非一律禁用——仅当你掌握的运行时事实比编译器更具体且能写清依据时（如受控测试夹具或字面量收敛 `as const`）才可使用；但凡穿越网络、浏览器存储或用户输入的外部数据，一律经 `unknown` + **运行时校验** 放行。\n\n## 使用时注意\n\n- **运行时校验** 应集中在最外层 I/O 边界执行一次；通过后转为强类型对象，内部纯计算模块直接信任 TypeScript 类型即可，不必层层重复校验。\n- Schema 通过仅证明数据结构合法，不替代服务端权限鉴权与业务规则复核（如金额余额校验）。\n- TypeScript 5.x 持续增强控制流分析与 `satisfies` 等特性，团队应统一开启 `strict: true` 并关注官方版本演进。\n\n参考权威来源：[TypeScript 常用类型与边界](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)；[TypeScript 官方语言版本发布流](https://github.com/microsoft/TypeScript/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "typescript-everyday",
-        "version": "fee4dd12896729e44d172ddaba0dccb9897ceb889af69416040cba8d82f5b4a2",
-        "title": "TypeScript: Documentation - Everyday Types",
-        "author": "www.typescriptlang.org",
+        "version": "1ec6ef05cd7c0c000f509401aaade5a6994ad0d44e3a6fa580600698939cbd37",
+        "title": "TypeScript 常用类型与边界",
+        "author": "TypeScript Official",
         "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准、官方文档与发布说明对应章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-11"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-typescript-releases",
+        "version": "850ee6250ac60d4c594aeb73d257195f0889ff4d46361bade61513d87f2dc2e5",
+        "title": "TypeScript 官方语言版本发布流",
+        "author": "Microsoft TypeScript",
+        "url": "https://github.com/microsoft/TypeScript/releases.atom",
+        "locator": "参见公开权威标准、官方文档与发布说明对应章节",
+        "teachingUse": "D73一级核心领域S2语言发布流；追踪类型系统演进、编译器性能与模块规范变化。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "设 `type S = { kind: 'ok'; value: number } | { kind: 'bad'; reason: string }`，外部输入 `raw: any = { kind: 'ok', value: '7' }`。执行 `const s = raw as S; if (s.kind === 'ok') { s.value.toFixed(); }` 后，哪种判断正确？",
+    "question": "已知 `type S = { kind: 'ok'; value: number } | { kind: 'bad'; reason: string }`，后端意外返回 `raw: unknown = { kind: 'ok', value: '7' }`。以下哪种处理方式既能通过 TypeScript 严格模式，又能在运行时彻底避免 `value.toFixed()` 崩溃？",
     "options": [
-      "收窄只让 TypeScript 在 ok 分支把 s.value 当作 number；断言不会把运行时的 '7' 转成数字，调用 toFixed 可能报错，应先检查 typeof raw.value === 'number'。",
-      "只要 s.kind === 'ok' 收窄成功，运行时就会自动把 value 转成 number，因此 toFixed 安全。",
-      "联合类型已经列出所有合法状态，所以 raw as S 会在运行时校验 value，不合法时会自动抛类型错误。"
+      "把外部输入保持为 unknown，在入口用 Zod safeParse 或显式 typeof 检查确认 kind 与 value 类型后再进入业务渲染；对不合规的 raw 返回受控错误状态",
+      "写 `const s = raw as S; if (s.kind === 'ok') s.value.toFixed()`，因为进入 kind === 'ok' 收窄分支后运行时会自动把 '7' 转成数字",
+      "在 tsconfig 开启 noImplicitAny 后，`raw as S` 会自动注入运行时类型校验并在 value 为字符串时抛出受检异常"
     ],
     "correctIndex": 0,
-    "explanation": "A 正确：分支中的 value 是编译期类型，不是运行时转换；断言不改数据，必须另做运行时检查。B 错在把类型收窄当成运行时数字转换。C 错在把断言当成运行时校验，断言在编译后移除，不会自动抛类型错误。"
+    "explanation": "第一项正确：TypeScript 类型与 as 断言在编译时全部擦除，不会执行任何运行时转换或检查；必须以 unknown 接住外部输入并执行 Zod 或手写类型守卫校验。第二、三项都把编译期类型收窄/断言误当成了运行时转换或校验机制。"
   },
   "concepts": [
     "联合类型",
     "类型收窄",
-    "可选属性",
-    "类型别名",
-    "类型断言",
-    "运行时检查",
-    "noImplicitAny"
+    "unknown",
+    "运行时校验"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已核对目标、示范、题目条件与出处，并修订已识别问题；代表性程序另行执行。仍待领域专家审校与真人试学。",
-    "reviewedAt": "2026-11-11T04:33:05.994Z",
+    "note": "已完成 D76 现代 Web 前端线权威文档核验、可执行代码与慢动作推演重构、去除老式结构块链接膨胀并完成量规复核；仍待独立领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:50:00.000Z",
     "sourceHashes": {
-      "typescript-everyday": "fee4dd12896729e44d172ddaba0dccb9897ceb889af69416040cba8d82f5b4a2"
+      "typescript-everyday": "1ec6ef05cd7c0c000f509401aaade5a6994ad0d44e3a6fa580600698939cbd37",
+      "gh-typescript-releases": "850ee6250ac60d4c594aeb73d257195f0889ff4d46361bade61513d87f2dc2e5"
     },
     "sourceUrls": {
-      "typescript-everyday": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+      "typescript-everyday": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+      "gh-typescript-releases": "https://github.com/microsoft/TypeScript/releases.atom"
     },
-    "contractHash": "34c3d800bc791d23a8d27a07622bb8ed2d71cc13d877f976b2a23f2292e4169a"
+    "contractHash": "14f0a5d7411a32e707d4813dc491bf8e009fb454ed51e640707f8c51c96cbede"
   }
 }

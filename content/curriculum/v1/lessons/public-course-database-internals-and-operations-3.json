@@ -1,0 +1,268 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-database-internals-and-operations-3",
+      "version": "3.0.0",
+      "title": "现代数据库生产运维与多模存储：零停机迁移、表分区、pgvector 混合检索与 DuckDB 列存",
+      "subtitle": "手把手落地 Expand-Contract 零停机迁移四步 SQL、声明式时间分区秒级归档、PostgreSQL 全文+pgvector HNSW 混合 RRF 检索，以及 OLTP 行存与 DuckDB OLAP 列存量化选型。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心 D76 权威标准与数据库工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-database-internals-and-operations-3-goal-1",
+          "statement": "能用 Expand-Contract 四步法、lock_timeout、CREATE INDEX CONCURRENTLY 与 NOT VALID/VALIDATE CONSTRAINT 设计千万级大表零停机迁移，并利用声明式表分区实现分区裁剪与零膨胀归档。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-database-internals-and-operations-3-goal-2",
+          "statement": "能在 PostgreSQL 中写出 GIN 全文检索与 pgvector HNSW 向量检索的 RRF 混合查询，并用列宽 I/O 算术划清 OLTP 行存（PostgreSQL/SQLite）与 OLAP 列存（DuckDB/Parquet）的架构边界。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-database-internals-and-operations-3-start-1",
+          "statement": "已掌握 B+树/覆盖索引、EXPLAIN 计划树与 MVCC/WAL/VACUUM 运维机制。",
+          "checkPrompt": "一条看似简单的 `ALTER TABLE orders ADD CONSTRAINT chk_amt CHECK (amount > 0);` 在 8,000 万行在线订单表上执行，为什么不到 3 秒就引发全站接口 502 雪崩？",
+          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含零停机迁移四步 SQL、表分区裁剪与归档、全文+pgvector 混合 RRF 手算与 DuckDB 列存 I/O 对比。"
+      },
+      "materials": [
+        {
+          "id": "pg-partitioning",
+          "version": "d2f478274ff334d245f21951331422225f67d05c60343ffcd7e01cfa140dd78e"
+        },
+        {
+          "id": "pg-fulltext",
+          "version": "1abe2a4cd6f1e6425a88528fe9bbd6278281da706da9a50886fedaa6919ac587"
+        },
+        {
+          "id": "gh-pgvector-releases",
+          "version": "994f26b63a5a66eff8aa777dc65d8d27f4801a5bc8c7caf0871522d53e030ab3"
+        },
+        {
+          "id": "gh-duckdb-releases",
+          "version": "6e3dfe9ffa6534c23bbc2e3dec75847a9301772739aa73a75651fe6f9360c99e"
+        },
+        {
+          "id": "openalex-db-distributed",
+          "version": "aa872669add03e74ebd9ddb017681a92eaf4a84235428ffaf730c4795ce52782"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-database-internals-and-operations-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "8,000 万行在线订单表 `orders`（60 GB，2,500 QPS）需完成两项改造：\n1. 新增必填币种 `currency_code`（历史回填 `'CNY'`）、加 `CHECK` 非空及合法币种约束、建 `(currency_code, created_at)` 索引——全程零停机；\n2. 每月清理 12 个月前的 700 万行过期订单（原 `DELETE` 每次打爆主从延迟与 WAL）。\n\n请完成：① 按 **Expand-Contract 四步法** 写出改造 1 的精准 DDL 与分批回填步骤，解释 `lock_timeout`、`CONCURRENTLY` 与 `NOT VALID / VALIDATE`；② 用声明式 **表分区**（`PARTITION BY RANGE`）重构改造 2 的归档方案；③ 说明分区表唯一键的一条必守约束。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "警惕 `AccessExclusiveLock` 排队堵死后续读请求的多米诺效应；分区清理用 `DETACH PARTITION ... CONCURRENTLY` + `DROP TABLE`。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① 四步法：`SET lock_timeout = '2s'; ALTER TABLE orders ADD COLUMN currency_code text;`（毫秒级改元数据）→ 应用双写 + 按主键每批 5,000 行限流回填 → `CREATE INDEX CONCURRENTLY idx_orders_curr_ts ON orders (currency_code, created_at);`（不阻塞读写）→ `ALTER TABLE orders ADD CONSTRAINT chk_curr CHECK (currency_code IN ('CNY','USD','EUR') AND currency_code IS NOT NULL) NOT VALID;`（毫秒级仅拦新写）→ `ALTER TABLE orders VALIDATE CONSTRAINT chk_curr;`（持 `ShareUpdateExclusiveLock` 在线扫历史不堵读写）。② 按月 `PARTITION BY RANGE (created_at)` 分区，每月执行 `ALTER TABLE orders DETACH PARTITION orders_2025_04 CONCURRENTLY; DROP TABLE orders_2025_04;` 亚秒级卸载物理文件，零死元组零 WAL 风暴。③ 分区表所有 `PRIMARY KEY / UNIQUE` 必须包含分区键 `created_at`。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-database-internals-and-operations-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-database-internals-and-operations-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一条看似简单的 `ALTER TABLE orders ADD CONSTRAINT chk_amt CHECK (amount > 0);` 在 8,000 万行在线订单表上执行，为什么不到 3 秒就引发全站接口 502 雪崩？",
+      "transfer": {
+        "id": "public-course-database-internals-and-operations-3-transfer",
+        "version": "3.0.0",
+        "prompt": "两项架构选型：① **200 万篇多租户技术文档检索**，需强 `tenant_id` 权限隔离、精准匹配 `SQLSTATE 40001` 等报错码并理解同义语义；选 PostgreSQL（GIN 全文 + `pgvector` HNSW 混合 RRF）还是独立 ES + 独立向量库？② **120 列、5 亿行 Parquet 订单宽表（450 GB）**，分析师每周只取 4 列按大区聚合；选 PostgreSQL 行存还是 DuckDB 列存？请分别给出核心逻辑与**升级边界**。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "① 200 万文档 + 强租户权限首选 **PostgreSQL 一体化（GIN 全文 + pgvector HNSW + RRF）**：消除多库双写同步与越权泄露风险，精确报错码靠 GIN、同义词靠向量 `<=>`，用 $$\\frac{1}{60+r_{\\text{fts}}} + \\frac{1}{60+r_{\\text{vec}}}$$ 融合，并配 `hnsw.iterative_scan` 防租户过滤召回不足；升级边界是向量达数亿超单机内存需分片时再拆独立引擎。② 5 亿行百列宽表取 4 列首选 **DuckDB OLAP 列存**直读 Parquet，列裁剪 + 压缩 + Zone Map 仅扫原体积 ~3%–5%；升级边界是高并发千级 TPS 点更新交易仍归 PostgreSQL，百人并发 PB 级数仓再演进分布式 OLAP。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "零停机迁移锁控制与表分区生命周期治理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "大表直接跑裸 ALTER TABLE 加约束/建索引，或靠千万行 DELETE 清理历史数据。"
+            },
+            {
+              "level": 1,
+              "description": "知道用 CONCURRENTLY 建索引，但漏掉 lock_timeout、NOT VALID 两步法或分区表主键含分区键规则。"
+            },
+            {
+              "level": 2,
+              "description": "完整落地 Expand-Contract 四步法规避 AccessExclusiveLock 雪崩，并设计按月分区实现裁剪与 DETACH CONCURRENTLY 秒级归档。"
+            }
+          ],
+          "remediation": "熟背零停机五护栏：`lock_timeout`、先加可空列、分批回填、`CREATE INDEX CONCURRENTLY`、`NOT VALID + VALIDATE`。",
+          "goalIds": [
+            "public-course-database-internals-and-operations-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "PG 全文+pgvector 混合检索与行存/列存架构选型",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "纯向量丢精确报错码，或拿 DuckDB 当高并发交易库、拿 PG 硬扫亿行百列宽表。"
+            },
+            {
+              "level": 1,
+              "description": "会写基础全文或向量 SQL，但不会 RRF 融合，说不清行存与列存 I/O 差距百倍的物理原因。"
+            },
+            {
+              "level": 2,
+              "description": "写出 GIN + pgvector HNSW 的 RRF 混合查询，用列宽 I/O 算术清晰界定 PG/SQLite 与 DuckDB 列存的选型与失效边界。"
+            }
+          ],
+          "remediation": "重算 100 列宽表取 3 列的 I/O 对比（10 GB vs <100 MB），并手算 4 篇文档的 RRF 排名融合表。",
+          "goalIds": [
+            "public-course-database-internals-and-operations-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
+    },
+    "dataset": {
+      "id": "public-course-database-internals-and-operations-3-scenario",
+      "version": "3.0.0",
+      "title": "千万级大表迁移、多模混合检索与行存/列存基准情境",
+      "provenance": "基于 PostgreSQL 18 分区与全文检索官方文档、pgvector 演进流、DuckDB 演进流及 OpenAlex 学术高引流构造的实战情境。",
+      "purpose": "检验零停机 DDL 迁移、分区治理、混合 RRF 检索 SQL 与 OLTP/OLAP 架构选型。",
+      "grain": "覆盖在线 DDL 锁粒度、月级表分区、文档级混合排序与百列宽表列式扫描。",
+      "coverage": "覆盖 Expand-Contract 零停机迁移、表分区与裁剪、GIN 全文检索、pgvector HNSW/RRF 与 DuckDB OLAP 列存。",
+      "timeSemantics": "涵盖在线热表演进、按月滚动分区归档与离线 Parquet 批分析。",
+      "limitations": [
+        "pgvector 0.8+ 引入的 iterative_scan 需确认实例扩展版本；HNSW 图索引须尽量常驻内存避免 SSD 随机读抖动。",
+        "不同分布式 OLAP / 专用向量库适用规模因硬件与查询并发而异，升级前须基于真实压测决策。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 现代数据库生产运维与多模存储：零停机迁移、表分区、pgvector 混合检索与 DuckDB 列存\n\n一条看似人畜无害的 `ALTER TABLE orders ADD CONSTRAINT chk_amt CHECK (amount > 0);` 刚敲下去，3 秒内全站接口雪崩 502——因为它在 8,000 万行大表上拿了一把排斥一切读写的 `AccessExclusiveLock`！与此同时，现代数据栈还要求我们按月秒级无痛归档历史数据、在库内兼顾精确关键词与语义向量检索，并用单机秒扫亿行宽表。作为数据库专精线收官课，本节把 **零停机迁移**、**表分区**、**全文检索 + `pgvector`** 与 **OLAP 列存**（DuckDB）一次打通。\n\n## 学完能做什么\n\n- 用 **Expand-Contract 四步法**、`lock_timeout`、`CONCURRENTLY` 与 `NOT VALID / VALIDATE` 完成大表 **零停机迁移**。\n- 设计声明式范围 **表分区**，利用分区裁剪加速查询，并用 `DETACH CONCURRENTLY + DROP` 实现零膨胀秒级归档。\n- 写出 PostgreSQL GIN **全文检索** + **`pgvector`** HNSW 的 RRF 混合检索 SQL，并用 I/O 算术划清 OLTP 行存与 DuckDB **OLAP 列存** 边界。\n\n## 一、零停机迁移（Expand-Contract 四步法）：绕开 AccessExclusiveLock 锁表事故\n\n先认清最致命的**锁队列多米诺效应**：一条 30 秒慢报表正读 `orders`（持 `AccessShareLock`），此时你的 `ALTER TABLE` 申请 `AccessExclusiveLock` 排在后面等 30 秒——**排在它后面的全部正常线上 `SELECT / INSERT / UPDATE` 会被一起堵死 30 秒！** 铁律：**在线 DDL 第一行永远写 `SET lock_timeout = '2s';`**，拿不到锁立即失败重试，绝不堵死业务！\n\n在 8,000 万行热表上零停机新增非空 `currency_code`、建索引并挂校验约束的 **Expand-Contract 四步 SQL**：\n\n```sql\n-- Step 1 (Expand): 加锁超时护栏，毫秒级加可空列（PG 11+ 常量 DEFAULT 亦不重写表）\nSET lock_timeout = '2s';\nALTER TABLE orders ADD COLUMN currency_code text;\n-- Step 2 (Backfill): 应用双写后按主键每批 5,000 行限流回填，避开长事务与 WAL 尖峰\nUPDATE orders SET currency_code = 'CNY'\nWHERE order_id > 1000000 AND order_id <= 1005000 AND currency_code IS NULL;\n-- Step 3 (在线索引): ShareUpdateExclusiveLock 不阻塞读写；中断后须清理 INVALID 索引\nCREATE INDEX CONCURRENTLY idx_orders_curr_ts ON orders (currency_code, created_at DESC);\n-- Step 4 (零锁约束): NOT VALID 毫秒级仅拦新写，VALIDATE 在线扫描历史不堵读写\nSET lock_timeout = '2s';\nALTER TABLE orders ADD CONSTRAINT chk_orders_currency\n  CHECK (currency_code IN ('CNY','USD','EUR') AND currency_code IS NOT NULL) NOT VALID;\nALTER TABLE orders VALIDATE CONSTRAINT chk_orders_currency;\n```\n\n## 二、声明式表分区（Partitioning）：分区裁剪与秒级历史归档\n\n亿行时间序列大表跑 `DELETE` 清旧月会制造百万死元组并打爆 WAL；声明式 **表分区** 把热索引切小常驻内存，归档变为亚秒级文件卸载：\n\n```sql\nCREATE TABLE events_p (\n  event_id bigint NOT NULL, created_at timestamptz NOT NULL, payload jsonb,\n  PRIMARY KEY (event_id, created_at) -- 分区表唯一键必含分区键！\n) PARTITION BY RANGE (created_at);\nCREATE TABLE events_p_2026_01 PARTITION OF events_p FOR VALUES FROM ('2026-01-01+00') TO ('2026-02-01+00');\nCREATE TABLE events_p_2026_02 PARTITION OF events_p FOR VALUES FROM ('2026-02-01+00') TO ('2026-03-01+00');\n-- 分区裁剪只扫 2 月子表；过期分区并发卸载并物理删表，零死元组零膨胀：\nALTER TABLE events_p DETACH PARTITION events_p_2026_01 CONCURRENTLY;\nDROP TABLE events_p_2026_01;\n```\n\n## 三、数据库内多模检索：PostgreSQL 全文检索（GIN）+ pgvector（HNSW）混合 RRF 实战\n\n百万至千万级强租户权限文档，可直接用 PostgreSQL **全文检索**（`tsvector` + `GIN`）与 **`pgvector`**（`HNSW` 余弦距离 `<=>`）在同一事务内完成 **RRF 倒数秩次融合**：\n\n$$\n\\text{RRF}(d) = \\frac{1}{k + r_{\\text{fts}}(d)} + \\frac{1}{k + r_{\\text{vec}}(d)}, \\qquad k = 60\n$$\n\n**4 篇文档 RRF 手算**（提问：*“SQLSTATE 40001 与表膨胀排障”*）：\n\n| 文档 | 摘要 | $$r_{\\text{fts}}$$ | $$r_{\\text{vec}}$$ | RRF（$$k=60$$） | 名次 |\n|---|---|---:|---:|---:|---:|\n| `D1` | 含 `SQLSTATE 40001` 与死元组膨胀 | **1** | **2** | $$\\frac{1}{61}+\\frac{1}{62}=\\mathbf{0.03252}$$ | **1** |\n| `D3` | 错误码字典含 `SQLSTATE 40001` | **2** | 15 | $$\\frac{1}{62}+\\frac{1}{75}=\\mathbf{0.02946}$$ | **2** |\n| `D2` | 纯讲 `VACUUM` 死元组清理（同义） | 未命中 | **1** | $$0+\\frac{1}{61}=0.01639$$ | **3** |\n| `D4` | 索引页分裂原理（弱相关） | 未命中 | 3 | $$0+\\frac{1}{63}=0.01587$$ | 4 |\n\n```sql\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE TABLE kb_docs (\n  doc_id bigint PRIMARY KEY, tenant_id int NOT NULL, title text, body text,\n  fts_vec tsvector GENERATED ALWAYS AS (to_tsvector('simple', coalesce(title,'')||' '||coalesce(body,''))) STORED,\n  embedding vector(1536) NOT NULL\n);\nCREATE INDEX idx_kb_fts  ON kb_docs USING gin  (fts_vec);\nCREATE INDEX idx_kb_hnsw ON kb_docs USING hnsw (embedding vector_cosine_ops) WITH (m=16, ef_construction=64);\n\nSET LOCAL hnsw.iterative_scan = relaxed_order; -- pgvector 0.8+ 防租户过滤召回不足\nWITH fts AS (\n  SELECT doc_id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(fts_vec, q) DESC) r_fts\n  FROM kb_docs, plainto_tsquery('simple', 'SQLSTATE 40001 vacuum') q\n  WHERE tenant_id = 7 AND fts_vec @@ q LIMIT 20\n), vec AS (\n  SELECT doc_id, ROW_NUMBER() OVER (ORDER BY embedding <=> '[0.01,...]'::vector) r_vec\n  FROM kb_docs WHERE tenant_id = 7 ORDER BY 2 LIMIT 20\n)\nSELECT d.doc_id, d.title, COALESCE(1.0/(60+f.r_fts),0)+COALESCE(1.0/(60+v.r_vec),0) AS rrf\nFROM fts f FULL OUTER JOIN vec v ON f.doc_id = v.doc_id\nJOIN kb_docs d ON d.doc_id = COALESCE(f.doc_id, v.doc_id) ORDER BY rrf DESC LIMIT 5;\n```\n\n## 四、OLTP 行存 vs OLAP 列存：PostgreSQL / SQLite 与 DuckDB 选型矩阵\n\n算一笔物理 I/O 账：**100 列、1,000 万行（10 GB，约 1 KB/行）** 宽表，跑 `SELECT region, SUM(revenue) FROM sales WHERE year = 2026 GROUP BY region` 仅用 **3 列（~24 B/行）**：\n- **行存（PostgreSQL / SQLite）**：同行 100 列紧挨存放，单行点查极快，但聚合须把无关 97 列全扫进内存再丢弃——实读 **10 GB**！\n- **OLAP 列存（DuckDB / Parquet）**：同列连续存放，经列裁剪先砍至 $$10\\text{ GB}\\times\\frac{24}{1024}\\approx 234\\text{ MB}$$，再经 RLE/字典压缩 $$5\\times\\text{–}10\\times$$、Zone Map 跳过非 2026 行组与 SIMD 向量化——**实读不到 80 MB，I/O 缩百倍！**\n\n```sql\n-- DuckDB 零导入直扫分区 Parquet 并算精确 P99\nSELECT region, COUNT(*) AS order_cnt, ROUND(SUM(revenue), 2) AS total_rev,\n       QUANTILE_CONT(revenue, 0.99) AS p99_rev\nFROM read_parquet('data/sales/year=2026/*/*.parquet', hive_partitioning = true)\nWHERE status = 'paid' GROUP BY region ORDER BY total_rev DESC;\n```\n\n| 引擎 | 物理组织 | 核心强项 | 明确短板 / 禁忌 |\n|---|---|---|---|\n| **PostgreSQL**（+ pgvector/GIN） | 行存 B+树 + MVCC/WAL | 高并发 OLTP、强约束、百万级混合检索一体化 | 百列亿行即席宽表全扫慢 |\n| **SQLite**（WAL） | 单文件行存 B+树 | 零运维嵌入式、微秒级本地读 | 单写者，非多机写集群 |\n| **DuckDB**（+ Parquet） | **OLAP 列存** + 向量化 | 单机秒扫亿级 Parquet 宽表 | **绝不可扛高并发点更新！** |\n| **分布式 OLAP / 专用向量库** | 分布式列存 / 分片图 | 数十亿向量超单机内存、PB 级数仓 | 运维重、须治跨库同步 |\n\n## 边界反例：盲目按天建 3,000 个小分区，与拿 DuckDB 扛高并发交易\n\n1. **反例一：按天建 3,000 个小分区**——PostgreSQL 规划加载海量分区元数据会拖垮 `Planning Time` 甚至打爆内存；单分区宜数 GB–数十 GB、总活跃分区控制在几十至百余个。\n2. **反例二：拿 DuckDB 当交易库，或让 `pgvector` HNSW 超物理内存**——列存单行更新重编码代价极高；HNSW 一旦超出 `shared_buffers + OS Cache` 随机读 SSD，延迟断崖下跌，须用 `halfvec` / 二值量化或拆分集群。\n\n## 使用时注意\n\n- 删列/改名须跨两次发版（双写切读 → 下线旧版 → 再 `DROP COLUMN`）。至此你已贯通表粒度、约束、隔离、EXPLAIN、B+树/LSM、MVCC/WAL/VACUUM、零停机迁移与多模列存全链路。\n\n参考权威来源：[PostgreSQL 18 Table Partitioning 声明式分区官方文档](https://www.postgresql.org/docs/18/ddl-partitioning.html)；[PostgreSQL 18 Full Text Search 全文检索官方文档](https://www.postgresql.org/docs/18/textsearch-intro.html)；[pgvector PostgreSQL 开源向量检索扩展版本发布流](https://github.com/pgvector/pgvector/releases.atom)；[DuckDB 列式分析引擎官方版本发布流](https://github.com/duckdb/duckdb/releases.atom)；[OpenAlex 高引学术流 · 数据库存储引擎、事务隔离、向量检索与分布式共识](https://api.openalex.org/works?search=database+storage+engine+mvcc+distributed+consensus+vector+search&filter=from_publication_date:2024-01-01,cited_by_count:>20,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "pg-partitioning",
+        "version": "d2f478274ff334d245f21951331422225f67d05c60343ffcd7e01cfa140dd78e",
+        "title": "PostgreSQL 18 Table Partitioning 声明式分区官方文档",
+        "author": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/18/ddl-partitioning.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S2生产数据库运维参考源；用于大表时间/哈希分区、分区裁剪与历史归档零锁表治理教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "pg-fulltext",
+        "version": "1abe2a4cd6f1e6425a88528fe9bbd6278281da706da9a50886fedaa6919ac587",
+        "title": "PostgreSQL 18 Full Text Search 全文检索官方文档",
+        "author": "PostgreSQL Global Development Group",
+        "url": "https://www.postgresql.org/docs/18/textsearch-intro.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S2检索存储参考源；用于tsvector/tsquery、GIN倒排索引与数据库内混合检索教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-pgvector-releases",
+        "version": "994f26b63a5a66eff8aa777dc65d8d27f4801a5bc8c7caf0871522d53e030ab3",
+        "title": "pgvector PostgreSQL 开源向量检索扩展版本发布流",
+        "author": "pgvector",
+        "url": "https://github.com/pgvector/pgvector/releases.atom",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S2工程演进流；用于PostgreSQL内HNSW/IVFFlat向量索引与关系+全文+向量混合检索教学及版本追踪。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-duckdb-releases",
+        "version": "6e3dfe9ffa6534c23bbc2e3dec75847a9301772739aa73a75651fe6f9360c99e",
+        "title": "DuckDB 列式分析引擎官方版本发布流",
+        "author": "DuckDB Labs",
+        "url": "https://github.com/duckdb/duckdb/releases.atom",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪OLAP向量化执行、Parquet/Iceberg与SQL扩展演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openalex-db-distributed",
+        "version": "aa872669add03e74ebd9ddb017681a92eaf4a84235428ffaf730c4795ce52782",
+        "title": "OpenAlex 高引学术流 · 数据库存储引擎、事务隔离、向量检索与分布式共识",
+        "author": "OpenAlex (S1 学术高引)",
+        "url": "https://api.openalex.org/works?search=database+storage+engine+mvcc+distributed+consensus+vector+search&filter=from_publication_date:2024-01-01,cited_by_count:>20,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D76 2号领域S1学术高引演进源（OpenAlex 被引>20 + 完整摘要）；筛选数据库内核、LSM/MVCC、混合向量检索与分布式容错高信号论文。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 8,000 万行在线读写订单表上，如果直接执行 `ALTER TABLE orders ADD CONSTRAINT chk_pos CHECK (amount > 0);`（未加 `NOT VALID`），为什么极易造成全站读/写接口瞬间大面积超时？",
+    "options": [
+      "该语句必须持有 AccessExclusiveLock 并在锁期间扫描全表校验历史行，导致该表上所有并发 SELECT/INSERT/UPDATE 全部排队阻塞",
+      "PostgreSQL 的 CHECK 约束只能建在空表上，有数据时会直接触发实例崩溃重启",
+      "CHECK 约束会自动重建全表所有 B-Tree 索引，耗尽磁盘空间"
+    ],
+    "correctIndex": 0,
+    "explanation": "不加 NOT VALID 的 ADD CONSTRAINT 在获取 AccessExclusiveLock 后会扫描整张 8,000 万行表验证历史数据，阻塞一切并发读写引发连接池雪崩。应改用 NOT VALID（毫秒级改元数据）+ VALIDATE CONSTRAINT（持 ShareUpdateExclusiveLock 在线扫描，不阻塞读写）。"
+  },
+  "concepts": [
+    "零停机迁移",
+    "表分区",
+    "pgvector",
+    "全文检索",
+    "OLAP 列存"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D76/M2-23 权威文档与顶校课程核验、慢动作手算推演、可执行 SQL/Python 代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:45:00.000Z",
+    "sourceHashes": {
+      "pg-partitioning": "d2f478274ff334d245f21951331422225f67d05c60343ffcd7e01cfa140dd78e",
+      "pg-fulltext": "1abe2a4cd6f1e6425a88528fe9bbd6278281da706da9a50886fedaa6919ac587",
+      "gh-pgvector-releases": "994f26b63a5a66eff8aa777dc65d8d27f4801a5bc8c7caf0871522d53e030ab3",
+      "gh-duckdb-releases": "6e3dfe9ffa6534c23bbc2e3dec75847a9301772739aa73a75651fe6f9360c99e",
+      "openalex-db-distributed": "aa872669add03e74ebd9ddb017681a92eaf4a84235428ffaf730c4795ce52782"
+    },
+    "sourceUrls": {
+      "pg-partitioning": "https://www.postgresql.org/docs/18/ddl-partitioning.html",
+      "pg-fulltext": "https://www.postgresql.org/docs/18/textsearch-intro.html",
+      "gh-pgvector-releases": "https://github.com/pgvector/pgvector/releases.atom",
+      "gh-duckdb-releases": "https://github.com/duckdb/duckdb/releases.atom",
+      "openalex-db-distributed": "https://api.openalex.org/works?search=database+storage+engine+mvcc+distributed+consensus+vector+search&filter=from_publication_date:2024-01-01,cited_by_count:>20,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index"
+    },
+    "contractHash": "ef0069bb764fa1a4a08520d19ce8986466a45caac98cb380afe6356f05c09d48"
+  }
+}
