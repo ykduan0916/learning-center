@@ -1,0 +1,251 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-deep-learning-4",
+      "version": "3.0.0",
+      "title": "后训练对齐工程：SFT、RLHF-PPO、DPO 偏好优化与 GRPO 可验证奖励",
+      "subtitle": "内置 10 分钟速通卡直觉打通 Bradley-Terry 偏好模型与 DPO 为何能省掉奖励模型，横向核算 SFT / RLHF-PPO / DPO / GRPO 显存与目标差异，手算 4 采样 GRPO 相对优势并筑牢 Reward Hacking 防线。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心 D79 权威标准与顶校公开课深度精编",
+      "goals": [
+        {
+          "id": "public-course-deep-learning-4-goal-1",
+          "statement": "能基于 Bradley-Terry 偏好模型与 KL 散度约束，讲清 SFT、RLHF-PPO、DPO 与免 Critic 的 GRPO 的目标函数与显存代价差异。",
+          "evidence": "完成 7B 代码/SQL 后训练分阶段路线设计与显存/KL 权衡判断，保留数学依据。"
+        },
+        {
+          "id": "public-course-deep-learning-4-goal-2",
+          "statement": "能针对带确定性单测的代码/数学任务选用 GRPO（RLVR）手算组内相对优势，并设计防长度作弊与 Reward Hacking 的后训练验收门禁。",
+          "evidence": "完成 DPO 长度偏差迁移排查，给出数据侧与损失侧双重修复与验收门禁。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-deep-learning-4-start-1",
+          "statement": "建议已完成本课前 3 节，理解交叉熵损失、对数概率与 Transformer 自回归解码；对强化学习或偏好模型不熟悉者，可直接展开正文首章「10 分钟速通卡」建立零门槛直觉。",
+          "checkPrompt": "团队拿一个刚预训练完、尚未经过指令微调的 7B 基座模型，准备直接用 5 万道带自动化单元测试的复杂编程题跑纯 GRPO 强化学习。训练启动后发现策略几乎学不到任何有效梯度，最核心的数学原因是？",
+          "ifUnknown": "先凭直觉作答暴露盲区，再打开「10 分钟速通卡」与 4 采样 GRPO 手算逐层破案。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟 Bradley-Terry/DPO 速通卡、四范式显存对比、4 采样 GRPO 手算、PyTorch 损失实现与 Reward Hacking 防护实战。"
+      },
+      "materials": [
+        {
+          "id": "gh-transformers-releases",
+          "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578"
+        },
+        {
+          "id": "lilianweng-blog-rss",
+          "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db"
+        },
+        {
+          "id": "deepmind-blog-rss",
+          "version": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f"
+        },
+        {
+          "id": "openalex-ai-llm-agents",
+          "version": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-deep-learning-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "团队计划后训练一个开源 7B 代码与 SQL 生成模型，现有两类数据：① 2 万条高质量专家示范（输入问题 + 清晰推理与正确代码）；② 5 万道带完整自动化单元测试（Unit Test Pass/Fail）的编程与 SQL 题。\n\n请设计分阶段后训练路线与验收门禁：\n1. 说明为什么必须先用 2 万条专家数据跑 **监督微调 SFT** 冷启动，而不能直接拿基座模型对 5 万道题跑纯强化学习；\n2. 在后续阶段对比 **RLHF-PPO**、**直接偏好优化 DPO** 与 **GRPO 可验证奖励**，解释为何针对这 5 万道确定性单测题应首选 GRPO（从显存开销、优势估计公式与验真客观性三个角度）；\n3. 解释超参数 $$\\beta$$ 在 DPO 与 GRPO 中的 KL 锚定作用，并写出至少 3 条面向代码沙盒的 **Reward Hacking 防护** 门禁。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先想零方差死区（未 SFT 时 pass@G=0 导致 std(r)=0 零梯度），再对照四范式表比较 4 份权重 vs 2 份权重，最后盯紧隐藏私密单测与只读沙盒防作弊。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **先跑 SFT 冷启动的原因**：预训练基座尚未掌握指令格式、代码围栏与基本推理轨迹分布；直接跑纯 GRPO 时，同一题采样 $$G$$ 条回答几乎全部无法通过单元测试（$$r_1=\\dots=r_G=0$$），组内标准差 $$\\text{std}(\\mathbf{r})=0$$ 触发**零方差死区**，策略梯度恒为 0 且浪费海量采样算力。先跑 SFT 能把 `pass@G` 拉到非零区间，为后续强化学习创造正负对比信号。\n2. **首选 GRPO 可验证奖励（RLVR）的依据**：① **显存减半**：相比 RLHF-PPO 需常驻 4 份 7B 权重（Policy + Ref + RM + Critic 约 56 GB），GRPO 用组内相对优势 $$\\hat{A}_i = (r_i - \\bar{r})/(\\text{std}(\\mathbf{r})+\\epsilon)$$ 彻底砍掉庞大的 Critic 网络与黑盒 RM，常驻权重减半至 2 份（约 28 GB）；② **监督信号客观**：5 万道题天然拥有确定性沙盒单测作为 0/1 验真器，无需训练易被钻空子的代理奖励模型，也比离线静态偏好对（DPO）能在线探索更优推理链。\n3. **$$\\beta$$ 锚定与 Reward Hacking 防护**：$$\\beta$$ 控制相对参考策略 $$\\pi_{\\text{ref}}$$ 的 KL 散度惩罚——过小会导致策略偏离崩溃、输出乱码或刷分复读，过大则束缚探索难以提分。代码沙盒防护门禁：① 私密 Holdout 单测与训练可见单测隔离，防止模型硬编码断言；② 沙盒只读不可修改测试脚本、禁网且限制 CPU/内存/超时，扫描拦截 `sys.exit(0)` 或 monkey-patch 判题器行为；③ 课程过滤全对/全错题（避开零方差死区），并保留独立人工抽检与通用能力回归集防止对齐税失控。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-deep-learning-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-deep-learning-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "团队拿一个刚预训练完、尚未经过指令微调的 7B 基座模型，准备直接用 5 万道带自动化单元测试的复杂编程题跑纯 GRPO 强化学习。训练启动后发现策略几乎学不到任何有效梯度，最核心的数学原因是？",
+      "transfer": {
+        "id": "public-course-deep-learning-4-transfer",
+        "version": "3.0.0",
+        "prompt": "在另一条客服与文档润色产品线中，团队使用 **直接偏好优化 DPO** 对齐风格，却只准备了「正确长回答 vs 错误短回答」的偏好对（赢家平均 600 字，输家平均 80 字）。上线后发现无论用户问多简单的问题，模型都要长篇大论写 800 字废话。\n\n请解释这种 **长度偏差（Verbosity Hacking）** 的数学与数据双重成因，并给出数据侧、损失函数侧与评测门禁侧的三层修复方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的工程判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **双重成因**：① **数据侧虚假相关**：偏好集中「内容正确」与「篇幅更长」高度共线，优化器走捷径学到「拉长篇幅＝提高赢率」；② **数学侧长度放大**：标准 DPO 使用整条序列的累计对数概率 $$\\sum_{t=1}^{|y|} \\log \\pi_\\theta(y_t \\mid x, y_{<t})$$，未对序列长度 $$|y|$$ 归一化，较长回复在梯度更新中天然拥有更高的累计量级。\n2. **三层修复方案**：① **数据侧**：重构**长度匹配偏好对（Length-Controlled Pairs）**，使同组赢家与输家字数接近，并专门补录「精准简短正确回答胜过冗长空话回答」的反例对；② **损失侧**：引入序列长度归一化（如 SimPO 将对数概率改写为平均对数概率 $$\\frac{1}{|y|}\\log\\pi_\\theta(y\\mid x)$$），切断回复长度对隐式奖励的隐式放大；③ **评测门禁侧**：上线前不仅看总体胜率，必须加入**长度控制胜率（Length-Controlled Win Rate）**与平均输出长度漂移红线，禁止靠堆字数换取虚假胜率。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "偏好建模直觉与 SFT / PPO / DPO / GRPO 选型",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆四类后训练范式，不清楚各自监督信号、显存开销与 Bradley-Terry/KL 约束的作用。"
+            },
+            {
+              "level": 1,
+              "description": "区分了 SFT 与偏好优化，但未能从显存减半、无 Critic 与确定性验真器角度讲清 GRPO 优势。"
+            },
+            {
+              "level": 2,
+              "description": "清晰打通 Bradley-Terry 隐式奖励消元、四范式显存对比，并按任务特征精准编排 SFT + GRPO/DPO 路线。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第 1 节四范式对照表，核对 7B 模型 4 份权重与 2 份权重的显存账本。",
+          "goalIds": [
+            "public-course-deep-learning-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "GRPO 相对优势手算与 Reward Hacking 防护门禁",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只盯离线奖励分数上涨，忽视零方差死区、长度作弊或测试脚本篡改风险。"
+            },
+            {
+              "level": 1,
+              "description": "能算组内优势或提及防作弊，但遗漏长度归一化（SimPO）或隐藏私密单测/KL 监控细节。"
+            },
+            {
+              "level": 2,
+              "description": "准确手算 GRPO 优势并识别零方差边界，构建数据侧、损失侧与沙盒验真侧的立体 Reward Hacking 防护。"
+            }
+          ],
+          "remediation": "对照第 2 节 4 采样手算表与两大边界反例，补齐 SimPO 长度归一化与私密单测隔离设计。",
+          "goalIds": [
+            "public-course-deep-learning-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
+    },
+    "dataset": {
+      "id": "public-course-deep-learning-4-scenario",
+      "version": "3.0.0",
+      "title": "7B 代码/SQL 后训练路线设计与 DPO 长度劫持治理情境",
+      "provenance": "基于公开后训练对齐论文（InstructGPT / DPO / SimPO / DeepSeek-GRPO）、Lil'Log Reward Hacking 综述与 Hugging Face Transformers/TRL 工程实践构造的教学合成情境。",
+      "purpose": "检验学习者对 Bradley-Terry 偏好模型、KL 锚定、四类后训练显存权衡、GRPO 手算与 Reward Hacking 防护的工程掌握度。",
+      "grain": "以单组 GRPO 采样轨迹（G=4）、单条成对偏好样本与单个 7B 后训练阶段方案为分析单位。",
+      "coverage": "覆盖 SFT 冷启动、RLHF-PPO、Bradley-Terry 模型、DPO 闭式损失、SimPO 长度归一化、GRPO 相对优势与 Reward Hacking 防护。",
+      "timeSemantics": "离线偏好数据构建、在线 Rollout 沙盒判题与上线前对齐回归门禁时点。",
+      "limitations": [
+        "不同开源基座与后训练框架（TRL / verl / OpenRLHF）在 KL 近似公式（k1/k3）与批次归一化细节上略有差异，实际训练需以框架源码与熵曲线监控为准。",
+        "合成奖励样例仅作数学推演，生产后训练须配套人工盲测与 OOD 安全回归集。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 后训练对齐工程：SFT、RLHF-PPO、DPO 偏好优化与 GRPO 可验证奖励\n\n团队用 2 万条精选代码跑完开源 7B 模型的 **监督微调 SFT**，验证集损失漂亮地降到 `0.42`，可上线写 SQL 遇到 `NULL` 与窗口边界仍报错 45%。隔壁组干脆训了个黑盒奖励模型跑 RLHF-PPO，200 步后打分冲到 `9.8/10`，用户却投诉「问个列表去重都要写 800 字华丽废话还编假引用」。为什么 SFT 很快撞上推理天花板、黑盒奖励模型又极易被刷分？本节先用 10 分钟速通卡打通 **Bradley-Terry 偏好模型** 与 **直接偏好优化 DPO** 的零门槛直觉，再系统拆解 SFT、PPO、DPO 与免 Critic 的 **GRPO 可验证奖励**，并落地 **Reward Hacking 防护**。\n\n## 学完能做什么\n\n- 基于 **Bradley-Terry 偏好模型** 与 KL 散度约束，讲清 **监督微调 SFT**、RLHF-PPO、**直接偏好优化 DPO** 与免 Critic 的 **GRPO 可验证奖励** 的目标与显存差异。\n- 对带确定性单测的代码/数学任务选用 GRPO（RLVR）手算组内相对优势，并设计防长度作弊与 **Reward Hacking 防护** 门禁。\n\n## 【10 分钟速通卡】Bradley-Terry 偏好模型与 DPO 为何能省掉奖励模型\n\n人类很难稳定给回答打绝对分（7.3 还是 7.8？），却极擅长做两两盲测（A 比 B 好）。**Bradley-Terry 偏好模型**（国际象棋 Elo 积分的数学基础）把两位选手的隐藏实力分 $$r(y_w), r(y_l)$$ 之差套上 Sigmoid 曲线转为胜率：\n\n$$\nP(y_w \\succ y_l \\mid x) = \\sigma\\big(r(x, y_w) - r(x, y_l)\\big)\n$$\n\n传统 RLHF 极其笨重：先拿对比数据单训一个「评委模型」拟合 $$r$$，再用 PPO 让「厨师模型」$$\\pi_\\theta$$ 一边生成、一边看评委打分、一边再养一个「估值顾问」Critic，四套大模型吃爆显存。**直接偏好优化 DPO** 发现了一条捷径：在 KL 约束下，厨师相对参考菜谱 $$\\pi_{\\text{ref}}$$ 提升的对数概率倍率 $$\\beta \\log \\frac{\\pi_\\theta(y\\mid x)}{\\pi_{\\text{ref}}(y\\mid x)}$$，其实与隐藏奖励 $$r(x,y)$$ 仅差一个与回答无关的常数 $$\\beta \\log Z(x)$$。将其代进两两做差 $$r(x,y_w)-r(x,y_l)$$ 时，难算的 $$\\beta \\log Z(x)$$ **正负恰好抵消**！于是彻底省掉奖励模型与 Critic，一步变成稳定的分类式损失。\n\n## 一、后训练四范式全景：SFT、RLHF-PPO、DPO 与 GRPO\n\n| 范式 | 监督信号 | 核心优化目标 | 7B BF16 常驻权重显存 | 主要风险 | 最佳场景 |\n|---|---|---|---|---|---|\n| **监督微调 SFT** | 专家示范 $$(x, y^*)$$ | 交叉熵 $$-\\log \\pi_\\theta(y^*\\mid x)$$ | 1 份（`14 GB`） | 仅模仿表面，缺负样本反馈 | 冷启动、指令与代码格式 |\n| **RLHF-PPO** | 黑盒打分模型 RM | 策略梯度 + Critic + KL | **4 份（`56 GB`）** | 钻 RM 漏洞刷废话高分 | 超大通用对话与安全对齐 |\n| **直接偏好优化 DPO** | 成对偏好 $$(x, y_w, y_l)$$ | 闭式隐式奖励差 $$\\mathcal{L}_{\\text{DPO}}$$ | 2 份（Policy+Ref `28 GB`） | 赢家偏长诱发啰嗦劫持 | 风格偏好对齐、中小算力 |\n| **GRPO 可验证奖励** | 确定性单测 / 编译器 | 组内优势 $$\\hat{A}_i$$ + 裁剪 + KL | **2 份（`28 GB`，省去 Critic！）** | 篡改测试、全对/全错零梯度 | 代码、SQL 与数学推理 |\n\nRLHF 与 DPO 共享 KL 锚定目标 $$\\max_{\\pi_\\theta} \\mathbb{E}[r(x,y)] - \\beta D_{\\text{KL}}(\\pi_\\theta \\| \\pi_{\\text{ref}})$$。代入隐式奖励消去 $$Z(x)$$ 即得 DPO 损失：\n\n$$\n\\mathcal{L}_{\\text{DPO}}(\\pi_\\theta; \\pi_{\\text{ref}}) = -\\mathbb{E}_{(x, y_w, y_l)}\\left[\\log \\sigma\\left(\\beta \\log \\frac{\\pi_\\theta(y_w \\mid x)}{\\pi_{\\text{ref}}(y_w \\mid x)} - \\beta \\log \\frac{\\pi_\\theta(y_l \\mid x)}{\\pi_{\\text{ref}}(y_l \\mid x)}\\right)\\right]\n$$\n\n而 **GRPO 可验证奖励** 对同题采样 $$G$$ 条轨迹，用沙盒客观得分 $$\\mathbf{r}$$ 做组内标准化替代 Critic：\n\n$$\n\\hat{A}_i = \\frac{r_i - \\text{mean}(\\mathbf{r})}{\\text{std}(\\mathbf{r}) + \\epsilon}, \\qquad \\mathcal{J}_{\\text{GRPO}}(\\theta) = \\frac{1}{G}\\sum_{i=1}^{G}\\left[\\min\\big(\\rho_i \\hat{A}_i, \\, \\text{clip}(\\rho_i, 1-\\varepsilon, 1+\\varepsilon)\\hat{A}_i\\big) - \\beta \\, \\mathbb{D}_{\\text{KL}}(\\pi_\\theta \\| \\pi_{\\text{ref}})\\right]\n$$\n\n## 二、慢动作手算：4 采样 GRPO 相对优势与 DPO 隐式边距\n\n设一道 SQL 题采样 $$G=4$$ 条候选，经隔离沙盒跑单测得客观奖励：\n\n| 候选 | 沙盒表现 | 奖励 $$r_i$$ | 偏差 $$r_i - \\bar{r}$$ | 组内相对优势 $$\\hat{A}_i$$ | 更新方向 |\n|---|---|---:|---:|---:|---|\n| `o1` | 单测全过且格式规范 | $$1.00$$ | $$+0.50$$ | **$$+1.213$$** | 强力拉升该推理路径 |\n| `o2` | 单测全过但缺代码围栏 | $$0.80$$ | $$+0.30$$ | **$$+0.728$$** | 温和正向激励 |\n| `o3` | 漏处理 `NULL` 边界 | $$0.20$$ | $$-0.30$$ | **$$-0.728$$** | 温和抑制错误路径 |\n| `o4` | 语法报错 0 分 | $$0.00$$ | $$-0.50$$ | **$$-1.213$$** | 强力压低失败路径 |\n\n验算：均值 $$\\bar{r}=\\frac{1.0+0.8+0.2+0.0}{4}=\\mathbf{0.50}$$；总体方差 $$\\sigma^2=\\frac{0.25+0.09+0.09+0.25}{4}=0.17 \\implies \\text{std}(\\mathbf{r})=\\sqrt{0.17}\\approx \\mathbf{0.4123}$$；除以标准差即得上表四项优势。**关键边界——零方差死区**：若题太简单（全 1）或未做 SFT 冷启动太难（全 0），$$\\text{std}(\\mathbf{r})=0 \\implies \\hat{A}_i=0$$，昂贵采样产出**零梯度**！必须先跑 SFT 拉起 `pass@G > 0` 并做难度课程筛选。\n\n再核一眼 DPO（取 $$\\beta=0.1$$）：若模型给赢家隐式对数比 $$+2.0$$、输家 $$-1.0$$，边距 $$m=+0.30$$，损失 $$0.5544$$、纠错权重 $$\\sigma(-m)=0.4256$$；若排序颠倒（$$m=-0.30$$），损失升至 $$0.8544$$，纠错权重自动放大至 $$0.5744$$ 集中纠偏。\n\n## 三、PyTorch 代码实战：DPO 损失（含 SimPO 归一）与 GRPO 裁剪更新\n\n```python\nimport torch, torch.nn.functional as F\n\ndef dpo_loss(pi_w, pi_l, ref_w, ref_l, beta=0.1, len_w=None, len_l=None):\n    dw = (pi_w - ref_w) / len_w if len_w is not None else (pi_w - ref_w)\n    dl = (pi_l - ref_l) / len_l if len_l is not None else (pi_l - ref_l)\n    m = beta * (dw - dl)\n    return -F.logsigmoid(m).mean(), m.mean().item()\n\ndef grpo_loss(pi_lp, old_lp, ref_lp, rewards, eps=0.2, kl_beta=0.04):\n    std = rewards.std(unbiased=False)\n    if std.item() < 1e-6: return torch.zeros((), requires_grad=True), torch.zeros_like(rewards)\n    adv = (rewards - rewards.mean()) / (std + 1e-6)\n    rho = torch.exp(pi_lp - old_lp)\n    surr = torch.minimum(rho * adv, torch.clamp(rho, 1 - eps, 1 + eps) * adv)\n    lr = ref_lp - pi_lp\n    kl = torch.exp(lr) - lr - 1.0  # Schulman k3 非负 KL 估计\n    return -(surr - kl_beta * kl).mean(), adv\n\nla, ma = dpo_loss(torch.tensor([2.0]), torch.tensor([-1.0]), torch.tensor([0.0]), torch.tensor([0.0]))\nr = torch.tensor([1.0, 0.8, 0.2, 0.0]); lp = torch.tensor([-12., -14., -15., -18.], requires_grad=True)\n_, adv = grpo_loss(lp, lp.detach(), lp.detach() - 0.1, r)\nprint(f\"DPO={la.item():.4f} margin={ma:+.2f} | GRPO adv={[round(v, 3) for v in adv.tolist()]}\")\n```\n\n## 边界反例与 Reward Hacking 防护\n\n1. **DPO 长度偏好劫持（Verbosity Hacking）**：赢家 600 字、输家 80 字，叠加累计对数概率 $$\\sum_{t=1}^{|y|}\\log\\pi(y_t\\mid x,y_{<t})$$，模型会靠 800 字废话骗高分。**防护**：构造长度匹配偏好对 + 损失侧启用 SimPO 长度归一化 $$\\frac{1}{|y|}\\log\\pi_\\theta(y\\mid x)$$ + 监控长度控制胜率。\n2. **GRPO 单测作弊与极小 $$\\beta$$ 崩塌**：沙盒未隔离私密单测时模型会写 `sys.exit(0)` 篡改断言骗分；$$\\beta\\to 0$$ 则迅速乱码复读。**Reward Hacking 防护门禁**：隐藏 Holdout 单测 + 只读禁网限时沙盒 + 适度 KL 与策略熵监控，代理分涨但私密集跌即熔断。\n\n## 使用时注意\n\n- 90% 的垂直业务优先靠强基座 + RAG + 确定性工具验证闭环；沉淀数千条客观反馈轨迹或有低延迟私有化硬约束时再上后训练，并严守「SFT 冷启动 → 课程筛选 GRPO → 轻量长度校准 DPO」顺序。\n\n参考权威来源：[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[Google DeepMind 官方研究博客流](https://deepmind.google/blog/rss.xml)；[OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进](https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "gh-transformers-releases",
+        "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
+        "title": "Hugging Face Transformers 官方版本发布流",
+        "author": "Hugging Face",
+        "url": "https://github.com/huggingface/transformers/releases.atom",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "lilianweng-blog-rss",
+        "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+        "title": "Lil'Log（Lilian Weng）AI 研究深度综述流",
+        "author": "Lil'Log",
+        "url": "https://lilianweng.github.io/index.xml",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
+        "teachingUse": "D73一级核心领域S2/S3顶级技术综述源；覆盖LLM Agent、幻觉、奖励黑客与测试时计算。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "deepmind-blog-rss",
+        "version": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f",
+        "title": "Google DeepMind 官方研究博客流",
+        "author": "Google DeepMind",
+        "url": "https://deepmind.google/blog/rss.xml",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
+        "teachingUse": "D73一级核心领域S1/S2研究动态源；追踪科学AI、推理模型、世界模型与多模态进展。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openalex-ai-llm-agents",
+        "version": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153",
+        "title": "OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进",
+        "author": "OpenAlex (S1 学术高引)",
+        "url": "https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
+        "teachingUse": "D74一级核心领域S1学术高引演进源（OpenAlex 被引>30 + 完整摘要）；筛选经过同行与社区引证的大模型推理、Agent与检索范式演进论文。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "团队拿一个刚预训练完、尚未经过指令微调的 7B 基座模型，准备直接用 5 万道带自动化单元测试的复杂编程题跑纯 GRPO 强化学习。训练启动后发现策略几乎学不到任何有效梯度，最核心的数学原因是？",
+    "options": [
+      "缺少 SFT 冷启动时基座模型采样出的 G 条代码几乎全部通不过单测（r 全为 0），导致组内标准差 std(r)=0、相对优势全为 0，陷入零梯度死区。",
+      "GRPO 必须先额外训练一个 7B 奖励模型和一个 7B Critic 网络才能反向传播。",
+      "单元测试 0/1 奖励不能求导，因此任何强化学习算法都无法优化代码正确率。"
+    ],
+    "correctIndex": 0,
+    "explanation": "GRPO 通过同一题采样 G 条回答后的组内相对优势 (r_i - mean)/std 来构造策略梯度，既无需奖励模型也无需 Critic，且天然兼容不可微的 0/1 单元测试；但前提是组内必须同时存在成功与失败样本（pass@G > 0）。未经 SFT 冷启动时全组 0 分会造成 std(r)=0 的零梯度死区。"
+  },
+  "concepts": [
+    "监督微调 SFT",
+    "Bradley-Terry 偏好模型",
+    "直接偏好优化 DPO",
+    "GRPO 可验证奖励",
+    "Reward Hacking 防护"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D79/M2-27 新增第 4 节后训练对齐工程编审：内置 10 分钟 Bradley-Terry/DPO 速通卡、四范式显存对比、4 采样 GRPO 手算、PyTorch 可执行损失代码、KaTeX 双美元规范与 5 项星图概念锚点；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T12:30:00.000Z",
+    "sourceHashes": {
+      "gh-transformers-releases": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
+      "lilianweng-blog-rss": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+      "deepmind-blog-rss": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f",
+      "openalex-ai-llm-agents": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153"
+    },
+    "sourceUrls": {
+      "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
+      "lilianweng-blog-rss": "https://lilianweng.github.io/index.xml",
+      "deepmind-blog-rss": "https://deepmind.google/blog/rss.xml",
+      "openalex-ai-llm-agents": "https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index"
+    },
+    "contractHash": "677e947d9cc1ee30823b391af095d4858b345b7c3b01780d373a2f721ff1e266"
+  }
+}

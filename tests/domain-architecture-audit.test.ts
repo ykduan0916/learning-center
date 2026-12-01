@@ -83,7 +83,9 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   const ontoLessons = ontoCourses.reduce((n, c) => n + c.lessons.length, 0);
   const aiLessons = aiCourses.reduce((n, c) => n + c.lessons.length, 0);
   assert.ok(ontoLessons >= 33, `expected >=33 ontology lessons, got ${ontoLessons}`);
-  assert.ok(aiLessons >= 33, `expected >=33 ai-agents lessons, got ${aiLessons}`);
+  assert.ok(aiLessons >= 35, `expected >=35 ai-agents lessons, got ${aiLessons}`);
+  assert.equal(courseById("deep-learning")!.lessons.length, 4, "D79 deep-learning split to 4 lessons");
+  assert.equal(courseById("agent-memory-and-protocols")!.lessons.length, 4, "D79 agent-memory-and-protocols split to 4 lessons");
 
   // New core courses registered in tracks & catalog
   assert.ok(courseById("semantic-layer-and-enterprise-qa"), "missing new ontology course semantic-layer-and-enterprise-qa");
@@ -142,15 +144,23 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     );
   }
 
-  // Domain #5 (D77) structural, 6-ring loop, source & evolution stream invariants
+  // Domain #5 (D77 / D79) structural, 6-ring loop, source & evolution stream invariants
   const daCourses = curriculum.courses.filter((c) => c.domainId === "data-analysis");
   assert.ok(daCourses.length >= 11, `expected >=11 data-analysis courses, got ${daCourses.length}`);
   assert.ok(
-    daCourses.reduce((n, c) => n + c.lessons.length, 0) >= 33,
-    "expected >=33 data-analysis lessons",
+    daCourses.reduce((n, c) => n + c.lessons.length, 0) >= 35,
+    "expected >=35 data-analysis lessons",
   );
-  assert.ok(courseById("growth-retention-and-bayesian-decisions"), "missing D77 growth/retention/Bayesian course");
-  assert.ok(courseById("applied-tabular-modeling-and-uplift"), "missing D77 commercial tabular modeling & uplift course");
+  assert.equal(
+    courseById("growth-retention-and-bayesian-decisions")!.lessons.length,
+    4,
+    "D79 growth-retention-and-bayesian-decisions split to 4 lessons",
+  );
+  assert.equal(
+    courseById("applied-tabular-modeling-and-uplift")!.lessons.length,
+    4,
+    "D79 applied-tabular-modeling-and-uplift split to 4 lessons",
+  );
   const daActiveStreams = registeredSources.filter(
     (s) => s.domainIds.includes("data-analysis") && effectiveEvolutionMode(s) !== "off",
   );
@@ -229,6 +239,8 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     "public-course-semantic-query-1",
     "public-course-machine-learning-1",
     "public-course-deep-learning-1",
+    "public-course-deep-learning-4",
+    "public-course-agent-memory-and-protocols-4",
     "public-course-computer-systems-1",
     "public-course-database-internals-and-operations-1",
     "public-course-software-architecture-2",
@@ -237,8 +249,10 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     "public-course-containers-kubernetes-and-cloud-native-2",
     "public-course-containers-kubernetes-and-cloud-native-3",
     "public-course-growth-retention-and-bayesian-decisions-3",
+    "public-course-growth-retention-and-bayesian-decisions-4",
     "public-course-applied-tabular-modeling-and-uplift-1",
     "public-course-applied-tabular-modeling-and-uplift-2",
+    "public-course-applied-tabular-modeling-and-uplift-4",
     "public-course-statistical-inference-2",
     "public-course-quasi-experiment-did-2",
   ]) {

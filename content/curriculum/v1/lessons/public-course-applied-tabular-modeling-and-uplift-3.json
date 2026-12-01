@@ -3,35 +3,35 @@
     "unit": {
       "id": "public-course-applied-tabular-modeling-and-uplift-3",
       "version": "3.0.0",
-      "title": "可解释归因、Uplift 增量决策与上线漂移监控：SHAP ≠ 因果、Qini 曲线与 PSI 熔断",
-      "subtitle": "以“藏客服入口反致流失暴涨”拆穿 SHAP ≠ 因果陷阱，手演 Uplift 四象限、T-Learner 与 Qini 精准触达曲线，并用 PSI + 滚动 Brier 熔断器焊死生产回流 Ring 1 的完整闭环。",
+      "title": "模型可解释性与营销增量建模：SHAP 非因果边界、Uplift 四象限与 Qini 精准触达",
+      "subtitle": "以“藏客服入口反致流失暴涨”划死 SHAP 非因果红线，拆解 Uplift 增益四象限、T-Learner 与 DR-Learner 去偏机制，手算 4 档 Qini 精准触达曲线并落地沉睡狗反噬防控。",
       "domain": "数据分析与建模",
       "status": "internal-draft",
-      "author": "学习中心 D77 权威标准与数据分析工程深度精编",
+      "author": "学习中心 D79 权威标准与数据分析工程深度精编",
       "goals": [
         {
           "id": "public-course-applied-tabular-modeling-and-uplift-3-goal-1",
-          "statement": "能严格界定 SHAP 解释的是模型关联贡献而非干预因果效应，避免据此做出反效果的业务策略改动。",
+          "statement": "能阐明 Shapley 加性归因的数学机制与非因果红线，防止将高 SHAP 相关特征直接当作业务干预杠杆引发反向翻车。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-applied-tabular-modeling-and-uplift-3-goal-2",
-          "statement": "能区分传统响应预测与 Uplift 增量建模（四象限与 Qini 评估），并构建基于 PSI 与滚动 Brier 校准的上线监控与回滚闭环。",
+          "statement": "能区分传统响应率排序与 Uplift 增量建模（四象限与 T/DR-Learner），手算 Qini 曲线并锁定高 ROI 的易说服人群。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-applied-tabular-modeling-and-uplift-3-start-1",
-          "statement": "已完成商业表格 GBDT、概率校准与对照混杂基础学习，能区分观测相关性与随机实验因果效应。",
-          "checkPrompt": "某订阅产品的流失预测模型显示“近 30 天联系客服次数”的 SHAP 正贡献高居第一。若产品团队据此隐藏客服入口来压低该特征值，为什么大概率会适得其反？该用什么方法真正找到值得干预的人群？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "已完成前两节防穿越表格 GBDT、概率校准与期望利润曲线学习，能区分观测相关性与随机实验因果效应。",
+          "checkPrompt": "某订阅产品的流失预测模型显示“近 30 天联系客服次数”的 SHAP 正贡献高居第一。若产品团队据此隐藏在线客服入口来压低该特征值，为什么大概率会让真实流失率暴涨？真正想找到“发挽留券能拉回来的客户”，应切换到什么建模框架？",
+          "ifUnknown": "先尝试起点问题暴露认知盲区，再进入正文 SHAP 非因果红线与 Uplift 增量建模精讲。"
         }
       ],
       "estimatedMinutes": {
         "min": 35,
         "max": 55,
-        "basis": "含 SHAP 非因果反例拆解、Uplift 四象限与 4 档 Qini 手算、3 桶 PSI 熔断推导与可执行 Python 监控脚本。"
+        "basis": "含 Shapley 边际拆解与 3 合法用途/2 禁区对照、Uplift 四象限、T-Learner vs DR-Learner 推导、4 档 Qini 手算及可执行 Python 增量建模代码。"
       },
       "materials": [
         {
@@ -41,10 +41,6 @@
         {
           "id": "facure-causal-python",
           "version": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8"
-        },
-        {
-          "id": "sklearn-calibration",
-          "version": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940"
         }
       ],
       "activities": [
@@ -52,16 +48,16 @@
           "id": "public-course-applied-tabular-modeling-and-uplift-3-practice",
           "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某出行平台完成一次随机发券实验（实验组与对照组各 400 人），T-Learner 按预测增量 $$\\hat{\\tau}$$ 降序分成 4 档（每档实验/对照各 100 人）：\n- 档 1：`实验组转化 34，对照组转化 12`\n- 档 2：`实验组转化 22，对照组转化 16`\n- 档 3：`实验组转化 75，对照组转化 75`\n- 档 4：`实验组转化 8，对照组转化 14`\n\n此外，模型上线一月后，核心评分 3 分箱占比从基准期 `E = [0.40, 0.40, 0.20]` 突变为当期 `A = [0.15, 0.45, 0.40]`。\n\n请完成：① 逐档标出 Uplift 四象限类型与累计 Qini 增量，并计算“仅触达前 50%（档 1+2）” vs “传统响应模型前 50%（选转化率最高的档 3+1）”的净增转化人数差距；② 手算该模型的总 PSI（提示：$$\\ln(0.15/0.40)\\approx -0.9808,\\; \\ln(0.45/0.40)\\approx 0.1178,\\; \\ln(0.40/0.20)\\approx 0.6931$$）并判断应触发绿/黄/红哪级熔断动作；③ 针对 14 天转化延迟标签，说明该如何设计不误报的校准监控闭环。",
+          "instructions": "某本地生活平台完成一次 800 名用户的随机发券对照实验（实验组与对照组各 400 人），Uplift 模型按预测个体因果增量 $$\\hat{\\tau}(x)$$ 降序切分为 4 档（每档实验组 $$N_t = 100$$、对照组 $$N_c = 100$$）：\n- **档 1**：`实验组转化 38，对照组转化 14`\n- **档 2**：`实验组转化 25，对照组转化 17`\n- **档 3**：`实验组转化 82，对照组转化 82`\n- **档 4**：`实验组转化 6，对照组转化 15`\n\n此外，该平台挽留模型的 SHAP 蜂群图显示“过去 30 天打开账单明细页次数”与流失风险呈强烈正相关，产品经理据此提出“把账单明细页藏进三级菜单”以降低流失。\n\n请完成三步精准决策分析：\n1. 逐档判定 Uplift 四象限归属与本档净增量，手算 4 档累计 **Qini 曲线** $$Q(k)$$；量化对比“Uplift 精准触达前 50%（档 1 + 档 2）”“全量 100% 撒券”与“传统响应模型前 50%（按实验组转化率排序选档 3 + 档 1）”三种策略的净增转化人数与预算效率差距；\n2. 若发券单客成本为 10 元、单次净增转化带来毛利 100 元，从 ROI 与 **沉睡狗反噬防控** 视角确定最优截断档位，并计算误触档 4 会同时造成哪两重损失；\n3. 用未观测混杂路径反驳“隐藏账单明细页防流失”的 SHAP 误用方案，并指出 SHAP 在该项目中的 2 项合法合规用途。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "Qini 增量公式：$$Q(k) = Y_t(k) - Y_c(k) \\cdot (N_t/N_c)$$；PSI 公式：$$\\sum (A_b - E_b)\\ln(A_b/E_b)$$；牢记区分实时 PSI 层与滞后 14 天成熟 Brier 层。",
+              "text": "当每档 Nt = Nc = 100 时，Qini 累计增量简化为累加 (Yt - Yc)；传统响应模型会按实验组转化率 82% > 38% > 25% > 6% 排序，把必然转化者（档 3）排到第一位！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "① Uplift 四象限与 Qini 手算：\n- 档 1（易说服者）：增量 `34-12 = +22`，累计 `+22`；\n- 档 2（轻度易说服）：增量 `22-16 = +6`，累计 **+28（峰值！）**；\n- 档 3（必然转化者）：增量 `75-75 = 0`，累计 `+28`；\n- 档 4（沉睡狗）：增量 `8-14 = -6`，累计回落至 `+22`。\n精准触达前 50%（档 1+2）斩获 **+28** 净增转化（既省一半券预算，又高于全量撒券的 `+22`）；而传统响应模型把 75% 转化的档 3 排第一，前 50% 选 `档3+档1` 仅得 `0 + 22 = +22`，白白浪费 50% 预算补贴必然转化者！\n② PSI 手算：$$(-0.25)(-0.9808) + (0.05)(0.1178) + (0.20)(0.6931) = 0.2452 + 0.0059 + 0.1386 = \\mathbf{0.3897 \\ge 0.25}$$ ——严重漂移，立即触发 **红灯熔断并平滑降级至基线模型**！\n③ 延迟标签监控闭环：实时层每日监控特征与预测分 PSI（零延迟）；效果层严格等待 T+14 天转化窗口走满后，才对成熟队列计算滚动 Brier Score 与 P/A 比，避免把未到期样本误判为模型雪崩；触发红灯后自动回流 Ring 1 核查上游 Schema/口径变更，再重新零穿越训练与 AB 灰度发布。",
+              "text": "1. **4 档 Uplift 四象限与 Qini 手算**：\n   - 档 1（易说服者 Persuadables）：增量 `38 - 14 = +24`，累计 $$Q(1) = +24$$；\n   - 档 2（轻度易说服者）：增量 `25 - 17 = +8`，累计 $$Q(2) = \\mathbf{+32}$$（Qini 峰值！）；\n   - 档 3（必然转化者 Sure Things）：增量 `82 - 82 = 0`，累计 $$Q(3) = +32$$；\n   - 档 4（沉睡狗 Sleeping Dogs）：增量 `6 - 15 = -9`，累计回落至 $$Q(4) = +23$$。\n   **策略对比**：Uplift 触达前 50%（档 1+2）仅花一半预算就收获 **+32** 净增转化，不仅完胜全量撒券的 `+23`（多赚 9 单且省一半钱），更彻底碾压传统响应模型前 50%（选档 3+1，仅得 `0 + 24 = +24`，白白浪费 50% 预算补贴必然转化者）！\n2. **ROI 截断与沉睡狗双重损失**：档 2 增量 8% 带来的单客期望毛利为 `8% × 100 = 8 元 < 10 元券成本`（仅就财务净利看，档 1 的 `24% × 100 - 10 = +14 元/人` 大幅盈利，而档 2 已微亏 `-2 元/人`，具体截断应在 $$\\hat{\\tau}(x) > c/v = 10\\%$$ 处精准落刀！）。若误触档 4 沉睡狗，既白花 100 × 10 = 1,000 元渠道补贴，又额外逼走 9 位本会自然留存/转化的客户（倒亏 900 元毛利），双重净亏 **-1,900 元**！\n3. **SHAP 非因果批驳**：客户频繁看账单明细往往源于“怀疑被错扣费或对价格不满”（混杂因素 $$U$$），$$U$$ 同时推高了查看账单（$$X$$）与退订流失（$$Y$$）。隐藏账单入口消不掉计费疑虑，反而激化不信任导致投诉流失暴涨！SHAP 的合法用途在于：① 审计模型是否泄漏了事后退费字段或存在异常依赖；② 辅助发现“账单疑虑”这一待验业务假设，随后用小流量随机对照实验（如推出透明账单解读卡片）验证真实因果效应。",
               "kind": "reference"
             }
           ],
@@ -79,87 +75,87 @@
       "transfer": {
         "id": "public-course-applied-tabular-modeling-and-uplift-3-transfer",
         "version": "3.0.0",
-        "prompt": "迁移到 B2B 客户成功挽留：销售团队没有做过随机对照实验，过去一年全靠客户经理“凭经验挑最可能续约的大客户寄送高价值礼盒”，现在想把这份历史记录直接喂给 T-Learner 训一个 Uplift 模型来指导明年礼盒预算；同时，模型 SHAP 图显示“过去 90 天登录后台次数”贡献最高，有人建议通过每日弹强制打卡弹窗刷高登录次数以防流失。请从因果识别与生产监控双维度给出严密批驳与可行落地路线。",
+        "prompt": "迁移到 B2B SaaS 年度续约挽留：客户成功团队过去一年**没有做过随机对照实验**，全凭客户经理主观经验，把高成本“一对一专属架构师巡检”优先派给了“历史续约率最高的大客户”，普通中小客户几乎从未享受过巡检。如今算法同事想把这份历史记录直接喂给 **T-Learner** 训练 Uplift 模型来指导明年巡检预算；同时，模型 SHAP 图显示“过去 90 天后台登录天数”负向贡献最大（登录越多越不流失），运营主管提议给所有静音客户每日强弹“登录打卡领积分”弹窗刷高登录次数。请从 **因果选择偏差与 DR-Learner 正交化**、**SHAP 非因果与沉睡狗反噬** 两个维度严密批驳，并给出稳妥的落地路线。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与技术依据",
+            "label": "你的因果识别批驳与技术推导",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与风险兜底",
+            "label": "适用边界与稳妥落地路线",
             "type": "text"
           }
         ],
-        "reference": "① **批驳直接拿历史观察数据训 T-Learner**：过去礼盒是经理专挑高意向大客寄送的，干预分配严重非随机（强选择偏差）！直接训 $$\\hat{\\mu}_1 - \\hat{\\mu}_0$$ 会把“本来就铁定续约的超级大客”错判成礼盒带来的超高增量。正确路线：先切出小流量做随机对照实验（RCT）采集无偏 Uplift 基准数据；若短期必须复用历史数据，须校验重叠假设（Positivity）并采用倾向得分逆概率加权/正交化的 **DR-Learner**，且结论须用后续 RCT 验证。\n② **批驳拿 SHAP 强制刷登录**：高登录次数是“客户本身深度使用产品、业务依赖强”的结果而非孤立原因（SHAP 反映的是模型相关性贡献，绝非干预因果！）。靠强制弹窗刷登录属于典型“操纵代理指标（Goodhart's Law）”，不仅不能提升真实黏性，反而制造大批“沉睡狗”反感退订。\n③ **生产监控闭环**：上线后建立实时 PSI 特征监控 + 滞后完整续约周期后的成熟 Brier/Qini 复盘，任何分布突变立即触发自动回滚与上游口径审计。",
+        "reference": "1. **批驳拿强选择偏差历史数据硬训 T-Learner**：过去巡检高度倾斜给本来就极易续约的超级大客，处理组与对照组的协变量分布严重错位（违背随机分配与良好重叠）！T-Learner 分别拟合 $$\\hat{\\mu}_1(x)$$ 与 $$\\hat{\\mu}_0(x)$$ 时，正则化偏置与外推误差会在相减后剧烈放大，把“大客天生高续约”误算成巡检的虚假巨额增量。**正确路线**：① 若短期必须复用观测数据，须先审计共同支撑/重叠假设（Positivity，剔除倾向得分 $$\\hat{e}(x) \\approx 0$$ 或 $$1$$ 的极端样本），再采用折外交叉拟合的 **DR-Learner（双稳健伪结果正交化）** 借助倾向得分逆概率残差项抵消单侧模型偏误；② 更根本的方案是切出 10%–20% 流量开展小规模随机对照实验（RCT），用无偏数据校准增量估计与 Qini 曲线。\n2. **批驳拿 SHAP 强制弹窗刷登录与沉睡狗反噬**：高登录天数是“客户业务深度绑定产品”的表象结果（而非独立原因），靠强行弹窗刷代理指标触发 Goodhart 定律，丝毫无法制造真实业务黏性；更致命的是，对那些正默默自动续费的低频客户（**沉睡狗**）高频弹窗打扰，会直接提醒对方“我竟然还在为没怎么用的软件付年费”，诱发大批取消自动续费的反噬损失！务必通过 Uplift 识别并严格屏蔽 $$\\hat{\\tau}(x) < 0$$ 的沉睡狗人群。",
         "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "SHAP 边际贡献机制与非因果边界辨析",
+          "label": "Shapley 加性归因机制与 SHAP 非因果红线界定",
           "anchors": [
             {
               "level": 0,
-              "description": "把高 SHAP 特征直接当成业务干预杠杆，无法用混杂或逆向因果解释为何会反向翻车。"
+              "description": "把高 SHAP 特征直接当作业务干预抓手，无法用混杂或逆向因果解释为何隐藏客服/账单入口会反向翻车。"
             },
             {
               "level": 1,
-              "description": "知道 SHAP 不等于因果，但说不清 Shapley 加性拆解机制或其合法适用场景（排错/审计/合规）。"
+              "description": "知道 SHAP 不等于因果，但说不清 Shapley 边际贡献机制，或漏掉 SHAP 在排错/审计/合规中的合法价值。"
             },
             {
               "level": 2,
-              "description": "能讲清 Shapley 边际贡献本质，精准用混杂/共线性反例划清 SHAP 非因果红线，并准确分流至因果/Uplift 框架。"
+              "description": "准确阐释 Shapley 加性拆解原理，用混杂与代理指标反例划清 SHAP 非因果红线，清晰区分 3 项合法用途与 2 项禁区。"
             }
           ],
-          "remediation": "复习第 1 节“隐藏客服入口”混杂反例，明确列出 SHAP 的 3 项正确用途与 2 项绝对禁区。",
+          "remediation": "重读第 1 节 Shapley 加性拆解、“隐藏客服入口”混杂反例及 3 合法用途 / 2 禁区对照表。",
           "goalIds": [
             "public-course-applied-tabular-modeling-and-uplift-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "Uplift 四象限、Qini 评估与 PSI/校准漂移生产闭环",
+          "label": "Uplift 四象限、T/DR-Learner 选型与 Qini 精准触达及沉睡狗防控",
           "anchors": [
             {
               "level": 0,
-              "description": "混淆响应预测与 Uplift 增量，不会算 Qini 与 PSI，且上线后缺乏延迟标签与熔断设计。"
+              "description": "混淆高响应率排序与 Uplift 增量建模，不会算 Qini 曲线，或拿强选择偏差历史数据直接跑 T-Learner。"
             },
             {
               "level": 1,
-              "description": "能区分四象限并算基本 PSI，但未对比响应模型补贴浪费，或忽略了延迟标签成熟窗与非随机数据边界。"
+              "description": "能划分四象限并算出基本 Qini 增量，但未对比响应模型补贴浪费、未算沉睡狗双重损失或讲不清 DR-Learner 去偏原理。"
             },
             {
               "level": 2,
-              "description": "能手算 T-Learner Qini 曲线与 PSI 红黄绿阈值，清晰设计“实时 PSI + 成熟 Brier + 熔断回流 Ring 1”完整生产闭环。"
+              "description": "精准手算 Qini 曲线并按 τ(x) > c/v 截断，透彻对比 T-Learner 与 DR-Learner 适用边界，严格落地沉睡狗屏蔽防线。"
             }
           ],
-          "remediation": "重演第 2 节 4 档 Qini 对比表与第 3 节 3 桶 PSI 计算，画出从红灯熔断回到 Ring 1 审计的闭环路径。",
+          "remediation": "复演第 2–3 节 Uplift 四象限、DR-Learner 伪结果公式、4 档 Qini（+28 vs +22）手算表与 Python 代码。",
           "goalIds": [
             "public-course-applied-tabular-modeling-and-uplift-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断与分析建模采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
+      "judgment": "开放判断与增量建模分析采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家或生产认证。"
     },
     "dataset": {
       "id": "public-course-applied-tabular-modeling-and-uplift-3-scenario",
       "version": "3.0.0",
-      "title": "订阅流失 SHAP 归因、RCT 发券 Uplift 与 PSI 漂移巡检情境",
-      "provenance": "基于 Christoph Molnar《Interpretable Machine Learning》、Matheus Facure 因果开源书与 scikit-learn 校准指南构造的合成情境。",
-      "purpose": "检验 SHAP 非因果红线、Uplift 四象限与 Qini 增量评估、PSI/Brier 漂移监控与自动熔断闭环设计能力。",
-      "grain": "单客户随机对照实验记录与按日聚合的生产分箱巡检快照。",
-      "coverage": "覆盖 Shapley 归因、SHAP ≠ 因果反例、Uplift 四象限、T-Learner、Qini 曲线、PSI 阈值与延迟标签滚动校准监控。",
-      "timeSemantics": "实时特征分布 PSI 与滞后成熟标签 Brier 分层监控。",
+      "title": "订阅流失 SHAP 混杂反例、RCT 发券 4 档 Qini 精准触达与观测偏差 DR-Learner 情境",
+      "provenance": "基于 Christoph Molnar《Interpretable Machine Learning》与 Matheus Facure《Causal Inference for the Brave and True》构造的合成商业情境。",
+      "purpose": "检验 SHAP 边际贡献与非因果边界、Uplift 四象限、T-Learner 与 DR-Learner 去偏、Qini 精准触达评估与沉睡狗反噬防控能力。",
+      "grain": "单客户随机发券对照记录、观测选择偏差样本及按预测增量分档的 Qini 评估表。",
+      "coverage": "覆盖 SHAP 边际贡献与非因果边界、Uplift 增益四象限、T-Learner 与 DR-Learner、Qini 曲线精准触达评估与沉睡狗反噬防控。",
+      "timeSemantics": "干预前特征切片、随机或观测干预分配及干预后固定观察窗转化结局。",
       "limitations": [
-        "T-Learner 无偏性高度依赖随机对照实验（RCT）或严格满足无未观测混杂；非随机观察数据须升级 DR-Learner。",
-        "PSI 对分箱边界与零占比敏感，生产计算须固定基准分箱切点并加极小平滑项防除零。"
+        "T-Learner 在干预效应微弱或处理/对照组样本严重不均衡时方差较大，观测数据下更会受选择偏差严重扭曲。",
+        "DR-Learner 依赖无未观测混杂（Unconfoundedness）与重叠假设（Positivity），当某人群倾向得分趋近 0 或 1 时逆概率权重会剧烈爆炸，须截断倾向得分并尽量用 RCT 验证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 可解释归因、Uplift 增量决策与上线漂移监控：SHAP ≠ 因果、Qini 曲线与 PSI 熔断\n\n某订阅平台分析师跑出流失模型的 SHAP 蜂群图，排名第一的正向流失特征竟是 **“近 30 天联系客服次数”**！产品总监当场拍板：“把在线客服入口藏深三级，压低客服联系次数，帮公司降流失！”上线两周，差评爆发、**真实流失率反涨 9 个百分点**！与此同时，营销部拿高响应模型给“本来就会买”的老客白送百万优惠券；三个月后换季特征漂移，模型静默失效整月才在坏账报表中暴露！\n\n本节作为商业表格建模与生产监控终环，融合 Molnar《Interpretable Machine Learning》、Facure Python 因果实战与 scikit-learn 校准指南，一次性焊死最后三道防线：**SHAP 非因果红线、Uplift 增量触达、PSI 与校准漂移熔断闭环**。\n\n## 学完能做什么\n\n- 能用 Shapley 加性拆解与混杂反例，严格划清 **SHAP 边际贡献与非因果边界**，避免拿观测归因制定反向策略。\n- 能掌握 **Uplift 增益四象限与 T-Learner** 增量建模，手算 **Qini 曲线精准触达评估**，避开“必然转化者”补贴浪费与“沉睡狗”负收益。\n- 能搭建 **PSI 特征与校准漂移监控**、延迟标签对账与自动熔断回滚闭环，使异常模型自动回流上游重检重训。\n\n## 一、SHAP 边际贡献与非因果边界：为何拿 SHAP 当策略指南必翻车\n\n源自合作博弈论的 **SHAP** 将单条预测与全局基准的差值唯一、加性地拆解给各特征：\n\n$$\nf(x) = \\phi_0 + \\sum_{j=1}^{M}\\phi_j(x), \\qquad\n\\phi_j(x) = \\sum_{S \\subseteq F \\setminus \\{j\\}}\\frac{|S|!\\,(M-|S|-1)!}{M!}\\Big[v(S\\cup\\{j\\}) - v(S)\\Big]\n$$\n\n**铁律刻进肌肉记忆：SHAP 只解释“预测模型如何靠特征算分”，绝不等于“在现实世界动手改动该特征后的因果效应（SHAP ≠ 因果）”！** 两大冷峻反例：\n1. **未观测混杂与逆向因果**：产品 Bug 或错扣费（混杂 $$U$$）同时导致“联系客服（$$X$$）”和“流失（$$Y$$）”。`TreeSHAP` 忠实反映 $$X$$ 是极强的预警代理信号，但强行藏起客服入口（压低 $$X$$）消不掉 Bug $$U$$，反断了唯一挽留通道，造成灾难性反噬！\n2. **共线性分摊**：房价与消费力高度相关，树分裂随机偏向其一，SHAP 只是复述树的分裂偏好，改邮编绝不能提升还款能力。\n\n**SHAP 正确用法**：模型排错与数据泄漏审计（揪出事后催收列）、风控拒贷合规说明、提出待验假设；一旦要定**干预/发券策略**，必须转交因果与 **Uplift 建模**！\n\n## 二、Uplift 增益四象限与 T-Learner：手算 Qini 曲线精准触达\n\n传统响应模型预测 $$\\mathbb{P}(Y=1 \\mid X, T=1)$$，**Uplift 建模**直接估计个体因果增量（CATE）：\n\n$$\n\\tau(x) = \\mathbb{E}\\!\\left[Y(1) - Y(0) \\mid X = x\\right]\n$$\n\n| Uplift 四象限 | 不干预（$$T=0$$） | 干预（$$T=1$$） | 增量 $$\\tau(x)$$ | 商业触达决策 |\n|---|---|---|---:|---|\n| **易说服者（Persuadables）** | 不买（0） | **会买（1）** | **$$>0$$** | **唯一值得砸钱的黄金靶心！** |\n| **必然转化者（Sure Things）** | 会买（1） | 会买（1） | **$$0$$** | 传统响应模型最爱盯他们，发券纯白送！ |\n| **无望群体（Lost Causes）** | 不买（0） | 不买（0） | **$$0$$** | 怎么推都不买，浪费渠道成本 |\n| **沉睡狗（Sleeping Dogs）** | **留存（1）** | **被打扰退订（0）** | **$$<0$$** | **触达反致负收益，必须屏蔽！** |\n\n**T-Learner**：基于随机实验（RCT）数据，在干预组训 $$\\hat{\\mu}_1(x)$$、对照组训 $$\\hat{\\mu}_0(x)$$，增量得分 $$\\hat{\\tau}(x) = \\hat{\\mu}_1(x) - \\hat{\\mu}_0(x)$$。因个体无法同时经历干预与对照，评测须用 **Qini 曲线**——按 $$\\hat{\\tau}$$ 降序分桶，计算累计增量转化人数：\n\n$$\nQ(k) = Y_t(k) - Y_c(k)\\cdot\\frac{N_t(k)}{N_c(k)}\n$$\n\n**慢动作 4 档手算**（800 名 RCT 测试客均分 4 档，每档实验组 $$N_t=100$$、对照组 $$N_c=100$$）：\n\n| Uplift 档位 | 四象限画像 | 实验转化 $$Y_t$$ | 对照转化 $$Y_c$$ | 本档增量 | 累计 Qini $$Q(k)$$ | 随机基线 |\n|---|---|---:|---:|---:|---:|---:|\n| Q1（前 25%） | 易说服者 | 30（30%） | 10（10%） | **+20** | **+20** | +5 |\n| Q2（前 50%） | 轻度说服 | 20（20%） | 15（15%） | **+5** | **+25（峰值！）** | +10 |\n| Q3（前 75%） | 必然转化者 | 80（80%） | 80（80%） | **0** | +25 | +15 |\n| Q4（100%） | 沉睡狗 | 10（10%） | 15（15%） | **-5（倒亏）** | +20 | +20 |\n\n**震撼对比**：Uplift 触达前 50%（Q1+Q2）花一半预算拿 **+25** 增量，超越全量撒券的 `+20`（绕开了 Q4 沉睡狗）！而传统响应模型把 80% 转化的 Q3 排第一，前 50% 选 `Q3+Q1` 仅拿 `+20` 增量，白烧一半补贴给必然转化者！Qini 曲线高出随机线围成的面积越大，增量精准度越强。\n\n## 三、PSI 特征与校准漂移监控：焊死 Ring 6 → Ring 1 生产闭环\n\n模型上线才是持久战开始，三层生产监控缺一不可：\n1. **上游特征与分数漂移 — PSI（Population Stability Index）**：\n\n$$\n\\mathrm{PSI} = \\sum_{b=1}^{B}\\left(A_b - E_b\\right)\\ln\\!\\left(\\frac{A_b}{E_b}\\right)\n$$\n\n红黄绿阈值：**$$\\mathrm{PSI} < 0.10$$ 绿灯稳定；$$0.10 \\le \\mathrm{PSI} < 0.25$$ 黄灯排查；$$\\mathrm{PSI} \\ge 0.25$$ 红灯熔断！**\n**3 桶手算**：基准分箱 $$E=[0.50, 0.30, 0.20]$$ 漂移为当期 $$A=[0.25, 0.35, 0.40]$$：\n$$\\mathrm{PSI} = (-0.25)\\ln(0.5) + 0.05\\ln(1.167) + 0.20\\ln(2.0) = 0.1733 + 0.0077 + 0.1386 = \\mathbf{0.3196 \\ge 0.25}$$ ——立即触发红灯！\n2. **下游校准漂移 — 滚动 Brier Score 与 P/A 比**：防“输入没变但规律变了（概念漂移）”。待标签走满成熟窗（如 T+7 / T+30 天）回流对账，监控滚动 Brier 恶化幅度与预测/实际比（P/A 偏离 `[0.85, 1.15]`）。\n3. **自动熔断回滚，回流 Ring 1 闭环**：红灯即平滑降级至上版稳健基线模型，同时工单逆向回查 **Ring 1 星型数仓 Schema 与口径 → 零穿越重训 → 概率校准与 Qini 验证 → AB 灰度上线**，完整闭环！\n\n## 四、可执行 Python 代码：Qini 评估与 PSI 漂移熔断器\n\n```python\nimport math\n\ntiers = [\n    {\"name\": \"Q1_易说服者\", \"nt\": 100, \"yt\": 30, \"nc\": 100, \"yc\": 10},\n    {\"name\": \"Q2_轻度说服\", \"nt\": 100, \"yt\": 20, \"nc\": 100, \"yc\": 15},\n    {\"name\": \"Q3_必然转化\", \"nt\": 100, \"yt\": 80, \"nc\": 100, \"yc\": 80},\n    {\"name\": \"Q4_沉睡狗\",   \"nt\": 100, \"yt\": 10, \"nc\": 100, \"yc\": 15},\n]\n\ndef qini_curve(rows: list[dict]) -> list[tuple[str, float]]:\n    cnt = cyt = cnc = cyc = 0\n    out = []\n    for r in rows:\n        cnt += r[\"nt\"]; cyt += r[\"yt\"]; cnc += r[\"nc\"]; cyc += r[\"yc\"]\n        out.append((r[\"name\"], round(cyt - cyc * (cnt / cnc), 1)))\n    return out\n\nprint(\"Uplift Qini:\", qini_curve(tiers))\n# [('Q1_易说服者', 20.0), ('Q2_轻度说服', 25.0), ('Q3_必然转化', 25.0), ('Q4_沉睡狗', 20.0)]\nresp_rows = sorted(tiers, key=lambda r: r[\"yt\"] / r[\"nt\"], reverse=True)\nprint(\"响应排序 Qini:\", qini_curve(resp_rows))  # 前 50% 仅 +20.0（浪费补贴在 Q3）\n\ndef compute_psi(expected: list[float], actual: list[float], eps: float = 1e-6) -> float:\n    return sum((max(a, eps) - max(e, eps)) * math.log(max(a, eps) / max(e, eps))\n               for e, a in zip(expected, actual))\n\ndef drift_circuit_breaker(exp_d: list[float], act_d: list[float], base_brier: float,\n                          live_brier: float, pa_ratio: float) -> dict:\n    psi, b_jump = compute_psi(exp_d, act_d), (live_brier - base_brier) / base_brier\n    if psi >= 0.25 or b_jump >= 0.25 or not (0.85 <= pa_ratio <= 1.15):\n        action = \"CIRCUIT_BREAK_ROLLBACK\"\n    elif psi >= 0.10 or b_jump >= 0.10:\n        action = \"YELLOW_AUDIT_UPSTREAM\"\n    else:\n        action = \"GREEN_HEALTHY\"\n    return {\"psi\": round(psi, 4), \"brier_jump_pct\": round(b_jump * 100, 1), \"action\": action}\n\nprint(\"生产巡检:\", drift_circuit_breaker([0.50, 0.30, 0.20], [0.25, 0.35, 0.40], 0.18, 0.23, 1.32))\n# {'psi': 0.3196, 'brier_jump_pct': 27.8, 'action': 'CIRCUIT_BREAK_ROLLBACK'}\n```\n\n## 五、边界反例：非随机数据硬跑 T-Learner & 忽略标签延迟\n\n1. **反例一：拿非随机历史数据直接训 T-Learner**。运营历来专挑高意向老客发券，$$\\hat{\\mu}_1$$ 与 $$\\hat{\\mu}_0$$ 人群天生不同，相减得出的只是选择偏差！须改用倾向得分正交化的 **DR-Learner** 或因果森林，并用小流量随机实验校准。\n2. **反例二：30 天违约模型第 7 天拿未成熟样本算滚动 Brier**。坏账尚未暴露致观测违约率虚低，天天误拉 `CIRCUIT_BREAK` 熔断！监控须严分**实时层（当日 PSI）**与**成熟层（滞后 T+30 天 Brier 与 P/A 比）**。\n\n## 使用时注意\n\n- 增量效应极微弱时，T-Learner 双模型相减会放大方差，进阶可改用 X-Learner 或 Causal Forest。\n- 至此，商业分析与表格建模已首尾闭环：星型粒度 → 滚动时间验证 → 残差自助区间 → 零泄漏 GBDT → 校准利润曲线与 Conformal → SHAP 非因果、Uplift Qini 与 PSI 监控回流！\n\n参考权威来源：[Interpretable Machine Learning（Christoph Molnar 可解释建模与 SHAP 开源权威书）](https://christophm.github.io/interpretable-ml-book/)；[Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）](https://matheusfacure.github.io/python-causality-handbook/landing-page.html)；[scikit-learn Probability Calibration（Platt / Isotonic 概率校准官方指南）](https://scikit-learn.org/stable/modules/calibration.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "lesson": "# 模型可解释性与营销增量建模：SHAP 非因果边界、Uplift 四象限与 Qini 精准触达\n\n上一节我们把高 AUC 模型校准成了真实概率并算出期望利润最优阈值；可刚搬上业务大屏，无数团队就接连踩中两颗百万暗雷：① **把解释当因果**——流失模型 SHAP 排第一的是“近 30 天联系客服次数”，产品总监下令把客服入口藏深三级，两周后**真实流失率反涨 9 个百分点**！② **拿响应模型烧补贴**——把转化率最高的前 50% 客群全发券，事后对照才发现一半补贴白送给了本就会买单的人，另一批老客还被弹窗吵醒直接退订！\n\n本节融合 Molnar《Interpretable Machine Learning》与 Facure 因果指南，焊死 **SHAP 非因果边界**，落地 **Uplift 增量建模、T/DR-Learner 与 Qini 精准触达**。\n\n## 学完能做什么\n\n- 掌握 Shapley 加性拆解与混杂反例，严守 **SHAP 边际贡献与非因果边界**（3 项合法用途 vs 2 项禁区）。\n- 吃透 **Uplift 增益四象限** 与 **沉睡狗反噬防控**，对比 **T-Learner 与 DR-Learner** 在 RCT 与观测偏置下的优劣。\n- 手算 **Qini 曲线精准触达评估**，量化 Uplift 前 50%（`+28`）如何碾压响应模型前 50%（`+22`）。\n\n## 一、SHAP 边际贡献与非因果边界：为何“藏客服降流失”必遭反噬\n\n合作博弈论出身的 **SHAP** 将单客预测值 $$f(x)$$ 与基线均值 $$\\phi_0$$ 的差额唯一加性地拆给各特征：\n\n$$\nf(x) = \\phi_0 + \\sum_{j=1}^{M}\\phi_j(x), \\qquad \\phi_j(x) = \\sum_{S \\subseteq F \\setminus \\{j\\}} \\frac{|S|!\\,(M - |S| - 1)!}{M!}\\Big[v(S \\cup \\{j\\}) - v(S)\\Big]\n$$\n\n例如全局流失率 $$\\phi_0 = 0.20$$，某客户打分 $$0.52$$，SHAP 拆出 `联系客服 4 次 (+0.35)`、`在网 24 月 (-0.08)`、`报错次数 (+0.05)`。**铁律：SHAP 只解释“模型靠什么算分”，绝不等于“改动该特征的因果效应（SHAP ≠ 因果）”！**\n- **未观测混杂反例**：产品 Bug 或错扣费（混杂 $$U$$）同时引发“联系客服（$$X$$）”与“流失（$$Y$$）”。隐藏客服入口消不掉 Bug，反断了唯一挽留通道导致流失暴涨！共线性下邮编分摊收入贡献亦同理。\n\n| 类别 | 具体场景 | 核心边界 |\n|---|---|---|\n| **合法用途 ①** | 模型排错与泄漏审计 | 揪出事后催收/退费等穿越特征 |\n| **合法用途 ②** | 风控合规归因说明 | 向监管/拒贷人解释模型评分依据 |\n| **合法用途 ③** | 业务待验假设生成 | 顺着高 SHAP 追查根因并用 RCT 验证 |\n| **绝对禁区 ①** | 强行操纵高 SHAP 代理特征 | 藏客服/强弹刷登录，触发 Goodhart 反噬 |\n| **绝对禁区 ②** | 按观测 SHAP 分配营销预算 | “谁会买”不等于“给谁发券才多买” |\n\n## 二、Uplift 增益四象限与沉睡狗反噬防控\n\n传统响应模型预测 $$\\mathbb{P}(Y=1 \\mid X, T=1)$$，**Uplift 建模**直接估计个体因果增量（CATE）：\n\n$$\n\\tau(x) = \\mathbb{E}\\!\\left[Y(1) - Y(0) \\mid X = x\\right]\n$$\n\n| Uplift 增益四象限 | 不干预 $$Y(0)$$ | 干预 $$Y(1)$$ | 增量 $$\\tau(x)$$ | 商业策略 |\n|---|---|---|---:|---|\n| **易说服者（Persuadables）** | 0 | **1** | **$$> 0$$** | **唯一值得砸钱的黄金靶心！** |\n| **必然转化者（Sure Things）** | 1 | 1 | **$$0$$** | 响应模型最爱盯他们，发券纯白送 |\n| **无望群体（Lost Causes）** | 0 | 0 | **$$0$$** | 怎么推都不买，白耗通道费 |\n| **沉睡狗（Sleeping Dogs）** | **1** | **0** | **$$< 0$$** | **触达反致退订负收益，必须硬屏蔽！** |\n\n**沉睡狗反噬防控**在自动续费订阅业务中尤为致命：静默自动续费老客收到促销邮件猛然记起扣费，立刻点取消订阅！只有 Uplift 能揪出 $$\\hat{\\tau}(x) < 0$$ 并强制拦截。\n\n## 三、T-Learner 与 DR-Learner 及 Qini 曲线精准触达评估手算\n\n1. **T-Learner（RCT 基线）**：处理组训 $$\\hat{\\mu}_1(x)$$、对照组训 $$\\hat{\\mu}_0(x)$$，得 $$\\hat{\\tau}_{\\text{T}} = \\hat{\\mu}_1 - \\hat{\\mu}_0$$。在 RCT 上直观好用，但在**观测选择偏差**数据下（经理专挑大客发券）外推误差相减会被严重放大！\n2. **DR-Learner（双稳健正交化）**：交叉拟合结果模型 $$\\hat{\\mu}_1, \\hat{\\mu}_0$$ 与倾向得分 $$\\hat{e}(x)$$，构造 AIPW 伪结果回归至 $$X$$：\n\n$$\n\\psi_i = \\hat{\\mu}_1(x_i) - \\hat{\\mu}_0(x_i) + \\frac{T_i(Y_i - \\hat{\\mu}_1(x_i))}{\\hat{e}(x_i)} - \\frac{(1 - T_i)(Y_i - \\hat{\\mu}_0(x_i))}{1 - \\hat{e}(x_i)}\n$$\n\n逆概率残差项实现**双稳健**：$$\\hat{\\mu}$$ 或 $$\\hat{e}$$ 对其一即可一致纠偏（须满足无未观测混杂与重叠假设）。\n\n3. **Qini 曲线精准触达评估（慢动作 4 档手算）**：在 800 人 RCT 测试集按得分降序分 4 档（每档 $$N_t = N_c = 100$$），累计净增量 $$Q(k) = Y_t(k) - Y_c(k) \\cdot N_t(k) / N_c(k)$$：\n\n| Uplift 档位 | 四象限画像 | $$Y_t$$ | $$Y_c$$ | 本档增量 | 累计 Qini $$Q(k)$$ | 随机基线 |\n|---|---|---:|---:|---:|---:|---:|\n| 档 1（前 25%） | 易说服者 | 34 | 12 | **+22** | **+22** | +5.5 |\n| **档 2（前 50%）** | **轻度说服** | **22** | **16** | **+6** | **+28（峰值！）** | +11.0 |\n| 档 3（前 75%） | 必然转化者 | 75 | 75 | **0** | +28 | +16.5 |\n| 档 4（100%） | **沉睡狗** | 8 | 14 | **-6（倒亏）** | +22 | +22.0 |\n\n**震撼对比**：Uplift 前 50%（档 1+2）花一半预算拿 **+28** 净增（绕开沉睡狗超越全量 `+22`）；传统响应模型把 75% 的档 3 排第一，前 50% 选 `档 3+1` 仅得 `0 + 22 =` **+22**，整整浪费一半预算补贴必然转化者！\n\n## 四、可执行 Python：Qini 精准触达与 T-Learner vs DR-Learner 去偏对比\n\n```python\nimport random, statistics\n\n# 1) 4 档 Qini：Uplift Top 50% (+28) vs 响应模型 Top 50% (+22)\ntiers = [\n    {\"name\": \"Q1_易说服者\", \"nt\": 100, \"yt\": 34, \"nc\": 100, \"yc\": 12},\n    {\"name\": \"Q2_轻度说服\", \"nt\": 100, \"yt\": 22, \"nc\": 100, \"yc\": 16},\n    {\"name\": \"Q3_必然转化\", \"nt\": 100, \"yt\": 75, \"nc\": 100, \"yc\": 75},\n    {\"name\": \"Q4_沉睡狗\",   \"nt\": 100, \"yt\": 8,  \"nc\": 100, \"yc\": 14},\n]\ndef qini_curve(rows):\n    cnt = cyt = cnc = cyc = 0; out = []\n    for r in rows:\n        cnt += r[\"nt\"]; cyt += r[\"yt\"]; cnc += r[\"nc\"]; cyc += r[\"yc\"]\n        out.append((r[\"name\"], round(cyt - cyc * (cnt / cnc), 1)))\n    return out\nprint(\"Uplift 排序 Qini:\", qini_curve(tiers))\nprint(\"响应模型排序 Qini:\", qini_curve(sorted(tiers, key=lambda r: r[\"yt\"]/r[\"nt\"], reverse=True)))\n\n# 2) 选择偏差观测数据：给 mu1 注入 +0.10 偏误，验证 T-Learner 失效 vs DR-Learner 纠偏\nrng = random.Random(2026)\ncfg = [(\"Q1_易说服\",0.12,0.34,0.25),(\"Q2_轻说服\",0.16,0.22,0.50),(\"Q3_必然转\",0.75,0.75,0.85),(\"Q4_沉睡狗\",0.14,0.08,0.40)]\nobs = [(s, t := int(rng.random() < e), int(rng.random() < (p1 if t else p0)))\n       for s, (_, p0, p1, e) in enumerate(cfg) for _ in range(1500)]\nnaive = statistics.mean([y for _,t,y in obs if t==1]) - statistics.mean([y for _,t,y in obs if t==0])\nmu0 = {s: statistics.mean([y for sg,t,y in obs if sg==s and t==0]) for s in range(4)}\nmu1 = {s: statistics.mean([y for sg,t,y in obs if sg==s and t==1]) for s in range(4)}\ne_h = {s: statistics.mean([t for sg,t,_ in obs if sg==s]) for s in range(4)}\nt_bad = {cfg[s][0]: f\"{(mu1[s]+0.10-mu0[s])*100:+.1f}pp\" for s in range(4)}\ndr_ok = {cfg[s][0]: f\"{statistics.mean([(mu1[s]+0.10-mu0[s])+t*(y-mu1[s]-0.10)/e_h[s]-(1-t)*(y-mu0[s])/(1-e_h[s]) for sg,t,y in obs if sg==s])*100:+.1f}pp\" for s in range(4)}\nprint(f\"强选择偏差朴素ATE={naive*100:+.1f}pp(真+5.5pp) | 有偏T={t_bad} | 正交DR={dr_ok}\")\n```\n\n## 边界反例：可解释归因与增量建模最易翻车的两类误用\n\n1. **反例一：观测数据不检重叠假设硬跑 T/DR-Learner**。VIP 客群 99% 被发券（$$\\hat{e} \\approx 0.99$$），T-Learner 纯靠外推，DR-Learner 除以 $$1 - \\hat{e}$$ 方差爆炸！必须截断极端倾向得分并最终用小流量 RCT 复核。\n2. **反例二：追 Qini 峰值无视单客补贴成本**。即便某档位有 `+1%` 微弱正增量，只要低于盈亏门槛 $$c / v$$ 照样净亏，精准截断务必同时守住 $$\\hat{\\tau}(x) > c / v$$ 与沉睡狗屏蔽红线。\n\n## 使用时注意\n\n- **弱信号元学习器拓展**：效应微弱或实验/对照比例悬殊时，可进一步采用 **X-Learner** 或 **Causal Forest（因果森林）** 降低双模型相减方差。\n- **平滑衔接下一节**：离线防穿越、校准、SHAP 审计与 Uplift Qini 全部过关，但推上生产后才是真正的持久战——流量分布突变、上游字段静默断链、竞品降价引发概念漂移以及 30 天转化延迟标签，都会让顶尖模型悄无声息地崩坏！下一节收官章，我们将构建 **PSI 特征漂移、滚动 Brier 校准退化、成熟队列与自动熔断回滚闭环**，将整个 数据分析与建模 商业建模链路从 Ring 6 闭环回 Ring 1！\n\n参考权威来源：[Interpretable Machine Learning（Christoph Molnar 可解释建模与 SHAP 开源权威书）](https://christophm.github.io/interpretable-ml-book/)；[Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）](https://matheusfacure.github.io/python-causality-handbook/landing-page.html)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "molnar-iml",
@@ -167,7 +163,7 @@
         "title": "Interpretable Machine Learning（Christoph Molnar 可解释建模与 SHAP 开源权威书）",
         "author": "Christoph Molnar",
         "url": "https://christophm.github.io/interpretable-ml-book/",
-        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "D77 5号领域S3可解释建模权威书；用于 SHAP/PDP 解释机制及明确 SHAP 绝非因果的边界教学。",
         "access": "公开网页",
         "checkedAt": "2026-12-01"
@@ -178,19 +174,8 @@
         "title": "Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）",
         "author": "Matheus Facure",
         "url": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
-        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
         "teachingUse": "D77 5号领域S3工业界Python因果实战教材；用于 DAG、AIPW、DID、合成控制与 Uplift/CATE 增益建模教学。",
-        "access": "公开网页",
-        "checkedAt": "2026-12-01"
-      },
-      {
-        "id": "sklearn-calibration",
-        "version": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940",
-        "title": "scikit-learn Probability Calibration（Platt / Isotonic 概率校准官方指南）",
-        "author": "scikit-learn Developers",
-        "url": "https://scikit-learn.org/stable/modules/calibration.html",
-        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
-        "teachingUse": "D77 5号领域S2官方指南；用于 Brier Score、可靠性曲线、概率校准与代价敏感利润曲线教学。",
         "access": "公开网页",
         "checkedAt": "2026-12-01"
       }
@@ -199,35 +184,34 @@
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某发券模型上线后监控显示：输入评分分布 PSI 突然升至 0.32（基准 < 0.10），同时 30 天成熟队列的预测/实际转化比（P/A）飙升至 1.35。此时最规范的生产处置流程是什么？",
+    "question": "某发券随机实验中，按 Uplift 预测增量排前 50% 人群带来 +28 名净增转化，而传统响应模型把 75% 自然转化率的“必然转化者”排在第一，前 50% 仅带来 +22 名净增转化。造成两者差距的核心原因是什么？",
     "options": [
-      "PSI ≥ 0.25 且校准严重失真已触发红灯熔断：立即平滑回滚至上版稳健基线模型，逆向排查上游数仓口径与流量漂移，再走零穿越重训、重校与灰度 AB 闭环",
-      "继续观察两周不做任何拦截，因为离线训练时 AUC 很高，线上漂移会自动恢复",
-      "直接把未满 7 天的新放款样本拉进来重算 Brier Score 覆盖原告警，压掉红灯"
+      "响应模型预测的是发券后绝对转化率 P(Y=1|X,T=1)，会把本来不发券也会买的“必然转化者”排在最前白白浪费补贴；Uplift 直接优化因果增量 τ(x)=E[Y(1)-Y(0)|X]，把预算集中在“易说服者”并屏蔽“沉睡狗”",
+      "响应模型没有使用 SHAP 值对特征进行排序，只要改按 SHAP 从大到小发券就能拿到 +28 增量",
+      "Uplift 模型通过把实验组与对照组标签合并训练提升了 AUC，因此绝对转化率更高"
     ],
     "correctIndex": 0,
-    "explanation": "PSI ≥ 0.25 代表输入分布严重畸变，叠加成熟样本 P/A 严重虚高意味着模型在真实线上已经失准；规范的生产闭环必须立即触发熔断降级兜底，再溯源上游数据与口径变更并完成完整重训重校验证。"
+    "explanation": "第一项精准击中响应预测与增量建模的本质分水岭：营销预算花在必然转化者身上增量为 0、花在沉睡狗身上增量为负；只有直接估计个体因果增量 τ(x) 并用 Qini 曲线评估，才能最大化真实净增量与 ROI。"
   },
   "concepts": [
     "SHAP 边际贡献与非因果边界",
-    "Uplift 增益四象限与 T-Learner",
+    "Uplift 增益四象限",
+    "T-Learner 与 DR-Learner",
     "Qini 曲线精准触达评估",
-    "PSI 特征与校准漂移监控"
+    "沉睡狗反噬防控"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D77 权威文档与经典教材核验、慢动作手算推演、可执行 SQL/Python 代码验证、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
-    "reviewedAt": "2026-12-01T10:35:00.000Z",
+    "note": "已完成 D79/M2-27 拆分精编：聚焦 SHAP 非因果红线、Uplift 四象限、T/DR-Learner 去偏、Qini 手算评估与沉睡狗防控，核验权威来源、可执行 Python 代码、KaTeX 双美元规范与星图概念锚点；尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T12:35:00.000Z",
     "sourceHashes": {
       "molnar-iml": "7c201530cdbe7df4a64a6e3a00c6027a693f97f090c20a12fc4bd0025bede273",
-      "facure-causal-python": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8",
-      "sklearn-calibration": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940"
+      "facure-causal-python": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8"
     },
     "sourceUrls": {
       "molnar-iml": "https://christophm.github.io/interpretable-ml-book/",
-      "facure-causal-python": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
-      "sklearn-calibration": "https://scikit-learn.org/stable/modules/calibration.html"
+      "facure-causal-python": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html"
     },
-    "contractHash": "7c2e2aed7256acf62de559d42999f15e5a8773be6554fb6ae04006c06156aeb5"
+    "contractHash": "97982187501c0300187c391da0bde161b4e8f8989fdfd2386b52f9784fd5a145"
   }
 }

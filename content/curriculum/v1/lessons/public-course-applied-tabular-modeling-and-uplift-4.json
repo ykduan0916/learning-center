@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-4",
+      "version": "3.0.0",
+      "title": "模型上线监控与回滚闭环：PSI 特征漂移、滚动 Brier 校准退化与自动熔断重训",
+      "subtitle": "自带 10 分钟速通卡戳破“AUC 没掉但概率已崩”的生产幻觉，手算 3 桶 PSI 红灯熔断，拆解协变量漂移/概念漂移/上游断链诊断树、延迟标签成熟队列架构与回流 Ring 1 的六环生产闭环。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心 D79 权威标准与数据分析工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-4-goal-1",
+          "statement": "能手算 PSI 分布稳定性指数并区分协变量漂移与概念漂移，为实时特征层与预测分层配置绿/黄/红三级熔断阈值。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-4-goal-2",
+          "statement": "能针对 7–30 天转化延迟标签设计成熟队列滚动 Brier 与 P/A 校准监控，打通自动降级回滚与回流 Ring 1 口径审计的闭环。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-4-start-1",
+          "statement": "已完成前三节防穿越 GBDT、Brier 概率校准与 SHAP/Uplift 建模；无需专门的 MLOps 运维经验，正文首章附「10 分钟速通卡」直观拆解线上 AUC 没掉却悄悄赔钱的三大机制。",
+          "checkPrompt": "某经过严格概率校准的消费信贷审批模型上线一个月后，离线抽检 AUC 依然维持 0.86，但坏账率却比预期高出 35%！同时，运维看板每天早上拿“放款仅 5 天”的新贷款去算 30 天逾期率的 Brier Score 与 P/A 比，导致每天都在狂拉红色告警。这两个现象分别暴露了模型上线监控的哪两处致命盲区？",
+          "ifUnknown": "先尝试起点自测，再展开正文 10 分钟速通卡与两层监控架构逐一破案。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟速通卡（可折叠）、3 桶 PSI 手算与红黄绿门限表、三类故障诊断树、成熟队列延迟标签架构及可执行 Python 漂移熔断脚本。"
+      },
+      "materials": [
+        {
+          "id": "sklearn-calibration",
+          "version": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940"
+        },
+        {
+          "id": "facure-causal-python",
+          "version": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8"
+        },
+        {
+          "id": "molnar-iml",
+          "version": "7c201530cdbe7df4a64a6e3a00c6027a693f97f090c20a12fc4bd0025bede273"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-tabular-modeling-and-uplift-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某电商大额分期转化模型（转化观察窗为 **T+14 天**）上线六周后，监控系统捕获以下两组生产巡检快照：\n- **快照一（渠道扩量后的预测分分箱变化）**：锁定基准期 3 档分箱占比为 `E = [0.50, 0.30, 0.20]`，本周线上实测占比变为 `A = [0.30, 0.35, 0.35]`（提示：$$\\ln(0.30/0.50) \\approx -0.5108,\\; \\ln(0.35/0.30) \\approx 0.1542,\\; \\ln(0.35/0.20) \\approx 0.5596$$）；与此同时，模型 SHAP 排名第 1 的核心特征“近 7 日客单金额”缺失率从 1% 骤增至 38%，且上游团队刚改动过金额单位字段。\n- **快照二（竞品全场 7 折大促周）**：全部输入特征与预测分的 PSI 均稳定在 `0.04`（绿灯），但等满 14 天标签成熟后，成熟队列的滚动 Brier Score 从 `0.14` 跳涨至 `0.21`（+50%），预测/实际转化比 `P/A` 飙升至 `1.42`。\n\n请完成三步生产排障与闭环设计：\n1. 手算快照一预测分的总 **PSI**，判定落入绿/黄/红哪一级告警；面对“金额特征缺失率暴涨 38% 且疑似单位变更”，此时能否直接拿本周新数据自动触发模型重训？请说明理由与正确处置顺序；\n2. 精准判断快照二属于**协变量漂移**还是**概念漂移**，解释为何此时特征 PSI 一片绿灯模型却已经失准，并给出对应修复手段；\n3. 针对 T+14 天转化延迟标签，设计一套**双层监控（零延迟层 + 成熟队列层）与自动熔断回滚闭环**，说明如何防止对未到期样本误报，并打通回流 Ring 1 的审计路径。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "PSI = sum((A_b - E_b) * ln(A_b / E_b))；快照一中上游字段断链/单位变更属于脏数据事故，直接重训会把毒数据喂进新模型！快照二 P(X) 没变而 P(Y|X) 剧变属于典型概念漂移。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **快照一 PSI 手算与上游断链拦截**：\n   - 分桶计算：$$(-0.20)(-0.5108) + (+0.05)(0.1542) + (+0.15)(0.5596) = 0.1022 + 0.0077 + 0.0839 = \\mathbf{0.1938}$$，落入 `0.10 <= PSI < 0.25` **黄灯预警区**，但叠加 #1 SHAP 特征缺失率从 1% 暴涨至 38% 与字段单位变更，实质上是严重的**上游 Schema/ETL 断链故障**！\n   - **严禁直接自动重训**：拿单位错乱、大面积空值的毒数据重训只会造出彻底废掉的新模型！正确处置顺序是：**立即熔断降级至上版稳健基线/规则兜底 → 工单回流 Ring 1 数仓与 dbt 数据契约层修复单位与空值断链 → 回填清洗后验证特征 PSI 恢复 < 0.10 → 再恢复原模型在线打分**。\n2. **快照二诊断（概念漂移 Concept Drift）**：输入特征分布 $$P(X)$$ 与预测分分布纹丝未动（PSI = 0.04 绿灯），但竞品 7 折大促改写了用户的真实购买意愿——条件概率 $$P(Y \\mid X)$$ 发生剧变（成熟队列 Brier 飙升 +50%、P/A 达 1.42 严重虚高），属于典型的**概念漂移**！修复手段：先降级/收紧动作阈值止血，待成熟样本足够后采用近期时间窗加权数据**滚动重校（Platt/Isotonic）或时间感知重训**，经影子流量与灰度 A/B 验证后上线。\n3. **T+14 天双层监控与熔断闭环**：① **零延迟实时层（T+0 日级）**：每日巡检 Schema 契约、空值率、按 SHAP 重要性加权的 Top 特征 PSI 与预测分 PSI，第一时间拦截 ETL 故障与流量剧变；② **延迟成熟队列层（T+14 天后）**：严格过滤 `score_date <= today - 14d` 的完全成熟样本计算滚动 Brier Score、ECE 与 P/A 比（健康区间 `[0.85, 1.15]`），彻底杜绝拿 T+3 未到期样本误报；③ **自动熔断回滚闭环**：任一红灯触发平滑切流至 Champion 基线并挂起自动重训，直至完成 Ring 1 口径审计、零穿越重训校准与灰度放量。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-tabular-modeling-and-uplift-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某经过严格校准的消费信贷模型上线一月后，AUC 仍维持 0.86 但坏账率暴涨 35%；同时看板每天拿放款仅 5 天的新客算 30 天逾期率导致天天拉红警。这两件事分别踩中了什么线上监控盲区？",
+      "transfer": {
+        "id": "public-course-applied-tabular-modeling-and-uplift-4-transfer",
+        "version": "3.0.0",
+        "prompt": "迁移到“自动化 MLOps 无人值守重训”风险审计：某团队为了省去人工值守，给 Uplift 发券模型写了一条全自动脚本——只要预测分 PSI ≥ 0.25 或昨日观察到的 Brier Score 恶化超过 20%，就**自动拉取过去 7 天最新线上日志立刻重训模型并直接 100% 全量覆盖线上版本**，全程无熔断审批、无成熟队列过滤、也无上游 Schema 校验。请逐一拆解这套“全自动无脑重训”脚本潜藏的 **三大雪崩级生产灾难**（上游毒数据自污染、未成熟标签截断偏误、反馈回路自激漂移），并给出稳健的人机协同熔断重训架构。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的三大雪崩风险拆解与技术机理",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "稳健熔断降级与灰度重训闭环设计",
+            "type": "text"
+          }
+        ],
+        "reference": "三大雪崩灾难与稳健闭环架构：\n1. **灾难一（上游 Schema 断链引发毒数据自污染）**：若 PSI ≥ 0.25 是因为上游把交易额从“元”改成“分”或埋点断流全吐 `NULL`，脚本不核查 Ring 1 数据契约就自动重训，会直接把损坏特征焊进新权重并推向 100% 流量，放大业务亏损。\n2. **灾难二（用过去 7 天未成熟标签重训，直接把模型训哑）**：若转化或违约归因窗长达 14–30 天，过去 7 天样本绝大部分正例尚未发生（右删失未成熟），系统误以为全盘真实转化率骤跌，既天天误拉 Brier 告警，又用残缺标签重训出极端保守的报废模型。\n3. **灾难三（发券/风控反馈回路与选择偏差自激）**：模型上线后只给高分人群放贷/发券，低分人群失去干预或被拒贷，拿最新线上有偏日志直接重训而不保留随机探索流量（Explore/Holdout）或使用 DR-Learner 纠偏，会导致模型越训越窄、逐渐丧失对全局人群的识别力。\n**稳健架构**：① 熔断默认动作是“**立即降级回滚至已验证基线 + 告警挂起**”，绝非直接全量覆盖；② 重训前设三道自动门禁（Ring 1 Schema/空值契约通过 + 仅使用已走满成熟窗的完整队列 + 保留 5% 随机探索样本打破反馈死循环）；③ 新模型必经离线时间验证（校准 Brier + Qini）→ 影子流量（Shadow）→ 灰度 A/B 对照后才允许接管全量。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "PSI 手算、绿黄红阈值配置与三类漂移根因诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不会手算 PSI 或说不清阈值边界，无法区分协变量漂移、概念漂移与上游 Schema 断链。"
+            },
+            {
+              "level": 1,
+              "description": "能算对 PSI 数值，但未结合 SHAP 重要性排序特征告警，或混淆概念漂移（P(Y|X)变）与协变量漂移（P(X)变）。"
+            },
+            {
+              "level": 2,
+              "description": "手算 PSI 准确无误，能精准用诊断树区分上游断链、协变量漂移与概念漂移，并杜绝拿毒数据盲目重训。"
+            }
+          ],
+          "remediation": "重读正文第 1–2 节 3 桶 PSI 手算表、绿黄红阈值及三类漂移诊断决策矩阵。",
+          "goalIds": [
+            "public-course-applied-tabular-modeling-and-uplift-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "延迟标签成熟队列监控、滚动 Brier/P/A 与自动熔断回流 Ring 1 闭环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "拿未到期样本算当日 Brier 造成持续误报，或设计无审批、无回滚的全自动覆盖重训脚本。"
+            },
+            {
+              "level": 1,
+              "description": "知道要等标签成熟后再算 Brier 与 P/A 比，但缺少零延迟 PSI 实时层配合或未打通回流 Ring 1 与灰度发布闭环。"
+            },
+            {
+              "level": 2,
+              "description": "完整构建“实时 PSI + 成熟队列滚动 Brier/P/A + 自动降级熔断 + Ring 1 溯源重训灰度”六环闭环架构。"
+            }
+          ],
+          "remediation": "对照正文第 3–4 节两层监控架构、Day-5 未成熟反例与 Python 自动熔断状态机代码复核。",
+          "goalIds": [
+            "public-course-applied-tabular-modeling-and-uplift-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放故障诊断与生产监控闭环设计采用分项量规自评，程序检查提交完整度；不以单次提交替代生产 SRE 或领域专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-applied-tabular-modeling-and-uplift-4-scenario",
+      "version": "3.0.0",
+      "title": "3 桶 PSI 红灯熔断、协变量/概念漂移诊断与 T+30 延迟标签成熟队列监控情境",
+      "provenance": "基于 scikit-learn Probability Calibration 官方文档、Matheus Facure 因果实战与 Christoph Molnar 可解释建模指南构造的生产监控情境。",
+      "purpose": "检验 PSI 群体稳定性指数计算、协变量与概念漂移鉴别、延迟标签成熟队列滚动 Brier/P/A 监控与自动熔断回流 Ring 1 闭环设计能力。",
+      "grain": "按日聚合的特征/评分分箱快照与按放款/打分日追踪的成熟队列校准对账记录。",
+      "coverage": "覆盖 PSI 群体稳定性指数、协变量与概念漂移、滚动 Brier 校准监控、标签延迟成熟队列与自动熔断与回滚闭环。",
+      "timeSemantics": "T+0 零延迟分布层巡检与 T+14d/T+30d 成熟队列效果层滚动对账。",
+      "limitations": [
+        "PSI 数值高度依赖基准分箱切点与分箱数（通常 5–10 等频分箱），线上对比必须锁死训练/验证基准切点并加极小平滑项防除零。",
+        "自动熔断回滚只能止损降级，无法自动修复上游业务变更或反馈回路偏差，须配合随机探索保留流量与定期人工复审。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 模型上线监控与回滚闭环：PSI 特征漂移、滚动 Brier 校准退化与自动熔断重训\n\n上一节我们把 SHAP 边界与 Uplift Qini 稳稳落地，可无数团队最惨痛的滑铁卢都发生在**上线第 30 天**：某信贷与发券转化模型看板 AUC 依然稳在 0.87，实际坏账却暴涨 38%、ROI 彻底转负！复盘揪出元凶：上游渠道切换叠加工单单位变更让预测分分布早已畸变（**PSI = 0.39**），监控却只盯排序 AUC，还拿放款仅 5 天的未成熟样本瞎算逾期率，把真红灯淹没在假告警海里！\n\n本节作为 **数据分析与建模 商业表格建模六环收官终章**，融合 scikit-learn 校准指南、Molnar 可解释权重与 Facure 因果反馈边界，打造线上利润的最后一道钢铁防线。\n\n## 学完能做什么\n\n- 通过「10 分钟速通卡」看穿“AUC 没掉概率已崩”三大元凶，精准鉴别 **协变量与概念漂移** 及上游断链。\n- 手算 **PSI 群体稳定性指数** 并配绿/黄/红三级门限，结合 SHAP 权重排查致命特征漂移。\n- 设计分层 **标签延迟成熟队列** 与 **滚动 Brier 校准监控**，落地 **自动熔断与回滚闭环** 将异常回流至 Ring 1。\n\n## 【10 分钟速通卡】为什么线上 AUC 还没掉，你的转化预测概率可能已经悄悄崩了\n\n把“AUC 没掉”当成模型平安符是最昂贵的生产错觉，三个大白话真相 3 分钟排雷：\n1. **单调虚高动不了 AUC！** 4 档客群真实转化率 `[5%, 20%, 55%, 90%]`，若特征平移把预测概率抬成 `[15%, 45%, 80%, 96%]`，排位顺序分毫未变，**AUC 稳锁 0.872（零下跌！）**，但期望利润阈值 `p × B - C > 0` 已全线崩溃（Brier 跳涨 +33%、P/A 达 1.39）！\n2. **协变量漂移 vs 概念漂移**：**协变量漂移**是“来的人变了”（输入 $$P(X)$$ 剧变，如自然量变泛娱乐买量）；**概念漂移**是“规矩变了”（$$P(X)$$ 绿灯没变，竞品打 7 折令 $$P(Y \\mid X)$$ 腰斩，特征监控全绿但模型已失准！）。\n3. **延迟标签幻觉天天拉假警报**：30 天违约模型第 5 天看新客，坏账尚未到期致观测违约仅 2%（预测 10%），`P/A = 5.0` 天天狼来了！\n\n## 一、PSI 群体稳定性指数：3 桶手算与绿/黄/红熔断门限\n\n标签未回流的 T+0 当天，核心防线是 **PSI 群体稳定性指数**（对称度量当期占比 $$A_b$$ 相对基准占比 $$E_b$$ 的偏移）：\n\n$$\n\\mathrm{PSI} = \\sum_{b=1}^{B}\\left(A_b - E_b\\right)\\ln\\!\\left(\\frac{A_b}{E_b}\\right)\n$$\n\n**慢动作 3 桶手算**：基准分箱 $$E = [0.40, 0.40, 0.20]$$ 漂移为当期 $$A = [0.15, 0.45, 0.40]$$：\n\n| 分箱 $$b$$ | 基准 $$E_b$$ | 当期 $$A_b$$ | $$A_b - E_b$$ | $$\\ln(A_b / E_b)$$ | 本桶 PSI |\n|---|---:|---:|---:|---:|---:|\n| 低分箱 | 0.40 | 0.15 | `-0.25` | `-0.9808` | **0.2452** |\n| 中分箱 | 0.40 | 0.45 | `+0.05` | `+0.1178` | 0.0059 |\n| 高分箱 | 0.20 | 0.40 | `+0.20` | `+0.6931` | **0.1386** |\n| **合计** | **1.00** | **1.00** | `0.00` | — | **0.3897（红灯熔断！）** |\n\n| PSI 门限 | 等级 | 生产处置动作 |\n|---|---|---|\n| **$$< 0.10$$** | **绿灯** | 分布稳定，常规巡检 |\n| **$$0.10 \\text{--} 0.25$$** | **黄灯** | 中等漂移，按 SHAP 权重排查 Top 特征 PSI 与渠道变化 |\n| **$$\\ge 0.25$$** | **红灯** | **严重畸变！立即熔断降级至稳健基线并启动根因审计** |\n\n生产必须**锁死基准等频分箱边界**并加极小平滑 $$\\varepsilon = 10^{-6}$$ 防除零；百维特征防告警风暴靠 **SHAP 重要性加权**——零 SHAP 噪声列高 PSI 可降噪，排名第 1 的核心 SHAP 特征刚过 0.15 即刻严查！\n\n## 二、协变量与概念漂移 vs 上游 Schema 断链：三路诊断树\n\n| 异常路径 | 缺失/契约 | Top-SHAP & 评分 PSI | 成熟 Brier & P/A | **根因诊断** | **正确修复动作** |\n|---|---|---|---|---|---|\n| 路径 A | **空值/单位突变** | 瞬间飙破 `0.5+` | 随之崩坏 | **上游 Schema 断链** | **严禁重训！** 立即降级回流 Ring 1 修契约 |\n| 路径 B | 正常 | **高（$$\\ge 0.25$$）** | 桶内尚稳或尾部偏 | **协变量漂移 $$P(X)$$** | 查新渠道切片校准，扩充新人群加权重训 |\n| 路径 C | 正常 | **绿灯（$$< 0.10$$）** | **Brier 暴涨/P/A 越界** | **概念漂移 $$P(Y \\mid X)$$** | 外部规律剧变！止损并按近窗滚动重校/重训 |\n\n## 三、标签延迟成熟队列、滚动 Brier 校准监控与自动熔断回滚闭环\n\n两层监控兼顾时效与准确：① **零延迟实时层（T+0 日级）** 监控 Schema、空值、Top-SHAP 特征与评分 PSI；② **标签延迟成熟队列层（T+14d/T+30d）** 严格过滤 `score_date <= today - horizon_days`，只对成熟队列算 **滚动 Brier 校准监控** 与 `P/A` 比：\n\n$$\n\\mathrm{Brier}_{\\text{roll}} = \\frac{1}{|\\mathcal{M}_t|}\\sum_{i \\in \\mathcal{M}_t}(\\hat{p}_i - y_i)^2, \\qquad \\mathrm{P/A}_{\\text{roll}} = \\frac{\\bar{\\hat{p}}_{\\mathcal{M}_t}}{\\bar{y}_{\\mathcal{M}_t}} \\in [0.85,\\; 1.15]\n$$\n\n一旦 Brier 恶化 $$\\ge 25\\%$$ 或 `P/A` 越界，立刻启动 **自动熔断与回滚闭环**（Ring 6 → Ring 1）：\n1. **秒级降级熔断**：切回已验证 Champion 基线/规则兜底，原模型退入只打分不决策的影子模式止血；\n2. **回流 Ring 1 口径审计**：工单核查 dbt 数据契约、星型粒度与埋点单位，排除毒数据；\n3. **零穿越重训与校准**：用干净成熟队列（叠 2%–5% 随机探索样本破反馈死循环）重跑 Time-Aware Pipeline → 概率校准 → Profit/Qini 验收；\n4. **影子 → 灰度 A/B → 长期 Holdout**：验证 PSI 绿灯且 P/A 回归 `1.0` 后再接管全量。\n\n## 四、可执行 Python：PSI 漂移诊断、成熟队列监控与自动熔断状态机\n\n```python\nimport math, statistics\n\ndef compute_psi(exp, act, eps=1e-6):\n    return sum((max(a, eps) - max(e, eps)) * math.log(max(a, eps) / max(e, eps)) for e, a in zip(exp, act))\n\ndef eval_mature_cohort(records, horizon_days=30):\n    mature = [r for r in records if r[\"age_days\"] >= horizon_days]  # 拦截未成熟样本假警报!\n    brier = statistics.mean([(r[\"p_hat\"] - r[\"y\"]) ** 2 for r in mature])\n    pa = statistics.mean([r[\"p_hat\"] for r in mature]) / max(statistics.mean([r[\"y\"] for r in mature]), 1e-6)\n    return {\"n_mature\": len(mature), \"brier\": round(brier, 4), \"pa\": round(pa, 2)}\n\ndef circuit_breaker(exp_b, act_b, null_jump_pp, base_brier, m_stats):\n    psi, b_jump, pa = compute_psi(exp_b, act_b), (m_stats[\"brier\"] - base_brier) / base_brier, m_stats[\"pa\"]\n    if null_jump_pp >= 10.0:\n        root, act = \"UPSTREAM_SCHEMA_BREAK\", \"CIRCUIT_BREAK_ROLLBACK_AUDIT_RING1\"\n    elif psi >= 0.25:\n        root, act = \"SEVERE_COVARIATE_SHIFT\", \"CIRCUIT_BREAK_ROLLBACK\"\n    elif b_jump >= 0.25 or not (0.85 <= pa <= 1.15):\n        root, act = \"CONCEPT_DRIFT_CALIBRATION_DECAY\", \"CIRCUIT_BREAK_RECALIBRATE\"\n    elif psi >= 0.10 or b_jump >= 0.10:\n        root, act = \"MODERATE_DRIFT\", \"YELLOW_AUDIT_TOP_SHAP_FEATURES\"\n    else:\n        root, act = \"HEALTHY\", \"GREEN_SERVE\"\n    return {\"psi\": round(psi, 4), \"brier_jump_pct\": round(b_jump * 100, 1), \"pa\": pa, \"root\": root, \"action\": act}\n\nraw = ([{\"age_days\": 5, \"p_hat\": 0.10, \"y\": int(i < 2)} for i in range(100)] +\n       [{\"age_days\": 35, \"p_hat\": 0.18, \"y\": int(i < 10)} for i in range(100)])\nprint(f\"Day-5 未成熟误算 P/A={0.10/0.02:.2f} | 成熟队列过滤后:\", eval_mature_cohort(raw, 30))\nprint(\"红灯漂移:\", circuit_breaker([0.40, 0.40, 0.20], [0.15, 0.45, 0.40], 0.5, 0.1358, {\"brier\": 0.1990, \"pa\": 1.80}))\nprint(\"隐形概念漂移:\", circuit_breaker([0.40, 0.40, 0.20], [0.39, 0.41, 0.20], 0.0, 0.1358, {\"brier\": 0.1990, \"pa\": 1.45}))\n```\n\n## 边界反例：线上监控与自动重训最危险的两处失守\n\n1. **反例一：未成熟样本算当日 Brier，或上游断链时全自动覆盖重训**。未到期队列把 `P/A` 飙成 `5.0` 制造误报；单位从“元”改“分”若不先熔断修数仓反而自动重训，等于把毒数据焊进新模型全量放毒！\n2. **反例二：无视反馈回路（Feedback Loop）把模型训成“井底之蛙”**。被拒贷或被屏蔽人群永无真实标签回流，若重训不留 **2%–5% 随机探索样本** 或不做逆概率纠偏，模型会沿自身偏见不断塌缩！\n\n## 使用时注意\n\n- **生产降噪治理**：只对“输出评分 + Top 15 SHAP 特征”配阻断红灯，长尾特征归入黄灯周报。\n- **数据分析与建模 全域商业分析六环圆满闭环**：至此你已完整打通 **Ring 1 星型口径 → Ring 2 归因漏斗 → Ring 3 留存 LTV 与时间验证 → Ring 4 零泄漏 GBDT 与概率校准利润曲线 → Ring 5 SHAP 边界与 Uplift Qini → Ring 6 PSI 漂移、成熟队列 Brier 与熔断回流 Ring 1**！这套首尾闭环的工程纪律，正是实战级高级数据科学家的真正护城河。\n\n参考权威来源：[scikit-learn Probability Calibration（Platt / Isotonic 概率校准官方指南）](https://scikit-learn.org/stable/modules/calibration.html)；[Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）](https://matheusfacure.github.io/python-causality-handbook/landing-page.html)；[Interpretable Machine Learning（Christoph Molnar 可解释建模与 SHAP 开源权威书）](https://christophm.github.io/interpretable-ml-book/)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "sklearn-calibration",
+        "version": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940",
+        "title": "scikit-learn Probability Calibration（Platt / Isotonic 概率校准官方指南）",
+        "author": "scikit-learn Developers",
+        "url": "https://scikit-learn.org/stable/modules/calibration.html",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2官方指南；用于 Brier Score、可靠性曲线、概率校准与代价敏感利润曲线教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "facure-causal-python",
+        "version": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8",
+        "title": "Causal Inference for the Brave and True（Matheus Facure Python 因果与 Uplift 开源书）",
+        "author": "Matheus Facure",
+        "url": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S3工业界Python因果实战教材；用于 DAG、AIPW、DID、合成控制与 Uplift/CATE 增益建模教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "molnar-iml",
+        "version": "7c201530cdbe7df4a64a6e3a00c6027a693f97f090c20a12fc4bd0025bede273",
+        "title": "Interpretable Machine Learning（Christoph Molnar 可解释建模与 SHAP 开源权威书）",
+        "author": "Christoph Molnar",
+        "url": "https://christophm.github.io/interpretable-ml-book/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S3可解释建模权威书；用于 SHAP/PDP 解释机制及明确 SHAP 绝非因果的边界教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某 30 天转化归因模型上线后，所有特征与预测分 PSI 均 < 0.06（绿灯），但已走满 30 天的成熟队列滚动 Brier Score 飙升 45%、预测/实际比（P/A）达 1.48。最准确的根因判断与处置是？",
+    "options": [
+      "输入分布 P(X) 稳定而条件概率 P(Y|X) 发生剧变，属于典型概念漂移；应先触发校准熔断止损/降级，待排除上游口径变更后基于近期成熟队列滚动重校或重训并灰度验证",
+      "因为特征 PSI 还是绿灯，说明模型完全健康，Brier 升高纯属偶然波动无需任何处理",
+      "立即把最近 3 天尚未到期的新样本混进来重算 Brier Score，并用过去 7 天日志自动覆盖线上模型"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一项准确抓住概念漂移的隐蔽特征：当竞品调价或宏观环境剧变时，输入特征 PSI 可以一片绿灯，但 P(Y|X) 已实质性退化；只有依赖成熟队列的滚动 Brier 与 P/A 校准监控才能及时捕获并触发熔断止损与合规重校重训。"
+  },
+  "concepts": [
+    "PSI 群体稳定性指数",
+    "协变量与概念漂移",
+    "滚动 Brier 校准监控",
+    "标签延迟成熟队列",
+    "自动熔断与回滚闭环"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D79/M2-27 新增进阶收官单元编撰：覆盖 3 桶 PSI 手算、协变量/概念漂移诊断树、延迟标签成熟队列滚动 Brier/P/A 监控与自动熔断回流 Ring 1 闭环，核验权威来源、可执行 Python 代码、KaTeX 双美元规范与星图概念锚点；尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T12:35:00.000Z",
+    "sourceHashes": {
+      "sklearn-calibration": "f37e8e98794c17d67b3c18ea03d8da51001deaaead7596996e2b25713f257940",
+      "facure-causal-python": "113c2ff80ed1446935126c4b821f640843bd77adc08fd37d4f3007078c8f2df8",
+      "molnar-iml": "7c201530cdbe7df4a64a6e3a00c6027a693f97f090c20a12fc4bd0025bede273"
+    },
+    "sourceUrls": {
+      "sklearn-calibration": "https://scikit-learn.org/stable/modules/calibration.html",
+      "facure-causal-python": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
+      "molnar-iml": "https://christophm.github.io/interpretable-ml-book/"
+    },
+    "contractHash": "df8f65f3f39f200c61c755cbe6134a679264f95cc59a0fc9b5b0220b2c905dc2"
+  }
+}

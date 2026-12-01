@@ -3,35 +3,35 @@
     "unit": {
       "id": "public-course-deep-learning-3",
       "version": "3.0.0",
-      "title": "视觉-语言多模态融合与后训练对齐：CLIP 对比学习、SFT / DPO / GRPO 偏好优化",
-      "subtitle": "拆解多模态与推理后训练两大前沿支柱：从 CLIP InfoNCE 到原生 VLM/Omni 视听对齐，横向对比 SFT、RLHF-PPO、DPO 与免 Critic 的 GRPO 群组相对优势手算。",
+      "title": "视觉-语言多模态融合与跨模态表征：CLIP 对比学习、ViT 切片与 VLM 投影对齐",
+      "subtitle": "拆穿「改提示词就能让 VLM 看清小字」的幻觉：手算 CLIP 3×3 对称 InfoNCE 矩阵与难负样本梯度，核算 AnyRes 切片与 2×2 视觉投射器 Token/KV Cache 账本，厘清原生 Omni 融合与视觉幻觉排雷。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D79 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-deep-learning-3-goal-1",
-          "statement": "能说明 CLIP 对称 InfoNCE 对比损失、VLM 视觉投射器与动态高分切片（AnyRes）及原生 Omni 视听多模态对齐的架构权衡。",
-          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+          "statement": "能推导 CLIP 对称 InfoNCE 对比损失与温度参数如何将图像与文本对齐到统一语义空间，并手算批次对比矩阵梯度。",
+          "evidence": "完成 CLIP 对称 InfoNCE 梯度分析、AnyRes 视觉 Token 预算手算与视觉幻觉排雷练习，保留定量推演依据。"
         },
         {
           "id": "public-course-deep-learning-3-goal-2",
-          "statement": "能横向对比 SFT、RLHF-PPO、DPO 与 GRPO 的目标函数、显存开销与 Reward Hacking 风险，并手算 GRPO 组内相对优势。",
-          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+          "statement": "能权衡 ViT + Projector + LLM 架构与原生 Omni 架构的算力边界，用动态高分切片（AnyRes）排查小字合同识别与视觉幻觉。",
+          "evidence": "完成多模态工业质检迁移变式，清晰对比级联流水线与原生 Omni 多模态融合的工程边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-deep-learning-3-start-1",
-          "statement": "建议已完成本课前两节，熟悉交叉熵、Transformer 词元序列注意力与梯度更新原理。",
+          "statement": "建议已完成本课前两节《自动微分与训练稳定性》《Transformer 核心数学拆解》，熟悉交叉熵、Softmax 梯度与注意力 KV Cache 概念。",
           "checkPrompt": "在多模态 VLM 识别合同扫描件小字金额时，如果直接把整张 2400×3200 像素的扫描图硬缩放到 336×336 送入固定分辨率 ViT 编码器，最容易出现什么故障？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入多模态融合与后训练对齐精讲。"
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着像素信息瓶颈问题进入 CLIP、AnyRes 与原生 Omni 精讲。"
         }
       ],
       "estimatedMinutes": {
         "min": 30,
         "max": 50,
-        "basis": "按 CLIP/VLM/Omni 视觉 Token 核算、SFT/PPO/DPO/GRPO 横向对比、4 采样手算与 PyTorch 代码估算。"
+        "basis": "按 CLIP 3×3 对称 InfoNCE 手算、AnyRes 视觉 Token 与 KV Cache 核算、PyTorch 投射器代码与视觉幻觉排雷练习估算。"
       },
       "materials": [
         {
@@ -43,10 +43,6 @@
           "version": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f"
         },
         {
-          "id": "lilianweng-blog-rss",
-          "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db"
-        },
-        {
           "id": "openalex-ai-llm-agents",
           "version": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153"
         }
@@ -56,16 +52,16 @@
           "id": "public-course-deep-learning-3-practice",
           "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "团队计划后训练一个开源 7B 代码与 SQL 生成模型，现有两类数据：① 2 万条高质量专家示范（输入问题 + 正确代码）；② 5 万道带完整自动化单元测试（Unit Test Pass/Fail）的编程与 SQL 题。\n\n请设计分阶段后训练路线：\n1. 说明为什么先跑 **监督微调 SFT** 而不能直接一上来跑纯强化学习；\n2. 在后续优化阶段，对比 **DPO（直接偏好优化）** 与 **GRPO（群组相对策略优化）**，指出针对「带确定性单元测试」的 5 万道题应优先选哪一种，并解释如何防 Reward Hacking；\n3. 写出 DPO 损失函数中 $$\\beta$$ 参数控制 KL 偏离的直观作用。",
+          "instructions": "财务审核团队正在建设合同与发票多模态核验系统：扫描件分辨率为 `2400×3200`（小字高 24 px），同时还需用视觉检索在 50 万份档案里按文字描述搜合同附图。\n\n请完成三项多模态架构诊断与设计：\n1. **Token 与清晰度预算**：对比「固定 `336×336` 硬缩放（`14×14` Patch）」「AnyRes `2×3 + 1` 原始切片」「AnyRes `2×3 + 1` + `2×2` Pixel Shuffle MLP **视觉投射器**」三种方案的视觉 Token 数、纵向压缩后小字像素高度及单页 KV Cache（按 `128 KiB/token`）开销，并解释为何 64 Query 的 Q-Former 不适合密集金额核验；\n2. **CLIP 检索与温度边界**：在 **对比学习 CLIP** 检索训练中，若一个 Batch 内发票图与电路板图的相似度高达 `0.50`（难负样本），说明对称 InfoNCE 梯度如何集中排斥该难负样本，以及为何必须对可学习 `logit_scale` 设上限（如 `ln(100)`）；\n3. **视觉幻觉排雷流水线**：写出一套 3 步工程兜底方案，杜绝金额小数点错位漏入财务系统。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "想想带单元测试的代码题天然拥有 0/1 客观验证器（Verifiable Reward），不需要先训练一个容易被钻空子的黑盒 Reward Model。",
+              "text": "先算出单张 `336×336` 在 `14×14` Patch 下产生 576 Token；AnyRes `2×3+1` 共 7 张切片，经过 `2×2` 像素重组缩小 4 倍至 1,008 Token；防幻觉永远不要只依赖改 Prompt。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. SFT 先将基座模型拉入目标指令格式、代码风格与基本推理轨迹分布（冷启动）；否则随机探索在庞大词表空间几乎永远采样不到能通过单元测试的完整程序（零奖励死寂）。\n2. 对带确定性单测的任务优先选用 **GRPO（基于可验证奖励的强化学习 RLVR）**：同一题目采样一组 $$G$$ 条回答，直接跑沙盒单元测试获得客观奖励 $$r_i \\in \\{0, 1\\}$$，用组内相对优势 $$\\hat{A}_i = (r_i - \\bar{r}) / \\text{std}(\\mathbf{r})$$ 更新策略，免去了额外训练 Value Critic 网络与黑盒奖励模型被刷分的风险。防 Reward Hacking 措施：隐藏私密评测单测、禁止修改测试脚本、限制运行超时与输出长度。\n3. DPO 中的 $$\\beta$$ 等价于相对参考策略 $$\\pi_{\\text{ref}}$$ 的 KL 散度惩罚系数：$$\\beta$$ 越大越保守（紧贴原 SFT 模型防崩坏），$$\\beta$$ 越小越激进（易过拟合偏好对导致语言退化或复读）。",
+              "text": "1. **Token 与清晰度核算**：\n- 固定 `336×336`：`576` Token（KV Cache `72.0 MiB`），纵向压缩 $$3200/336 = 9.52\\times$$，24 px 小字仅剩 `2.52 px`，彻底糊成噪点；\n- AnyRes `2×3 + 1` 原始 7 切片：$$7\\times 576 = 4{,}032$$ Token（KV Cache `504.0 MiB`），有效纵高 `1,008 px`（压缩 $$3.17\\times$$），小字保留 `7.56 px` 清晰可读，但推理显存与 TTFT 过高；\n- AnyRes + `2×2` Pixel Shuffle MLP **视觉投射器**：每切片压至 `144` Token，总计 `1,008` Token（KV Cache 压至 `126.0 MiB`，瘦身 4 倍），同时保留完整 2D 网格结构；\n- Q-Former 仅用 64 个固定 Query 压缩整页，空间信息瓶颈过窄，密集行列数字极易串行丢失。\n2. **CLIP 难负样本与温度上限**：行梯度满足 $$\\frac{1}{N}(p_{ij} - \\mathbb{I}[i=j])$$，相似度高的难负样本拥有更大的 Softmax 概率 $$p_{ij}$$，因而承受远高于简单负样本的排斥梯度；若不限制 `logit_scale` 上限（等价限制 $$\\tau \\ge 0.01$$），温度塌缩会让 Logits 剧烈膨胀导致 Softmax 饱和、梯度消失或数值溢出 `NaN`。\n3. **视觉幻觉排雷三步法**：① 入口门槛：核查最小关键字有效像素 `>= 6–8 px`，不达标自动触发 AnyRes 高分切片或区域检测后局部二次裁剪放大；② 交叉校验：高敏感金额字段并行接入专用 OCR 引擎做差异比对；③ 确定性勾稽：在代码层校验「单价 × 数量 == 小计」与「分项汇总 == 含税总额」，校验不平一律标红转人工复核。",
               "kind": "reference"
             }
           ],
@@ -83,7 +79,7 @@
       "transfer": {
         "id": "public-course-deep-learning-3-transfer",
         "version": "3.0.0",
-        "prompt": "在训练 DPO 时，团队只准备了「正确长回答 vs 错误短回答」的偏好对（赢家平均 600 字，输家平均 80 字）。上线后发现模型无论用户问什么简单问题都要长篇大论写 800 字废话。请解释这种 **长度偏差（Verbosity Hacking）** 的成因及数据侧修复方法。",
+        "prompt": "换到「工业产线多模态质检助手」场景：系统需要同时观看高清 PCB 板相机画面（检测 0.2 mm 虚焊点）并实时收听高速电机的运行声音（识别轴承轻微高频啸叫与卡顿停顿），在 500 ms 内向现场工程师发出语音告警。\n\n请对比「级联流水线（独立 CNN 视觉检测 + Whisper ASR 转文字 + 文本 LLM + TTS）」与「原生 Omni 多模态融合」的优劣，具体指出级联方案会丢失哪些关键声学与视觉信号、原生 Omni 在落地时面临哪两类工程瓶颈，并给出折中生产架构建议。",
         "fields": [
           {
             "id": "reasoning",
@@ -96,50 +92,50 @@
             "type": "text"
           }
         ],
-        "reference": "成因是偏好数据中「答案质量」与「文本长度」高度虚假相关，DPO 优化器走捷径学到了「越长越容易被判赢」。修复方法：① 构造长度匹配的偏好对（Length-controlled pairs，让正确简答赢过冗余废话）；② 在偏好损失中引入长度归一化（如 SimPO 按序列长度取平均对数概率 $$\\frac{1}{|y|}\\log\\pi(y \\mid x)$$），消除序列长度对累计对数概率的隐式放大。",
+        "reference": "1. **级联流水线致命盲区**：① Whisper ASR 只输出转写文字，会把电机轴承的非语音高频啸叫、节拍卡顿、背景异响完全过滤丢失，文本 LLM 根本感知不到设备异常声纹；② 级联总时延为各模块之和（$$T_{\\text{ASR}} + T_{\\text{LLM}} + T_{\\text{TTS}}$$），很难稳压在 `500 ms` 实时告警红线内；③ 独立 CNN 与文本 LLM 缺乏细粒度跨模态联合推理（例如结合焊点反光与实时异响定位具体工位）。\n2. **原生 Omni 多模态融合的工程瓶颈**：① **算力与上下文成本高**：高清视频帧 + 连续音频 Codec Token 会迅速撑爆显存与带宽；② **高精度微米级检测与模态干扰风险**：通用 Omni 模型对 0.2 mm 工业微缺陷的召回精度往往不如专用视觉检测模型，且全模态推理延迟受集群排队影响大。\n3. **折中生产架构建议**：采用「边缘轻量确定性初筛 + 原生 Omni 语义融合」分层方案——端侧用低延迟声纹频谱异常检测器与专用高清 PCB 视觉模型（局部高分裁剪）在 `<50 ms` 内触发硬告警与定位框，同时把异常前后的短窗高清局部切片 + 原始音频片段送入原生 Omni 模型，由其综合视听信号向工程师生成低延迟自然语音诊断与排障指引。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "多模态信息瓶颈诊断",
+          "label": "CLIP 对比学习数学与难负样本动力学",
           "anchors": [
             {
               "level": 0,
-              "description": "认为 Prompt 措辞能弥补低分辨率图像输入的像素信息丢失。"
+              "description": "只记住 CLIP 能匹配图文，说不清对称 InfoNCE、温度参数或难负样本梯度机制。"
             },
             {
               "level": 1,
-              "description": "指出需要更高分辨率，但未权衡视觉 Token 数增加的推理代价。"
+              "description": "写出了 InfoNCE 形式，但未解释难负样本排斥权重、温度塌缩上限或 CLIP 词袋空间盲区。"
             },
             {
               "level": 2,
-              "description": "清晰解释 CLIP 对齐、视觉投射器、动态高分切片（AnyRes）与原生 Omni 融合的成本精度权衡。"
+              "description": "准确推导对称 InfoNCE 与梯度比例，清晰说明温度上限裁剪、超大 Batch/SigLIP 权衡及空间关系盲区。"
             }
           ],
-          "remediation": "遇到视觉幻觉，先核查实际送入 ViT 的像素尺寸与视觉 Token 预算，而非反复改 Prompt。",
+          "remediation": "回到第 1 节 3×3 矩阵手算表，重新核对难负样本与简单负样本 4.05 倍梯度差异的推导过程。",
           "goalIds": [
             "public-course-deep-learning-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "SFT / PPO / DPO / GRPO 范式选型",
+          "label": "VLM 视觉投射器、AnyRes 预算与视觉幻觉排雷",
           "anchors": [
             {
               "level": 0,
-              "description": "把 SFT、DPO、GRPO 混为一谈，不知各自依赖什么监督信号与显存开销。"
+              "description": "误以为修改提示词可以弥补低分辨率降采样丢失的像素细节，未核算视觉 Token 代价。"
             },
             {
               "level": 1,
-              "description": "区分了 SFT 与偏好优化，但未说明 GRPO 省去 Critic 与可验证奖励的结构优势。"
+              "description": "知道需提高输入分辨率或用 AnyRes，但未核算 Pixel Shuffle 投射器的 KV Cache 收益或忽略确定性校验。"
             },
             {
               "level": 2,
-              "description": "按监督信号类型精准匹配 SFT/DPO/GRPO，能手算组内优势并给出 KL 与 Reward Hacking 防护。"
+              "description": "精准核算 AnyRes + 2×2 投射器 Token 与显存权衡，区分级联与原生 Omni 边界，并落死多步视觉幻觉排雷门禁。"
             }
           ],
-          "remediation": "记住选型口诀：学格式与知识用 SFT，调风格与主观偏好用 DPO，有客观编译/单测/数学验真器用 GRPO。",
+          "remediation": "对照第 2 节 2400×3200 合同预算表与排雷三步法，补全有效像素检查与确定性勾稽规则。",
           "goalIds": [
             "public-course-deep-learning-3-goal-2"
           ]
@@ -150,20 +146,20 @@
     "dataset": {
       "id": "public-course-deep-learning-3-scenario",
       "version": "3.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
-      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
-      "grain": "单个 AI/Agent 系统设计与排错情境",
-      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "title": "多模态合同小字 OCR 核验与 CLIP 跨模态检索情境",
+      "provenance": "基于公开多模态架构论文（CLIP / ViT / LLaVA-AnyRes / 原生 Omni）、Hugging Face Transformers 文档与 Google DeepMind 研究综述构造的教学合成情境。",
+      "purpose": "检验对比学习损失梯度推导、VLM 视觉 Token 与 KV Cache 核算、原生 Omni 权衡及视觉幻觉排雷能力。",
+      "grain": "以单个图文对比 Mini-Batch、单张高分辨率文档切片网格与单条视听质检流为分析单位。",
+      "coverage": "覆盖 CLIP 对称 InfoNCE、温度缩放、ViT Patch、Pixel Shuffle MLP / Q-Former 视觉投射器、AnyRes 动态高分切片与原生 Omni 融合。",
+      "timeSemantics": "离线检索训练批与在线 VLM Prefill / 实时视听流式推理时点。",
       "limitations": [
-        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
-        "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
+        "不同开源 VLM 的 Patch 尺寸（14/16）、动态切片上限与 2D 位置编码实现存在差异，上线前须按目标模型处理器源码实测真实 Token 数。",
+        "财务、医疗等零容忍数字场景不可仅靠通用 VLM 单点输出，须叠加专用 OCR 与确定性规则核验。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 视觉-语言多模态融合与后训练对齐：CLIP 对比学习、SFT / DPO / GRPO 偏好优化\n\n预训练只教会了模型「接着往下续写文本」，离「看懂合同表格、听懂语音并严谨推理解题」还差两大工程支柱：**多模态表征融合** 与 **后训练对齐**。本节顺着技术演进脉络，从 **对比学习 CLIP** 一路拆到原生 VLM/Omni 架构，再横向解剖 **监督微调 SFT**、RLHF-PPO、**直接偏好优化 DPO** 与 **GRPO 可验证奖励** 的核心数学与手算案例。\n\n## 学完能做什么\n\n- 理解 **对比学习 CLIP** 的对称 InfoNCE 损失、**视觉投射器** 的视觉 Token 成本核算，以及原生 VLM / Omni 的视听融合演进。\n- 横向对比 SFT、RLHF-PPO、DPO 与 GRPO 的目标函数、显存开销与 Reward Hacking 风险，并手算 GRPO 组内相对优势。\n\n## 一、从 CLIP 对比学习到原生 VLM / Omni 多模态融合\n\n1. **对比学习 CLIP（对称 InfoNCE）**：在一个含 $$N$$ 对图文 $$(I_i, T_i)$$ 的 Batch 中计算 $$N \\times N$$ 余弦相似度矩阵（除以可学习温度 $$\\tau$$），通过图像→文本与文本→图像双向交叉熵，把正配对 $$(I_i, T_i)$$ 拉近、把其余 $$N-1$$ 个错配推远，让视觉与语言共享同一语义空间。\n2. **VLM 视觉投射器与 Token 预算**：主流 VLM 采用 `ViT 视觉编码器 → 视觉投射器（MLP / Q-Former）→ LLM 主干`。一张 `336×336` 图像切为 `14×14` Patch 会产出 $$(336/14)^2 = 576$$ 个视觉 Token；面对 `2400×3200` 合同扫描件，硬缩成 `336×336` 会把小数点糊成马赛克！现代 VLM 采用 **动态高分切片（AnyRes）**（例如切出 `2×3` 局部高清瓦片 + 1 张全局缩略图，并用 `2×2` 空间像素重组把 4,032 Token 压缩 4 倍至 1,008 Token），兼顾 OCR 精度与 KV Cache 成本。\n3. **迈向原生 Omni 音视频融合**：结合 DeepMind 与最新 OpenAlex 高引多模态研究，新一代原生 Omni 模型不再把语音拆成脆弱的「ASR 转文字 → LLM → TTS」级联（会丢失语气、停顿与背景声），而是把音频离散 Codec 词元、视频时间采样帧与文本 Token 直接交错送入统一 Transformer 主干，实现端到端低延迟视听推理。\n\n## 二、后训练全景对比：SFT、RLHF-PPO、DPO 与 GRPO\n\n| 范式 | 监督信号 | 核心优化目标 | 额外模型显存开销 | 主要 Reward Hacking 风险 | 最佳适用场景 |\n|---|---|---|---|---|---|\n| **监督微调 SFT** | 专家示范 $$(x, y^*)$$ | 负对数似然交叉熵 $$-\\log \\pi_\\theta(y^* \\mid x)$$ | 无额外模型 | 仅模仿表面格式，易死记硬背 | 冷启动、指令格式与领域基线 |\n| **RLHF-PPO** | 黑盒打分模型 RM | 策略梯度 + KL 惩罚 + Critic 价值拟合 | **极高**（需常驻 RM + Critic + Ref 共 4 份权重） | 模型钻 RM 漏洞刷华丽废话高分 | 超大规模通用开放对话对齐 |\n| **直接偏好优化 DPO** | 成对偏好 $$(x, y_w, y_l)$$ | 闭式隐式奖励差 $$\\mathcal{L}_{\\text{DPO}}$$ | 中（仅需冻结参考模型 $$\\pi_{\\text{ref}}$$） | 偏好集长度不均引发啰嗦劫持 | 风格对齐、主观偏好微调 |\n| **GRPO 可验证奖励** | 确定性单测/编译器 | 组内相对优势 $$\\hat{A}_i$$ + 裁剪比率 + KL | **省近一半**（彻底省去庞大 Critic 网络！） | 篡改测试脚本、硬编码样例 | 数学、代码、SQL 与逻辑推理 |\n\n**直接偏好优化 DPO** 跳过显式 Reward Model，直接把参考策略 $$\\pi_{\\text{ref}}$$ 写进闭式损失：\n\n$$\n\\mathcal{L}_{\\text{DPO}}(\\pi_\\theta; \\pi_{\\text{ref}}) = -\\mathbb{E}_{(x, y_w, y_l)}\\left[\\log \\sigma\\left(\\beta \\log \\frac{\\pi_\\theta(y_w \\mid x)}{\\pi_{\\text{ref}}(y_w \\mid x)} - \\beta \\log \\frac{\\pi_\\theta(y_l \\mid x)}{\\pi_{\\text{ref}}(y_l \\mid x)}\\right)\\right]\n$$\n\n而 **GRPO 可验证奖励** 对同一道题一次采样 $$G$$ 条回答 $$\\{o_1, \\dots, o_G\\}$$，让沙盒验真器打出客观奖励 $$\\mathbf{r} = (r_1, \\dots, r_G)$$，直接用组内标准化作为优势函数，彻底砍掉与策略同体量的 Value Critic 网络：\n\n$$\n\\hat{A}_i = \\frac{r_i - \\text{mean}(\\mathbf{r})}{\\text{std}(\\mathbf{r})}\n$$\n\n## 三、慢动作手算：4 条代码采样的 GRPO 组内相对优势\n\n假设一道 SQL 编程题采样 $$G = 4$$ 条候选：`o1` 单测全过且格式干净（$$r_1 = 1.0$$）、`o2` 单测通过但缺代码块围栏（$$r_2 = 0.8$$）、`o3` 漏掉 NULL 边界（$$r_3 = 0.2$$）、`o4` 语法报错（$$r_4 = 0.0$$）：\n1. **组内均值**：$$\\text{mean}(\\mathbf{r}) = \\frac{1.0 + 0.8 + 0.2 + 0.0}{4} = \\mathbf{0.50}$$；\n2. **组内标准差**：$$\\sigma^2 = \\frac{0.5^2 + 0.3^2 + (-0.3)^2 + (-0.5)^2}{4} = 0.17 \\implies \\text{std}(\\mathbf{r}) = \\sqrt{0.17} \\approx \\mathbf{0.4123}$$；\n3. **相对优势**：$$\\hat{A}_1 = +1.213, \\; \\hat{A}_2 = +0.728, \\; \\hat{A}_3 = -0.728, \\; \\hat{A}_4 = -1.213$$！\n\n梯度更新立刻拉升 `o1/o2` 思维链轨迹的对数概率、压低 `o3/o4` 的出错路径。同时注意一个重要边界：如果某题太简单（全得 1.0）或太难（全得 0.0），组内 $$\\text{std}(\\mathbf{r}) = 0$$，优势全为 0 产生**零梯度信号**，因此 GRPO 必须搭配难度课程筛选保留有区分度的题集。\n\n## 四、PyTorch 代码实战：CLIP InfoNCE、DPO 与 GRPO 核心损失\n\n```python\nimport torch\nimport torch.nn.functional as F\n\ndef clip_infonce_loss(img_emb: torch.Tensor, txt_emb: torch.Tensor, temp: float = 0.07) -> torch.Tensor:\n    \"\"\"对称 InfoNCE：让对角线正样本图文余弦相似度压过所有非配对负样本\"\"\"\n    img = F.normalize(img_emb, dim=-1); txt = F.normalize(txt_emb, dim=-1)\n    logits = (img @ txt.T) / temp\n    labels = torch.arange(logits.size(0), device=logits.device)\n    return 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels))\n\ndef dpo_loss(pi_w, pi_l, ref_w, ref_l, beta: float = 0.1) -> torch.Tensor:\n    \"\"\"DPO 损失：放大赢家相对参考模型的隐式奖励边距\"\"\"\n    margin = beta * ((pi_w - ref_w) - (pi_l - ref_l))\n    return -F.logsigmoid(margin).mean()\n\ndef grpo_advantages(rewards: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:\n    \"\"\"GRPO 免 Critic 组内相对优势\"\"\"\n    return (rewards - rewards.mean()) / (rewards.std(unbiased=False) + eps)\n\nr = torch.tensor([1.0, 0.8, 0.2, 0.0])\nprint(\"GRPO advantages:\", [round(v, 3) for v in grpo_advantages(r).tolist()])  # [1.213, 0.728, -0.728, -1.213]\n```\n\n## 边界反例：Reward Hacking 与 DPO 长度偏好劫持\n\n1. **反例一（脱离 KL 约束的 Reward Hacking）**：强化学习中若把 KL 系数 $$\\beta$$ 设得过小且用黑盒打分模型，模型会迅速学会用「总-分-总华丽模板 + 伪造学术引用」骗出 9.9 分，真实人类满意度反跌；代码类 GRPO 若未隐藏私密单测，模型甚至会写出 `if input == test_case: return ans` 作弊。**防线**：私密隐藏单测 + 沙盒只读隔离 + 适度 KL 锚定。\n2. **反例二（DPO 长度劫持）**：偏好对里赢家平均 600 字、输家平均 80 字，模型就会学到「越啰嗦越赢」。必须构造长度匹配偏好对，或在损失中引入序列长度归一化（SimPO）。\n\n## 使用时注意\n\n- 绝大多数垂直业务**不需要**一上来就微调或做 DPO/GRPO；优先用强基座模型 + RAG 上下文工程 + 确定性工具验证跑通业务闭环，只有沉淀出数千条带客观反馈的失败轨迹且存在私有化/低延迟硬约束时，再启动定制后训练。\n\n参考权威来源：[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[Google DeepMind 官方研究博客流](https://deepmind.google/blog/rss.xml)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进](https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "lesson": "# 视觉-语言多模态融合与跨模态表征：CLIP 对比学习、ViT 切片与 VLM 投影对齐\n\n财务风控团队把 `2400×3200` 像素的 A4 合同扫描件直接塞进固定 `336×336` 分辨率的视觉语言模型（VLM），结果小字 `¥128,450.00` 被自信地读成 `¥1,284,500.00`（放大 10 倍）。团队连改 12 版提示词要求「放大核对小数点」，报错率仍高达 38%。原因极其残酷：在语言模型看见第一个词元之前，粗暴降采样早已把 24 px 小字糊成了 2.5 px 噪点，模型只能靠统计先验「蒙数字」。本节从 **对比学习 CLIP** 出发，算穿 **视觉投射器**、**动态高分切片 AnyRes** 与 **原生 Omni 多模态融合** 的数学和显存账本，落死 **视觉幻觉排雷** 工程防线。\n\n## 学完能做什么\n\n- 推导 **对比学习 CLIP** 对称 InfoNCE 损失与温度 $$\\tau$$ 的数学机制，手算 $$3\\times 3$$ 批次对比矩阵与难负样本梯度。\n- 权衡 `ViT + Projector + LLM` 与 **原生 Omni 多模态融合** 的算力边界，用 **动态高分切片 AnyRes** 排查小字识别与 **视觉幻觉排雷**。\n\n## 一、对比学习 CLIP 与对称 InfoNCE：3×3 批次矩阵手算\n\n**对比学习 CLIP** 用双塔编码器把批内 $$N$$ 对图文 $$(I_i, T_i)$$ 做 $$L_2$$ 归一化映入同一单位超球面，得 $$\\hat{v}_i, \\hat{t}_i \\in \\mathbb{R}^d$$，除以可学习温度 $$\\tau > 0$$ 构造 $$N\\times N$$ 相似度对数几率矩阵 $$S$$，再对「图找文」与「文找图」双向做交叉熵：\n\n$$\nS_{ij} = \\frac{\\hat{v}_i^\\top \\hat{t}_j}{\\tau}, \\qquad \\mathcal{L}_{I\\to T} = -\\frac{1}{N}\\sum_{i=1}^{N}\\log\\frac{\\exp(S_{ii})}{\\sum_{j=1}^{N}\\exp(S_{ij})}, \\qquad \\mathcal{L}_{\\text{CLIP}} = \\frac{1}{2}\\big(\\mathcal{L}_{I\\to T} + \\mathcal{L}_{T\\to I}\\big)\n$$\n\n用 3 对图文（发票、电路板、X 光片）慢动作手算，取 $$\\tau = 0.5$$（即 $$S = 2C$$）：\n\n| 图像 \\ 文本 | 文 0（发票） | 文 1（电路板） | 文 2（X 光） | 行概率 $$p_{0j}$$ | 梯度 $$\\frac{\\partial\\mathcal{L}_{I\\to T}}{\\partial S_{0j}}$$ |\n|---|---:|---:|---:|---:|---:|\n| **图 0（发票）** | $$0.80\\to 1.60$$ | $$0.50\\to 1.00$$ | $$-0.20\\to -0.40$$ | $$[0.5938, 0.3259, 0.0804]$$ | $$[-0.1354, +0.1086, +0.0268]$$ |\n| **图 1（电路板）** | $$0.40\\to 0.80$$ | $$0.90\\to 1.80$$ | $$0.10\\to 0.20$$ | 正配对 $$0.6371$$ | 损失 $$0.4509$$ |\n| **图 2（X 光）** | $$-0.10\\to -0.20$$ | $$0.00\\to 0.00$$ | $$0.85\\to 1.70$$ | 正配对 $$0.7506$$ | 损失 $$0.2869$$ |\n\n拆解图 0 行：$$e^{1.60}=4.953, \\; e^{1.00}=2.718, \\; e^{-0.40}=0.670$$，和 $$8.342$$，得 $$p_{00}=0.5938$$，行损失 $$-\\ln 0.5938 = \\mathbf{0.5213}$$；全批双向均值 $$\\mathcal{L}_{I\\to T}=0.4197, \\; \\mathcal{L}_{T\\to I}=0.4183 \\implies \\mathcal{L}_{\\text{CLIP}}=\\mathbf{0.4190}$$。梯度解析式 $$\\frac{1}{N}(p_{0j}-\\mathbb{I}[j=0])$$ 揭示核心动力学：难负样本电路板的排斥梯度（$$+0.1086$$）是简单负样本 X 光片（$$+0.0268$$）的 **4.05 倍**！因此 CLIP 依赖超大 Batch（如 $$32{,}768$$）碰出难负样本，而 SigLIP 改用成对 Sigmoid 损失摆脱了超大 Batch 束缚。\n\n## 二、视觉投射器与动态高分切片 AnyRes：合同 Token 与显存账本\n\n主流 VLM 采用 `ViT → 视觉投射器 → LLM`。`ViT-L/14` 对 `336×336` 切片产出 $$(336/14)^2 = \\mathbf{576}$$ 个视觉 Token。**视觉投射器** 负责对齐维度并压缩 Token：① **`2×2` Pixel Shuffle + MLP** 把相邻 4 个 Patch 合成 1 个 Token（576→144），保留完整 2D 网格，最利于表格 OCR；② **Q-Former 重采样器** 用 64 个固定 Query 压缩整图，极省显存但密集小字丢损严重。\n\n核算 `2400×3200` 合同扫描件（8B LLM 按 32 层、8 KV 头、$$d_k=128$$、BF16 计，每 Token 占 $$\\mathbf{128\\text{ KiB}}$$ KV Cache）：\n\n| 视觉输入方案 | 切片网格 | 纵向压缩 | 24 px 字剩几像素 | 视觉 Token | 单页 KV Cache | 合同核数表现 |\n|---|---|---:|---:|---:|---:|---|\n| 固定 `336×336` | `1×1` | $$9.52\\times$$ | **$$2.52\\text{ px}$$** | $$576$$ | $$72.0\\text{ MiB}$$ | 小数点糊成噪点 |\n| **动态高分切片 AnyRes** 原始 | `2×3 + 1` 全局 | $$3.17\\times$$ | **$$7.56\\text{ px}$$** | $$4{,}032$$ | $$504.0\\text{ MiB}$$ | 清晰但 TTFT 暴涨 |\n| **AnyRes + `2×2` MLP 视觉投射器** | `2×3 + 1` 压 4 倍 | $$3.17\\times$$ | **$$7.56\\text{ px}$$** | **$$1{,}008$$** | **$$126.0\\text{ MiB}$$** | **清晰度与显存最优平衡** |\n| Q-Former（64 Query） | 全局无显式网格 | 隐式压缩 | 细节严重丢失 | $$64$$ | $$8.0\\text{ MiB}$$ | 仅适合整页分类 |\n\n**动态高分切片 AnyRes** 按原图长宽比切出高清瓦片并叠 1 张缩略图保全局版面，再经 `2×2` **视觉投射器** 将显存砍至 `126 MiB`；更前沿的原生分辨率 ViT（如 2D M-RoPE）进一步免去硬切边缝。\n\n## 三、原生 Omni 多模态融合：告别脆弱级联\n\n面对「边看监控、边听电机异响、边口头告警」任务，级联 `ASR → LLM → TTS` 存在两大致命伤：ASR 转文字瞬间丢弃语气停顿与非语音轴承啸叫；时延叠加 $$T_{\\text{ASR}}+T_{\\text{LLM}}+T_{\\text{TTS}}$$ 常破 2 秒且上游错词全链放大。**原生 Omni 多模态融合** 将图像 Patch、视频帧、音频 Codec 与文本交错送入统一 Transformer，实现跨模态细粒度交互与流式语音输出；但须权衡模态干扰（视听占比失衡拖累代码推理）、长视频 Token 爆炸（`1 fps × 256 tok` 3 分钟占 `46,080` Token）与单次算力成本。\n\n## 四、PyTorch 代码实战：CLIP 对称损失与 AnyRes 预算器\n\n```python\nimport math, torch, torch.nn as nn, torch.nn.functional as F\n\ndef clip_infonce(img_emb, txt_emb, logit_scale):\n    scale = logit_scale.exp().clamp(max=100.0)  # 限 tau >= 0.01 防塌缩\n    logits = scale * (F.normalize(img_emb, dim=-1) @ F.normalize(txt_emb, dim=-1).T)\n    y = torch.arange(logits.size(0), device=logits.device)\n    return 0.5 * (F.cross_entropy(logits, y) + F.cross_entropy(logits.T, y))\n\nclass PixelShuffleProjector(nn.Module):\n    def __init__(self, vit_dim=1024, llm_dim=4096, m=2):\n        super().__init__()\n        self.m, self.mlp = m, nn.Sequential(nn.Linear(vit_dim * m * m, llm_dim), nn.GELU(), nn.Linear(llm_dim, llm_dim))\n    def forward(self, x):  # [tiles, 576, 1024] -> [tiles, 144, 4096]\n        b, n, d = x.shape; g, m = math.isqrt(n), self.m\n        x = x.view(b, g // m, m, g // m, m, d).permute(0, 1, 3, 2, 4, 5).contiguous()\n        return self.mlp(x.view(b, (g // m) ** 2, d * m * m))\n\ndef anyres_budget(w, h, grid=(2, 3), tile=336, patch=14, m=2, font_px=24):\n    toks = (grid[0] * grid[1] + 1) * ((tile // patch) ** 2 // (m * m))\n    eff = font_px / max(w / (grid[0] * tile), h / (grid[1] * tile))\n    return {\"tokens\": toks, \"eff_px\": round(eff, 2), \"kv_mib\": round(toks * 128 / 1024, 1)}\n\nC = torch.tensor([[0.8, 0.5, -0.2], [0.4, 0.9, 0.1], [-0.1, 0.0, 0.85]], requires_grad=True)\nS, y = C / 0.5, torch.arange(3)\nl_i2t = F.cross_entropy(S, y); l_clip = 0.5 * (l_i2t + F.cross_entropy(S.T, y)); l_i2t.backward()\nprint(\"L_clip:\", round(l_clip.item(), 4), \"Row0 grad:\", [round(v, 4) for v in (C.grad[0] * 0.5).tolist()])\nprint(\"Fixed:\", anyres_budget(2400, 3200, (1, 1), m=1), \"| AnyRes:\", anyres_budget(2400, 3200, (2, 3), m=2))\n```\n\n## 边界反例与视觉幻觉排雷\n\n1. **低分降采样诱发语言先验覆盖**：像素糊至 `<6 px` 时，LLM 会拿常见整数覆盖真实数字（把 `3,816.40` 猜成 `3,800.00`）。**视觉幻觉排雷三步法**：① 查有效字高 `eff_px >= 6–8 px`，不达标则开 AnyRes 或局部框选二次放大；② 敏感票据挂专用 OCR 交叉核对；③ 代码校验 `单价×数量==小计` 与总额勾稽，不平立刻标红转人工。\n2. **CLIP 词袋盲区与温度塌缩**：通用 CLIP 易忽略空间方位与计数；若不锁死 `logit_scale.exp().clamp(max=100.0)`，$$\\tau\\to 0$$ 会引发 Softmax 饱和与梯度 `NaN`。须用方位/计数难负样本微调并裁剪温度上限。\n\n## 使用时注意\n\n- 零容忍财务/医疗数字场景采用「AnyRes VLM 语义理解 + 专用 OCR 与规则勾稽」组合，按页难度分级路由分辨率控 KV 成本。\n- **衔接第 4 节（后训练对齐工程）**：跨模态表征就位后，基座模型仍只会机械续写；下一节将进入 SFT、RLHF-PPO、DPO 与 GRPO 可验证奖励，把模型打磨成严谨对齐的推理引擎。\n\n参考权威来源：[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[Google DeepMind 官方研究博客流](https://deepmind.google/blog/rss.xml)；[OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进](https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "gh-transformers-releases",
@@ -171,7 +167,7 @@
         "title": "Hugging Face Transformers 官方版本发布流",
         "author": "Hugging Face",
         "url": "https://github.com/huggingface/transformers/releases.atom",
-        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
         "access": "公开网页",
         "checkedAt": "2026-12-01"
@@ -182,19 +178,8 @@
         "title": "Google DeepMind 官方研究博客流",
         "author": "Google DeepMind",
         "url": "https://deepmind.google/blog/rss.xml",
-        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
         "teachingUse": "D73一级核心领域S1/S2研究动态源；追踪科学AI、推理模型、世界模型与多模态进展。",
-        "access": "公开网页",
-        "checkedAt": "2026-12-01"
-      },
-      {
-        "id": "lilianweng-blog-rss",
-        "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
-        "title": "Lil'Log（Lilian Weng）AI 研究深度综述流",
-        "author": "Lil'Log",
-        "url": "https://lilianweng.github.io/index.xml",
-        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
-        "teachingUse": "D73一级核心领域S2/S3顶级技术综述源；覆盖LLM Agent、幻觉、奖励黑客与测试时计算。",
         "access": "公开网页",
         "checkedAt": "2026-12-01"
       },
@@ -204,7 +189,7 @@
         "title": "OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进",
         "author": "OpenAlex (S1 学术高引)",
         "url": "https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index",
-        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方文档/标准章节",
         "teachingUse": "D74一级核心领域S1学术高引演进源（OpenAlex 被引>30 + 完整摘要）；筛选经过同行与社区引证的大模型推理、Agent与检索范式演进论文。",
         "access": "公开网页",
         "checkedAt": "2026-12-01"
@@ -216,36 +201,34 @@
   "entryCheck": {
     "question": "在多模态 VLM 识别合同扫描件小字金额时，如果直接把整张 2400×3200 像素的扫描图硬缩放到 336×336 送入固定分辨率 ViT 编码器，最容易出现什么故障？",
     "options": [
-      "细小数字和小数点在降采样中彻底糊成像素噪声，模型只能靠上下文猜测数字引发严重 OCR 幻觉；现代 VLM 需采用动态分块（AnyRes/Dynamic Tiling）保留高分辨率局部细节。",
-      "缩放后视觉 Token 变少，模型看小字反而更清楚。",
-      "只要把文本提示词改成「请仔细放大看清每个数字」，模型就能还原已被降采样丢失的像素。"
+      "细小数字和小数点在 9.5 倍降采样中糊成 2.5 px 像素噪声，模型只能靠语言先验猜测数字引发严重 OCR 幻觉；需采用动态高分切片（AnyRes）配空间压缩投射器保住细节。",
+      "缩放后视觉 Token 变少，注意力更集中，模型看小字金额反而更清楚。",
+      "只要把文本提示词改成「请仔细放大看清小数点后再作答」，LLM 就能还原降采样丢失的像素。"
     ],
     "correctIndex": 0,
-    "explanation": "信息论上，降采样阶段一旦丢失高频像素信息，再强的语言模型也无法无中生有地「放大还原」，只会触发先验猜测。动态高分辨率切片把原图切分为网格瓦片+缩略图联合编码，是解决文档精细视觉理解的关键。"
+    "explanation": "根据信息论，高频像素细节在进入 ViT 前的粗暴降采样中一旦丢失，下游语言模型无论提示词怎么写都无法凭空「放大还原」，只会退化为语言先验猜测。动态高分切片（AnyRes）结合 2×2 空间融合视觉投射器，是在清晰度与 KV Cache 成本之间取得平衡的核心手段。"
   },
   "concepts": [
     "对比学习 CLIP",
     "视觉投射器",
-    "监督微调 SFT",
-    "直接偏好优化 DPO",
-    "GRPO 可验证奖励"
+    "动态高分切片 AnyRes",
+    "原生 Omni 多模态融合",
+    "视觉幻觉排雷"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D75/M2-23 权威标准与公开课核验、手算推演与可执行代码检验、KaTeX 双美元规范检查及练习量规编审；保留来源出处，尚未领域专家最终认证。",
-    "reviewedAt": "2026-12-01T08:00:00.000Z",
+    "note": "已完成 D79/M2-27 单节聚焦重构（纯粹多模态 VLM 与跨模态表征，后训练已拆入第 4 节）：核验 CLIP 3×3 手算、AnyRes Token/KV Cache 核算、PyTorch 可执行代码、KaTeX 双美元规范与 5 项星图概念锚点；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T12:30:00.000Z",
     "sourceHashes": {
       "gh-transformers-releases": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
       "deepmind-blog-rss": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f",
-      "lilianweng-blog-rss": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
       "openalex-ai-llm-agents": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153"
     },
     "sourceUrls": {
       "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
       "deepmind-blog-rss": "https://deepmind.google/blog/rss.xml",
-      "lilianweng-blog-rss": "https://lilianweng.github.io/index.xml",
       "openalex-ai-llm-agents": "https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index"
     },
-    "contractHash": "90f60ae0cbd7a4cd9e1cff488a4c52485278a63539253cc3068c2eed0addf774"
+    "contractHash": "804c17fe2443fcb86ab62ac3aef63b4077fda56a0208e0b2f621793b276b5963"
   }
 }

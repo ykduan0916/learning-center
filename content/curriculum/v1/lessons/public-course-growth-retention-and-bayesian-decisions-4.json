@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-4",
+      "version": "3.0.0",
+      "title": "双边市场网络实验与长期复盘闭环：集群随机、带 Washout 的 Switchback 与长期 Holdout",
+      "subtitle": "自带 10 分钟双边市场供需抢食（SUTVA 失效）速通卡，手演“用户级 +8% 全城归零”蚕食账，对比集群随机与城市×时间片 Switchback + Washout 清洗缓冲，并用 5%–10% 长期 Holdout 完成六环商业复盘闭环。",
+      "domain": "数据分析与建模",
+      "status": "internal-draft",
+      "author": "学习中心 D79 权威统计因果与现代分析工程深度精编",
+      "goals": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-4-goal-1",
+          "statement": "能诊断双边供需抢食引发的 SUTVA 网络溢出偏差，按业务履约周期设计城市×时间片 Switchback 交错实验与 Washout 清洗缓冲。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
+        },
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-4-goal-2",
+          "statement": "能搭建 5%–10% 全局长期 Holdout 复盘机制，量化新奇效应衰减与多策略叠加反噬，闭合数据决策六环闭环。",
+          "evidence": "完成本节场景练习与迁移变式，保留推导依据、反例核查与口径边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-4-start-1",
+          "statement": "已完成本课程前三节留存生存、LTV/CAC 与小流量贝叶斯实验决策；无需提前学过空间计量或因果网络理论，正文首章附「10 分钟速通卡」直观拆解双边供需抢食机制。",
+          "checkPrompt": "某网约车平台在晚高峰按乘客 ID 做 50/50 随机发券实验，实验组完单率比对照组高出 +8.0 个百分点且统计极其显著；但全城全量上线后，全城总完单量几乎零增长（+0.2%）。背后违背了哪一条因果实验底层假设？为什么多跑两周样本量也救不了这个偏差？",
+          "ifUnknown": "先凭直觉作答暴露盲区，再展开正文 10 分钟速通卡与 Switchback 排雷方案。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟 SUTVA 供需抢食速通卡（可折叠）、双边蚕食手算表、集群 vs Switchback 选型矩阵、4 时间块 Washout 排班、12 周 Holdout 衰减解剖与 Python 仿真代码。"
+      },
+      "materials": [
+        {
+          "id": "kohavi-trustworthy-exp",
+          "version": "6e304027f2a076a352fd82451893fdab4637f4384e79048de38830b345bac0eb"
+        },
+        {
+          "id": "scipy-stats-docs",
+          "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65"
+        },
+        {
+          "id": "think-bayes-2",
+          "version": "5fd9c570eb5b3a19abb1c20a20e98216d809bef4571fe78b570d34791f12272e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-growth-retention-and-bayesian-decisions-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某本地即时外卖平台在午高峰（运力饱和）拟测试一套新的“动态顺路拼单派单算法”，平均一单从派单到骑手送达耗时 **30 分钟**。团队面临三个争执不下的实验设计决策：\n- **争议 A**：产品经理主张按订单 ID 做 50/50 随机分流，因为 1 天就能攒到 40 万单，功效极高；\n- **争议 B**：算法工程师同意改用城市 × 时间片 Switchback，但为了多攒时间块数量，把切换周期定为 **每 30 分钟切一次**、不设清洗缓冲期，并直接拿 40 万笔明细订单跑双样本 t 检验；\n- **争议 C**：季度末复盘时，团队累计上线了 12 个两周 A/B 均显著 `+1.5%~+3%` 的大促与推送策略，但平台 60 天留存和季度总毛利几乎原地踏步，高层要求建立制度化审计机制。\n\n请逐一给出严密排雷与完整方案：\n1. 用供需抢食账说明为何争议 A（按订单 50/50 随机）会把虚假的运力蚕食当成正增长，指出所违背的核心因果假设；\n2. 指出争议 B 中的 **三处致命工程错误**（块长与履约周期比例、缺失 Washout、分析单位错配），并给出合规的 **城市 × 时间块 Switchback** 具体参数（单块时长、Washout 分钟数与块级推断口径）；\n3. 设计一套 **5%–10% 全局长期 Holdout** 复盘闭环，明确说明持续周期、轮换治理及如何把衰减结论反哺回 Ring 1 指标体系。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "Switchback 单块时长须达到履约周期的 2–4 倍（30 分钟配送至少切 2 小时块），头部截掉 20–30 分钟 Washout 过滤在途遗留单，且统计检验样本量 N 是「城市 × 有效时间块数」而非订单数！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **破争议 A（SUTVA 网络溢出失效）**：午高峰同城在线骑手总数固定，按订单随机时，新算法优先抢走空闲骑手导致对照组订单等单变久、超时退单——表面上实验组完单率高出对照组，其实一半是把对照组害惨制造的“内部蚕食幻觉”，全城总运力并未凭空增加，违背了个体处理稳定性假设（SUTVA）。\n2. **破争议 B（三处 Switchback 致命错误与合规参数）**：\n   - 错误 ① 块长仅 30 分钟等于履约周期，整个时间块里骑手全在送上一个算法派出的在途单，引发严重**跨期残留偏差（Carry-over Bias）**，彻底糊掉真实效应；\n   - 错误 ② 未设 **Washout 清洗缓冲期**，切换瞬间的交界订单混染两种算法状态；\n   - 错误 ③ 拿 40 万笔高度相关的明细订单做独立 t 检验，把标准误人为缩小几十倍导致假阳性爆炸！\n   - **合规设计**：按履约周期 30 分钟的 4 倍将单块设为 **2 小时（120 分钟）**，每次 A↔B 切换头部剔除 **25–30 分钟 Washout 清洗期**（仅统计后 90 分钟有效订单），且随机化与统计分析单位严格对齐为 「**城市 × 2 小时时间块**」（如 10 城 × 7 天 × 6 块 = 420 块，做城内配对块级推断或聚类稳健标准误）。\n3. **破争议 C（全局长期 Holdout 闭环）**：季度初按用户 ID 分层锁定 **5%（至多 10%）全局长期 Holdout 对照组**，持续 **8–12 周（1 个季度）**屏蔽当季新增推送与增长策略，逐周追踪全量组 vs Holdout 组的累积净留存、卸载率与净毛利。一旦出现“前 2 周大涨、第 6 周衰减归零或反噬”，立即拆解定位过度推送或亚可加冲突策略并触发回滚；季度末轮换重置 Holdout 名单以控机会成本与分支代码债，并将复盘教训写回 Ring 1 北极星/护栏指标口径，闭合六环商业分析闭环。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-growth-retention-and-bayesian-decisions-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某网约车平台晚高峰按乘客 ID 做 50/50 随机发券实验，实验组完单率比对照组高 +8.0 个百分点，但全城上线后总完单量几乎零增长（+0.2%）。背后违背了什么因果假设？为何延长实验攒更多用户样本也修不好？",
+      "transfer": {
+        "id": "public-course-growth-retention-and-bayesian-decisions-4-transfer",
+        "version": "3.0.0",
+        "prompt": "迁移到两类更复杂的网络溢出场景：\n- **场景一（短租民宿平台）**：房东会根据一周内的需求热度动态调价，且游客通常提前 7–14 天反复比价下单。现在要评估一套新的“房东智能定价助手”对平台成交额的真实影响，还能用「2 小时时间片 Switchback」吗？该升级为何种实验架构？\n- **场景二（长期 Holdout 治理危机）**：某内容社区设了一批 10% 的全局长期 Holdout 用户，但连续 **两年** 从未轮换重置；结果这批用户不仅一直用着两年前的残缺老版本、差评投诉暴涨，客户端代码里还堆满上百个 `if (!in_holdout_2024)` 分支频发线上故障。请设计兼顾“长期效应审计”与“用户体验/代码卫生”的 Holdout 治理机制。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的实验架构选型与网络边界分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "长期 Holdout 轮换治理与残余风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **场景一（长记忆双边市场必须放弃 Switchback、升级集群随机或准实验）**：民宿游客决策周期长达 7–14 天、房东调价具有跨周记忆，2 小时甚至 1 天的 Switchback 完全无法截断跨期溢出——今天 B 组促成的房源预订直接把明天 A 组的房态锁死（极强跨期库存占用）！此时必须放弃时间切片，升级为 **地理/市场级集群随机实验（Cluster Randomization）**（把互不抢客的独立城市/旅游商圈随机分为实验城与对照城，配对历史规模并用 CUPED 降方差）；若独立城市总数过少（如少于 20 城）导致功效不足，则进一步切换到**合成控制法（SCM）或 Geo-Lift 地域准实验**。\n2. **场景二（长期 Holdout 防腐治理三原则）**：① **季度滚动轮换与比例克制**：单季全局 Holdout 比例严控在 **5%** 左右（核心现金流功能可设 2%–5%），每满 **1 个季度（8–12 周）**完成年度/季度累积复盘后即刻解散并重新随机抽样，绝不让同一批用户多年滞留旧版；② **基线版本统一合入（Re-baselining）**：经 Holdout 验证确认长期有效的策略正式合入主干基线，剥离旧的 `if/else` 开关分支，只让新一季 Holdout 隔离当季增量新策略，根治代码分支爆炸；③ **分层护栏监控**：对 Holdout 组同步监测客诉与崩溃率，遇安全或合规修复类补丁一律全量放行不进 Holdout。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "SUTVA 溢出诊断、集群 vs Switchback 选型与 Washout 块级推断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "在双边运力饱和市场仍坚持用户/订单级随机，或不知道 Switchback 块长须大于履约周期与 Washout 作用。"
+            },
+            {
+              "level": 1,
+              "description": "能指出 SUTVA 失效并选用 Switchback，但漏掉 2–4 倍履约周期铁律、Washout 清洗或仍拿订单明细算标准误。"
+            },
+            {
+              "level": 2,
+              "description": "精准量化供需抢食偏差，能按溢出记忆时长在集群随机与带 Washout 的 Switchback 间正确选型并严守块级分析单位。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」100 司机蚕食表与第 2 节选型矩阵及 4 时间块排班，核对 2–4x 履约周期与块级配对检验。",
+          "goalIds": [
+            "public-course-growth-retention-and-bayesian-decisions-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "长期 Holdout 复盘架构与六环商业闭环治理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看 14 天短期实验结果永不长期复盘，或把同一批 Holdout 锁死数年造成体验与代码灾难。"
+            },
+            {
+              "level": 1,
+              "description": "知道留 5%–10% 长期 Holdout 测新奇效应，但说不清多策略亚可加交互、轮换合入机制或如何回流 Ring 1。"
+            },
+            {
+              "level": 2,
+              "description": "完整搭建 5%–10% 季度轮换全局 Holdout 防线，量化新奇衰减与疲劳反噬，并打通回流 Ring 1 指标体系的六环闭环。"
+            }
+          ],
+          "remediation": "对照第 3 节 12 周 Holdout 衰减表与六环闭环图谱，核查季度重置、基线合入与护栏反哺机制。",
+          "goalIds": [
+            "public-course-growth-retention-and-bayesian-decisions-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放分析、统计推断与工程设计采用分项量规自评，程序检查提交完整度；不以单次提交替代领域专家最终认证。"
+    },
+    "dataset": {
+      "id": "public-course-growth-retention-and-bayesian-decisions-4-scenario",
+      "version": "3.0.0",
+      "title": "双边运力抢食 SUTVA 仿真、城市×时间片 Switchback + Washout 与 12 周长期 Holdout 复盘情境",
+      "provenance": "基于 Ron Kohavi《Trustworthy Online Controlled Experiments》、SciPy 统计推断文档与 Allen Downey《Think Bayes 2》构造。",
+      "purpose": "检验双边市场网络溢出诊断、集群随机 vs Switchback 实验设计、Washout 清洗块级推断及长期 Holdout 商业复盘闭环能力。",
+      "grain": "固定运力供需撮合模拟记录、城市×2小时时间块聚合表及周度 Holdout 队列累积净毛利。",
+      "coverage": "覆盖 SUTVA 网络溢出失效、集群随机实验、Switchback 时间片交错、Washout 清洗缓冲期与长期 Holdout 防新奇效应。",
+      "timeSemantics": "2 小时交错时间片（含 25–30 分钟 Washout）与 12 周季度全局 Holdout 追踪。",
+      "limitations": [
+        "Switchback 的有效样本量取决于“城市 × 有效时间块”总数而非明细订单数，块数过少时统计功效偏低，须结合历史同城同时段协变量（CUPED）降方差。",
+        "全局长期 Holdout 存在 5% 用户的体验滞后机会成本与代码分支维护开销，必须季度轮换并及时清理已合入基线的旧开关。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 双边市场网络实验与长期复盘闭环：集群随机、带 Washout 的 Switchback 与长期 Holdout\n\n上一节我们用贝叶斯期望损失破解了小流量僵局；可一旦走出“用户独立”的单边页面，踏入网约车、外卖配送或本地生活双边市场，立刻会撞上两桩奇案：① **全城归零奇案**——网约车晚高峰按乘客 ID 50/50 发券，实验组完单率飙升 **+8.0 pp**（$$p < 0.0001$$），全城上线后总完单量竟纹丝不动（**+0.2%**）；② **财报蒸发奇案**——全年上线 18 个两周显著 +2% 的弹窗策略，年底大盘真实净留存与营收却只涨 **+1.8%**！\n\n本节融合 Kohavi 实验指南、SciPy 统计文档与 *Think Bayes 2*，用双边网络实验挤干“供需抢食”假增益，再以全局长期 Holdout 闭合 数据分析与建模 六环商业闭环。\n\n## 学完能做什么\n\n- 通过「10 分钟速通卡」看穿 **SUTVA 网络溢出失效** 算术，按溢出记忆时长在 **集群随机实验** 与 **Switchback 时间片交错** 间选型。\n- 严守 `2–4x` 履约周期切片、配置 **Washout 清洗缓冲期** 并坚持块级分析单位。\n- 搭建 5%–10% **长期 Holdout 防新奇效应** 复盘闭环，把策略衰减教训反哺回 Ring 1 指标体系。\n\n## 【10 分钟速通卡】为什么双边市场直接按用户随机分流会引发供需抢食（SUTVA 失效）\n\n经典 A/B 测试依赖最底层假设 **SUTVA（个体处理稳定性：甲受干预不影响乙结果）**。在运力封顶的双边市场，这根柱子瞬间折断！看一张 **100 名固定司机 × 200 名呼叫乘客** 的极简账本：\n\n| 实验阶段 | 实验组（100 乘客） | 对照组（100 乘客） | 表观组间差（Naive） | **全城总完单（真实净效）** |\n|---|---:|---:|---:|---:|\n| 上线前基线 | 50 单（50.0%） | 50 单（50.0%） | `0.0 pp` | **100 单（50.0%）** |\n| **按乘客 50/50 发券** | **54 单（54.0%）** | **46 单（46.0%）** | **$$+8.0\\text{ pp}$$（虚假暴涨！）** | **仍 100 单（0% 净增！）** |\n| 全城 100% 推全 | 50 单（50.0%） | 50 单（50.0%） | — | **100 单（真实 GTE = 0！）** |\n\n实验组多抢的 **4 名司机**全是**从对照组嘴里抢走的**：\n\n$$\n\\hat{\\tau}_{\\text{naive}} = \\underbrace{(54\\% - 50\\%)}_{\\text{抢食 }+4\\text{pp}} - \\underbrace{(46\\% - 50\\%)}_{\\text{受损 }-4\\text{pp}} = +8.0\\text{ pp}, \\qquad \\text{真实全城效应 } \\mathrm{GTE} = 50\\% - 50\\% = 0\\text{ pp}\n$$\n\n**SUTVA 网络溢出失效** 造成的是方向性偏差——多跑十倍样本也只会更精确地算出一个 **+8.0 pp 海市蜃楼**，必须抬高随机化边界隔离溢出！\n\n## 一、集群随机实验 vs Switchback 时间片交错：溢出隔离选型矩阵\n\n| 选型维度 | 用户级随机 | **集群随机实验（城市/社区集群）** | **Switchback 时间片交错（城市 × 时间块）** |\n|---|---|---|---|\n| **隔离机制** | 无（SUTVA 失效） | **空间/图割隔离**：城市间不共享运力 | **时间隔离**：单块内全城 100% 同跑 A 或 B |\n| **适用场景** | 单边 UI/文案 | 跨周长记忆：民宿房东调价、社交裂变 | 短履约撮合：网约车派单、外卖定价、即时配送 |\n| **有效样本量** | 百万用户 | 仅 $$M$$ 城（功效偏低，需配对 + CUPED） | $$M$$ 城 × $$T$$ 块（如 10 城 × 48 块 = 480 块） |\n| **核心风险** | 供需抢食虚增 | 城市异质性难均衡 | 块太短引发跨期残留（Carry-over） |\n\n**选型铁律**：交互在几十分钟内闭合（外卖 30m / 打车 20m）首选 **Switchback** 换高功效；存在跨周库存占用或长期记忆（民宿/社交生态）必须升级 **集群随机实验** 或地域准实验（合成控制 SCM）。\n\n## 二、Switchback 工程排雷：2–4 倍履约块长、Washout 清洗缓冲期与块级推断\n\n1. **单块时长 ≥ 2–4 倍履约周期**：30 分钟送达的外卖绝不可每 30 分钟切一次，须切 **2 小时块**。\n2. **强制截除 Washout 清洗缓冲期**：切换瞬间路上有大量上一个算法派出的在途单，每块头部必须划出 **20–30 分钟 Washout 清洗缓冲期**（不计入评估，仅采后 90 分钟平稳窗口）：\n\n| 城市 \\\\ 2 小时块 | 10:00–12:00 | 12:00–14:00 | 14:00–16:00 | 16:00–18:00 |\n|---|---|---|---|---|\n| **A 市** | **A**（前 30m 清洗） | **B**（前 30m 清洗） | **B**（前 30m 清洗） | **A**（前 30m 清洗） |\n| **B 市** | **B**（前 30m 清洗） | **A**（前 30m 清洗） | **A**（前 30m 清洗） | **B**（前 30m 清洗） |\n\n3. **严格守住“城市 × 时间块”分析单位**：先聚合出 $$K$$ 对有效块均值 $$\\bar{Y}_{k,B}^{\\text{clean}} - \\bar{Y}_{k,A}^{\\text{clean}}$$ 做块级配对 t 检验或置换检验，严禁拿几十万笔高度相关订单直接算标准误：\n\n$$\n\\hat{\\tau}_{\\text{SB}} = \\frac{1}{K}\\sum_{k=1}^{K}\\left(\\bar{Y}_{k,B}^{\\text{clean}} - \\bar{Y}_{k,A}^{\\text{clean}}\\right), \\qquad \\mathrm{SE}(\\hat{\\tau}_{\\text{SB}}) = \\frac{s_d}{\\sqrt{K}}\n$$\n\n## 三、第六环终极收官：长期 Holdout 防新奇效应与六环商业闭环\n\n短期 14 天实验有四大时间盲区：**新奇效应**（图新鲜点击 3 周归零）、**首因惯性**（老客慢热适应）、**骚扰透支**（高频推送首周涨日活、两月后卸载反噬）与**多策略亚可加冲突**（18 个弹窗同屏内耗）。\n\n破局靠 **长期 Holdout 防新奇效应**：每季初随机锁定 **5%–10% 全局长期 Holdout 对照组**，持续 8–12 周屏蔽当季新增增长策略，追踪真实累积净毛利：\n\n| 追踪周期 | 全量 vs 5% Holdout 日活差 | 累计卸载率差 | 净毛利差 | 诊断与闭环动作 |\n|---|---:|---:|---:|---|\n| 第 1–2 周 | **+5.8%** | +0.0% | +4.2% | 短期 A/B 欢呼爆款 |\n| 第 4–8 周 | +2.9% → +0.4% | +0.9% | +0.1% | 新奇衰减、疲劳抵消红利 |\n| **第 12 周** | **-0.7%（转负）** | **+1.6%** | **-1.1%（倒亏）** | **确认透支反噬，回滚并改写 Ring 1 护栏！** |\n\n至此 数据分析与建模 核心主线焊死**六环闭环**：Ring 1 脏数口径 → Ring 2 归因 → Ring 3 留存 LTV → Ring 4 小流量贝叶斯 → Ring 5 双边 Switchback → **Ring 6 长期 Holdout 复盘并把衰减教训反哺回下一季 Ring 1 北极星/护栏指标**！\n\n## 四、可执行 Python：SUTVA 供需抢食仿真 + 带 Washout 的 Switchback 块级配对推断\n\n```python\nimport math, random, statistics\n\n# 1) SUTVA 供需抢食仿真：100 司机，200 乘客(100 实验组发券权重 1.27x vs 100 对照组 1.0x)\nrng = random.Random(2026)\nnaive_lifts, city_lifts = [], []\nfor _ in range(500):\n    reqs = [(\"T\", rng.expovariate(1.27)) for _ in range(100)] + [(\"C\", rng.expovariate(1.00)) for _ in range(100)]\n    matched = sorted(reqs, key=lambda x: x[1])[:100]\n    t_win = sum(arm == \"T\" for arm, _ in matched)\n    naive_lifts.append((t_win - (100 - t_win)) / 100.0)\n    city_lifts.append((len(matched) - 100) / 200.0)\nprint(f\"SUTVA 仿真 -> 用户表观增益={statistics.mean(naive_lifts)*100:+.2f}pp | 全城真实净增={statistics.mean(city_lifts)*100:+.2f}pp\")\n\n# 2) Switchback 交错：4 城 × 6 配对块(24 对)，真增益 +3.0pp；前 30m(25% 单)受上块残留污染\nrng2 = random.Random(2026)\nraw_d, clean_d = [], []\nfor city in range(4):\n    for _ in range(6):\n        base = 0.70 + 0.015 * city + rng2.gauss(0, 0.01)\n        a_w = [int(rng2.random() < base + 0.03) for _ in range(75)]\n        a_c = [int(rng2.random() < base) for _ in range(225)]\n        b_w = [int(rng2.random() < base) for _ in range(75)]\n        b_c = [int(rng2.random() < base + 0.03) for _ in range(225)]\n        raw_d.append(statistics.mean(b_w + b_c) - statistics.mean(a_w + a_c))\n        clean_d.append(statistics.mean(b_c) - statistics.mean(a_c))\n\nfor tag, d in [(\"未清洗(无Washout)\", raw_d), (\"截除30m Washout\", clean_d)]:\n    m, se = statistics.mean(d), statistics.stdev(d) / math.sqrt(len(d))\n    print(f\"Switchback {tag}: 块级净增益={m*100:+.2f}pp (块级SE={se*100:.2f}pp, 配对t={m/se:.2f})\")\n```\n\n## 边界反例：网络实验与长期 Holdout 最常翻车的两处失守\n\n1. **反例一：Switchback 块长短于履约周期或按订单算标准误**。仅 25% 残留单就把 `+3.0 pp` 腰斩至 `+1.60 pp`；若块长短于履约周期，真实效应会被跨期混染彻底清零，而按明细订单算标准误则会制造大面积假显著。\n2. **反例二：长期 Holdout 永不轮换导致体验崩坏与分支债爆炸**。同一批 10% 用户被困旧版两年既拉高流失又累满僵尸开关；正道是**控比例在 5% + 每季轮换重置 + 经验证有效特性合入主干基线**。\n\n## 使用时注意\n\n- **小块数 Switchback 降方差**：城市数较少时，可用前一周同城同时段表现做块级 CUPED 降方差，并借助 `scipy.stats` 置换检验或上节贝叶斯期望损失辅助拍板。\n- **恭喜走完 数据分析与建模 增长与留存核心主线**：你已具备从脏数口径、留存 LTV、小流量贝叶斯到双边 Switchback 与长期 Holdout 的端到端实战力；下一步可切入「因果推断与准实验」或「商业表格建模与上线监控」继续深化。\n\n参考权威来源：[Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）](https://experimentguide.com/)；[SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）](https://docs.scipy.org/doc/scipy/reference/stats.html)；[Think Bayes 2（Allen Downey 开源贝叶斯决策与共轭先验实战教材）](https://allendowney.github.io/ThinkBayes2/)。\n\n教学案例为合成业务情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "kohavi-trustworthy-exp",
+        "version": "6e304027f2a076a352fd82451893fdab4637f4384e79048de38830b345bac0eb",
+        "title": "Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）",
+        "author": "Ron Kohavi / Diane Tang / Ya Xu",
+        "url": "https://experimentguide.com/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S3工业界A/B实验圣经；用于 SRM 审计、CUPED、OEC 指标树、双边 Switchback 与长期 Holdout 教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "scipy-stats-docs",
+        "version": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+        "title": "SciPy Statistical Functions（scipy.stats 官方统计检验与分布文档）",
+        "author": "SciPy Community",
+        "url": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S2统计计算文档；用于 Welch t 检验、卡方 SRM、Bootstrap 与非参数检验代码教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "think-bayes-2",
+        "version": "5fd9c570eb5b3a19abb1c20a20e98216d809bef4571fe78b570d34791f12272e",
+        "title": "Think Bayes 2（Allen Downey 开源贝叶斯决策与共轭先验实战教材）",
+        "author": "Allen B. Downey",
+        "url": "https://allendowney.github.io/ThinkBayes2/",
+        "locator": "参见文末「参考权威来源」链接与对应公开标准或教材章节",
+        "teachingUse": "D77 5号领域S3贝叶斯实战教材；用于 Beta-Binomial 共轭更新、期望损失决策与小流量实验教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某外卖平台晚高峰按乘客 ID 随机做 50/50 补贴实验，实验组完单率比对照组高 +8.0 个百分点，但全城推全后总完单量几乎零增长（+0.2%）。其根本原因与正确改法是？",
+    "options": [
+      "同城骑手运力受限引发 SUTVA 网络溢出失效（实验组抢走了对照组的骑手），应改用城市×2小时时间片 Switchback 交错实验并截除头部 Washout 清洗缓冲期，按块级做统计推断",
+      "实验周期太短导致功效不足，只要按乘客 ID 再多跑 30 天攒够百万订单即可消除抢食偏差",
+      "应该把 Switchback 切片缩短到 15 分钟一次并直接按明细订单跑 t 检验来提升样本量"
+    ],
+    "correctIndex": 0,
+    "explanation": "第一项准确诊断并解决了双边市场核心痛点：运力共享场景下按个人随机必然引发供需蚕食（延长实验只会放大对假增益的误信）；改用远大于履约周期的 Switchback 时间片 + Washout 清洗 + 块级分析单位才能还原全城真实净效应。"
+  },
+  "concepts": [
+    "SUTVA 网络溢出失效",
+    "集群随机实验",
+    "Switchback 时间片交错",
+    "Washout 清洗缓冲期",
+    "长期 Holdout 防新奇效应"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D79/M2-27 新增进阶单元编撰：覆盖双边 SUTVA 溢出、集群随机、带 Washout 的 Switchback 块级推断与 5%–10% 长期 Holdout 六环闭环，核验权威来源、可执行 Python 仿真代码、KaTeX 双美元规范与星图概念锚点；尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T12:35:00.000Z",
+    "sourceHashes": {
+      "kohavi-trustworthy-exp": "6e304027f2a076a352fd82451893fdab4637f4384e79048de38830b345bac0eb",
+      "scipy-stats-docs": "d75f7e40c71f1fb5fa6682271d1305cfb012f4da4462ad787daf84b0becd5f65",
+      "think-bayes-2": "5fd9c570eb5b3a19abb1c20a20e98216d809bef4571fe78b570d34791f12272e"
+    },
+    "sourceUrls": {
+      "kohavi-trustworthy-exp": "https://experimentguide.com/",
+      "scipy-stats-docs": "https://docs.scipy.org/doc/scipy/reference/stats.html",
+      "think-bayes-2": "https://allendowney.github.io/ThinkBayes2/"
+    },
+    "contractHash": "9bc202c1026b597f15143fe43fdba961910733643286a10332d6de22dbe05e1e"
+  }
+}

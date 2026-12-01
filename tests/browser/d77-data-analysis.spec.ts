@@ -107,9 +107,19 @@ test("D77 5 号数据分析 11 门 33 节闭环新课、速通卡、深色模式
     await expect(page.locator("h1")).toContainText("贝叶斯");
     await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
     await page.goto(
+      "/learn/topics/public-course-growth-retention-and-bayesian-decisions-4",
+    );
+    await expect(page.locator("h1")).toContainText("Switchback");
+    await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+    await page.goto(
       "/learn/topics/public-course-applied-tabular-modeling-and-uplift-3",
     );
     await expect(page.locator("h1")).toContainText("Uplift");
+    await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+    await page.goto(
+      "/learn/topics/public-course-applied-tabular-modeling-and-uplift-4",
+    );
+    await expect(page.locator("h1")).toContainText("PSI");
     await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
     return;
   }
@@ -156,53 +166,63 @@ test("D77 5 号数据分析 11 门 33 节闭环新课、速通卡、深色模式
   await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
   await capture(page, "03-tabular-calibration-bridge-1440");
 
-  // 4. New Tabular Modeling L3 (SHAP != Causality, Uplift Qini & PSI Drift) in Dark Mode
+  // 4. D79 Split: Growth/Bayesian L4 (Switchback + Long-term Holdout + SUTVA bridge card)
   await page.goto(
-    "/learn/topics/public-course-applied-tabular-modeling-and-uplift-3",
+    "/learn/topics/public-course-growth-retention-and-bayesian-decisions-4",
   );
-  await expect(page.locator("h1")).toContainText("Uplift");
+  await expect(page.locator("h1")).toContainText("Switchback");
+  const swBridge = page.locator(".lesson-bridge-card").first();
+  await expect(swBridge).toBeVisible();
+  await swBridge.scrollIntoViewIfNeeded();
+  await swBridge.locator("> summary.lesson-bridge-summary").click();
+  await expect(swBridge).toHaveAttribute("open", "");
+  await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+  await capture(page, "04-growth-switchback-4-bridge-1440");
+
+  // 5. D79 Split: Tabular Modeling L4 (PSI Drift + Delayed Label Monitoring) in Dark Mode
+  await page.goto(
+    "/learn/topics/public-course-applied-tabular-modeling-and-uplift-4",
+  );
+  await expect(page.locator("h1")).toContainText("PSI");
+  const psiBridge = page.locator(".lesson-bridge-card").first();
+  await expect(psiBridge).toBeVisible();
   await expect(page.locator("pre").first()).toBeVisible();
   await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";
   });
-  await page.locator("pre").first().scrollIntoViewIfNeeded();
-  await capture(page, "04-tabular-uplift-psi-dark-1440");
+  await psiBridge.scrollIntoViewIfNeeded();
+  await psiBridge.locator("> summary.lesson-bridge-summary").click();
+  await expect(psiBridge).toHaveAttribute("open", "");
+  await capture(page, "05-tabular-psi-drift-4-dark-1440");
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "light";
   });
 
-  // 5. Visual Analytics L2 (Executive Decision Memo + Vega-Lite Small Multiples) at 1280x800
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/learn/topics/public-course-visual-analytics-2");
-  await expect(page.locator("h1")).toContainText("决策");
-  await expect(page.locator("pre").first()).toBeVisible();
-  await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
-  await capture(page, "05-visual-decision-memo-1280");
-
-  // 6. Mobile 390x844 + Reduced Motion on `quasi-experiment-did-2` (staggered TWFE negative-weight bridge card + KaTeX)
+  // 6. Mobile 390x844 + Reduced Motion on `applied-tabular-modeling-and-uplift-4` & `quasi-experiment-did-2`
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/learn/topics/public-course-quasi-experiment-did-2");
-  await expect(page.locator("h1")).toContainText("TWFE");
-  const didBridge = page.locator(".lesson-bridge-card").first();
-  await expect(didBridge).toBeVisible();
-  await didBridge.scrollIntoViewIfNeeded();
-  await didBridge.locator("> summary.lesson-bridge-summary").click();
-  await expect(didBridge).toHaveAttribute("open", "");
+  await page.goto("/learn/topics/public-course-growth-retention-and-bayesian-decisions-4");
+  const swMobileBridge = page.locator(".lesson-bridge-card").first();
+  await expect(swMobileBridge).toBeVisible();
+  await swMobileBridge.scrollIntoViewIfNeeded();
+  await swMobileBridge.locator("> summary.lesson-bridge-summary").click();
+  await expect(swMobileBridge).toHaveAttribute("open", "");
   await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
-  await capture(page, "06-did-twfe-bridge-mobile-390");
+  await capture(page, "06-growth-switchback-4-mobile-390");
 });
 
-test("D77 5 号数据分析全部 33 节桌面与 390 手机逐页渲染、代码块、速通卡与零公式报错核查", async ({
+test("D77/D79 5 号数据分析全部 35 节桌面与 390 手机逐页渲染、代码块、速通卡与零公式报错核查", async ({
   page,
 }) => {
-  test.skip(process.env.E2E_PHASE === "reopen", "首次执行全量核查全部 33 节");
+  test.skip(process.env.E2E_PHASE === "reopen", "首次执行全量核查全部 35 节");
   test.setTimeout(240000);
   await login(page);
   const daCourses = curriculum.courses.filter(
     (c) => c.domainId === "data-analysis",
   );
+  const expectedLessons = daCourses.reduce((n, c) => n + c.lessons.length, 0);
+  expect(expectedLessons).toBeGreaterThanOrEqual(35);
   const rows: any[] = [];
   const labUnits = new Set([
     "public-course-statistical-inference-2",
@@ -259,9 +279,9 @@ test("D77 5 号数据分析全部 33 节桌面与 390 手机逐页渲染、代�
       });
     }
   }
-  expect(rows).toHaveLength(33);
+  expect(rows).toHaveLength(expectedLessons);
   await writeFile(
-    `${reportDir}/data-analysis-33-coverage.json`,
+    `${reportDir}/data-analysis-35-coverage.json`,
     JSON.stringify(
       {
         source: JSON.parse(

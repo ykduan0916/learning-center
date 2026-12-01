@@ -89,12 +89,15 @@ test("D75 6 号本体与 1 号 AI 新课程、双主线目录、可折叠速通�
   await login(page);
 
   if (process.env.E2E_PHASE === "reopen") {
-    // Reopen phase: verify newly published courses and bridge card still work cleanly after server restart
+    // Reopen phase: verify newly published courses and D79 split 4th lessons still work cleanly after server restart
     await page.goto("/learn/topics/public-course-semantic-layer-and-enterprise-qa-1");
     await expect(page.locator("h1")).toContainText("Text-to-SQL");
     await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
-    await page.goto("/learn/topics/public-course-agent-memory-and-protocols-2");
-    await expect(page.locator("h1")).toContainText("MCP");
+    await page.goto("/learn/topics/public-course-deep-learning-4");
+    await expect(page.locator("h1")).toContainText("后训练");
+    await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+    await page.goto("/learn/topics/public-course-agent-memory-and-protocols-4");
+    await expect(page.locator("h1")).toContainText("沙盒");
     await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
     return;
   }
@@ -175,4 +178,27 @@ test("D75 6 号本体与 1 号 AI 新课程、双主线目录、可折叠速通�
   await optBridge.scrollIntoViewIfNeeded();
   await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
   await capture(page, "08-ontology-optional-bridge-1280");
+
+  // 8. D79 Split: deep-learning-4 (Post-training SFT/RLHF/DPO/GRPO + Bradley-Terry bridge card)
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/learn/topics/public-course-deep-learning-4");
+  await expect(page.locator("h1")).toContainText("后训练");
+  const dpoBridge = page.locator(".lesson-bridge-card").first();
+  await expect(dpoBridge).toBeVisible();
+  await dpoBridge.scrollIntoViewIfNeeded();
+  await dpoBridge.locator("> summary.lesson-bridge-summary").click();
+  await expect(dpoBridge).toHaveAttribute("open", "");
+  await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+  await capture(page, "09-ai-deep-learning-4-dpo-bridge-1440");
+
+  // 9. D79 Split: agent-memory-and-protocols-4 (Coding & Computer-Use Sandbox + bridge card)
+  await page.goto("/learn/topics/public-course-agent-memory-and-protocols-4");
+  await expect(page.locator("h1")).toContainText("沙盒");
+  const sandboxBridge = page.locator(".lesson-bridge-card").first();
+  await expect(sandboxBridge).toBeVisible();
+  await sandboxBridge.scrollIntoViewIfNeeded();
+  await sandboxBridge.locator("> summary.lesson-bridge-summary").click();
+  await expect(sandboxBridge).toHaveAttribute("open", "");
+  await expect(page.locator(".knowledge-math-error")).toHaveCount(0);
+  await capture(page, "10-ai-agent-sandbox-4-bridge-1440");
 });
