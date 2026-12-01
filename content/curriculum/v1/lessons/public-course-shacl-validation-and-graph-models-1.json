@@ -2,84 +2,92 @@
   "snapshot": {
     "unit": {
       "id": "public-course-shacl-validation-and-graph-models-1",
-      "version": "2.0.0",
-      "title": "SHACL 闭世界数据质检：用 NodeShape 把脏数据挡在图谱门外",
-      "subtitle": "OWL 擅长开放世界推理，却不会因为「供应商漏填税号」报错！掌握 W3C SHACL（Shapes Constraint Language）核心语法，学会编写 NodeShape / PropertyShape 并读懂标准 sh:ValidationReport。",
+      "version": "3.0.0",
+      "title": "SHACL 1.2 闭世界数据质检：用 NodeShape 把脏数据挡在图谱门外",
+      "subtitle": "把同一笔缺发货仓、字符串金额、挂着 2 家冲突供应商的畸形冷链订单同时喂给 OWL 2 推理机与 W3C SHACL 1.2 校验器：为什么前者静默放行甚至自动误合并，后者却当场吐出精准 sh:ValidationReport？配合下方 Lab 3 排错台实测。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
       "goals": [
         {
           "id": "public-course-shacl-validation-and-graph-models-1-goal-1",
-          "statement": "能解释为什么 OWL 的开放世界假设（OWA）无法替代数据质检，并说明 OWL（推理语义）与 SHACL（闭世界校验）的分工协同。",
+          "statement": "能通过同份脏数据对照实验彻底讲清 OWL 2（开放世界推理）与 W3C SHACL 1.2（闭世界数据质检）的职责分工，避免把 owl:minCardinality 或 owl:FunctionalProperty 当成入库安检门。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-shacl-validation-and-graph-models-1-goal-2",
-          "statement": "能编写包含 sh:targetClass、sh:minCount/maxCount、sh:datatype、sh:pattern、sh:class 与 sh:severity 的 SHACL Shapes 图并解析 sh:ValidationReport。",
+          "statement": "能编写规范的 SHACL 1.2 NodeShape / PropertyShape，读懂 sh:ValidationReport 的五大排错坐标，并结合严重级别分层与 TBox 子类注入防止漏检。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-shacl-validation-and-graph-models-1-start-1",
-          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
-          "checkPrompt": "某供应商节点 `ex:Org_3` 在数据图中漏填了 `ex:taxId`。如果我们只在 OWL 本体中写了「每个供应商至少有 1 个税号（`owl:minCardinality 1`）」，而没有写 SHACL，OWL 推理机会报错拒绝这条数据吗？",
+          "statement": "建议先修完成「本体：语义、约束与推理」与「SPARQL 1.2 语义查询」，或直接作答起点短题自测。",
+          "checkPrompt": "鲜途冷链的一笔新订单 `ex:Order_Dirty_901` 漏填了发货冷库 `ex:shippedFrom`，却同时挂了两个不同的供应商 `ex:Org_Chenwan` 和 `ex:Org_Nanwan`。如果只在 OWL 2 本体中写了 `shippedFrom` 最小基数为 1 且 `hasSupplier` 是 `owl:FunctionalProperty`，而不跑 SHACL，OWL 2 推理机会怎样反应？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按技术规范精读、手算推演、代码实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "shacl",
-          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+          "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e"
         },
         {
           "id": "validating-rdf-book",
-          "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8"
+          "version": "c7842320df44735603fbf7c130b3dc477adb27c89500766f60a2a968be721b59"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
+        },
+        {
+          "id": "shacl12-core",
+          "version": "0e8b30878f574f7707f293465a2930f988a25478d3e173290822f0e96df67b95"
+        },
+        {
+          "id": "gh-jena-releases",
+          "version": "36684aeba48cd8cf0569970fcd9f79226a9447890a0420d9e61c2a838f7dd0b4"
         }
       ],
       "activities": [
         {
           "id": "public-course-shacl-validation-and-graph-models-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "为「采购合同（`ex:Contract`）」编写一份 SHACL `NodeShape`，满足以下 4 条质检要求：\n1. 必须有且仅有 1 个合同编号 `ex:contractNo`（字符串，符合正则 `^CT-[0-9]{6}$`），违规级别 `sh:Violation`；\n2. 合同金额 `ex:amount` 必须为 `xsd:decimal` 且严格大于 0（`sh:minExclusive 0`），违规级别 `sh:Violation`；\n3. 必须至少关联 1 个签约方 `ex:signedBy`，且目标节点必须是 `ex:LegalEntity` 类的 IRI；\n4. 备注 `ex:remark` 最多 1 条（不强制必填），超长 500 字时触发 `sh:Warning`。",
+          "instructions": "为鲜途冷链零售的「冷链采购订单（`ex:ColdChainOrder`）」编写一份标准 **SHACL 1.2 `NodeShape`**，覆盖以下 4 条入库质检要求：\n1. 必须有且仅有 1 个订单编号 `ex:orderNo`（`xsd:string`，符合正则 `^XT-20[0-9]{2}-[0-9]{5}$`），违规级别 `sh:Violation`；\n2. 订单金额 `ex:orderAmount` 必须为 `xsd:decimal` 且严格大于 0（`sh:minExclusive 0`），且有且仅有 1 个值，违规级别 `sh:Violation`；\n3. 必须有且仅有 1 个发货冷库 `ex:shippedFrom`（目标节点须为 `ex:ColdWarehouse` 类的 IRI）以及有且仅有 1 个供货商 `ex:hasSupplier`（`ex:Supplier` 类的 IRI）；\n4. 冷链签收备注 `ex:deliveryNote` 最多 1 条（不强制必填），且要求为单行文本、最长 200 字符，超限时仅触发 `sh:Warning`（不阻断正常冷链入库）。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "注意严格大于 0 用 `sh:minExclusive 0`（而不是 minInclusive）；关联节点类型用 `sh:class` + `sh:nodeKind sh:IRI`。",
+              "text": "注意严格大于 0 用 `sh:minExclusive 0`；对象节点类型用 `sh:class` + `sh:nodeKind sh:IRI`；SHACL 1.2 / Core 支持 `sh:maxLength 200` 与 `sh:severity sh:Warning` 分层。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "ex:ContractShape a sh:NodeShape ;\n  sh:targetClass ex:Contract ;\n  sh:property [\n    sh:path ex:contractNo ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:string ; sh:pattern \"^CT-[0-9]{6}$\" ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:amount ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:decimal ; sh:minExclusive 0 ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:signedBy ; sh:minCount 1 ;\n    sh:class ex:LegalEntity ; sh:nodeKind sh:IRI ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:remark ; sh:maxCount 1 ; sh:maxLength 500 ; sh:severity sh:Warning\n  ] .",
+              "text": "```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://xiantu-coldchain.example/supply#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\nex:ColdChainOrderShape a sh:NodeShape ;\n  sh:targetClass ex:ColdChainOrder ;\n  sh:property [\n    sh:path ex:orderNo ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:string ; sh:pattern \"^XT-20[0-9]{2}-[0-9]{5}$\" ;\n    sh:severity sh:Violation ; sh:message \"订单编号缺失或不符合 XT-YYYY-NNNNN 格式\"@zh\n  ] ;\n  sh:property [\n    sh:path ex:orderAmount ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:decimal ; sh:minExclusive 0.0 ;\n    sh:severity sh:Violation ; sh:message \"订单金额必须为严格大于 0 的 decimal 数值\"@zh\n  ] ;\n  sh:property [\n    sh:path ex:shippedFrom ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:class ex:ColdWarehouse ; sh:nodeKind sh:IRI ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:hasSupplier ; sh:minCount 1 ; sh:maxCount 1 ;\n    sh:class ex:Supplier ; sh:nodeKind sh:IRI ; sh:severity sh:Violation\n  ] ;\n  sh:property [\n    sh:path ex:deliveryNote ; sh:maxCount 1 ; sh:maxLength 200 ;\n    sh:severity sh:Warning ; sh:message \"签收备注超过 200 字，请精简\"@zh\n  ] .\n```",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-shacl-validation-and-graph-models-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-shacl-validation-and-graph-models-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某供应商节点 `ex:Org_3` 在数据图中漏填了 `ex:taxId`。如果我们只在 OWL 本体中写了「每个供应商至少有 1 个税号（`owl:minCardinality 1`）」，而没有写 SHACL，OWL 推理机会报错拒绝这条数据吗？",
+      "version": "3.0.0",
+      "baselinePrompt": "鲜途冷链的一笔新订单 `ex:Order_Dirty_901` 漏填了发货冷库 `ex:shippedFrom`，却同时挂了两个不同的供应商 `ex:Org_Chenwan` 和 `ex:Org_Nanwan`。如果只在 OWL 2 本体中写了 `shippedFrom` 最小基数为 1 且 `hasSupplier` 是 `owl:FunctionalProperty`，而不跑 SHACL，OWL 2 推理机会怎样反应？",
       "transfer": {
         "id": "public-course-shacl-validation-and-graph-models-1-transfer",
-        "version": "2.0.0",
-        "prompt": "公司的数据图里写着 `ex:Org_7 a ex:FranchiseStore`（已知 `ex:FranchiseStore rdfs:subClassOf ex:Supplier`），但未显式写 `ex:Org_7 a ex:Supplier`。如果直接把针对 `sh:targetClass ex:Supplier` 的 SHACL 校验器跑在原始数据图上，`ex:Org_7` 漏填税号会被检出来吗？该如何确保不漏检？",
+        "version": "3.0.0",
+        "prompt": "鲜途冷链把本体公理文件 `tbox.ttl`（其中定义了 `ex:ColdChainSupplier rdfs:subClassOf ex:Supplier`）与每日增量数据 `daily_suppliers.ttl` 分开存放。某天新入库了一条子类节点 `ex:Org_SubBadScore a ex:ColdChainSupplier ; ex:riskScore 128.0`（未显式写 `a ex:Supplier`）。如果研发在 CI 里只把 `daily_suppliers.ttl` 传给瞄准 `sh:targetClass ex:Supplier` 的 SHACL 校验器，会发生什么？如何彻底防住这类子类漏检？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,52 +100,52 @@
             "type": "text"
           }
         ],
-        "reference": "取决于校验器是否加载了包含 rdfs:subClassOf 的本体图：按 W3C SHACL 规范，sh:targetClass 匹配的是数据图中显式存在 `rdf:type / rdfs:subClassOf*` 链的节点；但如果把本体 TBox 文件和数据 ABox 分开存放、校验时忘了把 TBox 一起传给 SHACL 引擎，就会彻底漏检所有子类实例！生产中必须把 TBox（至少包含类层级公理）作为 Shapes/Data 联合输入传给 SHACL 校验器，并在 CI 中加一条子类实例必检的回归用例。",
+        "reference": "必然发生**静默漏检**！根据 W3C SHACL 规范，`sh:targetClass ex:Supplier` 会匹配数据图中沿 `rdf:type / rdfs:subClassOf*` 可达 `ex:Supplier` 的节点；但前提是 `rdfs:subClassOf` 公理必须存在于传给校验器的数据图/合并本体图中！如果只传 `daily_suppliers.ttl` 忘了合并 `tbox.ttl`，引擎根本不知道 `ColdChainSupplier` 是 `Supplier` 的子类，导致全部子类脏数据畅通无阻。根治方案：在 pySHACL（传 `ont_graph=tbox`）或 Apache Jena SHACL 校验流水线中强制绑定版本化的 `tbox.ttl`，并在 CI 单元测试中写死一条「仅声明子类、故意违规的节点必须触发告警」回归用例。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "SHACL Core 语法与约束准确度",
+          "label": "SHACL 1.2 NodeShape 语法与严重级别分层准确度",
           "anchors": [
             {
               "level": 0,
-              "description": "混淆 OWL 与 SHACL 语法，或漏掉关键基数与类型约束。"
+              "description": "混淆 OWL 公理与 SHACL Shape 语法，或漏掉关键基数/类型约束。"
             },
             {
               "level": 1,
-              "description": "写出大部分约束，但混淆 minExclusive 与 minInclusive 或遗漏 severity 分层。"
+              "description": "写出大部分约束，但混淆 minExclusive 与 minInclusive 或未用 sh:Warning 分层备注。"
             },
             {
               "level": 2,
-              "description": "完整规范写出 4 组 PropertyShape、正则、数值边界、目标类与严重级别分层。"
+              "description": "规范写出全部 PropertyShape、正则、严格大于 0、IRI 目标类与 Violation/Warning 分层。"
             }
           ],
-          "remediation": "对照核对：minCount/maxCount、datatype、pattern、minExclusive、class/nodeKind、severity。",
+          "remediation": "逐项核对核心词汇：`sh:minCount/maxCount`、`sh:datatype`、`sh:pattern`、`sh:minExclusive`、`sh:class`、`sh:nodeKind`、`sh:severity`。",
           "goalIds": [
-            "public-course-shacl-validation-and-graph-models-1-goal-1"
+            "public-course-shacl-validation-and-graph-models-1-goal-2"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "OWA/CWA 边界与子类目标覆盖",
+          "label": "OWL OWA 与 SHACL CWA 分工及子类漏检防护",
           "anchors": [
             {
               "level": 0,
-              "description": "认为 OWL 就能替代闭世界质检。"
+              "description": "认为 OWL 2 的 minCardinality 或 FunctionalProperty 能直接替代数据质检。"
             },
             {
               "level": 1,
-              "description": "知道需要 SHACL，但未注意到分离 TBox 时子类漏检风险。"
+              "description": "知道要用 SHACL，但未说清 TBox 分离导致的子类漏检根因。"
             },
             {
               "level": 2,
-              "description": "清晰解释 OWL 与 SHACL 分工，并掌握校验时注入 TBox 类层级以防止子类漏检。"
+              "description": "透彻阐明 OWL 开放世界推理与 SHACL 闭世界安检的分工，并掌握注入 TBox 防子类漏检的 CI 实践。"
             }
           ],
-          "remediation": "做 SHACL 校验前问一句：我的子类定义（TBox）一起传进引擎了吗？",
+          "remediation": "记住两点：OWL 缺字段不报错反而可能误推 sameAs；跑 SHACL 前确认 TBox 已一并载入。",
           "goalIds": [
-            "public-course-shacl-validation-and-graph-models-1-goal-2"
+            "public-course-shacl-validation-and-graph-models-1-goal-1"
           ]
         }
       ],
@@ -145,90 +153,117 @@
     },
     "dataset": {
       "id": "public-course-shacl-validation-and-graph-models-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（鲜途冷链零售）",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
+      "grain": "单个闭世界质检与图模型架构选型情境",
       "coverage": "聚焦本节目标对应的标准子集与核心边界",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标引擎（Apache Jena / pySHACL / Oxigraph / Neo4j / ISO GQL 引擎）的版本矩阵做基准测试。",
+        "本节案例为教学合成情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# SHACL 闭世界数据质检：用 NodeShape 把脏数据挡在图谱门外\n\n很多团队学会 OWL 之后满怀期待地写了 `owl:minCardinality 1`，结果往图库里灌入一堆缺税号、缺名称的残缺供应商记录，OWL 推理机居然亮起了绿灯「Consistent」！这并不是推理机的 Bug，而是 **OWL 与 SHACL 根本是两把不同用途的锤子**。\n\n## 学完能做什么\n\n- 彻底分清 OWL（开放世界推理）与 SHACL（闭世界数据质检）的职责分工。\n- 能手写规范的 W3C SHACL `NodeShape` 与 `PropertyShape`，并看懂每一条 `sh:ValidationReport` 违规明细（配合下方交互排错台实测）。\n\n## OWL vs SHACL：同一张图上的「推理引擎」与「安检门」\n\n| 维度 | OWL 2（Web Ontology Language） | W3C SHACL（Shapes Constraint Language） |\n|---|---|---|\n| **世界观** | **开放世界假设（OWA）**：没写出来的事实 = 未知 | **闭世界假设（CWA）**：检查当前数据图里**此时此刻是否齐全合法** |\n| **遇到缺失必填字段** | 不报错，假定它存在于图谱之外 | **立即报 `sh:Violation`**（`sh:conforms false`） |\n| **遇到类型不符（如字符串当日期）** | 可能静默推导该节点同时属于另一个类 | **立即定位具体节点、路径与违规值并报错** |\n| **生产分工** | 定义概念层级、等价推导、同义/传递语义 | 入库前安检门、API 载荷校验、跨源融合质量体检 |\n\n## 编写标准 SHACL Shapes 图（Turtle 实操）\n\nSHACL 规则本身也用标准 RDF Turtle 编写，与数据图彻底分离。一份典型的供应商质检 Shape 如下：\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://example.org/supply#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\nex:SupplierShape a sh:NodeShape ;\n  sh:targetClass ex:Supplier ;           # 锁定目标类：质检所有 ex:Supplier 实例\n  sh:property [\n    sh:path ex:legalName ;\n    sh:minCount 1 ;                      # 必填：至少 1 个法定名称\n    sh:maxCount 1 ;                      # 唯一：不得出现 2 个冲突法定名\n    sh:datatype xsd:string ;\n    sh:minLength 2 ;\n    sh:message \"供应商必须有且仅有 1 个长度不少于 2 的法定名称\"@zh ;\n  ] ;\n  sh:property [\n    sh:path ex:taxId ;\n    sh:minCount 1 ;\n    sh:maxCount 1 ;\n    sh:pattern \"^[0-9A-HJ-NPQRTUWXY]{18}$\" ; # 18位统一社会信用代码正则校验\n    sh:severity sh:Violation ;\n    sh:message \"缺少合法 18 位统一社会信用代码\"@zh ;\n  ] ;\n  sh:property [\n    sh:path ex:riskScore ;\n    sh:datatype xsd:decimal ;\n    sh:minInclusive 0.0 ;\n    sh:maxInclusive 100.0 ;\n    sh:severity sh:Warning ;             # 严重级别分层：越界先告警不直接拒单\n    sh:message \"风险分应在 0–100 之间\"@zh ;\n  ] ;\n  sh:property [\n    sh:path ex:primaryContact ;\n    sh:class ex:Person ;                 # 对象节点类型校验（防止误指到公司或字符串）\n    sh:nodeKind sh:IRI ;\n  ] .\n```\n\n## 读懂标准 `sh:ValidationReport`\n\n将上面的 Shapes 图作用于待入库数据图后，SHACL 校验器会吐出一份同样是 RDF 的标准质检报告：\n- `sh:conforms`：布尔总结论（只要存在任意 `sh:Violation` 即为 `false`）；\n- 每条 `sh:ValidationResult` 精确指出五个排错坐标：\n  1. `sh:focusNode`（哪个具体实体出问题，如 `ex:Org_Bad_04`）\n  2. `sh:resultPath`（哪条属性出问题，如 `ex:taxId`）\n  3. `sh:value`（具体错值是什么，如 `\"12345\"`）\n  4. `sh:resultSeverity`（`sh:Violation` / `sh:Warning` / `sh:Info`）\n  5. `sh:resultMessage`（面向业务/研发的中文修复指引）\n\n## 示范：三档严重级别（Severity）如何避免质检瘫痪业务\n\n并不是每条数据瑕疵都要阻断入库：\n- **`sh:Violation`（阻断级）**：缺主键、非法税号格式、主实体类型互斥冲突——直接拦截入库，打回源头修复；\n- **`sh:Warning`（告警级）**：缺少选填 ESG 评分、联系人电话格式老旧——允许入库，同时写入质量看板工单；\n- **`sh:Info`（提示级）**：缺少英文别名、待补充行业细分标签——仅作数据完整度统计。\n\n## 反例：滥用 `sh:closed true` 把合法扩展属性全挡在门外\n\nSHACL 提供 `sh:closed true`（禁止节点出现 Shape 列表之外的任何属性）。某团队在共享主实体 `ex:Organization` 上开了 `sh:closed true`，结果当财务部合法地给公司挂载了 `fin:creditRating` 属性时，供应链的 SHACL 校验全线红灯报错！**多部门共享知识图谱中默认保持开放扩展（不乱开 `sh:closed true`），仅在严格封闭的外部 API 入口 DTO 上使用 `sh:closed true`。**\n\n## 使用时注意\n\n- SHACL 校验默认只检查数据图中的显式三元组；如果 `ex:ColdChainSupplier` 是 `ex:Supplier` 的子类，需先运行轻量子类推理（或配置 `sh:targetClass` 支持 RDFS 推理），否则子类的实例可能漏检！\n- 快到下方**「SHACL 闭世界数据质检与本体反模式排错台」**亲手勾选约束规则，观察 5 个真实脏数据节点如何触发精准 `sh:ValidationReport`！\n\n参考标准与权威来源：[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[Validating RDF Data（SHACL 与 ShEx 开源教材）](https://book.validatingrdf.com/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# SHACL 1.2 闭世界数据质检：用 NodeShape 把脏数据挡在图谱门外\n\n很多团队刚学完 OWL 2 之后，满怀信心地在本体里写下「每个冷链订单必须有 1 个发货冷库（`owl:minCardinality 1`）、有且仅有 1 个供货商（`owl:FunctionalProperty`）」，然后把一堆缺字段、错类型、挂着两家冲突供应商的脏订单灌进图库——结果 OWL 推理机居然亮起了大大的绿灯 `Consistent`！\n\n这并不是推理机的 Bug，而是工程团队用错了工具：**OWL 2 是在开放世界里「做概念推理」的引擎，W3C SHACL（及其新一代标准 SHACL 1.2）才是在闭世界里把脏数据死死挡在图谱门外的安检门。**\n\n## 学完能做什么\n\n- 能用「同一笔畸形冷链订单」同台实测，彻底分清 OWL 2 推理机与 **SHACL 1.2** 校验器在缺字段、错类型与双值冲突上的截然不同反应。\n- 能规范编写包含 `sh:targetClass`、基数、数据类型、正则、互斥属性与**严重级别**分层的 **NodeShape** 与 **PropertyShape**，并读懂标准 **`sh:ValidationReport`**。\n- 能排查「漏传 TBox 导致子类漏检」与「滥用 `sh:closed true`」两类隐蔽坑，并直连下方 **Lab 3 排错台**逐项验收 5 条入库记录。\n\n## 同份脏数据同台实测：OWL 2 推理机 vs W3C SHACL 1.2\n\n把下面这笔来自**鲜途冷链零售**的畸形订单 `ex:Order_Dirty_901`（一次性集齐了 4 种高频生产脏数据）原封不动同时喂给 OWL 2 推理机和 **W3C SHACL**（**SHACL 1.2**）校验器：\n\n```turtle\n@prefix ex:  <https://xiantu-coldchain.example/supply#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n# 同一笔畸形冷链订单，包含 4 处典型数据缺陷：\nex:Order_Dirty_901 a ex:ColdChainOrder ;\n  # 缺陷 1：完全漏填必填发货冷库 ex:shippedFrom ！\n  ex:orderAmount  \"¥12800\"^^xsd:string ;         # 缺陷 2：把金额写成了带货币符号的字符串！\n  ex:hasSupplier  ex:Org_Chenwan, ex:Org_Nanwan ;# 缺陷 3：单值供货商挂了 2 家冲突公司！\n  ex:signedBy     ex:Team_A ;\n  ex:auditedBy    ex:Team_A .                    # 缺陷 4：签约团队与质检审批团队竟是同一人！\n```\n\n看两套引擎面对**完全相同的输入数据**给出了多么惊人的对照结果：\n\n| 脏数据缺陷 | OWL 2 推理机（开放世界 OWA + 无唯一名称假设） | W3C SHACL 1.2 校验器（闭世界 CWA 质检） |\n|---|---|---|\n| **1. 漏填 `ex:shippedFrom`** | **绿灯放行（Consistent）！** OWA 友善地假定「发货冷库肯定存在，只是目前还没录入图谱」 | **红灯拒单（`sh:Violation`）！** 命中 `sh:minCount 1`，立即定位 `ex:Order_Dirty_901` 缺 `ex:shippedFrom` |\n| **2. 金额写成 `\"¥12800\"` 字符串** | 若本体只声明 `rdfs:range xsd:decimal` 而未设互斥，`xsd:string` 与 `decimal` 冲突会直接把**整库标成全局不一致**，却极难定位到具体字段 | **红灯拒单（`sh:Violation`）！** 命中 `sh:datatype xsd:decimal`，精准指出错值 `\"¥12800\"` 而不拖垮其余健康数据 |\n| **3. 挂 2 家冲突供货商** | **灾难性静默误合并！** `owl:FunctionalProperty` 不仅不报错，反而自动推出 `ex:Org_Chenwan owl:sameAs ex:Org_Nanwan`！ | **红灯拒单（`sh:Violation`）！** 命中 `sh:maxCount 1`，当场阻断双供应商冲突 |\n| **4. 自签自审（`Team_A == Team_A`）** | 需额外编写复杂角色链与非自反公理才可能检出 | **红灯拒单（`sh:Violation`）！** 一行 `sh:disjoint ex:auditedBy` 瞬间抓获内控违规 |\n\n这就是生产知识图谱的黄金双引擎分工：**OWL 2 负责定义概念层级与语义推理，W3C SHACL / SHACL 1.2 负责入库安检与数据契约校验，二者互补、绝不互代！**\n\n值得一提的是，W3C Data Shapes 工作组正在推进的 **SHACL 1.2**（`shacl12-core`）在完全承袭 SHACL 1.0 Core 语法的基础上，专门补齐了面向 **RDF 1.2** 的现代工程能力：包括对 RDF 1.2 三元组项（`sh:TripleTerm`）与重化陈述的校验支持、支持带书写方向的多语言标签（`rdf:dirLangString`）校验、更严谨的节点表达式与单行字符串约束，并正在 Apache Jena 等主流图谱框架中持续落地。\n\n## 编写标准 SHACL 1.2 `NodeShape` / `PropertyShape` 与读懂 `sh:ValidationReport`\n\nSHACL 的规则（Shapes Graph）本身也用标准 RDF Turtle 编写，与业务数据（Data Graph）解耦存放。下面这份 `NodeShape` 同时覆盖上面的冷链订单缺陷：\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://xiantu-coldchain.example/supply#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\nex:ColdChainOrderShape a sh:NodeShape ;\n  sh:targetClass ex:ColdChainOrder ;          # 目标选择器：锁定全部冷链订单实例\n  sh:property [                               # PropertyShape 1：必填发货冷库\n    sh:path ex:shippedFrom ;\n    sh:minCount 1 ; sh:maxCount 1 ;\n    sh:class ex:ColdWarehouse ; sh:nodeKind sh:IRI ;\n    sh:severity sh:Violation ;\n    sh:message \"冷链订单必须指定且仅指定 1 个发货冷库 IRI\"@zh ;\n  ] ;\n  sh:property [                               # PropertyShape 2：金额类型与正数门禁\n    sh:path ex:orderAmount ;\n    sh:minCount 1 ; sh:maxCount 1 ;\n    sh:datatype xsd:decimal ; sh:minExclusive 0.0 ;\n    sh:severity sh:Violation ;\n    sh:message \"订单金额必须为严格大于 0 的 xsd:decimal 数值\"@zh ;\n  ] ;\n  sh:property [                               # PropertyShape 3：唯一供货商\n    sh:path ex:hasSupplier ;\n    sh:minCount 1 ; sh:maxCount 1 ;\n    sh:class ex:Supplier ; sh:nodeKind sh:IRI ;\n    sh:severity sh:Violation ;\n    sh:message \"单笔冷链订单只能绑定 1 家供货商，检测到冲突多值\"@zh ;\n  ] ;\n  sh:property [                               # PropertyShape 4：签约与审批主体互斥\n    sh:path ex:signedBy ;\n    sh:disjoint ex:auditedBy ;\n    sh:severity sh:Violation ;\n    sh:message \"内控违规：签约主体与质检审批主体不得为同一实体\"@zh ;\n  ] .\n```\n\n把 `ex:Order_Dirty_901` 送过上面的 Shapes 图后，校验器会吐出一份同样是 RDF 的标准 **`sh:ValidationReport`**——每一条违规记录都精确给出 **5 个排错坐标**（`focusNode`、`resultPath`、`value`、`resultSeverity`、`resultMessage`）：\n\n```turtle\n[ a sh:ValidationReport ;\n  sh:conforms false ;\n  sh:result\n    [ a sh:ValidationResult ;\n      sh:focusNode      ex:Order_Dirty_901 ;\n      sh:resultPath     ex:shippedFrom ;\n      sh:resultSeverity sh:Violation ;\n      sh:sourceConstraintComponent sh:MinCountConstraintComponent ;\n      sh:resultMessage  \"冷链订单必须指定且仅指定 1 个发货冷库 IRI\"@zh ],\n    [ a sh:ValidationResult ;\n      sh:focusNode      ex:Order_Dirty_901 ;\n      sh:resultPath     ex:orderAmount ;\n      sh:value          \"¥12800\"^^xsd:string ;\n      sh:resultSeverity sh:Violation ;\n      sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;\n      sh:resultMessage  \"订单金额必须为严格大于 0 的 xsd:decimal 数值\"@zh ],\n    [ a sh:ValidationResult ;\n      sh:focusNode      ex:Order_Dirty_901 ;\n      sh:resultPath     ex:hasSupplier ;\n      sh:resultSeverity sh:Violation ;\n      sh:sourceConstraintComponent sh:MaxCountConstraintComponent ;\n      sh:resultMessage  \"单笔冷链订单只能绑定 1 家供货商，检测到冲突多值\"@zh ],\n    [ a sh:ValidationResult ;\n      sh:focusNode      ex:Order_Dirty_901 ;\n      sh:resultPath     ex:signedBy ;\n      sh:value          ex:Team_A ;\n      sh:resultSeverity sh:Violation ;\n      sh:sourceConstraintComponent sh:DisjointConstraintComponent ;\n      sh:resultMessage  \"内控违规：签约主体与质检审批主体不得为同一实体\"@zh ]\n] .\n```\n\n## 严重级别分层、TBox 子类漏检坑与 Lab 3 排错台实战\n\n生产数据质量治理绝不能搞「一刀切全拒」。SHACL 内置了三档**严重级别（`sh:severity`）**，帮你把硬伤与软瑕疵精准分流：\n\n| 严重级别 | 典型业务规则 | 流水线默认处置动作 |\n|---|---|---|\n| **`sh:Violation`（阻断级）** | 缺统一社会信用代码、非法短税号、自签自审、金额非数值 | **拦截入库**，将该节点分流至 Quarantine 隔离图并生成修复工单 |\n| **`sh:Warning`（告警级）** | 风险分越界（如 `riskScore = 128`）、签收备注超长、缺 ESG 评级 | **允许放行上线**，同时向数据质量看板发出告警工单限期补全 |\n| **`sh:Info`（提示级）** | 缺少英文别名、待补充行业细分标签 | 仅计入完整度监控指标，不告警不阻断 |\n\n现在，请直接对照下方 **Lab 3（交互实验室 · SHACL 闭世界数据质检与 ValidationReport 排错台）**的 5 条鲜途冷链供应商记录（对应实验工作区 `shacl_entities.csv`）做一次全链路实操：\n\n| 节点 ID | 声明类 | 潜伏缺陷 | Lab 3 仅 OWL 模式 | Lab 3 SHACL 模式（全开关开启） |\n|---|---|---|---|---|\n| `ex:Org_Chenwan` | `ex:Supplier` | 无缺陷（健康节点） | 放行 | **CONFORMS（健康放行）** |\n| `ex:Org_InvoiceOnly` | `ex:Supplier` | 漏填 `ex:taxId` | **漏放！** | **`sh:Violation`**（`sh:minCount 1` 拦截进隔离图） |\n| `ex:Org_BadTax` | `ex:Supplier` | 税号 `\"9131-SHORT\"` | **漏放！** | **`sh:Violation`**（`sh:pattern` 拦截进隔离图） |\n| `ex:Org_SelfAudit` | `ex:Supplier` | `signedBy == auditedBy` | **漏放！** | **`sh:Violation`**（`sh:disjoint` 拦截进隔离图） |\n| `ex:Org_SubBadScore` | `ex:ColdChainSupplier` *(子类)* | 风险分 `128.0 > 100` | **漏放！** | **仅当开启 `注入 TBox 子类公理` 时触发 `sh:Warning`！** |\n\n重点观察最后一条 `ex:Org_SubBadScore`！当你在 Lab 3 里打开了 SHACL 模式、却把 **「注入 TBox 子类公理（`includeTboxSubclasses`）」** 关掉时，你会亲眼看到 `Org_SubBadScore` **悄悄溜过了安检门**！原因极其深刻：SHACL 的 `sh:targetClass ex:Supplier` 依靠数据图中的 `rdfs:subClassOf*` 链来找子类实例；一旦把本体文件 `tbox.ttl` 与数据文件分开、跑校验时忘了把 TBox 一起传进去，所有子类节点都会变成安检盲区！\n\n## 边界反例：在共享企业图谱上滥用 `sh:closed true` 拦死合法跨部门扩展\n\nSHACL 提供了 `sh:closed true` 选项，意思是「禁止节点出现当前 `NodeShape` 列表之外的任何属性」。鲜途冷链的供应链团队曾经在全公司共享的主实体 `ex:Supplier` 上开了 `sh:closed true`，打算顺手防住拼写错误。\n\n结果两周后，财务部在同一个主实体上合法地新增了 `fin:creditRating` 和 `fin:paymentTermDays` 两个新属性，供应链的每晚 SHACL 质检流水线瞬间全线红灯崩盘，所有供应商都被拒之门外！**牢记边界：多部门共享的知识图谱默认应保持开放扩展（绝不乱开 `sh:closed true`），只在完全封闭的外部 API 入口 DTO 或对外监管报送模板上才启用 `sh:closed true`（配合 `sh:ignoredProperties ( rdf:type )`）。**\n\n## 使用时注意\n\n- 在 Apache Jena (`jena shacl validate`) 与 Python `pyshacl` 中执行校验前，务必确认已通过 `--ont` / `ont_graph` 或图合并机制把最新版本的 TBox 子类公理注入校验器。\n- 请立即操作下方**「交互实验室 · SHACL 闭世界数据质检与 ValidationReport 排错台」**，从「仅 OWL 模式」切换到「SHACL 闭世界模式」，再开关「注入 TBox 子类公理」与「Quarantine 隔离分流」，把 4 个潜伏缺陷全部抓干净！\n\n参考标准与权威来源：[Shapes Constraint Language（W3C SHACL）](https://www.w3.org/TR/shacl/)；[W3C SHACL 1.2 Core（新一代闭世界形状校验规范）](https://www.w3.org/TR/shacl12-core/)；[Validating RDF Data（SHACL 与 ShEx 开源教材）](https://book.validatingrdf.com/)；[本体中的类、实体与同一性（W3C OWL 2 Primer）](https://www.w3.org/TR/owl2-primer/)；[Apache Jena 官方发布流](https://github.com/apache/jena/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "shacl",
-        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
         "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/shacl/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "validating-rdf-book",
-        "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
+        "version": "c7842320df44735603fbf7c130b3dc477adb27c89500766f60a2a968be721b59",
         "title": "Validating RDF Data（SHACL 与 ShEx 开源教材）",
-        "author": "book.validatingrdf.com",
+        "author": "Validating RDF Data",
         "url": "https://book.validatingrdf.com/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/owl2-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "shacl12-core",
+        "version": "0e8b30878f574f7707f293465a2930f988a25478d3e173290822f0e96df67b95",
+        "title": "W3C SHACL 1.2 Core（新一代闭世界形状校验规范）",
+        "author": "W3C Data Shapes WG",
+        "url": "https://www.w3.org/TR/shacl12-core/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-jena-releases",
+        "version": "36684aeba48cd8cf0569970fcd9f79226a9447890a0420d9e61c2a838f7dd0b4",
+        "title": "Apache Jena (RDF / OWL / SPARQL / SHACL) 官方发布流",
+        "author": "Apache Jena",
+        "url": "https://github.com/apache/jena/releases.atom",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某供应商节点 `ex:Org_3` 在数据图中漏填了 `ex:taxId`。如果我们只在 OWL 本体中写了「每个供应商至少有 1 个税号（`owl:minCardinality 1`）」，而没有写 SHACL，OWL 推理机会报错拒绝这条数据吗？",
+    "question": "鲜途冷链的一笔新订单 `ex:Order_Dirty_901` 漏填了发货冷库 `ex:shippedFrom`，却同时挂了两个不同的供应商 `ex:Org_Chenwan` 和 `ex:Org_Nanwan`。如果只在 OWL 2 本体中写了 `shippedFrom` 最小基数为 1 且 `hasSupplier` 是 `owl:FunctionalProperty`，而不跑 SHACL，OWL 2 推理机会怎样反应？",
     "options": [
-      "不会！在 OWL 的开放世界假设（OWA）下，推理机只会温和地假设「它其实有税号，只是目前没录入」；必须使用闭世界的 W3C SHACL（`sh:minCount 1`）才能产出明确的缺失违规报告。",
-      "会立刻抛出数据库主键冲突异常并中止事务。",
-      "OWL 会自动随机生成一个假税号填进去。"
+      "既不会因漏填发货仓报错（OWA 假定它存在于图外），反而可能由 FunctionalProperty 静默推出 `Org_Chenwan owl:sameAs Org_Nanwan` 引发灾难性误合并；必须用闭世界 SHACL 1.2 的 `sh:minCount 1` / `sh:maxCount 1` 才能立刻拒单报错。",
+      "会像关系数据库 NOT NULL 与 UNIQUE 约束一样，当场抛出 2 条精准字段错误并回滚事务。",
+      "OWL 2 推理机会自动删除第二个供应商，并把缺失的发货冷库补填为默认仓库。"
     ],
     "correctIndex": 0,
-    "explanation": "这是语义建模中最重要的认知分水岭之一：OWL 是开放世界推理引擎（缺信息 = 未知），SHACL 是闭世界数据质检引擎（缺信息 = 违规报错 `sh:conforms false`）！"
+    "explanation": "这是语义工程最核心的认知分水岭！OWL 遵循开放世界假设（缺字段=未知）且无唯一名称假设（功能属性双值=推导两个主体相同），绝不是数据质检工具；把脏数据挡在图谱门外必须靠闭世界的 W3C SHACL 1.2！"
   },
   "concepts": [
     "W3C SHACL",
     "NodeShape",
     "PropertyShape",
     "sh:ValidationReport",
-    "严重级别"
+    "严重级别",
+    "SHACL 1.2"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威标准核验、鲜途冷链零售慢动作算例推演、可执行代码与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
-      "validating-rdf-book": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+      "shacl": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
+      "validating-rdf-book": "c7842320df44735603fbf7c130b3dc477adb27c89500766f60a2a968be721b59",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
+      "shacl12-core": "0e8b30878f574f7707f293465a2930f988a25478d3e173290822f0e96df67b95",
+      "gh-jena-releases": "36684aeba48cd8cf0569970fcd9f79226a9447890a0420d9e61c2a838f7dd0b4"
     },
     "sourceUrls": {
       "shacl": "https://www.w3.org/TR/shacl/",
       "validating-rdf-book": "https://book.validatingrdf.com/",
-      "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
+      "shacl12-core": "https://www.w3.org/TR/shacl12-core/",
+      "gh-jena-releases": "https://github.com/apache/jena/releases.atom"
     },
-    "contractHash": "bb01739070eca5a2872978d7cbaaa6186b9f8a8a1b912408a921137482590ae5"
+    "contractHash": "eaea8962f2cdf3e109a8ae7d5166a53a213b5c2a405dbb2c016f08339c839195"
   }
 }

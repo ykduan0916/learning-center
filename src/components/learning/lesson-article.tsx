@@ -1,4 +1,7 @@
-import { readingSections } from "@/lib/learning/reading-presentation";
+import {
+  parseBridgeChapter,
+  readingSections,
+} from "@/lib/learning/reading-presentation";
 import { getCuratedLessonRewrite } from "@/lib/learning/curated-rewrites";
 import { getEngineLessonArchetypeGuide } from "@/lib/learning/course-archetype-engine";
 import "./reading.css";
@@ -47,6 +50,49 @@ export function LessonArticle({
         </div>
       )}
       {chapters.map((chapter, index) => {
+        const bridge = parseBridgeChapter(chapter.title);
+        if (bridge) {
+          return (
+            <section
+              key={chapter.id}
+              className="lesson-chapter lesson-chapter--bridge"
+              aria-labelledby={chapter.id}
+            >
+              <details
+                className={`lesson-bridge-card lesson-bridge-card--${bridge.kind}`}
+                data-testid={`bridge-card-${chapter.id}`}
+                data-bridge-kind={bridge.kind}
+              >
+                <summary className="lesson-bridge-summary">
+                  <span className="lesson-bridge-head">
+                    <span className="lesson-bridge-badge">{bridge.badge}</span>
+                    <h2
+                      id={chapter.id}
+                      tabIndex={-1}
+                      data-num={index + 1}
+                      className="lesson-bridge-title"
+                    >
+                      {bridge.cleanTitle}
+                    </h2>
+                  </span>
+                  <span className="lesson-bridge-toggle" aria-hidden="true">
+                    <span className="lesson-bridge-toggle-closed">{bridge.hint}</span>
+                    <span className="lesson-bridge-toggle-open">收起</span>
+                  </span>
+                </summary>
+                <div className="lesson-bridge-body">
+                  <KnowledgeMarkdown source={chapter.body} />
+                  {chapter.citation && (
+                    <details className="lesson-evidence">
+                      <summary>核对本节出处</summary>
+                      <KnowledgeMarkdown source={chapter.citation} />
+                    </details>
+                  )}
+                </div>
+              </details>
+            </section>
+          );
+        }
         return (
           <section
             key={chapter.id}

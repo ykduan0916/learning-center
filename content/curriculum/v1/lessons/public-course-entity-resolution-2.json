@@ -2,21 +2,21 @@
   "snapshot": {
     "unit": {
       "id": "public-course-entity-resolution-2",
-      "version": "2.0.0",
-      "title": "Fellegi-Sunter 概率实体匹配：从拍脑袋加权到三区决策",
-      "subtitle": "为什么「姓名占 0.5、地址占 0.3、电话占 0.2」的拍脑袋打分总在上线后失灵？深入经典的 Fellegi-Sunter 概率记录链接模型，理解 m/u 概率、对数似然比权重与「自动合并 / 人工复核 / 自动拒绝」三区决策。",
+      "version": "3.0.0",
+      "title": "Fellegi-Sunter 概率实体匹配：对数似然比手算、词频调整与三区决策",
+      "subtitle": "为什么「商号占 0.5、地址占 0.3、电话占 0.2」的拍脑袋加权总在上线后失灵？用「鲜途冷链零售」3 对真实候选记录手算 Fellegi-Sunter 对数似然比权重、后验概率、词频调整与三区决策。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-entity-resolution-2-goal-1",
-          "statement": "能用 Fellegi-Sunter 模型的 m 概率与 u 概率计算单字段匹配/不匹配的对数似然比权重，解释为什么「罕见姓氏相同」比「常见姓氏相同」权重高得多。",
+          "statement": "能用 Fellegi-Sunter 模型的 m 概率与 u 概率手算单字段一致/不一致的对数似然比权重与总后验概率，并解释词频调整机制。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-entity-resolution-2-goal-2",
-          "statement": "能结合字符串/语义特征与双阈值（上阈值自动合并、下阈值自动拒绝、中间灰度区人工复核）制定受控决策策略。",
+          "statement": "能合理选配 Jaro-Winkler / Jaccard / Levenshtein 相似度函数，并用双阈值落地「自动合并 / 人工复核 / 自动拒绝」三区决策。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -24,62 +24,62 @@
         {
           "id": "public-course-entity-resolution-2-start-1",
           "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
-          "checkPrompt": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $\\log_2(m_f / u_f)$ 决定。其中 $m_f$ 和 $u_f$ 分别代表什么？",
+          "checkPrompt": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $$\\log_2(m_f / u_f)$$ 决定。其中 $$m_f$$ 和 $$u_f$$ 分别代表什么？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 Fellegi-Sunter 对数似然比手算、3 对候选打分、词频调整与 Python 实战估算。"
       },
       "materials": [
         {
           "id": "stanford-cs520",
-          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+          "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51"
         },
         {
           "id": "openhpi-kg",
-          "version": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf"
+          "version": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
         }
       ],
       "activities": [
         {
           "id": "public-course-entity-resolution-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "给定某供应商对齐模型的参数表（先验对数几率 $$\\text{prior} = -10.0$$）：\n- 税号：一致 +16.0，不一致 -6.0，缺失 0\n- 规范化商号高相似：一致 +8.5，不一致 -3.0，缺失 0\n- 同城：一致 +3.5，不一致 -3.0，缺失 0\n设定阈值：$$T_{\\text{low}} = -1.0$$，$$T_{\\text{high}} = +5.0$$。\n\n请计算以下 3 对候选记录的总分 $$W$$ 并给出三区决策结论：\n- 对 A：税号缺失，商号高相似，同城；\n- 对 B：税号不一致，商号高相似，同城；\n- 对 C：税号一致，商号高相似，不同城。",
+          "instructions": "给定「鲜途冷链零售」供应商对齐模型的参数表（先验对数几率 $$\\lambda_0 = -10.00$$）：\n- 税号前缀：一致 `+12.23`，不一致 `-4.64`，缺失 `0.00`\n- 规范化商号（Jaro-Winkler ≥ 0.92）：一致 `+8.78`，不一致 `-3.06`，缺失 `0.00`\n- 所在城市：一致 `+3.91`，不一致 `-3.23`，缺失 `0.00`\n设定三区阈值：$$T_{\\text{low}} = -1.0$$，$$T_{\\text{high}} = +5.0$$。\n\n请手算以下 3 对候选记录的总分 $$W$$ 并给出三区决策结论：\n- 候选对 X：税号缺失，商号高相似，同城；\n- 候选对 Y：税号前缀不一致，商号高相似，同城；\n- 候选对 Z：税号前缀一致，商号高相似，不同城。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "总分 W = prior + w(税号) + w(商号) + w(城市)。注意缺失记 0，不一致要扣分！",
+              "text": "总分 W = prior + w(税号前缀) + w(商号) + w(城市)。切记：缺失记 0.00，不一致要扣负分！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "- 对 A：W = -10.0 + 0 + 8.5 + 3.5 = +2.0，落在 (-1.0, +5.0) 灰度区 → 进入人工复核（因为缺税号，不能仅靠商号和同城盲目自动合并）；\n- 对 B：W = -10.0 - 6.0 + 8.5 + 3.5 = -4.0 ≤ -1.0 → 自动拒绝（税号明确不同，哪怕名字很像且同城也不合并）；\n- 对 C：W = -10.0 + 16.0 + 8.5 - 3.0 = +11.5 ≥ +5.0 → 自动合并（税号与商号双重强证，不同城很可能是总仓/异地注册地址差异，仍需配合本体角色约束复核）。",
+              "text": "- 候选对 X：W = -10.00 + 0.00 + 8.78 + 3.91 = +2.69，落在 (-1.0, +5.0) 灰度区 → 人工复核（缺税号时绝不能仅凭商号和同城盲目自动合并）；\n- 候选对 Y：W = -10.00 - 4.64 + 8.78 + 3.91 = -1.95 <= -1.0 → 自动拒绝（税号前缀明确不同，直接否决合并）；\n- 候选对 Z：W = -10.00 + 12.23 + 8.78 - 3.23 = +7.78 >= +5.0 → 自动合并（税号前缀与商号双重强证压过异地差异，大概率是总部注册地与冷库收货城不同，仍需结合本体角色约束复核）。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-entity-resolution-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-entity-resolution-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $\\log_2(m_f / u_f)$ 决定。其中 $m_f$ 和 $u_f$ 分别代表什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "在 Fellegi-Sunter 概率匹配模型中，字段 f 出现一致时的加分权重由 $$\\log_2(m_f / u_f)$$ 决定。其中 $$m_f$$ 和 $$u_f$$ 分别代表什么？",
       "transfer": {
         "id": "public-course-entity-resolution-2-transfer",
-        "version": "2.0.0",
-        "prompt": "工程团队在比较器里同时加入了「省份相同」「城市相同」「区县相同」「邮编前 4 位相同」四个独立字段。按 Fellegi-Sunter 独立性假设分析，这会给系统带来什么偏差？应该怎么改造？",
+        "version": "3.0.0",
+        "prompt": "工程团队在比较器里同时加入了「省份相同」「城市相同」「区县相同」「邮编前 4 位相同」四个独立字段。按 Fellegi-Sunter 条件独立性假设分析，这会给系统带来什么偏差？应该怎么改造？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +92,7 @@
             "type": "text"
           }
         ],
-        "reference": "这四个字段高度强相关（同区县必然同城市、同省份且大概率同邮编前缀），直接独立相加会导致单条地理线索被重复计分 4 次（严重高估总分，压倒名称和税号的反向证据）。正确做法：将其合并为一个**多层级复合比较特征（Comparison Level）**——按从细到粗的互斥档位（同区县 > 同城市不同区 > 同省不同市 > 不同省）只命中唯一一档并赋予单一权重。",
+        "reference": "这四个字段高度强相关（同区县必然同城市、同省份且大概率同邮编前缀），直接当作独立特征相加会导致同一份地理线索被重复计分 4 次（Double/Quadruple Counting），严重虚高总分并压倒税号或商号的反向证据。正确改造方案：将其合并为单一的「多层级互斥复合比较特征（Comparison Level）」——按从细到粗的互斥档位（同区县 > 同城不同区 > 同省不同市 > 不同省），每对记录只命中唯一一档并赋单一对数似然比权重。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -102,40 +102,40 @@
           "anchors": [
             {
               "level": 0,
-              "description": "把缺失值当成不一致扣分，或计算出错。"
+              "description": "把缺失值当成不一致扣分，或加减计算出错。"
             },
             {
               "level": 1,
-              "description": "算对总分但未能结合业务含义解释灰度复核区的作用。"
+              "description": "算对总分但未能结合业务含义解释灰度复核区与税号否决机制。"
             },
             {
               "level": 2,
-              "description": "全部三对总分与决策准确，清楚说明缺失计零与税号否决的机制。"
+              "description": "全部三对总分与三区决策准确，清楚说明缺失计零与负向扣分的作用。"
             }
           ],
-          "remediation": "逐项核对：总分 = 先验 + 各字段命中权重，切记缺失权重为 0。",
+          "remediation": "逐项核对：总分 = 先验 + 各字段命中权重，切记缺失权重严格为 0。",
           "goalIds": [
             "public-course-entity-resolution-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "特征独立性与词频陷阱洞察",
+          "label": "特征独立性与词频调整洞察",
           "anchors": [
             {
               "level": 0,
-              "description": "认为特征越多越准，未发现重复计分问题。"
+              "description": "认为字段越多越准，未发现重复计分或高频值偏误。"
             },
             {
               "level": 1,
-              "description": "看出特征相关，但未给出互斥多档复合特征的改造方法。"
+              "description": "看出特征相关，但未给出互斥多档复合特征改造方案。"
             },
             {
               "level": 2,
-              "description": "准确指出条件独立性违背导致的重复计分偏差，并提出互斥层级复合特征方案。"
+              "description": "准确指出条件独立性违背导致的重复计分偏差，并提出互斥层级复合特征与词频调整方案。"
             }
           ],
-          "remediation": "任何存在包含关系的字段组，都应折叠为互斥的多档位单一特征。",
+          "remediation": "凡存在包含关系的字段组（省/市/区/邮编），必须折叠为互斥多档位的单一比较特征。",
           "goalIds": [
             "public-course-entity-resolution-2-goal-2"
           ]
@@ -145,54 +145,54 @@
     },
     "dataset": {
       "id": "public-course-entity-resolution-2-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
-      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
-      "coverage": "聚焦本节目标对应的标准子集与核心边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售 Fellegi-Sunter 概率打分与三区决策算例",
+      "provenance": "基于 Fellegi-Sunter (1969) 理论、Stanford CS520 与 OpenHPI Knowledge Graphs 公开课构造的教学合成情境。",
+      "purpose": "检验对数似然比权重手算、后验概率转换、词频调整与三区阈值路由能力",
+      "grain": "阻塞后输出的跨系统候选供应商记录对",
+      "coverage": "覆盖全字段一致、关键字段缺失、税号冲突否决与高频城市词频调整",
+      "timeSemantics": "静态离线批处理打分算例，参数由 EM 估计并经抽样校准",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "真实生产环境（如 Splink）通常采用多档位相似度（精确/高似/中似/不等）而非纯二值比较，并配合本体硬约束兜底。",
+        "本节案例为合成工程情境，不构成对特定风控或主数据引擎的精度认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# Fellegi-Sunter 概率实体匹配：从拍脑袋加权到三区决策\n\n写实体对齐代码时，最常见的土办法是拍脑袋定公式：`score = 0.5 * name_sim + 0.3 * addr_sim + 0.2 * phone_sim`。这种线性加权有三个致命硬伤：**① 没有区分字段的巧合率（同城 vs 同税号）；② 缺失字段被误当成「0 分不匹配」；③ 只有一个硬阈值，逼着系统对模糊案例瞎猜。**\n\n1969 年提出的 **Fellegi-Sunter 概率记录链接模型**（至今仍是开源引擎 Splink、Zingg 与国家级人口/金融主数据系统的数学内核）优雅地解决了全部三个问题。\n\n## 学完能做什么\n\n- 能手算 Fellegi-Sunter 匹配与不匹配的对数似然比权重（Log-Likelihood Ratio）。\n- 能针对不同字段选择恰当的相似度函数，并落地「自动合并 / 灰度人工复核 / 自动拒绝」三区决策。\n\n## 核心数学直觉：$$m$$ 概率、$$u$$ 概率与贝叶斯更新\n\n对候选对 $$(r_1, r_2)$$ 的每个比较字段 $$f$$，定义两个核心概率：\n- **$$m_f = P(\\text{字段 } f \\text{ 一致} \\mid \\text{真实匹配 } M)$$**：同一实体在两系统该字段一致的概率（例如税号录错率 2%，则 $$m = 0.98$$）。\n- **$$u_f = P(\\text{字段 } f \\text{ 一致} \\mid \\text{真实不匹配 } U)$$**：两个不同实体该字段碰巧撞车的概率（例如税号 $$u \\approx 10^{-6}$$，而「所在省份」$$u \\approx 0.08$$）。\n\n据此，每个字段的证据权重直接由**对数似然比**给出（单位：bit）：\n\n$$\nw_{\\text{agree}}(f) = \\log_2\\!\\left(\\frac{m_f}{u_f}\\right), \\qquad w_{\\text{disagree}}(f) = \\log_2\\!\\left(\\frac{1 - m_f}{1 - u_f}\\right)\n$$\n\n**缺失值（NULL）的处理极其优雅**：当任一侧该字段缺失时，该字段既不加分也不扣分，**证据权重严格为 `0`**（不会把缺税号的发票记录冤枉扣分！）。\n\n| 比较字段 | $$m_f$$（真匹配一致率） | $$u_f$$（非匹配巧合率） | 一致权重 $$\\log_2(m/u)$$ | 不一致权重 $$\\log_2((1-m)/(1-u))$$ | 缺失权重 |\n|---|---|---|---|---|---|\n| 统一社会信用代码 | 0.98 | 0.00001 | **+16.58**（极强正向证据） | **-5.64**（极强反向否决） | **0.00** |\n| 规范化商号（Jaro-Winkler ≥ 0.92） | 0.88 | 0.002 | **+8.78**（强正向证据） | **-3.06** | **0.00** |\n| 所在城市 | 0.90 | 0.06 | **+3.91**（辅助佐证） | **-3.23** | **0.00** |\n\n用 10 行 Python 即可复现 Fellegi-Sunter 单对候选打分与三区决策：\n\n```python\nimport math\n\ndef fellegi_sunter_score(prior_logit: float, comparisons: list[tuple[str, float, float]]) -> tuple[float, str]:\n    total = prior_logit\n    for state, m, u in comparisons:  # state in {\"agree\", \"disagree\", \"missing\"}\n        if state == \"agree\":\n            total += math.log2(m / u)\n        elif state == \"disagree\":\n            total += math.log2((1 - m) / (1 - u))\n    decision = \"AUTO_MERGE\" if total >= 5.0 else (\"CLERICAL_REVIEW\" if total > -1.0 else \"AUTO_REJECT\")\n    return round(total, 2), decision\n```\n\n把先验对数几率 $$\\log_2\\frac{P(M)}{1-P(M)}$$ 与各字段权重相加，即得总匹配分 $$W$$，再通过两道阈值 $$(T_{\\text{low}}, T_{\\text{high}})$$ 划分为**三区决策**：\n1. **$$W \\ge T_{\\text{high}}$$**（且通过本体硬约束）：自动合并；\n2. **$$T_{\\text{low}} < W < T_{\\text{high}}$$**：送入**人工复核队列（Clerical Review）**，绝不强行二选一；\n3. **$$W \\le T_{\\text{low}}$$**：自动保持分开。\n\n## 示范：不同字段如何选配相似度函数\n\n| 字段类型 | 推荐相似度指标 | 原因 |\n|---|---|---|\n| 短人名 / 商号 | **Jaro-Winkler** | 对前缀匹配给予加权，且对相邻字符换位（打字笔误）宽容 |\n| 长地址 / 机构全称 | **Token Jaccard / TF-IDF Cosine** | 对词序调换不敏感（「上海晨湾食品」vs「晨湾食品上海」） |\n| 编号 / 税号 | **精确匹配 + Levenshtein 距离 ≤ 1** | 捕捉单字符 OCR 识别误差（如 `0` 与 `O`、`1` 与 `I`） |\n| 跨语言名称 | **双语词典 + 字符/语义 Embedding** | 仅用于辅助证据，不可单独越过本体硬约束 |\n\n## 反例：忽略「词频调整（Term Frequency Adjustment）」\n\n在姓名匹配中，「张伟」的巧合率 $$u$$ 比「欧阳靖宇」高出 1,000 倍。如果给所有「姓名完全相同」统一加 +9 分，系统就会把大量同名同城的「张伟」误合并。现代 Fellegi-Sunter 实现（如 Splink）会对高频值动态替换为其真实的局部词频 $$u_{\\text{val}}$$，让「同名张伟」只加少量分，而「同名罕见商号」加足高分。\n\n## 使用时注意\n\n- Fellegi-Sunter 默认假设各字段条件独立；若同时放入「邮编」和「区县」两个高度相关字段，同一份地理信息会被重复加两次分（Double Counting），应合并为单一复合比较级别。\n- 生产中可以用 EM（期望最大化）算法在无标注候选对上自动估计 $$m_f$$ 与 $$u_f$$，但仍需抽样人工校准上下阈值 $$(T_{\\text{low}}, T_{\\text{high}})$$。\n\n参考标准与权威来源：[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）](https://open.hpi.de/courses/knowledgegraphs2023)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# Fellegi-Sunter 概率实体匹配：对数似然比手算、词频调整与三区决策\n\n拿到上一关阻塞吐出的候选记录对后，新手最爱拍脑袋写一条加权公式：`score = 0.5 * name_sim + 0.3 * tax_sim + 0.2 * city_sim`，再定死一条线 `>= 0.8` 合并。这种土办法上线不到一周就会连环爆雷：**① 没区分巧合概率（同城撞车太常见，税号撞车几乎不可能）；② 缺失值被冤枉算成 `0` 分（缺税号的 CRM 客户永远达不到 0.8）；③ 只有一条硬红线，逼着系统在 0.79 和 0.81 之间瞎猜。**\n\n1969 年提出的 **Fellegi-Sunter** 概率记录链接模型（至今仍是开源引擎 Splink、Zingg 及国家级主数据系统的数学内核），用极简的贝叶斯**对数似然比**一举解决全部三个硬伤。\n\n## 学完能做什么\n\n- 能根据任意字段的 $$m_i$$ 与 $$u_i$$ 概率，亲手算出一致权重 $$w_i^+$$、不一致权重 $$w_i^-$$ 与候选对的后验匹配概率。\n- 能对具体候选对完成从总分 $$W$$ 到「自动合并 / 人工复核 / 自动拒绝」**三区决策**的完整路由，并跑通 Python 验证脚本。\n- 会针对不同字段选配 **Jaro-Winkler**、Token Jaccard 等相似度函数，并运用**词频调整**与互斥多档位改造避开重复计分陷阱。\n\n## 核心数学：$$m_i$$ 概率、$$u_i$$ 概率与对数似然比权重\n\n对候选对 $$(r_a, r_b)$$ 的第 $$i$$ 个比较字段，定义两个可由数据估计的核心概率：\n- **$$m_i = P(\\text{字段 } i \\text{ 一致} \\mid \\text{真实匹配 } M)$$**：两条确实指向同一家公司时，该字段一致的概率（反映录入准确率，例如税号前缀出错率 4%，则 $$m_i = 0.96$$）。\n- **$$u_i = P(\\text{字段 } i \\text{ 一致} \\mid \\text{真实不匹配 } U)$$**：两家完全不同的公司碰巧在该字段相同的概率（反映巧合率：城市约 $$0.06$$，税号前缀仅 $$0.0002$$）。\n\n根据贝叶斯定理，在条件独立假设下，把先验对数几率 $$\\lambda_0 = \\log_2\\frac{P(M)}{1 - P(M)}$$ 加上每个字段的**对数似然比（Log-Likelihood Ratio，单位 bit）**，就得到总复合权重 $$W$$：\n\n$$\nw_i^+ = \\log_2\\!\\left(\\frac{m_i}{u_i}\\right), \\qquad w_i^- = \\log_2\\!\\left(\\frac{1 - m_i}{1 - u_i}\\right), \\qquad w_i^{\\text{missing}} = 0\n$$\n\n$$\nW = \\lambda_0 + \\sum_{i=1}^{k} w_i, \\qquad P(M \\mid \\gamma) = \\frac{1}{1 + 2^{-W}}\n$$\n\n请重点看最后一项 **$$w_i^{\\text{missing}} = 0$$**：一旦某侧字段为 `NULL`（比如销售漏填了税号），该字段既不加分、也不扣分，完美保持信息中立！\n\n## 慢动作手算：3 个字段 × 3 对冷链候选记录的完整打分\n\n回到「鲜途冷链零售」上一关的供应商表。假设阻塞池中的先验匹配率 $$P(M) = \\frac{1}{1025}$$，对应先验对数几率恰好是整数 **$$\\lambda_0 = \\log_2(1/1024) = -10.00\\text{ bits}$$**。我们在 3 个核心属性上逐项手算权重：\n\n| 比较属性 $$i$$ | $$m_i$$（真匹配一致率） | $$u_i$$（非匹配巧合率） | 一致权重 $$w_i^+ = \\log_2(m_i/u_i)$$ | 不一致权重 $$w_i^- = \\log_2((1-m_i)/(1-u_i))$$ | 缺失权重 |\n|---|---|---|---|---|---|\n| 1. 规范化商号（`Jaro-Winkler >= 0.92`） | `0.88` | `0.002` | $$\\log_2(440) = \\mathbf{+8.78}$$ | $$\\log_2(0.12/0.998) = \\mathbf{-3.06}$$ | `0.00` |\n| 2. 税号前缀（`tax_id_prefix`） | `0.96` | `0.0002` | $$\\log_2(4800) = \\mathbf{+12.23}$$ | $$\\log_2(0.04/0.9998) = \\mathbf{-4.64}$$ | `0.00` |\n| 3. 所在城市（`city`） | `0.90` | `0.06` | $$\\log_2(15) = \\mathbf{+3.91}$$ | $$\\log_2(0.10/0.94) = \\mathbf{-3.23}$$ | `0.00` |\n\n设定**三区决策**双阈值：\n- **自动合并区（Auto-Merge）**：$$W \\ge T_{\\text{high}} = +5.0$$（对应后验概率 $$P \\ge 96.97\\%$$，且须通过本体硬约束）；\n- **人工复核区（Clerical Review）**：$$-1.0 < W < +5.0$$（灰度区间，绝不逼系统盲猜）；\n- **自动拒绝区（Auto-Reject）**：$$W \\le T_{\\text{low}} = -1.0$$（对应后验概率 $$P \\le 33.33\\%$$）。\n\n现在拿 3 对具体冷链候选记录逐项相加（先验 $$-10.00$$ 起步）：\n\n| 候选记录对 | 商号比较 | 税号前缀比较 | 城市比较 | 逐项手算总分 $$W$$ | 后验概率 $$P(M \\mid \\gamma)$$ | 三区决策结论 |\n|---|---|---|---|---|---|---|\n| **对 1：`(R1, R2)`** 晨湾 ERP vs 发票 | 一致（`+8.78`） | 一致（`+12.23`） | 一致（`+3.91`） | $$-10.00 + 8.78 + 12.23 + 3.91 = \\mathbf{+14.92}$$ | **99.997%** | **Auto-Merge（自动合并）** |\n| **对 2：`(R1, R3)`** 晨湾 ERP vs CRM | 一致（`+8.78`） | **缺失（`0.00`）** | 一致（`+3.91`） | $$-10.00 + 8.78 + 0.00 + 3.91 = \\mathbf{+2.69}$$ | **86.57%** | **Clerical Review（人工复核）** |\n| **对 3：`(R1, R6)`** 晨湾总部 vs 晨湾便利店 | 近似误触（`+8.78`） | **不一致（`-4.64`）** | 一致（`+3.91`） | $$-10.00 + 8.78 - 4.64 + 3.91 = \\mathbf{-1.95}$$ | **20.50%** | **Auto-Reject（自动拒绝）** |\n\n看看这组手算有多优雅：\n- **对 2（缺税号）** 既没被错误扣分扔掉，也没被贸然自动合并，而是稳稳停在 `+2.69` 的灰度区，等待审核员核对官网 `chenwan-cold.cn` 后一键确认；\n- **对 3（名字像+同城，但税号不同）** 哪怕商号相似度一时误触，税号前缀的 `-4.64` 反向惩罚直接把总分压到 `-1.95`（未舍入精确和为 `-1.96`），干脆利落地自动拒绝！\n\n## 相似度函数选配与词频调整（Term Frequency Adjustment）\n\n真实特征很少只有「完全相等/不等」，通常先把不同字段映射为合适相似度，再切分多档位比较级别：\n\n| 字段类型 | 推荐相似度函数 | 工程选型原因 |\n|---|---|---|\n| 短商号 / 联系人姓名 | **Jaro-Winkler** | 对前缀一致给予加权，且天然宽容相邻字符换位（打字笔误） |\n| 长企业全称 / 仓储地址 | **Token Jaccard / TF-IDF Cosine** | 对词序调换不敏感（「上海晨湾食品」vs「晨湾食品上海」） |\n| 税号 / 证件 / 运单号 | **精确 + Levenshtein 距离 ≤ 1** | 专抓单字符 OCR 识别误差（如 `0/O`、`1/I`、`A/8`） |\n| 跨语言名称 | **双语词典 + 语义 Embedding** | 仅作辅助正证据，绝不单独越过本体硬约束 |\n\n更精妙的是**词频调整（Term Frequency Adjustment）**：在「鲜途冷链零售」的供应商库里，22% 的公司都在「上海」（$$u_{\\text{上海}} = 0.22$$），而只有 0.5% 的公司在「舟山」（$$u_{\\text{舟山}} = 0.005$$）。如果给所有「同城」一刀切加 `+3.91`，就会严重高估两个上海公司的巧合度！引入局部值频 $$u_{\\text{val}}$$ 后：\n- 都在**上海**：$$w^+(\\text{上海}) = \\log_2(0.90 / 0.22) = \\mathbf{+2.03\\text{ bits}}$$（仅微弱加分）；\n- 都在**舟山**：$$w^+(\\text{舟山}) = \\log_2(0.90 / 0.005) = \\mathbf{+7.49\\text{ bits}}$$（相差足足 **5.46 bits**，相当于证据强度高出 $$2^{5.46} \\approx 44$$ 倍！）。\n\n## 可执行 Python 实战：Fellegi-Sunter 权重、词频调整与三区路由\n\n```python\nimport math\n\nPARAMS = {\n    \"norm_name\":  (0.88, 0.002),\n    \"tax_prefix\": (0.96, 0.0002),\n    \"city\":       (0.90, 0.06),\n}\nCITY_TF_U = {\"上海\": 0.22, \"舟山\": 0.005}\n\ndef field_weight(field: str, state: str, value: str | None = None) -> float:\n    if state == \"missing\":\n        return 0.0\n    m, u = PARAMS[field]\n    if field == \"city\" and state == \"agree\" and value in CITY_TF_U:\n        u = CITY_TF_U[value]  # 词频调整：用该城市真实出现频率替换全局 u\n    return math.log2(m / u) if state == \"agree\" else math.log2((1 - m) / (1 - u))\n\ndef score_pair(states: dict[str, str], prior: float = -10.0, city_val: str | None = None,\n               t_low: float = -1.0, t_high: float = 5.0) -> tuple[float, float, str]:\n    w = prior + sum(field_weight(f, st, city_val) for f, st in states.items())\n    prob = 1.0 / (1.0 + 2.0 ** (-w))\n    zone = \"AUTO_MERGE\" if w >= t_high else (\"CLERICAL_REVIEW\" if w > t_low else \"AUTO_REJECT\")\n    return round(w, 2), round(prob, 4), zone\n\n# 复现正文 3 对候选（关闭城市词频调整以对照全局 u=0.06 算例）\nfor name, st in [\n    (\"Pair1 (R1,R2)\", {\"norm_name\": \"agree\", \"tax_prefix\": \"agree\",    \"city\": \"agree\"}),\n    (\"Pair2 (R1,R3)\", {\"norm_name\": \"agree\", \"tax_prefix\": \"missing\",  \"city\": \"agree\"}),\n    (\"Pair3 (R1,R6)\", {\"norm_name\": \"agree\", \"tax_prefix\": \"disagree\", \"city\": \"agree\"}),\n]:\n    print(name, \"=>\", score_pair(st))\n# 输出:\n# Pair1 (R1,R2) => (14.92, 1.0, 'AUTO_MERGE')\n# Pair2 (R1,R3) => (2.69, 0.8657, 'CLERICAL_REVIEW')\n# Pair3 (R1,R6) => (-1.96, 0.205, 'AUTO_REJECT')\n```\n\n## 边界反例：重复计分（条件独立违背）与忽略高频词频\n\n1. **反例一：把「省 + 市 + 区 + 邮编前缀」当成 4 个独立字段重复加分**\n   Fellegi-Sunter 的加法公式依赖**条件独立假设**。如果同时把这 4 个高度包含的地理字段放进模型，两家只是碰巧开在同一栋写字楼的无关公司会白白吃进 4 份地理正权重（总计 `+14 bits`），直接把税号不一致的 `-4.64` 扣分彻底淹没！**正确做法**：把强相关字段组折叠为单一互斥的多层级比较特征（同楼宇 > 同区 > 同市 > 同省 > 异省），每对只取最高命中档位计分一次。\n2. **反例二：没有词频调整把全国 3 万个「张伟」联系人全合并**\n   如果不按局部值频动态调整 $$u_{\\text{val}}$$，高频姓名「张伟」和高频商号词「华东冷链」会拿到和罕见商号一样的高分，导致同名同城客户批量误合。生产中务必对姓名、商号核心词与城市启用 Term Frequency Adjustment。\n\n## 使用时注意\n\n- **无监督参数估计 + 人工抽样校准**：真实业务里往往没有大批量标注对，可用 **EM（期望最大化）算法**在阻塞候选池上自动估计各字段的 $$m_i$$，用随机抽样对直接统计 $$u_i$$；但两条业务红线 $$(T_{\\text{low}}, T_{\\text{high}})$$ 仍须结合误合代价与漏合代价做抽样人工校准。\n- **概率模型不取代本体硬约束**：即使某对记录算出 $$W = +6.0$$，如果本体声明两者的统一社会信用代码或独立法人注册号互斥（`owl:differentFrom`），依然必须触发硬否决并交给下一节的图聚类层处理。\n\n参考标准与权威来源：[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）](https://open.hpi.de/courses/knowledgegraphs2023)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "stanford-cs520",
-        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
         "title": "Stanford CS520 Knowledge Graphs 公开课",
         "author": "web.stanford.edu",
         "url": "https://web.stanford.edu/class/cs520/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 Fellegi-Sunter 概率实体匹配、EM 估计与相似度特征工程章节",
+        "teachingUse": "用于核对对数似然比权重推导、词频调整与三区阈值决策机制",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "openhpi-kg",
-        "version": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf",
+        "version": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a",
         "title": "OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）",
         "author": "open.hpi.de",
         "url": "https://open.hpi.de/courses/knowledgegraphs2023",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 Entity Linking 与 String Similarity Metrics（Jaro-Winkler / Levenshtein）模块",
+        "teachingUse": "用于核对不同业务字段的相似度函数选型与匹配评估边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 OWL 2 函数属性、反函数属性与个体互斥公理（owl:differentFrom）",
+        "teachingUse": "用于把概率打分与语义层刚性同一性/互斥硬约束结合起来",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -206,7 +206,7 @@
       "两者都固定等于 0.5，用来做平均值。"
     ],
     "correctIndex": 0,
-    "explanation": "因为 u 概率在分母上：税号巧合相同的概率 u 极小（约 10^-9），因此一旦相同权重极高；而性别或省份碰巧相同的概率 u 很大（如 0.5），相同也几乎不加分！"
+    "explanation": "因为 u 概率在分母上：税号前缀巧合相同的概率 u 极小（约 0.0002），因此一旦相同权重极高（+12.23 bits）；而城市或性别碰巧相同的概率 u 很大，相同也只加很少分！"
   },
   "concepts": [
     "Fellegi-Sunter",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威公开课与标准核验，新增 3 属性 × 3 候选对 Fellegi-Sunter 对数似然比手算、词频调整、可执行 Python 脚本并清零单美元公式泄漏；未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
-      "openhpi-kg": "e5be5b40fa37f360e71010987556460d5cacdff546d32df9ef508c7daf86d8bf",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+      "stanford-cs520": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+      "openhpi-kg": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
     },
     "sourceUrls": {
       "stanford-cs520": "https://web.stanford.edu/class/cs520/",
       "openhpi-kg": "https://open.hpi.de/courses/knowledgegraphs2023",
       "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
     },
-    "contractHash": "05016c741166aefd16823eb6c0afc467e313e93134ebe556fdf9bf96c6b6c381"
+    "contractHash": "e0cb3c4cf5a1fe4e0d87c154b6dd835cc4cb3027d077d2ce19543d3dd85a03ac"
   }
 }

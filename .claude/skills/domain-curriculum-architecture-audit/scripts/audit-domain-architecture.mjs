@@ -1,0 +1,366 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, "../../../..");
+
+const args = process.argv.slice(2);
+const domainIdx = args.indexOf("--domain");
+const targetDomain = domainIdx >= 0 ? args[domainIdx + 1] : null;
+const auditAll = args.includes("--all");
+const strict = args.includes("--strict");
+const asJson = args.includes("--json");
+const minCharsIdx = args.indexOf("--min-chars");
+const minChars = minCharsIdx >= 0 ? Number(args[minCharsIdx + 1]) : 4200;
+
+if (!targetDomain && !auditAll) {
+  console.error(
+    "Usage: node audit-domain-architecture.mjs --domain <domainId> [--strict] [--json] [--min-chars 4200]\n" +
+      "   or: node audit-domain-architecture.mjs --all [--json]",
+  );
+  process.exit(2);
+}
+
+const catalogPath = path.join(repoRoot, "content/curriculum/v1/catalog.json");
+const tracksPath = path.join(repoRoot, "content/curriculum/v1/tracks.json");
+const registryPath = path.join(repoRoot, "content/sources/registry.json");
+const lessonsDir = path.join(repoRoot, "content/curriculum/v1/lessons");
+
+const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+const tracksRaw = JSON.parse(fs.readFileSync(tracksPath, "utf8"));
+const tracks = tracksRaw.tracks || tracksRaw;
+const registryRaw = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+const sources = Array.isArray(registryRaw) ? registryRaw : registryRaw.sources || [];
+
+// Optional KaTeX validation if installed in node_modules
+let katex = null;
+try {
+  const mod = await import(path.join(repoRoot, "node_modules/katex/dist/katex.mjs"));
+  katex = mod.default || mod;
+} catch {
+  // fallback gracefully if katex cannot be resolved via ESM
+}
+
+function parseChapters(markdown) {
+  const lines = String(markdown || "").split("\n");
+  const chapters = [];
+  let current = null;
+  for (const line of lines) {
+    if (line.startsWith("## ")) {
+      if (current) chapters.push(current);
+      current = { title: line.slice(3).trim(), bodyLines: [] };
+    } else if (current) {
+      current.bodyLines.push(line);
+    }
+  }
+  if (current) chapters.push(current);
+  return chapters.map((ch) => ({
+    title: ch.title,
+    body: ch.bodyLines.join("\n").trim(),
+  }));
+}
+
+function stripCodeBlocks(md) {
+  return md
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/`[^`\n]+`/g, "");
+}
+
+function checkKatex(md) {
+  const stripped = stripCodeBlocks(md);
+  const errors = [];
+
+  // 1. Check single-dollar math leaks (e.g. $\alpha$, $O(n)$, $x_1$, excluding prices like $100 or $50万)
+  const withoutDouble = stripped.replace(/\$\$[\s\S]*?\$\$/g, "");
+  const singleMathRegex = /(?<!\$)\$(?!\$)([^$\n]{1,120})(?<!\$)\$(?!\$)/g;
+  let m;
+  while ((m = singleMathRegex.exec(withoutDouble)) !== null) {
+    const inner = m[1].trim();
+    // Ignore obvious currency pairs in same line like "$10 到 $20"
+    if (/^\d/.test(inner) && !/[\\^_{}=<>]/.test(inner)) continue;
+    if (/[\\^_{}=<>α-ωΑ-Ω]/.test(inner) || /^[a-zA-Z](\([a-zA-Z0-9,\s]+\))?$/.test(inner)) {
+      errors.push({ kind: "single_dollar_math_leak", snippet: m[0].slice(0, 60) });
+    }
+  }
+
+  // 2. Validate every $$...$$ expression with KaTeX
+  const doubleRegex = /\$\$([\s\S]*?)\$\$/g;
+  while ((m = doubleRegex.exec(stripped)) !== null) {
+    const expr = m[1].trim();
+    if (!expr) continue;
+    const display = m[0].includes("\n");
+    if (katex) {
+      try {
+        katex.renderToString(expr, {
+          displayMode: display,
+          throwOnError: true,
+          strict: "ignore",
+        });
+      } catch (err) {
+        errors.push({
+          kind: "katex_parse_error",
+          snippet: expr.slice(0, 80),
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  }
+
+  return errors;
+}
+
+function checkCycles(courses) {
+  const map = new Map(courses.map((c) => [c.id, c]));
+  const cycles = [];
+  function visit(id, trail) {
+    if (trail.includes(id)) {
+      cycles.push([...trail, id].join(" -> "));
+      return;
+    }
+    const c = map.get(id);
+    if (!c) return;
+    for (const p of c.prerequisiteCourseIds || []) {
+      visit(p, [...trail, id]);
+    }
+  }
+  for (const c of courses) visit(c.id, []);
+  return [...new Set(cycles)];
+}
+
+function auditDomain(domainId) {
+  const domCourses = catalog.courses.filter((c) => c.domainId === domainId);
+  const domTracks = tracks.filter((t) => t.domainId === domainId);
+  const domSources = sources.filter(
+    (s) => s.domainId === domainId || (s.domainIds || []).includes(domainId),
+  );
+  const allSourceById = new Map(sources.map((s) => [s.id, s]));
+
+  const findings = {
+    typeA: [], // source exists but unorganized / uncited
+    typeB: [], // source hygiene / missing metadata / duplicate URL / PDF-as-HTML
+    typeC: [], // pedagogical / length imbalance / DAG / KaTeX / anchor / boilerplate
+  };
+
+  // Track cited sources
+  const citedSourceIds = new Set();
+  const lessonMetrics = [];
+  let bridgeCardLessons = 0;
+
+  for (const course of domCourses) {
+    for (const sId of course.sourceIds || []) {
+      if (!allSourceById.has(sId)) {
+        findings.typeB.push(`课程 ${course.id} 引用了未登记来源 ${sId}`);
+      }
+    }
+    for (const l of course.lessons) {
+      const fpath = path.join(lessonsDir, `${l.id}.json`);
+      if (!fs.existsSync(fpath)) {
+        findings.typeC.push(`缺少单元文件：${l.id}.json`);
+        continue;
+      }
+      const pack = JSON.parse(fs.readFileSync(fpath, "utf8"));
+      const body = pack.snapshot?.lesson || "";
+      const mats = (pack.snapshot?.unit?.materials || []).map((m) => m.id);
+      for (const mid of mats) {
+        citedSourceIds.add(mid);
+        if (!allSourceById.has(mid)) {
+          findings.typeB.push(`单元 ${l.id} 引用了未登记来源 ${mid}`);
+        }
+      }
+      for (const sId of l.sourceIds || []) citedSourceIds.add(sId);
+
+      const chapters = parseChapters(body);
+      const hasBridge = chapters.some((ch) =>
+        /^【(10\s*分钟速通卡|前置速通卡|可选深读)】/.test(ch.title),
+      );
+      if (hasBridge) bridgeCardLessons++;
+
+      const hasCode = body.includes("```");
+      const hasBoilerplate = /围绕《.*》掌握.*口径粒度/.test(body);
+      if (hasBoilerplate) {
+        findings.typeC.push(`单元 ${l.id} 检测到模板套话残余`);
+      }
+
+      const missingConcepts = [];
+      for (const concept of pack.concepts || []) {
+        if (!chapters.some((ch) => `${ch.title} ${ch.body}`.includes(concept))) {
+          missingConcepts.push(concept);
+        }
+      }
+      if (missingConcepts.length) {
+        findings.typeC.push(
+          `单元 ${l.id} 存在星图概念断锚（未字面出现在章节中）：${missingConcepts.join(", ")}`,
+        );
+      }
+
+      const katexErrs = checkKatex(body);
+      for (const e of katexErrs) {
+        findings.typeC.push(
+          `单元 ${l.id} 公式问题 (${e.kind}): ${e.snippet}${e.message ? ` — ${e.message}` : ""}`,
+        );
+      }
+
+      if (body.length < minChars) {
+        findings.typeC.push(
+          `单元 ${l.id} 篇幅偏薄（${body.length} 字 < 阈值 ${minChars} 字，存在前厚后薄风险）`,
+        );
+      }
+
+      lessonMetrics.push({
+        courseId: course.id,
+        lessonId: l.id,
+        title: pack.snapshot?.unit?.title || l.title,
+        chars: body.length,
+        chapters: chapters.length,
+        hasCode,
+        hasBridge,
+        sourceCount: mats.length,
+      });
+    }
+  }
+
+  // Front-heavy / back-thin ratio
+  const charCounts = lessonMetrics.map((m) => m.chars);
+  const minLen = charCounts.length ? Math.min(...charCounts) : 0;
+  const maxLen = charCounts.length ? Math.max(...charCounts) : 0;
+  const avgLen = charCounts.length
+    ? Math.round(charCounts.reduce((a, b) => a + b, 0) / charCounts.length)
+    : 0;
+  const imbalanceRatio = minLen > 0 ? Number((maxLen / minLen).toFixed(2)) : 0;
+  if (imbalanceRatio > 2.4) {
+    findings.typeC.push(
+      `领域篇幅前厚后薄比达 ${imbalanceRatio}x（最长 ${maxLen} 字 / 最短 ${minLen} 字，建议 <= 2.4x）`,
+    );
+  }
+
+  // Prerequisite DAG cycle check
+  const cycles = checkCycles(catalog.courses);
+  for (const cyc of cycles) {
+    findings.typeC.push(`课程先修 DAG 存在循环依赖：${cyc}`);
+  }
+
+  // Source hygiene & Type A / Type B checks
+  const urlMap = new Map();
+  for (const s of domSources) {
+    const normUrl = String(s.url || "").replace(/\/+$/, "").toLowerCase();
+    // Ignore deprecated alias entries that explicitly declare supersededBy or scopeNote
+    if (!s.supersededBy) {
+      if (urlMap.has(normUrl)) {
+        findings.typeB.push(
+          `重复来源 URL：${s.id} 与 ${urlMap.get(normUrl)} 指向同一地址 ${s.url}`,
+        );
+      } else {
+        urlMap.set(normUrl, s.id);
+      }
+    }
+
+    if (/\.pdf($|\?)/i.test(s.url || "") && (!s.kind || s.kind === "html") && !s.scopeNote) {
+      findings.typeB.push(
+        `PDF 误标为 HTML 抓取源：${s.id} (${s.url})，请改用 HTML 落地页或标注静态参考`,
+      );
+    }
+
+    if (!s.authorityTier) {
+      findings.typeB.push(`来源 ${s.id} 缺少 authorityTier (S1/S2/S3) 分级`);
+    }
+    if (!s.kind) {
+      findings.typeB.push(`来源 ${s.id} 缺少 kind 协议类型`);
+    }
+    if (!s.evolutionMode) {
+      findings.typeB.push(`来源 ${s.id} 缺少 evolutionMode 演进治理模式`);
+    }
+
+    const isEvolutionFeed =
+      s.evolutionMode &&
+      s.evolutionMode !== "off" &&
+      ["openalex", "github_release", "rss", "atom"].includes(s.kind || "");
+    if (!citedSourceIds.has(s.id) && !isEvolutionFeed && !s.scopeNote && !s.supersededBy) {
+      findings.typeA.push(
+        `来源 ${s.id}（${s.title}）已登记但 0 节课引用，且未填写 scopeNote 说明刻意暂缓原因`,
+      );
+    }
+  }
+
+  return {
+    domainId,
+    summary: {
+      tracks: domTracks.length,
+      courses: domCourses.length,
+      lessons: lessonMetrics.length,
+      sources: domSources.length,
+      citedSources: domSources.filter((s) => citedSourceIds.has(s.id)).length,
+      bridgeCardLessons,
+      minChars: minLen,
+      avgChars: avgLen,
+      maxChars: maxLen,
+      imbalanceRatio,
+      defectCounts: {
+        typeA: findings.typeA.length,
+        typeB: findings.typeB.length,
+        typeC: findings.typeC.length,
+        total: findings.typeA.length + findings.typeB.length + findings.typeC.length,
+      },
+    },
+    findings,
+    courses: domCourses.map((c) => {
+      const items = lessonMetrics.filter((m) => m.courseId === c.id);
+      return {
+        id: c.id,
+        title: c.title,
+        trackId: c.trackId,
+        prerequisiteCourseIds: c.prerequisiteCourseIds,
+        lessonChars: items.map((i) => i.chars),
+        bridgeCards: items.filter((i) => i.hasBridge).length,
+      };
+    }),
+  };
+}
+
+const domainIds = auditAll
+  ? [...new Set(catalog.courses.map((c) => c.domainId))]
+  : [targetDomain];
+
+const reports = domainIds.map(auditDomain);
+
+if (asJson) {
+  console.log(JSON.stringify(reports.length === 1 ? reports[0] : reports, null, 2));
+} else {
+  for (const r of reports) {
+    const s = r.summary;
+    console.log(`\n================ DOMAIN AUDIT: ${r.domainId} ================`);
+    console.log(
+      `Tracks: ${s.tracks} | Courses: ${s.courses} | Lessons: ${s.lessons} | Sources: ${s.sources} (cited: ${s.citedSources})`,
+    );
+    console.log(
+      `Lesson Length: min=${s.minChars} / avg=${s.avgChars} / max=${s.maxChars} (ratio ${s.imbalanceRatio}x) | Bridge Cards: ${s.bridgeCardLessons}`,
+    );
+    console.log(
+      `Defects -> [A类 源有未整理]: ${s.defectCounts.typeA} | [B类 来源缺陷]: ${s.defectCounts.typeB} | [C类 教学/结构]: ${s.defectCounts.typeC} | Total: ${s.defectCounts.total}`,
+    );
+    if (!auditAll) {
+      console.log("\nCourses:");
+      for (const c of r.courses) {
+        console.log(
+          `  - ${c.id} (${c.title}) | prereqs=${JSON.stringify(c.prerequisiteCourseIds)} | chars=[${c.lessonChars.join(", ")}] | bridges=${c.bridgeCards}`,
+        );
+      }
+      for (const [label, list] of [
+        ["[A类] 来源已登记但未整理进课", r.findings.typeA],
+        ["[B类] 来源卫生与欠缺问题", r.findings.typeB],
+        ["[C类] 教学深度与结构问题", r.findings.typeC],
+      ]) {
+        if (list.length) {
+          console.log(`\n${label} (${list.length}):`);
+          for (const item of list) console.log(`  * ${item}`);
+        }
+      }
+    }
+  }
+}
+
+const totalDefects = reports.reduce((sum, r) => sum + r.summary.defectCounts.total, 0);
+if (strict && totalDefects > 0) {
+  process.exit(1);
+}

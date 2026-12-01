@@ -152,7 +152,8 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   });
 
   await page.goto("/courses?domain=ai-agents");
-  await expect(page.locator("body")).toContainText("AI 系统、MCP 协议与推理引擎");
+  await expect(page.locator("body")).toContainText("大模型推理引擎与量化部署");
+  await expect(page.locator("body")).toContainText("上下文工程、Agent 记忆与 MCP / A2A / Skills 协议生态");
   await expect(page.locator("body")).toContainText("统计机器学习");
   await expect(page.locator("body")).toContainText("混合召回、RRF 融合与引用忠实度");
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -164,6 +165,7 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
 
   await page.goto("/courses?domain=ontology");
   await expect(page.locator("body")).toContainText("操作型本体与 AI 融合");
+  await expect(page.locator("body")).toContainText("业务语义层与精准问数");
   await expect(page.locator("body")).toContainText("Ontology 101");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({

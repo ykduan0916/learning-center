@@ -2,84 +2,88 @@
   "snapshot": {
     "unit": {
       "id": "public-course-shacl-validation-and-graph-models-2",
-      "version": "2.0.0",
-      "title": "SHACL-SPARQL 跨节点业务规则与数据图 CI/CD 质量门禁",
-      "subtitle": "基础 SHACL 只能检查单字段格式；当业务要求「合同到期日必须晚于签署日」「签约方与审批组不得为同一部门」「股权合计不能超过 100%」时，用 SHACL-SPARQL 与逻辑组合打造滴水不漏的数据安检流水线。",
+      "version": "3.0.0",
+      "title": "SHACL-SPARQL 跨节点业务规则与 CI/CD 数据质量门禁",
+      "subtitle": "单字段正则挡不住「3 笔冷链子单加起来挤爆 120 吨冷库」和「质检审核员竟隶属供货商母公司」！掌握 sh:lessThan / sh:disjoint / sh:xone 与 SHACL-SPARQL 跨节点规则，并落地返回非零退出码的 CI/CD 门禁与实体级 Quarantine 分流。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
       "goals": [
         {
           "id": "public-course-shacl-validation-and-graph-models-2-goal-1",
-          "statement": "能使用 SHACL 属性对比较（sh:lessThan / sh:disjoint）与 SHACL-SPARQL（sh:sparql）编写跨属性、跨节点的复杂业务规则约束。",
+          "statement": "能先用 SHACL Core 属性对比较（sh:lessThan / sh:disjoint）与逻辑组合（sh:xone）处理同节点关联校验，再用 SHACL-SPARQL 编写跨节点聚合与多跳利益冲突规则。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-shacl-validation-and-graph-models-2-goal-2",
-          "statement": "能将 SHACL 集成进数据管道与 Git CI/CD 门禁，区分构建期阻断与运行期隔离暂存。",
+          "statement": "能将 pySHACL / Apache Jena SHACL CLI 集成进 GitHub Actions CI/CD 门禁（Violation 返回非零码阻断、Warning 仅留痕放行），并在运行期落地实体级 Quarantine 隔离分流。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-shacl-validation-and-graph-models-2-start-1",
-          "statement": "建议先修完成「本体：语义、约束与推理、SPARQL 1.1 语义查询：属性路径、联邦查询与性能调优」，或直接作答起点短题自测。",
-          "checkPrompt": "要校验「采购合同的生效日（`ex:startDate`）必须早于到期日（`ex:endDate`）」，以及「同一家公司所有股东的持股比例之和不得超过 100%」，分别应选用 SHACL 的什么能力？",
+          "statement": "建议先修完成「SHACL 1.2 闭世界数据质检」，或直接作答起点短题自测。",
+          "checkPrompt": "鲜途冷链需要同时校验两条规则：① 冷链批次的「发货日（`ex:dispatchDate`）必须早于保质期截止日（`ex:expiryDate`）」；②「同一冷库所有在途有效子单的占容之和不得超过该冷库额定容积」。分别应选用 SHACL 的什么能力？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按技术规范精读、手算推演、代码实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "shacl",
-          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+          "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e"
         },
         {
           "id": "validating-rdf-book",
-          "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8"
+          "version": "c7842320df44735603fbf7c130b3dc477adb27c89500766f60a2a968be721b59"
         },
         {
           "id": "sparql-query",
-          "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+          "version": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d"
+        },
+        {
+          "id": "shacl12-core",
+          "version": "0e8b30878f574f7707f293465a2930f988a25478d3e173290822f0e96df67b95"
         }
       ],
       "activities": [
         {
           "id": "public-course-shacl-validation-and-graph-models-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "请为企业招投标图谱编写两条进阶 SHACL 约束（Turtle）：\n1. 用 SHACL Core 内置原语保证 `ex:BidProject` 的招标截止日 `ex:closeDate` 晚于发布日 `ex:openDate`，且中标供应商 `ex:winner` 与评标专家 `ex:reviewer` 绝不重合；\n2. 用 `SHACL-SPARQL` 检测：如果某中标供应商 `ex:winner` 是评标专家所属机构的子公司（存在 `ex:affiliatedWith` 或 `ex:subsidiaryOf` 关联），触发 `sh:Violation` 利益冲突告警。",
+          "instructions": "为鲜途冷链零售编写两条生产级 SHACL 进阶规则（Turtle）：\n1. **Core 原语规则**：要求 `ex:ColdWarehouseOrder` 的发货日 `ex:dispatchDate` 严格早于保质期 `ex:expiryDate`，同时要求供货商 `ex:hasSupplier` 与现场抽检员 `ex:inspectedBy` 绝不重合；\n2. **`SHACL-SPARQL` 跨节点规则**：检测「同一冷库 `ex:ColdWarehouse` 下所有状态为 `\\\"ACTIVE\\\"` 的在途子单（`ex:allocatedQtyTon`）占容之和超过冷库额定容积 `ex:maxCapacityTon`（留 `0.001` 浮点容差）」，触发 `sh:Violation` 并在报错消息中动态插值超容后的总吨数；\n3. 说明在 Git CI 门禁脚本里，当校验报告出现 `0` 条 `sh:Violation` 和 `3` 条 `sh:Warning` 时，进程退出码应返回 `0` 还是 `1`，为什么？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "第一题用 sh:lessThan 与 sh:disjoint；第二题在 sh:select 中使用 $this 绑定当前招标项目，找出满足关联路径的违规行。",
+              "text": "第一问用 `sh:lessThan` 与 `sh:disjoint`；第二问在 `sh:select` 中绑定 `$this` 为冷库节点并用 `GROUP BY $this ?cap HAVING (SUM(?qty) > ?cap + 0.001)`；记住 SHACL-SPARQL 返回行即视为违规！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. SHACL Core：\nex:BidProjectShape a sh:NodeShape ;\n  sh:targetClass ex:BidProject ;\n  sh:property [ sh:path ex:openDate ; sh:lessThan ex:closeDate ] ;\n  sh:property [ sh:path ex:winner ; sh:disjoint ex:reviewer ] .\n2. SHACL-SPARQL：\nex:BidConflictShape a sh:NodeShape ;\n  sh:targetClass ex:BidProject ;\n  sh:sparql [\n    sh:severity sh:Violation ;\n    sh:message \"项目 {$this} 存在利益冲突：中标方 {?w} 与评标人 {?r} 所属机构存在关联\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://example.org/bid#>\n      SELECT $this ?w ?r WHERE {\n        $this ex:winner ?w ; ex:reviewer ?r .\n        ?r ex:affiliatedWith ?org .\n        ?w ex:subsidiaryOf* ?org .\n      }\n    \"\"\"\n  ] .",
+              "text": "1. SHACL Core：\n```turtle\nex:OrderBasicCrossShape a sh:NodeShape ;\n  sh:targetClass ex:ColdWarehouseOrder ;\n  sh:property [ sh:path ex:dispatchDate ; sh:lessThan ex:expiryDate ; sh:severity sh:Violation ] ;\n  sh:property [ sh:path ex:hasSupplier  ; sh:disjoint ex:inspectedBy ; sh:severity sh:Violation ] .\n```\n2. SHACL-SPARQL：\n```turtle\nex:WarehouseCapacityShape a sh:NodeShape ;\n  sh:targetClass ex:ColdWarehouse ;\n  sh:sparql [\n    a sh:SPARQLConstraint ;\n    sh:severity sh:Violation ;\n    sh:message \"冷库 {$this} 有效在途占容 {?usedTon} 吨，已超出额定容积 {?maxCap} 吨！\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://xiantu-coldchain.example/supply#>\n      SELECT $this (SUM(?qty) AS ?usedTon) ?maxCap WHERE {\n        $this ex:maxCapacityTon ?maxCap .\n        ?sub ex:routedToWarehouse $this ;\n             ex:orderStatus \"ACTIVE\" ;\n             ex:allocatedQtyTon ?qty .\n      }\n      GROUP BY $this ?maxCap\n      HAVING (SUM(?qty) > ?maxCap + 0.001)\n    \"\"\"\n  ] .\n```\n3. CI 门禁退出码应返回 **`0`（通过）** 并把 3 条 `sh:Warning` 写成结构化 JSON 日志归档！因为 `sh:Warning` 定位为非阻断软瑕疵，只有当 `Violation > 0` 时才返回非零码 `1` 阻止合并，避免告警噪音拖死正常研发迭代。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-shacl-validation-and-graph-models-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-shacl-validation-and-graph-models-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "要校验「采购合同的生效日（`ex:startDate`）必须早于到期日（`ex:endDate`）」，以及「同一家公司所有股东的持股比例之和不得超过 100%」，分别应选用 SHACL 的什么能力？",
+      "version": "3.0.0",
+      "baselinePrompt": "鲜途冷链需要同时校验两条规则：① 冷链批次的「发货日（`ex:dispatchDate`）必须早于保质期截止日（`ex:expiryDate`）」；②「同一冷库所有在途有效子单的占容之和不得超过该冷库额定容积」。分别应选用 SHACL 的什么能力？",
       "transfer": {
         "id": "public-course-shacl-validation-and-graph-models-2-transfer",
-        "version": "2.0.0",
-        "prompt": "公司的数据集里既有「企业客户（必填 18 位税号，不得填个人身份证号）」，也有「个人消费者（必填身份证号，不得填税号）」。如果把两者都放到 `ex:Customer` 下，如何用 `sh:xone` 表达这一互斥条件校验？",
+        "version": "3.0.0",
+        "prompt": "鲜途冷链的供应商表里混存了两类完全不同资质的主体：**企业法人供应商**（必填 18 位 `ex:taxId`，绝不能填 `ex:personalId`）和**个体农户直采主体**（必填身份证号 `ex:personalId`，绝不能填 `ex:taxId`）。它们都归在统一父类 `ex:Partner` 下。请写出用 `sh:xone` 表达这一「二选一互斥条件必填」的 SHACL 片段，并说明为何不能简单写成 `sh:or`。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +96,50 @@
             "type": "text"
           }
         ],
-        "reference": "在 `ex:CustomerShape` 上声明 `sh:xone ( ex:CorporateCustomerBranch ex:IndividualCustomerBranch )`：分支 1 要求 `ex:taxId` minCount 1 且 `ex:personalId` maxCount 0；分支 2 要求 `ex:personalId` minCount 1 且 `ex:taxId` maxCount 0。这样任何客户节点必须精确满足且仅满足其中一套分支，既拦住两者全空，也拦住把税号和身份证号混填在同一实体的脏数据。",
+        "reference": "使用 `sh:xone ( ex:CorporatePartnerBranch ex:IndividualFarmBranch )`：分支 1 要求 `ex:taxId` minCount 1、maxCount 1 且 `ex:personalId` maxCount 0；分支 2 要求 `ex:personalId` minCount 1、maxCount 1 且 `ex:taxId` maxCount 0。不能用 `sh:or` 的原因是：`sh:or` 允许节点「同时满足两个分支」（若忘了写 `maxCount 0`，脏数据把公司税号和个人身份证号同时塞进同一个主体时 `sh:or` 依然会放行），而 `sh:xone`（严格异或）强制要求有且仅有 1 个分支成立，既拦住两头全空，也拦住两类身份混填。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "Core 属性对原语与 SHACL-SPARQL 混用",
+          "label": "Core 关联原语与 SHACL-SPARQL 跨节点编写",
           "anchors": [
             {
               "level": 0,
-              "description": "全用自然语言描述，不会写出合规的 sh:lessThan/disjoint 或 sh:sparql。"
+              "description": "只会自然语言描述，不会写 `sh:lessThan`/`sh:disjoint` 或 `sh:sparql`。"
             },
             {
               "level": 1,
-              "description": "写出其中一条，但 SPARQL 中漏绑 $this 或逻辑方向写反。"
+              "description": "写出部分规则，但 `sh:select` 漏了 `$this`、忘过滤 `ACTIVE` 状态或忘留浮点容差。"
             },
             {
               "level": 2,
-              "description": "准确使用 Core 原语处理属性对，并用 $this 写出精准的利益冲突 SHACL-SPARQL 规则。"
+              "description": "准确结合 Core 原语与 SHACL-SPARQL 完成冷库聚合校验，正确使用 `$this`、状态过滤与容差。"
             }
           ],
-          "remediation": "在 SHACL-SPARQL 中，SELECT 返回行 = 检测到违规！务必包含 $this。",
+          "remediation": "检查 SHACL-SPARQL 三要素：必选 `$this`、查询命中行 = 触发违规、聚合结果插值进 `sh:message`。",
           "goalIds": [
             "public-course-shacl-validation-and-graph-models-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "流水线分流隔离工程意识",
+          "label": "CI/CD 分级门禁与 Quarantine 隔离分流架构",
           "anchors": [
             {
               "level": 0,
-              "description": "遇到单条违规就阻断全量数据更新。"
+              "description": "遇任何 Warning 就阻断发版，或遇 1 条脏数据就回滚整晚 50 万条数据。"
             },
             {
               "level": 1,
-              "description": "知道做告警，但未区分 Staging 与 Quarantine 隔离图。"
+              "description": "区分了 Violation 与 Warning，但未结合实体级 Quarantine 隔离与正反例规则单测。"
             },
             {
               "level": 2,
-              "description": "完整设计实体级 Quarantine 分流与规则正反例单测。"
+              "description": "完整落地 Violation=exit 1 / Warning=log 的 CI 门禁、运行期 Quarantine 隔离分流及规则正反例单测。"
             }
           ],
-          "remediation": "好的质检门禁既不放过坏数据，也不让一颗老鼠屎拖垮整批健康数据。",
+          "remediation": "好的质检门禁既不放过 1 条硬伤，也不让 1 条坏记录拖垮 99.9% 健康实体。",
           "goalIds": [
             "public-course-shacl-validation-and-graph-models-2-goal-2"
           ]
@@ -145,68 +149,79 @@
     },
     "dataset": {
       "id": "public-course-shacl-validation-and-graph-models-2-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（鲜途冷链零售）",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
+      "grain": "单个闭世界质检与图模型架构选型情境",
       "coverage": "聚焦本节目标对应的标准子集与核心边界",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标引擎（Apache Jena / pySHACL / Oxigraph / Neo4j / ISO GQL 引擎）的版本矩阵做基准测试。",
+        "本节案例为教学合成情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# SHACL-SPARQL 跨节点业务规则与数据图 CI/CD 质量门禁\n\n单字段正则校验只挡住了最浅层的格式错误。真实企业里代价最高的数据事故，往往是**单看每个字段都完全合法，拼到一起却违背业务逻辑**：比如「合同结束日期早于开始日期」「股东持股比例加起来等于 135%」「风控审批人与供应商是同一实际控制人」。\n\n## 学完能做什么\n\n- 能用 SHACL 属性对比较（`sh:lessThan` / `sh:disjoint`）与逻辑组合（`sh:xone` / `sh:or`）处理条件必填。\n- 能编写 `SHACL-SPARQL` 跨节点聚合与利益冲突检测规则，并落地为数据管道的自动化门禁。\n\n## 进阶招式一：属性对比较与条件必填（SHACL Core）\n\n在动用 SPARQL 之前，先看 SHACL Core 内置的优雅原语：\n- **`sh:lessThan` / `sh:lessThanOrEquals`**：比较同一节点两个属性的大小（如 `startDate < endDate`）；\n- **`sh:disjoint`**：两个属性的值集合必须完全不相交（如 `ex:signedBy` 与 `ex:auditedBy` 不得出现同一主体——直接落地「审批角色互斥」硬约束！）；\n- **`sh:xone`（异或）**：满足且仅满足多个 Shape 之一（如企业客户必填统一信用代码，个人客户必填身份证号，不可两者兼缺或混淆）。\n\n## 进阶招式二：SHACL-SPARQL 跨节点聚合与利益冲突校验\n\n当规则需要跨越多个节点或做数学聚合（如股权之和 $$\\le 100\\%$$）时，嵌入 `sh:sparql` 约束（查询返回任何命中行即视为**一条违规**，其中 `$this` 自动绑定当前被检节点）：\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://example.org/supply#> .\n\nex:EquitySumShape a sh:NodeShape ;\n  sh:targetClass ex:LegalEntity ;\n  sh:sparql [\n    a sh:SPARQLConstraint ;\n    sh:severity sh:Violation ;\n    sh:message \"主体 {$this} 的穿透股权登记总和为 {?totalRatio}，超过 100% 上限！\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://example.org/supply#>\n      SELECT $this (SUM(?ratio) AS ?totalRatio)\n      WHERE {\n        ?holding ex:targetEntity $this ;\n                 ex:equityRatio ?ratio .\n      }\n      GROUP BY $this\n      HAVING (SUM(?ratio) > 1.0001)\n    \"\"\" ;\n  ] .\n```\n\n注意两点工程细节：① 浮点比较留微小容差 `1.0001` 避免 `0.3333 + 0.3333 + 0.3334` 浮点误差误报；② 报错模板可直接插值 `{?totalRatio}`，让数据工程师一眼看到违规总额。\n\n## 示范：把 SHACL 嵌入 ETL 与 Git CI/CD 双门禁\n\n```text\n[本地 / PR 提交本体或静态主数据] ──▶ Git CI 运行 pySHACL / Jena SHACL ──▶ 有 Violation 直接阻止合并\n[每日多源 ETL 批量入图] ──▶ 先写入 Staging 图 ──▶ 跑 SHACL 质检：\n      ├─ 通过节点 ──▶ 原子提升至 Production 黄金图\n      └─ 违规节点 ──▶ 分流至 Quarantine 隔离图 + 生成修复工单（不阻塞 99% 健康数据上线！）\n```\n\n## 反例：全量批次只要有 1 条脏数据就让整晚 ETL 全部失败\n\n某团队在凌晨跑批时把 50 万条供应商数据整体做 SHACL 校验，配置成「只要 `sh:conforms == false` 就整体回滚中断」。结果某个偏远门店漏填了一个邮编，导致全集团 50 万条最新合同与价格连续三天没更新。正确架构是**实体级分流（Record-Level Quarantine）**：`sh:Violation` 精准隔离那 1 条坏节点进隔离图并发告警，其余 499,999 条健康实体正常上线！\n\n## 使用时注意\n\n- `SHACL-SPARQL` 的执行开销远高于基础 `SHACL Core`；凡能用 `sh:lessThan`、`sh:disjoint`、`sh:class` 表达的约束，优先用 Core 原语。\n- 校验规则本身必须配单元测试：每写一条 SHACL Shape，至少配 **1 个合法正例 + 1 个必报错反例** 放进 Git 仓库自动化测试。\n\n参考标准与权威来源：[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[Validating RDF Data（SHACL 与 ShEx 开源教材）](https://book.validatingrdf.com/)；[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# SHACL-SPARQL 跨节点业务规则与 CI/CD 数据质量门禁\n\n上一节的单字段校验只拦住了最浅层的格式垃圾。在**鲜途冷链零售**的真实生产事故里，代价最高的数据灾难往往是**每个字段单拎出来都 100% 合法，拼到整张图里却直接击穿业务底线**：比如 3 笔各自完全合法的冷链子单分配到华东 1 号冷库后，总吨位高达 133 吨挤爆了 120 吨额定库容；或者外聘冷链质检员的所属机构竟然是受检供应商的控股母公司！\n\n解决这类跨属性、跨节点、跨跳数的复杂业务不变量，必须把 **SHACL Core 关联原语**、**`SHACL-SPARQL` 跨节点约束**与 **Git CI/CD + 实体级 `Quarantine` 门禁流水线**连成闭环。\n\n## 学完能做什么\n\n- 能优先运用 SHACL Core 的 **`sh:lessThan`**、**`sh:disjoint`** 与 **`sh:xone`** 表达时间先后、角色互斥与二选一条件必填。\n- 能编写 **`SHACL-SPARQL`** 跨节点聚合与多跳利益冲突规则（手算核对冷库超容案例与股权之和上限）。\n- 能落地基于 `pySHACL` / Apache Jena SHACL CLI 的自动化 CI/CD 质量门禁（`sh:Violation` 返回非零退出码阻断、`sh:Warning` 记录放行），并在夜间 ETL 中用 **`Quarantine`** 隔离图保护健康数据不中断。\n\n## 先用 SHACL Core 关联原语解决 80% 规则：`sh:lessThan`、`sh:disjoint` 与 `sh:xone`\n\n因为 `SHACL-SPARQL` 的执行开销远高于静态 Core 原语，**凡能用 SHACL Core / SHACL 1.2 Core 表达的同节点多属性约束，一律优先使用 Core 原语**：\n\n| Core 原语 | 语义说明 | 鲜途冷链典型规则 |\n|---|---|---|\n| **`sh:lessThan` / `sh:lessThanOrEquals`** | 同一节点上属性 A 的每个值必须严格小于（或小于等于）属性 B | 发货日 `<` 保质期截止日；合同生效日 `<=` 到期日 |\n| **`sh:disjoint`** | 同一节点上属性 A 与属性 B 的取值集合完全不相交 | 签约方 `ex:signedBy` 与审批方 `ex:auditedBy` 角色互斥 |\n| **`sh:xone`** | 目标节点**必须精确满足且仅满足**列表中多个 Shape 之一（严格异或） | 合作方要么是「有税号无身份证的企业」，要么是「有身份证无税号的个体农户」 |\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://xiantu-coldchain.example/supply#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n# 1. 时间先后与角色互斥（SHACL Core 原生零 SPARQL 开销）\nex:BatchScheduleShape a sh:NodeShape ;\n  sh:targetClass ex:ColdChainShipment ;\n  sh:property [ sh:path ex:dispatchDate ; sh:lessThan ex:expiryDate ;\n                sh:message \"发运日期必须严格早于保质期截止日\"@zh ] ;\n  sh:property [ sh:path ex:signedBy     ; sh:disjoint ex:auditedBy ;\n                sh:message \"签约人与质检审批人不得重合\"@zh ] .\n\n# 2. 二选一互斥条件必填（sh:xone 精准拦住两头全空或身份混填）\nex:PartnerIdentityShape a sh:NodeShape ;\n  sh:targetClass ex:Partner ;\n  sh:xone (\n    [ sh:property [ sh:path ex:taxId ; sh:minCount 1 ; sh:maxCount 1 ] ;\n      sh:property [ sh:path ex:personalId ; sh:maxCount 0 ] ]\n    [ sh:property [ sh:path ex:personalId ; sh:minCount 1 ; sh:maxCount 1 ] ;\n      sh:property [ sh:path ex:taxId ; sh:maxCount 0 ] ]\n  ) .\n```\n\n## `SHACL-SPARQL` 跨节点业务规则：冷库超容与多跳利益冲突手算推演\n\n当业务不变量需要**跨多个节点求和**或**沿多跳边检查关联**时，就轮到 **`SHACL-SPARQL`** 登场。牢记它的一条反转直觉：**在 `sh:select` 里，查询每返回 1 行结果，就代表触发 1 条违规**；预绑定变量 `$this` 自动指向当前被检验的目标节点（Focus Node）。\n\n**场景一：华东 1 号冷库（`ex:WH_East_01`，额定容积 `120.0` 吨）子单超容手算**\n\n假设今晚待入库的 4 笔冷链子单均指向 `ex:WH_East_01`：\n\n| 子单 ID | 目标冷库 | 订单状态 | 分配占容（吨） | 是否计入在途占容？ |\n|---|---|---|---:|---|\n| `ex:SO_01` | `ex:WH_East_01` | `\"ACTIVE\"` | `45.0` | 是 |\n| `ex:SO_02` | `ex:WH_East_01` | `\"ACTIVE\"` | `38.0` | 是 |\n| `ex:SO_03` | `ex:WH_East_01` | `\"ACTIVE\"` | `50.0` | 是 |\n| `ex:SO_04` | `ex:WH_East_01` | `\"CANCELLED\"` | `22.0` | **否（已取消必须过滤！）** |\n\n聚合核算有效在途占容总量：\n\n$$Q_{\\text{used}} = 45.0 + 38.0 + 50.0 = 133.0\\text{ 吨} > 120.0 + 0.001\\text{ 吨}$$\n\n超容 **13.0 吨**！单看 `SO_01`、`SO_02`、`SO_03`，每一笔都小于 120 吨、个个合规；只有跨节点做 `SUM(?qty)` 才能在入库前当场拦住爆仓事故！\n\n**场景二：多跳利益冲突检测（质检审核员不得隶属供货商或其任何上级母公司）**\n\n把「冷库超容」与「多跳利益冲突」写成两段可直接执行的标准 `SHACL-SPARQL` 规则：\n\n```turtle\n@prefix sh:  <http://www.w3.org/ns/shacl#> .\n@prefix ex:  <https://xiantu-coldchain.example/supply#> .\n\n# 规则 A：冷库有效子单总吨位不得超过额定冷储容量（预留 0.001 浮点容差）\nex:WarehouseCapacityShape a sh:NodeShape ;\n  sh:targetClass ex:ColdWarehouse ;\n  sh:sparql [\n    a sh:SPARQLConstraint ;\n    sh:severity sh:Violation ;\n    sh:message \"冷库 {$this} 在途总占容 {?usedTon} 吨，超过额定容积 {?maxCap} 吨！\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://xiantu-coldchain.example/supply#>\n      SELECT $this (SUM(?qty) AS ?usedTon) ?maxCap\n      WHERE {\n        $this ex:maxCapacityTon ?maxCap .\n        ?sub  ex:routedToWarehouse $this ;\n              ex:orderStatus \"ACTIVE\" ;\n              ex:allocatedQtyTon ?qty .\n      }\n      GROUP BY $this ?maxCap\n      HAVING (SUM(?qty) > ?maxCap + 0.001)\n    \"\"\" ;\n  ] .\n\n# 规则 B：冷链质检审核员不得与供货商及其上级控股集团存在隶属关联\nex:AuditorAffiliationConflictShape a sh:NodeShape ;\n  sh:targetClass ex:ColdChainAudit ;\n  sh:sparql [\n    a sh:SPARQLConstraint ;\n    sh:severity sh:Violation ;\n    sh:message \"审计单 {$this} 利益冲突：审核员 {?auditor} 隶属 {?org}，与被审供货商 {?sup} 存在股权关联！\"@zh ;\n    sh:select \"\"\"\n      PREFIX ex: <https://xiantu-coldchain.example/supply#>\n      SELECT $this ?auditor ?sup ?org\n      WHERE {\n        $this    ex:auditedSupplier ?sup ;\n                 ex:conductedBy     ?auditor .\n        ?auditor ex:affiliatedWith  ?org .\n        ?sup     ex:subsidiaryOf*   ?org .\n      }\n    \"\"\" ;\n  ] .\n```\n\n注意两条工程细节：① 规则 A 专门加了 `ex:orderStatus \"ACTIVE\"` 与 `+ 0.001` 浮点容差（同理校验股东持股比例之和 $$\\le 100\\%$$ 时也应写 `HAVING (SUM(?ratio) > 1.0001)` 防 `0.3333 + 0.3333 + 0.3334` 误报）；② 规则 B 利用属性路径 `ex:subsidiaryOf*` 一次性覆盖「审核员直接隶属供货商（0 跳）」和「隶属供货商母公司/集团总部（1 跳及以上）」。\n\n## 自动化 Graph CI/CD 质量门禁与实体级 `Quarantine` 隔离分流\n\nSHACL 规则绝不能只躺在工程师本地笔记本里，必须接入**双层自动化门禁**：\n\n```text\n[层 1：Git PR 静态门禁（本体 / 规则 / 静态主数据）]\n   └─ GitHub Actions 运行 pySHACL / Jena SHACL CLI：\n        ├─ 存在任意 sh:Violation ──▶ 退出码 exit 1（红灯阻断 PR 合并！）\n        └─ 0 Violation（即使有 sh:Warning）──▶ 退出码 exit 0 + 归档 Warning JSON 报告\n\n[层 2：夜间多源 ETL 运行期分流（50 万条动态业务实体）]\n   └─ 写入 Staging 暂存图 ──▶ 跑 SHACL 全量质检：\n        ├─ 0 Violation 健康节点 ──▶ 原子提升至 Production 黄金图（业务不中断！）\n        └─ 命中 Violation 节点  ──▶ 分流至 Quarantine 隔离图 + 推送工单精准修复\n```\n\n下面给出可直接放进仓库的 **GitHub Actions CI 配置**与 **Python `pyshacl` 门禁/隔离脚本**（若使用 JVM 技术栈，也可以等价调用 Apache Jena CLI：`shacl validate --shapes shapes.ttl --data merged_with_tbox.ttl`）：\n\n```yaml\n# .github/workflows/kg-shacl-gate.yml\nname: Knowledge Graph SHACL Quality Gate\non: [pull_request]\njobs:\n  validate-graph:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with: { python-version: \"3.12\" }\n      - run: pip install pyshacl rdflib\n      - name: Run SHACL 1.2 Gate (Fail on Violation, Log Warnings)\n        run: python scripts/shacl_ci_gate.py --data data/staging.ttl --tbox onto/tbox.ttl --shapes onto/shapes.ttl\n```\n\n```python\nimport json, sys, argparse\nfrom rdflib import Graph, Namespace\nfrom pyshacl import validate\n\nSH = Namespace(\"http://www.w3.org/ns/shacl#\")\n\ndef run_gate(data_path: str, tbox_path: str, shapes_path: str, quarantine_out: str | None = None):\n    data_g = Graph().parse(data_path)\n    tbox_g = Graph().parse(tbox_path)\n    shapes_g = Graph().parse(shapes_path)\n\n    # 关键：把 TBox 作为 ont_graph 注入，并启用 RDFS 推理防止子类漏检！\n    _, report_g, _ = validate(\n        data_g, shacl_graph=shapes_g, ont_graph=tbox_g, inference=\"rdfs\", advanced=True\n    )\n\n    violations, warnings = [], []\n    bad_nodes = set()\n    for res in report_g.subjects(predicate=SH.resultSeverity):\n        sev = report_g.value(res, SH.resultSeverity)\n        focus = report_g.value(res, SH.focusNode)\n        item = {\n            \"focusNode\": str(focus),\n            \"path\": str(report_g.value(res, SH.resultPath) or \"\"),\n            \"message\": str(report_g.value(res, SH.resultMessage) or \"\"),\n        }\n        if sev == SH.Violation:\n            violations.append(item)\n            if focus is not None:\n                bad_nodes.add(focus)\n        elif sev == SH.Warning:\n            warnings.append(item)\n\n    print(json.dumps({\"violations\": len(violations), \"warnings\": len(warnings),\n                      \"violationDetails\": violations, \"warningDetails\": warnings},\n                     ensure_ascii=False, indent=2))\n\n    # 可选：运行期实体级 Quarantine 分流\n    if quarantine_out and bad_nodes:\n        q_g = Graph()\n        for node in bad_nodes:\n            for triple in data_g.triples((node, None, None)):\n                q_g.add(triple)\n        q_g.serialize(quarantine_out, format=\"turtle\")\n\n    # CI 退出码策略：仅 sh:Violation 返回 1 阻断；sh:Warning 记录日志但放行（exit 0）\n    sys.exit(1 if violations else 0)\n\nif __name__ == \"__main__\":\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--data\", required=True)\n    p.add_argument(\"--tbox\", required=True)\n    p.add_argument(\"--shapes\", required=True)\n    p.add_argument(\"--quarantine\")\n    args = p.parse_args()\n    run_gate(args.data, args.tbox, args.shapes, args.quarantine)\n```\n\n## 边界反例：整批回滚拖垮 50 万健康数据，与缺反例单测让 `SHACL-SPARQL` 静默永绿\n\n- **反例一：夜间 ETL 见 1 条报错就全量回滚**。某生鲜集团每晚同步 50 万条门店与供应商实体，脚本写死 `if not conforms: rollback_all()`。结果一家偏远加盟店漏填了一个邮编触发 `Violation`，导致全集团 50 万条冷链价格、库存和资质连续 3 天全部停更！运行期批处理必须走**实体级 `Quarantine` 分流**，只隔离坏节点、放行 99.9% 健康数据。\n- **反例二：不写正反例单元测试，让带拼写错误的 `SHACL-SPARQL` 永久假绿**。研发在冷库超容查询里把 `ex:allocatedQtyTon` 误拼成了 `ex:allocQtyTon`。因为图里找不到这个谓词，SPARQL 永远返回 **0 行**，而 SHACL 认为「0 行命中 = 0 违规 = 永远绿灯通过」！**铁律：每新增 1 条 `SHACL-SPARQL` 规则，必须在 Git CI 同步提交 1 个合法正例（必 `conforms true`）和 1 个蓄意违规反例（必 `conforms false` 且命中预期 `sourceShape`）！**\n\n## 使用时注意\n\n- 在千万级大数据图上运行含多跳路径或 `GROUP BY` 的 `SHACL-SPARQL` 可能耗时较长；生产中应对每日增量变更的受影响实体子图做**增量局部校验（Scoped Validation）**，只在周末做全量巡检。\n- 若业务希望在 `sh:Warning` 数量环比暴涨（例如单日突增 500 条）时也能预警，可在 CI/ETL 上游对 Warning 数量增设趋势阈值告警，而不必把所有 Warning 都升级成阻断级 `Violation`。\n\n参考标准与权威来源：[Shapes Constraint Language（W3C SHACL）](https://www.w3.org/TR/shacl/)；[W3C SHACL 1.2 Core（新一代闭世界形状校验规范）](https://www.w3.org/TR/shacl12-core/)；[Validating RDF Data（SHACL 与 ShEx 开源教材）](https://book.validatingrdf.com/)；[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "shacl",
-        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
         "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/shacl/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "validating-rdf-book",
-        "version": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
+        "version": "c7842320df44735603fbf7c130b3dc477adb27c89500766f60a2a968be721b59",
         "title": "Validating RDF Data（SHACL 与 ShEx 开源教材）",
-        "author": "book.validatingrdf.com",
+        "author": "Validating RDF Data",
         "url": "https://book.validatingrdf.com/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "sparql-query",
-        "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+        "version": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d",
         "title": "W3C SPARQL 1.1 Query Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/sparql11-query/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "shacl12-core",
+        "version": "0e8b30878f574f7707f293465a2930f988a25478d3e173290822f0e96df67b95",
+        "title": "W3C SHACL 1.2 Core（新一代闭世界形状校验规范）",
+        "author": "W3C Data Shapes WG",
+        "url": "https://www.w3.org/TR/shacl12-core/",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "要校验「采购合同的生效日（`ex:startDate`）必须早于到期日（`ex:endDate`）」，以及「同一家公司所有股东的持股比例之和不得超过 100%」，分别应选用 SHACL 的什么能力？",
+    "question": "鲜途冷链需要同时校验两条规则：① 冷链批次的「发货日（`ex:dispatchDate`）必须早于保质期截止日（`ex:expiryDate`）」；②「同一冷库所有在途有效子单的占容之和不得超过该冷库额定容积」。分别应选用 SHACL 的什么能力？",
     "options": [
-      "前者可直接用 SHACL Core 内置的属性对比较 `sh:lessThan ex:endDate`；后者涉及多节点聚合求和，应使用 `SHACL-SPARQL`（`sh:sparql` + `SUM` + `HAVING`）。",
-      "两者都只能写进前端 JavaScript 表单里，图谱层无法校验。",
-      "用 `sh:minCount 1` 就能校验股权合计不超过 100%。"
+      "规则 ① 用 SHACL Core 内置属性对比较 `sh:lessThan ex:expiryDate`；规则 ② 涉及跨多条子单节点的聚合求和，必须使用 `SHACL-SPARQL`（`sh:sparql` + `SUM` + `HAVING`）。",
+      "两条规则都可以用 `sh:maxInclusive 120` 单字段约束直接搞定。",
+      "SHACL 只能校验单个节点，跨节点聚合只能写死在前端浏览器表单里。"
     ],
     "correctIndex": 0,
-    "explanation": "SHACL Core 内置了 `sh:lessThan` / `sh:equals` / `sh:disjoint` 等轻量属性对比较；而跨节点聚合（求和、计数、多跳环路检测）则是 SHACL-SPARQL 的主场！"
+    "explanation": "SHACL Core 内置了 `sh:lessThan` / `sh:disjoint` / `sh:xone` 等轻量同节点关联原语；一旦需要跨多个节点求和、计数或多跳关系穿透（如冷库超容、多跳利益冲突），就是 SHACL-SPARQL 的核心主场！"
   },
   "concepts": [
     "sh:lessThan",
@@ -217,18 +232,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威标准核验、鲜途冷链零售慢动作算例推演、可执行代码与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
-      "validating-rdf-book": "cd103ffaae619817739807354f568ab606ac64d04bb3b3ffb7bafddaffb7f1e8",
-      "sparql-query": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+      "shacl": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
+      "validating-rdf-book": "c7842320df44735603fbf7c130b3dc477adb27c89500766f60a2a968be721b59",
+      "sparql-query": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d",
+      "shacl12-core": "0e8b30878f574f7707f293465a2930f988a25478d3e173290822f0e96df67b95"
     },
     "sourceUrls": {
       "shacl": "https://www.w3.org/TR/shacl/",
       "validating-rdf-book": "https://book.validatingrdf.com/",
-      "sparql-query": "https://www.w3.org/TR/sparql11-query/"
+      "sparql-query": "https://www.w3.org/TR/sparql11-query/",
+      "shacl12-core": "https://www.w3.org/TR/shacl12-core/"
     },
-    "contractHash": "87c5047d0c50c3d1b1f2d20b4690b535c265f9aa0ce3f4c38e83ad417a4b36dd"
+    "contractHash": "9616d0fc5cb87a0d58337a54b2061228c46633e0a44854aa98feffeb72dda8a5"
   }
 }

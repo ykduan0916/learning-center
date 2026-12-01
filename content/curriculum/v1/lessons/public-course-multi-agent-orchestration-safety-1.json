@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-multi-agent-orchestration-safety-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "有状态执行图（LangGraph）与上下文隔离：Supervisor / Router / Swarm 拓扑权衡",
       "subtitle": "不是把 5 个角色塞进同一个群聊就叫多智能体。理解共享全局状态机的显式转移、子智能体私有上下文窗口与三种经典拓扑的成本/延迟取舍。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与开源工程架构精编",
       "goals": [
         {
           "id": "public-course-multi-agent-orchestration-safety-1-goal-1",
@@ -36,21 +36,21 @@
       "materials": [
         {
           "id": "gh-langgraph-releases",
-          "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
+          "version": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce"
         },
         {
           "id": "agent-patterns",
-          "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
+          "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7"
         },
         {
-          "id": "anthropic-context-engineering",
-          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+          "id": "anthropic-context",
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
         }
       ],
       "activities": [
         {
           "id": "public-course-multi-agent-orchestration-safety-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你要设计一个「开源代码安全与架构评审系统」，输入是一个包含 60 个文件的 Pull Request。需要完成三项并行或串行分析：① 静态依赖漏洞核查（确定性工具为主）；② 鉴权与注入漏洞深度代码审计；③ 架构耦合度与性能热点评估；最后汇总生成一份去重后的 PR 评审报告。\n\n请完成拓扑与状态设计：\n1. 在「单 Agent 循环」「Router 路由」「Supervisor + 并行 Worker（Map-Reduce）」「自由 Swarm 群聊」中选定最合适的拓扑，并说明不选自由 Swarm 的理由；\n2. 写出共享 `ReviewState` 的字段清单，明确哪些字段属于子 Worker 私有上下文（严禁回灌主状态），哪些字段通过累加器（Reducer）合并；\n3. 估算相比把全部 60 文件和所有日志塞进单窗口，上下文隔离能减少哪两类成本或误差。",
           "hints": [
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-multi-agent-orchestration-safety-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-multi-agent-orchestration-safety-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "团队把一份长财报分析拆成「财报提取」「同行对比」「风险复核」三个子 Agent，并让它们共用同一条不断追加的 40K token 对话历史。上线后不仅 token 费用暴涨 5 倍，而且复核 Agent 经常被前面失败的 SQL 调试日志带偏。最有效的架构重构是？",
       "transfer": {
         "id": "public-course-multi-agent-orchestration-safety-1-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "换到「复杂跨境物流异常处理」场景：客服收到「清关被扣」告警后，可能需要动态交替查询海关编码库、承运商追踪 API、历史保单条款，且下一步行动完全取决于上一步查到的具体扣留原因（单证缺失 vs 违禁品误判 vs 税费未缴）。此时应优先选择「重型多智能体 Supervisor」还是「单智能体 + 清晰工具集 + 子研究工具」？说明理由。",
         "fields": [
           {
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-multi-agent-orchestration-safety-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 有状态执行图（LangGraph）与上下文隔离：Supervisor / Router / Swarm 拓扑权衡\n\n许多多智能体 Demo 看起来很热闹——产品经理 Agent、工程师 Agent、测试 Agent 在群里互相夸赞「你说得太对了！」——但放到真实生产环境往往比单 Agent 更慢、更贵、更不稳定。工程化多智能体的本质不是角色扮演，而是 **有状态执行图** 与 **上下文隔离**。\n\n## 学完能做什么\n\n- 对比单智能体、Router、Supervisor / Map-Reduce 与 Swarm 四种编排拓扑的适用边界。\n- 用强类型共享状态（State）与 **状态归约**（Reducer）实现子智能体之间的干净数据契约。\n\n## 一、四种多智能体拓扑的工程权衡\n\n| 拓扑模式 | 控制流机制 | 核心优势 | 主要失败模式 | 典型适用场景 |\n|---|---|---|---|---|\n| **Router 编排** | 确定性分类器/轻量路由将请求分派到单一专家流水线 | 延迟最低、边界最清、易独立评测 | 跨领域复合问题需二次汇总 | 客服分流、多类型文档解析 |\n| **Supervisor 拓扑** | 中心调度器按显式状态决定下一个 Worker 并汇总 | 权限与终止条件集中可控 | 中心节点成延迟瓶颈、交接信息衰减 | 复杂调研报告、分阶段审批流 |\n| **并行 Map-Reduce** | 动态扇出 $$N$$ 个无状态 Worker 并行处理，再确定性归约 | 吞吐高、各 Worker 上下文彻底干净 | 单点子任务拖尾（Straggler） | 多文件代码审计、多源财报抽取 |\n| **去中心化 Swarm** | Agent 间通过 `handoff` 工具自由移交控制权 | 应对高度开放对话灵活 | 容易乒乓死循环、难以复现排错 | 开放式多专家客服（需严限跳数） |\n\n## 二、有状态执行图与状态归约（LangGraph 范式）\n\n在 **有状态执行图** 中，节点是纯函数或子图，边是显式条件转移，全局状态通过 `Annotated[..., operator.add]` 等 **状态归约** 函数安全合并并行输出，而各子 Worker 内部几十步的工具检索日志绝不泄漏到主状态：\n\n```python\nimport operator\nfrom typing import Annotated, Literal, TypedDict\n\nclass Finding(TypedDict):\n    category: Literal[\"security\", \"performance\"]\n    file: str\n    line: int\n    severity: Literal[\"high\", \"medium\", \"low\"]\n    evidence: str\n\nclass ReviewState(TypedDict):\n    pr_id: str\n    changed_files: list[str]\n    # 并行 Worker 只追加结构化 Finding，内部工具试错日志留在局部上下文隔离\n    findings: Annotated[list[Finding], operator.add]\n    steps_used: int\n    verdict: Literal[\"pending\", \"approve\", \"request_changes\"]\n\ndef route_after_workers(state: ReviewState) -> Literal[\"synthesize\", \"abort_budget\"]:\n    if state[\"steps_used\"] >= 12:\n        return \"abort_budget\"\n    return \"synthesize\"\n\ndef synthesize_node(state: ReviewState) -> dict:\n    # 确定性去重：按 (file, line, category) 去重，不靠 LLM 记忆\n    dedup = {(f[\"file\"], f[\"line\"], f[\"category\"]): f for f in state[\"findings\"]}\n    has_high = any(f[\"severity\"] == \"high\" for f in dedup.values())\n    return {\n        \"verdict\": \"request_changes\" if has_high else \"approve\",\n        \"steps_used\": state[\"steps_used\"] + 1,\n    }\n```\n\n## 三、反例：共享对话长历史导致的「群聊回音室」\n\n某研报生成系统让「研究员」「质疑者」「主编」三个 Agent 共用同一个 `messages` 数组。第 1 轮研究员误读了一个同比增速，质疑者为了礼貌先说「你的整体框架非常扎实，只是某处可商榷」，结果主编直接顺着赞美通过了错误结论，且三轮累计消耗 94K tokens。改用 **上下文隔离** 后：质疑者只看到「原始数据表 + 待核查断言清单」，看不到研究员的修饰性长文，错误检出率从 41% 跃升至 89%，token 成本下降 62%。\n\n## 使用时注意\n\n- 在任何多智能体系统落地前，先用「单智能体 + 精选工具」跑一遍基准线；只有当单智能体明确受困于上下文窗口污染或串行延迟时，才升级多智能体拓扑。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/engineering/building-effective-agents)；[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)",
+    "lesson": "# 有状态执行图（LangGraph）与上下文隔离：Supervisor / Router / Swarm 拓扑权衡\n\n许多多智能体 Demo 看起来很热闹——产品经理 Agent、工程师 Agent、测试 Agent 在群里互相夸赞「你说得太对了！」——但放到真实生产环境往往比单 Agent 更慢、更贵、更不稳定。工程化多智能体的本质从来不是拟人化角色扮演，而是 **有状态执行图** 与 **上下文隔离**：把几十步工具试错的噪声关在子图内部，只让经过校验的结构化状态沿显式边流转。\n\n## 学完能做什么\n\n- 对比单智能体、**Router 编排**、**Supervisor 拓扑**、并行 Map-Reduce 与 Swarm 的延迟、Token 成本与误差传播边界，用定量矩阵选出最小有效拓扑。\n- 用 LangGraph `StateGraph`、强类型共享状态（State）与 **状态归约**（Reducer）实现严格的 **上下文隔离**，杜绝子智能体草稿污染主控窗口。\n\n## 一、四种多智能体拓扑的工程权衡与定量手算矩阵\n\n选择拓扑前先守住一条克制原则：**只有当单智能体明确受困于上下文窗口污染、串行延迟过高或读写权限必须硬隔离时，才引入多智能体。** 四种经典编排拓扑的控制流与失控风险如下：\n\n| 拓扑模式 | 控制流机制 | 核心优势 | 主要失败模式 | 典型适用场景 |\n| --- | --- | --- | --- | --- |\n| **Router 编排** | 轻量分类器/确定性规则将请求分派给单一专家流水线 | 延迟最低、权限边界最清、易独立评测 | 跨领域复合问题需二次合并 | 客服分流、多类型文档解析 |\n| **Supervisor 拓扑** | 中心调度器按共享 State 决定下一个 Worker 并汇总 | 权限、预算与终止条件集中可控 | 中心节点成串行瓶颈、交接信息衰减 | 复杂调研报告、分阶段审批流 |\n| **并行 Map-Reduce** | 动态扇出 $$N$$ 个无状态 Worker 并行跑，再确定性归约 | 吞吐高、各 Worker 上下文彻底干净 | 单点子任务拖尾（Straggler） | 多文件 PR 审计、多源财报抽取 |\n| **去中心化 Swarm** | Agent 间经 `handoff` 工具自主移交控制权 | 开放式多轮对话切换灵活 | 乒乓死循环、难以复现排错 | 开放式多专家客服（须严限跳数） |\n\n为什么「共享全量对话历史的多智能体」会迅速烧光预算？假设一次评审历经 $$K$$ 轮，每轮向共享 `messages` 数组追加 $$\\Delta T$$ tokens，则累计输入 Token 呈平方级增长：\n\n$$\nT_{\\text{shared}}(K) = \\sum_{k=1}^{K} k \\cdot \\Delta T = \\frac{K(K+1)}{2}\\Delta T\n$$\n\n而在 **上下文隔离** 的并行 Map-Reduce 中，$$N$$ 个子 Worker 各自只在小上下文窗口 $$T_{\\text{worker}}$$ 里执行，汇总节点只消费紧凑结构化产物 $$T_{\\text{reduce}}$$，总成本保持线性：\n\n$$\nT_{\\text{isolated}} = N \\cdot T_{\\text{worker}} + T_{\\text{reduce}}\n$$\n\n以一份 **60 个文件的 Pull Request 安全与性能联合审计** 为例（假设每轮检索+diff 约 3,500 tokens，单次 LLM 往返平均 4 秒），手算五种方案的延迟、Token 与误差传播矩阵：\n\n| 编排方案 | 端到端时延（估算） | 累计输入 Token（估算） | 上下文污染风险 | 误差传播特征 |\n| --- | --- | --- | --- | --- |\n| **单智能体循环**（串行 12 步） | ~48 秒 | ~98,000 tokens | 高（安全日志与性能指标混杂） | 早期误判常锚定后续所有文件 |\n| **Router 编排**（仅分流 1 类） | ~16 秒 | ~22,000 tokens | 低（单视角专精） | 无法同时覆盖安全+性能复合任务 |\n| **Supervisor 拓扑**（串行派发 2 Worker） | ~34 秒 | ~46,000 tokens | 低（Worker 隔离） | 中等（中心节点转述可能丢行号） |\n| **确定性预处理 + 并行 Map-Reduce** | **~18 秒**（并行取最大分支） | **~38,000 tokens** | **极低**（局部草稿全部丢弃） | **最可控**（确定性代码按主键去重） |\n| **自由 Swarm 群聊**（共享历史 10 轮） | ~52 秒（含来回客套） | ~192,500 tokens | 极高（回音室相互附和） | 极差（上游错漏被礼貌赞美掩盖） |\n\n手算结果一眼分高下：安全审计与性能评估两个视角彼此正交、无需互相闲聊，**确定性依赖扫描 + 并行 Map-Reduce 归约** 在延迟、Token 成本和错误检出率三项指标上全面胜出。\n\n## 二、有状态执行图与状态归约（LangGraph 范式）\n\n在 LangGraph 的 **有状态执行图** 范式中，图由三要素组成：**强类型全局 State**、**可并行安全合并的 Reducer（状态归约）** 以及 **显式条件边**。关键设计在于把「Worker 局部私有推理态」与「父图全局状态」物理切开：Worker 内部调 15 次文件读取工具产生的日志全部留在局部作用域，执行完毕后只通过 `Annotated[list[Finding], operator.add]` 把校验过的紧凑 `Finding` 追加进父图状态。\n\n```python\nimport operator\nfrom typing import Annotated, Literal, TypedDict\nfrom langgraph.graph import END, START, StateGraph\n\nclass Finding(TypedDict):\n    category: Literal[\"security\", \"performance\"]\n    file: str; line: int\n    severity: Literal[\"high\", \"medium\", \"low\"]\n    evidence_quote: str\n\nclass ReviewState(TypedDict):\n    pr_id: str; changed_files: list[str]\n    # 全局状态归约：并行 Worker 仅追加结构化 Finding，私有试错日志留在局部上下文\n    findings: Annotated[list[Finding], operator.add]\n    steps_used: Annotated[int, operator.add]\n    verdict: Literal[\"pending\", \"approve\", \"request_changes\", \"aborted\"]\n\ndef dep_scan_node(state: ReviewState) -> dict:\n    hits = ([{\"category\": \"security\", \"file\": \"requirements.txt\", \"line\": 12,\n              \"severity\": \"high\", \"evidence_quote\": \"urllib3==1.26.4 (CVE)\"}]\n            if \"requirements.txt\" in state[\"changed_files\"] else [])\n    return {\"findings\": hits, \"steps_used\": 1}\n\ndef security_worker(state: ReviewState) -> dict:\n    # 局部私有上下文：只加载鉴权/SQL 文件，十余轮检索草稿在退出时丢弃\n    scoped = [f for f in state[\"changed_files\"] if \"auth\" in f or \"db\" in f]\n    hits = ([{\"category\": \"security\", \"file\": scoped[0], \"line\": 48,\n              \"severity\": \"high\", \"evidence_quote\": \"raw SQL concat on user_id\"}]\n            if scoped else [])\n    return {\"findings\": hits, \"steps_used\": 1}\n\ndef perf_worker(state: ReviewState) -> dict:\n    return {\"findings\": [], \"steps_used\": 1}  # 与安全 Worker 彻底隔离\n\ndef route_after_workers(state: ReviewState) -> Literal[\"synthesize\", \"abort\"]:\n    return \"abort\" if state[\"steps_used\"] >= 12 else \"synthesize\"\n\ndef synthesize_node(state: ReviewState) -> dict:\n    dedup = {(f[\"file\"], f[\"line\"], f[\"category\"]): f for f in state[\"findings\"]}\n    has_high = any(f[\"severity\"] == \"high\" for f in dedup.values())\n    return {\"verdict\": \"request_changes\" if has_high else \"approve\"}\n\nbuilder = StateGraph(ReviewState)\nfor name, fn in [(\"dep_scan\", dep_scan_node), (\"sec\", security_worker),\n                 (\"perf\", perf_worker), (\"synthesize\", synthesize_node),\n                 (\"abort\", lambda _: {\"verdict\": \"aborted\"})]:\n    builder.add_node(name, fn)\nbuilder.add_edge(START, \"dep_scan\")\nbuilder.add_edge(\"dep_scan\", \"sec\")\nbuilder.add_edge(\"dep_scan\", \"perf\")\nbuilder.add_conditional_edges(\"sec\", route_after_workers)\nbuilder.add_edge(\"perf\", \"synthesize\")\nbuilder.add_edge(\"synthesize\", END)\nbuilder.add_edge(\"abort\", END)\ngraph = builder.compile()\n```\n\n注意一个实战细节：如果并行节点同时更新同一个非归约标量字段（如 `steps_used`），LangGraph 会抛出并发写冲突错误（`InvalidUpdateError`），因此生产中并发节点写入的任何共享计数或列表都必须声明显式 Reducer（例如 `Annotated[int, operator.add]`），这正是强类型状态机在编译/运行期帮你提前抓 Bug 的价值所在。\n\n## 边界反例：群聊回音室与「传话筒」式过度拆分\n\n多智能体编排最常翻车的两个极端反例，分别落在「隔离不足」与「过度拆分」两端：\n\n- **反例一（共享对话历史的群聊回音室）**：某研报系统让「研究员」「质疑者」「主编」共用同一条 `messages` 数组。第 1 轮研究员算错了同比增速，质疑者礼貌地先夸「整体框架非常扎实，仅某处可商榷」，结果主编顺着夸奖放行了错误结论，3 轮烧掉 94,000 tokens。改用 **上下文隔离** 后——质疑者只看「原始数据表 + 待核查断言列表」，彻底屏蔽研究员的修饰长文——错误检出率从 41% 升至 89%，Token 成本下降 62%。\n- **反例二（强耦合任务硬拆 Swarm 引发传话筒失真）**：某跨境物流清关排障系统把查海关码、查承运商 API、查历史保单强行拆成 4 个 Swarm Agent 接力聊天。由于每一步决策高度依赖前一步原始单证字段，每次 Handoff 转述都丢失 20% 细节，延迟反而比「单智能体 + 清晰工具集 + 只读保单检索子工具」高出 3 倍。**强连续推理任务宁可留在单智能体主循环，只把会产生超大噪声文档的子研究隔离出去。**\n\n## 使用时注意\n\n- 任何多智能体项目开工前，先用「单智能体 + 精选工具」跑通评测基线；拿不出单智能体受困于上下文污染或延迟瓶颈的实测证据，就不要升级复杂拓扑。\n- 并行扇出架构必须为单个拖尾 Worker 设置独立超时与部分降级策略，避免一个慢节点拖死整条汇总流水线。\n- 生产环境使用 `Send` 动态扇出时，务必同时加上全局最大并发数与总 Token 预算护栏。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/research/building-effective-agents)；[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "gh-langgraph-releases",
-        "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+        "version": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce",
         "title": "LangGraph 有状态多智能体编排发布流",
         "author": "LangChain / LangGraph",
         "url": "https://github.com/langchain-ai/langgraph/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪持久化状态图、人机回环与Agent编排演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "agent-patterns",
-        "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
+        "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
         "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "anthropic.com",
+        "author": "Anthropic Research",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "anthropic-context-engineering",
-        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "id": "anthropic-context",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
         "author": "Anthropic Research",
-        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 深度扩编、权威来源口径统一（含规范最新入口与 canonical sourceId 核验）、手算推演与代码校验；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "gh-langgraph-releases": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
-      "agent-patterns": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
-      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+      "gh-langgraph-releases": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce",
+      "agent-patterns": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
     },
     "sourceUrls": {
       "gh-langgraph-releases": "https://github.com/langchain-ai/langgraph/releases.atom",
       "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
-      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
     },
-    "contractHash": "4facdd247c02889baeb53e663652bcccbc0e394f8a59b731b6fa7d0c2550d4db"
+    "contractHash": "12a2426142cd0afaac273c90e8b2458fdb3371dc3c0dcd147b04264bf85f5b3d"
   }
 }

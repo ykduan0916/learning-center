@@ -2,84 +2,84 @@
   "snapshot": {
     "unit": {
       "id": "public-course-cross-system-identity-reconciliation-2",
-      "version": "2.0.0",
-      "title": "黄金记录（Golden Record）生存规则：属性级权威源与冲突留痕",
-      "subtitle": "把多条跨系统记录归入同一个主实体之后，真正的难题才刚开始：名称听 ERP 的、电话听 CRM 的、税号听税务局的——学习按属性粒度配置生存规则（Survivorship Rules），不丢弃任何一条原始值。",
+      "version": "3.0.0",
+      "title": "黄金记录（Golden Record）生存规则与属性级冲突裁决",
+      "subtitle": "把多条跨系统记录归入同一个主实体之后，真正的难题才刚开始：名称听工商库的、账号听财务 ERP 的、冷链评级听质检系统的、手机号按履约时效衰减裁决——掌握属性级生存规则（Survivorship Rules）与值级血缘留痕。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
       "goals": [
         {
           "id": "public-course-cross-system-identity-reconciliation-2-goal-1",
-          "statement": "能为不同属性类别（法定身份、联系地址、交易状态）设计独立的属性级生存规则（权威优先、最新有效、频次投票、集合并集）。",
+          "statement": "能为不同风险等级的业务属性（法定身份、资金账户、质检资质、动态联系信息与别名集合）设计独立的属性级生存规则，并结合权威源阶梯与时效衰减公式做确定性裁决。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-cross-system-identity-reconciliation-2-goal-2",
-          "statement": "能在生成黄金记录的同时维护「属性血缘映射」，确保下游报表可追溯到具体来源字段，并触发人工异常复核。",
+          "statement": "能把黄金记录实现为原始源记录之上的派生投影，完整保留胜出值与落选值的 PROV-O 字段级血缘，并在高危字段硬冲突时触发冲突冻结与人工复核。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-cross-system-identity-reconciliation-2-start-1",
-          "statement": "建议先修完成「实体解析与对齐：多路阻塞、Fellegi-Sunter 与图聚类防护」，或直接作答起点短题自测。",
-          "checkPrompt": "ERP、CRM 与发票系统三条记录已确认指向同一总部法人，但在「公司全称」与「收货地址」两个字段上取值不一致。最佳黄金记录策略是？",
+          "statement": "建议先修完成「跨源实体对齐基础：候选生成与口径边界」，或直接作答起点短题自测。",
+          "checkPrompt": "鲜途冷链零售已确认工商登记、ERP、CRM 与质检系统四条记录指向同一主实体「晨湾食品科技有限公司」，但在公司全称、银行收款账号、冷链评级与联系电话上取值冲突。以下哪种黄金记录策略最合理？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按技术规范精读、手算推演、代码实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "prov-primer",
-          "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+          "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef"
         },
         {
           "id": "shacl",
-          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+          "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
         }
       ],
       "activities": [
         {
           "id": "public-course-cross-system-identity-reconciliation-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "现有 3 条已确认属于同一供应商主体的来源记录：\n| 来源 | 公司名称 | 税号 | 银行收款账号 | 联系电话 | 最近真实履约日 |\n|---|---|---|---|---|---|\n| 工商库 S1 | 晨湾食品科技有限公司 | 913101MA1K88210X | (空) | 021-55550001 | — |\n| ERP S2 | 晨湾食品科技 | 913101MA1K88210X | 6222-8801 | 021-55550001 | 2026-04-20 |\n| CRM S3 | 晨湾食品（总仓） | (空) | 6222-9999（未核验） | 13800001234 | 2026-05-02 |\n\n请按属性级生存规则合成黄金记录：\n1. 写出 4 个字段各自的选值结果、依据的规则策略与血缘来源；\n2. 针对「银行收款账号」中 ERP 与 CRM 的差异，说明为什么绝不能按最近日期直接采用 CRM 的 `6222-9999`。",
+          "instructions": "鲜途冷链零售的四套系统同步来 4 条已归入同一主实体 `ex:Master_Chenwan_HQ` 的供应商记录（假设今天是 `2026-05-10`）：\n\n| 来源系统 | 法定全称 | 统一社会信用代码 | 银行收款账号 | 冷链质检评级 | 联系电话（业务验证距今天数） |\n|---|---|---|---|---|---|\n| 工商登记 S_GOV | 晨湾食品科技有限公司 | 913101MA1K88210X12 | (空) | (空) | 021-55550001（420 天前） |\n| 财务 ERP S_ERP | 晨湾食品科技 | 913101MA1K88210X12 | 6222-8801（已鉴权） | A 级（180 天前同步） | 021-55550001（360 天前） |\n| 销售 CRM S_CRM | 晨湾食品（华东总仓） | (空) | 6222-9999（手工录入） | (空) | 138-0000-1234（10 天前签收核验） |\n| 质检系统 S_QA | 晨湾食品科技公司 | 913101MA1K88210X12 | (空) | B 级-温控整改中（3 天前抽检） | 139-8888-0002（45 天前质检对接） |\n\n请按属性级生存规则合成黄金记录：\n1. 逐一写出 5 个字段的胜出黄金值、所采用的生存策略与对应血缘来源（含别名 `aliases` 归集）；\n2. 用时效衰减公式 $$S(v) = w_{\\text{src}} \\cdot e^{-\\lambda \\Delta t}$$（设 `contactPhone` 衰减率 $$\\lambda = 0.005\\text{ /天}$$，权重 `S_ERP=0.90, S_QA=0.80, S_CRM=0.70`）验证联系电话为何选 `S_CRM`；\n3. 说明「银行收款账号」为何绝不能套用时效衰减让 `S_CRM` 胜出，而必须触发冲突冻结。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "区分法定信息、别名集合、资金安全字段与日常联系字段；银行账号属于高危资金字段！",
+              "text": "把字段按业务属性分类：法定身份（工商权威）、资金安全（冲突冻结）、合规评级（质检权威）、高频动态联系（业务事件时效衰减）、搜索别名（集合并集）。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 黄金记录合成：\n- 法定名称：`晨湾食品科技有限公司`（权威源优先：工商库 S1；S2/S3 名称保留进 `aliases` 集合）；\n- 税号：`913101MA1K88210X`（权威源优先：工商库 S1，并与 ERP S2 交叉印证一致）；\n- 联系电话：`13800001234`（最近履约/联系优先：CRM S3，同时在备用联系集合保留 S1/S2 座机）；\n- 银行收款账号：维持 ERP S2 的 `6222-8801` 并生成资金账号变更复核工单（冲突冻结策略）。\n2. 银行账号直接涉及打款资损风险，CRM 手工录入的未核验账号不能仅凭时间较新覆盖财务已核验账号，必须触发打款前双人复核/小额鉴权流程。",
+              "text": "1. 黄金记录合成结果：\n- legalName：`晨湾食品科技有限公司`（权威源优先：S_GOV；S_ERP/S_CRM/S_QA 的变体名称全部保留进 `aliases` 集合并集）；\n- taxId：`913101MA1K88210X12`（权威源优先：S_GOV，且与 S_ERP、S_QA 三源交叉印证一致）；\n- coldChainGrade：`B 级-温控整改中`（权威源优先：S_QA 为质检领域第一权威源，立即覆盖 ERP 180 天前的陈旧 A 级快照）；\n- contactPhone：`138-0000-1234`（时效衰减胜出：S_CRM，同时在备用联系集合保留 S_QA 与 S_ERP 电话）；\n- bankAccount：维持已鉴权旧黄金值 `6222-8801`（S_ERP），同时标记 `status=CONFLICT_FROZEN` 并生成财务双人复核工单。\n2. 时效衰减核算：\n- S_ERP：$$0.90 \\times e^{-0.005 \\times 360} = 0.90 \\times 0.1653 = 0.149$$；\n- S_QA：$$0.80 \\times e^{-0.005 \\times 45} = 0.80 \\times 0.7985 = 0.639$$；\n- S_CRM：$$0.70 \\times e^{-0.005 \\times 10} = 0.70 \\times 0.9512 = 0.666$$（最高，胜出）。\n3. 银行账号涉及直接打款资损与商业诈骗风险，CRM 销售手工录入的未鉴权账号绝对不能凭时间较新覆盖财务已鉴权账号，必须触发冲突冻结并走小额打款鉴权与双人复核。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-cross-system-identity-reconciliation-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-cross-system-identity-reconciliation-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "ERP、CRM 与发票系统三条记录已确认指向同一总部法人，但在「公司全称」与「收货地址」两个字段上取值不一致。最佳黄金记录策略是？",
+      "version": "3.0.0",
+      "baselinePrompt": "鲜途冷链零售已确认工商登记、ERP、CRM 与质检系统四条记录指向同一主实体「晨湾食品科技有限公司」，但在公司全称、银行收款账号、冷链评级与联系电话上取值冲突。以下哪种黄金记录策略最合理？",
       "transfer": {
         "id": "public-course-cross-system-identity-reconciliation-2-transfer",
-        "version": "2.0.0",
-        "prompt": "如果下个月审计发现上述 `CRM S3` 其实误合并了另一家加盟店的记录，需要执行拆分。基于「黄金记录是派生投影」原则，拆掉 `S3` 后主体的黄金记录应如何自动恢复？",
+        "version": "3.0.0",
+        "prompt": "两周后审计复核发现，上述主实体簇里有一条附加的 CRM 记录 `S_CRM_OLD` 其实是把另一家独立加盟店的资料误合进来了，运维执行了拆分（Unmerge）把该记录移出簇。如果黄金记录采用「派生投影」架构，拆分后主实体的黄金记录和属性血缘应如何自动恢复？与「物理覆盖原表」相比省去了哪些风险？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +92,50 @@
             "type": "text"
           }
         ],
-        "reference": "因为底层 Crosswalk 账本完整保留了 S1、S2、S3 的原始属性，且黄金记录仅是当前成员簇上的确定性重算投影：当拆分指令把 S3 从原簇移出后，系统立即仅以剩余成员 {S1, S2} 重新执行属性级生存规则，联系电话自动回退为 S2/S1 的 `021-55550001`，aliases 中移除「晨湾食品（总仓）」，整个过程完全确定、可审计、无需手工翻查历史覆盖日志。",
+        "reference": "在派生投影架构下，底层 Crosswalk 与原始 Mention 表完整保留了每一条源记录的不可变属性快照，黄金记录只是对当前有效成员簇执行确定性生存规则函数 f(cluster_members, ruleset_v3) 得到的物化视图。当 S_CRM_OLD 被移出成员簇后，系统仅需对剩余成员 {S_GOV, S_ERP, S_CRM, S_QA} 重新运行一次确定性生存规则即可瞬间算出新的黄金值与对应 PROV-O 血缘，所有被误合进来的别名、电话与候选冲突自动剥离，绝不会出现物理覆盖架构中「原值已丢、只能人工翻三个月前备份日志」的不可逆灾难。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "属性级生存策略匹配度",
+          "label": "属性级生存规则匹配与时效衰减计算",
           "anchors": [
             {
               "level": 0,
-              "description": "整行选取某一个来源覆盖全部字段。"
+              "description": "整行选取单一来源或全盘按 updated_at 最新覆盖。"
             },
             {
               "level": 1,
-              "description": "按字段分别选值，但遗漏别名保留或未保护高危资金字段。"
+              "description": "区分了部分字段规则，但未做时效衰减量化或遗漏银行账号的冲突冻结保护。"
             },
             {
               "level": 2,
-              "description": "为法定名、税号、电话、资金账号匹配恰当生存规则并保留字段级来源血缘。"
+              "description": "为法定名、税号、质检评级、动态电话与资金账号匹配精准生存规则，准确算出衰减分并保留别名并集。"
             }
           ],
-          "remediation": "绝不把「最新时间戳」当成万能裁决规则，先给字段做风险分级。",
+          "remediation": "先对字段按「法律权威 / 资金风控 / 实时作业 / 多值检索」四类分级，再配对应生存规则。",
           "goalIds": [
             "public-course-cross-system-identity-reconciliation-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "黄金记录可重算架构理解",
+          "label": "值级血缘留痕与派生投影架构理解",
           "anchors": [
             {
               "level": 0,
-              "description": "覆盖原始记录，拆分后无法还原。"
+              "description": "合成黄金记录后直接丢弃落选源值与来源标识。"
             },
             {
               "level": 1,
-              "description": "知道要保留原记录，但未说明拆分后的确定性重算机制。"
+              "description": "保留了来源表，但未说明字段级 PROV-O 血缘或拆分后的确定性重算机制。"
             },
             {
               "level": 2,
-              "description": "清晰阐述黄金记录作为成员簇派生投影的重算恢复机制。"
+              "description": "完整说明黄金记录作为派生投影的重算恢复机制，并保留胜出值与落选值的双向可审计血缘。"
             }
           ],
-          "remediation": "把黄金记录视为 Event Sourcing 的 Read Model（物化视图）。",
+          "remediation": "把黄金记录视为 Event Sourcing 的 Read Model：原记录永不覆写，黄金表随时可重算。",
           "goalIds": [
             "public-course-cross-system-identity-reconciliation-2-goal-2"
           ]
@@ -145,68 +145,68 @@
     },
     "dataset": {
       "id": "public-course-cross-system-identity-reconciliation-2-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（鲜途冷链零售）",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
+      "grain": "单个跨源实体治理与语义排错情境",
       "coverage": "聚焦本节目标对应的标准子集与核心边界",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标三元组库、MDM 引擎与业务合规口径做基准压测。",
+        "本节案例为教学合成情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 黄金记录（Golden Record）生存规则：属性级权威源与冲突留痕\n\n实体对齐（Entity Resolution）只是把 `R1 (ERP)`、`R2 (CRM)`、`R3 (发票)` 连进了同一个主实体簇（Cluster）。下一步必须回答业务系统最现实的问题：**「对外 API 和报表里，这个主实体的标准名称、税号、联系人到底展示哪一个？」** 这就是主数据管理（MDM）与知识融合的核心环节——**生存规则（Survivorship Rules）**。\n\n## 学完能做什么\n\n- 能为不同业务属性设计差异化的生存规则矩阵，杜绝「整行覆盖」造成的数据退化。\n- 能在黄金记录与原始源记录之间保持双向血缘，并设定高风险属性冲突的人工冻结阈值。\n\n## 五类经典属性级生存规则\n\n| 规则策略 | 逻辑说明 | 适用属性举例 | 典型禁忌 |\n|---|---|---|---|\n| **1. 权威源优先（Source Authority）** | 按预定义系统权威阶梯选取首个非空值 | 法定名称、统一社会信用代码、开票抬头 | 不适用于高频变动的动态联系信息 |\n| **2. 最新有效优先（Recency of Business Event）** | 取最近一次**经验证业务事件**对应的字段（非数据库 `updated_at`） | 收货地址、默认对接人、付款银行账号 | 严禁直接用表级 `updated_at`，批处理刷表会伪造「最新」 |\n| **3. 集合并集（Union / Accumulate）** | 保留全部去重后的多值集合 | 历史曾用名、品牌别名、多仓库地址 | 不能用于要求单值的 `owl:FunctionalProperty`（如唯一税号） |\n| **4. 完整性/长度优先（Most Complete）** | 在同级来源中选择非空且通过格式正则校验的值 | 省市区结构化地址、标准国际电话 | 不能直接比字符长度，长字符串可能是混入了备注垃圾 |\n| **5. 冲突冻结（Escalate on Conflict）** | 高权威源之间出现硬冲突时，**不自动覆盖**，保留旧黄金值并生成待裁决工单 | 税号变更、主体注销状态、黑名单标记 | 关键风控/资金字段绝不可静默自动选边站 |\n\n## 属性级生存规则配置示例（JSON 声明式契约）\n\n```json\n{\n  \"entityType\": \"ex:SupplierMaster\",\n  \"survivorship\": {\n    \"legalName\": {\n      \"strategy\": \"source_priority\",\n      \"order\": [\"gov_registry\", \"invoice_system\", \"erp\", \"crm\"],\n      \"onTier1Conflict\": \"escalate_review\"\n    },\n    \"taxId\": {\n      \"strategy\": \"source_priority\",\n      \"order\": [\"gov_registry\", \"invoice_system\", \"erp\"],\n      \"pattern\": \"^[0-9A-Z]{18}$\",\n      \"onTier1Conflict\": \"freeze_and_alert\"\n    },\n    \"shippingAddress\": {\n      \"strategy\": \"latest_verified_event\",\n      \"eventField\": \"last_delivered_at\",\n      \"allowedSources\": [\"wms\", \"erp\", \"crm\"]\n    },\n    \"aliases\": {\n      \"strategy\": \"union_distinct\",\n      \"sources\": [\"erp\", \"crm\", \"invoice_system\"]\n    }\n  }\n}\n```\n\n## 示范：拆解一次「CRM 批量导入冲毁黄金税号」的线上事故\n\n假设某主数据系统采用了「按记录 `updated_at` 最新者胜出」的粗糙策略。周五晚销售把一份半年前导出的 Excel 客户表重新导入 CRM，触发了全表 `updated_at` 更新。次日黄金记录合成任务把 CRM 里过时的旧简称与缺失的税号覆盖到了黄金主表上，导致财务自动开票全部报错。\n改用上述**属性级生存规则**后：`legalName` 与 `taxId` 严格锁定以 `gov_registry > invoice_system > erp` 为权威，CRM 无论怎么刷新都**无权覆盖法定字段**，但 CRM 贡献的别名仍自动并入 `aliases` 集合供搜索使用。\n\n## 反例：把黄金记录当成唯一副本，删掉原始源记录\n\n一旦只保留合成后的黄金记录而抛弃了底层 `R1/R2/R3` 原始记录（Crosswalk 表），只要未来发现 `R3` 当初误合并进来了，系统就彻底失去了「把 `R3` 拆出去并重新计算原簇黄金记录」的能力。**黄金记录永远是原始源记录的派生投影（Derived View），不是原始事实的替代品。**\n\n## 使用时注意\n\n- 生存规则必须纳入版本管理；每次调整权威源顺序，都应重放受影响实体簇并输出变更 Diff 报告。\n- 对外黄金视图必须附带 `fieldProvenance`（每个黄金字段取自哪个源记录的哪个版本），满足财务与合规审计要求。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# 黄金记录（Golden Record）生存规则与属性级冲突裁决\n\n上一节我们把鲜途冷链零售跨系统的多条记录精准归并进了同一个主实体簇 `ex:Master_Chenwan_HQ`。但数据团队很快遇到了更棘手的第二关：**对外供应链 API、财务开票接口和冷链调度大屏要读取「晨湾食品科技有限公司」的标准档案时，名称、税号、收款账号、冷链评级、收货仓地址到底该听哪套系统的？**\n\n如果简单粗暴地「指定 ERP 整行覆盖」，质检系统刚刚下发的冷链温控整改降级会被旧数据掩盖；如果按「哪条记录 `updated_at` 最新就全盘胜出」，销售周五晚上一次 Excel 批量导入 CRM，就能把财务核准的 18 位税号洗成空值。解决属性冲突的工业级标准，就是按字段粒度声明**生存规则（Survivorship Rules）**，构建可追溯、可重算的**黄金记录（Golden Record）**。\n\n## 学完能做什么\n\n- 能针对法定信息、资金账号、合规评级、动态联系与检索别名五类字段，设计互不干扰的**属性级生存规则**矩阵。\n- 能手算**权威源优先**与**带信任衰减的时效评分**，并在资金与合规硬冲突时正确触发**冲突冻结**而非静默覆盖。\n- 能把黄金记录架构为原始记录之上的**派生投影**，用 W3C PROV-O 与 Python 引擎为每一个黄金字段保留胜出值、落选值与来源版本号。\n\n## 四系统属性冲突矩阵：为什么「整行赢者通吃」必然翻车？\n\n来看鲜途冷链零售 `ex:Master_Chenwan_HQ` 在 `2026-05-10` 汇聚自四套真实业务系统的原始属性快照（注意区分**表级刷新时间 `db_updated_at`** 与**真实业务验证日 `verified_at`**）：\n\n| 属性字段 | 工商登记 `S_GOV` | 财务 ERP `S_ERP` | 销售 CRM `S_CRM` | 质检系统 `S_QA` |\n|---|---|---|---|---|\n| **法定全称 `legalName`** | 晨湾食品科技有限公司 | 晨湾食品科技 | 晨湾食品（华东总仓） | 晨湾食品科技公司 |\n| **税号 `taxId`** | `913101MA1K88210X12` | `913101MA1K88210X12` | *(空)* | `913101MA1K88210X12` |\n| **收款账号 `bankAccount`** | *(空)* | `6222-8801` *(已小额鉴权)* | `6222-9999` *(手工录入)* | *(空)* |\n| **冷链评级 `coldChainGrade`** | *(空)* | `A 级` *(180 天前同步)* | *(空)* | `B 级-整改中` *(3 天前抽检)* |\n| **联系电话 `contactPhone`** | `021-55550001` *(420 天前)* | `021-55550001` *(360 天前)* | `138-0000-1234` *(10 天前签收)* | `139-8888-0002` *(45 天前抽检)* |\n| **表级 `db_updated_at`** | `2026-01-15` | `2026-04-20` | `2026-05-09` *(批量导表)* | `2026-05-07` |\n\n这张表一眼就暴露了两种常见偷懒方案的致命伤：\n- **整行信任 ERP**：拿到了已鉴权账号，却把法定全称截短成了简称（税务开票校验失败），还继续展示 180 天前的「A 级」冷链评级，放行了温控不达标的冷链车！\n- **按 `db_updated_at` 全局最新胜出**：CRM 昨天刚做完一次全量 Excel 刷表，`db_updated_at` 最新，结果不仅把 `taxId` 冲成了空值，还把未经鉴权的 `6222-9999` 写进付款主表，直接制造百万级打款资损漏洞！\n\n## 五类经典属性级生存规则与「权威源 × 时效衰减」手算推演\n\n属性级生存规则的核心思想是**「把裁决权按业务领域切碎到每一个字段」**。常见策略共有五类：\n\n| 规则策略 | 裁决逻辑 | 适用字段 | 绝对禁忌 |\n|---|---|---|---|\n| **1. 权威源优先** | 按领域预设的权威阶梯选取首个通过格式校验的非空值 | `legalName`、`taxId`、`coldChainGrade` | 不能用来选高频变更的联系人手机 |\n| **2. 业务事件时效 × 信任衰减** | 综合系统基础信任权重与距上次真实业务验证的天数打分 | `contactPhone`、`shippingAddress` | **严禁使用表级 `db_updated_at`**，只认真实履约/核验事件时间 |\n| **3. 集合并集（Union）** | 保留去重后的全部历史与跨源取值供搜索和路由使用 | `aliases`、`backupPhones`、`warehouseIds` | 不可用于单值功能属性（`owl:FunctionalProperty`） |\n| **4. 完整度与规范度优先** | 同级权威源并列时，取通过正则/行政区划结构化校验最完整者 | 省市区结构化收货地址 | 不可傻比字符长度，长文本可能夹带销售备注垃圾 |\n| **5. 冲突冻结** | 高危风控/资金字段出现跨源硬冲突时，**冻结旧黄金值并开工单** | `bankAccount`、`taxId` 变更、黑名单状态 | 涉及资金划拨或法规停运的字段绝不可静默自动覆盖 |\n\n对于「权威度与新鲜度需要权衡」的动态字段（例如 `contactPhone`），单靠固定顺序会让 1 年前的 ERP 旧座机永远压过 10 天前刚签收过的 CRM 手机号；单靠时间又可能让低可信渠道覆盖高可信渠道。生产中常用**带指数信任衰减的综合得分**：\n\n$$S(v) = w_{\\text{src}} \\cdot e^{-\\lambda \\cdot \\Delta t}$$\n\n其中 $$w_{\\text{src}} \\in (0, 1]$$ 是来源系统对该字段的基础权威权重，$$\\Delta t$$ 是距上次**经验证业务事件**的天数，$$\\lambda$$ 是该字段的半衰期衰减系数。我们把上面四系统的 `contactPhone` 参数代入（设 $$\\lambda = 0.005\\text{ /天}$$，约对应 139 天信任度衰减一半；基础权重 `S_GOV=0.85, S_ERP=0.90, S_QA=0.80, S_CRM=0.70`）：\n\n1. **工商登记 `S_GOV`**（$$\\Delta t = 420$$）：$$S = 0.85 \\times e^{-0.005 \\times 420} = 0.85 \\times e^{-2.10} \\approx 0.85 \\times 0.1225 = 0.104$$\n2. **财务 ERP `S_ERP`**（$$\\Delta t = 360$$）：$$S = 0.90 \\times e^{-0.005 \\times 360} = 0.90 \\times e^{-1.80} \\approx 0.90 \\times 0.1653 = 0.149$$\n3. **质检系统 `S_QA`**（$$\\Delta t = 45$$）：$$S = 0.80 \\times e^{-0.005 \\times 45} = 0.80 \\times e^{-0.225} \\approx 0.80 \\times 0.7985 = 0.639$$\n4. **销售 CRM `S_CRM`**（$$\\Delta t = 10$$）：$$S = 0.70 \\times e^{-0.005 \\times 10} = 0.70 \\times e^{-0.05} \\approx 0.70 \\times 0.9512 = 0.666$$\n\n手算结果极其直观：`S_CRM` 虽然基础权重低于 ERP 和质检，但因为 10 天前刚刚完成真实冷链签收电话核验，衰减后以 `0.666` 胜出；而如果 `S_CRM` 没有近期核验（比如也是 90 天前，$$0.70 \\times e^{-0.45} \\approx 0.446$$），质检系统 45 天前的 `0.639` 就会稳稳守住胜局。\n\n综合五类策略，`ex:Master_Chenwan_HQ` 的最终**黄金记录**裁决表如下：\n\n| 黄金字段 | 胜出黄金值 | 命中的生存规则 | 胜出源 | 保留的落选值与处置动作 |\n|---|---|---|---|---|\n| `legalName` | 晨湾食品科技有限公司 | 权威源优先（`S_GOV > S_ERP > S_QA > S_CRM`） | `S_GOV` | 其余 3 个简称/变体全部并入 `aliases` |\n| `taxId` | `913101MA1K88210X12` | 权威源优先 + 18 位 SHACL 正则校验 | `S_GOV` | 与 `S_ERP`、`S_QA` 一致；忽略 `S_CRM` 空值 |\n| `coldChainGrade` | B 级-整改中 | 权威源优先（`S_QA > S_ERP`） | `S_QA` | 留存 `S_ERP` 旧值 `A 级` 进血缘并推送告警回写 ERP |\n| `contactPhone` | `138-0000-1234` | 业务事件时效衰减（得分 `0.666` 最高） | `S_CRM` | `S_QA`、`S_ERP` 号码保留进 `backupPhones` |\n| `bankAccount` | `6222-8801` *(冻结保护)* | **冲突冻结**（高危资金字段硬冲突） | `S_ERP` | 保留 `S_CRM` 冲突候选 `6222-9999`，触发财务双人鉴权工单 |\n| `aliases` | `[\"晨湾食品科技\", \"晨湾食品（华东总仓）\", \"晨湾食品科技公司\"]` | 集合并集（Union Distinct） | 多源联合 | 全部保留供模糊检索与新记录对齐召回 |\n\n## 值级血缘留痕与「派生投影」架构（PROV-O + Python 引擎）\n\n做好裁决之后，还有一个决定架构生死的原则：**黄金记录永远是原始源记录集合的「派生投影（Derived Projection / Read Model）」，绝不能覆盖或删除落选的源字段值。**\n\n借助 W3C PROV-O 溯源本体，我们把每个黄金字段的胜出依据与落选候选都记录在血缘图中：\n\n```turtle\n@prefix ex:   <https://xiantu-coldchain.example/mdm#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\nex:Golden_M1_v14 a ex:GoldenSnapshot ;\n  ex:forMaster          ex:Master_Chenwan_HQ ;\n  ex:rulesetVersion     \"survivorship-v3.2\" ;\n  prov:generatedAtTime  \"2026-05-10T09:00:00Z\"^^xsd:dateTime ;\n  ex:hasFieldLineage    ex:Lineage_M1_Bank_v14 .\n\nex:Lineage_M1_Bank_v14 a ex:FieldSurvivorshipRecord ;\n  ex:attributeName      \"bankAccount\" ;\n  ex:winningValue       \"6222-8801\" ;\n  ex:appliedRule        \"conflict_freeze_verified_only\" ;\n  prov:wasDerivedFrom   ex:Mention_ERP_R1 ;\n  ex:conflictStatus     \"CONFLICT_FROZEN\" ;\n  ex:supersededCandidate [\n    ex:candidateValue   \"6222-9999\" ;\n    prov:wasDerivedFrom ex:Mention_CRM_R2 ;\n    ex:rejectReason     \"未完成财务小额鉴权，已开工单 FIN-2026-0891\"\n  ] .\n```\n\n下面这段自包含 Python 生存规则引擎完整演示了权威源优先、指数时效衰减、别名并集、冲突冻结与字段级血缘输出，可直接落地到主数据融合流水线：\n\n```python\nimport math, re\nfrom dataclasses import dataclass\n\n@dataclass\nclass Mention:\n    source: str\n    legal_name: str | None\n    tax_id: str | None\n    bank_account: str | None\n    bank_verified: bool\n    cold_grade: str | None\n    phone: str | None\n    phone_age_days: int | None\n\nAUTHORITY = {\"S_GOV\": 4, \"S_ERP\": 3, \"S_QA\": 2, \"S_CRM\": 1}\nPHONE_WEIGHT = {\"S_GOV\": 0.85, \"S_ERP\": 0.90, \"S_QA\": 0.80, \"S_CRM\": 0.70}\nTAX_RE = re.compile(r\"^[0-9A-HJ-NPQRTUWXY]{18}$\")\n\ndef synthesize_golden(mentions: list[Mention], decay_lambda: float = 0.005):\n    golden, lineage, tickets = {}, {}, []\n\n    # 1. 法定全称：权威源优先 + 别名集合并集\n    named = [m for m in mentions if m.legal_name]\n    named.sort(key=lambda m: AUTHORITY[m.source], reverse=True)\n    golden[\"legalName\"] = named[0].legal_name\n    golden[\"aliases\"] = sorted({m.legal_name for m in named[1:]})\n    lineage[\"legalName\"] = {\"winner\": named[0].source, \"rule\": \"authority_rank\",\n                            \"losers\": [(m.source, m.legal_name) for m in named[1:]]}\n\n    # 2. 税号：权威源优先 + 18 位格式硬门禁\n    valid_tax = [m for m in mentions if m.tax_id and TAX_RE.match(m.tax_id)]\n    valid_tax.sort(key=lambda m: AUTHORITY[m.source], reverse=True)\n    distinct_tax = {m.tax_id for m in valid_tax}\n    if len(distinct_tax) > 1:\n        tickets.append((\"TAX_CONFLICT_FROZEN\", distinct_tax))\n    golden[\"taxId\"] = valid_tax[0].tax_id\n    lineage[\"taxId\"] = {\"winner\": valid_tax[0].source, \"rule\": \"authority+regex\", \"consistent\": len(distinct_tax) == 1}\n\n    # 3. 银行收款账号：已鉴权优先 + 异值冲突冻结\n    banks = [m for m in mentions if m.bank_account]\n    verified = [m for m in banks if m.bank_verified]\n    distinct_banks = {m.bank_account for m in banks}\n    winner_bank = verified[0] if verified else banks[0]\n    golden[\"bankAccount\"] = winner_bank.bank_account\n    frozen = len(distinct_banks) > 1\n    if frozen:\n        tickets.append((\"BANK_CONFLICT_FROZEN\", [(m.source, m.bank_account, m.bank_verified) for m in banks]))\n    lineage[\"bankAccount\"] = {\"winner\": winner_bank.source, \"rule\": \"conflict_freeze\", \"frozen\": frozen}\n\n    # 4. 联系电话：业务事件时效衰减打分\n    scored_phones = []\n    for m in mentions:\n        if m.phone and m.phone_age_days is not None:\n            score = PHONE_WEIGHT[m.source] * math.exp(-decay_lambda * m.phone_age_days)\n            scored_phones.append((score, m))\n    scored_phones.sort(key=lambda x: x[0], reverse=True)\n    golden[\"contactPhone\"] = scored_phones[0][1].phone\n    lineage[\"contactPhone\"] = {\"winner\": scored_phones[0][1].source, \"score\": round(scored_phones[0][0], 3),\n                               \"candidates\": [(m.source, m.phone, round(sc, 3)) for sc, m in scored_phones]}\n    return golden, lineage, tickets\n\ncluster = [\n    Mention(\"S_GOV\", \"晨湾食品科技有限公司\", \"913101MA1K88210X12\", None, False, None, \"021-55550001\", 420),\n    Mention(\"S_ERP\", \"晨湾食品科技\", \"913101MA1K88210X12\", \"6222-8801\", True, \"A 级\", \"021-55550001\", 360),\n    Mention(\"S_CRM\", \"晨湾食品（华东总仓）\", None, \"6222-9999\", False, None, \"138-0000-1234\", 10),\n    Mention(\"S_QA\",  \"晨湾食品科技公司\", \"913101MA1K88210X12\", None, False, \"B 级-整改中\", \"139-8888-0002\", 45),\n]\ng, lin, tks = synthesize_golden(cluster)\nprint(\"黄金记录:\", g)\nprint(\"字段血缘:\", lin)\nprint(\"冻结工单:\", tks)\n```\n\n## 边界反例：把黄金记录当成唯一副本，删掉底层原始记录\n\n某区域生鲜平台上线 MDM 时，为了节省数据库存储，在生成 `golden_suppliers` 表的同时把底层四套系统的原始快照清掉了，只保留「最后胜出的那一个值」。三个月后审计发现，`S_CRM` 中一条华东加盟店的记录当初被误合进了总部簇，需要拆分剥离。\n\n当运维把加盟店拆出去后，灾难爆发了：**总部黄金记录里的 `contactPhone` 此前被加盟店的新手机号覆盖，而原本 `S_ERP` 和 `S_QA` 的旧号码已经被物理删除，系统再也无法把总部资料还原成拆分前的干净状态！** 牢记架构铁律：原始源记录（Mentions）与 Crosswalk 映射是**单一事实源（Source of Truth）**，黄金记录只是随时可重放重建的**派生投影**。\n\n## 使用时注意\n\n- 生存规则契约本身必须进入 Git 版本管理（如 `survivorship-v3.2`）；每当业务调整权威源排序或衰减系数 $$\\lambda$$，都必须先在预发环境全量重放受影响实体簇并输出变更 Diff 报告，确认无大面积误覆盖后再发布。\n- 对于高危字段的**冲突冻结**工单，必须配 SLA 告警与兜底期限，避免工单积压导致真正合法的银行账号变更长期无法生效。\n- 黄金记录表对外提供 API 或落入数据仓库时，应同步附带 `fieldProvenance` 与 `rulesetVersion`，确保财务审计与冷链食安追责可一键回溯到源表主键。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[Shapes Constraint Language（W3C SHACL）](https://www.w3.org/TR/shacl/)；[本体中的类、实体与同一性（W3C OWL 2 Primer）](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "prov-primer",
-        "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
+        "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
         "title": "W3C PROV-O 溯源本体指南",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/prov-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "shacl",
-        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
         "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/shacl/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/owl2-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "ERP、CRM 与发票系统三条记录已确认指向同一总部法人，但在「公司全称」与「收货地址」两个字段上取值不一致。最佳黄金记录策略是？",
+    "question": "鲜途冷链零售已确认工商登记、ERP、CRM 与质检系统四条记录指向同一主实体「晨湾食品科技有限公司」，但在公司全称、银行收款账号、冷链评级与联系电话上取值冲突。以下哪种黄金记录策略最合理？",
     "options": [
-      "按属性分别配置生存规则：法定全称与税号以发票/工商源为最高权威，收货地址以最近一次签收成功的 CRM/WMS 源为准，并保留各源原值与血缘。",
-      "指定 ERP 整行胜出，直接丢弃 CRM 和发票系统的全部字段。",
-      "哪个系统的更新时间 updated_at 最新，就整行全盘覆盖黄金记录。"
+      "按属性粒度配置独立生存规则：法定全称与税号以工商登记为权威源，银行账号对高危冲突执行冲突冻结，冷链评级听质检系统，联系电话按经验证业务事件时效衰减选取，并保留全部源值血缘。",
+      "直接指定 ERP 整行胜出覆盖所有字段，省去字段级规则维护成本。",
+      "按各系统数据库表的 updated_at 字段排序，时间戳最新的整行全盘覆盖黄金记录。"
     ],
     "correctIndex": 0,
-    "explanation": "「整行赢者通吃」或「全局最新时间胜出」都会导致权威字段被低质量源覆盖（例如销售在 CRM 随手改了备注触发 updated_at，结果把发票系统里的规范全称覆盖成了简称）！"
+    "explanation": "「整行赢者通吃」会让 ERP 的陈旧冷链评级与过期手机号压制质检和 CRM 的有效数据；「全局 updated_at 最新胜出」则会在一次 CRM 批量 Excel 导入后冲毁法定全称与财务税号，还会放任未核验银行账号引发打款资损！"
   },
   "concepts": [
     "黄金记录",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威标准核验、鲜途冷链零售慢动作算例推演、可执行代码与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "prov-primer": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
-      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+      "prov-primer": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
+      "shacl": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
     },
     "sourceUrls": {
       "prov-primer": "https://www.w3.org/TR/prov-primer/",
       "shacl": "https://www.w3.org/TR/shacl/",
       "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
     },
-    "contractHash": "6b36a8ae410f30cfd7c06c6ad7487d6c42426a5ebb2e2f2c9fe3ae551fc60ed4"
+    "contractHash": "5371cc9dfbfb1c0e7c34291758d2bc07146fa44fea7a7bb9103ed4b3df252a69"
   }
 }

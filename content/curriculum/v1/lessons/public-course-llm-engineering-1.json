@@ -2,21 +2,21 @@
   "snapshot": {
     "unit": {
       "id": "public-course-llm-engineering-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "BPE 分词动力学与上下文窗口退化：Context Rot、Lost-in-the-Middle 与长窗注意力衰减",
-      "subtitle": "名义上下文 128K 不代表有效推理深度 128K。从子词切分（BPE）的算术/拼写陷阱到长窗注意力稀释（Context Rot），建立科学的上下文预算纪律。",
+      "subtitle": "名义上下文 128K 不代表有效推理深度 128K。从 BPE 字节对合并的中文膨胀与数字割裂陷阱，到长窗注意力稀释、Context Rot 与中间迷失（Lost-in-the-Middle），建立可量化的上下文预算纪律。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-llm-engineering-1-goal-1",
-          "statement": "能解释 BPE 子词切分如何影响中英文 Token 膨胀比、数字切分边界与字符级任务（如拼写统计、ID 精确匹配）的脆弱性。",
+          "statement": "能慢动作推演字节级 BPE 分词合并过程，解释其如何导致中文 Token 膨胀 1.5–2 倍、数字位权割裂以及字符统计/长 ID 精确匹配脆弱性。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-llm-engineering-1-goal-2",
-          "statement": "能诊断长窗口中的 Context Rot 与中间迷失（Lost-in-the-Middle）退化机制，并用结构化上下文压缩与关键证据前置保住推理精度。",
+          "statement": "能用 Softmax 注意力稀释计算诊断长窗口中的 Context Rot 与中间迷失（Lost-in-the-Middle）退化机制，并实施首尾锚定排布与分层上下文压缩。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -29,57 +29,61 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 BPE 慢动作手算、注意力稀释推演、诊断脚本实践与场景练习估算。"
       },
       "materials": [
         {
           "id": "stanford-cs224n",
-          "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713"
+          "version": "62997134732830b14b22f35c041130bf8de0ded632defb1b752922a5029f000f"
         },
         {
-          "id": "anthropic-context-engineering",
-          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+          "id": "anthropic-context",
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
         },
         {
           "id": "arxiv-cs-cl",
-          "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+          "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0"
+        },
+        {
+          "id": "karpathy-zero-to-hero",
+          "version": "199fdd6cb1c53427558091ebaf9c40f5975f5b828a54f9acd4761e5d6f37d6cb"
         }
       ],
       "activities": [
         {
           "id": "public-course-llm-engineering-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你正在优化一个多轮代码重构助手，目前已运行 18 轮对话，上下文累计 68,000 tokens：其中包含 45,000 tokens 的历史全量文件读取和失败的编译报错日志，最新几轮开始频繁忘记第 1 轮约定的接口兼容性约束。\n\n请设计三项针对性工程改造：\n1. **上下文压缩（Compaction）策略**：区分哪些历史内容应保留原样（如未解决约束、最新修改 Diff）、哪些应折叠为极简摘要（如已解决的旧报错日志与重复文件全文）；\n2. **抗中间迷失排布**：把「硬性不变量约束」与「最新用户目标」放在上下文的什么位置效果最稳？\n3. **BPE 切分防坑**：如果要精确比对 18 位订单号或统计代码行数，应交给 LLM 肉眼数还是确定性工具？说明分词层面的原因。",
+          "instructions": "你正在优化一个多轮代码重构助手，目前已运行 18 轮对话，上下文累计 68,000 tokens：其中包含 45,000 tokens 的历史全量文件读取和已解决的编译报错日志，最新几轮开始频繁忘记第 1 轮约定的接口兼容性约束，且在核对 18 位订单号时屡屡漏看其中一位数字。\n\n请设计三项针对性工程改造：\n1. **分层上下文压缩（Compaction）策略**：区分哪些历史内容应作为不变量保留原样（如接口兼容性约束、最新修改 Diff）、哪些应折叠为极简摘要或直接淘汰（如已解决的旧报错日志与同一文件的 5 份旧快照）；\n2. **抗中间迷失排布与前缀缓存对齐**：结合 U 形召回曲线与 Prompt Caching 规则，说明「静态规范/工具定义」「检索证据」与「活跃约束摘要 + 当前任务」分别应放在窗口的哪个区间；\n3. **BPE 切分防坑**：从 BPE 子词合并机制解释为什么 18 位订单号精确比对与字符统计必须交给确定性代码工具，而不是让模型在上下文里肉眼核对。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "想想 U 形注意力曲线：开头（System/首部约束）与结尾（最近消息）注意力最强，中间大段历史最容易被忽视。",
+              "text": "想想 U 形注意力曲线：开头（System/静态前缀，同时命中 Prompt Caching）与结尾（最近消息与重申的活跃约束）召回最强，窗口中段 30%–70% 最容易触发中间迷失。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 分层上下文压缩：保留高信息密度骨架——① 固定的架构约束与目标清单；② 已验证通过的决策与最新文件状态句柄（按需再读，不重复存 5 份旧版文件）；③ 仅保留最近 2 轮原始工具输出，更早的冗长编译日志压缩为 1 行「错误码 + 已修复结论」。\n2. 抗中间迷失排布：利用 U 形注意力特性，将不可突破的硬约束放在首部（System/Developer），并在压缩后把「当前待办与活跃约束摘要」紧贴最新用户输入尾部重申。\n3. 确定性工具兜底：BPE 按统计频次把 18 位长数字拆成不规则 2–3 位子词块（如 `913|101|882|10`），破坏了字符与十进制位权对齐；精确比对 ID、加总数字和数行号必须交给 Python/SQL 工具完成。",
+              "text": "1. 分层上下文压缩：保留高信噪比骨架——① 不可压缩硬约束清单（接口兼容性、禁止破坏的契约）；② 单一真相源状态句柄（同一文件仅保留最新版本或精炼 Diff，彻底淘汰前 4 份历史全文快照）；③ 仅保留最近 2–3 轮完整工具输出，更早的冗长编译日志压缩为 1 行「错误码 + 根因 + 已修复结论」。\n2. 抗中间迷失排布与缓存对齐：将静态 System Prompt、工具 Schema 与长期硬约束固定在窗口最前端（利用开头高注意力权重并保证 KV Prefix Caching 高命中）；将核心检索证据按相关性置于高关注区并加显式边界标签；在压缩后紧贴最新用户消息尾部重申「当前未决待办与活跃硬约束摘要」，利用 U 形尾部 recency 优势守住关键规则。\n3. BPE 防坑：BPE 按训练语料统计频次把 18 位长数字拆成不规则 1–3 位整数 ID 片段（如 `913|101|882|10`），不同数字串的切分边界并不对齐，模型在词元空间里根本「看不到」独立字符与十进制位权；精确 ID 比对、金额加总、正则匹配与行号统计必须外包给 Python/SQL 确定性工具。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-llm-engineering-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-llm-engineering-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "某旗舰模型标称支持 200K 上下文窗口，于是团队直接把整个 12 万 token 的历史工单库原封不动塞进 Prompt，希望省掉检索和筛选。为什么准确率反而比「精准检索 6K 关键片段」低得多？",
       "transfer": {
         "id": "public-course-llm-engineering-1-transfer",
-        "version": "2.0.0",
-        "prompt": "公司准备把一套中文法律合同分析系统从按英文词表为主的旧开源模型切换到中文词表扩充版新模型。请写一段量化估算逻辑，说明仅因 **BPE 分词压缩率** 从 `1.8 tokens/汉字` 优化到 `0.65 tokens/汉字`，会给相同的 3 万字合同处理带来哪三个直接工程收益？",
+        "version": "3.0.0",
+        "prompt": "公司准备把一套中文法律合同分析系统从英文词表为主的旧开源模型切换到中文词表扩充版新模型。请写一段量化估算逻辑，说明仅因 **BPE 分词压缩率** 从 `1.8 tokens/汉字` 优化到 `0.65 tokens/汉字`，会给相同的 3 万字合同处理带来哪三个直接工程收益？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +96,7 @@
             "type": "text"
           }
         ],
-        "reference": "对 30,000 汉字合同：旧分词约消耗 `54,000 tokens`，新分词仅消耗 `19,500 tokens`（缩减 63.9%）。三大直接收益：① **Prefill 计算与 TTFT 大幅下降**（二次方注意力项 $(19.5/54)^2 \\approx 0.13$，长窗预填充延迟剧降）；② **KV Cache 显存占用直降 64%**，单卡并发吞吐近乎翻倍；③ **同窗口容纳有效信息量增至 2.77 倍**，显著减轻长合同 Context Rot 与按 Token 计费的 API 成本。",
+        "reference": "对 30,000 汉字合同：旧分词约消耗 `54,000 tokens`，新分词仅消耗 `19,500 tokens`（序列长度 $$L$$ 直降 **63.9%**）。三大直接工程收益：① **Prefill 计算量与首字延迟大幅下降**——自注意力二次项按 $$(19.5/54)^2 \\approx 0.130$$ 缩减，长合同预填充注意力算力消耗骤降约 87%；② **KV Cache 显存占用同比下降 63.9%**，单卡可承载的有效并发路数提升约 $$2.77\\times$$；③ **同等上下文窗口可容纳的有效中文信息量增至 2.77 倍**，显著减轻长合同的注意力稀释与 Context Rot，同时按 Token 计费的输入成本直接省去近三分之二。风险兜底：词表扩充后需实测专有法律编号与数字切分行为，并重新校准按字符数估算的分块上限。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -102,18 +106,18 @@
           "anchors": [
             {
               "level": 0,
-              "description": "把上下文窗口大小直接等同于无损推理容量，忽略分词与注意力稀释。"
+              "description": "把上下文窗口大小直接等同于无损推理容量，忽略 BPE 切分边界与注意力稀释。"
             },
             {
               "level": 1,
-              "description": "知道长上下文会变慢变差，但说不清 Context Rot、U 形曲线或 BPE 压缩率影响。"
+              "description": "知道长上下文会变慢变差，但说不清 BPE 中文膨胀、数字割裂或 Softmax 注意力稀释与 U 形曲线。"
             },
             {
               "level": 2,
-              "description": "清晰打通 BPE 子词切分效应、注意力预算稀释、中间迷失与显存/TTFT 成本联动。"
+              "description": "清晰打通 BPE 子词合并机制、注意力预算稀释量化、中间迷失与显存/TTFT 成本联动。"
             }
           ],
-          "remediation": "把上下文当作「稀缺的 CPU L1 缓存」而非「廉价硬盘」来管理每一千个 Token 的信噪比。",
+          "remediation": "把上下文当作「稀缺的 CPU L1 缓存」而非「廉价硬盘」来管理每一千个 Token 的信噪比，并手算一次 Softmax 分母膨胀。",
           "goalIds": [
             "public-course-llm-engineering-1-goal-1"
           ]
@@ -124,18 +128,18 @@
           "anchors": [
             {
               "level": 0,
-              "description": "只写「定期清空历史」导致核心约束丢失。"
+              "description": "只写「定期清空历史」导致核心约束丢失，或无视前缀缓存乱放动态变量。"
             },
             {
               "level": 1,
-              "description": "提出了摘要压缩，但未区分不可压缩硬约束与可折叠工具噪声。"
+              "description": "提出了摘要压缩，但未区分不可压缩硬约束与可折叠工具噪声，也未考虑首尾排布。"
             },
             {
               "level": 2,
-              "description": "给出保留约束不变量、折叠旧工具日志、首尾锚定与按需重读的分层压缩方案。"
+              "description": "给出保留约束不变量、淘汰旧文件快照、折叠旧工具日志、首尾锚定且兼容 Prompt Caching 的分层方案。"
             }
           ],
-          "remediation": "检查你的压缩策略：压缩之后是否还能 100% 还原当前未决目标、硬约束与关键文件句柄？",
+          "remediation": "检查你的压缩策略：压缩之后是否还能 100% 还原当前未决目标、硬约束与关键文件句柄，同时避免破坏静态前缀缓存？",
           "goalIds": [
             "public-course-llm-engineering-1-goal-2"
           ]
@@ -145,54 +149,65 @@
     },
     "dataset": {
       "id": "public-course-llm-engineering-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
-      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
-      "grain": "单个 AI/Agent 系统设计与排错情境",
-      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "purpose": "检验 BPE 分词机理推导、长上下文退化诊断与上下文压缩工程迁移能力",
+      "grain": "单个 AI/Agent 上下文预算与排错情境",
+      "coverage": "聚焦 BPE 字节对合并、注意力稀释、Context Rot、Lost-in-the-Middle 与分层压缩",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "生产部署时需结合目标模型真实 tokenizer 与业务长窗黄金评测集做端到端回归测试。",
         "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# BPE 分词动力学与上下文窗口退化：Context Rot、Lost-in-the-Middle 与长窗注意力衰减\n\n标称 128K、200K 甚至 1M 的上下文窗口，很容易让工程师产生「直接把所有文档都扔进去就行了」的错觉。但在真实评测中，决定系统上限的往往不是窗口上限，而是 **BPE 分词** 效率与对抗 **Context Rot** 的上下文预算管理能力。\n\n## 学完能做什么\n\n- 理解 **BPE 分词** 对多语种成本、KV Cache 容量与数字/字符级任务准确率的深层影响。\n- 识别 **Context Rot** 与 **中间迷失** 现象，并用结构化 **上下文压缩** 守住长会话推理精度。\n\n## 一、BPE 分词的隐蔽陷阱\n\n现代 LLM 采用字节对编码（Byte-Pair Encoding, **BPE 分词**）：从单字节出发，反复合并语料中频次最高的相邻符号对，直到达到目标词表大小（如 100K–150K）。这带来两个关键工程后果：\n\n1. **语种压缩率差异**：英文高频词通常 1 词 ≈ 1.3 tokens；如果词表对中文训练不足，1 个汉字可能被拆成 2–3 个 UTF-8 字节 token，导致**同样语义的中文输入多花 2–3 倍成本且挤占 KV 显存**。\n2. **字符与数字盲区**：长串 ID（如 `913101MA1K88210X12`）会被任意切成长度不等的碎片，模型看到的不是 18 个独立字符而是几个不规则整数 ID——这就是为什么大模型很容易把 `strawberry` 里有几个 `r` 或长数字相加算错，凡字符计数与精确数值核验必须交由确定性代码工具。\n\n## 二、Context Rot 与中间迷失（Lost-in-the-Middle）\n\n注意力机制本质上是在全部 $$T$$ 个历史 token 上分配总和恒为 $$1$$ 的概率质量。当无关日志、过时草稿与冗余网页不断堆积时，目标证据分得的注意力权重被系统性稀释（**注意力稀释**），叠加 RoPE 长距衰减与训练分布偏差，模型呈现出显著的 **U 形召回曲线**：对窗口最前端和最末尾信息敏感，对中段关键事实频繁漏读（**中间迷失**），准确率随上下文长度单调下滑（**Context Rot**）。\n\n## 三、工程落地：带硬约束保留的结构化上下文压缩\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass TurnRecord:\n    role: str\n    content: str\n    is_tool_output: bool = False\n    pinned_invariant: bool = False  # 硬性约束绝不压缩丢弃\n\ndef compact_context(\n    turns: list[TurnRecord], max_chars: int = 12000, keep_recent: int = 4\n) -> list[TurnRecord]:\n    pinned = [t for t in turns if t.pinned_invariant]\n    recent = turns[-keep_recent:]\n    middle = [t for t in turns[:-keep_recent] if not t.pinned_invariant]\n\n    # 优先折叠中段冗长工具输出，只保留 1 行结果摘要与句柄\n    compacted_middle: list[TurnRecord] = []\n    for t in middle:\n        if t.is_tool_output and len(t.content) > 400:\n            head = t.content[:180].replace(\"\\n\", \" \")\n            compacted_middle.append(\n                TurnRecord(t.role, f\"[历史工具输出已压缩 · 摘要: {head} ...]\", is_tool_output=True)\n            )\n        else:\n            compacted_middle.append(t)\n\n    result = pinned + compacted_middle + recent\n    # 超出预算时从最老的非固定中段开始裁剪，确保首部约束与尾部最近轮次完好\n    while sum(len(t.content) for t in result) > max_chars and compacted_middle:\n        compacted_middle.pop(0)\n        result = pinned + compacted_middle + recent\n    return result\n```\n\n## 四、反例：把 10 个版本的同一份大文件全留进对话历史\n\n代码 Agent 每改一次 800 行源码就重新 `read_file` 一次，5 轮之后上下文里塞进了同一文件的 5 份不同版本。模型不仅多付 5 倍输入费用，还经常把第 2 轮已删掉的旧函数名当成当前代码继续引用。**每次文件或状态更新后，应及时淘汰过时快照、仅保留最新版本与精炼 Diff。**\n\n## 使用时注意\n\n- 启用 Prompt Caching（如 Anthropic / OpenAI 前缀缓存）时，应把静态 System Prompt、工具定义与固定规范严格放在前缀不变区域，把动态时间与单轮变量放在尾部，既抗中间迷失又大幅降低输入费用。\n\n参考权威来源：[Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/)；[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# BPE 分词动力学与上下文窗口退化：Context Rot、Lost-in-the-Middle 与长窗注意力衰减\n\n当主流大模型纷纷宣称支持 `128K`、`200K` 甚至 `1M` 上下文窗口时，许多工程团队会产生一个诱人却代价高昂的错觉：「既然窗口这么大，干脆把整库工单、十份 PDF 合同和全部历史报错日志一股脑塞进 Prompt，省掉检索和状态管理！」\n\n但在真实线上评测中，把 120K 杂乱日志原封不动灌进 200K 窗口，准确率往往比「精准筛出 6K 高信噪比证据」暴跌 15%–35%，首字延迟飙升数倍，账单也跟着失控；更诡异的是，模型经常连 18 位订单号里差了一位数字都看不出来。这些故障背后藏着大模型最底层的两道物理约束：**BPE 分词**的词元割裂效应，以及长序列下不可逆的 **注意力稀释** 与 **Context Rot**。\n\n## 学完能做什么\n\n- 能够慢动作手演字节级 **BPE 分词** 合并流程，解释为什么中文文本在弱中文词表下会发生 1.5–2 倍 Token 膨胀，以及为什么数字切分和字符计数任务天生脆弱。\n- 能够用 Softmax 权重分母膨胀定量解释 **注意力稀释**、**Context Rot** 与 **中间迷失**（Lost-in-the-Middle）的 U 形召回曲线。\n- 能够编写诊断脚本检测中文 Token 膨胀率与关键证据的位置落点，并用分层 **上下文压缩** 与首尾锚定守住长会话精度与 Prompt Caching 命中率。\n\n## 一、慢动作手算 BPE 分词：一行中英数字串如何被一步步合并？\n\n大模型并不直接「看见」汉字、英文字母或十进制数字，它只接收一串整数 Token ID。现代主流 LLM（如 GPT 系列、Llama 3、Qwen、Claude）几乎都采用**字节级字节对编码（Byte-Level BPE）**——正如 Andrej Karpathy 在 *Zero to Hero*（`minbpe`）和 Stanford CS224N 课程中从零实现的那样，其训练逻辑极其朴素：\n\n1. **起点**：将所有文本编码为 UTF-8 原始字节流（基础词表固定为 $$256$$ 个字节值 `0..255`，因此永远不会出现未知词 `<UNK>`）；\n2. **迭代合并**：统计当前序列中出现频次最高的相邻符号对 $$(a, b)$$，为其分配一个新 ID（`256, 257, ...`）并全局替换；\n3. **终止**：重复数万至十余万次，直到达到目标词表大小 $$|V|$$（例如 Llama-2 为 `32K`，Llama-3 为 `128K`，Qwen/o200k 为 `150K–200K`）。\n\n让我们用一个包含「中文 + 英文 + 连续数字」的真实业务短串来做一次慢动作手算：\n\n> 输入原文：`订单913101，金额12800元，order_913101`\n\n首先看 **UTF-8 字节层** 的惊人差异：英文字母和阿拉伯数字每个只占 **1 字节**，而每个常用汉字在 UTF-8 中占 **3 字节**（例如 `订` = `E8 AE A2`，`单` = `E5 8D 95`，`金` = `E9 87 91`，`额` = `E9 A2 9D`）。\n\n| 合并轮次 | 触发合并的高频字节/子词对 | 合并结果与新词元 | 关键工程观察 |\n|---|---|---|---|\n| **Round 0（原始字节）** | 无合并（共 36 字节） | `[E8][AE][A2] [E5][8D][95] [9][1][3][1][0][1] ... [o][r][d][e][r][_][9][1][3][1][0][1]` | 1 个汉字占 3 个符号槽位，天然是英文的 3 倍起点 |\n| **Round 1（高频 2-gram）** | `('9','1')→[91]`、`('3','1')→[31]`、`('0','1')→[01]`、`('o','r')→[or]`、`('e','r')→[er]` | 数字变为 `[91][31][01]`；英文变为 `[or][d][er]` | 统计频次决定切分点，不关心人类十进制千分位 |\n| **Round 2（英文词根与部分汉字）** | `([or],'d')→[ord]`、`([ord],[er])→[order]`；常见字节组 `(E8,AE)→[E8AE]` | 英文已压成 1 个整词 `[order]`；若中文语料少，生僻汉字仍停留在 2–3 字节碎片 | **语种压缩不对称开始拉开差距** |\n| **Round 3（目标词表收口）** | 英文高频词与常见 2–3 位数字段合并；中文词表充分时合并 `[订单]`、`[金额]` | 英文词表主导模型：`订单913101` 可能切出 7–9 tokens；中文扩充词表模型仅 4–5 tokens | 同语义中文在英文主导词表下 Token 账单飙升 **1.5–2.5 倍** |\n\n这套纯统计合并动力学直接造就了三个生产级隐蔽陷阱：\n\n1. **中文 Token 膨胀比（1.5–2 倍隐性税）**：在英文语料占比 90% 以上的早期词表（如 32K 词表）中，许多汉字甚至未获得独立单字 ID，被迫拆成 2–3 个 UTF-8 字节 token（约 `1.6–2.2 tokens/汉字`），而英文常规词平均仅 `1.2–1.3 tokens/词`（约 0.75 词/token）。同样一份 3 万汉字合同，若词表从 `1.8 tokens/汉字` 升级到 `0.65 tokens/汉字`，序列长度 $$L$$ 直接从 `54,000` 骤降到 `19,500`——这不仅省下 64% API 费用，还让自注意力二次计算项 $$(L_{\\text{new}}/L_{\\text{old}})^2 \\approx 0.13$$ 骤降近九成，并把 KV Cache 显存占用同步砍掉近三分之二！\n2. **数字切分的位权割裂**：BPE 只按语料共现频次贪心合并。数值 `12800` 可能被切成 `128 | 00`，而 `12801` 却可能被切成 `12 | 801` 或 `1280 | 1`！两个只差 `1` 的数字在 Token 序列里变成了完全不对齐的整数 ID 组合，模型想做精确加减或比对 18 位订单号时，必须先在隐藏层费力把每个多位数子词反推出个十百千位再重新对齐——这就是为什么现代前沿分词器（如 GPT-4o / Llama-3）普遍在正则预分词阶段强制限制数字块长度（最多 1–3 位连续数字）。\n3. **字符级任务盲区**：经典考题「`strawberry` 里有几个 `r`？」之所以频频难倒大模型，是因为 **BPE 分词** 把它压成了 `[\"str\", \"aw\", \"berry\"]`（3 个黑盒整数 ID）。模型并没有逐字符扫描过字母表，而是靠嵌入向量里模糊记住的拼写统计关联在「猜」。**凡涉及精确字符计数、正则校验、18 位单号比对与财务加总，一律应通过工具调用交给确定性 Python/SQL 执行，绝不让模型在子词空间里硬算。**\n\n## 二、长上下文退化机制：注意力稀释、Context Rot 与中间迷失\n\n就算分词完全理想，把 12 万 token 历史工单原封不动灌进 200K 窗口，准确率依然会断崖式滑坡。Anthropic 在《Effective Context Engineering for AI Agents》中一针见血地指出：**上下文不是廉价的无限硬盘，而是高度稀缺的注意力预算（Attention Budget）**。每一次往窗口里多塞一段无关日志，都在从真正关键的证据身上抽血。\n\n### 1. Softmax 概率预算守恒与注意力稀释手算\n\n在 Transformer 自注意力层中，当前查询 token $$i$$ 对历史全部 $$L$$ 个 token 分配的注意力权重恒满足总和为 $$1$$：\n\n$$\n\\alpha_{i,j} = \\frac{\\exp(s_{i,j})}{\\sum_{m=1}^{L} \\exp(s_{i,m})}, \\qquad \\sum_{j=1}^{L} \\alpha_{i,j} = 1\n$$\n\n其中 $$s_{i,j} = q_i^\\top k_j / \\sqrt{d_k}$$ 为点积打分（经位置编码调制）。来做一笔极其直观的 **注意力稀释** 算账：\n\n假设窗口里藏着 1 条关键合同条款，它与当前问题的相关性很高，打分 $$s_{\\text{target}} = 6.0$$（$$e^{6.0} \\approx 403.4$$）；窗口其余部分全是无关历史日志，每条干扰 token 的低相关打分均为 $$s_{\\text{noise}} = 2.0$$（$$e^{2.0} \\approx 7.39$$）。看看当干扰 token 数量 $$N$$ 从精炼检索涨到全量灌窗时会发生什么：\n\n| 上下文状态 | 干扰 Token 数 $$N$$ | 目标分母贡献 $$e^{6.0}$$ | 干扰总贡献 $$N \\cdot e^{2.0}$$ | 目标条款最终注意力权重 $$\\alpha_{\\text{target}}$$ |\n|---|---|---|---|---|\n| **精准检索（高信噪比）** | $$50$$ | $$403.4$$ | $$369.5$$ | $$\\mathbf{52.2\\%}$$（清晰锁定） |\n| **中度冗余（多轮堆积）** | $$300$$ | $$403.4$$ | $$2217.0$$ | $$15.4\\%$$（信号开始模糊） |\n| **全量灌窗（噪声淹没）** | $$1000$$ | $$403.4$$ | $$7390.0$$ | $$\\mathbf{5.2\\%}$$（权重暴跌 10 倍！） |\n\n即使目标条款的绝对匹配分数 $$6.0$$ 一分未降，只要分母里塞进了海量弱相关噪声，经过 Softmax 归一化后，目标证据分得的注意力质量就会被压成沧海一粟——随着序列长度 $$L$$ 增长，模型准确提取和交叉推理的可靠性持续滑坡，这就是工业界统称的 **Context Rot**（上下文腐化）。\n\n### 2. 中间迷失（Lost-in-the-Middle）与 U 形召回曲线\n\nStanford 与 UW 的经典研究《Lost in the Middle》进一步揭示：长上下文中的精度衰减并非均匀分布，而是呈现显著的 **U 形召回曲线**——\n\n- **首部高地（窗口前 0%–15%）**：受益于因果注意力的「注意力汇聚点（Attention Sink）」效应以及预训练中文档标题/系统指令常位于开头的先验，模型对最前端内容记忆极稳；\n- **尾部高地（窗口后 85%–100%）**：距离当前生成位置相对距离最近，受旋转位置编码（RoPE）长距高频分量衰减影响最小，近因效应最强；\n- **中段洼地（窗口 25%–75%）**：既远离首部锚点又远离最新查询，叠加中段大量历史工具输出互相干扰，关键事实埋在这里的漏读率往往比放首尾高出 **15–30 个百分点**——这就是著名的 **中间迷失**。\n\n### 3. 四条可立即落地的 Prompt 排序与上下文卫生守则\n\n1. **首部静态锚定区（兼容 Prompt Caching）**：把不可违背的系统策略、输出 Schema、工具定义与全局不变量严格放在最前端，且绝不在前缀里插动态时间戳——既享受 U 形首部高召回，又能让推理网关的 KV Prefix Cache 稳定命中 80%–95%。\n2. **证据区去噪与边缘重排**：检索得到的候选文档先经重排与低分截断；若有 5 条以上多段证据，将相关性最高的 Top-1 与 Top-2 分别锚定在证据区首尾（而不是顺手塞在列表正中间），并为每条证据标明唯一 `[doc_id]` 边界标签。\n3. **尾部活跃约束重申**：在超长多轮 Agent 会话里，紧贴最新用户消息之前插入一段不超过 150 token 的 `<active_invariants>` 精炼备忘，把第 1 轮定下的硬约束从容易遗忘的中段「拎」回尾部高关注区。\n4. **设定有效工作预算红线**：不要按模型标称上限（如 128K）填满，而是按业务评测拐点设定主动压缩阈值（常见复杂推理任务的「高信噪比甜点区」在 `8K–24K`），触线即触发结构化 **上下文压缩**。\n\n## 三、工程实战：Token 膨胀诊断、中段风险扫描与分层上下文压缩脚本\n\n下面这段可直接运行的 Python 诊断与治理脚本整合了三项线上必备能力：① 估算中英混排的 BPE 压缩比与跨词表膨胀风险；② 扫描每条关键证据在完整上下文中的归一化位置 `[0.0, 1.0]`，自动告警落入 `[0.25, 0.75]` **中间迷失** 危险区的约束；③ 执行保留硬不变量、折叠冗长旧工具日志的分层 **上下文压缩**。\n\n```python\nfrom dataclasses import dataclass\nimport re\n\n@dataclass\nclass ContextBlock:\n    block_id: str\n    role: str              # \"system\" | \"evidence\" | \"tool\" | \"user\" | \"assistant\"\n    content: str\n    pinned_invariant: bool = False  # 不可丢弃的硬约束\n    stale_snapshot: bool = False    # 已被新版本覆盖的旧文件全文\n\ndef estimate_bpe_tokens(text: str, zh_tokens_per_char: float = 0.75) -> dict:\n    \"\"\"对比英文主导旧词表(~1.8 tok/汉字)与中文扩充新词表(~0.75 tok/汉字)的 Token 预算差异\"\"\"\n    zh_chars = len(re.findall(r\"[\\u4e00-\\u9fff]\", text))\n    digits = len(re.findall(r\"\\d+\", text))\n    other_chars = max(0, len(text) - zh_chars)\n    new_vocab_toks = int(zh_chars * zh_tokens_per_char + other_chars / 3.8 + digits * 0.5)\n    old_vocab_toks = int(zh_chars * 1.80 + other_chars / 3.8 + digits * 0.7)\n    return {\n        \"chars\": len(text),\n        \"zh_chars\": zh_chars,\n        \"est_tokens_modern_vocab\": max(1, new_vocab_toks),\n        \"est_tokens_english_heavy_vocab\": max(1, old_vocab_toks),\n        \"inflation_ratio\": round(old_vocab_toks / max(1, new_vocab_toks), 2),\n    }\n\ndef audit_lost_in_the_middle(blocks: list[ContextBlock]) -> list[str]:\n    \"\"\"检查关键硬约束或核心证据是否落入上下文 25%–75% 的中间迷失高危区\"\"\"\n    lengths = [estimate_bpe_tokens(b.content)[\"est_tokens_modern_vocab\"] for b in blocks]\n    total = max(1, sum(lengths))\n    cursor, warnings = 0, []\n    for b, tok_len in zip(blocks, lengths):\n        center = (cursor + tok_len / 2.0) / total\n        if b.pinned_invariant and 0.25 <= center <= 0.75:\n            warnings.append(\n                f\"[MIDDLE_RISK] 约束 {b.block_id} 位于窗口 {center:.1%} 处，建议锚定至首部前缀或尾部重申\"\n            )\n        cursor += tok_len\n    return warnings\n\ndef compact_context(\n    blocks: list[ContextBlock], max_tokens: int = 12000, keep_recent: int = 3\n) -> list[ContextBlock]:\n    \"\"\"分层上下文压缩：1) 淘汰过期快照 2) 折叠中段长工具输出 3) 保护首部硬约束与尾部近轮\"\"\"\n    active = [b for b in blocks if not b.stale_snapshot]\n    pinned = [b for b in active if b.pinned_invariant]\n    recent = active[-keep_recent:]\n    recent_ids = {b.block_id for b in recent}\n    middle = [b for b in active if not b.pinned_invariant and b.block_id not in recent_ids]\n\n    compacted_middle: list[ContextBlock] = []\n    for b in middle:\n        if b.role == \"tool\" and len(b.content) > 320:\n            summary = b.content[:140].replace(\"\\n\", \" \")\n            compacted_middle.append(\n                ContextBlock(b.block_id, \"tool\", f\"[历史工具日志已压缩 · 摘要: {summary} ...]\")\n            )\n        else:\n            compacted_middle.append(b)\n\n    ordered = pinned + compacted_middle + recent\n    def total_toks(items: list[ContextBlock]) -> int:\n        return sum(estimate_bpe_tokens(x.content)[\"est_tokens_modern_vocab\"] for x in items)\n\n    # 超预算时仅裁剪最老的非固定中段，守住首部静态前缀与尾部活跃上下文\n    while total_toks(ordered) > max_tokens and compacted_middle:\n        compacted_middle.pop(0)\n        ordered = pinned + compacted_middle + recent\n    return ordered\n\nif __name__ == \"__main__\":\n    sample = \"订单913101，金额12800元，接口必须保持向后兼容。order_913101\"\n    print(\"BPE 膨胀诊断:\", estimate_bpe_tokens(sample))\n```\n\n## 边界反例：把 10 份历史文件全文与已解决报错全留进对话历史\n\n一个非常典型的线上事故发生在多轮代码重构 Agent 上：Agent 每修改一次 800 行核心服务文件，就顺手再调用一次 `read_file` 查看全文。运行到第 18 轮时，对话上下文已经膨胀到 `68,000 tokens`——其中 `45,000 tokens` 是**同一个文件的 5 份过时全量快照**以及 6 轮前早已修复的冗长编译堆栈。\n\n恶果接踵而至：\n1. **幻觉回溯**：模型在注意力稀释中把第 2 轮早已被删除的旧函数名当成当前代码继续调用，导致反复编译失败；\n2. **约束遗忘**：第 1 轮写进对话的「禁止破坏 v1 API 返回字段」被埋在历史深处，陷入 **中间迷失**；\n3. **费用五倍暴涨**：同一份源码每次对话重复计费 5 遍。\n\n**正确工程修法**：在 Agent 状态层维护「单一真相源」文件表——每次同一路径文件更新后，立即将旧快照标记为 `stale_snapshot` 移出上下文（仅保留 3 行精炼 Diff 摘要），只留最新版本句柄，并把关键接口约束固定在首部与尾部重申。\n\n## 使用时注意\n\n- **绝不用 `len(text) // 4` 粗算中文 Token 预算**：该经验公式只适用于纯英文，套在中文或中英代码混排上会严重低估 2–3 倍真实消耗，上线前务必加载目标模型真实 Tokenizer（如 `tiktoken` 或对应 Hugging Face `AutoTokenizer`）做精确计量。\n- **严格保护 Prompt Caching 静态前缀**：开启前缀缓存时，切忌把 `current_timestamp`、随机 `request_id` 或每轮变化的计数写进 System Prompt 头部，哪怕改动开头 1 个字节也会让整段长前缀缓存全线失效。\n\n参考权威来源：[Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/)；[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Andrej Karpathy · Neural Networks: Zero to Hero（从标量自动微分到手写 GPT）](https://karpathy.ai/zero-to-hero.html)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "stanford-cs224n",
-        "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
+        "version": "62997134732830b14b22f35c041130bf8de0ded632defb1b752922a5029f000f",
         "title": "Stanford CS224N: Natural Language Processing with Deep Learning",
         "author": "Stanford University",
         "url": "https://web.stanford.edu/class/cs224n/",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准/顶校课程对应章节（Subword Tokenization & Long-Context Attention）",
         "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖Transformer、预训练、对齐与推理基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "anthropic-context-engineering",
-        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "id": "anthropic-context",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
         "author": "Anthropic Research",
-        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "参见官方工程文章关于 Attention Budget、Context Rot 与 Compaction 章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-cl",
-        "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
+        "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
         "title": "arXiv cs.CL 大语言模型与计算语言学论文流",
         "author": "arXiv cs.CL",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见计算语言学论文流中关于 BPE 分词与长上下文召回退化的研究",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪LLM架构、RAG、长上下文与评测研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "karpathy-zero-to-hero",
+        "version": "199fdd6cb1c53427558091ebaf9c40f5975f5b828a54f9acd4761e5d6f37d6cb",
+        "title": "Andrej Karpathy · Neural Networks: Zero to Hero（从标量自动微分到手写 GPT）",
+        "author": "Andrej Karpathy",
+        "url": "https://karpathy.ai/zero-to-hero.html",
+        "locator": "参见 Let's build the GPT Tokenizer（minbpe）手写 BPE 分词器章节",
+        "teachingUse": "D75 1号领域S3手算与代码直觉桥接源；支撑反向传播计算图、BPE分词与Transformer从零推演教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -202,11 +217,11 @@
     "question": "某旗舰模型标称支持 200K 上下文窗口，于是团队直接把整个 12 万 token 的历史工单库原封不动塞进 Prompt，希望省掉检索和筛选。为什么准确率反而比「精准检索 6K 关键片段」低得多？",
     "options": [
       "注意力预算被海量无关干扰项稀释（Context Rot），且关键事实埋在上下文中段极易触发「中间迷失（Lost-in-the-Middle）」，同时首字延迟（TTFT）与费用呈超线性暴涨。",
-      "200K 窗口在 10 万 token 后会自动把英文翻译成乱码。",
+      "200K 窗口在超过 10 万 token 后会自动把中文改写为乱码。",
       "因为历史工单必须按字母倒序排列模型才能读懂。"
     ],
     "correctIndex": 0,
-    "explanation": "Anthropic《Effective Context Engineering》明确指出：上下文是有限注意力预算（Attention Budget）而非无限内存。随着 token 数增加，干扰项分散注意力权重并引发 Context Rot，精炼高信噪比上下文永远优于粗暴灌满窗口。"
+    "explanation": "Anthropic《Effective Context Engineering》明确指出：上下文是有限的注意力预算（Attention Budget）而非无限内存。随着 token 数膨胀，Softmax 分母里的干扰项大幅稀释目标证据权重并引发 Context Rot，精炼高信噪比上下文永远优于粗暴灌满窗口。"
   },
   "concepts": [
     "BPE 分词",
@@ -217,18 +232,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威公开来源核验（含 Karpathy Zero-to-Hero 与 Anthropic Context Engineering）、BPE 慢动作合并与注意力稀释算例校验、练习量规与迁移任务升级；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T07:20:00.000Z",
     "sourceHashes": {
-      "stanford-cs224n": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
-      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-      "arxiv-cs-cl": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+      "stanford-cs224n": "62997134732830b14b22f35c041130bf8de0ded632defb1b752922a5029f000f",
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+      "arxiv-cs-cl": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
+      "karpathy-zero-to-hero": "199fdd6cb1c53427558091ebaf9c40f5975f5b828a54f9acd4761e5d6f37d6cb"
     },
     "sourceUrls": {
       "stanford-cs224n": "https://web.stanford.edu/class/cs224n/",
-      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-      "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "karpathy-zero-to-hero": "https://karpathy.ai/zero-to-hero.html"
     },
-    "contractHash": "475621cae6dcfeea455eb765e44d72c7f16ed3506cc07ea7af409ed06f21a8bd"
+    "contractHash": "6c1c6084e9503b30c84e5ed8f9362013d5d9cecd183a75df864609c48a0db1a2"
   }
 }

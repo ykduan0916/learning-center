@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  parseBridgeChapter,
   readingSections,
   readingNote,
   materialPresentation,
@@ -115,4 +116,19 @@ test("D60 六篇核心补课短讲去模板化精编与全量 public-course-* �
   assert.equal(humanized.chapters[1].title, "反例：忽略空行");
   assert.ok(humanized.chapters[0].body.includes("在这组数据中"));
   assert.ok(humanized.chapters[1].body.includes("本案例说明边界"));
+});
+
+test("D75 可折叠速通卡与可选深读章节标题解析", () => {
+  const fast = parseBridgeChapter("【10 分钟速通卡】从 Excel 行到三元组与 Turtle 语法");
+  assert.deepEqual(fast, {
+    kind: "fast",
+    badge: "10 分钟速通卡",
+    hint: "熟悉可跳过 · 点击展开",
+    cleanTitle: "从 Excel 行到三元组与 Turtle 语法",
+  });
+  const prereq = parseBridgeChapter("【前置速通卡】偏导、概率分布与矩阵乘法直觉");
+  assert.equal(prereq?.kind, "prereq");
+  const optional = parseBridgeChapter("【可选深读】图谱嵌入与链接预测（TransE / RotatE）");
+  assert.equal(optional?.kind, "optional");
+  assert.equal(parseBridgeChapter("常规章节标题"), null);
 });

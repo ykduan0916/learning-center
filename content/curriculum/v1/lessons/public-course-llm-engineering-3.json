@@ -2,21 +2,21 @@
   "snapshot": {
     "unit": {
       "id": "public-course-llm-engineering-3",
-      "version": "2.0.0",
-      "title": "合成数据管线、模型蒸馏与测试时算力缩放（Test-Time Compute）",
-      "subtitle": "预训练算力墙之外的新缩放定律：用强师模型 + 确定性验证器生产高纯度合成数据，并用 Best-of-N、过程验证器与推理预算路由释放测试时算力红利。",
+      "version": "3.0.0",
+      "title": "合成数据、蒸馏与推理模型（RLVR / GRPO / Test-Time Compute）深度拆解",
+      "subtitle": "突破预训练数据墙与成本墙的第二条缩放定律：从带外部验真器的拒绝采样蒸馏，到 RLVR / GRPO 催生自我检验的推理模型，再到测试时算力缩放的成本-准确率拐点决策。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-llm-engineering-3-goal-1",
-          "statement": "能对比训练时缩放与测试时算力缩放（Test-Time Compute）的成本结构，说明带确定性验证器的 Best-of-N 与思维链扩展在什么任务上性价比最高。",
+          "statement": "能拆解 RLVR（基于可验证奖励的强化学习）与 GRPO 组内相对优势公式，解释可验证奖励与思考预算为何会催生自我检验与回溯行为，并用成本-准确率拐点曲线决策推理预算路由。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-llm-engineering-3-goal-2",
-          "statement": "能设计「强师生成 + 外部确定性验真器过滤」的拒绝采样蒸馏管线，并识别无外部校验循环自喂导致的模型坍塌（Model Collapse）风险。",
+          "statement": "能对比 Logits 蒸馏与思维链拒绝采样蒸馏的适用场景，设计带确定性执行验真器的合成数据管线，并建立阻断模型坍塌（Model Collapse）的三道防线。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -24,62 +24,66 @@
         {
           "id": "public-course-llm-engineering-3-start-1",
           "statement": "建议结合《大模型工程：分词、长上下文、LoRA 微调与测试时缩放》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $N=6$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
+          "checkPrompt": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $$N=6$$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
           "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 GRPO 组内优势手算、Pass@N 收益推演、成本拐点分析与代码实践估算。"
       },
       "materials": [
         {
           "id": "deepmind-blog-rss",
-          "version": "5e5c71c35c3eb5db959f539c19a49be9888954ac1be255d594318aec82b6fc91"
+          "version": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f"
         },
         {
           "id": "openai-news-rss",
-          "version": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8"
+          "version": "bea4293d5eddcb343872252dab501a1fe4ada764a587b1a658125cfe2fb143dc"
         },
         {
           "id": "arxiv-cs-ai",
-          "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
+          "version": "ad054d74b4a0a29dff4b9543b08676d01ed597ee0553a9766397ac675d2bf84c"
+        },
+        {
+          "id": "openalex-ai-llm-agents",
+          "version": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153"
         }
       ],
       "activities": [
         {
           "id": "public-course-llm-engineering-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你要为企业的「财务规则校验与 SQL 报表生成平台」降低 70% 推理账单，同时保持 95% 以上端到端通过率。目前全部请求都直接打给昂贵的旗舰大模型（单次 $0.08，P95 延迟 6.5s）。\n\n请设计一套 **自适应路由 + 拒绝采样蒸馏 + 测试时算力缩放** 组合架构：\n1. **难度分层路由**：如何区分简单单表查询（走小模型单次直出）与复杂多表嵌套/异常诊断（走测试时多路搜索或旗舰模型）；\n2. **拒绝采样蒸馏管线**：如何利用旗舰模型的历史成功轨迹 + DuckDB 真实执行比对，筛选零幻觉合成数据集来蒸馏本地 8B 学生模型；\n3. **防模型坍塌护栏**：如果后续持续拿 8B 学生模型自己生成的输出反哺下一代训练，会出现什么退化？如何阻断？",
+          "instructions": "你要为企业的「财务规则校验与 SQL 报表生成平台」把月度推理账单削减 70%，同时保持 95% 以上端到端执行通过率。目前全部请求都无差别打给昂贵的旗舰推理模型（单次约 0.08 USD，平均消耗 3,200 思考 Token，P95 延迟 6.5s）。\n\n请设计一套 **自适应路由 + 拒绝采样蒸馏 + 测试时算力缩放** 组合架构：\n1. **成本-准确率拐点分层路由**：把请求按复杂度与可验证性分为三档（简单单表/常规聚合、中等复杂度多表关联、极难异常归因与跨期核算），分别说明为何不该给简单请求支付 10 倍思考 Token；\n2. **拒绝采样蒸馏管线**：如何利用旗舰教师模型的成功推理轨迹 + DuckDB 隔离沙盒执行与不变量断言，构建高纯度合成训练集去微调本地 8B 学生模型（并说明如何用 RLVR 进一步强化其自检能力）；\n3. **防模型坍塌护栏**：如果后续连续三代都直接拿 8B 学生模型自己生成的文本反哺下一代训练，会发生什么退化？设计两条确定性阻断规则。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "重点盯住「外部真实执行验真（Execution Verification）」：只有真正跑通 DuckDB 且结果集与标准答案/不变量完全一致的轨迹才能进入蒸馏集。",
+              "text": "盯紧「外部确定性验真器（Execution Verifier）」：只有真正在 DuckDB 沙盒跑通、不超时、且满足行数/借贷平衡不变量的轨迹才能进入蒸馏集或获得 RLVR 正奖励。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 自适应路由：前置轻量分类器/规则特征（涉及表数量、窗口函数/子查询复杂度、历史报错模式）把约 70% 常规单表/常规聚合路由至本地 8B 模型直出（成本降 90%、延迟 < 400ms）；剩余 30% 难题进入「8B 模型 Best-of-4 + DuckDB `EXPLAIN`/沙盒执行验证」或升级旗舰模型。\n2. 拒绝采样蒸馏（Rejection Sampling Fine-Tuning）：用旗舰教师模型在历史脱敏业务问题上生成多条带推理链的 SQL，全部送入隔离 DuckDB 沙盒执行——剔除语法报错、超时、结果集不符及空集退化样本，仅保留**通过真实执行与不变量校验**的轨迹去微调 8B 模型。\n3. 防模型坍塌：绝不把未经外部真值校验的模型输出循环喂给下一代训练（否则分布尾部多样性不断萎缩、误差逐代放大即 **模型坍塌**）；每代训练集必须保持一定比例的人工黄金样本与外部确定性执行验证。",
+              "text": "1. 三档自适应路由：① 约 65% 常规单表/模板聚合交由蒸馏后的本地 8B 非推理模型单次直出 + 语法/Schema 确定性校验（单次 < 0.002 USD、延迟 < 400ms，省去无意义的思考 Token 浪费）；② 约 25% 复杂多表/窗口 SQL 走「8B 模型 Best-of-4 并行采样 + DuckDB `EXPLAIN`/沙盒真执行早停过滤」（一旦某条候选跑通即提前终止）；③ 仅剩约 10% 跨期异常诊断与多约束推导升级调用旗舰推理模型并设置思考预算上限。\n2. 拒绝采样蒸馏 + RLVR：先让强教师模型在历史脱敏题库上采样多路思维链 SQL，送入只读 DuckDB 沙盒检验语法、执行耗时与黄金结果集一致性，剔除错误与冗长绕路轨迹后对 8B 模型做 SFT 冷启动；随后引入 **RLVR + GRPO**，以 DuckDB 单元测试通过为二元客观奖励（$$r \\in \\{0, 1\\}$$）强化小模型自我检查边界条件与报错回溯的能力。\n3. 防模型坍塌护栏：① 严禁未经外部确定性执行验真的模型输出进入训练集；② 每代蒸馏/强化训练集必须保留至少 20%–30% 真实人工审核黄金样本作为分布锚点，并监控输出句法多样性与长尾 SQL 算子覆盖率，一旦尾部退化立刻中止自迭代。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-llm-engineering-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-llm-engineering-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $N=6$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
+      "version": "3.0.0",
+      "baselinePrompt": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $$N=6$$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
       "transfer": {
         "id": "public-course-llm-engineering-3-transfer",
-        "version": "2.0.0",
-        "prompt": "对某代码题，单次采样通过率 $p = 0.35$，且拥有 100% 准确的单元测试验证器。若各次独立采样（温度 $T=0.7$）执行 Best-of-$N$，请计算 $N=4$ 与 $N=8$ 时至少出现一条正确解的理论上限 `Pass@N`，并说明真实场景中为什么实测值常低于该理论公式？",
+        "version": "3.0.0",
+        "prompt": "对某算法修复题，小模型单次采样通过率 $$p = 0.35$$，且你拥有 100% 准确的单元测试验证器。① 若各次采样相互独立，请计算 $$N=4$$ 与 $$N=8$$ 时 Best-of-$$N$$ 的理论上限 `Pass@N`；② 为什么线上实测往往低于该理论值，且在一次 GRPO 采样组（$$G=4$$）中若 4 条候选全部答错（奖励全为 `0`），组内优势计算会出现什么现象？该如何工程缓解？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +96,50 @@
             "type": "text"
           }
         ],
-        "reference": "独立假设下 $\\text{Pass@}N = 1 - (1 - p)^N$：$N=4$ 时为 $1 - 0.65^4 \\approx 82.1\\%$；$N=8$ 时为 $1 - 0.65^8 \\approx 96.8\\%$。但实测往往低于理论上限，因为同一模型的多次采样并非完全统计独立——在系统性知识盲区或顽固思维定势上，8 次采样可能反复犯一模一样的错（相关系数高）。提升有效多样性的手段包括切换不同提示视角、引入跨模型异构采样或带错误反馈的迭代修正（Iterative Refinement）。",
+        "reference": "① 独立假设下 $$\\text{Pass@}N = 1 - (1 - p)^N$$：$$N=4$$ 时为 $$1 - 0.65^4 \\approx \\mathbf{82.1\\%}$$；$$N=8$$ 时为 $$1 - 0.65^8 \\approx \\mathbf{96.8\\%}$$。② 实测低于理论上限的根因是同一模型的多次采样存在**强相关性**——遇到系统性知识盲区或顽固思维定势时，8 次采样容易反复掉进同一个坑；可通过多视角提示词、跨模型异构采样或带真实报错反馈的串行迭代修正提升有效多样性。③ 在 GRPO 中，若同组 $$G=4$$ 奖励全为 `[0, 0, 0, 0]`，均值与标准差均为 `0`，所有候选相对优势 $$\\hat{A}_i = 0$$，该题无法产生任何有效策略梯度（全对 `[1,1,1,1]` 亦然）；工程上需采用动态难度课程筛选（Dynamic Sampling / 剔除全 0 或全 1 组）或引入分级部分可验证奖励（如通过基础编译/子测试集给中间档奖励）。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "测试时算力与验证器前提",
+          "label": "RLVR / GRPO 与测试时算力拐点把握",
           "anchors": [
             {
               "level": 0,
-              "description": "脱离验证器质量盲目堆砌多路采样，或未区分简单/困难请求的路由成本。"
+              "description": "脱离可验证奖励前提盲目堆砌多路采样或全量开高预算思考模式。"
             },
             {
               "level": 1,
-              "description": "提出了路由与 Best-of-N，但未计算成本收益或忽略样本相关性天花板。"
+              "description": "知道 Best-of-N 与路由概念，但未算清成本-准确率拐点或说不清 RLVR/GRPO 优势计算机制。"
             },
             {
               "level": 2,
-              "description": "紧扣「验证比生成容易」前提，结合难度路由、客观执行验真与帕累托成本前沿给出落地架构。"
+              "description": "紧扣「验证比生成容易」本质，打通 RLVR/GRPO 组内优势、自我检验涌现、难度路由与早停成本控制。"
             }
           ],
-          "remediation": "在任何测试时缩放方案中，第一步永远是先写清「用什么低成本确定性验证器挑出正确答案」。",
+          "remediation": "在任何测试时缩放方案落地前，先回答两个问题：① 有没有低成本确定性验真器？② 当前题型是否值得为 10 倍思考 Token 买单，还是直接调工具更快更准？",
           "goalIds": [
             "public-course-llm-engineering-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "合成数据蒸馏与防坍塌",
+          "label": "合成数据蒸馏与防模型坍塌防线",
           "anchors": [
             {
               "level": 0,
-              "description": "直接拿大模型原始输出不加过滤批量训练小模型。"
+              "description": "直接拿大模型原始输出不加外部验真就循环喂给小模型训练。"
             },
             {
               "level": 1,
-              "description": "加入了简单去重或 LLM 自评，但缺乏外部客观真值过滤。"
+              "description": "加入了简单去重或 LLM 自评打分，但缺乏客观执行验真与真实样本锚点。"
             },
             {
               "level": 2,
-              "description": "采用拒绝采样 + 真实沙盒验真构建高纯度蒸馏集，并建立人工黄金样本锚点阻断模型坍塌。"
+              "description": "清晰区分 Logits 蒸馏与轨迹拒绝采样蒸馏，以沙盒确定性验真 + 黄金人工样本锚点彻底阻断模型坍塌。"
             }
           ],
-          "remediation": "记住：没有外部现实世界验真器（编译器/执行引擎/人类专家）参与的纯自循环合成数据，最终都会走向模型坍塌。",
+          "remediation": "记住铁律：没有外部现实世界验真器（编译器、SQL 引擎、数学求值器、人类专家）把关的纯自循环合成数据，最终都会滑向模型坍塌。",
           "goalIds": [
             "public-course-llm-engineering-3-goal-2"
           ]
@@ -145,54 +149,65 @@
     },
     "dataset": {
       "id": "public-course-llm-engineering-3-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
-      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
-      "grain": "单个 AI/Agent 系统设计与排错情境",
-      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "purpose": "检验合成数据蒸馏防坍塌、RLVR/GRPO 推理范式理解与测试时算力路由能力",
+      "grain": "单个 AI/Agent 模型训练与推理算力编排情境",
+      "coverage": "聚焦拒绝采样蒸馏、模型坍塌防线、RLVR、GRPO、Best-of-N 验证与成本-准确率拐点路由",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "生产部署时需结合目标业务验证器覆盖率、真实流量难度分布与 P95 延迟 SLA 做端到端压测。",
         "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 合成数据管线、模型蒸馏与测试时算力缩放（Test-Time Compute）\n\n当单纯堆大预训练参数遇到高质量人类语料瓶颈与推理成本墙，AI 工程开启了第二条增长曲线：**测试时算力缩放（Test-Time Compute）** 与基于客观验真器的 **拒绝采样蒸馏**。\n\n## 学完能做什么\n\n- 量化评估 **Best-of-N 验证** 与 **自适应路由** 在成本-准确率帕累托前沿上的真实收益。\n- 构建具备外部执行验真器的 **拒绝采样蒸馏** 管线，并有效规避 **模型坍塌**。\n\n## 一、测试时算力缩放的核心定律：验证比生成容易得多\n\n给定一道单次采样成功率为 $$p$$ 的可验证问题（如生成可通过单元测试的代码或通过不变量核验的 SQL），在独立采样假设下，采样 $$N$$ 次并由确定性验证器挑出通过项的成功率呈指数抬升：\n\n$$\n\\text{Pass@}N = 1 - (1 - p)^N\n$$\n\n当单次成功率仅 $$p = 0.30$$ 时，Best-of-8 就能将理论上限推至 $$1 - 0.7^8 \\approx 94.2\\%$$。DeepMind《Scaling LLM Test-Time Compute Optimally》进一步指出：按题目难度动态分配算力（**自适应路由**）——简单题 1 次小模型直出，中等题用小模型多路搜索 + 验证器，极难题调用强推理模型——往往能在相同总预算下取得比「一刀切调最大模型」更高的全站准确率。\n\n## 二、拒绝采样蒸馏与自适应路由原型（Python）\n\n```python\nfrom dataclasses import dataclass\nfrom typing import Callable\n\n@dataclass\nclass CandidateTrace:\n    prompt: str\n    reasoning: str\n    sql: str\n    exec_ok: bool\n    invariant_ok: bool\n\ndef rejection_sampling_distill(\n    prompts: list[str],\n    teacher_sample: Callable[[str], list[CandidateTrace]],\n) -> list[CandidateTrace]:\n    \"\"\"只保留通过外部确定性执行 + 业务不变量校验的高纯度轨迹用于蒸馏学生模型\"\"\"\n    accepted: list[CandidateTrace] = []\n    for p in prompts:\n        candidates = teacher_sample(p)\n        verified = [c for c in candidates if c.exec_ok and c.invariant_ok]\n        if verified:\n            # 同样正确时优先选推理最紧凑的轨迹，防止蒸馏出啰嗦废话\n            best = min(verified, key=lambda c: len(c.reasoning))\n            accepted.append(best)\n    return accepted\n\ndef route_compute_tier(complexity_score: float, has_deterministic_verifier: bool) -> str:\n    if complexity_score < 0.35:\n        return \"small_model_single_pass\"\n    if has_deterministic_verifier and complexity_score < 0.75:\n        return \"small_model_best_of_n_verified\"\n    return \"frontier_reasoning_model\"\n```\n\n## 三、反例：无外部验真器自循环引发的「模型坍塌」\n\n《Nature》发表的 **模型坍塌（Model Collapse）** 研究警示：若持续用模型自己生成且未经外部真值检验的合成文本训练下一代模型，分布长尾的罕见真实知识会逐代被截断抹平，模型输出越来越刻板趋同、事实错误逐代放大。**合成数据只有在「强师降维 + 确定性验证器严格筛选 + 保留真实人类基准锚点」三位一体下才具备长期正收益。**\n\n## 使用时注意\n\n- 生产上监控测试时缩放的真实 ROI 时，必须同时追踪 **单次有效解决成本（Cost per Verified Resolution）** 与 **P95 端到端延迟**，防止并行采样把上游并发限流打爆。\n\n参考权威来源：[Google DeepMind 官方研究博客流](https://deepmind.google/blog/rss.xml)；[OpenAI 官方研究与技术发布流](https://openai.com/news/rss.xml)；[arXiv cs.AI 人工智能最新前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 合成数据、蒸馏与推理模型（RLVR / GRPO / Test-Time Compute）深度拆解\n\n当互联网公开高质量人类语料日渐见底、千亿参数模型的预训练与单次调用成本双双撞墙时，大模型工程迎来了继「预训练缩放定律」之后的第二增长引擎：一边用**强师模型 + 确定性验证器**批量铸造高纯度合成数据、把推理能力蒸馏进低延迟小模型；另一边用 **RLVR**、**GRPO** 与 **测试时算力缩放**（Test-Time Compute）让模型在推理阶段多花思考算力换取解题准确率的跃迁。\n\n然而新技术也带来了新的烧钱陷阱：无数团队盲目给所有请求统统打开深度思考模式、或者拿未经检验的合成文本循环自训练，结果账单暴涨 10 倍、准确率不升反降。本节从底层数学到工程算账，一次拆透合成数据蒸馏与推理模型的全部核心机理。\n\n## 学完能做什么\n\n- 能够区分白盒 Logits 蒸馏与黑盒思维链 **拒绝采样蒸馏**，并设计带确定性过滤与真实样本锚点的防 **模型坍塌** 合成管线。\n- 能够手算 **RLVR** 与 **GRPO** 的组内相对优势，讲清为何可验证奖励配合思考预算会催生自我检验与回溯（Aha Moment）。\n- 能够绘制 **测试时算力缩放** 的成本-准确率拐点曲线，用 **Best-of-N 验证** 与 **自适应路由** 实现成本与精度的帕累托最优。\n\n## 一、合成数据管线与蒸馏：拒绝采样蒸馏 vs 模型坍塌防线\n\n如何把昂贵旗舰模型（如 600B+ 闭源推理模型）在垂直领域的推理本领迁移到一块单卡即可跑飞的 8B 私有模型上？工业界主要采用两条技术路线：\n\n1. **白盒 Logits 分布蒸馏（KL Distillation）**：在每一 token 位置最小化学生模型输出概率分布 $$P_S$$ 与教师模型软概率分布 $$P_T$$ 之间的 KL 散度 $$D_{\\text{KL}}(P_T \\parallel P_S)$$。它保留了教师模型对「次优候选词」的暗知识，但前提是你能访问教师模型完整权重或大范围 Top-K Logprobs，因此多见于同一模型家族内部的尺寸压缩（如 70B → 8B）。\n2. **黑盒思维链轨迹 SFT 与拒绝采样蒸馏（Rejection Sampling Fine-Tuning, RFT）**：不需要教师模型权重！让强教师模型针对每道业务题生成 $$K$$ 条带完整推理步骤的候选解，随后全部送入**外部确定性验证器**（编译器、单元测试、DuckDB SQL 执行引擎或符号数学核验器）严格筛选——丢弃所有执行失败、结果不符或绕弯注水的轨迹，只保留**真正跑通且推理紧凑**的轨迹对 8B 学生模型做监督微调。在代码、SQL 与数学题上，几万条经执行验真的蒸馏轨迹往往能让 8B 小模型跨级打平未微调的 70B 通用模型！\n\n### 警惕致命陷阱：无外部验真自循环导致的「模型坍塌」\n\n发表于《Nature》的经典研究揭示了 **模型坍塌（Model Collapse）** 现象：如果团队为了省钱，持续用模型自己生成的合成文本直接训练下一代模型，且中间缺乏外部现实世界真值把关，分布长尾的罕见知识与多元表达会在每一次抽样截断中被永久抹平——几代之后模型方差急剧萎缩，输出变得高度刻板雷同，细微事实错误被逐代放大固化。\n\n筑牢合成数据防线必须死守**三位一体原则**：\n- **非对称降维（Strong-to-Weak）**：永远用能力显著更强的教师或「多路搜索 + 工具反馈」生成数据，去蒸馏更小的学生；\n- **确定性验真滤网（Verification Filter）**：只允许通过客观程序/执行器验证（而非仅靠另一个 LLM 拍脑袋打分）的样本进入训练集；\n- **真实黄金锚点（Human Golden Mix）**：每一代训练集始终保留 20%–30% 经人类专家核验的真实业务数据，锚定真实分布的尾部多样性。\n\n## 二、推理模型新范式：RLVR、GRPO 与涌现式自我检验（Aha Moment）\n\n过去做大模型对齐主要靠 RLHF——先雇人标注偏好数据，再训一个神经网络奖励模型（Reward Model, RM）去给回答打分。但神经网络 RM 存在天然软肋：**奖励黑客（Reward Hacking）**——模型很快会摸清 RM 喜欢「篇幅长、排版整齐、语气礼貌」的漏洞，哪怕逻辑全错也能骗到高分。\n\n新一代推理模型（从 OpenAI o1/o3 到 DeepSeek-R1 范式）彻底换了赛道，核心突破叫 **RLVR（Reinforcement Learning with Verifiable Rewards，基于可验证奖励的强化学习）**：\n\n- **抛弃含糊的神经网络打分器**，在数学、编程、SQL、形式逻辑、工具调用等具备客观标准的领域，直接用**确定性规则与执行器**发奖励：代码通过全部隐藏单元测试则 $$r = 1$$、否则 $$r = 0$$；答案格式严格遵循 `<think>...</think><answer>...</answer>` 额外给小额格式分。你根本不可能靠写漂亮废话骗过 Python 解释器！\n\n### 慢动作手算 GRPO：砍掉一半训练显存的组内相对优势\n\n传统 PPO 算法需要同时维护策略模型、参考模型、奖励模型以及一个与主模型同样庞大的**价值评估网络（Critic）**，显存开销极其恐怖。**GRPO（Group Relative Policy Optimization，组相对策略优化）** 干脆彻底砍掉 Critic 网络：对同一个问题 $$q$$，让当前策略采样一组 $$G$$ 条候选推理轨迹 $$\\{o_1, o_2, \\dots, o_G\\}$$，用确定性验证器算出各自奖励 $$\\{r_1, r_2, \\dots, r_G\\}$$，然后直接拿**组内平均分当基线**，计算每条轨迹的标准化相对优势：\n\n$$\n\\hat{A}_i = \\frac{r_i - \\text{mean}(\\{r_1, \\dots, r_G\\})}{\\text{std}(\\{r_1, \\dots, r_G\\}) + \\epsilon}\n$$\n\n来看一次慢动作手算：假设给模型一道复杂的窗口函数 SQL 题，设置每组采样 $$G = 4$$ 条轨迹，经 DuckDB 单元测试得到二元奖励：$$r = [0,\\, 1,\\, 0,\\, 1]$$（忽略极小平滑项 $$\\epsilon = 10^{-8}$$）：\n\n| 轨迹编号 | 轨迹推理特征 | 确定性验证奖励 $$r_i$$ | 组均值 $$\\mu$$ | 组标准差 $$\\sigma$$ | GRPO 相对优势 $$\\hat{A}_i$$ | 策略梯度更新方向 |\n|---|---|---|---|---|---|---|\n| **$$o_1$$** | 直接抢答，漏掉 `NULL` 边界条件 | `0` | `0.5` | `0.5` | **$$-1.0$$** | 压低该草率轨迹生成概率 |\n| **$$o_2$$** | 先列测试表、发现去重漏洞后重写通过 | `1` | `0.5` | `0.5` | **$$+1.0$$** | 强力放大自检与重写行为 |\n| **$$o_3$$** | 写错 `JOIN` 键导致结果翻倍 | `0` | `0.5` | `0.5` | **$$-1.0$$** | 压低该错误模式概率 |\n| **$$o_4$$** | 核对粒度后输出紧凑正确查询 | `1` | `0.5` | `0.5` | **$$+1.0$$** | 强化正确推理路径 |\n\n### 为什么 RLVR + 思考预算会自发涌现「顿悟时刻（Aha Moment）」？\n\n许多人以为「自我检验、发现算错后主动回溯重试」是人类工程师一条条写进监督数据的。但 **RLVR** 训练揭示了一个深刻现象：只要给模型足够长的输出思考预算，并严格按最终验证结果发奖，**凡是急着猜答案的短轨迹在难题上拿 $$r=0$$（被赋予负优势），而偶尔在草稿里多停一步、代入特例反查、发现矛盾立刻写下「等等，刚才这里漏算了负数情况，让我重新推导」的长轨迹拿到了 $$r=1$$（被赋予正优势）**。经过数千轮强化迭代，搜索、验证与回溯策略便作为最大化期望奖励的最优解自然涌现出来！\n\n## 三、测试时算力缩放（Test-Time Compute）与成本-准确率拐点曲线\n\n在推理上线阶段，**测试时算力缩放** 沿着两条正交轴展开：\n\n1. **并行搜索轴（Best-of-N 验证）**：让中小模型以适中采样温度（如 $$T = 0.7$$）并行产出 $$N$$ 条候选解，再用确定性验证器（或过程奖励模型 PRM）择优。在各次采样统计独立的理想假设下，至少命中一条正解的概率呈指数抬升：\n\n$$\n\\text{Pass@}N = 1 - (1 - p)^N\n$$\n\n当单次通过率仅 $$p = 0.30$$ 时：$$N=1$$ 为 $$30.0\\%$$，$$N=2$$ 跃升至 $$51.0\\%$$，$$N=4$$ 达 $$76.0\\%$$，$$N=8$$ 理论上限高达 $$\\mathbf{94.2\\%}$$！注意真实场景中同一模型的多次采样存在相关性，实测曲线会早于理论值趋平，此时配合「不同提示视角」或「拿到真实报错后串行修正」比纯堆大 $$N$$ 更划算。\n2. **串行深度思考轴（Extended Thinking）**：允许推理模型在输出最终答案前动态花费几百到上万个内部思考 Token 做多步演绎与自检。\n\n### 成本-准确率拐点分析：什么时候值得为 10 倍思考 Token 买单？\n\nDeepMind《Scaling LLM Test-Time Compute Optimally》证明：**「所有题目一刀切用最强推理模型」在经济学上几乎永远是次优解**。看下面这张真实的工程拐点对比表：\n\n| 任务类型 | 快速非推理 8B + 确定性工具 | 深度推理模型（约 10 倍思考 Token） | 工程最优决策（拐点判断） |\n|---|---|---|---|\n| **简单单表 SQL / 意图分类 / JSON 抽取** | 准确率 96%、耗时 0.3s、0.001 USD | 准确率 96.5%、耗时 7.2s、0.04 USD | **坚决用快速模型直出**：多花 40 倍钱与 24 倍延迟只换 0.5% 增益，完全负 ROI |\n| **精确大数乘除 / 18 位单号核对 / 查实时汇率** | 准确率 **100%**、耗时 0.1s（调工具） | 准确率 91%、耗时 9.0s、0.05 USD | **确定性工具碾压完胜**：绝不花 4,000 思考 Token 去心算机器 1 微秒算完的事 |\n| **复杂跨表报表 / 隐蔽并发 Bug 修复 / 竞赛数学** | 准确率 46%、耗时 0.5s | 准确率 **89%**、耗时 8.5s、0.06 USD | **果断支付测试时算力**：43 个百分点的精度跃迁远超单次几美分的推理成本 |\n| **中等难度代码与 SQL（自带沙盒验真器）** | 单次 55%；**Best-of-4 + 验真早停 → 91%**（0.005 USD） | 单次 90%、耗时 7.5s、0.05 USD | **中小模型 Best-of-N 性价比之王**：成本仅大推理模型的 1/10，精度反超 |\n\n这套分流思想的工程落地形态就是 **自适应路由（Adaptive Compute Routing）**：前置轻量分类器或复杂度规则，根据「任务难度估计」与「是否拥有低成本确定性验证器」动态签发算力预算。\n\n## 四、工程实战：Best-of-N 验证早停与自适应算力路由原型（Python）\n\n下面这段可直接运行的 Python 原型演示了三件协同工作：① 按难度与验证器可用性执行 **自适应路由**；② 对中等难题执行带**早停（Early Exit）**与硬预算熔断的 **Best-of-N 验证**——只要第 2 条候选跑通沙盒验真就立刻停止，省去后续采样成本；③ 将通过客观验真的最紧凑轨迹自动沉淀为 **拒绝采样蒸馏** 数据集。\n\n```python\nfrom dataclasses import dataclass\nfrom typing import Callable\n\n@dataclass\nclass Candidate:\n    prompt: str\n    reasoning: str\n    answer: str\n    tokens_used: int\n\ndef route_compute_tier(complexity: float, has_deterministic_verifier: bool) -> dict:\n    \"\"\"按难度与确定性验证器可用性动态分配测试时算力预算\"\"\"\n    if complexity < 0.35:\n        return {\"tier\": \"fast_small_model\", \"n_samples\": 1, \"max_thinking_tokens\": 0}\n    if has_deterministic_verifier and complexity < 0.78:\n        return {\"tier\": \"small_best_of_n_verified\", \"n_samples\": 6, \"max_thinking_tokens\": 512}\n    return {\"tier\": \"frontier_reasoning_model\", \"n_samples\": 1, \"max_thinking_tokens\": 4096}\n\ndef best_of_n_with_early_exit(\n    prompt: str,\n    sampler: Callable[[str, int], Candidate],\n    verifier: Callable[[str], tuple[bool, str]],\n    max_n: int = 6,\n    token_budget: int = 8000,\n) -> dict:\n    \"\"\"带确定性验证器早停与 Token 预算熔断的 Best-of-N 执行器\"\"\"\n    spent_tokens = 0\n    passed_traces: list[Candidate] = []\n    for attempt in range(1, max_n + 1):\n        cand = sampler(prompt, attempt)\n        spent_tokens += cand.tokens_used\n        ok, reason = verifier(cand.answer)\n        if ok:\n            passed_traces.append(cand)\n            # 线上服务追求低延迟与低成本：拿到首条经客观验真通过的解立刻早停！\n            return {\"status\": \"verified\", \"attempt\": attempt, \"spent_tokens\": spent_tokens, \"answer\": cand.answer}\n        if spent_tokens >= token_budget:\n            return {\"status\": \"budget_exceeded\", \"attempt\": attempt, \"spent_tokens\": spent_tokens, \"last_err\": reason}\n    return {\"status\": \"escalate_to_frontier\", \"attempt\": max_n, \"spent_tokens\": spent_tokens}\n\ndef build_rejection_sampling_dataset(\n    raw_traces: list[Candidate],\n    verifier: Callable[[str], tuple[bool, str]],\n) -> list[Candidate]:\n    \"\"\"拒绝采样蒸馏：只保留通过确定性验真且推理最紧凑的轨迹，防蒸馏出啰嗦废话\"\"\"\n    by_prompt: dict[str, list[Candidate]] = {}\n    for tr in raw_traces:\n        ok, _ = verifier(tr.answer)\n        if ok:\n            by_prompt.setdefault(tr.prompt, []).append(tr)\n    return [min(group, key=lambda c: len(c.reasoning)) for group in by_prompt.values()]\n\nif __name__ == \"__main__\":\n    print(\"简单单表路由:\", route_compute_tier(0.20, True))\n    print(\"复杂多表+沙盒路由:\", route_compute_tier(0.62, True))\n    print(\"无验真器难题路由:\", route_compute_tier(0.85, False))\n```\n\n## 边界反例：在没有确定性验证器的开放文案题上盲目开 16 路 Best-of-N 与深度思考\n\n某电商客服与营销文案团队看到推理模型在数学竞赛上大杀四方，于是未经分层直接把「商品种草文案与客诉安抚回复」全量切换成高思考预算推理模式，外加 8 路并行 Best-of-8 采样，再用一个未经标定的 LLM 裁判挑「最好的一条」。\n\n上线三天后复盘数据触目惊心：单次请求 Token 消耗暴涨 **14 倍**，用户平均等待首字时间从 1.1 秒飙升到 **18.5 秒**；更讽刺的是，线上人工盲测满意度反而下降了 9%——因为在缺乏客观对错标准的开放式情感沟通中，模型过度思考会反复自我审查、堆砌四平八稳的免责官话，丧失自然温度，而无锚点的 LLM 裁判又天然偏爱冗长废话。\n\n**核心教训**：测试时算力缩放与 **RLVR** 的黄金前提是**「验证比生成容易（Verification is easier than Generation）」**。没有客观校验或硬约束求解的开放创作任务，追求的应是低延迟、风格精准与高信噪比上下文，而不是无节制燃烧思考 Token。\n\n## 使用时注意\n\n- **核心北极星指标不是单次调用单价，而是「单次有效解决成本（Cost per Verified Resolution）」**：小模型便宜 10 倍，但如果连错 5 次还修不好，综合成本与延迟反而不如直接按拐点路由一次命中。\n- **务必对思考 Token 设硬上限并控制并行突发限流**：在生产 API 调用中必须显式配置 `max_thinking_tokens` 防止模型在无解死胡同里陷入无限自言自语；启用并行 Best-of-N 时需评估上游 TPM/RPM 配额，避免高峰期把并发池打爆。\n\n参考权威来源：[Google DeepMind 官方研究博客流](https://deepmind.google/blog/rss.xml)；[OpenAI 官方研究与技术发布流](https://openai.com/news/rss.xml)；[arXiv cs.AI 人工智能最新前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10)；[OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进](https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "deepmind-blog-rss",
-        "version": "5e5c71c35c3eb5db959f539c19a49be9888954ac1be255d594318aec82b6fc91",
+        "version": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f",
         "title": "Google DeepMind 官方研究博客流",
         "author": "Google DeepMind",
         "url": "https://deepmind.google/blog/rss.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 Scaling LLM Test-Time Compute Optimally 与推理缩放相关研究博客",
         "teachingUse": "D73一级核心领域S1/S2研究动态源；追踪科学AI、推理模型、世界模型与多模态进展。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "openai-news-rss",
-        "version": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8",
+        "version": "bea4293d5eddcb343872252dab501a1fe4ada764a587b1a658125cfe2fb143dc",
         "title": "OpenAI 官方研究与技术发布流",
         "author": "OpenAI",
         "url": "https://openai.com/news/rss.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 Learning to Reason with LLMs 及强化学习推理模型技术发布文章",
         "teachingUse": "D73一级核心领域S2官方动态源；追踪前沿模型发布、安全评测系统卡与研究突破。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-ai",
-        "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073",
+        "version": "ad054d74b4a0a29dff4b9543b08676d01ed597ee0553a9766397ac675d2bf84c",
         "title": "arXiv cs.AI 人工智能最新前沿论文流",
         "author": "arXiv cs.AI",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 RLVR、GRPO、测试时搜索与合成数据蒸馏相关前沿论文",
         "teachingUse": "D73一级核心领域S1增量论文源；按条目游标追踪推理、规划与智能体最新论文。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openalex-ai-llm-agents",
+        "version": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153",
+        "title": "OpenAlex 高引学术流 · 大模型推理、Agent 与检索演进",
+        "author": "OpenAlex (S1 学术高引)",
+        "url": "https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index",
+        "locator": "参见高引学术流中推理模型强化学习、蒸馏与验证器缩放相关文献",
+        "teachingUse": "D74一级核心领域S1学术高引演进源（OpenAlex 被引>30 + 完整摘要）；筛选经过同行与社区引证的大模型推理、Agent与检索范式演进论文。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -202,33 +217,36 @@
     "question": "在生产 SQL 生成与代码修复服务中，团队在「直接调 1 次昂贵的超大推理模型」与「用便宜 10 倍的中小模型并行采样 $$N=6$$ 条候选 + 跑真实 SQL 解释器/单元测试过滤（Best-of-N）」之间做权衡。后者能够反超前者的前提条件是？",
     "options": [
       "存在廉价且高精度的外部确定性验证器（Verifier），能可靠区分哪条候选结果正确；在没有可靠验证器的开放写作题上，盲目 Best-of-N 收益有限。",
-      "只要采样次数 $$N$$ 够大，不需要验证器随便挑第一条也会变准。",
-      "中小模型永远不可能在任何任务上通过测试时算力追平超大模型。"
+      "只要采样次数 $$N$$ 够大，不需要验证器随便挑第一条也会自然变准。",
+      "中小模型永远不可能在任何任务上通过测试时算力追平或反超超大模型。"
     ],
     "correctIndex": 0,
-    "explanation": "DeepMind 与 OpenAI 的测试时缩放研究证明：**验证远比生成容易（Verification is easier than Generation）**。只要任务具备客观验真器（编译器、单元测试、形式化校验、算术核对），对中小模型施加测试时搜索往往能在同等甚至更低成本下击败单次调用更大模型。"
+    "explanation": "DeepMind 与 OpenAI 的测试时缩放研究证明：**验证远比生成容易（Verification is easier than Generation）**。只要任务具备客观确定性验真器（编译器、单元测试、SQL 沙盒、算术核对），对中小模型施加测试时搜索与早停往往能在同等甚至更低成本下击败单次调用更大模型。"
   },
   "concepts": [
     "测试时算力缩放",
     "拒绝采样蒸馏",
     "Best-of-N 验证",
     "自适应路由",
-    "模型坍塌"
+    "模型坍塌",
+    "RLVR"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威公开来源核验（含 OpenAlex 高引学术源）、RLVR/GRPO 组内优势手算校验、合成数据防坍塌与成本-准确率拐点路由升级；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T07:20:00.000Z",
     "sourceHashes": {
-      "deepmind-blog-rss": "5e5c71c35c3eb5db959f539c19a49be9888954ac1be255d594318aec82b6fc91",
-      "openai-news-rss": "f031387a0ec022ce3d263a2c5306fd1a3ef8a3453595a5ccb1914239caffccb8",
-      "arxiv-cs-ai": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
+      "deepmind-blog-rss": "9c92f29eb29326b99ea4da7c4b4bc957a7fe574ec861bfa64cd03db529f99c7f",
+      "openai-news-rss": "bea4293d5eddcb343872252dab501a1fe4ada764a587b1a658125cfe2fb143dc",
+      "arxiv-cs-ai": "ad054d74b4a0a29dff4b9543b08676d01ed597ee0553a9766397ac675d2bf84c",
+      "openalex-ai-llm-agents": "abac968557120df00792cf8eaeab2dd1d47e19e99ea82872b8ac1c32268b0153"
     },
     "sourceUrls": {
       "deepmind-blog-rss": "https://deepmind.google/blog/rss.xml",
       "openai-news-rss": "https://openai.com/news/rss.xml",
-      "arxiv-cs-ai": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "arxiv-cs-ai": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "openalex-ai-llm-agents": "https://api.openalex.org/works?search=large+language+model+agent+reasoning+retrieval&filter=from_publication_date:2025-01-01,cited_by_count:>30,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index"
     },
-    "contractHash": "d6e707c6157e366a71c5f690f7f52fca1834fb313629875d455c8fef88de13d5"
+    "contractHash": "25735ac44c8457bd275e57a59f3df40376d558a89239afcea2b85bd24270da7f"
   }
 }

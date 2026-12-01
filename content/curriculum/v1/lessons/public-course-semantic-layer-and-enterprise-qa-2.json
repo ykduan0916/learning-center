@@ -1,0 +1,285 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-semantic-layer-and-enterprise-qa-2",
+      "version": "3.0.0",
+      "title": "两条工业落地路线正面对比：BI 语义层（MetricFlow / Cube）vs 虚拟知识图谱（Ontop VKG）",
+      "subtitle": "不再空谈概念！用同一个「华东区冷链净 GMV 与达标履约率」实战需求，正面编写对比 dbt MetricFlow、Cube 语义层与 Ontop VKG（R2RML + OWL 2 QL），掌握混合架构选型决策树。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
+      "goals": [
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-2-goal-1",
+          "statement": "能分别用 dbt MetricFlow / Cube 声明式 YAML 与 R2RML + Ontop 映射表达同一套指标与实体 Join 契约，避免汇总扇出翻倍。",
+          "evidence": "完成本节场景排错练习与迁移设计，保留量化依据与口径边界说明。"
+        },
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-2-goal-2",
+          "statement": "能从查询模式（OLAP 指标聚合 vs 多跳关系逻辑推理）、运维门槛与异构联邦成本给出两条路线的工程选型决策树。",
+          "evidence": "完成本节场景排错练习与迁移设计，保留量化依据与口径边界说明。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-2-start-1",
+          "statement": "建议已完成第 1 节「为什么直连数据库的 Text-to-SQL 卡在 ~16%」，并了解基础 Turtle/SPARQL 语法，或直接作答起点诊断题。",
+          "checkPrompt": "在 Ontop VKG（虚拟知识图谱）架构中，当用户提交一条查父类 `ex:ValidColdChainOrder` 的 SPARQL 查询时，Ontop 是如何从底层关系数据库获取结果的？",
+          "ifUnknown": "先完成起点诊断题定位盲区，再按慢动作算例逐步精读。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 30,
+        "max": 45,
+        "basis": "按慢动作算例手算、可执行代码对照与场景实战排错估算。"
+      },
+      "materials": [
+        {
+          "id": "dbt-semantic-layer",
+          "version": "7d740c33f65e67ae47f92a4e2a109c02ab6415b8191b269cb5636c91de01671b"
+        },
+        {
+          "id": "gh-metricflow-releases",
+          "version": "9c415e5a7aca1e8e8cd8132fcf87863d4a3aff863f869579b940723865deb0eb"
+        },
+        {
+          "id": "cube-data-modeling",
+          "version": "0a15b2d96290e6ea303f6dce7a4626fa2a82a0b6cf807f943720df55dc4c7859"
+        },
+        {
+          "id": "gh-cube-releases",
+          "version": "ab8d5d9b06fe981f8f3736a9786c1aa595ea75c9f592648b9b5b75ee26f1c1c4"
+        },
+        {
+          "id": "ontop-vkg-guide",
+          "version": "ad820fb2f2c43d9beb457baada780df7bedf3e6bcf7af0859ddc5af46878cce6"
+        },
+        {
+          "id": "r2rml-spec",
+          "version": "a94b636c0572f0104375e577987b1c7861920253bafbd2f9814eb3eceb7b338f"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "鲜途冷链零售计划在 Q1 同时支持两类核心问数场景：\n- 场景 A：全国 180 家门店店长每天早 8 点并发查询「昨日净 GMV、7 日滚动损耗率、冷链达标履约率同比」，要求 P95 响应 < 800ms；\n- 场景 B：食安合规部按需查询「所有属于『高风险低温乳制品』及其下属 12 个细分品类的供应商，在 ERP（PostgreSQL）与质检系统（Oracle）中是否存在近 90 天超温批次」，且两套库暂不允许做 ETL 合并。\n\n请给出你的架构选型方案（单一架构还是混合架构？），分别说明场景 A 和场景 B 选用 MetricFlow/Cube 还是 Ontop VKG 的具体理由，并指出若把两者反过来选型会触发什么具体性能或表达力故障。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "场景 A 是高并发 OLAP 比率/滚动窗口聚合 + 毫秒级预聚合刚需；场景 B 是跨异构库零搬迁 + 品类层级子类推理刚需。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "推荐采用**双引擎混合架构**（共享统一主实体 ID：`store_id` / `supplier_id` / `sku_id`）：\n1. **场景 A → Cube 语义层（或 dbt MetricFlow + 物化层）**：高并发早高峰看板需要预聚合 Rollup（Cube Store）把 P95 压在 800ms 内，且 7 日滚动损耗率、同比与达标履约率属于典型 OLAP 比率/派生指标；声明式 `one_to_many` 关系可天然防扇出。\n2. **场景 B → Ontop VKG（+ Trino 联邦层）**：ERP 与质检库异构且不允许 ETL 合并，正好发挥 VKG 零搬迁优势；通过 OWL 2 QL 声明 12 个细分品类为 `ex:HighRiskChilledDairy` 的子类，合规部只查父类即可自动重写下推覆盖全部 12 类。\n3. **反向选型故障**：若用 Ontop VKG 扛场景 A，无内置预聚合且复杂滚动窗口+多分支 UNION 重写会拖垮源库 CPU；若用 MetricFlow 扛场景 B，既无法绕开跨库 ETL 合并前提，也缺少自动子类继承推理，每次新增细分品类都要手工改 SQL 枚举。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-semantic-layer-and-enterprise-qa-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-semantic-layer-and-enterprise-qa-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在 Ontop VKG（虚拟知识图谱）架构中，当用户提交一条查父类 `ex:ValidColdChainOrder` 的 SPARQL 查询时，Ontop 是如何从底层关系数据库获取结果的？",
+      "transfer": {
+        "id": "public-course-semantic-layer-and-enterprise-qa-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某团队在 Cube 语义层里配置了 `orders` 与 `order_items` 的 Join，却不小心把 `relationship` 写成了 `one_to_one`（实际是 `one_to_many`）。请预测这会导致什么隐蔽后果？相比之下，dbt MetricFlow 是通过什么元信息来避免这种配置失误的？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **Cube 错配后果**：Cube 只有在识别到 `one_to_many` 或 `many_to_many` 存在扇出风险时，才会自动启用基于主键的对称聚合（Symmetric Aggregate）去重改写；若错标为 `one_to_one`，Cube 会以为连接不会增加行数，直接生成裸 `SUM(net_rev_cny)`，导致订单金额再次按商品明细行数翻倍，且全程无报错！\n2. **dbt MetricFlow 机制与兜底**：MetricFlow 要求在每个 `semantic_model` 中明确区分 `primary` 实体与 `foreign` 实体（一个模型的 grain 由其 `primary` 实体唯一决定），编译器在构造连接计划时天然把 `primary -> foreign` 识别为 `1:N` 关系，并默认在各自实体粒度完成聚合后再外连接；上线前还应配合 dbt `unique` + `not_null` 主键数据测试，从源头防止物理表主键重复破坏基数假设。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "两条语义路线能力匹配与选型逻辑",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "主张只用单一工具硬扛全部场景，未分析高并发 OLAP 与跨库子类推理差异。"
+            },
+            {
+              "level": 1,
+              "description": "选对各自引擎，但未说明预聚合、OWL 2 QL 重写或零搬迁等核心工程机制。"
+            },
+            {
+              "level": 2,
+              "description": "精准给出混合架构与统一主实体键方案，清晰论证双方核心机制与反向选型故障。"
+            }
+          ],
+          "remediation": "对照决策矩阵检查：高并发聚合看预聚合与派生比率支持；异构零搬迁与分类推理看 OWL 2 QL 重写。",
+          "goalIds": [
+            "public-course-semantic-layer-and-enterprise-qa-2-goal-2"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "防扇出契约与基数校验严谨度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为只要用了语义层工具就绝对不会再出现扇出错误。"
+            },
+            {
+              "level": 1,
+              "description": "指出 `one_to_one` 标错会导致算重，但未说明 MetricFlow 主外实体声明与主键唯一性测试。"
+            },
+            {
+              "level": 2,
+              "description": "准确阐明 Cube 对称聚合触发条件、MetricFlow primary/foreign 粒度编译及物理主键测试兜底。"
+            }
+          ],
+          "remediation": "语义层的防扇出能力依赖于准确的主键与基数元数据——元数据填错一样会静默翻倍！",
+          "goalIds": [
+            "public-course-semantic-layer-and-enterprise-qa-2-goal-1"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-semantic-layer-and-enterprise-qa-2-scenario",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售 · 语义层与精准问数工程情境",
+      "provenance": "基于公开实证论文、W3C 规范与开源语义层引擎文档构造的教学合成企业数仓情境，不含真实商业机密数据。",
+      "purpose": "检验 Schema 排错、语义建模选型与可审计问数管道设计能力",
+      "grain": "订单 / 订单明细 / 退款 / 门店四表微数仓与问数查询计划",
+      "coverage": "聚焦企业级 Text-to-SQL 故障诊断、语义层编译与权限审计边界",
+      "timeSemantics": "业务口径统一采用 Asia/Shanghai (UTC+8) 签收履约日",
+      "limitations": [
+        "示例 YAML 与 R2RML 聚焦核心语义结构，生产部署时需按目标版本的 dbt MetricFlow / Cube / Ontop 语法清单补充数据源连接与缓存刷新策略。",
+        "Ontop VKG 跨异构数据库联邦通常需配合 Trino、Dremio 或 Teiid 等虚拟联邦层完成底层多库协议路由。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 两条工业落地路线正面对比：BI 语义层（MetricFlow / Cube）vs 虚拟知识图谱（Ontop VKG）\n\n明确「裸库直连 Text-to-SQL 行不通」后，**鲜途冷链零售**架构评审分成两派：BI 团队力推 **dbt MetricFlow / Cube 语义层**，知识图谱团队力推 **Ontop VKG（虚拟知识图谱）**。拿**同一个需求**——「华东区冷链净 GMV 与达标履约率」同台写代码硬碰硬！\n\n## 学完能做什么\n\n- 用 **dbt MetricFlow**、**Cube 语义层** 与 **R2RML + OWL 2 QL + Ontop VKG** 实现同一指标与无扇出 Join。\n- 看懂 **OWL 2 QL 查询重写**如何把 SPARQL 实时翻译为下推 SQL（Zero-ETL）。\n- 用决策矩阵完成选型与混合分工（数据分析领域「指标治理与归因分析」聚焦指标拆解与归因，本课搭建底层**语义层**与本体架构，确保人和 AI 算出的永远是同一个数）。\n\n## 同一需求与 4 笔订单手算基准\n\n限定有效订单集 $$\\mathcal{O}_{\\text{valid}}$$（`DELIVERED`、`RETAIL`、`is_test=0`）：\n\n$$\n\\text{净 GMV} = \\sum_{o \\in \\mathcal{O}_{\\text{valid}}} \\text{net\\_rev}(o) - \\sum_{r \\in \\mathcal{R}_{\\text{app}}} \\text{refund}(r), \\quad \\text{达标履约率} = \\frac{|\\{o \\in \\mathcal{O}_{\\text{valid}} : T_{\\max}(o) \\le 6^\\circ\\text{C} \\land \\text{on\\_time}\\}|}{|\\mathcal{O}_{\\text{valid}}|}\n$$\n\n| order_id | store | region | net_rev | refund | max_temp | on_time | 华东有效/达标 |\n|---|---|---|---|---|---|---|---|\n| `ORD_9101` | `ST_SH_01` | `EAST` | 1500 | 150(2笔) | 4.2°C | `true` | 有效 / **达标** |\n| `ORD_9102` | `ST_HZ_02` | `EAST` | 1200 | 0 | 5.1°C | `true` | 有效 / **达标** |\n| `ORD_9103` | `ST_SH_01` | `EAST` | 900 | 0 | **9.4°C** | `true` | 有效 / **超温** |\n| `ORD_9104` | `ST_SZ_05` | `SOUTH` | 2000 | 0 | 3.8°C | `true` | 华南（排除） |\n\n手算基准：**华东有效单 = 3 笔**，**净 GMV = $$(1500+1200+900)-150 = 3450$$ 元**，**达标履约率 = $$2/3 \\approx 66.7\\%$$**。\n\n## 路线一：BI 语义层（dbt MetricFlow 与 Cube 语义层）\n\nBI 语义层通过声明「主外实体 + 度量 + 派生指标」构建无环 Join DAG，编译器按粒度拆 CTE 或启用对称聚合，彻底阻断扇出：\n\n```yaml\n# 1A. dbt MetricFlow (cold_chain.yml)\nsemantic_models:\n  - name: cold_chain_orders\n    model: ref('fct_valid_orders') # 已剔除测试/取消/调拨单\n    defaults: { agg_time_dimension: delivered_cst }\n    entities: [{ name: order, type: primary, expr: order_id }, { name: store, type: foreign, expr: store_id }]\n    measures:\n      - { name: valid_rev, agg: sum, expr: net_rev_cny }\n      - { name: valid_cnt, agg: count, expr: order_id }\n      - { name: ok_cnt, agg: sum, expr: \"CASE WHEN max_temp_c<=6 AND on_time THEN 1 ELSE 0 END\" }\n  - name: approved_refunds\n    model: ref('fct_approved_refunds')\n    entities: [{ name: refund, type: primary, expr: refund_id }, { name: order, type: foreign, expr: order_id }]\n    measures: [{ name: refund_amt, agg: sum, expr: refund_amt }]\nmetrics:\n  - { name: net_gmv, type: derived, type_params: { expr: \"valid_rev-COALESCE(refund_amt,0)\", metrics: [valid_rev, refund_amt] } }\n  - { name: sla_rate, type: ratio, type_params: { numerator: ok_cnt, denominator: valid_cnt } }\n```\n\n**Cube 语义层**进一步提供独立网关（SQL/REST/MCP）、基于 `one_to_many` 的**对称聚合**与 `pre_aggregations` 毫秒缓存：\n\n```yaml\n# 1B. Cube 语义层 (cubes/orders.yml)\ncubes:\n  - name: cold_chain_orders\n    sql: \"SELECT * FROM analytics.orders WHERE status='DELIVERED' AND order_type='RETAIL' AND is_test=0\"\n    joins:\n      - { name: stores, relationship: many_to_one, sql: \"{CUBE}.store_id={stores}.store_id\" }\n      - { name: refunds, relationship: one_to_many, sql: \"{CUBE}.order_id={refunds}.order_id\" }\n    dimensions:\n      - { name: order_id, sql: order_id, type: string, primary_key: true }\n      - { name: delivered_cst, sql: \"delivered_at AT TIME ZONE 'Asia/Shanghai'\", type: time }\n    measures:\n      - { name: valid_rev, sql: net_rev_cny, type: sum }\n      - { name: net_gmv, sql: \"{valid_rev}-COALESCE({refunds.total},0)\", type: number }\n      - { name: ok_cnt, sql: order_id, type: count, filters: [{ sql: \"{CUBE}.max_temp_c<=6 AND {CUBE}.on_time\" }] }\n      - { name: sla_rate, sql: \"1.0*{ok_cnt}/NULLIF({count},0)\", type: number }\n    pre_aggregations:\n      - { name: daily_region, measures: [valid_rev, ok_cnt, count], dimensions: [stores.region_code], time_dimension: delivered_cst, granularity: day }\n```\n\n## 路线二：虚拟知识图谱（R2RML + OWL 2 QL + Ontop VKG）\n\n**Ontop VKG** 主打 **Zero-ETL**：数据留在原库，靠「OWL 2 QL 本体 + R2RML 映射」将 SPARQL 实时重写为下推 SQL：\n\n```turtle\n@prefix ex: <https://xiantu.example.org/onto#> .\n@prefix rr: <http://www.w3.org/ns/r2rml#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\nex:CompliantOrder rdfs:subClassOf ex:ValidOrder .\nex:EastStore      rdfs:subClassOf ex:RetailStore .\n\n<#CompliantMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:sqlQuery \"SELECT order_id,store_id,net_rev_cny FROM analytics.orders WHERE status='DELIVERED' AND order_type='RETAIL' AND is_test=0 AND max_temp_c<=6 AND on_time\" ] ;\n  rr:subjectMap [ rr:template \"https://xiantu.example.org/order/{order_id}\" ; rr:class ex:CompliantOrder ] ;\n  rr:predicateObjectMap [ rr:predicate ex:hasNetRev ; rr:objectMap [ rr:column \"net_rev_cny\" ] ] ,\n                        [ rr:predicate ex:fulfilledBy ; rr:objectMap [ rr:template \"https://xiantu.example.org/store/{store_id}\" ] ] .\n```\n\n业务或 Agent 只查父类 `ex:ValidOrder`（无需知晓 6°C 阈值或拆表细节）：\n\n```sparql\nPREFIX ex: <https://xiantu.example.org/onto#>\nSELECT (COUNT(DISTINCT ?o) AS ?valid_cnt) (COUNT(DISTINCT ?co) AS ?ok_cnt) (SUM(?rev) AS ?valid_rev)\nWHERE {\n  ?o a ex:ValidOrder ; ex:hasNetRev ?rev ; ex:fulfilledBy ?st . ?st a ex:EastStore .\n  OPTIONAL { ?o a ex:CompliantOrder . BIND(?o AS ?co) }\n}\n```\n\n**OWL 2 QL 查询重写三步**：① **重写**：依子类公理展开为「直属有效单 ∪ 达标单」；② **展开**：代入 R2RML 逻辑 SQL；③ **优化**：利用主外键消除冗余自连接并下推执行，叠加退款子查询同样精准返回 3 笔有效单、66.7% 达标率与 **¥3,450**！\n\n## 工程选型决策矩阵与混合架构分工\n\n| 维度 | BI 语义层（MetricFlow / Cube） | 虚拟知识图谱（Ontop VKG） |\n|---|---|---|\n| **OLAP 聚合速度** | 极强（比率/同比 + Cube 毫秒 Rollup） | 偏弱（重型窗口笨重，无预聚合） |\n| **分类与逻辑推理** | 弱（无子类继承，靠手工铺宽表） | 极强（OWL 2 QL 自动子类重写） |\n| **多跳图谱穿透** | 限 1–2 跳无环星型 DAG | 擅长多跳关系与异构概念对齐 |\n| **异构多库联邦** | 依赖统一数仓前置 ETL | 原生 Zero-ETL，配 Trino 联邦 |\n| **学习运维成本** | 低（SQL + YAML，上手快） | 中高（OWL 2 QL / R2RML / SPARQL） |\n| **混合架构分工** | 承接 KPI 与高并发 BI/AI 问数 | 承接跨库谱系与分类推理，共享主 ID |\n\n## 边界反例：两类「拧错引擎」事故\n\n1. **在 Ontop VKG 上硬扛千万级 OLAP 大屏**：8 层子类树触发 24 分支 `UNION ALL` 与滚动毛利窗口，把源库 CPU 打满、超时 90 秒。\n2. **在 dbt MetricFlow 里硬写 4 跳批次追溯**：`Batch -> usedIn -> Batch -> SKU` 含自引用环路，MetricFlow 无环 DAG 直接报错拒编。\n\n## 使用时注意\n\n- **抓高频 80% 场景**：经营指标问数优先选 **dbt MetricFlow / Cube**；异构旧库零搬迁与多层级品类推理首选 **Ontop VKG**。\n- **OWL 2 QL 边界**：为保证重写下推为多项式复杂度（$$\\text{AC}^0$$）SQL，OWL 2 QL 限制了复杂析取与基数推理，复杂规则交由 SHACL 处理。\n\n参考标准与权威来源：[dbt Semantic Layer](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl)；[MetricFlow Releases](https://github.com/dbt-labs/metricflow/releases.atom)；[Cube Data Modeling](https://docs.cube.dev/docs/data-modeling/overview)；[Cube Releases](https://github.com/cube-js/cube/releases.atom)；[Ontop VKG Guide](https://ontop-vkg.org/guide/)；[W3C R2RML](https://www.w3.org/TR/r2rml/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "dbt-semantic-layer",
+        "version": "7d740c33f65e67ae47f92a4e2a109c02ab6415b8191b269cb5636c91de01671b",
+        "title": "dbt Semantic Layer & MetricFlow 官方架构文档",
+        "author": "dbt Labs",
+        "url": "https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-metricflow-releases",
+        "version": "9c415e5a7aca1e8e8cd8132fcf87863d4a3aff863f869579b940723865deb0eb",
+        "title": "dbt MetricFlow 语义层引擎版本发布流",
+        "author": "dbt Labs",
+        "url": "https://github.com/dbt-labs/metricflow/releases.atom",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "cube-data-modeling",
+        "version": "0a15b2d96290e6ea303f6dce7a4626fa2a82a0b6cf807f943720df55dc4c7859",
+        "title": "Cube Universal Semantic Layer 数据建模官方文档",
+        "author": "Cube Dev",
+        "url": "https://docs.cube.dev/docs/data-modeling/overview",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-cube-releases",
+        "version": "ab8d5d9b06fe981f8f3736a9786c1aa595ea75c9f592648b9b5b75ee26f1c1c4",
+        "title": "Cube 通用语义层引擎版本发布流",
+        "author": "Cube Dev",
+        "url": "https://github.com/cube-js/cube/releases.atom",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "ontop-vkg-guide",
+        "version": "ad820fb2f2c43d9beb457baada780df7bedf3e6bcf7af0859ddc5af46878cce6",
+        "title": "Ontop Virtual Knowledge Graph (VKG) 官方指南",
+        "author": "Ontop VKG",
+        "url": "https://ontop-vkg.org/guide/",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "r2rml-spec",
+        "version": "a94b636c0572f0104375e577987b1c7861920253bafbd2f9814eb3eceb7b338f",
+        "title": "W3C R2RML 关系数据库到 RDF 映射规范",
+        "author": "W3C",
+        "url": "https://www.w3.org/TR/r2rml/",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 Ontop VKG（虚拟知识图谱）架构中，当用户提交一条查父类 `ex:ValidColdChainOrder` 的 SPARQL 查询时，Ontop 是如何从底层关系数据库获取结果的？",
+    "options": [
+      "无需把关系表数据提前拷贝进图数据库，Ontop 在查询时结合 OWL 2 QL 子类公理与 R2RML 映射，实时把 SPARQL 重写并优化为原生 SQL 下推到关系库执行。",
+      "Ontop 必须每晚把全部 PostgreSQL 表导出为几十 GB 的 RDF 文件并导入三元组库，查询时只读三元组库。",
+      "Ontop 把整张数据库表全量拉回内存，再让大语言模型逐行筛选符合子类的记录。"
+    ],
+    "correctIndex": 0,
+    "explanation": "「虚拟（Virtual）」的精髓就是 Zero-ETL：通过 OWL 2 QL 查询重写 + R2RML 展开，把语义概念自动编译为下推关系库的优化 SQL，兼顾语义抽象与实时数据新鲜度。"
+  },
+  "concepts": [
+    "语义层",
+    "dbt MetricFlow",
+    "Cube 语义层",
+    "Ontop VKG",
+    "OWL 2 QL 查询重写"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D75 权威公开标准与实证论文核验、慢动作手算核对、可执行代码校验与场景量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
+    "sourceHashes": {
+      "dbt-semantic-layer": "7d740c33f65e67ae47f92a4e2a109c02ab6415b8191b269cb5636c91de01671b",
+      "gh-metricflow-releases": "9c415e5a7aca1e8e8cd8132fcf87863d4a3aff863f869579b940723865deb0eb",
+      "cube-data-modeling": "0a15b2d96290e6ea303f6dce7a4626fa2a82a0b6cf807f943720df55dc4c7859",
+      "gh-cube-releases": "ab8d5d9b06fe981f8f3736a9786c1aa595ea75c9f592648b9b5b75ee26f1c1c4",
+      "ontop-vkg-guide": "ad820fb2f2c43d9beb457baada780df7bedf3e6bcf7af0859ddc5af46878cce6",
+      "r2rml-spec": "a94b636c0572f0104375e577987b1c7861920253bafbd2f9814eb3eceb7b338f"
+    },
+    "sourceUrls": {
+      "dbt-semantic-layer": "https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl",
+      "gh-metricflow-releases": "https://github.com/dbt-labs/metricflow/releases.atom",
+      "cube-data-modeling": "https://docs.cube.dev/docs/data-modeling/overview",
+      "gh-cube-releases": "https://github.com/cube-js/cube/releases.atom",
+      "ontop-vkg-guide": "https://ontop-vkg.org/guide/",
+      "r2rml-spec": "https://www.w3.org/TR/r2rml/"
+    },
+    "contractHash": "1b0fe53301fba8eff1fea7f017d54db2b22a9ed463b1c423d6a466af1ca83340"
+  }
+}

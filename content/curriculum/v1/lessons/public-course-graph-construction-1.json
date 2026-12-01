@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-graph-construction-1",
-      "version": "2.0.0",
-      "title": "R2RML 与虚拟知识图谱（VKG）：把关系数据库无痛映射成标准 RDF",
-      "subtitle": "企业 80% 的核心事实原本就躺在 PostgreSQL / MySQL 业务表里。学习 W3C R2RML 映射语言与 OBDA（虚拟知识图谱）架构，比较「物化 ETL」与「虚拟改写查询」的取舍。",
+      "version": "3.0.0",
+      "title": "R2RML 与 Ontop 虚拟知识图谱（VKG）：不搬数据把关系库实时改写成标准 RDF",
+      "subtitle": "企业 90% 的核心业务事实原本就躺在 PostgreSQL 关系表里。结合「鲜途冷链零售」交易库，手算演练 W3C R2RML 与 Ontop VKG 如何借 OWL 2 QL 把 1 条 SPARQL 实时改写为 UNION/JOIN SQL，零数据搬迁！",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-graph-construction-1-goal-1",
@@ -16,7 +16,7 @@
         },
         {
           "id": "public-course-graph-construction-1-goal-2",
-          "statement": "能比较「物化三元组库（Materialized ETL）」与「虚拟知识图谱（VKG / OBDA 实时改写 SQL）」的延迟、成本与适用边界。",
+          "statement": "能解释 Ontop VKG 依托 OWL 2 QL 进行查询重写与映射展开的机理，并比较物化知识图谱与虚拟知识图谱的延迟、成本与适用边界。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -24,62 +24,70 @@
         {
           "id": "public-course-graph-construction-1-start-1",
           "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
-          "checkPrompt": "在 R2RML 中，要把订单表 `orders(order_id, customer_id, amount)` 的外键 `customer_id` 映射为指向客户实体的对象属性（而不是纯字符串），应当使用什么机制？",
+          "checkPrompt": "在 R2RML 中，要把订单表 `orders(order_id, supplier_id, amount_cny)` 的外键 `supplier_id` 映射为指向供应商实体的对象属性（而不是纯字符串），应当使用什么机制？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 R2RML 规范精读、Ontop VKG 三步 SQL 改写手算与架构选型演练估算。"
       },
       "materials": [
         {
           "id": "r2rml-spec",
-          "version": "1350861e6e12a6b8ccd5766793fbe9d2073a79d0aefe1de39da41136163542ee"
+          "version": "a94b636c0572f0104375e577987b1c7861920253bafbd2f9814eb3eceb7b338f"
         },
         {
           "id": "rdf-primer",
-          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+          "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
         },
         {
           "id": "stanford-cs520",
-          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+          "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51"
+        },
+        {
+          "id": "ontop-vkg-guide",
+          "version": "ad820fb2f2c43d9beb457baada780df7bedf3e6bcf7af0859ddc5af46878cce6"
+        },
+        {
+          "id": "gh-ontop-releases",
+          "version": "1096d26548a0dac7e616c92d4ea52bc352e3e480733d6b8a6c823d8182ee5f8a"
         }
       ],
       "activities": [
         {
           "id": "public-course-graph-construction-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "现有两张关系表：\n- `suppliers(supplier_code, legal_name, credit_code)`\n- `contracts(contract_id, supplier_code, signed_amount, status)`\n\n请完成：\n1. 写出 R2RML Turtle 片段，将 `suppliers` 映射为 `ex:Supplier`，并只把 `status = 'ACTIVE'` 的合同映射为 `ex:ActiveContract`，同时通过外键把合同连到对应供应商（`ex:contractWith`）；\n2. 如果风控团队既要查实时合同余额，又要做 4 跳股权穿透与新闻文本抽取融合，你会推荐纯 VKG、纯物化还是混合架构？写出依据。",
+          "instructions": "「鲜途冷链零售」PostgreSQL 中有两张表：\n- `suppliers(supplier_code, legal_name, temp_zone)`（`temp_zone` 为 `COLD` 或 `AMBIENT`）\n- `contracts(contract_id, supplier_code, signed_amount, status)`\n\n请完成：\n1. 写出 R2RML Turtle 片段，将 `temp_zone = 'COLD'` 的供应商映射为 `xt:ColdChainSupplier`，只把 `status = 'ACTIVE'` 的合同映射为 `xt:ActiveContract`，并用 `rr:parentTriplesMap` 连到对应供应商（`xt:contractWith`）；\n2. 在 Ontop VKG 下，如果本体声明 `xt:ColdChainSupplier rdfs:subClassOf xt:Supplier` 且用户查询 `?s a xt:Supplier`，Ontop 不复制底层数据时是如何查出冷链供应商的？\n3. 如果风控既要查实时合同余额，又要做 4 跳股权穿透与新闻文本融合，应选纯 VKG、纯物化还是混合架构？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "在 contracts 的 logicalTable 用 rr:sqlQuery 过滤 status = 'ACTIVE'；外键用 rr:parentTriplesMap + rr:joinCondition；注意 IRI 模板使用稳定主键 supplier_code。",
+              "text": "在 logicalTable 用 rr:sqlQuery 过滤 temp_zone='COLD' 与 status='ACTIVE'；外键用 rr:parentTriplesMap + rr:joinCondition；Ontop 靠 OWL 2 QL 查询重写展开子类再下推 UNION SQL。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. <#SupplierMap> 使用 tableName \"suppliers\"、subjectMap template \"https://example.org/supplier/{supplier_code}\" (class ex:Supplier) 及 legal_name/credit_code 列映射；<#ContractMap> 使用 sqlQuery \"SELECT contract_id, supplier_code, signed_amount FROM contracts WHERE status = 'ACTIVE'\"、subjectMap template \"https://example.org/contract/{contract_id}\" (class ex:ActiveContract)、signed_amount(xsd:decimal)，并用 rr:parentTriplesMap <#SupplierMap> + rr:joinCondition (child/parent = supplier_code) 生成 ex:contractWith 边。\n2. 推荐混合架构：实时合同余额用 VKG 直查交易库避免同步延迟；4 跳股权穿透与非结构化新闻抽取结果物化到图库中，满足深跳性能与多源融合需要。",
+              "text": "1. <#ColdSupplierMap> 使用 sqlQuery \"SELECT supplier_code, legal_name FROM suppliers WHERE temp_zone = 'COLD'\"、subjectMap template \"https://example.org/xiantu/supplier/{supplier_code}\" (class xt:ColdChainSupplier)；<#ContractMap> 过滤 status = 'ACTIVE'，subjectMap 为 xt:ActiveContract，通过 rr:parentTriplesMap <#ColdSupplierMap> + rr:joinCondition (child/parent = supplier_code) 生成 xt:contractWith。\n2. Ontop 在查询期先按 OWL 2 QL 公理把 ?s a xt:Supplier 重写为 (?s a xt:Supplier UNION ?s a xt:ColdChainSupplier ...)，再将映射展开为针对 PostgreSQL 的 SELECT/UNION SQL 下推执行，零数据复制。\n3. 推荐混合架构：高频变动的实时合同余额走 Ontop VKG 直查交易库，4 跳股权穿透与非结构化新闻抽取结果物化到图库中满足深跳与融合性能。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-graph-construction-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-graph-construction-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在 R2RML 中，要把订单表 `orders(order_id, customer_id, amount)` 的外键 `customer_id` 映射为指向客户实体的对象属性（而不是纯字符串），应当使用什么机制？",
+      "version": "3.0.0",
+      "baselinePrompt": "在 R2RML 中，要把订单表 `orders(order_id, supplier_id, amount_cny)` 的外键 `supplier_id` 映射为指向供应商实体的对象属性（而不是纯字符串），应当使用什么机制？",
       "transfer": {
         "id": "public-course-graph-construction-1-transfer",
-        "version": "2.0.0",
-        "prompt": "公司旧 ERP 里 `suppliers.supplier_code` 在 2023 年曾因系统重建复用过旧编号，而 `credit_code`（统一社会信用代码）部分境外供应商为空。设计 `rr:subjectMap` 的 IRI 模板时该如何避免 IRI 冲突？",
+        "version": "3.0.0",
+        "prompt": "公司旧 ERP 里 `suppliers.supplier_code` 在 2023 年曾因系统重建复用过旧编号，而 `credit_code`（统一社会信用代码）部分境外供应商为空。设计 `rr:subjectMap` 的 IRI 模板时该如何避免 IRI 冲突与空主键丢行？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +100,7 @@
             "type": "text"
           }
         ],
-        "reference": "绝对不能单独用可复用的 supplier_code，也不能单独用可能为空的 credit_code（NULL 会导致主体无法生成）。应采用带命名空间与有效周期的复合稳定键（如先在 SQL 视图里生成带来源批次/代际前缀的代理主数据键 `https://example.org/erp-v2/supplier/{generation}_{supplier_code}`），并将 credit_code 作为可核对属性保留，再交由下游实体解析层按规则对齐，绝不在 R2RML 层直接强行合并。",
+        "reference": "绝不能单独用可复用的 supplier_code（会把两代不同供应商撞成同一 IRI），也不能单独用可能为空的 credit_code（R2RML 遇到模板列 NULL 会跳过整条主体的所有三元组）。应在 SQL 视图中构造带代际前缀的复合确定性代理键（如 `https://example.org/xiantu/erp/{era_id}_{supplier_code}`），把 credit_code 作为可空普通属性保留，再交由下游实体解析层按规则对齐。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -106,11 +114,11 @@
             },
             {
               "level": 1,
-              "description": "写出基本 TriplesMap，但漏掉状态过滤或外键 joinCondition。"
+              "description": "写出基本 TriplesMap，但漏掉条件过滤或外键 joinCondition。"
             },
             {
               "level": 2,
-              "description": "完整规范写出两张 TriplesMap、SQL 过滤、数据类型与外键 RefObjectMap，保证 IRI 确定性。"
+              "description": "完整规范写出两张 TriplesMap、SQL 过滤、数据类型与 parentTriplesMap 外键连接，保证 IRI 确定性。"
             }
           ],
           "remediation": "检查每个实体主体是否可重跑幂等，外键是否指向 parentTriplesMap。",
@@ -120,22 +128,22 @@
         },
         {
           "id": "criterion-2",
-          "label": "物化与 VKG 架构取舍依据",
+          "label": "Ontop VKG 改写机理与混合架构取舍",
           "anchors": [
             {
               "level": 0,
-              "description": "一概推荐全部物化或全部虚拟化，未考虑时效与多跳约束。"
+              "description": "误以为 VKG 仍需定时同步数据，或一概推荐全物化/全虚拟。"
             },
             {
               "level": 1,
-              "description": "提到两者区别，但未结合实时余额与多跳融合两种冲突诉求。"
+              "description": "知道两者区别，但未解释 OWL 2 QL 重写原理或未结合实时与深跳诉求。"
             },
             {
               "level": 2,
-              "description": "结合数据时效、多跳推理性能与非结构化来源清晰论证混合架构。"
+              "description": "清晰阐述 OWL 2 QL 重写展开 SQL 的机制，并按变动频率×多跳深度×来源异构度论证混合架构。"
             }
           ],
-          "remediation": "按「数据变动频率 × 多跳深度 × 来源异构度」三维度做决策。",
+          "remediation": "记住 VKG 的本质是「改写查询而非搬运数据」，复杂多跳与非结构化融合交给物化图库。",
           "goalIds": [
             "public-course-graph-construction-1-goal-2"
           ]
@@ -145,65 +153,87 @@
     },
     "dataset": {
       "id": "public-course-graph-construction-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
-      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
-      "coverage": "聚焦本节目标对应的标准子集与核心边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售关系库到 Ontop VKG 实时改写情境",
+      "provenance": "基于 W3C R2RML 1.0 规范、Ontop VKG 官方指南与 Stanford CS520 公开课构造的教学合成情境。",
+      "purpose": "检验 R2RML 声明式映射、Ontop VKG 查询重写展开与物化/虚拟混合选型能力",
+      "grain": "关系表行到 RDF 虚拟三元组的映射规则与 SQL 下推改写轨迹",
+      "coverage": "覆盖双表外键关联、OWL 2 QL 子类重写、自连接消除与随机 UUID 反模式",
+      "timeSemantics": "实时交易视图，无 T+1 离线同步延迟",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境部署 Ontop VKG 时需为外键与过滤字段建立数据库索引，并核对目标数据库方言的 SQL 改写执行计划。",
+        "本节案例为合成工程情境，不构成对特定企业数据库的性能认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# R2RML 与虚拟知识图谱（VKG）：把关系数据库无痛映射成标准 RDF\n\n谈到「构建知识图谱」，初学者常以为必须先拿大模型去抽网页文本。实际上，企业价值最高、准确率最高的数据源，90% 都在现有的关系数据库（ERP、CRM、交易库、主数据表）里。**W3C R2RML（RDB to RDF Mapping Language）** 就是把关系表声明式地变成 RDF 图的国际标准。\n\n## 学完能做什么\n\n- 能编写标准的 W3C R2RML `TriplesMap`，把关系表的主键、列和外键精准映射为 IRI、字面量与对象边。\n- 能在「物化三元组库」与「虚拟知识图谱（VKG / Ontop）」两种工程架构间做出正确选型。\n\n## R2RML 的四大核心积木\n\n一张 R2RML 映射文件本身就是标准 Turtle 文档，由若干 `rr:TriplesMap` 组成：\n1. **`rr:logicalTable`**：指定源表（`rr:tableName`）或清洗用 SQL 视图（`rr:sqlQuery`）。\n2. **`rr:subjectMap`**：定义怎么把主键拼成**确定性、可复现的 IRI**（`rr:template`）并赋予 `rr:class`。\n3. **`rr:predicateObjectMap`**：把普通列映射成属性与带类型字面量（`rr:datatype`）。\n4. **`rr:parentTriplesMap` + `rr:joinCondition`**：把 SQL 外键翻译成指向另一张表主体的图边。\n\n```turtle\n@prefix rr:  <http://www.w3.org/ns/r2rml#> .\n@prefix ex:  <https://example.org/commerce#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n<#CustomerMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:tableName \"customers\" ] ;\n  rr:subjectMap [\n    rr:template \"https://example.org/customer/{customer_id}\" ;\n    rr:class ex:Customer\n  ] ;\n  rr:predicateObjectMap [\n    rr:predicate ex:city ;\n    rr:objectMap [ rr:column \"city\" ; rr:datatype xsd:string ]\n  ] .\n\n<#OrderMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:sqlQuery \"SELECT order_id, customer_id, amount FROM orders WHERE status = 'paid'\" ] ;\n  rr:subjectMap [\n    rr:template \"https://example.org/order/{order_id}\" ;\n    rr:class ex:PaidOrder\n  ] ;\n  rr:predicateObjectMap [\n    rr:predicate ex:amount ;\n    rr:objectMap [ rr:column \"amount\" ; rr:datatype xsd:decimal ]\n  ] ;\n  rr:predicateObjectMap [\n    rr:predicate ex:placedBy ;\n    rr:objectMap [\n      rr:parentTriplesMap <#CustomerMap> ;\n      rr:joinCondition [ rr:child \"customer_id\" ; rr:parent \"customer_id\" ]\n    ]\n  ] .\n```\n\n## 架构选型：物化图谱（Materialized） vs 虚拟知识图谱（VKG / OBDA）\n\n同一份 R2RML 映射文件，支持两种完全不同的运行模式：\n\n| 维度 | 物化知识图谱（ETL 落盘到三元组库） | 虚拟知识图谱（VKG / 如 Ontop） |\n|---|---|---|\n| **执行原理** | 离线批量跑 R2RML 生成 N-Triples/Turtle，导入 GraphDB / Jena / Neptune | 数据**留在原 PostgreSQL 不搬家**，查询时实时把 SPARQL + 本体公理改写为 SQL 下推执行 |\n| **数据时效** | 存在 T+1 或分钟级同步延迟 | **强实时**，永远读到业务库最新事务状态 |\n| **存储与运维** | 需维护双份存储与增量同步删除（Tombstone） | 零数据冗余，复用原库权限与备份 |\n| **复杂图推理/多跳** | **强**（适合深跳路径、全库图算法、混合非结构化抽取结果） | 较弱（受限于底层关系库多表 JOIN 性能与递归深度） |\n\n## 示范：如何避免 R2RML 中的空值与特殊字符坑\n\n- **SQL NULL 处理**：R2RML 规范保证，如果某列为 `NULL`，对应的三元组会**自动跳过不生成**（不会产生垃圾字面量 `\"null\"`）。\n- **URL 百分号编码**：`rr:template` 会自动对占位符中的空格、斜杠、中文进行百分号编码（RFC 3986）；若主键本身已是完整 IRI，应使用 `rr:column` + `rr:termType rr:IRI` 而非 `rr:template`。\n\n## 反例：在 R2RML 里用 `UUID()` 生成主体 IRI 导致全图去重失效\n\n某团队把 SQL 查询写成 `SELECT gen_random_uuid() AS uid, * FROM suppliers` 来当主体模板。结果每天凌晨重跑 ETL 时，同一家供应商生成了全新的 IRI，历史图谱里迅速堆积出 30 份重复节点，下游基于 IRI 的关联笔记与审计链全部断开。**主体 IRI 必须由稳定的业务自然键或主数据代理键确定性生成。**\n\n## 使用时注意\n\n- 若要同时映射 JSON、CSV、XML 等非关系源，可使用 R2RML 的社区超集 **RML（RDF Mapping Language）**，其语法与 R2RML 高度兼容。\n- 生产中常用「**混合架构**」：高频变动的交易余额走 VKG 实时改写，跨系统融合后的主实体与文本抽取事实落盘到物化图谱。\n\n参考标准与权威来源：[W3C R2RML 关系数据库到 RDF 映射规范](https://www.w3.org/TR/r2rml/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# R2RML 与 Ontop 虚拟知识图谱（VKG）：不搬数据把关系库实时改写成标准 RDF\n\n一提「构建知识图谱」，不少团队第一反应就是花几个月搭一套重型 ETL，把 PostgreSQL 交易库里几千万行订单和供应商数据抽出来转换成三元组，再导进独立图数据库。结果刚上线就陷入噩梦：业务库每分钟都在改订单状态，图谱永远滞后一天；两份存储双倍花钱，权限和审计还得重写一遍。其实企业 90% 最干净的事实原本就躺在关系数据库里——依托 **W3C R2RML** 声明式映射与 **Ontop VKG**（Virtual Knowledge Graph / OBDA），你完全可以**一行数据都不搬**，直接把关系库暴露成实时可推理的语义图谱。\n\n## 学完能做什么\n\n- 能规范编写 **W3C R2RML** 的 `TriplesMap`（`logicalTable`、`subjectMap`、`predicateObjectMap`、`parentTriplesMap`），把关系表主键、列和外键无损映射为标准 RDF。\n- 能一步步手算 **Ontop VKG** 如何结合 **OWL 2 QL** 本体公理，把单条 SPARQL 实时改写为可走索引的 `UNION / JOIN` SQL。\n- 能根据实时性、多跳深度与异构源复杂度，在**物化知识图谱**、**虚拟知识图谱**与混合架构间做出准确选型。\n\n## W3C R2RML 四大核心积木与确定性 IRI\n\n一份 W3C R2RML 映射文件本身就是标准 Turtle 文档，由若干 `rr:TriplesMap` 构成：\n1. **`rr:logicalTable`**：声明来源表（`rr:tableName`）或过滤清洗视图（`rr:sqlQuery`）。\n2. **`rr:subjectMap`**：定义如何用稳定主键拼出**确定性、可重跑幂等的 IRI**（`rr:template`），并赋以 `rr:class`。\n3. **`rr:predicateObjectMap`**：把普通字段映射为属性及带 `rr:datatype` 的字面量；**R2RML 规范保证 `SQL NULL` 列自动跳过，绝不生成 `\"null\"` 垃圾值**。\n4. **`rr:parentTriplesMap` + `rr:joinCondition`**：把关系表外键翻译为指向另一张表主体 IRI 的对象边（而不是断开的字符串）。\n\n## 慢动作手算：Ontop VKG 如何把 1 条 SPARQL 改写成 UNION/JOIN SQL\n\n来看「鲜途冷链零售」PostgreSQL 里的两张真实结构小表（没有任何一行数据被搬出 PostgreSQL！）：\n\n**表 1：`suppliers`（供应商表，主键 `supplier_id`）**\n\n| `supplier_id` | `legal_name` | `temp_zone` |\n|---|---|---|\n| `S01` | 晨湾冷链食品 | `COLD` |\n| `S02` | 海港速冷物流 | `COLD` |\n| `S03` | 青禾纸箱包装 | `AMBIENT` |\n\n**表 2：`orders`（采购订单表，主键 `order_id`，外键 `supplier_id`）**\n\n| `order_id` | `supplier_id` | `amount_cny` | `status` |\n|---|---|---|---|\n| `O101` | `S01` | `48000.00` | `PAID` |\n| `O102` | `S02` | `31500.00` | `PAID` |\n| `O103` | `S03` | `9200.00` | `PAID` |\n| `O104` | `S01` | `15000.00` | `CANCELLED` |\n\n现在我们同时给 **Ontop VKG** 提供两份极轻的声明式文件——一份 **OWL 2 QL 本体 TBox** 与一份 **R2RML 映射**（注意：`suppliers` 的两类行分别映射到两个子类，**没有任何映射直接生成父类 `xt:Supplier`**！）：\n\n```turtle\n@prefix xt:   <https://example.org/xiantu/supply#> .\n@prefix rr:   <http://www.w3.org/ns/r2rml#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\n# --- Part A: OWL 2 QL 本体公理（TBox）---\nxt:ColdChainSupplier rdfs:subClassOf xt:Supplier .\nxt:AmbientSupplier   rdfs:subClassOf xt:Supplier .\n\n# --- Part B: R2RML 声明式映射 ---\n<#ColdChainSupplierMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:sqlQuery \"SELECT supplier_id, legal_name FROM suppliers WHERE temp_zone = 'COLD'\" ] ;\n  rr:subjectMap [ rr:template \"https://example.org/xiantu/supplier/{supplier_id}\" ; rr:class xt:ColdChainSupplier ] ;\n  rr:predicateObjectMap [ rr:predicate xt:legalName ; rr:objectMap [ rr:column \"legal_name\" ; rr:datatype xsd:string ] ] .\n\n<#AmbientSupplierMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:sqlQuery \"SELECT supplier_id, legal_name FROM suppliers WHERE temp_zone = 'AMBIENT'\" ] ;\n  rr:subjectMap [ rr:template \"https://example.org/xiantu/supplier/{supplier_id}\" ; rr:class xt:AmbientSupplier ] ;\n  rr:predicateObjectMap [ rr:predicate xt:legalName ; rr:objectMap [ rr:column \"legal_name\" ; rr:datatype xsd:string ] ] .\n\n<#PaidOrderMap> a rr:TriplesMap ;\n  rr:logicalTable [ rr:sqlQuery \"SELECT order_id, supplier_id, amount_cny FROM orders WHERE status = 'PAID'\" ] ;\n  rr:subjectMap [ rr:template \"https://example.org/xiantu/order/{order_id}\" ; rr:class xt:PaidOrder ] ;\n  rr:predicateObjectMap [ rr:predicate xt:amountCNY ; rr:objectMap [ rr:column \"amount_cny\" ; rr:datatype xsd:decimal ] ] ;\n  rr:predicateObjectMap [\n    rr:predicate xt:suppliedBy ;\n    rr:objectMap [\n      rr:parentTriplesMap <#ColdChainSupplierMap> ;\n      rr:joinCondition [ rr:child \"supplier_id\" ; rr:parent \"supplier_id\" ]\n    ] ,\n    [\n      rr:parentTriplesMap <#AmbientSupplierMap> ;\n      rr:joinCondition [ rr:child \"supplier_id\" ; rr:parent \"supplier_id\" ]\n    ]\n  ] .\n```\n\n此时业务分析师根本不知道底层表叫 `suppliers` 还是 `temp_zone`，他只用统一本体词表向 Ontop SPARQL 端点发了一条极其简洁的查询——「查所有供应商（`xt:Supplier`）及其已支付订单金额」：\n\n```sparql\nPREFIX xt: <https://example.org/xiantu/supply#>\nSELECT ?supplier ?name ?order ?amount WHERE {\n  ?supplier a xt:Supplier ;\n            xt:legalName ?name .\n  ?order a xt:PaidOrder ;\n         xt:suppliedBy ?supplier ;\n         xt:amountCNY ?amount .\n}\n```\n\n下面慢动作拆解 **Ontop VKG** 在毫秒内完成的**三步零搬迁改写流水线**：\n\n1. **第一步：OWL 2 QL 本体查询重写（Query Rewriting）**\n   Ontop 读到公理 `xt:ColdChainSupplier ⊑ xt:Supplier` 与 `xt:AmbientSupplier ⊑ xt:Supplier`，把原查询中的 `?supplier a xt:Supplier` 展开成等价并集：\n   `(?supplier a xt:Supplier) UNION (?supplier a xt:ColdChainSupplier) UNION (?supplier a xt:AmbientSupplier)`。\n   *关键原理*：Ontop 要求本体落在 **OWL 2 QL** 配置内，正是因为 OWL 2 QL 数学上保证任意合取查询都能被无损重写为有限步一阶逻辑查询（FO-Rewritability），不需要把推理结果提前物化落盘！\n2. **第二步：R2RML 映射展开（Mapping Unfolding）**\n   Ontop 把每个虚拟三元组模式代换为对应的 `rr:sqlQuery` 与 `rr:template`：直接查 `xt:Supplier` 的空分支被瞬间剪枝；`ColdChainSupplier` 分支展开为 `temp_zone = 'COLD'`，`AmbientSupplier` 分支展开为 `temp_zone = 'AMBIENT'`，再按 `rr:joinCondition` 与 `orders(status = 'PAID')` 做连接。\n3. **第三步：自连接消除与语义优化（Self-Join Elimination）**\n   Ontop 读取 PostgreSQL 数据字典中的主键 `suppliers(supplier_id)` 与外键约束，消掉冗余的子查询与自连接，直接下推下面这条干净的原生 SQL 给 PostgreSQL 执行：\n\n```sql\nSELECT CONCAT('https://example.org/xiantu/supplier/', s.supplier_id) AS supplier,\n       s.legal_name AS name,\n       CONCAT('https://example.org/xiantu/order/', o.order_id) AS order_iri,\n       o.amount_cny AS amount\nFROM (\n  SELECT supplier_id, legal_name FROM suppliers WHERE temp_zone = 'COLD'\n  UNION ALL\n  SELECT supplier_id, legal_name FROM suppliers WHERE temp_zone = 'AMBIENT'\n) AS s\nINNER JOIN orders AS o\n  ON o.supplier_id = s.supplier_id\nWHERE o.status = 'PAID';\n```\n\n手算这条 SQL 在上面两张表上的返回结果：\n- `O101` → `S01`（晨湾冷链食品，`¥48,000.00`）命中 `COLD` 分支；\n- `O102` → `S02`（海港速冷物流，`¥31,500.00`）命中 `COLD` 分支；\n- `O103` → `S03`（青禾纸箱包装，`¥9,200.00`）命中 `AMBIENT` 分支；\n- `O104` 因 `status = 'CANCELLED'` 被 `WHERE` 过滤。\n\n**结果精确返回 3 行，业务库一行未动、零同步延迟，而且直接复用了 PostgreSQL 在 `supplier_id` 和 `status` 上的 B-Tree 索引！**\n\n## 架构选型：物化知识图谱 vs 虚拟知识图谱（Ontop VKG）\n\n同一份 W3C R2RML 映射文件，既可以离线跑成物化三元组，也可以挂给 Ontop 跑成 VKG。选型绝不是非此即彼，而是看三个硬指标：\n\n| 评估维度 | 物化知识图谱（Materialized ETL 落盘图库） | 虚拟知识图谱（Ontop VKG 实时 SQL 改写） |\n|---|---|---|\n| **数据时效性** | 分钟级到 T+1 增量同步，存在滞后窗口 | **强实时（毫秒级）**，永远读到业务库最新已提交事务 |\n| **存储与安全运维** | 需维护双份存储、增量删除（Tombstone）与二次脱敏 | 零数据冗余，直接复用原关系库的 ACID 事务、备份与行级权限 |\n| **多跳图遍历与推理** | **极强**：擅长 4–6 跳股权穿透、图社区算法与完整 OWL 2 RL 推理 | 较弱：受限于 **OWL 2 QL**（不支持传递属性递归与任意深度路径），多表深 JOIN 易拖垮 OLTP 库 |\n| **异构非结构化融合** | **极强**：天然与 LLM 文档抽取、外部工商数据、实体解析结果融合 | 仅覆盖关系表（或经 Trino/Dremio 联邦暴露的 SQL 数据源） |\n\n工业界最稳健的落地方式是**混合架构（Hybrid KG）**：高频变动、强实时、高敏的订单/库存/结算余额走 **Ontop VKG** 实时改写直查只读副本；跨系统实体解析后的主数据、多跳股权穿透网与文档抽取事实落盘到**物化知识图谱**，对外通过联邦 SPARQL 视图无缝打通。\n\n## 边界反例：随机 UUID 主体键与用 VKG 硬扛非 OWL 2 QL 递归\n\n1. **反例一：在 R2RML 里用 `gen_random_uuid()` 拼主体 IRI**\n   某团队把 `rr:logicalTable` 写成 `SELECT gen_random_uuid() AS uid, * FROM suppliers`。结果每次离线物化重跑，同一家「晨湾冷链食品」都换了一个全新的 IRI，30 天后图谱里堆出 30 个彼此孤立的重复节点；在 VKG 模式下更惨——同一条查询里两次访问同一供应商居然生成了两个不相等的 IRI，导致 `JOIN` 全空！**主体 IRI 必须由稳定、非空的业务主键或主数据代理键确定性生成。**\n2. **反例二：在 Ontop VKG 里塞进 `owl:TransitiveProperty` 股权穿透并直连生产主库**\n   OWL 2 QL 为了保证一阶逻辑可重写，明确排除了递归传递公理与基数推理；把需要 5 跳递归的股权穿透强塞进 VKG 并直连交易主库，轻则推理结果静默缺失，重则生成巨型多层 `UNION/JOIN` SQL 把线上交易库 CPU 打满。**VKG 永远指向只读分析副本，且只承担 OWL 2 QL 范围内的实时语义访问。**\n\n## 使用时注意\n\n- **特殊字符与既成 IRI 处理**：`rr:template` 会自动按 RFC 3986 对空格、中文和斜杠做百分号编码；如果数据库某列存的本身就是完整 URL，必须用 `rr:column` 搭配 `rr:termType rr:IRI`，切勿套 `rr:template` 导致二次编码损坏链接。\n- **善用数据库完整性约束**：在 Ontop VKG 中，给关系表显式声明 `PRIMARY KEY`、`FOREIGN KEY` 和 `NOT NULL` 约束不只是数据规范，更是 Ontop 消除冗余 `JOIN` 和 `UNION` 分支、把 SQL 提速 10 倍的核心依据。\n- **非关系文件扩展**：若需统一映射 JSON、CSV、XML，可选用与 R2RML 语法高度兼容的社区超集 **RML（RDF Mapping Language）**。\n\n参考标准与权威来源：[W3C R2RML 关系数据库到 RDF 映射规范](https://www.w3.org/TR/r2rml/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[Ontop Virtual Knowledge Graph (VKG) 官方指南](https://ontop-vkg.org/guide/)；[Ontop Virtual Knowledge Graph 开源引擎发布流](https://github.com/ontop/ontop/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "r2rml-spec",
-        "version": "1350861e6e12a6b8ccd5766793fbe9d2073a79d0aefe1de39da41136163542ee",
+        "version": "a94b636c0572f0104375e577987b1c7861920253bafbd2f9814eb3eceb7b338f",
         "title": "W3C R2RML 关系数据库到 RDF 映射规范",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/r2rml/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 R2RML TriplesMap、RefObjectMap、NULL 处理与 IRI 模板编码规范",
+        "teachingUse": "用于核对关系表到 RDF 声明式映射的正式语法与边界语义",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "rdf-primer",
-        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+        "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
         "title": "RDF 1.1 Primer",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 RDF IRI 标识、数据类型字面量与 Turtle 语法章节",
+        "teachingUse": "用于核对映射产出的标准 RDF 三元组与 XSD 数据类型",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stanford-cs520",
-        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
         "title": "Stanford CS520 Knowledge Graphs 公开课",
         "author": "web.stanford.edu",
         "url": "https://web.stanford.edu/class/cs520/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 Knowledge Graph Construction 与 Virtual vs Materialized 架构章节",
+        "teachingUse": "用于对比物化图谱与虚拟图谱的工程权衡和混合架构模式",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "ontop-vkg-guide",
+        "version": "ad820fb2f2c43d9beb457baada780df7bedf3e6bcf7af0859ddc5af46878cce6",
+        "title": "Ontop Virtual Knowledge Graph (VKG) 官方指南",
+        "author": "ontop-vkg.org",
+        "url": "https://ontop-vkg.org/guide/",
+        "locator": "参见 Ontop VKG Concepts、OWL 2 QL Query Rewriting 与 SQL Optimization 章节",
+        "teachingUse": "用于核对 Ontop 查询重写、映射展开与自连接消除优化机制",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-ontop-releases",
+        "version": "1096d26548a0dac7e616c92d4ea52bc352e3e480733d6b8a6c823d8182ee5f8a",
+        "title": "Ontop Virtual Knowledge Graph 开源引擎发布流",
+        "author": "github.com",
+        "url": "https://github.com/ontop/ontop/releases.atom",
+        "locator": "参见 Ontop 开源版本发布日志与数据库方言支持演进记录",
+        "teachingUse": "用于追踪 Ontop VKG 引擎在生产 SQL 改写与联邦能力上的最新演进",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在 R2RML 中，要把订单表 `orders(order_id, customer_id, amount)` 的外键 `customer_id` 映射为指向客户实体的对象属性（而不是纯字符串），应当使用什么机制？",
+    "question": "在 R2RML 中，要把订单表 `orders(order_id, supplier_id, amount_cny)` 的外键 `supplier_id` 映射为指向供应商实体的对象属性（而不是纯字符串），应当使用什么机制？",
     "options": [
-      "使用 rr:parentTriplesMap + rr:joinCondition（或复用与客户表完全一致的确定性 rr:template IRI 模板），生成指向同一客户 IRI 的对象边。",
-      "直接把 customer_id 输出为带双引号的 xsd:string 字面量，图谱会自动连起来。",
-      "用随机 UUID 在每次 ETL 运行时重新生成客户 IRI。"
+      "使用 rr:parentTriplesMap + rr:joinCondition（或复用与供应商表完全一致的确定性 rr:template IRI 模板），生成指向同一供应商 IRI 的对象边。",
+      "直接把 supplier_id 输出为带双引号的 xsd:string 字面量，图谱会自动连起来。",
+      "用随机 UUID 在每次 ETL 运行时重新生成供应商 IRI。"
     ],
     "correctIndex": 0,
     "explanation": "字面量无法形成图上的节点连接，随机 UUID 会导致每次跑数图谱彻底断裂！必须用确定性 IRI 模板或 rr:parentTriplesMap 外键连接生成稳定 IRI。"
@@ -213,22 +243,27 @@
     "TriplesMap",
     "parentTriplesMap",
     "虚拟知识图谱",
-    "物化知识图谱"
+    "物化知识图谱",
+    "Ontop VKG"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 Type-A+B 重大升级：新增 Ontop VKG + OWL 2 QL 双表慢动作查询重写与 UNION/JOIN SQL 优化手算，同步对齐全部 5 个权威来源并完成校验；未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "r2rml-spec": "1350861e6e12a6b8ccd5766793fbe9d2073a79d0aefe1de39da41136163542ee",
-      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
-      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+      "r2rml-spec": "a94b636c0572f0104375e577987b1c7861920253bafbd2f9814eb3eceb7b338f",
+      "rdf-primer": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
+      "stanford-cs520": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+      "ontop-vkg-guide": "ad820fb2f2c43d9beb457baada780df7bedf3e6bcf7af0859ddc5af46878cce6",
+      "gh-ontop-releases": "1096d26548a0dac7e616c92d4ea52bc352e3e480733d6b8a6c823d8182ee5f8a"
     },
     "sourceUrls": {
       "r2rml-spec": "https://www.w3.org/TR/r2rml/",
       "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
-      "stanford-cs520": "https://web.stanford.edu/class/cs520/"
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/",
+      "ontop-vkg-guide": "https://ontop-vkg.org/guide/",
+      "gh-ontop-releases": "https://github.com/ontop/ontop/releases.atom"
     },
-    "contractHash": "06b74cd942937c3342913334b89aa5891fa7f9b1504abaacce60efae80b3117e"
+    "contractHash": "d1332e8609b9119be4c529f7a04a7c5e23a0cbf969310686ebb14a54072956c1"
   }
 }

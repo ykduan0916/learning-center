@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-structured-prompt-contracts-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "约束解码与 JSON Schema 强契约：CFG 语法掩码、Zod/Pydantic 校验与重试边界",
       "subtitle": "告别「请在提示词里祈祷它输出合法 JSON」：掌握有限状态机/上下文无关文法（CFG）解码掩码、双层 Schema 校验与语义幻觉拦截。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与生产工程精编",
       "goals": [
         {
           "id": "public-course-structured-prompt-contracts-1-goal-1",
@@ -36,21 +36,21 @@
       "materials": [
         {
           "id": "gh-openai-python-releases",
-          "version": "c2c2909a39cdf27b707b780d5fc8a86705097a655b1b4642d350031cd02e6505"
+          "version": "944f0efb743c961639a63947e33d80f82009cc7a41c86a4fcdced08f18873e40"
         },
         {
           "id": "gh-anthropic-sdk-releases",
-          "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f"
+          "version": "7dec23793fda7dc567747d7050ca5517c7dfa9a99882096b17d21d70f8580a58"
         },
         {
           "id": "agent-patterns",
-          "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
+          "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7"
         }
       ],
       "activities": [
         {
           "id": "public-course-structured-prompt-contracts-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "某财务报销初审接口要把员工上传的票据 OCR 文本转成结构化入账单。已知订单字段包含 `currency`（仅允许 CNY/USD）、`subtotal`、`tax`、`total`、`expense_category`（枚举）和 `evidence_span`（原文摘录）。\n\n请完成三项设计：\n1. 写出该接口的 JSON Schema 核心字段与严格约束（`additionalProperties: false`、枚举与数值下界）；\n2. 列出至少 3 条纯 JSON Schema 拦不住、必须由 Pydantic/Zod 代码层执行的语义不变量；\n3. 设计有界重试策略：当语义校验失败时如何构造结构化错误反馈，以及最多重试几次后转入人工复核队列？",
           "hints": [
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-structured-prompt-contracts-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-structured-prompt-contracts-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "团队把退款审核接口升级为 OpenAI / Anthropic 的 Strict JSON Schema 约束解码后，依然出现「订单实际金额 120 元，模型输出 refund_amount: 12000」的故障。根本原因是？",
       "transfer": {
         "id": "public-course-structured-prompt-contracts-1-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "换到医疗病历抽取场景：模型要从医生手写转写文本中抽取用药剂量列表。若使用 Strict JSON Schema 强制每个字段必填（如 `dosage_mg: number`），当病历根本没提剂量时反而诱发模型编造 `500`。请说明如何修改 Schema 与解码策略来消除「必填字段诱发幻觉」。",
         "fields": [
           {
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-structured-prompt-contracts-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 约束解码与 JSON Schema 强契约：CFG 语法掩码、Zod/Pydantic 校验与重试边界\n\n很多团队把大模型接入业务系统时，第一版提示词都写着「请务必只输出合法 JSON，不要带 Markdown 代码块」。结果上线第一天，模型就在 JSON 前面加了一句「好的，这是结果：」，把整个下游解析器打挂。\n\n## 学完能做什么\n\n- 区分「提示词软约束」「JSON Mode」与「CFG 掩码约束解码（Structured Outputs）」的机制差异与能力边界。\n- 编写覆盖语法层 + 跨字段语义校验 + 有界重试边界的生产级 Pydantic / Zod 输出契约。\n\n## 一、约束解码的底层机制：把非法 Token 概率压到负无穷\n\n在自回归解码的每一步 $$t$$，模型在词表 $$V$$ 上输出 logits 向量 $$z_t \\in \\mathbb{R}^{|V|}$$。普通采样直接计算 $$\\text{softmax}(z_t)$$，因此无论提示词多么严厉，非法字符依然保有非零概率。\n\n**约束解码（Constrained Decoding）** 将 JSON Schema 预编译成下推自动机或有限状态机（CFG / FSM）。在每一步采样前，语法引擎维护合法续写集合 $$A_t \\subseteq V$$，并对词表施加 **CFG 掩码**：\n\n$$\n\\tilde{z}_{t,i} = \\begin{cases} z_{t,i}, & \\text{if } i \\in A_t \\\\ -\\infty, & \\text{if } i \\notin A_t \\end{cases}\n$$\n\n经过掩码后，非法引号、多余字段名或未闭合括号的采样概率严格为 $$0$$。下表对比三代结构化方案：\n\n| 方案层级 | 机制原理 | 语法合法率 | Schema 字段合规 | 能否防业务数值幻觉 |\n|---|---|---|---|---|\n| 提示词软约束 | 仅靠 Prompt 描述格式 | 92%–98% | 弱（易漏字段/改名） | 否 |\n| JSON Mode | 仅约束合法 JSON 语法 | ~100% | 弱（键名和类型仍漂移） | 否 |\n| Strict Structured Outputs | 将 JSON Schema 编译为 CFG 掩码 | **100%** | **100%（强类型与枚举）** | **否（需代码层语义校验）** |\n\n## 二、双层契约实战：Strict Schema + Pydantic 语义校验\n\n下面是一个可直接用于生产报销审核的双层契约：第一层靠 SDK 的 Structured Outputs 保证 **JSON Schema** 零语法错误；第二层靠 Pydantic `@model_validator` 执行确定性 **语义校验**，并严格限制 **重试边界**。\n\n```python\nfrom typing import Literal\nfrom pydantic import BaseModel, Field, model_validator\n\nclass InvoiceExtraction(BaseModel):\n    currency: Literal[\"CNY\", \"USD\"]\n    subtotal: float | None = Field(None, ge=0)\n    tax: float | None = Field(None, ge=0)\n    total: float | None = Field(None, ge=0)\n    evidence_span: str | None = Field(\n        None, description=\"必须逐字摘自原始 OCR 文本的关键金额片段\"\n    )\n    decision: Literal[\"auto_ready\", \"needs_human_review\"]\n\n    @model_validator(mode=\"after\")\n    def check_arithmetic_invariant(self) -> \"InvoiceExtraction\":\n        if None in (self.subtotal, self.tax, self.total):\n            # 缺失关键数字时绝不伪造，强制降级人工复核\n            self.decision = \"needs_human_review\"\n            return self\n        if abs((self.subtotal + self.tax) - self.total) > 0.01:\n            raise ValueError(\n                f\"金额不守恒: subtotal({self.subtotal}) + tax({self.tax}) != total({self.total})\"\n            )\n        return self\n\ndef validate_with_provenance(raw_ocr: str, payload: dict) -> InvoiceExtraction:\n    parsed = InvoiceExtraction.model_validate(payload)\n    if parsed.evidence_span and parsed.evidence_span not in raw_ocr:\n        raise ValueError(\"出处校验失败: evidence_span 未在原始 OCR 文本中出现\")\n    return parsed\n```\n\n## 三、反例：为什么「全字段必填 + 约束解码」反而制造幻觉？\n\n某合同抽取系统为了省去空值判断，把 `penalty_rate: number` 设为非空必填且开启了约束解码。遇到一份根本没有约定违约金比例的框架协议时，由于 CFG 掩码禁止输出 `null` 或解释文字，模型只能被迫吐出一个统计上最常见的数字 `0.05`——**原本是信息缺失，却被语法引擎强行逼成了一条看似严谨的数值幻觉**。\n\n正确做法：所有可能缺失的客观抽取字段必须声明可空（`number | null`）并配套 `missing_fields` 列表；服务端校验发现 `null` 或跨字段不守恒时，在 **重试边界**（如最多 2 次带精确错误定位的修复调用）内重跑，超限则转入人工复核队列。\n\n## 使用时注意\n\n- 复杂递归 Schema 或超大正则枚举会显著增加首次 CFG 语法编译延迟，生产上应对 Schema 版本做稳定缓存并避免动态拼接大枚举。\n- 语法合法只是底线，凡涉及资金、权限、合规与外部写回，必须由服务端确定性代码完成最终语义验证。\n\n参考权威来源：[OpenAI Official Python SDK 版本发布流](https://github.com/openai/openai-python/releases.atom)；[Anthropic Official Python SDK 版本发布流](https://github.com/anthropics/anthropic-sdk-python/releases.atom)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/engineering/building-effective-agents)",
+    "lesson": "# 约束解码与 JSON Schema 强契约：CFG 语法掩码、Zod/Pydantic 校验与重试边界\n\n很多研发团队第一次把大模型接入业务链路时，会在提示词末尾加粗写着「请务必只输出合法 JSON，不要附带任何解释文字或 Markdown 代码块」。上线第一天，模型依然在花括号前面礼貌地加上一句「好的，以下是解析结果：」，下游 `JSON.parse` 当场崩溃。更隐蔽的事故发生在开启 JSON Mode 之后：响应确实能被解析，但一张实付金额 ¥120 的订单，模型吐出了 `{\"refund_amount\": 12000}`，财务系统直接把它当成合法指令落库。\n\n要彻底解决这两类故障，必须把**语法级约束解码**与**确定性代码层语义校验**分层落地，并给自动修复循环划死**重试边界**。\n\n## 学完能做什么\n\n- 区分「提示词软约束」「JSON Mode」与「CFG/FSM 约束解码（Structured Outputs）」在语法保证、字段合规与语义正确上的本质边界。\n- 通过慢动作词表掩码推演，看懂有限状态机与上下文无关文法（CFG）如何在每一步解码前把非法 token 概率压到严格为 $$0$$。\n- 写出带跨字段不变量、原文出处溯源与有界修复重试的双层 Pydantic / Zod 输出契约，拦截「语法合法但业务荒谬」的静默事故。\n\n## 一、三代结构化方案对比：为什么 JSON Mode 不等于语义正确\n\n把模型输出接入程序，工业界经历过三代演进。下表对照它们能兜住什么、兜不住什么：\n\n| 方案层级 | 底层机制 | 语法合法率 | Schema 字段与枚举合规 | 能否拦截业务事实错误 | 典型翻车场景 |\n|---|---|---|---|---|---|\n| 提示词软约束 | 仅在 Prompt 中用自然语言约定格式 | 约 92%–98% | 弱（字段改名、漏必填、多解释文本） | 否 | JSON 前后附带寒暄或多余尾逗号 |\n| JSON Mode | 仅约束输出为任意合法 JSON 对象 | 接近 100% | 弱（仍可输出 `\"RMB\"` 替代 `\"CNY\"`，或把数字写成字符串） | 否 | 键名漂移为 `total_price` 导致下游读 `null` |\n| Strict Structured Outputs（**约束解码**） | 将 **JSON Schema** 预编译为有限状态机 / CFG 自动机并施加逐词掩码 | **100%** | **100%（强类型、严格枚举、禁止多余键）** | **否（必须配服务端语义校验）** | 语法完美无瑕，但 `subtotal + tax != total` |\n\n最容易踩的认知误区是把「JSON 合法」当成「业务正确」。**JSON Schema** 和解码掩码检查的是字符序列是否符合类型语法，对外部世界事实（发票小计加税额是否等于总额、退款金额是否超过原单实付额、引用片段是否真的出现在原文里）一无所知。可靠交付必须走「解码期语法契约 + 服务端**语义校验**」双保险。\n\n## 二、CFG 掩码与有限状态机约束解码：慢动作逐步推演\n\n自回归大语言模型每次只预测下一个 token。在第 $$t$$ 步，模型对整个词表 $$V$$ 输出未归一化打分向量（logits）$$z_t in mathbb{R}^{|V|}$$。常规采样直接对其做 softmax，因此哪怕提示词写十遍「禁止输出中文解释」，只要对应 token 的 logit 不是负无穷，它永远保留非零采样概率。\n\n**约束解码（Constrained Decoding）** 在推理引擎侧把目标 **JSON Schema** 预编译成确定性有限状态机（FSM）或下推自动机（CFG，支持嵌套对象与递归数组）。在生成第 $$t$$ 个 token 之前，语法引擎根据已生成的合法前缀查出当前状态允许的合法 token 集合 $$A_t subseteq V$$，并对词表施加 **CFG 掩码**：\n\n$$\n\\tilde{z}_{t,i} = \\begin{cases} z_{t,i}, & \\text{if } i \\in A_t \\\\ -\\infty, & \\text{if } i \\notin A_t \\end{cases}\n$$\n\n随后推理引擎在被掩码后的 logits 上重新归一化计算概率分布：\n\n$$\n\\tilde{p}_{t,i} = \\frac{\\exp(\\tilde{z}_{t,i})}{\\sum_{j \\in A_t} \\exp(\\tilde{z}_{t,j})}\n$$\n\n凡是 $$i \\notin A_t$$ 的非法 token，由于 $$\\exp(-\\infty) = 0$$，采样概率被数学级归零。\n\n### 慢动作算例：观察一次 5 词表 JSON 枚举解码\n\n假设我们的 **JSON Schema** 约定：`{\"currency\": \"CNY\" | \"USD\", \"total\": number | null}`，且 `additionalProperties: false`。模型已经生成了合法前缀 `{\"currency\": \"`，即将进入第 $$t$$ 步采样。此时假设词表简化为 5 个候选 token，模型原始 logits 如下表所示：\n\n| 候选 Token | 原始 logit $$z_t$$ | 未掩码概率 $$p_t$$ | 当前 FSM 状态是否合法（$$i \\in A_t$$） | 施加 **CFG 掩码** 后 $$\\tilde{z}_t$$ | 重归一化概率 $$\\tilde{p}_t$$ |\n|---|---|---|---|---|---|\n| `RMB` | $$3.2$$ | $$54.92\\%$$（最高！） | 否（不在枚举 `CNY/USD` 内） | $$-\\infty$$ | **$$0.00\\%$$** |\n| `CNY` | $$2.8$$ | $$36.81\\%$$ | **是** | $$2.8$$ | **$$85.81\\%$$** |\n| `USD` | $$1.0$$ | $$6.09\\%$$ | **是** | $$1.0$$ | **$$14.19\\%$$** |\n| `好的` | $$-0.5$$ | $$1.36\\%$$ | 否（语法非法） | $$-\\infty$$ | **$$0.00\\%$$** |\n| `}` | $$-1.0$$ | $$0.82\\%$$ | 否（引号未闭合） | $$-\\infty$$ | **$$0.00\\%$$** |\n\n注意看三件事：\n1. **无掩码时的真实风险**：哪怕模型理解中文里人民币常写成 `RMB`，原始分布里有 $$54.92\\%$$ 的概率直接输出非法枚举 `RMB`，导致下游币种路由抛错。\n2. **掩码后的概率重定向**：**CFG 掩码**把 `RMB`、`好的`、`}` 全部置为 $$-\\infty$$，合法集合 $$A_t = \\{\\text{CNY}, \\text{USD}\\}$$ 上的概率按相对比例重算，`CNY` 跃升至 $$85.81\\%$$，`USD` 为 $$14.19\\%$$，非法输出概率严格归零。\n3. **确定性状态推进与快进优化（Fast-Forward）**：一旦第 $$t$$ 步采出 `CNY`，第 $$t+1$$ 步唯一合法续写就是 `\", \"total\": `——合法集合大小 $$|A_{t+1}| = 1$$。现代推理引擎（如 OpenAI Structured Outputs、Anthropic Tool/JSON Grammar、XGrammar）甚至不需要再跑大模型前向计算，直接把确定性语法骨架 token 一次跳过，既保证零错又降低延迟。\n\n## 三、双层契约工程落地：Pydantic / Zod 语义校验与有界重试边界\n\n语法层过关后，真正的业务风险才刚刚开始。生产级接口必须落地「第一层 Strict JSON Schema + 第二层确定性**语义校验** + 第三层有界**重试边界**与隔离降级」。\n\n以企业报销单 OCR 抽取为例，下面这段 Python 代码用 Pydantic v2 实现了完整的双层校验与有界修复循环：\n\n```python\nfrom typing import Callable, Literal\nfrom pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator\n\nclass InvoiceExtraction(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")  # 对应 JSON Schema additionalProperties: false\n\n    currency: Literal[\"CNY\", \"USD\"]\n    subtotal: float | None = Field(None, ge=0)\n    tax: float | None = Field(None, ge=0)\n    total: float | None = Field(None, ge=0)\n    expense_category: Literal[\"hotel\", \"flight\", \"meal\", \"other\"]\n    evidence_span: str | None = Field(\n        None, description=\"必须逐字摘自原始 OCR 文本的关键金额行\"\n    )\n    missing_fields: list[str] = Field(default_factory=list)\n    decision: Literal[\"auto_ready\", \"needs_human_review\"]\n\n    @model_validator(mode=\"after\")\n    def check_semantic_invariants(self) -> \"InvoiceExtraction\":\n        # 不变量 1：任何关键数字缺失时，强制降级人工复核，禁止伪造默认值\n        numeric_map = {\"subtotal\": self.subtotal, \"tax\": self.tax, \"total\": self.total}\n        missing = [k for k, v in numeric_map.items() if v is None]\n        if missing:\n            self.missing_fields = sorted(set(self.missing_fields) | set(missing))\n            self.decision = \"needs_human_review\"\n            return self\n\n        # 不变量 2：跨字段算术守恒（CFG 掩码完全拦不住这类语义幻觉）\n        assert self.subtotal is not None and self.tax is not None and self.total is not None\n        if abs((self.subtotal + self.tax) - self.total) > 0.01:\n            raise ValueError(\n                f\"金额不守恒: subtotal({self.subtotal}) + tax({self.tax}) != total({self.total})\"\n            )\n\n        # 不变量 3：高额差旅硬红线（确定性策略覆写模型判断）\n        if self.currency == \"CNY\" and self.total > 5000:\n            self.decision = \"needs_human_review\"\n        return self\n\ndef extract_with_bounded_repair(\n    raw_ocr: str,\n    call_llm_strict_json: Callable[[str, str | None], dict],\n    max_retries: int = 2,\n) -> tuple[InvoiceExtraction | None, list[str]]:\n    \"\"\"有界重试边界：把确定性错误精确回填给模型，最多修复 max_retries 次，超限进人工队列。\"\"\"\n    errors: list[str] = []\n    feedback: str | None = None\n\n    for attempt in range(max_retries + 1):\n        payload = call_llm_strict_json(raw_ocr, feedback)\n        try:\n            parsed = InvoiceExtraction.model_validate(payload)\n            # 不变量 4：出处子串核验，阻断模型编造不存在的原文片段\n            if parsed.evidence_span and parsed.evidence_span not in raw_ocr:\n                raise ValueError(\"出处校验失败: evidence_span 未逐字出现在原始 OCR 文本中\")\n            return parsed, errors\n        except (ValidationError, ValueError) as exc:\n            err_msg = f\"attempt={attempt + 1}: {exc}\"\n            errors.append(err_msg)\n            feedback = f\"上次输出未通过确定性语义校验，请仅修正以下问题并保留原文证据：{exc}\"\n\n    # 触达重试边界：严禁无限循环烧预算，立刻中止自动入账并路由至人工复核队列\n    return None, errors\n```\n\n如果你的服务跑在 TypeScript / Node.js 栈，用 Zod 也能写出完全同构的双层契约：\n\n```ts\nimport { z } from \"zod\";\n\nexport const InvoiceSchema = z\n  .object({\n    currency: z.enum([\"CNY\", \"USD\"]),\n    subtotal: z.number().nonnegative().nullable(),\n    tax: z.number().nonnegative().nullable(),\n    total: z.number().nonnegative().nullable(),\n    evidence_span: z.string().nullable(),\n    decision: z.enum([\"auto_ready\", \"needs_human_review\"]),\n  })\n  .strict()\n  .superRefine((data, ctx) => {\n    if (data.subtotal !== null && data.tax !== null && data.total !== null) {\n      if (Math.abs(data.subtotal + data.tax - data.total) > 0.01) {\n        ctx.addIssue({\n          code: z.ZodIssueCode.custom,\n          message: `金额不守恒: ${data.subtotal} + ${data.tax} != ${data.total}`,\n          path: [\"total\"],\n        });\n      }\n    }\n  });\n```\n\n注意有界重试循环里的两个工程要点：\n1. **错误反馈必须结构化且可定位**：不要对模型笼统地说「结果不对请重试」，而要把精确的算术差异或缺失出处回填到新一轮消息里，修复成功率会高出一个量级。\n2. **明确重试上限与降级态**：一般业务场景设 `max_retries = 1` 或 `2`。若第 3 次仍不通过，往往说明原始 OCR 本身残缺或票据本身算错，继续重试只会空烧 token 并拖垮接口 P99 延迟，应当立刻写入 `quarantine` 人工复核队列并记录完整错误轨迹。\n\n## 边界反例：全字段必填的约束解码为何反手制造幻觉？\n\n某企业法务合同抽取系统为了省去下游空值判断，把合同里的 `penalty_rate: number`（违约金比例）设为非空必填，并开启了 Strict Structured Outputs。上线后遇到一份仅约定框架合作、根本未提违约金条款的补充协议时，令人意外的事故发生了：由于 **CFG 掩码**把 `null` 和自然语言解释的概率全都压成了 $$0$$，语法引擎只允许模型吐出数字 token，模型被迫从训练分布里挑出最常见的数字 `0.05` 填了进去。**原本是客观信息缺失，却被过严的非空 Schema 硬生生逼成了一条看似精准的数值幻觉。**\n\n另一类高频反例是「无限修复死循环」：有团队在校验失败后写 `while not valid: retry()`，遇到一张被咖啡渍遮挡掉税额行的扫描发票时，模型连续重试 40 多次直到触发网关超时，单笔请求烧掉整日预算的 10%。\n\n正确的契约防线如下表所示：\n\n| 陷阱写法 | 诱发故障 | 正确契约改法 |\n|---|---|---|\n| 客观抽取字段设为非空 `number` | 缺失数据时被 CFG 逼出默认幻觉值 | 改为可空联合类型 `number \\| null`，并配套 `missing_fields: string[]` |\n| 允许 `additionalProperties: true` | 模型偷偷新增未校验字段绕过逻辑 | 严格设置 `additionalProperties: false`（Pydantic `extra=\"forbid\"` / Zod `.strict()`） |\n| 校验失败后无上限重试 | 残缺输入引发死循环与成本雪崩 | 设定 **重试边界** `max_retries <= 2`，超限直接落入 `needs_human_review` |\n\n## 使用时注意\n\n- **首次语法编译延迟与缓存**：极其复杂的深度递归 Schema 或含上百个分支的超大正则表达式会显著拖慢 CFG 自动机的首次编译；生产环境应固定 Schema 版本号以命中服务端编译缓存，并避免在每次请求时动态拼接超大枚举列表。\n- **跨 SDK 子集差异**：OpenAI Responses/Chat Structured Outputs 与 Anthropic Structured Outputs / Tool Use 对 JSON Schema 关键字的支持子集（如 `minimum`、`pattern`、`oneOf`）会随 SDK 版本演进，接入前务必核对当前官方发布日志并用单元测试验证边界输入。\n- **温度归零不等于零幻觉**：将 `temperature = 0` 只能降低采样随机性，不能代替服务端确定性**语义校验**；凡涉及资金打款、账务入库、权限变更与医疗临床字段，必须由确定性代码完成最终不变量拦截。\n\n参考权威来源：[OpenAI Official Python SDK 版本发布流](https://github.com/openai/openai-python/releases.atom)；[Anthropic Official Python SDK 版本发布流](https://github.com/anthropics/anthropic-sdk-python/releases.atom)；[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/research/building-effective-agents)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "gh-openai-python-releases",
-        "version": "c2c2909a39cdf27b707b780d5fc8a86705097a655b1b4642d350031cd02e6505",
+        "version": "944f0efb743c961639a63947e33d80f82009cc7a41c86a4fcdced08f18873e40",
         "title": "OpenAI Official Python SDK 版本发布流",
         "author": "OpenAI SDK",
         "url": "https://github.com/openai/openai-python/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S2官方发布流；追踪Responses API、结构化输出与工具调用接口变化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-anthropic-sdk-releases",
-        "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f",
+        "version": "7dec23793fda7dc567747d7050ca5517c7dfa9a99882096b17d21d70f8580a58",
         "title": "Anthropic Official Python SDK 版本发布流",
         "author": "Anthropic SDK",
         "url": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S2官方发布流；追踪Extended Thinking、Prompt Caching与工具协议更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "agent-patterns",
-        "version": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a",
+        "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
         "title": "什么时候需要 Agent，什么时候需要工作流",
-        "author": "anthropic.com",
+        "author": "Anthropic Research",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 慢动作 CFG 掩码推演、Pydantic/Zod 双层语义校验与有界重试深度扩展、权威来源哈希对齐与 KaTeX 校验；保留来源出处，未替代领域专家最终认证。",
+    "reviewedAt": "2026-12-01T07:30:00.000Z",
     "sourceHashes": {
-      "gh-openai-python-releases": "c2c2909a39cdf27b707b780d5fc8a86705097a655b1b4642d350031cd02e6505",
-      "gh-anthropic-sdk-releases": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f",
-      "agent-patterns": "4061bac88d3c2293f755596a49bf81f5a5fe8c2e69768d83c111d108dd36462a"
+      "gh-openai-python-releases": "944f0efb743c961639a63947e33d80f82009cc7a41c86a4fcdced08f18873e40",
+      "gh-anthropic-sdk-releases": "7dec23793fda7dc567747d7050ca5517c7dfa9a99882096b17d21d70f8580a58",
+      "agent-patterns": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7"
     },
     "sourceUrls": {
       "gh-openai-python-releases": "https://github.com/openai/openai-python/releases.atom",
       "gh-anthropic-sdk-releases": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
       "agent-patterns": "https://www.anthropic.com/research/building-effective-agents"
     },
-    "contractHash": "f8fa67f2335a5e0d629e6983bfa00fcf75af27394fc4cd3e5f01645e8bb92076"
+    "contractHash": "cad8757e57d36ac46a1869801b637be51ee5fb4782f8c7892b80e80e0658fb01"
   }
 }

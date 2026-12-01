@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-machine-learning-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化",
-      "subtitle": "把损失函数和正则项从「背公式」升级为概率建模直觉：推导高斯/拉普拉斯先验如何导出 L2/L1 正则，理解共线性与条件数对梯度的影响。",
+      "subtitle": "先用 3Blue1Brown 式的等高线几何看懂 L1 菱形归零与 L2 圆球收缩，再手推高斯先验 MAP = L2 岭回归，并用 3 步梯度下降轨迹看清学习率 η 发散的真实机理。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-machine-learning-2-goal-1",
@@ -16,43 +16,47 @@
         },
         {
           "id": "public-course-machine-learning-2-goal-2",
-          "statement": "能说明未标准化特征导致病态条件数（Ill-conditioned Hessian）如何拖慢梯度下降，以及多重共线性下系数不可解释的应对方法。",
+          "statement": "能手算学习率过小与过大时的梯度下降轨迹，说明未标准化特征导致病态条件数如何拖慢优化，以及多重共线性下系数不可解释的应对方法。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-machine-learning-2-start-1",
-          "statement": "建议结合《统计机器学习：泛化理论、正则化与树模型工程》先修脉络阅读，或先独立作答起点自测题。",
+          "statement": "建议已完成本课第 1 节《经验风险最小化与偏差-方差分解》，熟悉偏导数坡度直觉与防泄漏标准化流程。",
           "checkPrompt": "在线性模型训练中，为什么加入 L1 正则化（Lasso）往往会把大批无关特征权重压成精确的 `0`，而加入 L2 正则化（Ridge）通常只是把权重缩得很小却几乎不为 `0`？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "ifUnknown": "先尝试起点自测定位薄弱点，再从等高线几何直觉和 MAP 推导一步步深入。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
+        "min": 30,
         "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "basis": "按正则化几何直觉、MLE/MAP 手推、3 步梯度下降手算与 PyTorch 代码实测估算。"
       },
       "materials": [
         {
           "id": "stanford-cs229",
-          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
+          "version": "b6f4bca4fe9590bca6319f453308c095312b214814b35bf64bdb4d3b1c09e332"
         },
         {
           "id": "arxiv-stat-ml",
-          "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
+          "version": "8499acd2263c6324fd8b53d338d2e916751dded840f05615e7a3aec91f568f4d"
         },
         {
           "id": "gh-pytorch-releases",
-          "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
+          "version": "604f0b1f802a13c28de1000e6bcf81b5e8be9170ae769c1b3489c9ddc1d239de"
+        },
+        {
+          "id": "three-blue-one-brown-nn",
+          "version": "83305c9465b670e41c94f828a10b76c0c85ac71f2eb407fab0825fdccb365e74"
         }
       ],
       "activities": [
         {
           "id": "public-course-machine-learning-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你正在用带正则化的逻辑回归做营销响应归因（共 120 个特征，其中 `age` 范围 18–70，`annual_income` 范围 30,000–2,000,000，且包含 `monthly_spend` 和 `annual_spend` 两个高度共线特征）。\n\n请完成三项技术判断：\n1. 如果**不做特征标准化**直接加 L2 正则化 $$\\lambda \\|w\\|_2^2$$，对 `age` 和 `annual_income` 的惩罚会出现什么严重不公？\n2. 在高度共线的 `monthly_spend` 与 `annual_spend` 上，纯 L1、纯 L2 和 ElasticNet 分别会表现出什么系数行为？为什么不能直接把共线模型的单列回归系数当成「因果重要性」？\n3. 为什么截距项（Bias $$b$$）通常**不**纳入 L1/L2 正则惩罚？",
+          "instructions": "你正在用带正则化的逻辑回归做营销响应归因（共 120 个特征，其中 `age` 范围 18–70，`annual_income` 范围 30,000–2,000,000，且包含 `monthly_spend` 和 `annual_spend` 两个高度共线特征）。\n\n请完成三项技术判断：\n1. 如果 **不做特征标准化** 直接加 L2 正则化 $$\\lambda \\|w\\|_2^2$$，对 `age` 和 `annual_income` 的惩罚会出现什么严重不公？\n2. 在高度共线的 `monthly_spend` 与 `annual_spend` 上，纯 L1、纯 L2 和 ElasticNet 分别会表现出什么系数行为？为什么不能直接把共线模型的单列回归系数当成「因果重要性」？\n3. 为什么截距项（Bias $$b$$）通常 **不** 纳入 L1/L2 正则惩罚？",
           "hints": [
             {
               "id": "practice-hint",
@@ -61,25 +65,25 @@
             },
             {
               "id": "practice-reference",
-              "text": "1. 尺度不公：`annual_income` 数值量级大 $$10^4$$ 倍，同等预测贡献下其权重 $$w$$ 只需 $$10^{-4}$$ 倍，$$w^2$$ 几乎为 0，几乎**不受 L2 惩罚**；而小尺度特征（如比例 0~1）需要更大权重，反遭重罚。因此在加 L1/L2 正则前必须对数值特征做 Z-score 标准化（且仅用训练集统计量）。\n2. 共线性行为：纯 L1 会在两个高度相关特征间任意选一个归零、另一个扛全量，系数极不稳定；纯 L2 会把权重近似平分给两者并大幅压低方差；ElasticNet（L1+L2 混合）既能剔除无关噪声又能成组保留相关特征。因共线性下特征可互相替代，单列系数符号甚至可能翻转，绝不可直接解读为单因素因果效应。\n3. 截距项 $$b$$ 代表基准先验均值/对数几率，只平移整体预测而不增加斜率复杂度；惩罚 $$b$$ 会让模型输出系统性偏离真实基准率。",
+              "text": "1. 尺度不公：`annual_income` 数值量级大 $$10^4$$ 倍，同等预测贡献下其权重 $$w$$ 只需 $$10^{-4}$$ 倍，$$w^2$$ 几乎为 0，几乎 **不受 L2 惩罚**；而小尺度特征（如比例 0~1）需要更大权重，反遭重罚。因此在加 L1/L2 正则前必须对数值特征做 Z-score 标准化（且仅用训练集统计量）。\n2. 共线性行为：纯 L1 会在两个高度相关特征间任意选一个归零、另一个扛全量，系数极不稳定；纯 L2 会把权重近似平分给两者并大幅压低方差；ElasticNet（L1+L2 混合）既能剔除无关噪声又能成组保留相关特征。因共线性下特征可互相替代，单列系数符号甚至可能翻转，绝不可直接解读为单因素因果效应。\n3. 截距项 $$b$$ 代表基准先验均值/对数几率，只平移整体预测而不增加斜率复杂度；惩罚 $$b$$ 会让模型输出系统性偏离真实基准率。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-machine-learning-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-machine-learning-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "在线性模型训练中，为什么加入 L1 正则化（Lasso）往往会把大批无关特征权重压成精确的 `0`，而加入 L2 正则化（Ridge）通常只是把权重缩得很小却几乎不为 `0`？",
       "transfer": {
         "id": "public-course-machine-learning-2-transfer",
-        "version": "2.0.0",
-        "prompt": "从概率视角看，如果我们对线性回归的误差假设从高斯分布 $\\mathcal{N}(0, \\sigma^2)$ 换成重尾的拉普拉斯分布（Laplace），对应的最大似然估计（MLE）会从均方误差（MSE）变成什么损失函数？这在处理含极端异常值的房价或金融收益数据时有何优势？",
+        "version": "3.0.0",
+        "prompt": "从概率视角看，如果我们对线性回归的误差假设从高斯分布 $$\\mathcal{N}(0, \\sigma^2)$$ 换成重尾的拉普拉斯分布（Laplace），对应的最大似然估计（MLE）会从均方误差（MSE）变成什么损失函数？这在处理含极端异常值的房价或金融收益数据时有何优势？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +96,7 @@
             "type": "text"
           }
         ],
-        "reference": "负对数似然 $-\\log p(y|x;w) \\propto \\sum_i |y_i - w^\\top x_i|$，即从 MSE（$\\ell_2$ 损失）变为 **MAE（$\\ell_1$ 平均绝对误差损失）**。因为 MSE 对异常残差做平方放大（10 倍离群点产生 100 倍梯度拉力），会严重拽偏整条回归线；而 MAE 的梯度幅度恒定（$\\pm 1$），对重尾噪声与极端异常值具有强鲁棒性（实践中常使用原点可微的 Huber Loss 兼顾平滑优化与抗噪性）。",
+        "reference": "负对数似然 $$-\\log p(y \\mid x; w) \\propto \\sum_i |y_i - w^\\top x_i|$$，即从 MSE（$$\\ell_2$$ 损失）变为 **MAE（$$\\ell_1$$ 平均绝对误差损失）**。因为 MSE 对异常残差做平方放大（10 倍离群点产生 100 倍梯度拉力），会严重拽偏整条回归线；而 MAE 的梯度幅度恒定（$$\\pm 1$$），对重尾噪声与极端异常值具有强鲁棒性（实践中常使用原点可微的 Huber Loss 兼顾平滑优化与抗噪性）。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -102,18 +106,18 @@
           "anchors": [
             {
               "level": 0,
-              "description": "把 L1/L2 当作黑盒调参项，说不清尺度敏感性或截距豁免原因。"
+              "description": "把 L1/L2 当作黑盒调参项，说不清几何差异、尺度敏感性或截距豁免原因。"
             },
             {
               "level": 1,
-              "description": "知道需要标准化和 L1 稀疏性，但未建立 MLE/MAP 概率与优化梯度直觉。"
+              "description": "知道需要标准化和 L1 稀疏性，但未建立 MLE/MAP 概率与学习率稳定边界直觉。"
             },
             {
               "level": 2,
-              "description": "清晰打通 MLE/MAP 先验等价性、特征尺度公平性、截距豁免与共线性下的 ElasticNet 选择。"
+              "description": "清晰打通等高线几何、MLE/MAP 先验等价性、学习率稳定性与特征尺度公平性。"
             }
           ],
-          "remediation": "对照公式 $\\text{MAP} = \\text{MLE} - \\log p(w)$ 重新审视每一个损失函数和正则项背后的分布假设。",
+          "remediation": "对照公式 $$\\text{MAP} = \\text{MLE} - \\log p(w)$$ 重新审视每一个损失函数和正则项背后的分布假设。",
           "goalIds": [
             "public-course-machine-learning-2-goal-1"
           ]
@@ -145,7 +149,7 @@
     },
     "dataset": {
       "id": "public-course-machine-learning-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +163,51 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化\n\n无论大模型发展到多复杂，广义线性模型与正则化始终是理解机器学习优化的基石——甚至现代 Transformer 里的 AdamW 权重衰减，本质上就是 **L2 权重衰减** 的直接延续。\n\n## 学完能做什么\n\n- 从 **最大似然估计（MLE）** 与 **最大后验估计（MAP）** 推导出 MSE、交叉熵、Ridge（L2）与 Lasso（L1）的统一概率框架。\n- 识别特征尺度不公、病态条件数与 **多重共线性** 陷阱，在代码中实现规范的正则化训练。\n\n## 一、MLE 与 MAP 的统一推导\n\n在 **最大似然估计** 下，假设目标在给定特征后服从高斯噪声 $$y_i \\sim \\mathcal{N}(w^\\top x_i, \\sigma^2)$$，最小化负对数似然即导出均方误差；若目标为伯努利分布 $$y_i \\sim \\text{Bernoulli}(\\sigma(w^\\top x_i))$$，则导出二元交叉熵（Logistic Loss）。\n\n进一步对权重 $$w$$ 施加先验分布 $$p(w)$$，执行 **最大后验估计（MAP）**：\n\n$$\n\\hat{w}_{\\text{MAP}} = \\arg\\min_w \\left[ -\\sum_{i=1}^n \\log p(y_i \\mid x_i, w) - \\log p(w) \\right]\n$$\n\n- **零均值高斯先验** $$w_j \\sim \\mathcal{N}(0, \\tau^2)$$ $$\\implies -\\log p(w) = \\frac{1}{2\\tau^2}\\|w\\|_2^2 + C$$，导出 **L2 权重衰减（Ridge）**；\n- **零均值拉普拉斯先验** $$w_j \\sim \\text{Laplace}(0, b)$$ $$\\implies -\\log p(w) = \\frac{1}{b}\\|w\\|_1 + C$$，导出 **L1 稀疏性（Lasso）**。\n\n## 二、为什么 L1 归零而 L2 只收缩？（PyTorch 近端对比算例）\n\n```python\nimport torch\n\ntorch.manual_seed(42)\nn, d = 300, 10\nX = torch.randn(n, d)\n# 真实规律只依赖前 2 个特征，后 8 个全是纯噪声\ntrue_w = torch.tensor([2.5, -1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])\ny = X @ true_w + 0.3 * torch.randn(n)\n\ndef fit_linear(reg: str, lam: float = 0.2, lr: float = 0.05, steps: int = 400):\n    w = torch.zeros(d, requires_grad=True)\n    for _ in range(steps):\n        loss = 0.5 * ((X @ w - y) ** 2).mean()\n        if reg == \"l2\":\n            loss = loss + 0.5 * lam * (w ** 2).sum()\n        loss.backward()\n        with torch.no_grad():\n            w -= lr * w.grad\n            if reg == \"l1\":\n                # 近端算子（Soft-Thresholding）：把弱噪声权重精确压到 0\n                w.copy_(torch.sign(w) * torch.clamp(w.abs() - lr * lam, min=0.0))\n            w.grad.zero_()\n    return w.detach().round(decimals=3)\n\nprint(\"L2 Ridge:\", fit_linear(\"l2\").tolist())\nprint(\"L1 Lasso:\", fit_linear(\"l1\").tolist())\n```\n\n运行结果清晰可见：`L1 Lasso` 会把后 8 个噪声特征精确压成 `0.0`，而 `L2 Ridge` 仍保留 `0.02 / -0.04` 之类的非零微弱权重；但如果前两个特征存在强烈 **多重共线性**（如 `x1 ≈ x2`），纯 L1 会在两者间随机二选一造成模型不稳定，此时应改用结合两者优点的 ElasticNet（$$\\alpha \\|w\\|_1 + \\frac{1-\\alpha}{2}\\|w\\|_2^2$$）。\n\n## 三、反例：把未标准化特征送入带正则化的梯度下降\n\n如果 `feature_A` 取值在 `[0, 1]` 而 `feature_B`（如年营收元）取值在 `[0, 1e7]`，损失函数等高线会被拉成极度扁平的狭长峡谷（Hessian 条件数 $$\\kappa \\gg 10^8$$）：梯度下降在陡峭方向剧烈震荡、在平缓方向寸步难行，同时 L2 正则几乎只惩罚小尺度特征。**标准化不仅是加速收敛技巧，更是正则化语义公平的前提。**\n\n## 使用时注意\n\n- 截距项 $$b$$ 不参与正则化惩罚；使用 PyTorch `AdamW` 时也应对 `bias` 与 `LayerNorm` 参数显式设置 `weight_decay = 0.0`。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)",
+    "lesson": "# 线性广义模型与正则化几何：MLE/MAP 等价性、L1/L2 稀疏性与梯度优化\n\n哪怕在大模型时代，广义线性模型与正则化依然是读懂所有深度优化器的母语——现代 Transformer 里每天都在跑的 AdamW，其权重衰减项正是 **L2 权重衰减** 的直系后代。本节先抛开枯燥证明，用 3Blue1Brown 式的空间几何图像让你一眼看懂 L1 与 L2 的本质差别，再慢动作手推 **最大似然估计** / **最大后验估计** 与 3 步梯度下降发散轨迹。\n\n## 学完能做什么\n\n- 从等高线几何与梯度拉力两个视角，讲清 **L1 稀疏性** 精确归零与 **L2 权重衰减** 平滑收缩的底层原因。\n- 手推高斯先验下 **最大后验估计（MAP）** 与 L2 岭回归的精确等价关系（$$\\lambda = \\sigma^2 / \\tau^2$$）。\n- 手算 3 步梯度下降轨迹，看清学习率 $$\\eta$$ 过小/过大发散的边界，并用 PyTorch 代码处理 **多重共线性**。\n\n## 一、先看几何直觉：为什么 L1 菱形切出精确 0，而 L2 圆球只平滑收缩？\n\n把二维权重平面 $$(w_1, w_2)$$ 想象成一张等高线地形图（Stanford CS229 经典几何视角）：\n\n- 均方误差（MSE）的等高线是一圈圈以无约束最优解 $$\\hat{w}_{\\text{OLS}}$$ 为中心向外扩散的**同心椭圆**；\n- 加正则化等价于在原点周围画一道预算围栏，要求最优解必须落在这道围栏内：\n  - **L1 稀疏性**（$$|w_1| + |w_2| \\le t$$）是一座**四个尖角恰好戳在坐标轴上的菱形**！当椭圆向外扩张去碰菱形时，十有八九会先撞在坐标轴顶点上（例如 $$(w_1, 0)$$），直接把无关特征权重砍成精确的 `0`。\n  - **L2 权重衰减**（$$w_1^2 + w_2^2 \\le t$$）是一座**处处光滑的圆球**，没有突出的坐标轴尖角，椭圆切点几乎不可能恰好落在轴上。\n\n从梯度拉力的角度更直白：L2 的惩罚导数是 $$2\\lambda w_j$$——权重越小拉力越弱，像一根松掉的橡皮筋，永远差最后一毫米拉不到 0；而 L1 只要 $$w_j \\neq 0$$ 就始终施加**恒定大小**的拉力 $$\\lambda\\,\\text{sign}(w_j)$$，能干净利落地把弱噪声一刀归零。\n\n## 二、慢动作手推：高斯先验 MAP 如何精确导出 L2 岭回归\n\n很多初学者以为正则项 $$\\lambda \\|w\\|_2^2$$ 是工程师拍脑袋拼上去的。其实在概率论里，它来自非常干净的贝叶斯推导：\n\n1. **第一步：最大似然估计（MLE）导出 MSE**。假设观测噪声服从零均值高斯分布 $$y_i = w^\\top x_i + \\epsilon_i, \\; \\epsilon_i \\sim \\mathcal{N}(0, \\sigma^2)$$，则单点似然为 $$p(y_i \\mid x_i, w) = \\frac{1}{\\sqrt{2\\pi}\\sigma}\\exp\\!\\left(-\\frac{(y_i - w^\\top x_i)^2}{2\\sigma^2}\\right)$$。取负对数似然并丢掉与 $$w$$ 无关的常数，最大化似然就等价于最小化：\n\n$$\n-\\sum_{i=1}^n \\log p(y_i \\mid x_i, w) = \\frac{1}{2\\sigma^2}\\sum_{i=1}^n (y_i - w^\\top x_i)^2 + C_1\n$$\n\n2. **第二步：给权重加高斯先验，执行最大后验估计（MAP）**。如果我们事先相信「真实权重不大可能动辄上万，而应围绕 0 分布」，即施加高斯先验 $$w_j \\sim \\mathcal{N}(0, \\tau^2)$$，由贝叶斯定理 $$p(w \\mid \\mathcal{D}) \\propto p(\\mathcal{D} \\mid w)\\,p(w)$$，取负对数后多出先验惩罚项 $$-\\log p(w) = \\frac{1}{2\\tau^2}\\|w\\|_2^2 + C_2$$。两边同乘 $$2\\sigma^2$$ 即得：\n\n$$\n\\hat{w}_{\\text{MAP}} = \\arg\\min_w \\left[ \\sum_{i=1}^n (y_i - w^\\top x_i)^2 + \\underbrace{\\frac{\\sigma^2}{\\tau^2}}_{\\lambda}\\|w\\|_2^2 \\right]\n$$\n\n看清这个公式的物理美感了吗？正则强度 **$$\\lambda = \\sigma^2 / \\tau^2$$** 就是「数据噪声方差」与「先验信任方差」之比——数据越脏（$$\\sigma^2$$ 越大），你就越该相信简单先验，把 $$\\lambda$$ 调大！同理，把先验换成尖峰厚尾的拉普拉斯分布 $$w_j \\sim \\text{Laplace}(0, b)$$，负对数先验直接导出 **L1 稀疏性** $$\\frac{1}{b}\\|w\\|_1$$。\n\n## 三、手算 3 步梯度下降轨迹：学习率 $$\\eta$$ 太小爬不动、太大直接发散！\n\n选一个最简单的二次目标函数 $$J(w) = 2(w - 3)^2$$（最低点 $$w^* = 3$$，一阶导数 $$g(w) = 4(w - 3)$$，曲率 $$L = 4$$，稳定收敛上限为 $$\\eta < 2/L = 0.50$$）。从 $$w_0 = 0$$（初始损失 $$J = 18.0$$）出发，按更新式 $$w_{t+1} = w_t - \\eta g(w_t)$$ 手算 3 步：\n\n| 步数 $$t$$ | 过小 $$\\eta = 0.02$$（爬行） | 合适 $$\\eta = 0.20$$（快稳收敛） | 过大 $$\\eta = 0.60 > 0.50$$（震荡爆炸！） |\n|---|---|---|---|\n| $$t = 0$$ | $$w = 0.000, \\; J = 18.00$$ | $$w = 0.000, \\; J = 18.00$$ | $$w = 0.000, \\; J = 18.00$$ |\n| $$t = 1$$ | $$0 - 0.02(-12) = 0.240$$（$$J=15.24$$） | $$0 - 0.20(-12) = 2.400$$（$$J=0.72$$） | $$0 - 0.60(-12) = \\mathbf{7.200}$$（$$J=35.28$$） |\n| $$t = 2$$ | $$w = 0.461$$（$$J=12.90$$） | $$w = 2.880$$（$$J=0.029$$） | $$7.2 - 0.6(16.8) = \\mathbf{-2.880}$$（$$J=69.15$$） |\n| $$t = 3$$ | $$w = 0.664$$（$$J=10.91$$） | $$w = 2.976$$（$$J=0.0012$$） | $$-2.88 - 0.6(-23.52) = \\mathbf{11.232}$$（$$J=135.53$$） |\n\n放大因子为 $$|1 - 4\\eta|$$：当 $$\\eta = 0.60$$ 时，每一步误差非但没缩小，反而反号放大 $$1.4$$ 倍冲向无穷大！推广到多维特征时，如果 `age` 在 `[18, 70]` 而 `income` 在 `[0, 1e6]`，损失峡谷在一个方向极陡、另一方向极缓（Hessian 条件数 $$\\kappa \\gg 10^8$$）：不让陡峭方向爆炸的 $$\\eta$$，在平缓方向上会像 $$\\eta = 0.02$$ 一样寸步难行。**标准化把峡谷压圆，既是加速收敛的钥匙，也是正则化惩罚公平的前提。**\n\n## 四、PyTorch / NumPy 代码实测：L1 软阈值、L2 收缩与多重共线性\n\n```python\nimport torch\n\ntorch.manual_seed(42)\nn, d = 300, 6\nX = torch.randn(n, d)\nX[:, 1] = X[:, 0] + 0.05 * torch.randn(n)  # 构造 x0 与 x1 强烈多重共线性\ntrue_w = torch.tensor([1.5, 1.5, 0.0, 0.0, 0.0, 0.0])  # 后 4 列全为纯噪声\ny = X @ true_w + 0.3 * torch.randn(n)\n\ndef fit_reg(mode: str, lam: float = 0.25, lr: float = 0.05, steps: int = 500):\n    w = torch.zeros(d, requires_grad=True)\n    for _ in range(steps):\n        loss = 0.5 * ((X @ w - y) ** 2).mean()\n        if mode in (\"l2\", \"enet\"):\n            l2_w = lam if mode == \"l2\" else 0.5 * lam\n            loss = loss + 0.5 * l2_w * (w ** 2).sum()\n        loss.backward()\n        with torch.no_grad():\n            w -= lr * w.grad\n            if mode in (\"l1\", \"enet\"):\n                l1_w = lam if mode == \"l1\" else 0.5 * lam\n                # 近端软阈值算子（Soft-Thresholding）：把弱噪声精确压成 0.0\n                w.copy_(torch.sign(w) * torch.clamp(w.abs() - lr * l1_w, min=0.0))\n            w.grad.zero_()\n    return [round(v, 3) for v in w.detach().tolist()]\n\nprint(\"L2 Ridge  :\", fit_reg(\"l2\"))    # 共线特征平分权重，噪声列保留微弱非零值\nprint(\"L1 Lasso  :\", fit_reg(\"l1\"))    # 噪声列精准归 0，但 x0/x1 易剧烈偏斜二选一\nprint(\"ElasticNet:\", fit_reg(\"enet\"))  # 兼具噪声归零与共线特征成组稳定！\n```\n\n## 边界反例：未标准化直接正则化 & 拿共线系数当因果归因\n\n1. **反例一（尺度不公）**：特征 `annual_income` 是 `age` 数值的 $$10^4$$ 倍，产生同样预测贡献只需 $$10^{-4}$$ 倍权重，其 $$w^2$$ 缩小了 $$10^8$$ 倍，几乎逃脱 L2 惩罚；而比例型特征反被重罚。\n2. **反例二（多重共线性误读因果）**：当 `monthly_spend` 与 `annual_spend` 强相关时，两个特征可互相替代，纯 L1 甚至随机把其中一个归零，微调几条数据系数符号就能翻转。**切记：共线模型的单列回归系数只能用于预测，绝不可当成业务因果杠杆！**\n\n## 使用时注意\n\n- 截距项 $$b$$ 代表整体基线均值，**不参与** L1/L2 正则惩罚；在深度学习 `AdamW` 中也应对 `bias` 与 `LayerNorm` 增益显式设置 `weight_decay = 0.0`。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)；[3Blue1Brown：神经网络、梯度下降与注意力机制可视化直觉系列](https://www.3blue1brown.com/?topic=neural-networks)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "stanford-cs229",
-        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "version": "b6f4bca4fe9590bca6319f453308c095312b214814b35bf64bdb4d3b1c09e332",
         "title": "Stanford CS229: Machine Learning 官方讲义与课程",
         "author": "Stanford University",
         "url": "https://cs229.stanford.edu/",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-stat-ml",
-        "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+        "version": "8499acd2263c6324fd8b53d338d2e916751dded840f05615e7a3aec91f568f4d",
         "title": "arXiv stat.ML 统计机器学习前沿论文流",
         "author": "arXiv stat.ML",
         "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S1统计学习论文源；追踪不确定性量化、共形预测与高维推断前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-pytorch-releases",
-        "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+        "version": "604f0b1f802a13c28de1000e6bcf81b5e8be9170ae769c1b3489c9ddc1d239de",
         "title": "PyTorch 官方版本发布与演进日志",
         "author": "PyTorch (GitHub)",
         "url": "https://github.com/pytorch/pytorch/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪深度学习框架编译器、分布式与算子演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "three-blue-one-brown-nn",
+        "version": "83305c9465b670e41c94f828a10b76c0c85ac71f2eb407fab0825fdccb365e74",
+        "title": "3Blue1Brown：神经网络、梯度下降与注意力机制可视化直觉系列",
+        "author": "3Blue1Brown",
+        "url": "https://www.3blue1brown.com/?topic=neural-networks",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
+        "teachingUse": "D75 1号领域S3零基础数理直觉桥接源；帮助无深厚微积分背景的学习者直观理解矩阵变换、反向传播与Transformer注意力。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +232,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威标准与公开课核验、手算推演与可执行代码检验、KaTeX 双美元规范检查及练习量规编审；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
-      "arxiv-stat-ml": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
-      "gh-pytorch-releases": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
+      "stanford-cs229": "b6f4bca4fe9590bca6319f453308c095312b214814b35bf64bdb4d3b1c09e332",
+      "arxiv-stat-ml": "8499acd2263c6324fd8b53d338d2e916751dded840f05615e7a3aec91f568f4d",
+      "gh-pytorch-releases": "604f0b1f802a13c28de1000e6bcf81b5e8be9170ae769c1b3489c9ddc1d239de",
+      "three-blue-one-brown-nn": "83305c9465b670e41c94f828a10b76c0c85ac71f2eb407fab0825fdccb365e74"
     },
     "sourceUrls": {
       "stanford-cs229": "https://cs229.stanford.edu/",
       "arxiv-stat-ml": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom"
+      "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom",
+      "three-blue-one-brown-nn": "https://www.3blue1brown.com/?topic=neural-networks"
     },
-    "contractHash": "5fa8036a3ce1dab944d66de56b7ce0c195436b60a9f4567e3dc713fda94f4c92"
+    "contractHash": "a49edc389f926a7cc6a0553077c85df79eaa02ef40f124956975316765d9adce"
   }
 }

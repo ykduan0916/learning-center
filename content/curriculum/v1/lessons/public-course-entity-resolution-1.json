@@ -2,21 +2,21 @@
   "snapshot": {
     "unit": {
       "id": "public-course-entity-resolution-1",
-      "version": "2.0.0",
-      "title": "实体解析（ER）第一关：文本规范化与多路阻塞（Blocking）工程",
-      "subtitle": "100 万条记录两两比对需要 5,000 亿次计算！学习如何用文本规范化、多路阻塞键（Multi-Pass Blocking）与 Sorted Neighborhood，把计算量压低 4 个数量级同时保住 99%+ 候选召回率。",
+      "version": "3.0.0",
+      "title": "实体解析（ER）第一关：文本规范化、多路阻塞与 Sorted Neighborhood",
+      "subtitle": "100 万条记录两两比对需要 5,000 亿次计算！用「鲜途冷链零售」6 行真实脏数据慢动作手算全量对数、多路阻塞、归约率（RR）与配对完整率（PC），掌握 Sorted Neighborhood 与 MinHash LSH。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-entity-resolution-1-goal-1",
-          "statement": "能计算阻塞（Blocking）阶段的两大核心指标——归约率（Reduction Ratio）与配对完整率（Pair Completeness），理解二者之间的权衡。",
+          "statement": "能手算阻塞（Blocking）阶段的两大核心指标——归约率（Reduction Ratio）与配对完整率（Pair Completeness），量化权衡召回率与计算开销。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-entity-resolution-1-goal-2",
-          "statement": "能设计包含规范化清洗与多路阻塞键（精确键 + 模糊 N-gram / 音码 + 地理/类型分桶）的召回方案，避免单一阻塞键漏召回。",
+          "statement": "能设计包含文本规范化、多路阻塞键（精确键 + 核心商号 + 官网/Token/MinHash LSH）与 Sorted Neighborhood 巨桶防护的候选生成方案。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -29,57 +29,57 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 6 行冷链脏数据手算、RR/PC 公式推导、Python 阻塞实战与场景练习估算。"
       },
       "materials": [
         {
           "id": "stanford-cs520",
-          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+          "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
         },
         {
           "id": "rdf-primer",
-          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+          "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
         }
       ],
       "activities": [
         {
           "id": "public-course-entity-resolution-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某平台有 20 万条企业记录，存在三种真实脏数据情况：① 15% 记录缺失税号；② 20% 记录名称里混有全半角括号和「有限公司/集团」差异；③ 有 4,000 家公司都以「上海」开头。\n\n请设计一套 3 路阻塞键策略，并回答：\n1. 每一路分别覆盖哪类记录？\n2. 如何防止以「上海」开头的 4,000 家公司形成巨桶（800 万无效对）？\n3. 估算全量两两比对总对数，并写出归约率 RR 的计算公式。",
+          "instructions": "「鲜途冷链零售」主数据池共有 20 万条企业记录，存在三种典型脏数据：① 15% 记录缺失税号；② 20% 名称里混有全半角括号和「有限公司/集团」差异；③ 有 4,000 家公司均以「上海」开头。\n\n请设计一套 3 路阻塞键策略，并回答：\n1. 每一路阻塞键分别兜住哪类脏数据？\n2. 如何防止以「上海」开头的 4,000 家公司形成巨桶（产生 800 万无效候选对）？\n3. 估算全量两两比对总对数 $$|P|$$，写出归约率 $$RR$$ 与配对完整率 $$PC$$ 的定义式。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "全量对数 = N*(N-1)/2 ≈ 2×10^10；注意提取核心商号前剥离地域词与组织形式后缀。",
+              "text": "全量对数 |P| = N(N-1)/2 ≈ 2 × 10^10；注意生成商号阻塞键前剥离行政区划停用词与法定后缀，并对超限桶降级为 Sorted Neighborhood。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 三路阻塞键：① 规范化税号精确键 `TAX:{tax_id}`（高效召回 85% 有税号记录）；② 剥离地域词与法定后缀后的核心商号前 3–4 字 + 省份/行业键 `CORE:{trade_name[:4]}|{province}`（召回缺税号及后缀不同记录）；③ 联系方式/官网域名键 `CONTACT:{domain_or_phone}`（兜底企业改名但官网/座机未变的场景）。\n2. 在生成路径②前，先用行政区划停用词表剥离「上海」「北京」「中国」等地域前缀，并对单桶记录数设上限（如 > 300 条自动切换为窗口宽度 w=10 的 Sorted Neighborhood 滑动比对）。\n3. 全量对数 |P| = 200,000 × 199,999 / 2 ≈ 2.0 × 10^10 对；RR = 1 - |C| / |P|。",
+              "text": "1. 三路阻塞键（取并集）：① 规范化税号精确键 `TAX:{tax_id}`（高效召回 85% 有税号记录）；② 剥离地域前缀与法定后缀后的核心商号前 4 字 + 城市键 `CORE:{trade_name[:4]}|{city}`（兜住缺税号、OCR 错 1 位及后缀差异记录）；③ 企业官网主域名或专线键 `WEB:{domain}`（兜底企业更名但官网/专线不变的记录）。\n2. 巨桶防护：先用行政区划停用词表剥离「上海」「北京」「中国」等高频地域前缀，并对单桶记录数设硬上限（如 > 300 条自动切换为窗口宽度 w=10 的 Sorted Neighborhood 滑动比对，把复杂度从 O(B^2) 降至 O(B*w)）。\n3. 全量对数 |P| = 200,000 × 199,999 / 2 ≈ 2.0 × 10^10 对；RR = 1 - |C|/|P|，PC = |C ∩ M|/|M|。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-entity-resolution-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-entity-resolution-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "为什么在百万级供应商去重任务中，不能用「统一社会信用代码精确相等」作为唯一的阻塞键（Blocking Key）？",
       "transfer": {
         "id": "public-course-entity-resolution-1-transfer",
-        "version": "2.0.0",
-        "prompt": "业务新增了英文跨国供应商数据（如 `Shenzhen Mindray Bio-Medical` vs `Mindray Medical Intl.`），原来的中文前 4 字阻塞键全部失效。请设计一种适合英文/中英混合企业名的阻塞方案。",
+        "version": "3.0.0",
+        "prompt": "业务新增了跨境冷链英文供应商数据（如 `Shenzhen Mindray Bio-Medical` vs `Mindray Medical Intl.`），原来的中文核心商号前 4 字阻塞键全部失效。请设计一种适合英文/中英混合企业名的阻塞方案。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +92,7 @@
             "type": "text"
           }
         ],
-        "reference": "采用基于词频逆文档频率（TF-IDF）的 Token Blocking 或 MinHash LSH（基于字符 3-gram）：先去除高频英文停用词（Ltd, Inc, Co, Group, International, Medical, Shenzhen 等），仅选取最具区分度的低频稀有词（如 `mindray`）作为阻塞 Token，同时对所有中英文记录做字符 n-gram MinHash 签名分桶，即可把不同语序和缩写的中英文变体稳定召回至同一候选桶。",
+        "reference": "采用基于词频逆文档频率（TF-IDF）的稀有 Token Blocking 搭配字符 3-gram MinHash LSH：先剥离高频中英文停用词（Ltd, Inc, Co, Group, International, Medical, Shenzhen, 有限公司等），仅选区分度最高的低频核心词（如 `mindray`）作为阻塞键；同时对规范化名称切分字符 3-gram 计算 MinHash 签名按 Band 分桶，既抗语序调换又抗缩写拼写误差，且通过限制高频 Token 出现文档上限避免巨桶。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -110,32 +110,32 @@
             },
             {
               "level": 2,
-              "description": "结合规范化清洗、三路互补阻塞键与巨桶截断/滑动窗口防护，兼顾 RR 与 PC。"
+              "description": "结合规范化清洗、三路互补阻塞键与巨桶截断/Sorted Neighborhood 防护，兼顾 RR 与 PC。"
             }
           ],
-          "remediation": "检查你的每一路阻塞键：缺税号能捞回来吗？改后缀能捞回来吗？开头是「上海」会爆内存吗？",
+          "remediation": "逐一自查三路键：缺税号能捞回来吗？OCR 错 1 位能捞回来吗？开头是「上海」会爆内存吗？",
           "goalIds": [
             "public-course-entity-resolution-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "指标量化与边界意识",
+          "label": "指标量化与职责边界意识",
           "anchors": [
             {
               "level": 0,
-              "description": "把阻塞命中直接等同于合并，或公式算错。"
+              "description": "把阻塞命中直接等同于实体合并，或 RR/PC 公式算错。"
             },
             {
               "level": 1,
-              "description": "算对对数但未区分阻塞召回与下游裁决的职责边界。"
+              "description": "算对对数但未区分阻塞召回与下游概率匹配层的职责边界。"
             },
             {
               "level": 2,
-              "description": "准确计算复杂度与 RR/PC 指标，明确阻塞仅负责候选生成。"
+              "description": "准确计算复杂度与 RR/PC 指标，明确阻塞仅负责高召回候选生成。"
             }
           ],
-          "remediation": "阻塞追求极高 PC（>98%）+ 高 RR（>99.9%），精准率交由匹配层和本体约束负责。",
+          "remediation": "阻塞追求极高 PC（>98%）+ 高 RR（>99.9%），精准裁决交由下一节 Fellegi-Sunter 负责。",
           "goalIds": [
             "public-course-entity-resolution-1-goal-2"
           ]
@@ -145,54 +145,54 @@
     },
     "dataset": {
       "id": "public-course-entity-resolution-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
-      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
-      "coverage": "聚焦本节目标对应的标准子集与核心边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售 6 行跨系统供应商脏数据阻塞算例",
+      "provenance": "基于 Stanford CS520 实体解析课程、W3C OWL 2 与 RDF 1.1 标准构造的教学合成情境。",
+      "purpose": "检验文本规范化、多路阻塞手算、RR/PC 定量评估与巨桶熔断防护能力",
+      "grain": "6 条跨 ERP/发票/CRM 供应商原始记录及其 15 对全量组合空间",
+      "coverage": "覆盖格式噪声、缺税号、OCR 单字符误识与同商号前缀干扰项",
+      "timeSemantics": "主数据清洗批处理快照，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "真实百万级数据集上的归约率通常高于小样本演示，上线前须在抽样标注集上实测桶长分布（P99 桶长）。",
+        "本节案例为合成工程情境，不构成对特定主数据软件的性能认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 实体解析（ER）第一关：文本规范化与多路阻塞（Blocking）工程\n\n当两个系统各有 $$N = 10^6$$ 条实体记录时，朴素两两比对（Cartesian Product）需要 $$N(N-1)/2 \\approx 5 \\times 10^{11}$$ 次计算，即使每次比对只需 1 微秒也要跑上 5 天。**阻塞（Blocking / Indexing）** 的使命，是在极短时间内过滤掉 99.99% 明显无关的记录对，同时把 99% 以上的真匹配送进下游精细打分器。\n\n## 学完能做什么\n\n- 能用归约率（RR）与配对完整率（PC）量化评估阻塞策略质量。\n- 能设计「规范化 + 多路阻塞（Multi-Pass Blocking）+ 巨桶防护」的生产级候选生成方案。\n\n## 第一步先清洗：没有规范化，阻塞键形同虚设\n\n同一家公司在三个系统里常长这样：\n- ERP：`\"晨湾食品科技（上海）有限公司\"`\n- 发票：`\"晨湾食品科技(上海)有限公司 \"`（半角括号 + 尾随空格）\n- CRM：`\"SHANGHAI CHENWAN FOOD TECH CO., LTD.\"`\n\n**规范化（Normalization）** 必须先把格式噪声剥离，同时**保留原始值不动**：\n1. 全角转半角、去除多余空白与标点、英文统一小写；\n2. 抽离法务后缀词表（`有限公司` / `股份有限公司` / `Co., Ltd.`）存为独立字段，提取**主体商号核心词（Core Trade Name）**；\n3. 统一地址行政区划编码与电话格式（E.164）。\n\n## 多路阻塞（Multi-Pass / Disjunctive Blocking）与两大指标\n\n阻塞质量用两个硬指标衡量（记全量对数为 $$|P|$$，阻塞后候选对数为 $$|C|$$，真实匹配总对数为 $$|M|$$）：\n- **归约率（Reduction Ratio, RR）**：$$RR = 1 - \\frac{|C|}{|P|}$$，越高说明省掉的无效计算越多（生产常要求 $$> 99.9\\%$$）。\n- **配对完整率（Pair Completeness, PC）**：$$PC = \\frac{|C \\cap M|}{|M|}$$，即阻塞阶段留住了多少真实匹配（生产常要求 $$> 98\\%$$）。\n\n```python\n# 多路阻塞键（Multi-Pass Blocking）：任一路径命中即进入候选集（取并集）\ndef blocking_keys(rec: dict) -> list[str]:\n    keys = []\n    if rec.get(\"tax_id\"):\n        keys.append(f\"TAX:{rec['tax_id'].strip().upper()}\")\n    core = normalize_trade_name(rec.get(\"name\", \"\"))  # 如 \"晨湾食品科技\"\n    if len(core) >= 2:\n        # 路径 2：核心商号前缀 + 城市（防止全国同名撞桶）\n        keys.append(f\"NAME_CITY:{core[:4]}|{rec.get('city_code', 'UNK')}\")\n    if rec.get(\"domain\"):\n        # 路径 3：企业官网主域名\n        keys.append(f\"WEB:{rec['domain'].lower()}\")\n    return keys\n```\n\n## 示范：警惕「巨桶（Mega-Block）」炸毁内存\n\n如果只按「城市 = 上海」或「首字 = 中」做阻塞，单个桶里会出现 80,000 条记录，该桶内部两两配对就是 $$3.2 \\times 10^9$$ 对，瞬间把内存撑爆！生产必须配合两项防护：\n1. **高基数停用词剥离**：做商号阻塞前去掉「中国」「上海」「北京」「华东」等高频地域前缀；\n2. **桶上限截断 / Sorted Neighborhood**：对超过阈值（如 500 条）的桶自动降级为滑动窗口比对（按规范化名称字典序排序，只比较窗口宽度 $$w = 10$$ 内的相邻记录）。\n\n## 反例：把「阻塞键命中」直接当成「实体合并」\n\n新手常犯的致命错误是：看到两条记录落进了同一个 `NAME_CITY` 桶里，就直接把它们合为一个主实体。**阻塞只负责召回候选对（高召回、允许大量误召），绝不负责最终裁决！** 同一个桶里的「晨湾总部」与「晨湾加盟店」必须交给下一节的概率匹配器与本体硬约束裁决。\n\n## 使用时注意\n\n- 阻塞策略永远要用带标注的小型验证集实测 `RR` 与 `PC`；切忌盲目追求 `RR = 99.999%` 而把 `PC` 压到 80%。\n\n参考标准与权威来源：[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# 实体解析（ER）第一关：文本规范化、多路阻塞与 Sorted Neighborhood\n\n当「鲜途冷链零售」需要把 ERP、电子发票与 CRM 三套系统里累计 $$N = 10^6$$ 条供应商和客户记录去重合并时，如果朴素地两两比对，需要执行的比较次数是：\n\n$$\n|P| = \\frac{N(N - 1)}{2} \\approx 5 \\times 10^{11}\n$$\n\n就算每次比对只需 1 微秒，单机也得连续算上将近 **6 天**！实体解析（Entity Resolution, ER）第一关——**规范化与阻塞（Blocking / Indexing）**的唯一使命，就是在毫秒到秒级时间里安全扔掉 99.9%+ 明显无关的记录对，同时把 98%–99.9% 以上的真匹配送进下一关的精细概率打分器。\n\n## 学完能做什么\n\n- 掌握文本**规范化**的核心步骤，在不破坏原始值的前提下剥离全半角、地域前缀与法定后缀噪声。\n- 能对真实脏数据表手算全量对数 $$N(N-1)/2$$、**归约率（RR）**与**配对完整率（PC）**，量化对比单一阻塞、**多路阻塞**、**Sorted Neighborhood** 与 MinHash LSH 的优劣。\n- 识别并拦截「巨桶（Mega-Block）」内存爆炸和「把阻塞命中直接当合并」两大工程致命坑。\n\n## 慢动作手算：6 行冷链供应商脏数据彻底看懂阻塞指标\n\n下面是从「鲜途冷链零售」ERP、电子发票、CRM 抽出的 **6 行真实风格脏数据**（$$N = 6$$）：\n\n| 记录 ID | 来源 | 原始企业名称 | 统一社会信用代码 `tax_id` | 城市 | 官网域名 | 真实实体（上帝视角） |\n|---|---|---|---|---|---|---|\n| `R1` | ERP | `晨湾冷链食品（上海）有限公司` | `91310115MA1K38881X` | 上海 | `chenwan-cold.cn` | **实体 E1（晨湾冷链）** |\n| `R2` | 发票 | `晨湾冷链食品(上海)有限公司 ` | `91310115MA1K38881X` | 上海 | `NULL` | **实体 E1（晨湾冷链）** |\n| `R3` | CRM | `上海晨湾冷链食品集团` | `NULL`（销售未填） | 上海 | `chenwan-cold.cn` | **实体 E1（晨湾冷链）** |\n| `R4` | ERP | `海港速冷物流有限公司` | `91310115MA1K99220A` | 上海 | `haigang-reefer.com` | **实体 E2（海港速冷）** |\n| `R5` | 发票 | `海港速冷物流有限公`（截断） | `91310115MA1K992208`（OCR `A→8`） | 上海 | `NULL` | **实体 E2（海港速冷）** |\n| `R6` | CRM | `晨湾生鲜便利店（浦东分店）` | `91310115MA1K77442B` | 上海 | `NULL` | **实体 E3（独立法人）** |\n\n先算出这张 6 行表的两个基准常数：\n- **全量候选对数**：$$|P| = \\frac{6 \\times 5}{2} = 15$$ 对；\n- **真实匹配集合 $$M$$**：E1 内部有 `{(R1,R2), (R1,R3), (R2,R3)}` 共 3 对，E2 内部有 `{(R4,R5)}` 共 1 对，总计 **$$|M| = 4$$ 对**（`R6` 税号独立，是名字带「晨湾」的干扰门店，与其余 5 条均不匹配）。\n\n衡量任何阻塞策略只有两把硬尺子（记阻塞产出的去重候选集为 $$C$$）：\n\n$$\nRR = 1 - \\frac{|C|}{|P|}, \\qquad PC = \\frac{|C \\cap M|}{|M|}\n$$\n\n- **归约率（Reduction Ratio, $$RR$$）**：省掉了多少比例的计算量（百万级生产常要求 $$RR > 99.9\\%$$）；\n- **配对完整率（Pair Completeness, $$PC$$）**：留住了多少比例的真实匹配（阻塞漏掉的对永远无法挽回，生产常要求 $$PC > 98\\%$$）。\n\n### 第一步先做规范化（保留原始列不动，只生成索引派生列）\n\n对原始名称依次做：① 全角括号转半角并去首尾空格；② 剔除行政区划词（`上海`、`浦东`）；③ 剥离法定组织后缀（`有限公司`、`有限公`、`集团`、`分店`），得到干净的核心商号 `core_name`：\n- `R1, R2, R3` → **`晨湾冷链食品`**\n- `R4, R5` → **`海港速冷物流`**\n- `R6` → **`晨湾生鲜便利店`**\n\n### 第二步：逐策略手算对比 4 种阻塞方案\n\n| 阻塞策略 | 分桶与候选集 $$C$$ | 候选对数 $$|C|$$ | 归约率 $$RR = 1 - |C|/15$$ | 配对完整率 $$PC = |C \\cap M|/4$$ | 工程诊断 |\n|---|---|---|---|---|---|\n| **方案 A：单一精确税号阻塞** | 仅 `TAX:...881X` 命中 `(R1,R2)`；`R3` 缺税号、`R5` 错 1 位全部掉桶 | **1** | $$14/15 = 93.33\\%$$ | **$$1/4 = 25.0\\%$$** | 灾难！漏召回 75% 真匹配 |\n| **方案 B：单键 `city = 上海`** | 6 条全进一个上海巨桶，两两全比对 | **15** | **$$0/15 = 0.0\\%$$** | $$4/4 = 100.0\\%$$ | 零归约！百万级瞬间 OOM |\n| **方案 C：三路多路阻塞（推荐）** | Pass1 `TAX`: `(R1,R2)`；Pass2 `CORE[:4]|CITY`: `{R1,R2,R3}` 与 `{R4,R5}`；Pass3 `WEB`: `(R1,R3)`；三路取并集 | **4** | **$$11/15 = 73.33\\%$$** | **$$4/4 = 100.0\\%$$** | 完美！缺税号与 OCR 错位全兜住 |\n| **方案 D：Sorted Neighborhood（$$w=3$$）** | 按 `core_name` 排序 `[R1,R2,R3,R6,R4,R5]`，每条仅与后 2 条配对 | **9** | $$6/15 = 40.0\\%$$ | **$$4/4 = 100.0\\%$$** | 对巨桶有严格 $$O(N \\cdot w)$$ 上界 |\n\n细品方案 C 中蕴含的 **$$RR$$ 与 $$PC$$ 张力**：如果担心企业前 4 个字也会录错，把 Pass 2 从 `CORE[:4]|CITY` 放宽到 `CORE[:2]|CITY`（`晨湾|上海`），`R6` 就会被吸进晨湾桶，候选集多出 `(R1,R6),(R2,R6),(R3,R6)` 变成 7 对（$$RR$$ 从 `73.33%` 掉到 $$8/15 = 53.33\\%$$，但 $$PC$$ 依然 `100%`）。**阻塞永远是在高 $$PC$$ 与高 $$RR$$ 之间找平衡甜点。**\n\n## 巨桶防护与跨语序召回：Sorted Neighborhood 与 MinHash LSH\n\n当企业库扩展到百万级时，哪怕做了多路阻塞，依然会遇到两大现实挑战：\n1. **超限巨桶熔断 → Sorted Neighborhood（排序滑动窗口）**：如果某个键下突然涌进 $$B = 5,000$$ 条记录，桶内两两配对就是 $$1.25 \\times 10^7$$ 对。只要配置硬阈值（例如 `max_block_size = 300`），超限桶自动按 `core_name` 字典序排序，仅让每条记录与紧邻的 $$w - 1$$ 条记录配对（常取 $$w = 10$$），单桶计算量立刻从 $$O(B^2)$$ 压回可控的 $$O(B \\cdot w)$$！\n2. **词序颠倒与中英混合 → Token / MinHash LSH**：面对 `Shenzhen Mindray Bio-Medical` 与 `Mindray Medical Intl.` 这类前缀全变的数据，先剔除高频停用词做稀有 Token Blocking，再对字符 3-gram 集合做 **MinHash LSH**（分为 $$b$$ 个条带、每带 $$r$$ 个哈希值）。两条 Jaccard 相似度为 $$s$$ 的记录至少落入同一条带桶的概率满足经典 S 型曲线：\n\n$$\nP(\\text{hit}) = 1 - (1 - s^r)^b\n$$\n\n例如设 $$b = 20, r = 5$$：当相似度 $$s = 0.8$$ 时命中率高达 $$1 - (1 - 0.8^5)^{20} \\approx 99.96\\%$$，而无关记录 $$s = 0.2$$ 时命中率仅 $$0.64\\%$$，实现极高效的近似近邻召回。\n\n## 可执行 Python 实战：6 行冷链表多路阻塞与 RR/PC 评测\n\n下面这段零外部依赖的 Python 脚本直接在 6 行数据上复现规范化、多路阻塞、Sorted Neighborhood 及精确 `RR` / `PC` 计算：\n\n```python\nimport re\nfrom collections import defaultdict\nfrom itertools import combinations\n\nRECORDS = [\n    {\"id\": \"R1\", \"name\": \"晨湾冷链食品（上海）有限公司\", \"tax\": \"91310115MA1K38881X\", \"city\": \"上海\", \"web\": \"chenwan-cold.cn\"},\n    {\"id\": \"R2\", \"name\": \"晨湾冷链食品(上海)有限公司 \", \"tax\": \"91310115MA1K38881X\", \"city\": \"上海\", \"web\": None},\n    {\"id\": \"R3\", \"name\": \"上海晨湾冷链食品集团\", \"tax\": None, \"city\": \"上海\", \"web\": \"chenwan-cold.cn\"},\n    {\"id\": \"R4\", \"name\": \"海港速冷物流有限公司\", \"tax\": \"91310115MA1K99220A\", \"city\": \"上海\", \"web\": \"haigang-reefer.com\"},\n    {\"id\": \"R5\", \"name\": \"海港速冷物流有限公\", \"tax\": \"91310115MA1K992208\", \"city\": \"上海\", \"web\": None},\n    {\"id\": \"R6\", \"name\": \"晨湾生鲜便利店（浦东分店）\", \"tax\": \"91310115MA1K77442B\", \"city\": \"上海\", \"web\": None},\n]\nTRUTH = {(\"R1\", \"R2\"), (\"R1\", \"R3\"), (\"R2\", \"R3\"), (\"R4\", \"R5\")}\n\ndef normalize_trade_name(raw: str) -> str:\n    s = raw.strip().replace(\"（\", \"(\").replace(\"）\", \")\")\n    s = re.sub(r\"\\([^)]*\\)\", \"\", s)\n    for token in (\"上海\", \"北京\", \"浦东\", \"有限公司\", \"有限公\", \"集团\", \"分店\"):\n        s = s.replace(token, \"\")\n    return re.sub(r\"\\s+\", \"\", s)\n\ndef multi_pass_blocking(records: list[dict], max_block_size: int = 300, window: int = 3) -> set[tuple[str, str]]:\n    buckets = defaultdict(list)\n    for r in records:\n        core = normalize_trade_name(r[\"name\"])\n        if r[\"tax\"]:\n            buckets[f\"TAX:{r['tax'].upper()}\"].append((core, r[\"id\"]))\n        if len(core) >= 4:\n            buckets[f\"CORE4:{core[:4]}|{r['city']}\"].append((core, r[\"id\"]))\n        if r[\"web\"]:\n            buckets[f\"WEB:{r['web'].lower()}\"].append((core, r[\"id\"]))\n    candidates = set()\n    for items in buckets.values():\n        if len(items) <= max_block_size:\n            for (_, a), (_, b) in combinations(sorted(items, key=lambda x: x[1]), 2):\n                candidates.add((a, b))\n        else:  # 巨桶自动降级为 Sorted Neighborhood 滑动窗口\n            ordered = sorted(items, key=lambda x: (x[0], x[1]))\n            for i in range(len(ordered)):\n                for j in range(i + 1, min(i + window, len(ordered))):\n                    a, b = sorted((ordered[i][1], ordered[j][1]))\n                    candidates.add((a, b))\n    return candidates\n\ncands = multi_pass_blocking(RECORDS)\ntotal_pairs = len(RECORDS) * (len(RECORDS) - 1) // 2\nrr = 1.0 - len(cands) / total_pairs\npc = len(cands & TRUTH) / len(TRUTH)\nprint(f\"|C|={len(cands)}, RR={rr:.2%}, PC={pc:.2%}, pairs={sorted(cands)}\")\n# 输出: |C|=4, RR=73.33%, PC=100.00%, pairs=[('R1','R2'), ('R1','R3'), ('R2','R3'), ('R4','R5')]\n```\n\n## 边界反例：把阻塞命中当成合并与漏洗占位符炸毁桶分布\n\n1. **反例一：把「落进同一个阻塞桶」直接当成「同一家公司」**\n   在放宽到 `CORE[:2]|CITY` 时，`R1`（晨湾冷链食品）和 `R6`（晨湾生鲜便利店）落进了同一个桶。如果下游直接把同桶记录合并成一个主实体，就会把两家不同税号的独立法人强行拼锅！**阻塞只负责召回候选对（宁可多召，绝不漏召），最终合并裁决必须交给下一节的概率匹配与本体硬约束。**\n2. **反例二：未清理 `\"暂无\"` / `\"000000\"` 占位符制造超级巨桶**\n   若 5 万条缺税号记录被上游系统填成了字符串 `\"暂无\"` 而非 `NULL`，Pass 1 `TAX:暂无` 会瞬间吸进 5 万条记录并吐出 **12.5 亿个垃圾候选对**，直接把 Spark/Python 进程打爆。阻塞键生成前必须先用黑名单把全部占位字符串清洗回 `NULL`。\n\n## 使用时注意\n\n- **永远在标注验证集上同时监控 `RR`、`PC` 与 `P99 桶长`**：只盯 `RR = 99.999%` 很容易把 `PC` 压崩到 75%，而只看均值桶长会漏掉少数几个悄悄涨到 10 万条的毒瘤巨桶。\n- **增量数据阻塞无需全量重算**：新来 1 条供应商记录时，只需计算它的 3 个阻塞键并查倒排索引中已落入同桶的既有记录，即可把在线实时去重延迟压在 20 毫秒以内。\n\n参考标准与权威来源：[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "stanford-cs520",
-        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
         "title": "Stanford CS520 Knowledge Graphs 公开课",
         "author": "web.stanford.edu",
         "url": "https://web.stanford.edu/class/cs520/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 Entity Resolution Pipeline、Blocking、Sorted Neighborhood 与 LSH 章节",
+        "teachingUse": "用于核对多路阻塞、归约率 RR、配对完整率 PC 与巨桶防护方法",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 OWL 2 个体同一性（owl:sameAs / owl:differentFrom）与函数属性章节",
+        "teachingUse": "用于界定候选阻塞与严格同一性声明之间的职责边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "rdf-primer",
-        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+        "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
         "title": "RDF 1.1 Primer",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 RDF 资源标识 IRI 与字面量规范化约定",
+        "teachingUse": "用于规范清洗后的实体属性建模与主数据 IRI 对齐前提",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -206,7 +206,7 @@
       "因为阻塞键必须把全表两两全比对一遍才算完整。"
     ],
     "correctIndex": 0,
-    "explanation": "阻塞是漏斗的第一层：阻塞漏掉的真匹配永远不会进入打分器！因此必须采用「多路阻塞键取并集（Disjunctive Blocking）」，用名称规范化/Token 阻塞兜住缺税号的记录。"
+    "explanation": "阻塞是漏斗的第一层：阻塞漏掉的真匹配永远不会进入打分器！因此必须采用「多路阻塞键取并集（Multi-Pass Blocking）」，用规范化商号、官网域名或 LSH 兜住缺税号和 OCR 错位记录。"
   },
   "concepts": [
     "规范化",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威公开课与标准核验，新增 6 行冷链供应商脏数据慢动作手算、RR/PC 精确对照、MinHash LSH 与可执行 Python 阻塞评测脚本；未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
-      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+      "stanford-cs520": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
+      "rdf-primer": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
     },
     "sourceUrls": {
       "stanford-cs520": "https://web.stanford.edu/class/cs520/",
       "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
       "rdf-primer": "https://www.w3.org/TR/rdf11-primer/"
     },
-    "contractHash": "c8067ed7bc680222456183993dd482740006607d1c3528557cadceaeb53cfcf5"
+    "contractHash": "d17e5134605047f4d449ad812daf7bb0e7dd566d6fef4700660d11642c79c83a"
   }
 }

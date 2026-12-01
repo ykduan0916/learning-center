@@ -2,7 +2,7 @@
   "snapshot": {
     "unit": {
       "id": "public-course-agent-engineering-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "停止条件与端到端评测：把自主循环变成可验收系统",
       "subtitle": "围绕自主 Agent 的停止条件与端到端评测，解决三个相互关联的问题：怎样用环境信号而不是模型自述判断完成，怎样给失败、预算和人工升级留出口，以及怎样把一次运行的停止原因、验收结果和成本纳入评测。",
       "domain": "AI 与 Agent",
@@ -48,17 +48,17 @@
       "materials": [
         {
           "id": "agent-patterns",
-          "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436"
+          "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7"
         },
         {
           "id": "anthropic-context",
-          "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
         }
       ],
       "activities": [
         {
           "id": "public-course-agent-engineering-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "为下面的退款工单 Agent 补全停止策略，并用给定日志完成一次端到端评测记录。要求：写出四类出口及触发条件；按优先级判断本次运行应如何停止；列出至少两个需要事后人工复核的验收点；说明若模型在第 3 轮说“已完成”应如何记录。\n\n合成情境。任务：处理工单 T-42 的重复扣款问题。可用工具：`get_order(order_id)`、`check_payment(order_id)`、`issue_refund(order_id, amount)`、`notify_user(ticket_id, message)`。成功谓词：`check_payment` 显示同一订单有两笔相同金额扣款，且 `issue_refund` 返回 `refund_id`，退款金额等于第二笔扣款，并且 `notify_user` 返回发送成功。硬失败：订单不存在；`issue_refund` 连续两次返回 `permission_denied`。人工升级：退款金额大于 500 元，或接口返回 `manual_review_required`。预算：最多 6 轮、10 次工具调用。日志：第 1 轮 `get_order('O-17')` 返回订单存在、状态已支付；`check_payment('O-17')` 返回两笔扣款，金额均为 199 元。第 2 轮 `issue_refund('O-17', 199)` 返回 `permission_denied`。第 3 轮再次 `issue_refund('O-17', 199)` 返回 `permission_denied`，随后模型回复“退款已完成，已通知用户”。此时尚未调用 `notify_user`。",
           "hints": [
@@ -75,18 +75,18 @@
           ],
           "evaluation": {
             "id": "public-course-agent-engineering-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-agent-engineering-3-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "在一个自主循环里，模型回复“任务已完成”是否足以作为停止条件？还缺哪些环境信号与风险出口？",
       "transfer": {
         "id": "public-course-agent-engineering-3-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "合成情境。任务：从本地资料中整理 3 条支持“人工复核触发条件”的证据，输出带来源的摘要。工具：`search(query)`、`open(doc_id)`、`write_note(note)`；资料只读，写笔记不改变外部系统。成功谓词：摘要含 3 条证据，每条都有 doc_id 和段落号，且事实与原文一致。硬失败：连续 3 次 `search` 返回 0 结果，或摘要出现无来源断言。人工升级：证据互相矛盾或涉及未授权资料。预算：最多 5 轮、12 次工具调用。日志：第 1 轮 `search('人工复核 触发条件')` 返回 5 条，`open('D2')` 找到 2 段相关证据，`write_note` 写入第 1 条；第 2 轮 `search('权限 错误')` 返回 0 条，`search('permission denied')` 返回 3 条，`open('D5')` 找到 1 段相关证据，`write_note` 写入第 2 条；第 3 轮连续三次 `search` 分别返回 0 条，未找到第 3 条证据。请为这次运行写出适配的停止策略、判断停止原因，并给出端到端评测记录；说明为什么不能把 2 条证据写成 3 条。",
         "fields": [
           {
@@ -153,7 +153,7 @@
     },
     "dataset": {
       "id": "public-course-agent-engineering-3-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -168,29 +168,29 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 停止条件与端到端评测：把自主循环变成可验收系统\n\n围绕自主 Agent 的停止条件与端到端评测，解决三个相互关联的问题：怎样用环境信号而不是模型自述判断完成，怎样给失败、预算和人工升级留出口，以及怎样把一次运行的停止原因、验收结果和成本纳入评测。\n\n## 学完能做什么\n\n- 能为给定自主任务写出包含成功、硬失败、预算耗尽、人工升级四类出口的停止策略，并说明每类出口的可观测信号与优先级。\n- 能设计一次端到端评测记录，把环境验收、停止原因、过程成本和人工介入结合起来，区分完成、未完成与误报完成。\n\n## 先分清四类出口：完成、硬失败、预算与人工升级\n\n自主循环的停止不是一个动作，而是一组出口。循环通常由模型、工具和环境反馈组成：模型决定下一步，工具返回真实结果，环境结果再约束下一步。若只把“模型说完成”当出口，系统就把验收权交给了被评测对象；若只设最大轮数，系统只能避免无限运行，却不能判断任务是否真正完成。更稳的做法是先列出四类出口：成功、硬失败、预算耗尽、人工升级。成功出口必须由环境可观测的谓词触发，例如测试全通过或支付接口返回退款单号；硬失败由不可恢复错误触发，例如权限连续拒绝、目标对象不存在；预算耗尽由轮数、工具调用数、费用或时间触发；人工升级由风险或歧义触发。四类出口的优先级也要固定：涉及不可逆操作或合规风险时，先升级或停止，不能让模型继续试错。工作流里的“门”是预定义代码路径中的检查点，而自主 Agent 的停止条件要覆盖模型自己选择路径后可能出现的未知状态，这两者不能混为一谈。\n\n| 出口 | 可观测信号 | 动作 |\n|---|---|---|\n| 成功 | 环境谓词为真，如测试通过、接口返回确认号 | 返回结果并记录成功证据 |\n| 硬失败 | 权限连续拒绝、对象不存在、同一错误重复出现 | 停止并返回失败原因 |\n| 预算耗尽 | 达到最大轮数、工具调用数、费用或时间上限 | 停止并标记未完成 |\n| 人工升级 | 高风险、不可逆动作、证据矛盾或需要业务判断 | 暂停并转人工 |\n\n这四类出口不是互相替代的。成功谓词越清楚，越不容易把“看起来完成”误判为完成；硬失败越早识别，越不容易在无意义路径上烧预算；预算和人工升级则负责给自主性加上边界。\n\n依据：[What are agents? / 结构块 13](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 63](https://www.anthropic.com/research/building-effective-agents)\n\n## 把停止策略写成可执行规则：状态、优先级与停止原因\n\n把停止策略写成规则时，先定义状态，再定义转移。建议维护一个运行状态：当前轮数、工具调用数、连续无进展次数、最近一次环境结果、是否触发风险标记。每次工具返回后重新计算，而不是在提示词里要求模型“记得停”。可以用如下伪代码表达优先级：\n\n```\nstate = init(task)\nwhile True:\n    if state.risk_flag:\n        return stop('escalate', state)\n    if success(state):\n        return stop('success', state)\n    if hard_failure(state):\n        return stop('failed', state)\n    if budget_exhausted(state):\n        return stop('budget_exhausted', state)\n    action = model.next_action(state)\n    result = execute(action)\n    state = update(state, result)\n```\n\n可用一个布尔表达式概括停止判定：\n\n$$\n\\text{stop}=\\text{risk}\\lor\\text{success}\\lor\\text{hard failure}\\lor\\text{budget}.\n$$\n\n但工程上不能只返回一个布尔值，还要返回 `stop_reason`，否则评测无法区分“正确完成”“预算内失败”和“误报完成”。成功谓词应尽量由环境给出，例如测试结果、查询返回值或写入确认；硬失败要写成可计数条件，例如同一错误连续出现 2 次；预算要同时限制轮数和工具调用数，防止单轮内大量调用绕过轮数上限。人工升级不是失败，而是对不可逆动作和业务判断的保护。只有在步骤难以预测、无法硬编码固定路径，并且你能承受多轮自主决策时，才值得让循环自己选择过程；否则应退回更可预测的工作流。\n\n依据：[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)\n\n## 端到端评测：从最终答案转向可验收轨迹\n\n端到端评测的基本单位不是某一条模型回复，而是一次从输入到停止的完整运行。一次样本至少记录五类信息：任务输入与期望、实际停止原因、最终结果是否被环境验收、过程成本（轮数、工具调用、时延或费用）、人工介入情况。这样做的原因是：同样的最终答案可能来自一次幸运猜测，也可能来自多次危险试错；只看最后一句话无法区分。对代码类任务，自动化测试能验证功能，测试结果还能作为迭代反馈，但测试通过不等于满足更广的系统要求，仍需人工复核关键变更。对开放式任务，可先定义清晰的验收标准和代表性样本，再统计“验收通过率”“误报完成率”“停止原因正确率”“人工升级率”和“平均工具调用数”。其中误报完成率尤其重要：它统计系统声称完成但环境验收失败的比例。指标要按任务类型和风险分层，不能把低风险查询和高风险退款混成一个平均数。当验收标准清晰且迭代能带来可测改进时，可以用生成-评估循环；如果标准本身模糊，评估器也会漂移，此时应改用人工评分或更具体的检查清单。\n\n| 记录项 | 示例 | 用途 |\n|---|---|---|\n| 期望停止原因 | `success` 或 `escalate` | 判断策略是否按设计触发 |\n| 实际停止原因 | `budget_exhausted` | 发现提前停止或该停未停 |\n| 环境验收 | 测试通过、接口确认号 | 避免只信模型自述 |\n| 过程成本 | 3 轮、6 次工具调用 | 评估延迟与费用取舍 |\n| 人工介入 | 0 次或 1 次升级 | 评估风险控制是否有效 |\n\n依据：[Workflow: Evaluator-optimizer / 结构块 58](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 71](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 85](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 86](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 88](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)\n\n## 边界、替代方法与失效条件\n\n自主停止和端到端评测都有适用边界。若任务步骤可预先枚举，工作流用预定义路径和检查点通常更可预测；若单次调用加检索和示例已足够，增加 Agent 只会引入延迟和费用。只有当步骤数量难以预测、无法硬编码固定路径，并且你能承受模型多轮自主决策时，才值得引入自主停止。评测也有边界：环境没有可靠的成功谓词时，端到端通过率会变成主观评分；长轨迹还会遇到上下文退化，token 越多，模型准确回忆其中信息的能力可能越弱，因此不能假设把所有日志塞进上下文就能可靠验收。替代做法包括缩小任务、把不可逆动作改成人工确认、用确定性检查器替代模型自评、把长任务拆成短回合。对于高风险、不可逆、合规敏感的场景，停止策略应更保守，人工复核不是可选项。反过来说，如果业务能接受部分完成并明确标注未完成原因，预算耗尽也可以是一种可接受的出口，而不必被包装成成功。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 20](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 一次代码修复循环的停止与端到端记录\n\n合成场景：一个只改代码的维护 Agent 要修复 `tests/test_duration.py` 中 2 个失败用例。工具为 `read_file(path)`、`apply_patch(diff)`、`run_tests(scope)`。运行前设定：成功谓词 = 指定测试全部通过且补丁只改 `duration.py`；硬失败 = 同一个失败测试名连续出现 2 次，或补丁触碰 `auth/`；人工升级 = 需要改公共接口；预算 = 最多 4 轮、10 次工具调用。第 1 轮：`read_file('duration.py')` 返回 1 个文件，`run_tests('tests/test_duration.py')` 返回 2 个失败：`test_duration_overflow` 和 `test_duration_parse`，累计 2 次调用。第 2 轮：提交补丁 A，测试仍有 1 个失败：`test_duration_rounding`（与第 1 轮失败测试名不同），累计 4 次调用；同一失败测试名尚未连续出现 2 次。第 3 轮：提交补丁 B，测试 5 个全部通过，累计 6 次调用；检查补丁路径只含 `duration.py`，成功谓词为真，停止原因为 `success`。端到端记录为：结果验收通过，轮数 3/4，工具调用 6/10，人工介入 0，系统误报完成为 0。若第 2 轮模型说“已修复”就停止，则环境仍有 1 个失败，记录应标为误报完成，而不是成功。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 85](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 86](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 88](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)\n\n## 把模型自述当停止信号\n\n反例：客服退款 Agent 在调用 `issue_refund` 得到 `permission_denied` 后，模型回复“退款已完成”，系统因为看到完成字样就停止，并把工单标记为成功。这里至少错在三处：第一，停止信号来自模型自述而不是支付接口的真实结果；第二，权限拒绝已经触发硬失败或人工升级，却被当成普通中间状态；第三，端到端评测只记录最终回复，没有记录停止原因和工具结果，无法发现误报完成。适用边界也要说清：如果任务本身没有可观测的成功谓词，例如开放式创意写作，不能硬套“环境验收通过”作为唯一出口，应改用人工评分或明确的评审清单；如果动作不可逆，宁可更早升级人工，也不要让循环继续试错。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)\n\n## 使用时注意\n\n- 覆盖范围限于停止条件与端到端评测的组织方法，不展开具体框架、供应商工具链或上下文压缩实现。\n- 成功谓词、测试和人工复核的质量取决于具体业务环境；合成例子不能替代上线前的真实数据验证。\n- 长上下文退化是趋势性风险，具体模型和任务上的退化幅度需要实测，不能套用统一阈值。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 停止条件与端到端评测：把自主循环变成可验收系统\n\n围绕自主 Agent 的停止条件与端到端评测，解决三个相互关联的问题：怎样用环境信号而不是模型自述判断完成，怎样给失败、预算和人工升级留出口，以及怎样把一次运行的停止原因、验收结果和成本纳入评测。\n\n## 学完能做什么\n\n- 能为给定自主任务写出包含成功、硬失败、预算耗尽、人工升级四类出口的停止策略，并说明每类出口的可观测信号与优先级。\n- 能设计一次端到端评测记录，把环境验收、停止原因、过程成本和人工介入结合起来，区分完成、未完成与误报完成。\n\n## 先分清四类出口：完成、硬失败、预算与人工升级\n\n自主循环的停止不是一个动作，而是一组出口。循环通常由模型、工具和环境反馈组成：模型决定下一步，工具返回真实结果，环境结果再约束下一步。若只把“模型说完成”当出口，系统就把验收权交给了被评测对象；若只设最大轮数，系统只能避免无限运行，却不能判断任务是否真正完成。更稳的做法是先列出四类出口：成功、硬失败、预算耗尽、人工升级。成功出口必须由环境可观测的谓词触发，例如测试全通过或支付接口返回退款单号；硬失败由不可恢复错误触发，例如权限连续拒绝、目标对象不存在；预算耗尽由轮数、工具调用数、费用或时间触发；人工升级由风险或歧义触发。四类出口的优先级也要固定：涉及不可逆操作或合规风险时，先升级或停止，不能让模型继续试错。工作流里的“门”是预定义代码路径中的检查点，而自主 Agent 的停止条件要覆盖模型自己选择路径后可能出现的未知状态，这两者不能混为一谈。\n\n| 出口 | 可观测信号 | 动作 |\n|---|---|---|\n| 成功 | 环境谓词为真，如测试通过、接口返回确认号 | 返回结果并记录成功证据 |\n| 硬失败 | 权限连续拒绝、对象不存在、同一错误重复出现 | 停止并返回失败原因 |\n| 预算耗尽 | 达到最大轮数、工具调用数、费用或时间上限 | 停止并标记未完成 |\n| 人工升级 | 高风险、不可逆动作、证据矛盾或需要业务判断 | 暂停并转人工 |\n\n这四类出口不是互相替代的。成功谓词越清楚，越不容易把“看起来完成”误判为完成；硬失败越早识别，越不容易在无意义路径上烧预算；预算和人工升级则负责给自主性加上边界。\n\n依据：[What are agents? / 结构块 13](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 63](https://www.anthropic.com/research/building-effective-agents)\n\n## 把停止策略写成可执行规则：状态、优先级与停止原因\n\n把停止策略写成规则时，先定义状态，再定义转移。建议维护一个运行状态：当前轮数、工具调用数、连续无进展次数、最近一次环境结果、是否触发风险标记。每次工具返回后重新计算，而不是在提示词里要求模型“记得停”。可以用如下伪代码表达优先级：\n\n```\nstate = init(task)\nwhile True:\n    if state.risk_flag:\n        return stop('escalate', state)\n    if success(state):\n        return stop('success', state)\n    if hard_failure(state):\n        return stop('failed', state)\n    if budget_exhausted(state):\n        return stop('budget_exhausted', state)\n    action = model.next_action(state)\n    result = execute(action)\n    state = update(state, result)\n```\n\n可用一个布尔表达式概括停止判定：\n\n$$\n\\text{stop}=\\text{risk}\\lor\\text{success}\\lor\\text{hard failure}\\lor\\text{budget}.\n$$\n\n但工程上不能只返回一个布尔值，还要返回 `stop_reason`，否则评测无法区分“正确完成”“预算内失败”和“误报完成”。成功谓词应尽量由环境给出，例如测试结果、查询返回值或写入确认；硬失败要写成可计数条件，例如同一错误连续出现 2 次；预算要同时限制轮数和工具调用数，防止单轮内大量调用绕过轮数上限。人工升级不是失败，而是对不可逆动作和业务判断的保护。只有在步骤难以预测、无法硬编码固定路径，并且你能承受多轮自主决策时，才值得让循环自己选择过程；否则应退回更可预测的工作流。\n\n依据：[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Workflow: Prompt chaining / 结构块 31](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)\n\n## 端到端评测：从最终答案转向可验收轨迹\n\n端到端评测的基本单位不是某一条模型回复，而是一次从输入到停止的完整运行。一次样本至少记录五类信息：任务输入与期望、实际停止原因、最终结果是否被环境验收、过程成本（轮数、工具调用、时延或费用）、人工介入情况。这样做的原因是：同样的最终答案可能来自一次幸运猜测，也可能来自多次危险试错；只看最后一句话无法区分。对代码类任务，自动化测试能验证功能，测试结果还能作为迭代反馈，但测试通过不等于满足更广的系统要求，仍需人工复核关键变更。对开放式任务，可先定义清晰的验收标准和代表性样本，再统计“验收通过率”“误报完成率”“停止原因正确率”“人工升级率”和“平均工具调用数”。其中误报完成率尤其重要：它统计系统声称完成但环境验收失败的比例。指标要按任务类型和风险分层，不能把低风险查询和高风险退款混成一个平均数。当验收标准清晰且迭代能带来可测改进时，可以用生成-评估循环；如果标准本身模糊，评估器也会漂移，此时应改用人工评分或更具体的检查清单。\n\n| 记录项 | 示例 | 用途 |\n|---|---|---|\n| 期望停止原因 | `success` 或 `escalate` | 判断策略是否按设计触发 |\n| 实际停止原因 | `budget_exhausted` | 发现提前停止或该停未停 |\n| 环境验收 | 测试通过、接口确认号 | 避免只信模型自述 |\n| 过程成本 | 3 轮、6 次工具调用 | 评估延迟与费用取舍 |\n| 人工介入 | 0 次或 1 次升级 | 评估风险控制是否有效 |\n\n依据：[Workflow: Evaluator-optimizer / 结构块 58](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 71](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 85](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 86](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 88](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)\n\n## 边界、替代方法与失效条件\n\n自主停止和端到端评测都有适用边界。若任务步骤可预先枚举，工作流用预定义路径和检查点通常更可预测；若单次调用加检索和示例已足够，增加 Agent 只会引入延迟和费用。只有当步骤数量难以预测、无法硬编码固定路径，并且你能承受模型多轮自主决策时，才值得引入自主停止。评测也有边界：环境没有可靠的成功谓词时，端到端通过率会变成主观评分；长轨迹还会遇到上下文退化，token 越多，模型准确回忆其中信息的能力可能越弱，因此不能假设把所有日志塞进上下文就能可靠验收。替代做法包括缩小任务、把不可逆动作改成人工确认、用确定性检查器替代模型自评、把长任务拆成短回合。对于高风险、不可逆、合规敏感的场景，停止策略应更保守，人工复核不是可选项。反过来说，如果业务能接受部分完成并明确标注未完成原因，预算耗尽也可以是一种可接受的出口，而不必被包装成成功。\n\n依据：[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 20](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 一次代码修复循环的停止与端到端记录\n\n合成场景：一个只改代码的维护 Agent 要修复 `tests/test_duration.py` 中 2 个失败用例。工具为 `read_file(path)`、`apply_patch(diff)`、`run_tests(scope)`。运行前设定：成功谓词 = 指定测试全部通过且补丁只改 `duration.py`；硬失败 = 同一个失败测试名连续出现 2 次，或补丁触碰 `auth/`；人工升级 = 需要改公共接口；预算 = 最多 4 轮、10 次工具调用。第 1 轮：`read_file('duration.py')` 返回 1 个文件，`run_tests('tests/test_duration.py')` 返回 2 个失败：`test_duration_overflow` 和 `test_duration_parse`，累计 2 次调用。第 2 轮：提交补丁 A，测试仍有 1 个失败：`test_duration_rounding`（与第 1 轮失败测试名不同），累计 4 次调用；同一失败测试名尚未连续出现 2 次。第 3 轮：提交补丁 B，测试 5 个全部通过，累计 6 次调用；检查补丁路径只含 `duration.py`，成功谓词为真，停止原因为 `success`。端到端记录为：结果验收通过，轮数 3/4，工具调用 6/10，人工介入 0，系统误报完成为 0。若第 2 轮模型说“已修复”就停止，则环境仍有 1 个失败，记录应标为误报完成，而不是成功。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 85](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 86](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 88](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)\n\n## 把模型自述当停止信号\n\n反例：客服退款 Agent 在调用 `issue_refund` 得到 `permission_denied` 后，模型回复“退款已完成”，系统因为看到完成字样就停止，并把工单标记为成功。这里至少错在三处：第一，停止信号来自模型自述而不是支付接口的真实结果；第二，权限拒绝已经触发硬失败或人工升级，却被当成普通中间状态；第三，端到端评测只记录最终回复，没有记录停止原因和工具结果，无法发现误报完成。适用边界也要说清：如果任务本身没有可观测的成功谓词，例如开放式创意写作，不能硬套“环境验收通过”作为唯一出口，应改用人工评分或明确的评审清单；如果动作不可逆，宁可更早升级人工，也不要让循环继续试错。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[B. Coding agents / 结构块 89](https://www.anthropic.com/research/building-effective-agents)\n\n## 使用时注意\n\n- 覆盖范围限于停止条件与端到端评测的组织方法，不展开具体框架、供应商工具链或上下文压缩实现。\n- 成功谓词、测试和人工复核的质量取决于具体业务环境；合成例子不能替代上线前的真实数据验证。\n- 长上下文退化是趋势性风险，具体模型和任务上的退化幅度需要实测，不能套用统一阈值。\n\n参考权威来源：[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/research/building-effective-agents)；[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "agent-patterns",
-        "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
-        "title": "Building effective AI agents \\ Anthropic",
-        "author": "www.anthropic.com",
+        "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
+        "title": "什么时候需要 Agent，什么时候需要工作流",
+        "author": "Anthropic Research",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "anthropic-context",
-        "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb",
-        "title": "Effective context engineering for AI agents \\ Anthropic",
-        "author": "www.anthropic.com",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
+        "author": "Anthropic Research",
         "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -214,16 +214,16 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.509Z",
+    "note": "已完成 D75/M2-23 权威公开来源核验（含 Hugging Face Agents Course Unit 1 跨源整合）、边界反例与量规复核；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
-      "anthropic-context": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+      "agent-patterns": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
     },
     "sourceUrls": {
       "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
       "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
     },
-    "contractHash": "efa46a4c00719a4194deedd2189d22dbeb17520e1e3622b225dfef71d6cee8d6"
+    "contractHash": "6fd753a1bdf139c73b70fa8f368f6f1356d78988312a7654159d29b56818436d"
   }
 }

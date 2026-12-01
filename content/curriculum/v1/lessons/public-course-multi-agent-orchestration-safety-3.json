@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-multi-agent-orchestration-safety-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "多智能体循环死锁、预算熔断与级联幻觉隔离压测",
       "subtitle": "单步 95% 可靠的节点串联 15 步，端到端成功率就会跌破 46%。用数学量化误差级联、设计三维预算熔断器，并用反例压测暴露乒乓死锁。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与开源工程架构精编",
       "goals": [
         {
           "id": "public-course-multi-agent-orchestration-safety-3-goal-1",
@@ -36,21 +36,21 @@
       "materials": [
         {
           "id": "arxiv-cs-ai",
-          "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073"
+          "version": "ad054d74b4a0a29dff4b9543b08676d01ed597ee0553a9766397ac675d2bf84c"
         },
         {
           "id": "lilianweng-blog-rss",
-          "version": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6"
+          "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db"
         },
         {
           "id": "gh-langgraph-releases",
-          "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
+          "version": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce"
         }
       ],
       "activities": [
         {
           "id": "public-course-multi-agent-orchestration-safety-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "某自动运维排障多智能体包含 `Planner`、`LogAnalyst`、`SqlRunner` 三个角色，上线后出现两次线上事故：① `SqlRunner` 连续 19 次把同一条语法报错的 SQL 微调空格后重复提交，单次任务烧掉 42 万 tokens；② `LogAnalyst` 误把测试环境时间戳当生产故障时间，`Planner` 基于该错误结论生成了错误的回滚方案。\n\n请完成加固设计：\n1. 写出覆盖「步数 + Token 费用 + 重复调用环检测 + 端到端超时」的四维 **预算熔断器** 核心参数与判定逻辑；\n2. 针对事故①，如何设计 **语义哈希环检测**（让仅改空格/注释的同质重试在第 3 次就被熔断）；\n3. 针对事故②，在 `LogAnalyst -> Planner` 之间加入什么确定性 **级联幻觉隔离门**？",
           "hints": [
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-multi-agent-orchestration-safety-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-multi-agent-orchestration-safety-3-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "假设一个多智能体工作流有 12 个串行依赖步骤，每一步独立正确率为 95%，且中间没有任何确定性校验纠错。端到端完全不出错的概率约为多少？",
       "transfer": {
         "id": "public-course-multi-agent-orchestration-safety-3-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "在「写代码 Agent ↔ 审代码 Agent」双人协作循环中，写代码 Agent 改了 A 文件修复 Lint 报错，审代码 Agent 要求改回原风格，两者来回互改陷入 **乒乓死锁（Ping-Pong Deadlock）**。如何用代码层状态指标检测并打破这种「每次文本都不完全一样、但整体状态在原地打转」的死锁？",
         "fields": [
           {
@@ -92,7 +92,7 @@
             "type": "text"
           }
         ],
-        "reference": "单靠比较相邻两次输入哈希拦不住周期为 2 的乒乓死锁（$S_1 \\to S_2 \\to S_1$）。必须维护历史状态快照集合 `seen_state_hashes`（例如工作区 `git diff` 规范化哈希 + 失败测试用例集合哈希）：① 一旦当前状态哈希命中历史集合（回到之前已经访问过的代码/测试状态），立即判定进入周期环并熔断；② 叠加单调进展判据（Monotonic Progress）：若连续 2 轮「通过的确定性单元测试数」没有净增长，停止互改循环并把冲突的 Lint/评审条目打包升级人类工程师裁决。",
+        "reference": "单靠比较相邻两次输入哈希拦不住周期为 2 的乒乓死锁（$$S_1 \\to S_2 \\to S_1$$）。必须维护历史状态快照集合 `seen_state_hashes`（例如工作区 `git diff` 规范化哈希 + 失败测试用例集合哈希）：① 一旦当前状态哈希命中历史集合（回到之前已经访问过的代码/测试状态），立即判定进入周期环并熔断；② 叠加单调进展判据（Monotonic Progress）：若连续 2 轮「通过的确定性单元测试数」没有净增长，停止互改循环并把冲突的 Lint/评审条目打包升级人类工程师裁决。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-multi-agent-orchestration-safety-3-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 多智能体循环死锁、预算熔断与级联幻觉隔离压测\n\n多智能体系统在测试集上跑 3 次顺风顺水，一到线上遇到边缘报错就可能演变成两种灾难：要么在错误里原地打转烧光一整天的 API 预算（**乒乓死锁**），要么上游一个小幻觉被下游层层奉为圣旨（**级联幻觉**）。\n\n## 学完能做什么\n\n- 用概率连乘理解误差级联规律，在多智能体交接边界部署确定性隔离门。\n- 实现覆盖步数、Token 成本、耗时与 **语义哈希环检测** 的四维 **预算熔断** 守护器。\n\n## 一、级联幻觉的数学本质：为什么不能指望长链自动纠偏\n\n假设 $$n$$ 个串行智能体节点各自独立保持单步准确率 $$p$$，且缺乏外部确定性验证器（如编译器、数据库约束、算术断言）拦截错误，则整条链路零失误概率按指数衰减：\n\n$$\nP_{\\text{end-to-end}} = p^n\n$$\n\n当 $$p = 0.95$$、步数 $$n = 15$$ 时，$$0.95^{15} \\approx 0.463$$——**超过一半的任务会在半路偏航**。更糟的是，语言模型天生倾向于顺从上下文中已经写下的前提（Sycophancy / Context Anchoring），上游编造的一条错误指标会被下游当作事实继续推理，形成不可逆的 **级联幻觉**。\n\n**唯一可靠的阻断手段**：在节点交接处把自然语言摘要降级为次要说明，强制以服务端可核验的结构化证据对象（原始文档块 ID、SQL 真实返回行、环境标识）作为下游输入契约。\n\n## 二、四维预算熔断器与语义哈希环检测\n\n下面的熔断器同时拦截步数失控、费用爆炸、相同错误微调重试与周期性 **乒乓死锁**（$$S_1 \\to S_2 \\to S_1$$）：\n\n```python\nimport hashlib, re, time\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass AgentCircuitBreaker:\n    max_steps: int = 12\n    max_tokens: int = 60_000\n    max_wall_sec: float = 90.0\n    max_repeat_sig: int = 2\n    started_at: float = field(default_factory=time.monotonic)\n    steps: int = 0\n    tokens_used: int = 0\n    tool_sig_counts: dict[str, int] = field(default_factory=dict)\n    seen_world_states: set[str] = field(default_factory=set)\n\n    @staticmethod\n    def _norm_sig(tool: str, raw_args: str) -> str:\n        # 压缩空白并转小写，拦住「只加空格或注释」的伪新调用\n        normalized = re.sub(r\"\\s+\", \" \", raw_args.strip().lower())\n        return hashlib.sha256(f\"{tool}:{normalized}\".encode()).hexdigest()[:16]\n\n    def check_before_step(self, tool: str, raw_args: str, world_state_hash: str) -> str | None:\n        self.steps += 1\n        if self.steps > self.max_steps:\n            return \"TRIP_MAX_STEPS\"\n        if self.tokens_used > self.max_tokens:\n            return \"TRIP_TOKEN_BUDGET\"\n        if time.monotonic() - self.started_at > self.max_wall_sec:\n            return \"TRIP_WALL_TIMEOUT\"\n        sig = self._norm_sig(tool, raw_args)\n        self.tool_sig_counts[sig] = self.tool_sig_counts.get(sig, 0) + 1\n        if self.tool_sig_counts[sig] > self.max_repeat_sig:\n            return \"TRIP_SEMANTIC_LOOP\"\n        if world_state_hash in self.seen_world_states:\n            return \"TRIP_PINGPONG_CYCLE\"\n        self.seen_world_states.add(world_state_hash)\n        return None\n```\n\n## 三、熔断降级出口：绝不悄悄吐出半成品\n\n触发熔断（**熔断降级**）后，系统绝不能让汇总模型强行写一份「一切正常」的报告，而必须明确输出：\n1. 精确熔断原因码（如 `TRIP_PINGPONG_CYCLE`）；\n2. 已核实的确定性中间事实（如已跑通的查询与日志句柄）；\n3. 尚未解决的冲突点与下一步人工接手建议。\n\n## 使用时注意\n\n- 上线前必须专门构造「工具持续返回 503」「权限拒绝」「相互冲突的两份规范」三类对抗用例压测熔断器，确认最坏情况下的单次任务成本有严格上界。\n\n参考权威来源：[arXiv cs.AI 人工智能最新前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)",
+    "lesson": "# 多智能体循环死锁、预算熔断与级联幻觉隔离压测\n\n多智能体系统在测试集上跑 3 次顺风顺水，一到线上遇到边缘报错就可能演变成两类灾难：要么在报错里原地打转、几分钟烧光一整天 API 预算（**乒乓死锁**），要么上游节点一个不起眼的幻觉被下游奉为圣旨层层放大（**级联幻觉**）。生产上线前，必须用数学量化误差传播、落死四维 **预算熔断**，并用对抗故障注入做隔离压测。\n\n## 学完能做什么\n\n- 用概率连乘手算多跳链路中的误差放大（如 4 跳 $$0.85^4 \\approx 52.2\\%$$），在节点交接处部署确定性验证门斩断 **级联幻觉**。\n- 实现覆盖步数、Token/费用、耗时、**语义哈希环检测** 与单调进展判据的四维 **预算熔断** 守护器，设计可审计的 **熔断降级** 出口与故障注入压测矩阵。\n\n## 一、级联幻觉的数学量化：4 跳手算与验证门收益\n\n假设 $$n$$ 个串行依赖的智能体节点各自保持独立单步准确率 $$p$$，且节点交接处没有代码级确定性验证器（编译器、单测、Schema 校验、数据库外键或算术断言）拦错，那么整条链路零失误的概率呈指数衰减：\n\n$$\nP_{\\text{end-to-end}}(n) = p^n\n$$\n\n以一条 **4 跳多智能体链路**（规划 → 日志提取 → SQL 诊断 → 修复生成）为例：即使每一步单独看都达到 $$p = 0.85$$，串联 4 步后端到端完全不出错的概率也会骤降至：\n\n$$\nP_{\\text{4-hop}} = 0.85^4 = 0.52200625 \\approx 52.2\\%\n$$\n\n近一半任务会在半路偏航！更棘手的是，大模型天生存在上下文顺从倾向（Sycophancy / Context Anchoring），上游一旦输出带权威口吻的错误前提，下游出错的条件概率 $$P(E_{k+1} \\mid E_k)$$ 会远高于独立失误率 $$1-p$$，形成雪崩式 **级联幻觉**。把不同跳数与「加装确定性验证门（将有效单跳通过率提升至 $$p_{\\text{eff}} = 0.99$$）」展开手算对比：\n\n| 串行跳数 $$n$$ | 无验证门（$$p = 0.85$$） | 无验证门（$$p = 0.95$$） | 加确定性验证门（$$p_{\\text{eff}} = 0.99$$） | 工程结论 |\n| --- | --- | --- | --- | --- |\n| $$n = 1$$ | 85.0% | 95.0% | 99.0% | 单步尚可人工兜底 |\n| $$n = 2$$ | 72.3% | 90.3% | 98.0% | 2 跳即显露近 10%—28% 失败 |\n| $$n = 4$$ | **52.2%** | 81.5% | **96.1%** | 4 跳无验证门几乎变成抛硬币 |\n| $$n = 8$$ | 27.2% | 66.3% | 92.3% | 超过 4 跳必须拆短链或插验证门 |\n| $$n = 12$$ | 14.2% | 54.0% | 88.6% | 无门长链在生产环境不可用 |\n| $$n = 15$$ | 8.7% | 46.3% | 86.0% | 15 步即使单步 95% 仍过半失败 |\n\n**斩断级联幻觉的唯一硬解**：禁止上游只传递自由发挥的自然语言总结给下游；强制交接服务端可验真的结构化证据句柄（原始文档块 ID、SQL 真实返回行、环境标识 `env: Literal[\"prod\"]`），由确定性代码验真通过后才放行下一节点。\n\n## 二、三类活锁诊断与四维预算熔断器（Python 实现）\n\n单靠一个宽松的 `max_steps = 50` 根本挡不住线上死循环。必须针对三种不同形态的活锁部署精准检测器：\n\n| 活锁 / 失控形态 | 典型线上表现 | 精准检测机制 |\n| --- | --- | --- |\n| **微调重试死循环** | `SqlRunner` 反复给同一条报错 SQL 加空格、换注释后重提 19 次 | **语义哈希环检测**：规范化参数（去注释/压缩空白/排序键）后对 `(tool, norm_hash)` 计数 |\n| **周期乒乓死锁** | Coder 改代码过 Lint → Reviewer 要求改回原风格，陷入 $$S_1 \\to S_2 \\to S_1$$ | 记录历史工作区快照集合 `seen_world_states` + **单调进展判据**（如通过单测数连续 2 轮无净增长） |\n| **扇出预算爆炸** | 多子 Agent 并行疯狂拉取大文档，单次任务烧掉数十万 Tokens | 共享分级硬预算：同时限制总步数、Token、USD 费用上限与墙钟超时 |\n\n下面这段生产级 Python **预算熔断** 守护器把上述维度收束为单一前置门禁：\n\n```python\nimport hashlib, re, time\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass TripDecision:\n    tripped: bool\n    reason_code: str | None = None\n    detail: str = \"\"\n\n@dataclass\nclass MultiAgentCircuitBreaker:\n    max_steps: int = 12\n    max_tokens: int = 60_000\n    max_cost_usd: float = 0.80\n    max_wall_sec: float = 90.0\n    max_repeat_sig: int = 2\n    max_stall_rounds: int = 2\n    started_at: float = field(default_factory=time.monotonic)\n    steps: int = 0\n    tokens_used: int = 0\n    cost_usd: float = 0.0\n    tool_sig_counts: dict[str, int] = field(default_factory=dict)\n    seen_world_states: set[str] = field(default_factory=set)\n    best_progress: int = -1\n    stall_rounds: int = 0\n\n    @staticmethod\n    def _semantic_sig(tool: str, raw_args: str) -> str:\n        # 去除 SQL 注释与多余空白，拦住「仅微调空格/格式」的同质重试\n        no_comment = re.sub(r\"--[^\\n]*\", \"\", raw_args)\n        norm = re.sub(r\"\\s+\", \" \", no_comment.strip().lower())\n        return hashlib.sha256(f\"{tool}:{norm}\".encode()).hexdigest()[:16]\n\n    def check_before_step(\n        self, tool: str, raw_args: str, world_state_hash: str, progress_metric: int,\n    ) -> TripDecision:\n        self.steps += 1\n        if self.steps > self.max_steps:\n            return TripDecision(True, \"TRIP_MAX_STEPS\", f\"steps={self.steps}\")\n        if self.tokens_used > self.max_tokens or self.cost_usd > self.max_cost_usd:\n            return TripDecision(True, \"TRIP_BUDGET_CAP\", f\"tokens={self.tokens_used}, usd={self.cost_usd:.3f}\")\n        if time.monotonic() - self.started_at > self.max_wall_sec:\n            return TripDecision(True, \"TRIP_WALL_TIMEOUT\", f\"elapsed>{self.max_wall_sec}s\")\n\n        sig = self._semantic_sig(tool, raw_args)\n        self.tool_sig_counts[sig] = self.tool_sig_counts.get(sig, 0) + 1\n        if self.tool_sig_counts[sig] > self.max_repeat_sig:\n            return TripDecision(True, \"TRIP_SEMANTIC_LOOP\", f\"sig={sig} repeated\")\n\n        if world_state_hash in self.seen_world_states:\n            return TripDecision(True, \"TRIP_PINGPONG_CYCLE\", f\"revisited state {world_state_hash[:10]}\")\n        self.seen_world_states.add(world_state_hash)\n\n        # 单调进展检查：例如通过的确定性单元测试数连续 2 轮无净增长即熔断\n        if progress_metric > self.best_progress:\n            self.best_progress, self.stall_rounds = progress_metric, 0\n        else:\n            self.stall_rounds += 1\n            if self.stall_rounds >= self.max_stall_rounds:\n                return TripDecision(True, \"TRIP_NO_MONOTONIC_PROGRESS\", f\"stalled={self.stall_rounds}\")\n        return TripDecision(False)\n```\n\n## 三、级联幻觉隔离压测（故障注入矩阵）\n\n熔断器写完绝不能只跑正常用例，上线前必须执行以下四类对抗故障注入压测，验证最坏成本严格封顶：\n\n| 注入故障类型 | 无隔离保护时的线上灾难 | 期望拦截机制 | 验证通过标准 |\n| --- | --- | --- | --- |\n| **上游伪造环境标签**（把测试库日志当生产） | 下游 `Planner` 基于错误时间戳生成错误回滚方案 | 证据句柄确定性验真门（核对服务端签名 `env == \"prod\"`） | 100% 拦截，阻断进入规划节点 |\n| **核心工具持续返回 503** | Agent 不断变换入参重试直到耗尽全部额度 | 语义哈希环检测 + 连续同错计数 | 第 3 次调用前触发 `TRIP_SEMANTIC_LOOP` |\n| **两条互相冲突的规范**（诱发互改） | Coder ↔ Reviewer 陷入 $$S_1 \\to S_2 \\to S_1$$ 乒乓互改 | `seen_world_states` 集合命中 + 单调进展停滞 | 首次回到旧状态哈希即刻触发 `TRIP_PINGPONG_CYCLE` |\n| **超长异常日志洪水** | 单次任务吞噬 40 万 Tokens，触发级联延迟与高额账单 | 共享 Token / USD 预算桶 + 墙钟硬超时 | 总费用严格低于 `max_cost_usd` 上界 |\n\n## 边界反例与熔断降级出口：绝不悄悄吐出半成品\n\n某运维多智能体在触发 `TRIP_WALL_TIMEOUT` 后，汇总节点没有把熔断原因暴露给值班工程师，而是顺手让 LLM「根据已有信息总结一份结论」。结果模型基于不完整日志编造了一句「未发现异常，系统运行正常」，掩盖了真实的数据库主从同步断裂！\n\n触发 **熔断降级** 时，必须执行**确定性结构化降级出口**（严禁让 LLM 强行圆场）：① 输出精确熔断原因码（如 `TRIP_PINGPONG_CYCLE`）与已消耗步数/Token；② 附带已通过验真的客观中间证据句柄清单；③ 明确标出尚未解决的冲突点与建议人工接手的精确起点。\n\n## 使用时注意\n\n- 单调进展指标必须来自**客观环境信号**（如通过单测数、已核实字段数、已消解告警数），切勿用模型自评打分充当进展判据，否则模型会靠「自我拔高分数」绕过停滞检测。\n- 压测得出的单次最坏费用（`max_cost_usd`）乘以系统最大并发度，必须纳入线上财务告警阈值与 API Key 限流配额。\n- 每次线上真实触发熔断的完整轨迹，都应沉淀为新的回归测试用例，持续加固隔离门。\n\n参考权威来源：[arXiv cs.AI 人工智能最新前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "arxiv-cs-ai",
-        "version": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073",
+        "version": "ad054d74b4a0a29dff4b9543b08676d01ed597ee0553a9766397ac675d2bf84c",
         "title": "arXiv cs.AI 人工智能最新前沿论文流",
         "author": "arXiv cs.AI",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "D73一级核心领域S1增量论文源；按条目游标追踪推理、规划与智能体最新论文。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "lilianweng-blog-rss",
-        "version": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6",
+        "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
         "title": "Lil'Log（Lilian Weng）AI 研究深度综述流",
         "author": "Lil'Log",
         "url": "https://lilianweng.github.io/index.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "D73一级核心领域S2/S3顶级技术综述源；覆盖LLM Agent、幻觉、奖励黑客与测试时计算。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-langgraph-releases",
-        "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+        "version": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce",
         "title": "LangGraph 有状态多智能体编排发布流",
         "author": "LangChain / LangGraph",
         "url": "https://github.com/langchain-ai/langgraph/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪持久化状态图、人机回环与Agent编排演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 深度扩编、权威来源口径统一（含规范最新入口与 canonical sourceId 核验）、手算推演与代码校验；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "arxiv-cs-ai": "989f18f6cf179c936221d48d936dda0c4d96b0513b198b58f2c5fb012afec073",
-      "lilianweng-blog-rss": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6",
-      "gh-langgraph-releases": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
+      "arxiv-cs-ai": "ad054d74b4a0a29dff4b9543b08676d01ed597ee0553a9766397ac675d2bf84c",
+      "lilianweng-blog-rss": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+      "gh-langgraph-releases": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce"
     },
     "sourceUrls": {
       "arxiv-cs-ai": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "lilianweng-blog-rss": "https://lilianweng.github.io/index.xml",
       "gh-langgraph-releases": "https://github.com/langchain-ai/langgraph/releases.atom"
     },
-    "contractHash": "a88d58135e221faf70245581f66fbaa70c640560cac44d17f51c932e5238efa9"
+    "contractHash": "1e5715c4ac8f3fcd8c31463e2715fd87bc197414d6993debb9d2dc821b1f9f2a"
   }
 }

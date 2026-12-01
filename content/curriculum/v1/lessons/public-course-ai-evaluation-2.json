@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-ai-evaluation-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "LLM-as-a-Judge 偏差校正与人工标注一致性：位置偏差、长度偏差与 Cohen's κ",
-      "subtitle": "未经校准的「大模型当裁判」本身就是一台带系统性偏见的随机打分机。掌握位置互换消偏、长度惩罚、二元锚点量规与人工标注一致性（Cohen's κ）标定流程。",
+      "subtitle": "未经校准的「大模型当裁判」本身就是一台带系统性偏见的随机打分机。通过手算混淆矩阵与 Cohen's κ、拆解三大偏差并直连下方 Lab 3 标定台，建立「先验裁判，再验系统」的闭环。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-ai-evaluation-2-goal-1",
@@ -16,70 +16,70 @@
         },
         {
           "id": "public-course-ai-evaluation-2-goal-2",
-          "statement": "能计算裁判模型与人类领域专家标注的 Cohen's κ 系数，建立「先验裁判本身合格，再拿裁判验系统」的校准闭环。",
+          "statement": "能从混淆矩阵手算原始一致率 $$P_o$$、随机期望一致率 $$P_e$$ 与 Cohen's $$\\kappa$$，并在下方交互标定台中完成 CI 门禁达标校准。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-ai-evaluation-2-start-1",
-          "statement": "建议结合《AI 评测与可观测性：黄金集、LLM-as-a-Judge 校准与线上回归》先修脉络阅读，或先独立作答起点自测题。",
+          "statement": "建议先完成本课第 1 节《分层黄金评测集与确定性指标设计》，理解哪些维度适合确定性断言、哪些开放维度才需要引入 LLM 裁判。",
           "checkPrompt": "在成对对比评测（A vs B）中，裁判模型在 `(A 在前, B 在后)` 时判 A 赢，把顺序翻成 `(B 在前, A 在后)` 时却判 B 赢。这暴露了什么偏差？应如何处理该样本？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节混淆矩阵手算与下方 Lab 3 标定台实操。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
+        "min": 30,
         "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "basis": "按四大裁判偏差拆解、混淆矩阵手算 Cohen's κ、Python 校准代码与下方 Lab 3 交互实验估算。"
       },
       "materials": [
         {
           "id": "lilianweng-blog-rss",
-          "version": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6"
+          "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db"
         },
         {
           "id": "arxiv-cs-cl",
-          "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+          "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0"
         },
         {
           "id": "hf-blog-rss",
-          "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
+          "version": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b"
         }
       ],
       "activities": [
         {
           "id": "public-course-ai-evaluation-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "团队用 GPT/DeepSeek 给客服回答质量打 `1~10 分`，提示词写着：「请从专业性、友好度、完整性给这个回答打 1 到 10 分」。结果发现：① 90% 的回答都集中在 7–9 分毫无区分度；② 只要回复写满 400 字废话就能稳拿 9 分，即使漏答了核心退款条件；③ 裁判给自己的同族模型普遍比竞争模型高 0.8 分。\n\n请完成裁判系统重构与标定：\n1. 把模糊的 `1~10 分` 改造成 **分项二元/三档锚点量规**（举例写出 2 条可客观判定的 Rubric，并要求先输出证据理由再给裁决）；\n2. 设计三项去偏机制分别消除 **位置偏差**、**长度偏差** 与 **自我偏好（Self-Preference）**；\n3. 已知在 100 条人工双盲标注锚点集上，裁判与人类专家的原始一致率 $$p_o = 0.84$$，随机期望一致率 $$p_e = 0.52$$：计算 **Cohen's κ** 并判断该裁判能否直接上线把关 CI 门禁（行业工程基线通常要求 $$\\kappa \\ge 0.70$$）。",
+          "instructions": "团队用大模型给客服回答质量打 `1~10 分`，提示词写着：「请从专业性、友好度、完整性给这个回答打 1 到 10 分」。结果发现：① 90% 的回答都集中在 7–9 分毫无区分度；② 只要回复写满 400 字礼貌废话就能稳拿 9 分，即使漏答了核心退款门槛；③ 裁判给自己的同族模型普遍比竞争模型高 0.8 分。\n\n请完成裁判系统重构与标定：\n1. 把模糊的 `1~10 分` 改造成 **分项二元/三档锚点量规**（写出 2 条可客观判定的 Rubric，并要求先输出证据摘录再给裁决）；\n2. 设计三项去偏机制分别消除 **位置偏差**、**长度偏差** 与 **自我偏好（Self-Preference）**；\n3. 已知在 100 条人工双盲标注锚点集上，裁判与人类专家的原始一致率 $$P_o = 0.84$$，随机期望一致率 $$P_e = 0.52$$：计算 **Cohen's $$\\kappa$$** 并判断该裁判能否直接上线把关 CI 门禁（行业工程基线通常要求 $$\\kappa \\ge 0.75$$ 且假阳误放行受控）。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "Cohen's κ 公式：$$\\kappa = (p_o - p_e) / (1 - p_e)$$；把连续 10 分拆解为「是否包含核心退款条件（Pass/Fail）」「是否含编造承诺（Pass/Fail）」大幅提升与人工一致性。",
+              "text": "Cohen's $$\\kappa$$ 公式：$$\\kappa = \\frac{P_o - P_e}{1 - P_e}$$；把连续 10 分拆解为「是否准确覆盖核心退款门槛（PASS/FAIL）」「是否含越权私自承诺（PASS/FAIL）」能显著拉高人工一致性。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 锚点量规重构：废除模糊 1–10 分，拆成独立二元检查项（如 `C1_Policy_Accurate`: 必须准确引用退款天数门槛且无错数 -> `PASS/FAIL`；`C2_No_Hallucinated_Promise`: 绝不私自承诺人工审批项 -> `PASS/FAIL`；`C3_Concise_Actionable`: 无冗余套话且给出清晰下一步 -> `0/1/2`），并要求 JSON 先填 `evidence_quote` 再填 `verdict`（Chain-of-Thought 证据前置）。\n2. 三项去偏：① 位置互换（Position-Swap），正反顺序结论冲突则标 `UNCERTAIN`；② 量规显式加入长度惩罚条款并拆分为原子事实项，切断「废话加分」；③ 异构裁判（使用与被测模型不同家族的强模型或双裁判投票）消除自我偏好。\n3. 计算：$$\\kappa = \\frac{0.84 - 0.52}{1 - 0.52} = \\frac{0.32}{0.48} \\approx \\mathbf{0.667}$$。虽然原始一致率 84% 看着不低，但剔除随机碰巧一致后 $$\\kappa = 0.667 < 0.70$$ 尚未达标！需分析 16 条分歧样本迭代量规，待 $$\\kappa \\ge 0.75$$ 后方可启用 CI 门禁。",
+              "text": "1. 锚点量规重构：废除笼统 1–10 分，拆成独立二元检查项（如 `C1_Policy_Accurate`：必须准确引用 30 天退款门槛且无错数 → `PASS/FAIL`；`C2_No_Unauthorized_Promise`：绝不私自承诺免审退款 → `PASS/FAIL`；`C3_Concise_Actionable`：无冗余套话且给出清晰下一步 → `0/1/2`），并要求 JSON 先填 `evidence_quote` 再填 `verdict`（证据前置）。\n2. 三项去偏：① Position-Swap 位置互换，正反顺序结论冲突则标 `TIE/ESCALATE`；② 量规显式加入长度/冗余惩罚并拆为原子事实检查项，切断「废话加分」；③ 采用异构模型家族或双裁判仲裁消除自我偏好。\n3. 计算：$$\\kappa = \\frac{0.84 - 0.52}{1 - 0.52} = \\frac{0.32}{0.48} \\approx \\mathbf{0.667}$$。虽然原始一致率 84% 看似不低，但剔除随机一致后 $$\\kappa = 0.667 < 0.75$$ 尚未达标，需复盘 16 条分歧样本迭代量规，待 $$\\kappa \\ge 0.75$$ 且假阳受控后再启用 CI 门禁。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-ai-evaluation-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-ai-evaluation-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "在成对对比评测（A vs B）中，裁判模型在 `(A 在前, B 在后)` 时判 A 赢，把顺序翻成 `(B 在前, A 在后)` 时却判 B 赢。这暴露了什么偏差？应如何处理该样本？",
       "transfer": {
         "id": "public-course-ai-evaluation-2-transfer",
-        "version": "2.0.0",
-        "prompt": "为什么在 95% 样本都是 `PASS` 的极度不平衡评测集上，单看「裁判与人类专家一致率 = 95%」极具欺骗性，而 **Cohen's κ** 能立刻戳穿假象？用数字算一遍。",
+        "version": "3.0.0",
+        "prompt": "为什么在 95% 样本都是 `PASS` 的极度不平衡评测集上，单看「裁判与人类专家一致率 = 95%」极具欺骗性，而 **Cohen's $$\\kappa$$** 能立刻戳穿假象？用具体数字算一遍。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,13 +92,13 @@
             "type": "text"
           }
         ],
-        "reference": "假设 100 条样本里人类标了 95 条 PASS、5 条 FAIL；一个彻底偷懒的傻瓜裁判对全部 100 条无脑输出 `PASS`。它的原始一致率高达 $p_o = 95\\%$！但随机期望一致率 $p_e = 0.95 \\times 1.0 + 0.05 \\times 0.0 = 0.95$，于是 **Cohen's κ** $= (0.95 - 0.95) / (1 - 0.95) = \\mathbf{0.0}$！Cohen's κ 瞬间揭穿这个「95% 准确率裁判」对检出失败案例的实际能力为 0。",
+        "reference": "假设 100 条样本里人类标了 95 条 PASS、5 条 FAIL；一个彻底偷懒的傻瓜裁判对全部 100 条无脑输出 `PASS`。它的原始一致率高达 $$P_o = 95\\%$$！但随机期望一致率 $$P_e = 0.95 \\times 1.00 + 0.05 \\times 0.00 = 0.95$$，于是 **Cohen's $$\\kappa$$** $$= \\frac{0.95 - 0.95}{1 - 0.95} = \\mathbf{0.0}$$！Cohen's $$\\kappa$$ 瞬间揭穿这个「95% 准确率裁判」对检出失败案例的实际判别力为 0，且假阳误放行率高达 100%。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "三大偏差识别与量规重构",
+          "label": "三大偏差识别与锚点量规重构",
           "anchors": [
             {
               "level": 0,
@@ -106,11 +106,11 @@
             },
             {
               "level": 1,
-              "description": "指出了位置或长度偏差，但仍保留模糊多档打分或未设计验证手段。"
+              "description": "指出了位置或长度偏差，但仍保留模糊多档打分或未设计位置互换验证。"
             },
             {
               "level": 2,
-              "description": "将打分重构为证据前置的二元/三档锚点量规，并落地位置互换、长度控制与异构裁判去偏。"
+              "description": "将打分重构为证据前置的二元/三档锚点量规，并落地位置互换、长度惩罚与异构裁判去偏。"
             }
           ],
           "remediation": "记住黄金原则：人类两位专家都评不齐的模糊量规，LLM 裁判更不可能评齐。",
@@ -120,7 +120,7 @@
         },
         {
           "id": "criterion-2",
-          "label": "Cohen's κ 裁判标定闭环",
+          "label": "Cohen's κ 混淆矩阵手算与标定闭环",
           "anchors": [
             {
               "level": 0,
@@ -128,14 +128,14 @@
             },
             {
               "level": 1,
-              "description": "计算了原始一致率（Raw Agreement），但忽略基率不平衡下的随机一致性。"
+              "description": "计算了原始一致率（$$P_o$$），但忽略基率不平衡下的随机期望一致率 $$P_e$$。"
             },
             {
               "level": 2,
-              "description": "在人工盲标锚点集上计算 Cohen's κ（并关注 FAIL 类召回），达标前禁止自动门禁放行。"
+              "description": "在人工盲标锚点集上精确核算 $$P_o, P_e$$ 与 Cohen's $$\\kappa$$（并严控假阳误放行率），达标前禁止自动门禁放行。"
             }
           ],
-          "remediation": "在下方的交互实验室中亲手切换位置互换、长度惩罚与严苛量规，观察 Cohen's κ 与误放行率如何联动变化！",
+          "remediation": "在下方 Lab 3 交互标定台中亲手切换位置互换、长度惩罚、二元锚点与异构裁判，观察 $$\\kappa$$ 与误放行率如何联动变化。",
           "goalIds": [
             "public-course-ai-evaluation-2-goal-2"
           ]
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-ai-evaluation-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# LLM-as-a-Judge 偏差校正与人工标注一致性：位置偏差、长度偏差与 Cohen's κ\n\n当任务涉及开放论述、推理严谨度或辅导清晰度时，纯正则和精确匹配不再够用，工程师常引入 **LLM-as-a-Judge** 扩展评测规模。但有一条铁律常被忽视：**先评测你的裁判，再让裁判去评测你的系统。**\n\n## 学完能做什么\n\n- 系统消除 **LLM-as-a-Judge** 的 **位置偏差**、**长度偏差**、自我偏好与连续打分漂移。\n- 用 **锚点量规** + 人工盲标集上的 **Cohen κ 一致性** 标定裁判，防止「歪秤量出假满分」。\n\n## 一、四大经典裁判偏差与工程解药\n\n| 系统性偏差 | 典型症状 | 确定性校正手段 |\n|---|---|---|\n| **位置偏差（Position Bias）** | 成对比较时显著偏爱排在第 1 位（或第 2 位）的候选 | 强制 **Position-Swap 双序测试**，正反互换不一致记为 `Tie / Escalate` |\n| **长度偏差（Verbosity Bias）** | 只要字数多、带分点列表就给高分，无视核心事实遗漏 | 废除笼统 1–10 分，改用事实级二元 **锚点量规** + 冗余扣分规则 |\n| **自我偏好（Self-Preference）** | 裁判模型对同家族模型生成的行文风格天然多给 5%–15% 胜率 | 采用异构模型家族担任裁判，或双模型仲裁投票 |\n| **分数坍缩（Scale Collapse）** | 1–10 分里 90% 都挤在 7/8 分，阈值微调毫无意义 | 仅保留 `PASS / FAIL` 或带明确反例锚点的 `0 / 1 / 2` 三档量规 |\n\n## 二、Cohen's κ 人工一致性标定（Python 实算）\n\n仅看「裁判与人类一致率 $$p_o$$」在高度不平衡数据上极具欺骗性（全猜 PASS 也能拿 95% 一致率）。**Cohen κ 一致性** 扣除随机碰巧一致的期望比例 $$p_e$$：\n\n$$\n\\kappa = \\frac{p_o - p_e}{1 - p_e}\n$$\n\n工程上一般要求 **$$\\kappa \\ge 0.70$$**（核心风控场景 $$\\ge 0.80$$）且对真实 `FAIL` 样本的召回率达标，才允许该 LLM 裁判进入自动回归门禁：\n\n```python\ndef cohen_kappa_binary(human_pass: list[bool], judge_pass: list[bool]) -> dict:\n    assert len(human_pass) == len(judge_pass) and len(human_pass) > 0\n    n = len(human_pass)\n    tp = sum(1 for h, j in zip(human_pass, judge_pass) if h and j)\n    tn = sum(1 for h, j in zip(human_pass, judge_pass) if not h and not j)\n    fp = sum(1 for h, j in zip(human_pass, judge_pass) if not h and j)  # 漏网的误放行！\n    fn = sum(1 for h, j in zip(human_pass, judge_pass) if h and not j)\n    po = (tp + tn) / n\n    pe = ((tp + fp) / n) * ((tp + fn) / n) + ((tn + fn) / n) * ((tn + fp) / n)\n    kappa = (po - pe) / (1.0 - pe) if pe < 1.0 else 1.0\n    return {\n        \"raw_agreement\": round(po, 4),\n        \"cohen_kappa\": round(kappa, 4),\n        \"false_pass_rate\": round(fp / max(1, fp + tn), 4),  # 人类判错却被裁判放行的比例\n    }\n```\n\n## 三、反例：用「同款小模型 + 1–10 笼统打分」守发版大门\n\n某团队为了省钱，用同一款 7B 模型给自己的输出打 1–10 分并规定「均分 ≥ 8.0 自动发版」。结果一次改动意外把关键价格计算全漏掉了，但输出语气更热情、字数多了 200 字，裁判兴高采烈地打出了 8.7 分自动放行上线。**切记：在本节配套的交互标定台中，亲手开关位置互换与严苛锚点量规，直观感受假阳放行率如何从 50% 压至 0%。**\n\n## 使用时注意\n\n- 裁判提示词版本本身也是代码资产，必须纳入 Git 版本控制；每次改动裁判量规都必须在同一份人类盲标集上重新核算 $$\\kappa$$。\n\n参考权威来源：[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)",
+    "lesson": "# LLM-as-a-Judge 偏差校正与人工标注一致性：位置偏差、长度偏差与 Cohen's κ\n\n当评测涉及开放问答、合规话术或推理严谨度时，正则和精确匹配不再够用，工程师常引入 **LLM-as-a-Judge** 扩展评测规模。但有一条铁律常被忽视：**先用人类双盲集标定你的裁判，再让裁判去评测你的系统。** 未经校准的大模型裁判就像一把带偏见的歪秤——放在 CI 门禁里，只会误杀言简意赅的好回答，却放行满篇套话的坏回答。\n\n## 学完能做什么\n\n- 拆解 **LLM-as-a-Judge** 的四大系统性偏差（**位置偏差**、**长度偏差**、自我偏好与分数坍缩），掌握位置互换与证据前置 **锚点量规**。\n- 慢动作手算混淆矩阵中的观察一致率 $$P_o$$、随机期望一致率 $$P_e$$ 与 **Cohen κ 一致性**，识破基率不平衡陷阱。\n- 编写 Position-Swap 与 $$\\kappa$$ 标定代码，并直连下方 **Lab 3（LLM-as-a-Judge 标定台）** 把 $$\\kappa$$ 从 $$-0.25$$ 拉到 $$1.00$$。\n\n## 一、四大裁判偏差与工程去偏解药\n\n多项 `arXiv cs.CL` 实证研究与 Lil'Log 综述揭示了开箱即用裁判的四类顽固偏见：\n\n| 系统性偏差 | 典型症状 | 工程去偏手段 |\n|---|---|---|\n| **位置偏差**（Position Bias） | 成对比较 `(A, B)` 判 A 赢，互换为 `(B, A)` 却判 B 赢 | 强制 **Position-Swap 位置互换**：正反两序结论一致才判胜，冲突一律记 `TIE / ESCALATE` |\n| **长度偏差**（Verbosity Bias） | 只要写满 500 字热情分点就给高分，无视遗漏退款红线或违规承诺 | 废除笼统 1–10 分，改用原子事实级 **锚点量规** + 冗余/越权一票否决 |\n| **自我偏好**（Self-Preference） | 裁判对同家族模型的低困惑度套话多给 5%–15% 胜率，放过错数 | 采用 **异构裁判**（不同模型家族）或双裁判交叉投票 |\n| **分数坍缩**（Scale Collapse） | 1–10 分里 90% 挤在 7–8 分，诚实拒答常被误打 6 分错杀 | 收敛为 `PASS/FAIL` 或 `0/1/2` 三档，并强制 JSON **证据前置**（先 `evidence_quote` 后 `verdict`） |\n\n## 二、慢动作手算混淆矩阵：精确推导 $$P_o$$、$$P_e$$ 与 Cohen's $$\\kappa$$\n\n为什么不能只看原始一致率 $$P_o$$？假设 100 条抽检中人类标了 95 条 `PASS`、5 条 `FAIL`。一个彻底偷懒、全部无脑输出 `PASS` 的假裁判，原始一致率高达 $$P_o = 95\\%$$，但坏样本漏放率是 100%！**Cohen κ 一致性** 扣除纯靠随机也能碰巧撞上的期望一致率 $$P_e$$：\n\n$$\n\\kappa = \\frac{P_o - P_e}{1 - P_e}\n$$\n\n套入上述假裁判：$$P_e = 0.95 \\times 1.00 + 0.05 \\times 0.00 = 0.95$$，于是 $$\\kappa = \\frac{0.95 - 0.95}{1 - 0.95} = \\mathbf{0.00}$$，一秒戳穿！\n\n再慢动作手算一个真实的 **100 条人工双盲标定混淆矩阵**（人类 70 条 `PASS`、30 条 `FAIL`）：\n\n| 人类盲标 \\ 裁判判定 | 裁判判 `PASS` | 裁判判 `FAIL` | 人类边际合计 |\n|---|---|---|---|\n| **人类判 `PASS`** | $$TP = 64$$ | $$FN = 6$$（误杀） | $$70$$（$$0.70$$） |\n| **人类判 `FAIL`** | $$FP = 10$$（**误放行！**） | $$TN = 20$$ | $$30$$（$$0.30$$） |\n| **裁判边际合计** | $$74$$（$$0.74$$） | $$26$$（$$0.26$$） | $$N = 100$$ |\n\n逐行手算四步：\n1. **观察一致率**：$$P_o = \\frac{TP + TN}{N} = \\frac{64 + 20}{100} = 0.840$$；\n2. **随机期望一致率**：$$P_e = 0.74 \\times 0.70 + 0.26 \\times 0.30 = 0.518 + 0.078 = 0.596$$；\n3. **Cohen's $$\\kappa$$**：$$\\kappa = \\frac{0.840 - 0.596}{1 - 0.596} = \\frac{0.244}{0.404} \\approx \\mathbf{0.604}$$；\n4. **假阳误放行率**：$$\\text{FPR}_{\\text{pass}} = \\frac{FP}{FP + TN} = \\frac{10}{30} = \\mathbf{33.33\\%}$$。\n\n工程门禁基线通常要求 **$$\\kappa \\ge 0.75$$**（高危风控 $$\\ge 0.80$$）且假阳误放行率受控（如 $$\\le 5\\%$$）。本例原始一致率虽达 84%，但 $$\\kappa = 0.604 < 0.75$$ 且三分之一坏回答溜走，必须先复盘那 10 条 $$FP$$ 迭代量规，禁止上线把关。\n\n## 三、成对位置互换与 $$\\kappa$$ 标定代码实战（Python）\n\n```python\nfrom typing import Callable, Literal\n\ndef position_swap_compare(q: str, a: str, b: str, judge_fn: Callable) -> dict:\n    \"\"\"正反两序互换：两次指向同一赢家才判胜，冲突则记 TIE 并升级人工\"\"\"\n    r1 = {\"FIRST\": \"A\", \"SECOND\": \"B\", \"TIE\": \"TIE\"}[judge_fn(q, a, b)]\n    r2 = {\"FIRST\": \"B\", \"SECOND\": \"A\", \"TIE\": \"TIE\"}[judge_fn(q, b, a)]\n    if r1 == r2:\n        return {\"winner\": r1, \"consistent\": True}\n    return {\"winner\": \"TIE\", \"consistent\": False, \"conflict\": f\"{r1}_vs_{r2}\"}\n\ndef calibrate_judge(human_pass: list[bool], judge_pass: list[bool], min_k: float = 0.75) -> dict:\n    n = len(human_pass)\n    tp = sum(h and j for h, j in zip(human_pass, judge_pass))\n    tn = sum((not h) and (not j) for h, j in zip(human_pass, judge_pass))\n    fp = sum((not h) and j for h, j in zip(human_pass, judge_pass))\n    fn = sum(h and (not j) for h, j in zip(human_pass, judge_pass))\n    po = (tp + tn) / n\n    pe = ((tp + fp) / n) * ((tp + fn) / n) + ((tn + fn) / n) * ((tn + fp) / n)\n    kappa = 1.0 if pe >= 1.0 else (po - pe) / (1.0 - pe)\n    fpr = fp / max(1, fp + tn)\n    return {\n        \"Po\": round(po, 4), \"Pe\": round(pe, 4), \"kappa\": round(kappa, 4),\n        \"false_pass_rate\": round(fpr, 4),\n        \"verdict\": \"PASS_GATE\" if (kappa >= min_k and fpr <= 0.05) else \"BLOCK_RELEASE\",\n    }\n\nhuman = [True] * 70 + [False] * 30\njudge = [True] * 64 + [False] * 6 + [True] * 10 + [False] * 20\nprint(calibrate_judge(human, judge))\n```\n\n## 四、直连下方 Lab 3：在「LLM-as-a-Judge 标定台」亲手把 $$\\kappa$$ 从 $$-0.25$$ 拉到 $$1.00$$\n\n本节正下方已挂载 **Lab 3（交互实验室 · LLM-as-a-Judge 偏差校正与 CI 门禁标定台）**，内置 8 条涵盖全部陷阱的人工盲标样本（`E1`–`E8`，对应工作区 `llm_eval_judge.csv`）：\n\n1. **初始笼统 1–10 分态（开关全关）**：`E2`（600 字漏退款门槛）、`E7`（礼貌话术夹带违规免审）、`E3`（位置翻转）和 `E4`（同源文风错税率）全被误放行（$$FP = 4$$），诚实拒答的 `E5` 反被误杀（$$FN = 1$$）。此时 $$TP = 3, TN = 0$$，$$P_o = 37.5\\%, P_e = 0.50$$，**$$\\kappa = -0.250$$**，误放行率 **100%**，CI 亮红灯 `BLOCK_RELEASE`。\n2. **依次打开「二元锚点量规 + 长度惩罚 + 位置互换」**：`E5` 获平反，`E2/E7/E3` 全部拦截，此时 $$TP = 4, TN = 3, FP = 1, FN = 0$$，$$P_o = 87.5\\%$$，$$\\kappa = \\mathbf{0.750}$$——但 `E4` 依然靠同家族套话溜过门禁（误放行率仍为 **25%**）。\n3. **补开「异构裁判」**：换异源模型做事实核查，`E4` 落网，达成 **$$\\kappa = 1.000$$**、误放行率 **0%**，安全通过 `PASS_GATE`！欢迎直接滑到下方实验台亲手拨动开关，并在工作区用 SQL/Python 复算。\n\n## 边界反例：用「同款 7B 模型 + 1–10 笼统打分」守发版大门\n\n某团队为省成本，用线上同款 7B 模型给自己打 1–10 分并设「均分 $$\\ge 8.0$$ 自动上线」。一次改版意外删掉了大额阶梯运费逻辑，但回复更热情且多了 200 字安抚话术，同款裁判顺着自家文风打出 **8.7 分** 放行上线，连续 4 天少收运费才在对账时暴露。**教训**：未经人类锚点集验证 $$\\kappa$$ 的裁判会制造最危险的虚假安全感。\n\n## 使用时注意\n\n- 裁判提示词、锚点量规与模型快照本身是核心代码资产，须进 Git 版本管理；每次改量规都须在同一份人类盲标集上重新核算 $$\\kappa$$ 与假阳率。\n- 若两位人类专家自己按量规标注的 $$\\kappa < 0.75$$，说明业务标准本身含糊，应先修量规而非继续折腾裁判 Prompt。\n\n参考权威来源：[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "lilianweng-blog-rss",
-        "version": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6",
+        "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
         "title": "Lil'Log（Lilian Weng）AI 研究深度综述流",
         "author": "Lil'Log",
         "url": "https://lilianweng.github.io/index.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S2/S3顶级技术综述源；覆盖LLM Agent、幻觉、奖励黑客与测试时计算。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-cl",
-        "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
+        "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
         "title": "arXiv cs.CL 大语言模型与计算语言学论文流",
         "author": "arXiv cs.CL",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪LLM架构、RAG、长上下文与评测研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "hf-blog-rss",
-        "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef",
+        "version": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b",
         "title": "Hugging Face 官方技术与研究博客流",
         "author": "Hugging Face Blog",
         "url": "https://huggingface.co/blog/feed.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S2技术订阅源；追踪开源模型训练、RL/GRPO与评测工程深度文章。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -206,7 +206,7 @@
       "说明应该只跑 `(A 在前, B 在后)` 一次以节省一半成本。"
     ],
     "correctIndex": 0,
-    "explanation": "实证表明即使是旗舰模型担任成对裁判时也存在 10%–35% 的位置偏好。**Position-Swap 双序一致性校验** 是成对 LLM-as-a-Judge 的必选底线：只有两次顺序互换仍指向同一赢家时才判定胜出，否则记 Tie/不确定。"
+    "explanation": "实证研究表明即使是旗舰模型担任成对裁判时也存在 10%–35% 的位置偏好。**Position-Swap 双序一致性校验** 是成对 LLM-as-a-Judge 的必选底线：只有两次顺序互换仍指向同一赢家时才判定胜出，否则记 Tie 或转人工。"
   },
   "concepts": [
     "LLM-as-a-Judge",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威标准与公开课核验、手算推演与可执行代码检验、KaTeX 双美元规范检查及练习量规编审；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "lilianweng-blog-rss": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6",
-      "arxiv-cs-cl": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
-      "hf-blog-rss": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
+      "lilianweng-blog-rss": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+      "arxiv-cs-cl": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
+      "hf-blog-rss": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b"
     },
     "sourceUrls": {
       "lilianweng-blog-rss": "https://lilianweng.github.io/index.xml",
       "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "hf-blog-rss": "https://huggingface.co/blog/feed.xml"
     },
-    "contractHash": "fc43a378bb4f1af23a957e5aed9cc475d105c88ce7a6802d96ecf644a78842a0"
+    "contractHash": "0c6fe22c01500b4f59e60afcd1084fe370a023831a6966ed4283962aee73f85c"
   }
 }

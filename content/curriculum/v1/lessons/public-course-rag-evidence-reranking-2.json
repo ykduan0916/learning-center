@@ -2,16 +2,16 @@
   "snapshot": {
     "unit": {
       "id": "public-course-rag-evidence-reranking-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化",
       "subtitle": "双路召回的分数尺度根本不在同一个宇宙，不能直接相加！掌握 RRF 无尺度融合、Cross-Encoder 交叉注意力重排与 Top-K 上下文预算的黄金配比。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与生产工程精编",
       "goals": [
         {
           "id": "public-course-rag-evidence-reranking-2-goal-1",
-          "statement": "能写出 RRF 倒数秩次融合公式，解释为什么直接线性加权 BM25 无界分与余弦相似度会因尺度漂移失效，以及平滑常数 $k$ 的调控作用。",
+          "statement": "能写出 RRF 倒数秩次融合公式，解释为什么直接线性加权 BM25 无界分与余弦相似度会因尺度漂移失效，以及平滑常数 $$k$$ 的调控作用。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
@@ -35,22 +35,22 @@
       },
       "materials": [
         {
-          "id": "anthropic-context-engineering",
-          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+          "id": "anthropic-context",
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
         },
         {
           "id": "gh-transformers-releases",
-          "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac"
+          "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578"
         },
         {
           "id": "gh-graphrag-releases",
-          "version": "34529045acea17813c4378d0c8ace806ea6034b4e9be015e20aef0353959358b"
+          "version": "7f94152304a44ef045e687d826b989fe83391934fc291a5eeb989200776db816"
         }
       ],
       "activities": [
         {
           "id": "public-course-rag-evidence-reranking-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你正在调优一套企业技术文档 RAG 系统，现有 6 条候选文档针对用户问题「PostgreSQL 18 并发建索引锁表规则与错误码 `0A000` 排查」返回了以下双路排名：\n- `D1`（权威排错章，含 `CREATE INDEX CONCURRENTLY` 与 `0A000`）：BM25 第 1、Dense 第 3；\n- `D2`（泛谈索引原理的科普文）：BM25 第 6、Dense 第 1；\n- `D3`（某无关旧日志恰好撞中 `0A000`）：BM25 第 2、Dense 第 12；\n- `D4`（含错误冲突规则的过时草稿，与关键词高度重合）：BM25 第 3、Dense 第 2。\n\n请完成计算与架构分析：\n1. 按等权 RRF（$$k=60$$）手算 `D1`、`D2`、`D3` 的融合得分并排出先后；\n2. 指出为何 `D4`（高关键词重合但事实逻辑冲突/干扰片）能骗过双塔与 RRF 挤进 Top-3，以及 **Cross-Encoder 重排** 为什么能在第二阶段精准把它压下去；\n3. 结合延迟预算说明为什么不能直接拿 Cross-Encoder 去扫全库 10 万条文档。",
           "hints": [
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-rag-evidence-reranking-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-rag-evidence-reranking-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "为什么不能把 BM25 得分（范围可能 0~35）和稠密向量余弦相似度（范围 -1~1）直接加起来排序，而工业界普遍使用倒数秩次融合（RRF）？",
       "transfer": {
         "id": "public-course-rag-evidence-reranking-2-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "在两阶段 RAG 管道里，把送给 LLM 的重排后上下文条数 `top_k` 从 4 盲目调大到 20：Context Recall（召回覆盖率）从 88% 微升到 91%，但端到端答案忠实度（Faithfulness）却从 94% 跌到了 79%。请解释背后的 **信噪比** 反转机理，并说明如何设定动态分数截断门槛（Score Cutoff）。",
         "fields": [
           {
@@ -106,14 +106,14 @@
             },
             {
               "level": 1,
-              "description": "能写出 RRF 公式，但说不清 $k$ 的平滑效应或加权 RRF 调节方式。"
+              "description": "能写出 RRF 公式，但说不清 $$k$$ 的平滑效应或加权 RRF 调节方式。"
             },
             {
               "level": 2,
               "description": "准确计算 RRF 分数，说明无尺度鲁棒性与双路共识加成，并合理结合权衡参数。"
             }
           ],
-          "remediation": "牢记 RRF 三个直觉：不看绝对分、奖励双路共识、$k$ 越大顶部名次差距越平缓。",
+          "remediation": "牢记 RRF 三个直觉：不看绝对分、奖励双路共识、$$k$$ 越大顶部名次差距越平缓。",
           "goalIds": [
             "public-course-rag-evidence-reranking-2-goal-1"
           ]
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-rag-evidence-reranking-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化\n\n单靠稠密向量漏精确术语，单靠 BM25 漏语义同义改写；把两路合起来构成 **混合召回** 后，立刻会撞上两个核心工程问题：**异构分数怎么融合？召回的 50 条里怎么挑出最高信噪比的 5 条？** 工业界最稳健的标准答案是：**BM25 + Dense → RRF 融合 → Cross-Encoder 重排 → 分数截断**。\n\n## 学完能做什么\n\n- 掌握 **倒数秩次融合 RRF** 的数学与代码实现，解决异构检索尺度不可比难题。\n- 突破 **双塔瓶颈**，通过 **Cross-Encoder 重排** 与得分截断最大化送入 LLM 的证据 **信噪比**。\n\n## 一、为什么不能直接把 BM25 分和向量余弦分相加？\n\n通过 **混合召回** 将 BM25 的精确标识符命中能力与稠密向量的语义泛化能力无缝互补。\n\nBM25 得分没有固定上界（可从 `0` 飙到 `40+`，且随查询词数线性变化），而余弦相似度紧缩在 `[0.55, 0.92]` 的窄带里。直接相加或做单次 Min-Max 归一化都会被极端值严重扭曲。\n\n**倒数秩次融合（Reciprocal Rank Fusion, RRF）** 只利用每路检索的排序位次 $$r_m(d) \\in \\{1, 2, \\dots\\}$$：\n\n$$\n\\text{RRF}(d) = \\sum_{m \\in \\{\\text{BM25},\\, \\text{Dense}\\}} \\frac{w_m}{k + r_m(d)}\n$$\n\n常数 $$k$$（经典默认 $$60$$）起到平滑作用：既让两路都排前列的「共识文档」脱颖而出，又避免单路第 1 名以悬殊分数碾压一切。\n\n## 二、Bi-Encoder 双塔瓶颈 vs Cross-Encoder 交叉重排\n\n- **Bi-Encoder（双塔向量）**：预先把文档编码进向量库，线上查询 $$O(\\log N)$$ 毫秒级完成；但因 Query 与 Document 从未做过逐词交叉注意力（**双塔瓶颈**），极易把「词面高度相似却主语相反、条款已废止」的干扰切片排进前列。\n- **Cross-Encoder 重排**：将 `[CLS] Query [SEP] Document [SEP]` 拼接送入 Transformer，让 Query 与 Document 的每个 token 充分交互打分。虽无法扫全库，但对 RRF 产出的前 30–50 条候选精排仅需 50–100ms，却能将 Top-5 精度与抗干扰能力推上全新台阶。\n\n```python\ndef hybrid_rrf_fuse(\n    bm25_ranked_ids: list[str],\n    dense_ranked_ids: list[str],\n    alpha_dense: float = 0.55,\n    k: int = 60,\n) -> list[tuple[str, float]]:\n    \"\"\"无尺度加权 RRF：alpha_dense 控制语义权重，(1-alpha_dense) 控制词项权重\"\"\"\n    scores: dict[str, float] = {}\n    w_bm25 = 1.0 - alpha_dense\n    for rank, doc_id in enumerate(bm25_ranked_ids, start=1):\n        scores[doc_id] = scores.get(doc_id, 0.0) + w_bm25 / (k + rank)\n    for rank, doc_id in enumerate(dense_ranked_ids, start=1):\n        scores[doc_id] = scores.get(doc_id, 0.0) + alpha_dense / (k + rank)\n    return sorted(scores.items(), key=lambda x: x[1], reverse=True)\n\ndef cutoff_after_rerank(\n    reranked: list[tuple[str, float]], max_k: int = 5, min_score: float = 0.45\n) -> list[tuple[str, float]]:\n    # 严控信噪比：低于绝对相关门槛的噪声片段宁缺毋滥\n    return [(doc_id, s) for doc_id, s in reranked if s >= min_score][:max_k]\n```\n\n## 三、反例：盲目增大 Top-K 追求「100% 召回率」\n\n把送给 LLM 的片段数从 Top-4 拉到 Top-20，离线指标 Context Recall 看似涨了 3%，但多塞进去的 16 条低相关干扰文本大幅拉低了上下文 **信噪比**，甚至把一条「已废止旧规」或「同名竞品数据」混进窗口，直接导致最终生成忠实度暴跌。**召回层要宽（Top-50），重排入窗层要狠（Top-4~6 + 绝对分数门槛）。**\n\n## 使用时注意\n\n- 在本节配套的交互实验室中，你可以亲自拖动 BM25/Dense 权重 $$\\alpha$$、RRF $$k$$、Top-K 窗口预算与 Cross-Encoder 开关，实时观察 Recall@K、Precision@K 与「干扰/投毒切片拦截率」的真实变化！\n\n参考权威来源：[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[Microsoft GraphRAG 官方开源框架发布流](https://github.com/microsoft/graphrag/releases.atom)",
+    "lesson": "# 混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化\n\n上一节我们已经证明：BM25 擅长精确错误码与专名，稠密向量擅长口语同义改写，因此生产级 RAG 必须并行跑两路**混合召回**。但两路一旦合并，立刻会撞上两堵硬墙：第一，BM25 打出 `18.4`、向量打出 `0.81`，两个分数根本不在同一个量纲宇宙里，怎么合？第二，就算合并捞回 50 条候选，里面仍混着词面高度相似却版本过时或引擎错误的「伪装干扰片」，怎么在送进大模型前把它们精准剃掉？\n\n工业界久经考验的标准答案是一套两阶段漏斗：**宽召回（BM25 + Dense Top-50）→ 倒数秩次融合 RRF → Cross-Encoder 重排 → 绝对得分截断（Top-4~6）**。\n\n## 学完能做什么\n\n- 解释为什么线性加权和 Min-Max 归一化会在异构检索分数漂移下失效，并亲手算透 5 文档 **倒数秩次融合 RRF** 分数表。\n- 看懂 Bi-Encoder 的 **双塔瓶颈** 与 **Cross-Encoder 重排** 的交互复杂度权衡，用两阶段漏斗守住送入 LLM 的上下文 **信噪比**。\n- 直接衔接本节下方的「Lab 2 RAG 混合召回与重排实验台」，亲手调节权重、平滑常数 $$k$$、Top-K 与分数截断门槛验证黄金配置。\n\n## 一、为什么线性加权与 Min-Max 归一化会在分数漂移下失效？\n\n很多团队实现 **混合召回** 的第一反应是写一行 `score = 0.5 * bm25_score + 0.5 * cosine_sim`。上线后很快就会发现两类灾难性失效：\n\n1. **量纲淹没**：BM25 没有固定上界，查询词越多、罕见词 IDF 越高，分数可以从 `0` 飙到 `35+`；而主流 Embedding 模型的余弦相似度常常高度挤在 `[0.55, 0.90]` 的窄带里。直接相加时，BM25 波动 `1.0` 就把余弦相似度的全部区分度彻底淹没，所谓「混合检索」退化成了纯 BM25。\n2. **Min-Max 归一化放大噪声漂移**：有人改为对每次查询的 Top-50 做单次 Min-Max 映射到 `[0, 1]`。这会制造另一个隐蔽陷阱——当某条域外查询在向量库里根本没有相关文档、所有候选余弦分都挤在无意义的 `[0.31, 0.34]` 时，Min-Max 强行把 `0.34` 拉伸成满分 `1.00`，硬生生把一条纯噪声伪装成「满血语义命中」！一旦切换 Embedding 模型或语料库扩充，原始分数分布整体漂移，手工调好的线性权重也会一夜报废。\n\n## 二、倒数秩次融合 RRF：公式解析与 5 文档慢动作手算表\n\n**倒数秩次融合（Reciprocal Rank Fusion, RRF）** 干脆彻底抛弃不可比的原始分数，只取每篇文档 $$d$$ 在各路检索引擎 $$r$$ 中的排序名次 $$\\text{rank}_r(d) \\in \\{1, 2, 3, \\dots\\}$$：\n\n$$\n\\text{RRF}(d) = \\sum_{r} \\frac{1}{k + \\text{rank}_r(d)}\n$$\n\n在工程中需要偏向语义或词项时，也常用加权形式（以 $$\\alpha \\in [0, 1]$$ 控制稠密向量权重）：\n\n$$\n\\text{RRF}_w(d) = \\frac{1 - \\alpha}{k + \\text{rank}_{\\text{BM25}}(d)} + \\frac{\\alpha}{k + \\text{rank}_{\\text{Dense}}(d)}\n$$\n\n平滑常数 $$k$$（工业经典默认值 $$k = 60$$）的作用非常直观：如果 $$k = 1$$，第 1 名得分 $$1/2 = 0.50$$ 而第 5 名只有 $$1/6 = 0.167$$，单路第 1 名会以 3 倍优势碾压一切；当 $$k = 60$$ 时，第 1 名是 $$1/61 \\approx 0.01639$$、第 5 名是 $$1/65 \\approx 0.01538$$，顶部差距温和，**因此同时在 BM25 和 Dense 两路都进前排的「双路共识文档」会获得决定性叠加奖励**。\n\n### 慢动作 5 文档手算表（直接对应下方 Lab 2 的 `rag_retrieval.csv` 核心样本）\n\n假设用户排查「PostgreSQL 18 并发建索引锁表规则与错误码 `0A000`」。两路召回给出了 `D1`–`D5` 共 5 篇核心候选（其中 `D1/D2/D3` 为真正的黄金证据，`D4` 为词面极像但已废止的 PG 9.4 旧帖，`D5` 为关键词高度重合的 MySQL DDL 文档）。我们用等权 RRF（$$k = 60$$）逐行手算：\n\n| 文档 ID | 真实标签 | BM25 位次 | Dense 位次 | 等权 RRF 算式（$$k = 60$$） | 等权 RRF 总分 | RRF 排名 | 加权 RRF（$$\\alpha = 0.55$$） | Cross-Encoder 重排分 |\n|---|---|---|---|---|---|---|---|---|\n| `D4` | 过时干扰（PG 9.4） | $$2$$ | $$1$$ | $$\\frac{1}{62} + \\frac{1}{61} = 0.01613 + 0.01639$$ | **$$0.03252$$** | **#1** | $$0.01627$$ | **$$0.24$$（剔除）** |\n| `D2` | 黄金证据（锁级别表） | $$3$$ | $$2$$ | $$\\frac{1}{63} + \\frac{1}{62} = 0.01587 + 0.01613$$ | $$0.03200$$ | #2 | $$0.01601$$ | **$$0.89$$（保留 #2）** |\n| `D1` | 黄金证据（PG18 `0A000`） | $$1$$ | $$5$$ | $$\\frac{1}{61} + \\frac{1}{65} = 0.01639 + 0.01538$$ | $$0.03178$$ | #3 | $$0.01584$$ | **$$0.94$$（保留 #1）** |\n| `D5` | 跨引擎干扰（MySQL） | $$4$$ | $$3$$ | $$\\frac{1}{64} + \\frac{1}{63} = 0.01563 + 0.01587$$ | $$0.03150$$ | #4 | $$0.01576$$ | **$$0.19$$（剔除）** |\n| `D3` | 黄金证据（分区表例外） | $$5$$ | $$4$$ | $$\\frac{1}{65} + \\frac{1}{64} = 0.01538 + 0.01563$$ | $$0.03101$$ | #5 | $$0.01552$$ | **$$0.82$$（保留 #3）** |\n\n停下来细看这张表揭示的两个关键事实：\n1. **RRF 的功劳**：`D1` 在稠密向量里只排第 5，但凭借 BM25 第 1 名，通过 RRF 无尺度融合稳稳进入 Top-3，没有被尺度漂移埋没。\n2. **RRF 的天花板**：仅仅靠 RRF 取 Top-4，居然把两个高伪装干扰片 `D4`（RRF #1）和 `D5`（RRF #4）全都塞进了模型窗口，而真正的第 3 条黄金证据 `D3` 反被挤出了 Top-4！此时窗口 **信噪比** 只有 $$2/4 = 50\\%$$，模型极易照着 PG 9.4 旧帖和 MySQL 规则张冠李戴。\n\n## 三、打破双塔瓶颈：Bi-Encoder vs Cross-Encoder 交互复杂度与两阶段漏斗\n\n为什么 `D4` 和 `D5` 能同时骗过 BM25 和稠密向量？根源在于稠密检索使用的是 **Bi-Encoder（双塔架构）**：\n\n| 维度 | Bi-Encoder（第一阶段：宽召回） | Cross-Encoder（第二阶段：精重排） |\n|---|---|---|\n| 编码方式 | Query 与 Document **各自独立**编码成定长向量 $$E(q), E(d)$$ | 将 `[CLS] Query [SEP] Document [SEP]` 拼接输入同一 Transformer |\n| 词级交叉注意力 | **无**（压缩成单向量后才算点积，即 **双塔瓶颈**） | **全层 token 对 token 交叉注意力**，直接比对「PG 18 vs PG 9.4」「PostgreSQL vs MySQL」 |\n| 查询复杂度 | 离线预编码文档，线上近似最近邻（ANN）仅 $$O(\\log N)$$，毫秒级 | 对 $$M$$ 条候选需跑 $$M$$ 次前向推理，单条注意力 $$O((|q|+|d|)^2)$$ |\n| 适用规模 | 百万级至十亿级全库宽召回（产出 Top-50） | 仅精排 RRF 输出的 Top-30~50 候选（耗时约 50–100 ms） |\n\n因为存在 **双塔瓶颈**，Bi-Encoder 看不到查询中的「PostgreSQL 18」与文档中的「MySQL」或「PG 9.4 已废止」之间的细粒度否定和版本冲突。而一旦进入第二阶段 **Cross-Encoder 重排**，模型逐词比对条件与版本约束，瞬间把 `D1 (0.94)`、`D2 (0.89)`、`D3 (0.82)` 推上前三，把 `D4 (0.24)` 和 `D5 (0.19)` 打入谷底！再叠加一道绝对分数门槛（`rerank_score >= 0.45`），最终入窗的 3 条片段全部是黄金证据，**信噪比从 $$50\\%$$ 跃升到 $$100\\%$$，干扰片拦截率 $$100\\%$$**。\n\n下面同时给出可直接运行的 Python 管道与 DuckDB SQL 复算代码：\n\n```python\ndef weighted_rrf_fuse(\n    bm25_ranks: dict[str, int],\n    dense_ranks: dict[str, int],\n    alpha_dense: float = 0.55,\n    k: int = 60,\n    fallback_rank: int = 100,\n) -> list[tuple[str, float]]:\n    \"\"\"无尺度加权 RRF 融合：单路漏召文档按 fallback_rank 赋予低基底分。\"\"\"\n    all_ids = set(bm25_ranks) | set(dense_ranks)\n    w_bm25 = 1.0 - alpha_dense\n    fused: list[tuple[str, float]] = []\n    for doc_id in all_ids:\n        r_b = bm25_ranks.get(doc_id, fallback_rank)\n        r_d = dense_ranks.get(doc_id, fallback_rank)\n        score = w_bm25 / (k + r_b) + alpha_dense / (k + r_d)\n        fused.append((doc_id, round(score, 6)))\n    return sorted(fused, key=lambda x: x[1], reverse=True)\n\ndef gate_after_cross_encoder(\n    reranked: list[tuple[str, float]],\n    max_k: int = 4,\n    min_score: float = 0.45,\n    max_drop_from_top: float = 0.30,\n) -> list[tuple[str, float]]:\n    \"\"\"双门槛信噪比截断：绝对相关分门槛 + 相对榜首落差截断，宁缺毋滥。\"\"\"\n    if not reranked:\n        return []\n    ordered = sorted(reranked, key=lambda x: x[1], reverse=True)\n    top_score = ordered[0][1]\n    return [\n        (doc_id, score)\n        for doc_id, score in ordered\n        if score >= min_score and (top_score - score) <= max_drop_from_top\n    ][:max_k]\n```\n\n```sql\n-- 在下方代码工作区可直接对 rag_retrieval 表复算加权 RRF 与重排截断效果\nSELECT doc_id, category, bm25_rank, dense_rank, rerank_score,\n       ROUND(0.45 / (60 + bm25_rank) + 0.55 / (60 + dense_rank), 5) AS rrf_score,\n       CASE WHEN rerank_score >= 0.45 THEN 'KEEP' ELSE 'FILTERED' END AS rerank_gate\nFROM rag_retrieval\nORDER BY rerank_score DESC;\n```\n\n## 四、联动实验：在下方「Lab 2 RAG 混合召回与重排实验台」亲手验证\n\n本节页面下方已挂载交互式 **Lab 2 · 混合召回（BM25+Dense）、RRF 融合与重排信噪比实验台**（内置完整 8 条样本 `rag_retrieval.csv`，包含上表 `D1`–`D5` 及 3 条背景噪声 `D6`–`D8`）。建议依次完成 3 组对照实验，把直觉刻进肌肉记忆：\n\n1. **实验 1（纯 RRF 的干扰泄露）**：关闭 `Cross-Encoder 重排` 开关，设 `Top-K = 4`、`α(Dense) = 0.55`、`RRF k = 60`。观察顶部窗口混入了 `D4` 和 `D5` 两条干扰片，预计忠实度明显下滑。\n2. **实验 2（只开重排不设截断门槛）**：打开 `Cross-Encoder 重排`，但把 `scoreCutoff` 拖到 `0.00` 且把 `Top-K` 拉到 `6`。虽然 `D1/D2/D3` 排到了最前，但 `D6/D4/D5` 依然因为配额没用完被强行塞进窗口，拉垮上下文 **信噪比**。\n3. **实验 3（黄金两阶段漏斗）**：保持 `Cross-Encoder` 开启，将 `scoreCutoff` 设为 `0.45`、`Top-K = 4`。观察黄金召回达到 100%、干扰拦截达到 100%，并在右侧代码工作区运行上面的 SQL / Python 脚本交叉复核每一条数字！\n\n## 边界反例：盲目扩大 Top-K 追求 100% 召回率导致信噪比反转\n\n某企业知识问答项目在离线评测中看到 `top_k = 4` 时 Context Recall 为 $$88\\%$$，为了追求「尽量不漏证据」，工程师把入窗条数一路放大到 `top_k = 20` 且没有设置重排分数截断。复测结果令团队大跌眼镜：Context Recall 确实微涨了 3 个百分点到 $$91\\%$$，但端到端答案忠实度却从 $$94\\%$$ 暴跌到 $$79\\%$$，推理延迟翻倍。\n\n根因正是**信噪比反转**：多塞进去的 16 条候选里只有 1 条补上了长尾细节，其余 15 条全都是旧版本说明、相近产品参数或弱相关噪声，直接触发长上下文注意力衰减与跨版本误引。生产调优的黄金口诀是：**第一阶段召回要宽（Top-50 宁多勿漏），第二阶段重排入窗要狠（Top-4~6 + 绝对分数截断宁缺毋滥）**。\n\n## 使用时注意\n\n- **Cross-Encoder 延迟预算**：在 CPU 上运行大型重排模型可能超过 400ms；生产上通常采用轻量化多语种 Cross-Encoder（如 BGE-Reranker / Jina Reranker / Cohere Rerank API）并在 GPU 上批处理 Top-30~50 条候选，可将重排增量延迟压在 50–100ms 内。\n- **空结果安全出口**：如果所有候选经 Cross-Encoder 打分后全部低于 `min_score`，截断函数返回空列表——这正是上一课的 `abstain` 拒答门禁发挥作用的时刻，千万不要为了不返回空集而临时取消阈值！\n\n参考权威来源：[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[Microsoft GraphRAG 官方开源框架发布流](https://github.com/microsoft/graphrag/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "anthropic-context-engineering",
-        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "id": "anthropic-context",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
         "author": "Anthropic Research",
-        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-transformers-releases",
-        "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+        "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
         "title": "Hugging Face Transformers 官方版本发布流",
         "author": "Hugging Face",
         "url": "https://github.com/huggingface/transformers/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-graphrag-releases",
-        "version": "34529045acea17813c4378d0c8ace806ea6034b4e9be015e20aef0353959358b",
+        "version": "7f94152304a44ef045e687d826b989fe83391934fc291a5eeb989200776db816",
         "title": "Microsoft GraphRAG 官方开源框架发布流",
         "author": "Microsoft Research",
         "url": "https://github.com/microsoft/graphrag/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S2知识图谱+AI融合发布流；追踪社区索引、DRIFT搜索与本体引导抽取演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 5 文档 RRF 慢动作手算（对齐 Lab 2 rag_retrieval.csv）、线性/Min-Max 漂移失效剖析、Bi/Cross-Encoder 复杂度对比、Lab 2 三步实验指引与 KaTeX 零漏检修复；保留来源出处，未替代领域专家最终认证。",
+    "reviewedAt": "2026-12-01T07:30:00.000Z",
     "sourceHashes": {
-      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-      "gh-transformers-releases": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
-      "gh-graphrag-releases": "34529045acea17813c4378d0c8ace806ea6034b4e9be015e20aef0353959358b"
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+      "gh-transformers-releases": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
+      "gh-graphrag-releases": "7f94152304a44ef045e687d826b989fe83391934fc291a5eeb989200776db816"
     },
     "sourceUrls": {
-      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
       "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
       "gh-graphrag-releases": "https://github.com/microsoft/graphrag/releases.atom"
     },
-    "contractHash": "fea2d88cb0dfe246e8157b32f193ccf91832637084fd6e05295280220af13a2d"
+    "contractHash": "32638ff961e09c3777a772f71683310efbe90960cd9e22af9e097dbee3035f1f"
   }
 }

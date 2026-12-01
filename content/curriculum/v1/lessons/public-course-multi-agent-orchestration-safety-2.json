@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-multi-agent-orchestration-safety-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断",
       "subtitle": "网络超时重发、进程崩溃重启与高风险资金审批是生产 Agent 的日常。掌握幂等键、事务型 Checkpointer 断点续跑与可审计的人机中断协议。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与开源工程架构精编",
       "goals": [
         {
           "id": "public-course-multi-agent-orchestration-safety-2-goal-1",
@@ -36,21 +36,21 @@
       "materials": [
         {
           "id": "gh-langgraph-releases",
-          "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8"
+          "version": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce"
         },
         {
           "id": "mcp-spec-docs",
-          "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43"
+          "version": "575ced6eb512d66dec58e4dfd11cf90e69e4d8b61287dc4efc22dfbdfe58f946"
         },
         {
           "id": "gh-anthropic-sdk-releases",
-          "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f"
+          "version": "7dec23793fda7dc567747d7050ca5517c7dfa9a99882096b17d21d70f8580a58"
         }
       ],
       "activities": [
         {
           "id": "public-course-multi-agent-orchestration-safety-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你正在为采购 Agent 实现一个高危写工具 `approve_purchase_order(po_id, amount, supplier_id)`。业务规定：金额 > 10,000 元必须暂停执行等待财务总监在网页审批，审批可能发生在 6 小时后。\n\n请设计完整的持久化与恢复机制：\n1. 写出该工具的 **幂等键构造规则** 与服务端 `tool_side_effects` 台账表核心列（含状态与回执）；\n2. 描述 **Checkpointer 中断与恢复** 的完整时序：暂停前存什么、恢复时传什么、如何防止把整套进程挂在内存里空等 6 小时；\n3. 边界反例：如果财务在 6 小时后点「同意」，但在这 6 小时内该采购单金额被业务员在 ERP 里从 12,000 改成了 85,000，系统该如何拦截？",
           "hints": [
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-multi-agent-orchestration-safety-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-multi-agent-orchestration-safety-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "Agent 调用 `issue_refund(order_id='ORD-99', amount=200)` 时网关返回 504 超时，但下游支付服务其实已经扣款成功。Agent 看到超时报错后自动重试了一次，导致给客户退了两笔 200 元。根治这类事故的核心机制是？",
       "transfer": {
         "id": "public-course-multi-agent-orchestration-safety-2-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "某开发者在实现 Agent 的 `send_customer_email` 工具时，把幂等键设成了 `hash(tool_name + current_timestamp)`。请指出该设计在两种场景下分别会出什么问题：① 网络超时自动重试；② 业务上确实需要在次日给同一客户发一封跟进邮件。",
         "fields": [
           {
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-multi-agent-orchestration-safety-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断\n\n只要 Agent 开始调用写操作工具（退款、建单、发邮件、改权限），它本质上就成了一个分布式事务编排器。没有 **幂等工具** 和持久化 **Checkpointer**，一次普通的网络抖动或容器重启就足以造成双倍扣款或半截脏状态。\n\n## 学完能做什么\n\n- 为写操作工具设计确定性 **幂等键** 与数据库级 **副作用台账**，确保网络超时重试 100% 安全。\n- 用持久化 **Checkpointer** 实现可跨天暂停、零常驻内存消耗、防过期批复的 **审批中断**（Human-in-the-Loop）闭环。\n\n## 一、确定性幂等键与副作用台账\n\n所有带写副作用的**幂等工具**在重试命中同一幂等键时，必须直接返回首次持久化的成功回执。\n\n写工具的铁律是：**绝不用随机 UUID 或当前时间戳做幂等键，而是用「工作流线程 ID + 步骤 ID + 目标版本」确定性生成**。下面展示一个完整的 PostgreSQL 幂等执行包装器：\n\n```python\nimport hashlib, json\nfrom dataclasses import dataclass\n\ndef make_idempotency_key(thread_id: str, step_id: str, tool_name: str, payload: dict) -> str:\n    canonical = json.dumps(payload, sort_keys=True, separators=(\",\", \":\"))\n    digest = hashlib.sha256(canonical.encode()).hexdigest()[:16]\n    return f\"{thread_id}:{step_id}:{tool_name}:{digest}\"\n\n@dataclass\nclass SideEffectReceipt:\n    idempotency_key: str\n    replayed: bool\n    result: dict\n\ndef execute_idempotent_tool(db, thread_id: str, step_id: str, tool_name: str, payload: dict, fn):\n    key = make_idempotency_key(thread_id, step_id, tool_name, payload)\n    # 1. 原子占位：利用 UNIQUE(idempotency_key) 阻止并发双写\n    existing = db.fetch_one(\n        \"SELECT status, receipt_json FROM tool_side_effects WHERE idempotency_key = %s\",\n        (key,),\n    )\n    if existing and existing[\"status\"] == \"succeeded\":\n        return SideEffectReceipt(key, replayed=True, result=existing[\"receipt_json\"])\n\n    db.execute(\n        \"\"\"INSERT INTO tool_side_effects(idempotency_key, tool_name, status)\n           VALUES (%s, %s, 'pending') ON CONFLICT DO NOTHING\"\"\",\n        (key, tool_name),\n    )\n    result = fn(**payload)\n    db.execute(\n        \"UPDATE tool_side_effects SET status = 'succeeded', receipt_json = %s WHERE idempotency_key = %s\",\n        (json.dumps(result), key),\n    )\n    return SideEffectReceipt(key, replayed=False, result=result)\n```\n\n## 二、Checkpointer 断点续跑与防漂移审批中断\n\n在 LangGraph 等有状态框架中，每完成一个节点迁移（Super-step），引擎都会把当前 `State`、下一步待执行节点与版本戳序列化写入数据库 **Checkpointer**。当遇到高危写操作触发 **审批中断（Interrupt）** 时：\n\n1. **暂停落盘**：保存 `approved_proposal`（含目标实体版本号 `entity_version` 与参数哈希 `payload_hash`），立即释放 HTTP/Worker 线程。\n2. **异步人工审核**：审批人在独立审批台查看精确参数与证据来源，点击批准或驳回。\n3. **恢复复核（关键防线）**：唤醒 `thread_id` 后，在真正调用写工具前，**先向源系统重新读取当前 `entity_version`**；若审批等待期间单据已被他人修改（版本号或金额漂移），立即中止执行并重新发起审批，绝不拿着旧同意书去签署新金额。\n\n## 三、反例：把审批态存在进程内存 `Map` 里\n\n某团队在 Node.js 进程里用 `const pendingApprovals = new Map()` 保存待人工确认的 Agent 会话。每当发版滚动重启或 Serverless 函数休眠，所有正在等主管审批的采购流程全部蒸发，用户点「批准」全部报 `404 Session Not Found`。**任何跨请求或跨分钟的 Agent 状态都必须外置到事务型持久化 Checkpointer，进程本身必须随时可杀可重启。**\n\n## 使用时注意\n\n- 幂等键本身也要纳入审计日志与前端展示，便于运维一键核查某笔外部副作用究竟是首次触发还是重试回放。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[Model Context Protocol (MCP) 官方架构与协议文档](https://modelcontextprotocol.io/docs/learn/architecture)；[Anthropic Official Python SDK 版本发布流](https://github.com/anthropics/anthropic-sdk-python/releases.atom)",
+    "lesson": "# 幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断\n\n只要 Agent 调用写操作工具（退款、审批、发信、改权限），它本质上就是分布式事务编排器。没有 **幂等工具** 与持久化 **Checkpointer**，一次网关 504 超时或容器重启就足以造成双倍扣款或脏状态。\n\n## 学完能做什么\n\n- 为带外部副作用的写工具设计确定性 **幂等键**、数据库 **副作用台账** 与事务发件箱（Outbox），保证网络超时重试与并发重放 100% 安全。\n- 用持久化 **Checkpointer** 与 `interrupt()` 实现跨小时/跨天零内存占用的 **审批中断**（Human-in-the-Loop）闭环，并在恢复前拦截外部数据版本号漂移。\n\n## 一、确定性幂等键、副作用台账与事务发件箱\n\n分布式系统有一条铁律：**网络超时（504 / ReadTimeout）永远意味着「结果未知」，绝不意味着「未执行」。** 如果支付网关已经扣款成功只是回包丢了，Agent 看到报错后自动重试，没有幂等保护就会立刻退两笔钱。\n\n构造 **幂等键** 时，最常见的失误是选错粒度——四类常见设计方案的工程对比如下：\n\n| 幂等键构造方案 | 504 超时重试是否防重 | 次日合法新建同业务是否放行 | 工程结论 |\n| --- | --- | --- | --- |\n| `uuid4()` 或 `hash(tool + timestamp)` | **失败**（每次重试生成新键，照样双写） | 放行 | **严禁使用** |\n| 仅用业务对象 `refund:{order_id}` | 防重 | **误杀**（部分退款二期或退回重提会被永久拦死） | 仅适合终身至多执行一次的动作 |\n| `po_approve:{thread_id}:{step_id}:{po_id}:{po_version}` | **严格防重**（同一工作流同一节点重试键完全相同） | **正常放行**（新线程/新版本生成新键） | **生产推荐** |\n| `{thread_id}:{step_id}:{tool}:{sha256(canonical_args)}` | **严格防重** | **正常放行**（参数变化即视作新意图） | **通用写工具推荐** |\n\n所有写副作用 **幂等工具** 都必须把状态落入数据库 **副作用台账**（高并发跨服务场景可结合 **Transactional Outbox 事务发件箱**：把本地状态更新与待投递动作写入同一事务，再由中继器凭同 `idempotency_key` 安全投递）。PostgreSQL 台账与并发安全 Python 包装器如下：\n\n```sql\nCREATE TABLE tool_side_effects (\n    idempotency_key TEXT PRIMARY KEY,\n    thread_id TEXT NOT NULL, tool_name TEXT NOT NULL,\n    payload_hash CHAR(64) NOT NULL,\n    status TEXT NOT NULL CHECK (status IN ('pending', 'succeeded', 'failed_permanent')),\n    receipt_json JSONB, lease_until TIMESTAMPTZ NOT NULL,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n```\n\n```python\nimport hashlib, json\n\ndef make_key(thread_id: str, step_id: str, tool: str, payload: dict) -> tuple[str, str]:\n    raw = json.dumps(payload, sort_keys=True, separators=(\",\", \":\"))\n    digest = hashlib.sha256(raw.encode()).hexdigest()\n    return f\"{thread_id}:{step_id}:{tool}:{digest[:16]}\", digest\n\ndef execute_idempotent_tool(db, thread_id: str, step_id: str, tool: str, payload: dict, fn) -> dict:\n    key, digest = make_key(thread_id, step_id, tool, payload)\n    # 1. 利用 PRIMARY KEY 原子占位，拦截并发双写\n    claimed = db.execute_returning(\n        \"\"\"INSERT INTO tool_side_effects(idempotency_key, thread_id, tool_name, payload_hash, status, lease_until)\n           VALUES (:k, :tid, :tn, :ph, 'pending', now() + interval '60 seconds')\n           ON CONFLICT (idempotency_key) DO NOTHING RETURNING idempotency_key\"\"\",\n        {\"k\": key, \"tid\": thread_id, \"tn\": tool, \"ph\": digest},\n    )\n    if not claimed:\n        row = db.fetch_one(\"SELECT status, payload_hash, receipt_json FROM tool_side_effects WHERE idempotency_key = :k\", {\"k\": key})\n        if row[\"payload_hash\"] != digest:\n            raise ValueError(\"IDEMPOTENCY_KEY_PAYLOAD_CONFLICT\")\n        if row[\"status\"] == \"succeeded\":\n            return {\"key\": key, \"replayed\": True, \"result\": row[\"receipt_json\"]}\n        raise RuntimeError(\"IN_FLIGHT_CONCURRENT_EXECUTION\")\n\n    # 2. 执行下游写动作（透传同一 Idempotency-Key 头）并持久化回执\n    result = fn(**payload, idempotency_key=key)\n    db.execute(\"UPDATE tool_side_effects SET status='succeeded', receipt_json=:r WHERE idempotency_key=:k\",\n               {\"r\": json.dumps(result), \"k\": key})\n    return {\"key\": key, \"replayed\": False, \"result\": result}\n```\n\n## 二、Checkpointer 断点续跑与 Human-in-the-Loop 审批中断时序\n\n在 LangGraph 中，每完成一个图超级步（Super-step），引擎都会把当前 `State` 与下一步节点序列化写入 PostgreSQL **Checkpointer**。容器崩溃或滚动发版后，只需携同 `thread_id` 即可从最新快照续跑。当采购额 > ¥10,000 触发 **审批中断**（`interrupt()`）且财务 6 小时后才批复时，完整状态流转如下：\n\n| 时刻 / 阶段 | Checkpoint | 节点动作与状态变化 | `po_version` / 摘要 | Worker 状态 |\n| --- | --- | --- | --- | --- |\n| `T+00:00` (`S0`) | `ckpt_01` | 读取 `PO-77`（¥12,000）并落盘 | `v3` / `sha256:a1b2` | 运行中 |\n| `T+00:02` (`S1`) | `ckpt_02` | 风控判定超 ¥10,000，路由至 `approval_gate` | `v3` / `sha256:a1b2` | 运行中 |\n| `T+00:03` (`S2`) | `ckpt_03` | 调用 `interrupt(proposal)` 落盘挂起，返回 `interrupted` | `v3` / `sha256:a1b2` | **立即释放退出** |\n| `T+02:15` (重启) | `ckpt_03` | 发版重启杀掉旧 Pod，状态安全保存在 PostgreSQL | `v3` / `sha256:a1b2` | 零内存常驻 |\n| `T+06:00` (`S2_resume`) | `ckpt_04` | 传 `Command(resume={\"approved\": True})` 唤醒新 Pod，**实时重查 ERP 版本** | `v3` 放行；漂移至 `v4` 则中止 | 新 Pod 按需加载 |\n| `T+06:01` (`S3`) | `ckpt_05` | 凭确定性幂等键调用写工具并落账回执 | `v3` → 已提交 | 完成退出 |\n\n```python\nimport hashlib, json\nfrom langgraph.types import interrupt\n\ndef approval_and_execute_node(state: dict, erp, db) -> dict:\n    proposal = {\"po_id\": state[\"po_id\"], \"amount\": state[\"amount\"], \"po_version\": state[\"po_version\"]}\n    approved_hash = hashlib.sha256(json.dumps(proposal, sort_keys=True).encode()).hexdigest()\n\n    # 1. Checkpointer 落盘暂停并释放进程；唤醒后返回人工决议\n    decision = interrupt({\"action\": \"approve_po\", \"proposal\": proposal, \"approved_hash\": approved_hash})\n    if not decision.get(\"approved\"):\n        return {\"status\": \"rejected_by_human\"}\n\n    # 2. 恢复后的防漂移门禁：实时重读 ERP 阻断中断期 TOCTOU 修改\n    live = erp.get_po(state[\"po_id\"])\n    live_hash = hashlib.sha256(json.dumps(\n        {\"po_id\": live[\"po_id\"], \"amount\": live[\"amount\"], \"po_version\": live[\"po_version\"]}, sort_keys=True\n    ).encode()).hexdigest()\n    if live_hash != approved_hash:\n        return {\"status\": \"aborted_stale_approval\", \"reason\": \"单据在审批期间已变更，须重签\"}\n\n    # 3. 校验通过，执行幂等写入\n    rec = execute_idempotent_tool(db, state[\"thread_id\"], \"approve_po\", \"approve_po\", proposal, erp.approve)\n    return {\"status\": \"committed\", \"receipt\": rec[\"result\"]}\n```\n\n## 边界反例：内存 `Map` 存审批态与审批期 TOCTOU 版本漂移\n\n- **反例一（进程内存 `Map` 存审批态）**：某团队用 Node.js 内存 `const pendingApprovals = new Map()` 暂存待审批会话。每次滚动重启或 Serverless 休眠，待审单据瞬间蒸发，审批人点「同意」全报 `404`。**凡跨分钟状态必须外置事务型 Checkpointer，进程必须随时可杀可重启。**\n- **反例二（TOCTOU 过期批复）**：财务 6 小时后点「同意」，但等待期间采购单金额在 ERP 里从 ¥12,000 改成了 ¥85,000。若恢复时不校验 `live_hash == approved_hash`，系统就会拿 ¥12,000 旧签名放行 ¥85,000 大单！必须靠版本号与参数摘要复核彻底封堵。\n\n## 使用时注意\n\n- 幂等键本身须写入审计日志与运维界面，便于一键核查外部副作用是首次触发还是重试回放。\n- 对不支持 `Idempotency-Key` 头的遗留第三方接口，须在台账增加「执行前先查目标系统是否存在同业务流水」的对账步骤，未知超时自动转人工核验。\n- Checkpointer 若含客户隐私字段，序列化层应启用加密与 TTL 归档。\n\n参考权威来源：[LangGraph 有状态多智能体编排发布流](https://github.com/langchain-ai/langgraph/releases.atom)；[Model Context Protocol (MCP) 官方架构与协议文档](https://modelcontextprotocol.io/specification/latest)；[Anthropic Official Python SDK 版本发布流](https://github.com/anthropics/anthropic-sdk-python/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "gh-langgraph-releases",
-        "version": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
+        "version": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce",
         "title": "LangGraph 有状态多智能体编排发布流",
         "author": "LangChain / LangGraph",
         "url": "https://github.com/langchain-ai/langgraph/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪持久化状态图、人机回环与Agent编排演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "mcp-spec-docs",
-        "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
+        "version": "575ced6eb512d66dec58e4dfd11cf90e69e4d8b61287dc4efc22dfbdfe58f946",
         "title": "Model Context Protocol (MCP) 官方架构与协议文档",
         "author": "MCP Official",
-        "url": "https://modelcontextprotocol.io/specification/2025-03-26",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S1协议规范依据；覆盖Tools、Resources、Prompts与安全信任边界。",
+        "url": "https://modelcontextprotocol.io/specification/latest",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
+        "teachingUse": "D74一级核心领域S1协议规范持续演进源（官方滚动入口）；覆盖Tools、Resources、Prompts与安全信任边界。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-anthropic-sdk-releases",
-        "version": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f",
+        "version": "7dec23793fda7dc567747d7050ca5517c7dfa9a99882096b17d21d70f8580a58",
         "title": "Anthropic Official Python SDK 版本发布流",
         "author": "Anthropic SDK",
         "url": "https://github.com/anthropics/anthropic-sdk-python/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、论文流与官方发布日志对应章节",
         "teachingUse": "D73一级核心领域S2官方发布流；追踪Extended Thinking、Prompt Caching与工具协议更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 深度扩编、权威来源口径统一（含规范最新入口与 canonical sourceId 核验）、手算推演与代码校验；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "gh-langgraph-releases": "0be89defbce9df0bdff1d13075e5a619a205f079e2955b427477f9dabdc44ef8",
-      "mcp-spec-docs": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
-      "gh-anthropic-sdk-releases": "64895571dcb00471d8591c31d0af6ecb6fa3a7b510773636bdd72bb91cc2ab7f"
+      "gh-langgraph-releases": "e4c8bca8d6b3c3dc1ccad041eb1532487cbd24d2863bcf9390564b8940e245ce",
+      "mcp-spec-docs": "575ced6eb512d66dec58e4dfd11cf90e69e4d8b61287dc4efc22dfbdfe58f946",
+      "gh-anthropic-sdk-releases": "7dec23793fda7dc567747d7050ca5517c7dfa9a99882096b17d21d70f8580a58"
     },
     "sourceUrls": {
       "gh-langgraph-releases": "https://github.com/langchain-ai/langgraph/releases.atom",
-      "mcp-spec-docs": "https://modelcontextprotocol.io/specification/2025-03-26",
+      "mcp-spec-docs": "https://modelcontextprotocol.io/specification/latest",
       "gh-anthropic-sdk-releases": "https://github.com/anthropics/anthropic-sdk-python/releases.atom"
     },
-    "contractHash": "be0b524f57cf498d4f59e5c6fe04b0224e63a40a20d556d59150c45450db262b"
+    "contractHash": "ecefe4c649ad50690904daee87747a04224ec8817f41403a5c5512bb21fe908b"
   }
 }

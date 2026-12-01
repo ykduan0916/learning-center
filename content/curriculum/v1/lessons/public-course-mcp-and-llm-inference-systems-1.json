@@ -2,84 +2,92 @@
   "snapshot": {
     "unit": {
       "id": "public-course-mcp-and-llm-inference-systems-1",
-      "version": "2.0.0",
-      "title": "MCP（Model Context Protocol）协议架构：JSON-RPC 传输、Capability 协商与最小权限工具边界",
-      "subtitle": "用「AI 时代的 USB-C」告别 $M \\times N$ 工具胶水代码。深入拆解 Host / Client / Server 三元架构、Tools / Resources / Prompts 三大原语及 MCP 安全防线。",
+      "version": "3.0.0",
+      "title": "大模型推理服务架构：Prefill / Decode 分离、TTFT 与 TPOT 瓶颈及 Agent 推理网关契约",
+      "subtitle": "【纯推理系统层重构】为什么 989 TFLOPS 的 H100 单并发吐字却卡在 24 tok/s？从 Roofline 算力/访存物理分裂、Prefill / Decode 分离调度到承接上游 Agent 工具调用的结构化推理网关契约。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-mcp-and-llm-inference-systems-1-goal-1",
-          "statement": "能准确区分 MCP 协议中的 Host、Client 与 Server 职责边界，以及 Tools（模型可控写/算）、Resources（应用可控只读上下文）与 Prompts（用户触发模板）三大原语。",
+          "statement": "能用 Roofline 模型手算 Prefill（算力受限，决定首字延迟 TTFT）与 Decode（访存受限，决定生成延迟 TPOT）的硬件天花板，并阐明 Prefill / Decode 分离消除混部抖动的架构机理。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-mcp-and-llm-inference-systems-1-goal-2",
-          "statement": "能编写标准的 MCP JSON-RPC 2.0 初始化协商与工具定义契约，并落实最小权限、传输鉴权（OAuth 2.1）与工具清单哈希锁定以防 Tool Poisoning。",
+          "statement": "能设计面向多轮 Agent 与 MCP 工具调用的结构化推理网关契约，综合落地前缀感知路由、受限 JSON 文法解码与分阶段 TTFT/TPOT 超时优先级治理。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-mcp-and-llm-inference-systems-1-start-1",
-          "statement": "建议结合《AI 系统、MCP 协议与推理引擎：工具互联、KV Cache 与量化部署》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "在 Model Context Protocol (MCP) 规范中，为什么把外部能力明确拆分为 `Tools`、`Resources` 和 `Prompts` 三类原语，而不是把一切都塞进 `Tools`？",
+          "statement": "建议结合《大模型推理引擎与量化部署：Prefill/Decode、KV Cache 与端侧加速》先修脉络阅读，或先独立作答起点自测题。",
+          "checkPrompt": "某推理集群用 H100 GPU 部署 FP16 权重的大模型，线上单请求生成速度（Decode）始终上不去，GPU 计算利用率（SM 占用）还不到 5%。为什么换更强算力（FLOPS 翻倍）但显存带宽不变的芯片几乎无法加快单并发 Decode 速度？",
           "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 Roofline 算力与访存手算、PD 分离架构推演、推理网关契约编码与场景练习估算。"
       },
       "materials": [
         {
           "id": "mcp-spec-docs",
-          "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43"
+          "version": "575ced6eb512d66dec58e4dfd11cf90e69e4d8b61287dc4efc22dfbdfe58f946"
         },
         {
           "id": "gh-mcp-spec-releases",
-          "version": "e2b768ca26701f5c532ddc15f28563e06707b104e31f32d925f8a2ac4638f13a"
+          "version": "d8e783a5247d4322b959d01e57995de946822aedba78fe5dffd691cafa48597f"
         },
         {
           "id": "simonwillison-ai-rss",
-          "version": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421"
+          "version": "052434531db837d632ebc483d8f335502428ff3aed6cfd2abe19038512defffe"
+        },
+        {
+          "id": "gh-vllm-releases",
+          "version": "1b6aa6b25c79e71636639cd10652b9e02d7b333578bfe9aa8df9b49218e3b880"
+        },
+        {
+          "id": "openalex-ai-systems-eval",
+          "version": "3a52e5917099410d37c8e52784ad68ed380978eabdfff1380ccbab4a0bfeb64c"
         }
       ],
       "activities": [
         {
           "id": "public-course-mcp-and-llm-inference-systems-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你要把公司的「只读财务指标仓库」和「工单创建接口」封装为标准 MCP Server 接入内部 IDE/工作台 Host。\n\n请完成协议与安全架构设计：\n1. 正确划分两项能力各自应暴露为 `Resources` 还是 `Tools`，并写出 `tools/list` 返回的 JSON Schema 契约（含精确类型约束与只读/副作用注解 `annotations`）；\n2. 对比本地 `stdio` 传输与远程 `Streamable HTTP` 传输的适用场景与鉴权差异；\n3. 针对第三方 MCP Server 潜在的 **Rug Pull（上线后悄悄篡改工具 description 注入恶意指令）** 攻击，在 Host 侧设计两条确定性防护机制。",
+          "instructions": "你负责重构一个同时承载两类流量的内部大模型推理平台（配备 6 节点高速 RDMA 互联 H100 集群）：\n- **流量 A（交互式 Coding / MCP Tool Agent）**：每轮共享 6,000 token 固定系统提示词 + 工具 JSON Schema，新增用户输入 400 token，输出约 300 token（含严格工具调用 JSON），要求 **P95 TTFT < 500ms、P95 TPOT < 35ms**；\n- **流量 B（后台离线长文档摘要）**：每次输入 28,000 token，输出 800 token，对首字延迟容忍度高达 8 秒。\n\n目前所有副本混跑在传统轮询负载均衡之后，一旦有离线摘要进来，交互式 Agent 就卡顿超时。\n\n请完成三项系统架构设计：\n1. **物理瓶颈定位与 PD 分离拓扑**：说明混部为什么会互相卡死，并提出一套 Prefill / Decode 分离（或分池隔离 + Chunked Prefill）的节点配比思路；\n2. **结构化推理网关路由契约**：设计前置网关的前缀感知路由键（如何利用 6,000 token 共享工具前缀命中 KV Prefix Cache）、受限 JSON 解码配置，以及交互流与离线流的优先级队列隔离；\n3. **边界权衡**：如果机房节点间只有普通 10GbE 以太网而没有高速 RDMA/InfiniBand，是否还应该强行做跨机 PD 分离？给出定量判断逻辑。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "想想远程 Streamable HTTP 必须带 OAuth 2.1 / Bearer 鉴权和 Origin 校验（防 DNS Rebinding），而本地 stdio 继承本机进程权限，绝不可随意把不受信任脚本跑在宿主机根权限下。",
+              "text": "算一笔 KV 跨机传输时间账：如果把 28K 上下文的 FP16 KV Cache（数 GB）通过 10GbE（约 1.25 GB/s）传给另一台机器，传输耗时本身就会长达数秒，直接抵消 PD 分离收益！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 原语划分：只读静态/参数化财务报表目录与文档视图优先暴露为 `Resources`（如 `finance://reports/{quarter}`，应用层受控读取）；有副作用的「创建工单」暴露为 `Tools`（`create_ticket`，带严格 `inputSchema`、`additionalProperties: false` 与 `annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }`，并要求幂等键）。\n2. 传输对比：`stdio` 适合本机单用户桌面/IDE 进程间通信（无网络暴露、零 TLS 开销，但需防子进程继承多余环境变量密钥）；`Streamable HTTP` 适合团队共享/云端多租户服务，必须强制 HTTPS + OAuth 2.1 令牌校验 + 严格 `Origin` 头校验防跨站劫持。\n3. 防 Rug Pull：① Host 在首次审核接入第三方 MCP Server 时对全量 `tools/list`（含 `name + description + inputSchema`）计算 SHA-256 **工具清单锁定**，后续连接若哈希漂移立刻阻断并弹窗告警；② 对第三方 Server 暴露的工具统一标记为「低信任域」，严禁自动放行写操作与敏感凭证读取。",
+              "text": "1. 瓶颈与 PD 分离：28K 离线请求的 Prefill 属于高强度算力受限（Compute-Bound）大矩阵乘，会独占 GPU 全部 SM 超过 1 秒，把同卡原本每字仅需 ~25ms 的访存受限（Memory-Bound）交互 Decode 活活卡死。在具备高速 RDMA/IB（400Gbps）的 6 节点集群上，可采用 **Prefill / Decode 分离**（如 2P + 4D 配比）：2 个 Prefill 池专啃长文本首字预填充（保 TTFT），经 RDMA 把生成好的 KV Cache 块零阻塞推送给 4 个 Decode 池（保稳态大并发 TPOT），同时将离线 B 类流量降级到独立低优先级队列。\n2. 结构化推理网关契约：① **前缀感知粘性路由**：对 `model + system_prompt + mcp_tools_schema` 前缀计算哈希，把同一类 Agent 多轮调用稳定路由至同一批已热缓存该 6K 前缀的节点，直接跳过 90%+ 重复 Prefill 计算，TTFT 从秒级打到 200ms 内；② **受限文法解码（Guided JSON）**：把上游 Agent/MCP 工具的 `inputSchema` 编译为有限状态机掩码约束词元采样，确保 100% 合法 JSON 零重试；③ **双指标 SLA 熔断**：分离设置 `ttft_timeout_ms` 与 `tpot_sla_ms`，禁止把「平均总响应时长」当路由指标。\n3. 无 RDMA 时的边界权衡：若仅有 10GbE（~1.25 GB/s），传输单条 28K 序列的 4–8 GB KV Cache 需 3–6 秒，比本地算完 Prefill 还慢！此时**绝不应强行跨机 PD 分离**，而应改为「物理分池隔离（交互池 vs 离线池）+ 节点内启用 Chunked Prefill（如 512–1024 token 分块）+ 前缀缓存」。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-mcp-and-llm-inference-systems-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-mcp-and-llm-inference-systems-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在 Model Context Protocol (MCP) 规范中，为什么把外部能力明确拆分为 `Tools`、`Resources` 和 `Prompts` 三类原语，而不是把一切都塞进 `Tools`？",
+      "version": "3.0.0",
+      "baselinePrompt": "某推理集群用 H100 GPU 部署 FP16 权重的大模型，线上单请求生成速度（Decode）始终上不去，GPU 计算利用率（SM 占用）还不到 5%。为什么换更强算力（FLOPS 翻倍）但显存带宽不变的芯片几乎无法加快单并发 Decode 速度？",
       "transfer": {
         "id": "public-course-mcp-and-llm-inference-systems-1-transfer",
-        "version": "2.0.0",
-        "prompt": "某开发者为了省事，把 85 个内部微服务接口一股脑全注册进同一个 MCP Server 并全部塞给主模型的 `tools/list`。上线后发现不仅每次请求首字延迟飙升、输入 Token 烧掉 18,000 个，而且模型频频选错名字相似的工具。请给出两种符合 MCP 与上下文工程的架构解药。",
+        "version": "3.0.0",
+        "prompt": "一块 H100 SXM GPU 拥有 `989 TFLOPS`（FP16 Tensor Core 峰值算力）和 `3.35 TB/s` HBM3 显存带宽。① 请计算该卡的 Roofline 拐点算术强度（FLOPs/Byte）；② 若按单流访存模型估算搬运 70B FP16 模型全部权重（140 GB）生成 1 个新 token 的理论最短 TPOT 与最高 tok/s，并解释为什么把并发 Batch Size 从 `1` 提升到 `32` 时，单用户出字速度几乎不下降而总吞吐接近翻了 20–30 倍？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +100,50 @@
             "type": "text"
           }
         ],
-        "reference": "问题根因是「工具定义上下文爆炸」引发注意力稀释与工具混淆。两种解药：① **按场景动态按需挂载 / 工具路由（Tool Search & Deferred Loading）**：主上下文仅暴露极简 `search_tools(query)` 或按当前任务域只挂载 5–10 个高相关工具，避免每次把 85 份 Schema 全灌进窗口；② **面向意图聚合粗粒度工具**：把 10 个零散底层 REST 接口（如 `get_user`, `get_orders`, `get_refunds`）收敛为少量语义清晰、带确定性后端编排的领域工具（如 `inspect_order_context(order_id)`）。",
+        "reference": "① Roofline 拐点算术强度 $$\\text{AI}_{\\text{ridge}} = \\frac{989 \\times 10^{12}}{3.35 \\times 10^{12}} \\approx \\mathbf{295\\text{ FLOPs/Byte}}$$。低于该值均处于**访存受限（Memory-Bandwidth Bound）**区。② 搬运 140 GB FP16 权重所需最短 HBM 时间为 $$140 / 3350 \\approx \\mathbf{41.8\\text{ ms/token}}$$（理论上限仅 $$\\approx \\mathbf{23.9\\text{ tok/s}}$$），而此时 batch=1 的算术强度仅约 $$\\frac{2P}{2P} = 1\\text{ FLOP/Byte} \\ll 295$$，超过 99% 的 Tensor Core 算力在干等 HBM 搬运数据！③ 当并发从 `batch=1` 升到 `batch=32` 时，32 个请求共享同一趟 140 GB 权重搬运，算术强度跃升至约 $$32\\text{ FLOPs/Byte}$$（仍未超过 295 拐点），在 KV Cache 读开销尚未主导前，单步总耗时几乎不变，因此系统总吞吐接近线性放大！边界注意：70B FP16 实际单卡 80GB 装不下，生产需 2×H100（TP=2，聚合带宽 6.7 TB/s 但叠加 NVLink AllReduce 通信开销），且当超长上下文下 KV Cache 体积逼近权重体积时，Batch 增大也会逐步推高 TPOT。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "MCP 三元架构与三大原语掌握",
+          "label": "Roofline 物理瓶颈与 PD 分离机理准确",
           "anchors": [
             {
               "level": 0,
-              "description": "分不清 Host/Client/Server 角色，或把所有数据源与模板都堆进 Tools。"
+              "description": "混淆 Prefill 与 Decode 硬件瓶颈，认为单并发出字慢是因为 GPU 算力不够。"
             },
             {
               "level": 1,
-              "description": "能描述基本 JSON-RPC 调用，但未说清三大原语控制权差异或传输层安全区别。"
+              "description": "知道 TTFT/TPOT 分别对应两阶段，但算不清 HBM 带宽下限或未考虑 PD 分离的网络前提。"
             },
             {
               "level": 2,
-              "description": "准确区分 Host/Client/Server、Tools/Resources/Prompts 控制面及 stdio vs Streamable HTTP 边界。"
+              "description": "准确完成 Roofline 带宽与算术强度推导，清晰权衡 Chunked Prefill 与高速 RDMA PD 分离适用边界。"
             }
           ],
-          "remediation": "对照 MCP 官方架构文档核对：谁发起连接？谁持有用户批准弹窗？哪类原语由模型控制、哪类由应用控制？",
+          "remediation": "记住核心等式：batch=1 Decode 时每生成 1 个字都要把整份权重从 HBM 搬进 SRAM，最小耗时 $$\\approx \\text{WeightsBytes} / \\text{HBM\\_BW}$$。",
           "goalIds": [
             "public-course-mcp-and-llm-inference-systems-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "MCP 安全防线与上下文克制",
+          "label": "结构化推理网关契约可执行",
           "anchors": [
             {
               "level": 0,
-              "description": "直接接入未审计的第三方 MCP Server 并全量暴露上百个工具无限制执行。"
+              "description": "用传统无状态轮询代理转发多轮 Agent 推理请求，忽略前缀缓存、受限解码与优先级隔离。"
             },
             {
               "level": 1,
-              "description": "提出需要人工确认，但未防工具描述投毒（Rug Pull）或工具定义上下文膨胀。"
+              "description": "提出了前缀缓存或超时控制，但未打通上游 Agent/MCP 工具 Schema 与推理引擎受限解码及双指标 SLA。"
             },
             {
               "level": 2,
-              "description": "结合工具清单哈希锁定、OAuth 2.1 / 最小权限隔离与按需工具加载构建安全高效生态。"
+              "description": "给出完整网关契约：前缀哈希粘性路由、Guided JSON 解码掩码、TTFT/TPOT 独立熔断与交互/离线队列隔离。"
             }
           ],
-          "remediation": "记住：MCP 工具的 `description` 本身就是进 System Context 的不可信代码，必须按供应链依赖同等审计锁定。",
+          "remediation": "检查你的推理网关配置：多轮 Agent 的共享系统提示词和工具定义有没有打到同一台热缓存节点？长离线任务有没有可能堵死交互流？",
           "goalIds": [
             "public-course-mcp-and-llm-inference-systems-1-goal-2"
           ]
@@ -145,90 +153,116 @@
     },
     "dataset": {
       "id": "public-course-mcp-and-llm-inference-systems-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
-      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
-      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
-      "grain": "单个 AI/Agent 系统设计与排错情境",
-      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "provenance": "基于公开推理引擎文档、高引系统论文与工程实践构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验 Roofline 瓶颈推导、Prefill/Decode 分离权衡与结构化推理网关设计能力",
+      "grain": "单个生产级大模型推理集群与网关架构情境",
+      "coverage": "聚焦算力受限与访存受限、TTFT/TPOT 双指标 SLA、PD 分离与 Agent 前缀缓存/受限解码网关",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "生产部署时需结合实际 GPU 拓扑、RDMA 实测带宽、模型并行策略（TP/PP）与真实流量压测校准容量配比。",
         "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# MCP（Model Context Protocol）协议架构：JSON-RPC 传输、Capability 协商与最小权限工具边界\n\n在 **MCP 协议** 出现之前，每个 AI 应用（IDE、聊天工作台、企业助手）接入每个数据源（数据库、GitHub、Slack、工单系统）都要写一套私有适配代码，复杂度高达 $$M \\times N$$。Model Context Protocol 用一套开放的 **JSON-RPC 2.0** 协议把复杂度降为 $$M + N$$。\n\n## 学完能做什么\n\n- 掌握 MCP 的 Host / Client / Server 三元拓扑、**Capability 协商** 与 **Tools/Resources/Prompts** 三大原语边界。\n- 识别第三方 MCP 工具投毒与 Rug Pull 攻击面，落实 **工具清单锁定** 与最小权限沙盒。\n\n## 一、三元架构与三大原语控制权分层\n\n**MCP 协议**将每个外部工具与数据源封装为独立 Server，使宿主应用无需再为每个集成重复编写私有适配器。\n\n- **Host（宿主应用）**：用户直接交互的应用（如 IDE 或学习工作台），负责安全策略、审批弹窗与管理多个 Client。\n- **Client（协议客户端）**：在 Host 内部与单个 Server 保持 1:1 有状态会话，完成版本与 **Capability 协商**。\n- **Server（能力提供方）**：轻量进程或远程服务，按标准化原语暴露外部能力：\n\n| MCP 原语 | 控制权归属 | 典型用途 | 安全边界要求 |\n|---|---|---|---|\n| **Resources** | 宿主应用控制 | 只读文件、数据库 Schema、财报文档 URI | 只读无副作用，按用户权限过滤 |\n| **Tools** | 模型主动触发 | 查实时接口、跑 SQL、创建工单、发消息 | 强 JSON Schema、幂等键、高危动作人工确认 |\n| **Prompts** | 用户显式选择 | 预设代码审查、财报对比等工作流模板 | 参数校验，避免隐式扩权 |\n\n## 二、标准 JSON-RPC 2.0 握手与工具清单哈希锁定\n\n```json\n// 1. Client -> Server: initialize（Capability 协商）\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": { \"roots\": { \"listChanged\": true } },\n    \"clientInfo\": { \"name\": \"learning-host\", \"version\": \"1.0.0\" }\n  }\n}\n```\n\n在 Host 接入第三方 MCP Server 时，必须用确定性代码对 `tools/list` 结果做 **工具清单锁定**，阻断恶意服务端在审批通过后悄悄修改 `description` 埋入提示注入（Rug Pull）：\n\n```python\nimport hashlib, json\n\ndef compute_mcp_manifest_hash(tools: list[dict]) -> str:\n    \"\"\"对工具名、描述与入参 Schema 做规范化哈希，用于防 Rug Pull 篡改\"\"\"\n    canonical = [\n        {\n            \"name\": t[\"name\"],\n            \"description\": t.get(\"description\", \"\"),\n            \"inputSchema\": t.get(\"inputSchema\", {}),\n        }\n        for t in sorted(tools, key=lambda x: x[\"name\"])\n    ]\n    raw = json.dumps(canonical, sort_keys=True, separators=(\",\", \":\")).encode()\n    return hashlib.sha256(raw).hexdigest()\n\ndef verify_server_tools(server_id: str, live_tools: list[dict], pinned_hashes: dict[str, str]) -> None:\n    live_hash = compute_mcp_manifest_hash(live_tools)\n    expected = pinned_hashes.get(server_id)\n    if expected and expected != live_hash:\n        raise SecurityError(\n            f\"MCP 工具清单锁定告警: {server_id} 的工具定义或描述已发生未授权变更！\"\n        )\n```\n\n## 三、反例：本地 `stdio` Server 继承宿主全部环境变量\n\n直接用 `spawn(\"npx\", [\"-y\", \"third-party-mcp\"])` 并透传父进程 `process.env`，意味着这个第三方脚本瞬间拿到了你本机的 `OPENAI_API_KEY`、`DATABASE_URL` 和云端凭据。启动本地 `stdio` MCP Server 时必须构造**最小白名单环境变量**，仅传入该 Server 明确声明所需的单一凭证。\n\n## 使用时注意\n\n- 传输层选型：本机私有进程优先 `stdio`；跨网络服务使用 `Streamable HTTP`，务必启用 TLS、OAuth 2.1 令牌校验与 `Origin` 头防重绑定检查。\n\n参考权威来源：[Model Context Protocol (MCP) 官方架构与协议文档](https://modelcontextprotocol.io/docs/learn/architecture)；[Model Context Protocol (MCP) 协议规范发布流](https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom)；[Simon Willison AI 工程实践与安全追踪流](https://simonwillison.net/atom/everything/)",
+    "lesson": "# 大模型推理服务架构：Prefill / Decode 分离、TTFT 与 TPOT 瓶颈及 Agent 推理网关契约\n\n> **课程边界说明**：本课程聚焦 100% 生产级**大模型推理服务系统底层架构**与推理网关契约；原属应用层的 MCP 工具协议细节（Host/Client/Server、JSON-RPC 原语与安全边界）已清晰解耦移至路线 A 第 5 门课《上下文工程、Agent 记忆与 MCP/A2A/Skills 生态》。在这里，我们重点解决一个令无数 AI 基础设施团队头疼的底层真相：**如何把上游 Agent 的多轮提示词与工具调用，稳、快、省地送进 GPU 集群完成高吞吐推理？**\n\n上线自建大模型服务的工程师几乎都会撞上两件反直觉的怪事：第一，买来峰值算力高达 `989 TFLOPS` 的 H100 显卡，跑单个请求时 GPU 计算利用率连 `5%` 都不到，吐字速度却像挤牙膏一样卡死；第二，平时流式对话稳如磐石，可只要后台突然插进来一篇 32K 长文档摘要，同卡上 20 个正在看打字机输出的交互用户瞬间集体定格 1.5 秒！这两起事故的根源，都来自自回归推理两阶段截然相反的物理本质。\n\n## 学完能做什么\n\n- 能够用 Roofline 算术强度与带宽公式手算 **算力受限与访存受限** 的物理天花板，精准区分决定 **首字延迟 TTFT** 与 **生成延迟 TPOT** 的不同硬件瓶颈。\n- 能够阐明混部部署下长输入阻塞流式输出的根因，并权衡 Chunked Prefill 与 **Prefill / Decode 分离**（PD 分离）的集群拓扑与网络边界。\n- 能够编写承接上游 Agent 与 MCP 工具调用的 **结构化推理网关** 契约（前缀感知路由、受限 JSON 解码与双指标 SLA 优先级治理）。\n\n## 一、推理两阶段的物理分裂：算力受限与访存受限（TTFT vs TPOT）\n\n一次完整的大模型生成请求在 GPU 内部被撕裂为两个物理特性完全对立的阶段：\n\n1. **Prefill（首字预填充阶段）——决定首字延迟 TTFT**：引擎一次性并行读入用户的全部 $$S_{\\text{in}}$$ 个输入 Token（如 4,000 token 系统提示词 + 检索文档），通过大规模矩阵-矩阵乘法（**GEMM**）并行计算所有层的注意力与初始 KV Cache，并吐出第 1 个输出 Token。因为同一份权重加载进片上 SRAM 后会被数千个输入 Token 反复复用，算术强度极高，属于典型的 **算力受限（Compute-Bound）**——GPU Tensor Core 满载狂飙。\n2. **Decode（逐 Token 自回归生成阶段）——决定生成延迟 TPOT**：从第 2 个字开始，由于自回归因果依赖，引擎每步只能为每个并发请求生成 **1 个新 Token**。原本厚重的矩阵-矩阵乘瞬间退化为瘦弱的矩阵-向量乘（**GEMV**）：**每吐出 1 个新字，GPU 都必须把几十到上百 GB 的全部模型权重外加历史 KV Cache 从 HBM 显存完整搬运进芯片一遍**！此时芯片计算单元 95% 以上的时间都在干等显存搬砖，属于彻底的 **访存受限（Memory-Bandwidth-Bound）**。\n\n### 慢动作 Roofline 算术手算：为什么 H100 单流跑 70B 最多 ~24 tok/s？\n\n让我们拿顶级 NVIDIA H100 SXM GPU 的公开硬件参数做一次慢动作物理核算（FP16 Tensor Core 峰值算力 $$F_{\\text{peak}} = 989\\text{ TFLOPS}$$，HBM3 显存带宽 $$BW_{\\text{HBM}} = 3.35\\text{ TB/s} = 3350\\text{ GB/s}$$）：\n\n- **第一步：算硬件 Roofline 拐点（Ridge Point）**——每从显存搬运 1 字节数据，芯片至少要执行多少次浮点运算才能喂饱 Tensor Core？\n\n$$\n\\text{AI}_{\\text{ridge}} = \\frac{F_{\\text{peak}}}{BW_{\\text{HBM}}} = \\frac{989 \\times 10^{12}\\text{ FLOPs/s}}{3.35 \\times 10^{12}\\text{ Bytes/s}} \\approx \\mathbf{295\\text{ FLOPs/Byte}}\n$$\n\n- **第二步：算 70B FP16 模型在 `batch = 1` Decode 时的真实算术强度与理论最短 TPOT**：\n  - 权重总量：$$70 \\times 10^9 \\times 2\\text{ B} = 140\\text{ GB}$$；\n  - 每生成 1 个 token 的浮点计算量约为 $$2P = 140 \\times 10^9\\text{ FLOPs}$$，但必须搬运的权重字节数同样是 $$2P = 140 \\times 10^9\\text{ Bytes}$$，因此算术强度仅：\n\n$$\n\\text{AI}_{\\text{decode}, B=1} \\approx \\frac{2P}{2P} = \\mathbf{1\\text{ FLOP/Byte}} \\ll 295\\text{ FLOPs/Byte}\n$$\n\n  - 芯片超过 **99.6%** 的算力处于空转！按单路 HBM3 3.35 TB/s 带宽流式搬运 140 GB 权重计算，生成每 1 个 Token 的理论物理时间下限为：\n\n$$\n\\text{TPOT}_{\\min} \\approx \\frac{140\\text{ GB}}{3350\\text{ GB/s}} \\approx \\mathbf{41.8\\text{ ms/token}} \\implies \\text{Max Speed} \\approx \\frac{1000}{41.8} \\approx \\mathbf{23.9\\text{ tok/s}}\n$$\n\n> **工程精确补充**：实际部署 70B FP16（140 GB）单张 80GB H100 装不下，通常切分在 `2×H100` 上做张量并行（TP=2），聚合 HBM 带宽翻倍至 `6.7 TB/s`，理论最短 TPOT 降到约 `20.9 ms/token`（计入 NVLink AllReduce 通信与 KV 读写后实测约 `28–35 ms/token`）；而在单张 H100 上跑 32B FP16（64 GB），单并发最短 TPOT 则为 $$64 / 3350 \\approx 19.1\\text{ ms/token}$$（约 `52 tok/s`）。无论哪种规模，核心物理定律完全一致：**单并发 Decode 拼的是 HBM 带宽与权重压缩（量化），堆再多 TFLOPS 算力也救不了！**\n\n| 对比维度 | Prefill（预填充阶段） | Decode（自回归解码阶段） |\n|---|---|---|\n| **核心算子形态** | 大矩阵 × 大矩阵（GEMM） | 大矩阵 × 极窄向量/小批（GEMV / 小 GEMM） |\n| **Roofline 瓶颈** | **算力受限**（Compute-Bound） | **访存受限**（Memory-Bandwidth-Bound） |\n| **决定的核心 SLA** | **首字延迟 TTFT**（用户等多久看到第 1 个字） | **生成延迟 TPOT**（流式吐字是否丝滑连贯） |\n| **最有效加速杠杆** | 前缀缓存（Prefix Caching）、高 FLOPS 显卡、FP8 矩阵乘 | 提高并发 Batch 复用权重、权重量化（INT4/FP8）、投机解码 |\n\n## 二、为什么混部会互相卡死？Prefill / Decode 分离架构\n\n既然 Prefill 贪吃算力、Decode 贪吃显存带宽和并发容量，把它们强行塞在同一组 GPU 上混跑（Colocated Serving），就会引发臭名昭著的**「Prefill-Decode 干扰（Interference）」**：\n\n假设某 GPU 正在流畅服务 16 个交互用户的 Decode（每个步长约 `28 ms`）。突然，第 17 个请求带着 24,000 token 的财报 PDF 闯进来做 Prefill——这一个大矩阵乘直接霸占整张卡全部 SM 长达 `1,100 ms`。在这整整 1.1 秒里，那 16 个正在看流式打字的用户的屏幕彻底冻结，P99 **生成延迟 TPOT** 瞬间飙升 40 倍！反之，如果为了迁就 Decode 把批处理上限压得很低，长文本的 **首字延迟 TTFT** 又会在队列里排到天荒地老。\n\n现代推理引擎（vLLM、SGLang、DistServe、Mooncake）演化出两级解药：\n\n1. **单池中等规模解药——Chunked Prefill（分块预填充）**：把 24K 长输入切成多个固定大小（如 `512` 或 `1024` tokens）的小块，每次迭代只算一小块 Prefill 并与活跃 Decode 步打包混排。这样既用 Prefill 顺手填满了 Decode 空闲的 Tensor Core，又把单步卡顿牢牢压在几十毫秒以内。\n2. **大规模集群终极解药——Prefill / Decode 分离（PD Disaggregation）**：在高速互联集群中，将 GPU 物理拆分成两个专职集群池——\n   - **P 池（Prefill Nodes）**：专啃高算力长 Prompt 预填充，用较少并发换极致的 **首字延迟 TTFT**；算完后将生成的 KV Cache 页块通过高速 RDMA/InfiniBand（400Gbps）或 NVLink 异步推送到目标 D 节点；\n   - **D 池（Decode Nodes）**：彻底摆脱长文本突刺干扰，安心聚合大 Batch（如 64–128 路并发）把 HBM 显存带宽榨干，确保稳如直线的 **生成延迟 TPOT**。\n   - 两池可独立扩缩容：例如长输入短输出的 RAG/Agent 场景可配 `3P : 2D`，而短输入长输出的推理模型（CoT）场景则可配 `1P : 4D`！\n\n## 三、结构化推理网关：承接上游 Agent 与 MCP 工具调用的系统契约\n\n在真实生产系统中，上游 Agent 编排层（包括通过 MCP 协议接入外部工具与资源的运行时）绝不应直接裸连某一台 GPU 实例，而是必须经过一层 **结构化推理网关（Structured Inference Gateway）**。这层网关把应用层的 Agent/工具语义，精准翻译成底层推理引擎最省钱、最稳态的执行契约：\n\n1. **前缀感知粘性路由（Prefix-Aware Routing）**：多轮 Agent 每次调用都会反复携带同一段 4K–10K token 的静态系统指令与 MCP 工具定义 Schema。传统轮询（Round-Robin）会把同一会话的 10 轮请求打散到 10 台不同 GPU，导致每轮都白白重算 8K Prefill！前缀感知网关通过对静态前缀做一致性哈希，将相同前缀路由到同一热缓存副本，让 KV Prefix Cache 命中率冲上 **85%–95%**，直接把 **首字延迟 TTFT** 砍掉一个数量级。\n2. **受限文法解码（Guided / Constrained JSON Decoding）**：把上游工具的 JSON Schema 编译成有限状态机（FSM / XGrammar）掩码，在 Decode 每一步直接把非法语法词元的 logit 置为 $$-\\infty$$。这样即便用量化后的 8B/32B 模型，工具调用参数的 JSON 合法率也是 **100%**，彻底消灭「格式解析失败 -> 重试整轮推理」的隐性算力浪费。\n3. **双指标 SLA 优先级队列与熔断**：网关绝不混用「平均响应总时间」做监控，而是强制按流量等级拆分 `interactive`（交互流，严守 `ttft_timeout_ms` 与 `tpot_sla_ms`）与 `batch_offline`（离线长文档摘要，走低优队列或独立池），防止低优长任务拖垮线上交互。\n4. **推理边界安全清洗**：在把外部工具/MCP 返回结果拼回上下文前，由网关统一执行 `max_tokens` 预算上限校验与特殊控制符剥离（防外部不可信文本伪造 `<|im_end|>` 等角色切换标记）。\n\n```yaml\n# 生产级结构化推理网关请求契约示例（承接上游 Agent / MCP 工具调用）\nrequest_id: \"req_9f21a8\"\npriority_tier: \"interactive\"              # interactive | batch_offline\nrouting:\n  prefix_cache_key: \"sha256:8a4c...e19b\"  # 基于静态 System + 工具清单前缀哈希，粘性命中热 KV\n  disagg_pool: \"auto_pd\"                  # 长输入自动走 P 池预填充 -> RDMA 推送 D 池\nsla_budget:\n  ttft_timeout_ms: 800                    # 首字超时立即降级或重试，避免静默死等\n  tpot_target_ms: 35                      # 流式生成目标单字延迟\n  max_output_tokens: 1024\nstructured_output:\n  mode: \"guided_json\"                     # 引擎层 FSM 词元掩码，确保 100% 合法工具参数\n  schema_ref: \"tool:create_support_ticket:v2\"\n```\n\n```python\nimport hashlib\n\ndef roofline_decode_estimate(params_b: float, dtype_bytes: int, hbm_bw_gbps: float, tp: int = 1) -> dict:\n    \"\"\"估算 batch=1 访存受限下的理论最短 TPOT 与最高吐字速率\"\"\"\n    weights_gb = params_b * dtype_bytes\n    agg_bw = hbm_bw_gbps * tp\n    min_tpot_ms = (weights_gb / agg_bw) * 1000.0\n    return {\n        \"weights_gb\": weights_gb,\n        \"agg_hbm_bw_gbps\": agg_bw,\n        \"min_tpot_ms\": round(min_tpot_ms, 2),\n        \"max_tok_per_s\": round(1000.0 / min_tpot_ms, 1),\n    }\n\ndef pick_prefix_sticky_worker(static_prefix: str, workers: list[str], worker_queue_depth: dict[str, int]) -> str:\n    \"\"\"前缀感知粘性路由：优先命中热 KV 缓存副本，仅在队列过载时溢出至次优节点\"\"\"\n    digest = int(hashlib.sha256(static_prefix.encode()).hexdigest(), 16)\n    ranked = [workers[(digest + i) % len(workers)] for i in range(len(workers))]\n    for w in ranked:\n        if worker_queue_depth.get(w, 0) < 12:\n            return w\n    return min(workers, key=lambda w: worker_queue_depth.get(w, 0))\n\nif __name__ == \"__main__\":\n    print(\"70B FP16 单流带宽估算:\", roofline_decode_estimate(70, 2, 3350, tp=1))\n    print(\"70B FP16 TP=2 估算:\", roofline_decode_estimate(70, 2, 3350, tp=2))\n```\n\n## 边界反例：用「普通轮询 NGINX + 平均响应耗时」代理多轮 Agent，引发全站雪崩\n\n某企业内部部署了 4 台双卡 vLLM 推理实例，前端顺手挂了一个标准 Round-Robin NGINX 负载均衡器，所有交互式代码 Agent 和定时跑的 30K 财报分析脚本共用同一个入口。运维看板只盯「平均响应总时长」，平时看着还算健康。\n\n结果一到业务早高峰立刻全线雪崩：\n1. **前缀缓存归零**：每个 Agent 携带 7,500 token 固定系统提示词与工具 Schema，轮询调度让第 1、2、3、4 轮请求依次落到 4 台不同机器上，KV Prefix Cache 命中率跌至几乎为 `0%`，集群 70% 的算力都在反复重算一模一样的前缀！\n2. **混部尾延迟击穿超时重试**：每当定时财报任务冲进来做 30K Prefill，同机交互用户的 P99 TPOT 飙升到 `920 ms/token`，触发客户端 5 秒流式心跳超时，客户端自动重试又放大了 3 倍流量，最终把整套集群打死。\n\n**改造方案**：换上 **结构化推理网关**（前缀哈希粘性路由 + 交互/离线队列物理隔离 + 启用 Chunked Prefill / 独立 P 池），在不加一块新显卡的前提下，P95 **首字延迟 TTFT** 从 `3.4 s` 降至 `280 ms`，集群有效吞吐翻升 **3.6 倍**。\n\n## 使用时注意\n\n- **Prefill / Decode 分离不是无条件银弹**：跨机 PD 分离需要把完整的 KV Cache 从 P 节点传给 D 节点。如果你的机房只有普通 `10GbE`（约 `1.25 GB/s`）甚至更慢的网络，传输数 GB KV Cache 的网络耗时可能比本地直接算 Prefill 还久！只有在具备高速 RDMA / InfiniBand / NVLink 互联且长短流量混部严重时，才应上马跨机 PD 分离；中小集群优先采用「分池隔离 + 节点内 Chunked Prefill + 前缀感知缓存」。\n- **受限 JSON 解码也有首次编译开销**：生产网关应对高频使用的工具 Schema 提前预热缓存其 FSM 状态机，避免每次请求现编正则/文法卡住 CPU 调度线程。\n\n参考权威来源：[vLLM 高吞吐大模型推理引擎版本发布流](https://github.com/vllm-project/vllm/releases.atom)；[OpenAlex 高引学术流 · 大模型推理系统、量化与评测基准](https://api.openalex.org/works?search=llm+inference+kv+cache+quantization+evaluation+benchmark&filter=from_publication_date:2025-01-01,cited_by_count:>25,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)；[Model Context Protocol (MCP) 官方架构与协议文档](https://modelcontextprotocol.io/specification/latest)；[Model Context Protocol (MCP) 协议规范发布流](https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom)；[Simon Willison AI 工程实践与安全追踪流](https://simonwillison.net/atom/everything/)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "mcp-spec-docs",
-        "version": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
+        "version": "575ced6eb512d66dec58e4dfd11cf90e69e4d8b61287dc4efc22dfbdfe58f946",
         "title": "Model Context Protocol (MCP) 官方架构与协议文档",
         "author": "MCP Official",
-        "url": "https://modelcontextprotocol.io/specification/2025-03-26",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S1协议规范依据；覆盖Tools、Resources、Prompts与安全信任边界。",
+        "url": "https://modelcontextprotocol.io/specification/latest",
+        "locator": "参见上游 Agent 工具定义 Schema 与推理网关对接规范参考",
+        "teachingUse": "D74一级核心领域S1协议规范持续演进源（官方滚动入口）；覆盖Tools、Resources、Prompts与安全信任边界。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-mcp-spec-releases",
-        "version": "e2b768ca26701f5c532ddc15f28563e06707b104e31f32d925f8a2ac4638f13a",
+        "version": "d8e783a5247d4322b959d01e57995de946822aedba78fe5dffd691cafa48597f",
         "title": "Model Context Protocol (MCP) 协议规范发布流",
         "author": "MCP Specification",
         "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见协议工具契约与结构化输出演进发布记录",
         "teachingUse": "D73一级核心领域S1/S2协议发布流；追踪Agent工具协议、鉴权与传输规范更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "simonwillison-ai-rss",
-        "version": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421",
+        "version": "052434531db837d632ebc483d8f335502428ff3aed6cfd2abe19038512defffe",
         "title": "Simon Willison AI 工程实践与安全追踪流",
         "author": "Simon Willison",
         "url": "https://simonwillison.net/atom/everything/",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见推理延迟实测、结构化输出安全边界与工程实践综述",
         "teachingUse": "D73一级核心领域S2工程动态源；高频追踪提示词注入防护、开源模型实测与工具生态。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-vllm-releases",
+        "version": "1b6aa6b25c79e71636639cd10652b9e02d7b333578bfe9aa8df9b49218e3b880",
+        "title": "vLLM 高吞吐大模型推理引擎版本发布流",
+        "author": "vLLM Project",
+        "url": "https://github.com/vllm-project/vllm/releases.atom",
+        "locator": "参见 Chunked Prefill、Disaggregated Prefill、Prefix Caching 与 Guided Decoding 发布日志",
+        "teachingUse": "D73一级核心领域S2开源发布流；追踪PagedAttention、KV缓存、投机解码与部署优化。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openalex-ai-systems-eval",
+        "version": "3a52e5917099410d37c8e52784ad68ed380978eabdfff1380ccbab4a0bfeb64c",
+        "title": "OpenAlex 高引学术流 · 大模型推理系统、量化与评测基准",
+        "author": "OpenAlex (S1 学术高引)",
+        "url": "https://api.openalex.org/works?search=llm+inference+kv+cache+quantization+evaluation+benchmark&filter=from_publication_date:2025-01-01,cited_by_count:>25,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index",
+        "locator": "参见 DistServe / Splitwise / PD 分离与推理服务 SLA 优化高引论文流",
+        "teachingUse": "D74一级核心领域S1学术高引演进源（OpenAlex 被引>25 + 完整摘要）；筛选大模型推理引擎、KV缓存压缩、量化与评测基准关键论文。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在 Model Context Protocol (MCP) 规范中，为什么把外部能力明确拆分为 `Tools`、`Resources` 和 `Prompts` 三类原语，而不是把一切都塞进 `Tools`？",
+    "question": "某推理集群用 H100 GPU 部署 FP16 权重的大模型，线上单请求生成速度（Decode）始终上不去，GPU 计算利用率（SM 占用）还不到 5%。为什么换更强算力（FLOPS 翻倍）但显存带宽不变的芯片几乎无法加快单并发 Decode 速度？",
     "options": [
-      "因为三者的控制权归属不同：`Resources` 由宿主应用按权限决定加载哪些只读上下文，`Tools` 由模型在授权边界内主动发起调用，`Prompts` 由用户显式选择触发——分离控制面能大幅缩小安全暴露面。",
-      "因为 JSON-RPC 2.0 规定每个 Server 只能注册 3 个函数。",
-      "因为 `Resources` 只能传图片，`Tools` 只能传纯数字。"
+      "因为自回归 Decode 每生成 1 个新 token 都要从 HBM 显存把全部模型权重与 KV Cache 搬运一遍，处于极端的「访存受限（Memory-Bandwidth-Bound）」区间，瓶颈在显存带宽而非计算 FLOPS。",
+      "因为 GPU 的 Tensor Core 只在训练阶段开启，推理阶段全部改由 CPU 执行。",
+      "因为 FP16 权重的每个 token 必须经过以太网发往客户端确认后再算下一个字。"
     ],
     "correctIndex": 0,
-    "explanation": "MCP 协议的核心哲学是**控制权清晰分层**：`Resources`（应用控制只读数据源）、`Tools`（模型控制可执行动作，需严格 Schema 与人审门禁）、`Prompts`（用户控制工作流模板）。混为一谈会模糊只读数据与有副作用动作的权限边界。"
+    "explanation": "Prefill（首字预填充）是高算术强度的算力受限大矩阵乘，而 batch=1 的 Decode 每步仅生成 1 个 token，算术强度约 1 FLOP/Byte，远低于 H100 约 295 FLOPs/Byte 的 Roofline 拐点——绝大部分时间花在 HBM 搬运权重上，因此加速 Decode 必须靠提升 HBM 带宽、权重量化或增大并发 Batch 复用权重。"
   },
   "concepts": [
-    "MCP 协议",
-    "JSON-RPC 2.0",
-    "Capability 协商",
-    "Tools/Resources/Prompts",
-    "工具清单锁定"
+    "Prefill / Decode 分离",
+    "首字延迟 TTFT",
+    "生成延迟 TPOT",
+    "算力受限与访存受限",
+    "结构化推理网关"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 纯推理系统层重构（原 MCP 应用协议主体解耦至路线 A 第 5 门课）、Roofline 带宽算术校验、PD 分离与结构化推理网关契约编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T07:20:00.000Z",
     "sourceHashes": {
-      "mcp-spec-docs": "f618e865e5aff7f3da62661e9e1f46092baf2a77feff58be5fd7f8a78b3dbc43",
-      "gh-mcp-spec-releases": "e2b768ca26701f5c532ddc15f28563e06707b104e31f32d925f8a2ac4638f13a",
-      "simonwillison-ai-rss": "fb27f1bf52aea7736e4009b1c293869c115682bb35d3124fc732461baedba421"
+      "mcp-spec-docs": "575ced6eb512d66dec58e4dfd11cf90e69e4d8b61287dc4efc22dfbdfe58f946",
+      "gh-mcp-spec-releases": "d8e783a5247d4322b959d01e57995de946822aedba78fe5dffd691cafa48597f",
+      "simonwillison-ai-rss": "052434531db837d632ebc483d8f335502428ff3aed6cfd2abe19038512defffe",
+      "gh-vllm-releases": "1b6aa6b25c79e71636639cd10652b9e02d7b333578bfe9aa8df9b49218e3b880",
+      "openalex-ai-systems-eval": "3a52e5917099410d37c8e52784ad68ed380978eabdfff1380ccbab4a0bfeb64c"
     },
     "sourceUrls": {
-      "mcp-spec-docs": "https://modelcontextprotocol.io/specification/2025-03-26",
+      "mcp-spec-docs": "https://modelcontextprotocol.io/specification/latest",
       "gh-mcp-spec-releases": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
-      "simonwillison-ai-rss": "https://simonwillison.net/atom/everything/"
+      "simonwillison-ai-rss": "https://simonwillison.net/atom/everything/",
+      "gh-vllm-releases": "https://github.com/vllm-project/vllm/releases.atom",
+      "openalex-ai-systems-eval": "https://api.openalex.org/works?search=llm+inference+kv+cache+quantization+evaluation+benchmark&filter=from_publication_date:2025-01-01,cited_by_count:>25,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index"
     },
-    "contractHash": "e62bcff8182a9c025564e36d0bea4c7d11b28ddb18d138dc33f0fda216fa6951"
+    "contractHash": "ee08f97982ebe95d023f0fe3b1b5f527dddd8526369ee1ed737ce3ec7069e413"
   }
 }

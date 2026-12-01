@@ -2,21 +2,21 @@
   "snapshot": {
     "unit": {
       "id": "public-course-domain-ontology-evolution-3",
-      "version": "2.0.0",
-      "title": "本体版本演进治理：语义化版本、owl:deprecated 与零中断图迁移",
-      "subtitle": "本体不是一次性写完就封印的法典。学习如何像治理公共 API 一样治理本体 Schema 演进：用 owl:versionIRI、owl:deprecated 与双写桥接规则，安全完成类拆分、属性重命名与下游迁移。",
+      "version": "3.0.0",
+      "title": "模式级本体对齐（Ontology Matching）与版本演进：语义化版本、owl:deprecated 与零中断图迁移",
+      "subtitle": "企业并购与业务演进既会撞上「两套异构本体 TBox 怎么安全合并」，也会撞上「既有属性拆分怎么不弄崩下游查询」。一次打通模式级本体对齐、一致性修复与零中断版本迁移。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-domain-ontology-evolution-3-goal-1",
-          "statement": "能按变更影响将本体演进分为兼容变更（新增类/属性）与破坏性变更（拆分类、收紧基数、修改语义），制定语义化版本与废弃窗口。",
+          "statement": "能区分模式级本体对齐（Ontology Matching）与实例级实体解析，综合词法、结构与外延信号对齐异构 TBox，并用逻辑一致性检查拦截不可满足类。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-domain-ontology-evolution-3-goal-2",
-          "statement": "能编写包含 owl:versionIRI、owl:deprecated、dcterms:isReplacedBy 与 SPARQL UPDATE 迁移脚本的零中断升级方案。",
+          "statement": "能按变更影响区分兼容变更与语义漂移，编写包含 owl:versionIRI、owl:deprecated、dcterms:isReplacedBy 与 SPARQL UPDATE 迁移脚本的零中断升级方案。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -24,62 +24,74 @@
         {
           "id": "public-course-domain-ontology-evolution-3-start-1",
           "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
-          "checkPrompt": "生产图谱已有 50 万条数据使用了 `ex:hasOwner`，现在业务要求把它拆分为 `ex:legalOwner`（法律所有权）与 `ex:operationalOwner`（实际运营方）。最安全的演进步骤是？",
+          "checkPrompt": "生产图谱已有 50 万条数据使用了 `xt:hasOwner`，现在业务要求把它拆分为 `xt:legalOwner`（法律所有权）与 `xt:operationalOwner`（实际运营方）。最安全的演进步骤是？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "按模式级本体对齐手算、逻辑一致性修复、版本废弃协议与 SPARQL 迁移演练估算。"
       },
       "materials": [
         {
           "id": "prov-primer",
-          "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+          "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
         },
         {
           "id": "shacl",
-          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+          "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e"
+        },
+        {
+          "id": "stanford-cs520",
+          "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51"
+        },
+        {
+          "id": "openhpi-kg",
+          "version": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a"
+        },
+        {
+          "id": "sssom-spec",
+          "version": "f934d5215973ec62ab311f075cf3abcbf8b3854db3fcbbc34df5e01a3232b412"
         }
       ],
       "activities": [
         {
           "id": "public-course-domain-ontology-evolution-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某企业本体 v1.0.0 中有一个属性 `ex:revenue`（未区分含税与不含税，各部门混用）。现在要升级到 v2.0.0，拆分为 `ex:grossRevenue`（含税）与 `ex:netRevenue`（不含税），同时有 4 个下游 BI 看板仍在查 `ex:revenue`。\n\n请写出：\n1. v2.0.0 的本体头与 `ex:revenue` 的废弃声明（Turtle）；\n2. 说明存量数据回填时，为什么不能直接把所有旧 `ex:revenue` 一律复制成 `ex:netRevenue`；\n3. 列出发布前必须通过的三项自动化门禁检查。",
+          "instructions": "「鲜途冷链零售」本体 v2.0.0 中有一个属性 `xt:revenue`（早期未区分含税与不含税，各子公司混用）。现在要升级到 v3.0.0，将其拆分为 `xt:grossRevenue`（含税）与 `xt:netRevenue`（不含税），同时有 4 个下游 BI 看板仍在查询 `xt:revenue`；此外，新并购的「海港速冷」本体中有一个类 `hp:ReeferTruck` 被自动匹配器标成了 `owl:equivalentClass xt:ColdStorageBuilding`（而鲜途本体声明 `xt:Vehicle owl:disjointWith xt:Building`）。\n\n请完成：\n1. 写出 v3.0.0 的本体头与 `xt:revenue` 的废弃声明及过渡桥接（Turtle）；\n2. 指出自动匹配器对 `hp:ReeferTruck` 的对齐会引发什么逻辑后果，并给出修复动作；\n3. 说明存量 `xt:revenue` 数据回填时为什么不能一律复制为 `xt:netRevenue`，以及发布前必须通过的三项 CI 门禁。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "注意使用 owl:versionIRI、owl:priorVersion、owl:deprecated true、dcterms:isReplacedBy；思考缺少税率依据的存量数据应如何标记状态。",
+              "text": "注意 owl:versionIRI、owl:priorVersion、owl:deprecated true、dcterms:isReplacedBy；思考 Vehicle 与 Building 互斥时 equivalentClass 会推出什么不可满足类；存量数据缺税率依据应保留待核验。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 本体头声明 owl:versionIRI <.../2.0.0> 与 owl:priorVersion <.../1.0.0>；旧属性 ex:revenue 标注 owl:deprecated true、rdfs:comment 说明混用风险及 dcterms:isReplacedBy ex:grossRevenue, ex:netRevenue。\n2. 旧数据来源混杂了含税与不含税口径，盲目全量复制到 netRevenue 会污染财务真相；必须按来源系统/原始凭证核对税率口径后分批回填，无法确认口径的记录保留在旧属性或标为待人工核验状态。\n3. 三项门禁：OWL 逻辑一致性检测（无不可满足类）、SHACL 存量数据与新规则乾跑校验、既有能力问题 SPARQL 回归集与下游查询日志监控。",
+              "text": "1. 本体头声明 owl:versionIRI <.../3.0.0> 与 owl:priorVersion <.../2.0.0>；旧属性 xt:revenue 标注 owl:deprecated true、rdfs:comment 与 dcterms:isReplacedBy xt:grossRevenue, xt:netRevenue，并用 rdfs:subPropertyOf 临时桥接让旧 BI 看板在废弃窗口期不中断。\n2. 因 Vehicle 与 Building 互斥，将 hp:ReeferTruck 与 xt:ColdStorageBuilding 设为 equivalentClass 会使推理机推出 hp:ReeferTruck subClassOf owl:Nothing（不可满足类），整个对齐本体失谐！修复方式：撤销该等价公理，改对齐为 hp:ReeferTruck rdfs:subClassOf xt:ColdChainVehicle，并在 SSSOM 中记录剔除理由。\n3. 存量 xt:revenue 混杂了含税与不含税口径，盲目全量复制到 netRevenue 会污染财务真相；必须按来源凭证核对税率后分批回填，口径不明者显式标入待核验队列。三项 CI 门禁：① OWL 逻辑一致性与可满足性检查；② SHACL 存量乾跑校验；③ 既有能力问题 SPARQL 回归集。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-domain-ontology-evolution-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-domain-ontology-evolution-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "生产图谱已有 50 万条数据使用了 `ex:hasOwner`，现在业务要求把它拆分为 `ex:legalOwner`（法律所有权）与 `ex:operationalOwner`（实际运营方）。最安全的演进步骤是？",
+      "version": "3.0.0",
+      "baselinePrompt": "生产图谱已有 50 万条数据使用了 `xt:hasOwner`，现在业务要求把它拆分为 `xt:legalOwner`（法律所有权）与 `xt:operationalOwner`（实际运营方）。最安全的演进步骤是？",
       "transfer": {
         "id": "public-course-domain-ontology-evolution-3-transfer",
-        "version": "2.0.0",
-        "prompt": "团队准备在新版本中给 `ex:Supplier` 的 SHACL 规则新增一条强制约束 `sh:minCount 1`（要求必须有 `ex:esgScore`），但线上 10 万家老供应商目前都没有这个字段。请设计不中断线上写入的渐进收紧策略。",
+        "version": "3.0.0",
+        "prompt": "团队准备在新版本中给 `xt:Supplier` 的 SHACL 规则新增一条强制约束 `sh:minCount 1`（要求必须有 `xt:coldChainAuditScore`），但线上 10 万家老供应商目前都没有这个字段。请设计不中断线上写入的渐进收紧策略。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +104,50 @@
             "type": "text"
           }
         ],
-        "reference": "采用两步收紧策略：第一步，在 v2.x 中把该 SHACL 约束的严重级别设为 sh:Warning（或仅针对 createdAt >= 某日期的新增供应商生效），让写入流水线持续吐出告警清单而不是直接拒单，同时推动存量补采；第二步，当存量完整率达到阈值或老供应商完成迁移后，再将该 Shape 升级为 sh:Violation 硬拦截门禁。",
+        "reference": "采用两步渐进收紧策略：第一步，在 v2.x 中把该 SHACL 约束的严重级别设为 sh:Warning（或通过 target 限定仅对 createdAt >= 发布日的新增供应商生效），让写入流水线持续吐出告警清单而不是直接拒单，同时推动业务团队补采存量评分；第二步，待存量完整率达标或老供应商完成回填后，再在大版本中将严重级别升级为 sh:Violation 硬拦截门禁。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "版本声明与废弃协议规范性",
+          "label": "模式级本体对齐与一致性修复准确度",
           "anchors": [
             {
               "level": 0,
-              "description": "直接删除旧 IRI 或原地修改语义，无版本追踪。"
+              "description": "未能发现互斥类对齐引发的不可满足类问题，或混淆实例解析与模式对齐。"
             },
             {
               "level": 1,
-              "description": "写了废弃注释但缺少版本 IRI、替代指针或过渡桥接设计。"
+              "description": "看出两类不该合并，但未从 OWL 推理逻辑（owl:Nothing）和修复策略层面解释。"
             },
             {
               "level": 2,
-              "description": "规范使用 owl:versionIRI、owl:deprecated、isReplacedBy 与渐进迁移步骤。"
+              "description": "准确诊断不可满足类成因，结合词法/结构/外延三信号与逻辑修复给出合理对齐。"
             }
           ],
-          "remediation": "遵循 Expand → Backfill → Contract 三阶段，绝不原地改变旧 IRI 含义。",
+          "remediation": "任何跨本体类等价断言合并前，必须先跑一遍 OWL 推理机确认不存在新的不可满足类。",
           "goalIds": [
             "public-course-domain-ontology-evolution-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "存量数据诚实性保护",
+          "label": "版本声明、废弃协议与诚实回填",
           "anchors": [
             {
               "level": 0,
-              "description": "把口径不明的历史数据强行映射到新字段。"
+              "description": "直接删除旧 IRI 或把口径不明的历史数据强行映射到新字段。"
             },
             {
               "level": 1,
-              "description": "意识到存量风险，但未提出分源核验或告警过渡机制。"
+              "description": "写了废弃注释但缺少版本 IRI、替换指针或分源核验机制。"
             },
             {
               "level": 2,
-              "description": "严守来源核验原则，对未确认口径或缺失字段采用分批核验与 Warning 渐进门禁。"
+              "description": "规范使用 owl:versionIRI、owl:deprecated、isReplacedBy 与三阶段零中断迁移，诚实隔离未知口径。"
             }
           ],
-          "remediation": "宁可保留「待核验」，也绝不把未知口径伪装成精确新字段。",
+          "remediation": "严格遵循 Expand → Backfill → Contract 三阶段，宁可保留待核验，绝不伪造历史口径。",
           "goalIds": [
             "public-course-domain-ontology-evolution-3-goal-2"
           ]
@@ -145,90 +157,130 @@
     },
     "dataset": {
       "id": "public-course-domain-ontology-evolution-3-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
-      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
-      "coverage": "聚焦本节目标对应的标准子集与核心边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "version": "3.0.0",
+      "title": "鲜途冷链并购海港速冷的 TBox 对齐与零中断升级情境",
+      "provenance": "基于 W3C OWL 2、SHACL、PROV-O、SSSOM 与 Stanford CS520 / OpenHPI 公开课构造的教学合成情境。",
+      "purpose": "检验跨本体模式级对齐、逻辑一致性修复、语义化版本治理与零中断图谱迁移能力",
+      "grain": "跨组织 TBox 类/属性映射对与本体版本发布变更集",
+      "coverage": "覆盖三路融合对齐打分、不可满足类排错、Expand-Backfill-Contract 迁移与 CI 三关门禁",
+      "timeSemantics": "合成版本演进时点（v2.0.0 → v2.1.0 → v3.0.0）",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合具体推理机（如 HermiT / ELK / Pellet）及三元组库事务吞吐测试批量迁移窗口。",
+        "本节案例为合成工程情境，不构成对特定并购数据集成系统的合规认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 本体版本演进治理：语义化版本、owl:deprecated 与零中断图迁移\n\n数据库有 `ALTER TABLE` 迁移规范，API 有 v1/v2 废弃窗口，而知识图谱如果随意改类名、删属性、收紧约束，就会让线上的 SPARQL 查询、SHACL 质检和 GraphRAG 检索瞬间静默失效。\n\n## 学完能做什么\n\n- 能区分本体的非破坏性变更与破坏性变更，应用 `owl:versionIRI` 与 `owl:priorVersion` 进行版本治理。\n- 能编写包含 `owl:deprecated`、替换指向与 `SPARQL UPDATE` 数据回填的零中断迁移方案。\n\n## 变更影响矩阵：哪些改动会炸掉线上系统？\n\n| 变更类型 | 典型操作 | 风险等级 | 治理规则 |\n|---|---|---|---|\n| **纯增量扩展** | 新增子类、新增可选属性、放宽 SHACL `sh:maxCount` | 低（Minor） | 直接发布小版本，确保不破坏既有能力问题集 |\n| **约束收紧** | 在 SHACL 新增 `sh:minCount 1`、新增 `owl:disjointWith` | 中高（Major） | 先跑全量存量数据乾跑校验（Dry-Run），清零违例或设过渡告警级别 `sh:Warning` |\n| **语义漂移 / 拆分** | 一个属性拆为两个、修改既有 IRI 业务定义 | 极高（禁止原地改义） | **严禁复用旧 IRI 表达新语义！** 必须新建 IRI，旧 IRI 标 `owl:deprecated true` |\n| **类合并** | 两个历史类合并为一个统一类 | 高（Major） | 保留旧 IRI 为 `owl:deprecated`，用 `dcterms:isReplacedBy` 指向新类，过渡期提供等价桥接视图 |\n\n## 标准的本体版本声明与废弃协议（Turtle 实操）\n\n```turtle\n@prefix ex:      <https://example.org/supply#> .\n@prefix owl:     <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .\n\n# 本体头：固定基础 IRI + 不可变版本 IRI + 前驱版本指针\n<https://example.org/supply> a owl:Ontology ;\n  owl:versionIRI   <https://example.org/supply/2.1.0> ;\n  owl:priorVersion <https://example.org/supply/2.0.0> ;\n  owl:versionInfo  \"2.1.0: 拆分 hasOwner 为 legalOwner 与 operationalOwner\" .\n\n# 旧属性进入废弃观察期：保持可读，但显式标注废弃原因与替代项\nex:hasOwner a owl:ObjectProperty ;\n  owl:deprecated true ;\n  rdfs:comment \"自 2.1.0 起废弃：原语义混淆了法律所有权与运营权，请改用 ex:legalOwner 或 ex:operationalOwner。\"@zh ;\n  dcterms:isReplacedBy ex:legalOwner , ex:operationalOwner .\n\n# 新属性设为旧属性的子属性（桥接期让旧查询仍能通过 RDFS 推理读到新数据！）\nex:legalOwner a owl:ObjectProperty ;\n  rdfs:subPropertyOf ex:hasOwner .\n\nex:operationalOwner a owl:ObjectProperty ;\n  rdfs:subPropertyOf ex:hasOwner .\n```\n\n## 示范：三阶段零中断图谱迁移（Expand → Backfill → Contract）\n\n1. **阶段一（Expand 扩展发布）**：发布 v2.1.0 本体，保留 `ex:hasOwner` 并声明 `rdfs:subPropertyOf` 桥接；更新上游写入管道开始双写新属性。\n2. **阶段二（Backfill 存量回填与核验）**：结合外部证据表，用受控的 `SPARQL UPDATE` 在命名图中批量回填新属性，并用 SHACL 验证每条旧记录都已显式归类（绝不把旧数据盲目全复制给两个新属性！）。\n3. **阶段三（Contract 收口下线）**：监控 SPARQL 网关日志确认 30 天内零下游查询引用 `ex:hasOwner`，再在新大版本 v3.0.0 中移除桥接并归档历史命名图。\n\n## 反例：把「URI 改个更顺口的名字」当成重构\n\n某工程师觉得 `ex:Client` 不够正式，直接把全库 IRI 批量改名为 `ex:CustomerEntity`，未保留旧 IRI 或 `owl:equivalentClass` 映射。结果外部 BI、历史笔记引用和 3 个下游微服务全部查不到数据。**公开 IRI 就像已发表的学术 DOI：一旦发布就永远保留解析与去向说明，绝不静默消失。**\n\n## 使用时注意\n\n- 每次本体发版前，必须在 CI 流水线中自动跑三关：① OWL 一致性推理检查（无 `owl:Nothing`）；② SHACL 存量数据回归检查；③ 历史能力问题 SPARQL 断言集。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)；[Shapes Constraint Language](https://www.w3.org/TR/shacl/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# 模式级本体对齐（Ontology Matching）与版本演进：语义化版本、owl:deprecated 与零中断图迁移\n\n当「鲜途冷链零售」收购区域冷链服务商「海港速冷」后，技术团队同时撞上了两堵高墙：第一堵墙是**跨组织 Schema 打架**——鲜途管冷库叫 `xt:ColdStorageFacility`、管承运商叫 `xt:Carrier`，海港速冷管冷库叫 `hp:ReeferWarehouse`、管冷藏车叫 `hp:TempControlledTruck`，两套本体 TBox 不对齐，并表查询寸步难行；第二堵墙是**存量本体演进**——鲜途生产图谱里已有 50 万条记录挂着语义模糊的 `xt:hasOwner`，现在必须拆分为 `xt:legalOwner`（产权方）与 `xt:operationalOwner`（运营方），同时还不能把 4 个在线 BI 看板和风控网关弄崩。\n\n解决这两堵墙，分别依靠**模式级本体对齐（Ontology Matching）**与**零中断本体版本治理**。\n\n## 学完能做什么\n\n- 严格区分**模式级本体对齐**与实例级实体解析，能综合词法、结构、外延（实例重合）三路信号对齐异构 TBox，并通过 OWL 逻辑一致性检查拦截不可满足类。\n- 按影响级别划分本体演进变更，规范编写 `owl:versionIRI`、`owl:priorVersion`、`owl:deprecated` 与 `dcterms:isReplacedBy`。\n- 落地 `Expand → Backfill → Contract` 三阶段**零中断**迁移方案，写出带诚实性保护的 `SPARQL UPDATE` 存量回填脚本。\n\n## 模式级本体对齐 vs 实例级实体解析：切勿混为一谈\n\n很多团队在数据合并时分不清「对齐 Schema」和「合并实体」，直接拿实体去重脚本去跑类名合并，后果往往是灾难性的：\n\n| 维度 | 模式级本体对齐（Ontology Matching / TBox Alignment） | 实例级实体解析（Entity Resolution / ABox Linking） |\n|---|---|---|\n| **对齐对象** | 两个本体的类、对象属性、数据属性（如 `hp:ReeferWarehouse` ↔ `xt:ColdStorageFacility`） | 两个数据源里的具体个体（如「晨湾冷链 ERP#102」↔「晨湾食品 发票#884」） |\n| **一次误判的爆炸半径** | **全库级灾难**：错写一条 `owl:equivalentClass`，可能让整类数万个实例瞬间全部归错类，甚至触发推理机判定不可满足类（`owl:Nothing`） | **局部簇级污染**：错连一条实例边主要污染相关联的实体簇 |\n| **核心信号** | 词法标签、父子类层级与定义域/值域结构、共享实例的外延交集、OWL 逻辑一致性约束 | 规范化名称、税号/地址/电话等属性值概率权重（Fellegi-Sunter） |\n| **标准交付产物** | SSSOM 映射表 + 经一致性检验的桥接公理（`owl:equivalentClass` / `rdfs:subClassOf`） | 主实体 Crosswalk 账本 + 黄金记录视图 |\n\n## 慢动作手算：三路融合信号与逻辑一致性修复\n\n为了把「海港速冷（`hp:`）」本体对齐到「鲜途冷链零售（`xt:`）」本体，我们绝不能只看名字像不像，而是同时计算三路正交信号（如 Stanford CS520 与 OpenHPI 公开课强调的多策略融合）：\n1. **词法信号 $$S_{\\text{lex}}$$**：对多语言标签与注释做归一化、同义词扩展后的字符串/嵌入相似度；\n2. **结构信号 $$S_{\\text{struct}}$$**：两类所拥有的属性集合（如 `hasMinTemp`、`hasCapacityM3`）与父类邻居的重叠率；\n3. **外延/实例信号 $$S_{\\text{ext}}$$**：在两家公司共同合作的 200 个已对齐枢纽网点上，计算类实例集合的 Jaccard 重合度：\n\n$$\nS_{\\text{ext}}(C_1, C_2) = \\frac{|I(C_1) \\cap I(C_2)|}{|I(C_1) \\cup I(C_2)|}\n$$\n\n取加权综合分 $$S = 0.3\\,S_{\\text{lex}} + 0.3\\,S_{\\text{struct}} + 0.4\\,S_{\\text{ext}}$$，来看 4 对真实候选类对齐的慢动作打分表：\n\n| 候选对齐对 `(hp:源类, xt:目标类)` | 词法 $$S_{\\text{lex}}$$ | 结构 $$S_{\\text{struct}}$$ | 实例重合 $$S_{\\text{ext}}$$ | 综合分 $$S$$ | 逻辑一致性校验结果 | 最终对齐决策 |\n|---|---|---|---|---|---|---|\n| `(hp:ReeferWarehouse, xt:ColdStorageFacility)` | 0.62 | 0.90 | $$48/52 \\approx 0.92$$ | **0.82** | 通过（同属 `Building` 分支） | 采纳 `owl:equivalentClass` |\n| `(hp:ColdDeliveryVan, xt:ColdChainVehicle)` | 0.75 | 0.85 | $$30/60 = 0.50$$（真子集） | **0.68** | 通过（包含关系更准确） | 采纳 `rdfs:subClassOf` |\n| `(hp:operatedBy, xt:operationalOwner)` | 0.70 | 0.88 | $$80/85 \\approx 0.94$$ | **0.85** | 通过（定义域/值域兼容） | 采纳 `owl:equivalentProperty` |\n| `(hp:TempControlledTruck, xt:ColdStorageFacility)` | 0.58 | **0.80**（都有温控上下限属性） | $$0/80 = 0.00$$ | 0.41（若无实例信号仅靠前两项高达 0.69！） | **致命失谐：`owl:Nothing`！** | **硬拦截并修复删除** |\n\n请重点盯住第 4 行——这正是模式级本体对齐最经典的**逻辑失谐陷阱（Logical Incoherence）**：\n- 如果缺乏实例外延数据，只凭词法和属性结构，冷藏车 `hp:TempControlledTruck` 和冷库 `xt:ColdStorageFacility` 都带有 `hasMinTemp`、`hasMaxTemp`、`hasVolumeM3`，很容易被自动匹配器给出 `0.69` 的候选等价边 `hp:TempControlledTruck owl:equivalentClass xt:ColdStorageFacility`。\n- 然而源本体声明了 `hp:TempControlledTruck rdfs:subClassOf xt:Vehicle`，目标本体声明了 `xt:ColdStorageFacility rdfs:subClassOf xt:Building`，且顶层公理规定了 `xt:Vehicle owl:disjointWith xt:Building`（车和建筑互斥）！\n- 一旦合并，OWL 推理机立刻推导出：**任何一辆冷藏车既是 `Vehicle` 又是 `Building`，逻辑矛盾，因此 `hp:TempControlledTruck rdfs:subClassOf owl:Nothing`（不可满足类）！** 接下来只要库里插进哪怕 1 辆冷藏车实例，整张知识图谱就彻底逻辑崩溃。\n\n**修复动作（Alignment Repair）**：在发布对齐映射前，必跑 OWL 推理机检查是否存在新增不可满足类；一旦触发，按最小冲突集合（Minimal Unsatisfiability-Preserving Subset）优先剔除置信度最低的跨本体对齐边（绝不为了迁就错误映射而去删掉正确的领域互斥公理），并把所有通过检验的对齐条目沉淀到 SSSOM TSV 文件中受控发布。\n\n## 本体演进影响矩阵与标准废弃协议（Turtle 实操）\n\n对齐完外部 Schema 后，内部本体也要持续迭代。对待生产本体，必须像对待公共 REST API 一样严守语义化版本（SemVer）契约：\n\n| 变更类别 | 典型操作 | 破坏风险 | 版本号与治理规则 |\n|---|---|---|---|\n| **纯增量扩展** | 新增子类、新增可选属性、放宽 SHACL `sh:maxCount` | 低 | 升 Minor（如 `2.0.0 → 2.1.0`），确保旧能力问题回归全绿 |\n| **约束收紧** | 新增 `sh:minCount 1`、新增 `owl:disjointWith` | 中高 | 升 Major 或过渡期先设 `sh:Warning` 乾跑（Dry-Run），清零存量违例后再转硬拦截 |\n| **语义漂移 / 拆分** | 把 `xt:hasOwner` 原地改成仅表示法律产权、修改既有 IRI 定义 | **极高（严格禁止）** | **严禁复用旧 IRI 表达新语义！** 必须新建 IRI，旧 IRI 标 `owl:deprecated true` |\n| **类合并** | 合并两个历史类为新统一类 | 高 | 保留旧 IRI 为废弃状态，用 `dcterms:isReplacedBy` 指向新类并提供过渡等价视图 |\n\n下面看「鲜途冷链零售」v2.1.0 拆分 `xt:hasOwner` 的标准 Turtle 版本头与废弃协议：\n\n```turtle\n@prefix xt:      <https://example.org/xiantu/supply#> .\n@prefix owl:     <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .\n\n# 固定本体基础 IRI + 不可变版本 IRI + 前驱版本指针\n<https://example.org/xiantu/supply> a owl:Ontology ;\n  owl:versionIRI   <https://example.org/xiantu/supply/2.1.0> ;\n  owl:priorVersion <https://example.org/xiantu/supply/2.0.0> ;\n  owl:versionInfo  \"2.1.0: 拆分 hasOwner 为 legalOwner 与 operationalOwner，保留桥接窗口\" .\n\n# 旧属性进入废弃观察期：保持可查询，但显式宣告废弃原因与替代 IRI\nxt:hasOwner a owl:ObjectProperty ;\n  owl:deprecated true ;\n  rdfs:comment \"自 2.1.0 起废弃：原属性混用产权方与实际运营方，请改用 xt:legalOwner 或 xt:operationalOwner。\"@zh ;\n  dcterms:isReplacedBy xt:legalOwner , xt:operationalOwner .\n\n# 关键桥接：新属性声明为旧属性的子属性，过渡期内未升级的旧 BI 查询经 RDFS 推理仍能读到新数据\nxt:legalOwner a owl:ObjectProperty ;\n  rdfs:subPropertyOf xt:hasOwner .\n\nxt:operationalOwner a owl:ObjectProperty ;\n  rdfs:subPropertyOf xt:hasOwner .\n```\n\n## 三阶段零中断图谱迁移与可执行 SPARQL UPDATE 脚本\n\n要让 50 万条存量冷库归属数据平滑升级且线上服务**零中断**，必须严格走完 **Expand → Backfill → Contract** 三阶段：\n1. **Expand（扩展发布）**：上线 v2.1.0 本体，新增 `xt:legalOwner` 与 `xt:operationalOwner`，保留 `xt:hasOwner` 桥接；上游业务写入切为双写新属性。\n2. **Backfill（分源核验回填）**：用受控 `SPARQL UPDATE` 结合权威合同来源图回填新属性——**绝不把口径不明的老数据盲目复制成产权方**，而是只迁移有明确合同类型的记录，其余显式路由至人工核验命名图。\n3. **Contract（观察收口）**：持续监控 SPARQL 网关访问日志，确认连续 30 天零下游查询命中 `xt:hasOwner` 后，再在 v3.0.0 中移除旧桥接并归档历史图。\n\n```sparql\nPREFIX xt:   <https://example.org/xiantu/supply#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\n\n# 步骤 A：仅对「自持冷库合同」证据确凿的存量记录，回填 legalOwner 与 operationalOwner\nINSERT {\n  GRAPH xt:g_supply_v21 {\n    ?depot xt:legalOwner ?org ;\n           xt:operationalOwner ?org ;\n           prov:wasDerivedFrom xt:MigrationJob_202604_v21 .\n  }\n}\nWHERE {\n  GRAPH xt:g_supply_v20 {\n    ?depot a xt:ColdStorageFacility ;\n           xt:hasOwner ?org ;\n           xt:contractMode \"SELF_OWNED\" .\n  }\n} ;\n\n# 步骤 B：对合同模式缺失或为「外包托管」的存量记录，诚实写入待核验队列，绝不臆造产权归属\nINSERT {\n  GRAPH xt:g_pending_owner_audit {\n    ?depot xt:legacyHasOwner ?org ;\n           xt:auditStatus \"PENDING_SPLIT_REVIEW\" .\n  }\n}\nWHERE {\n  GRAPH xt:g_supply_v20 {\n    ?depot a xt:ColdStorageFacility ;\n           xt:hasOwner ?org .\n    FILTER NOT EXISTS { ?depot xt:contractMode \"SELF_OWNED\" . }\n  }\n}\n```\n\n## 边界反例：原地改名 URI 断链与悄悄引发语义漂移\n\n1. **反例一：把「IRI 改个更顺口的名字」当成代码重构**\n   某工程师觉得 `xt:ColdDepot` 不够规范，未经废弃期直接全局查找替换成 `xt:ColdStorageFacility`。发布当晚，外部报关对接脚本、历史审计快照和 3 个下游微服务全部返回空集。**已发布的 IRI 如同论文 DOI：只能新增、废弃并指向替代项，绝不可静默蒸发。**\n2. **反例二：悄悄改变旧属性的业务口径（语义漂移）**\n   为了省掉升级版本号，团队直接在文档里宣布「即日起 `xt:hasOwner` 只表示产权方，不再表示运营方」。结果图谱里前半年的 30 万条数据存的仍是运营方，后半年的 20 万条存的是产权方，同一条谓词混进了两套互相矛盾的真相，且没有任何字段能把它们拆开——这就是最致命的**语义漂移（Semantic Drift）**。\n\n## 使用时注意\n\n- **本体发版 CI 三道硬门禁**：每次提交新版本 TBox 或跨本体 SSSOM 对齐映射，流水线必须自动跑通：① OWL 逻辑一致性与可满足性检查（零新增 `owl:Nothing`）；② SHACL 存量数据回归乾跑；③ 既有能力问题（Competency Questions）SPARQL 断言集。\n- **区分「废弃」与「删除」**：标了 `owl:deprecated true` 的术语依然保留在本体文档与元数据索引中，确保历史双时态快照在 5 年后依然可解析、可审计。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)；[Shapes Constraint Language](https://www.w3.org/TR/shacl/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）](https://open.hpi.de/courses/knowledgegraphs2023)；[SSSOM（Simple Standard for Sharing Ontological Mappings）本体映射开放规范](https://mapping-commons.github.io/sssom/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "prov-primer",
-        "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
+        "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
         "title": "W3C PROV-O 溯源本体指南",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/prov-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 W3C PROV-O 迁移批次派生与修订活动建模章节",
+        "teachingUse": "用于规范记录本体迁移批次与存量回填数据的来源证据",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 OWL 2 Primer 版本管理（owl:versionIRI / owl:deprecated）与互斥类一致性章节",
+        "teachingUse": "用于核对本体版本声明、废弃协议与不可满足类推理机理",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "shacl",
-        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
         "title": "Shapes Constraint Language",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/shacl/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 SHACL 严重级别（sh:Warning / sh:Violation）与存量校验章节",
+        "teachingUse": "用于设计约束收紧过渡期的渐进门禁与迁移回归检查",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "stanford-cs520",
+        "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+        "title": "Stanford CS520 Knowledge Graphs 公开课",
+        "author": "web.stanford.edu",
+        "url": "https://web.stanford.edu/class/cs520/",
+        "locator": "参见 Knowledge Graph Schema Alignment 与 Evolution 主题讲义",
+        "teachingUse": "用于核对模式级对齐与实例级解析的边界及图谱演进工程实践",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openhpi-kg",
+        "version": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a",
+        "title": "OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）",
+        "author": "open.hpi.de",
+        "url": "https://open.hpi.de/courses/knowledgegraphs2023",
+        "locator": "参见 Ontology Matching、语义一致性检查与知识图谱维护模块",
+        "teachingUse": "用于核对词法/结构/外延三路对齐信号与逻辑修复流程",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "sssom-spec",
+        "version": "f934d5215973ec62ab311f075cf3abcbf8b3854db3fcbbc34df5e01a3232b412",
+        "title": "SSSOM（Simple Standard for Sharing Ontological Mappings）本体映射开放规范",
+        "author": "mapping-commons.github.io",
+        "url": "https://mapping-commons.github.io/sssom/",
+        "locator": "参见 SSSOM 模式级映射发布、审核与修复元数据规范",
+        "teachingUse": "用于把模式级本体对齐结果沉淀为可审计、可回滚的映射资产",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "生产图谱已有 50 万条数据使用了 `ex:hasOwner`，现在业务要求把它拆分为 `ex:legalOwner`（法律所有权）与 `ex:operationalOwner`（实际运营方）。最安全的演进步骤是？",
+    "question": "生产图谱已有 50 万条数据使用了 `xt:hasOwner`，现在业务要求把它拆分为 `xt:legalOwner`（法律所有权）与 `xt:operationalOwner`（实际运营方）。最安全的演进步骤是？",
     "options": [
-      "发布新版本 IRI，新增两个精确属性，保留 ex:hasOwner 并标记 owl:deprecated true 且设为两新属性的父属性（rdfs:subPropertyOf）或双写过渡，待下游查询迁移并跑通回归测试后再下线。",
-      "直接全局查找替换删掉 ex:hasOwner，让下游报错自己修。",
-      "悄悄修改 ex:hasOwner 的文档注释，不改 IRI 也不通知下游。"
+      "发布新版本 IRI，新增两个精确属性，保留 xt:hasOwner 并标记 owl:deprecated true 且设为两新属性的父属性（rdfs:subPropertyOf）或双写过渡，待下游查询迁移并跑通回归测试后再下线。",
+      "直接全局查找替换删掉 xt:hasOwner，让下游报错自己修。",
+      "悄悄修改 xt:hasOwner 的文档注释，不改 IRI 也不通知下游。"
     ],
     "correctIndex": 0,
-    "explanation": "绝不可原地改变既有 IRI 的语义（Semantic Drift），也不可未经废弃期直接删除生产 IRI！通过新属性 + 父子属性桥接 / 废弃声明 + 迁移脚本，可实现平滑零中断升级。"
+    "explanation": "绝不可原地改变既有 IRI 的语义（语义漂移），也不可未经废弃期直接删除生产 IRI！通过新属性 + 父子属性桥接 / 废弃声明 + SPARQL UPDATE 分源核验迁移，可实现平滑零中断升级。"
   },
   "concepts": [
     "owl:versionIRI",
     "owl:deprecated",
     "语义漂移",
     "零中断",
-    "SPARQL UPDATE"
+    "SPARQL UPDATE",
+    "模式级本体对齐"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 Type-A 重大升级：新增模式级本体对齐三路信号手算与 OWL 一致性修复，保留语义化版本与零中断迁移实战并完成全源核验；未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "prov-primer": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
-      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+      "prov-primer": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
+      "shacl": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
+      "stanford-cs520": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+      "openhpi-kg": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a",
+      "sssom-spec": "f934d5215973ec62ab311f075cf3abcbf8b3854db3fcbbc34df5e01a3232b412"
     },
     "sourceUrls": {
       "prov-primer": "https://www.w3.org/TR/prov-primer/",
       "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
-      "shacl": "https://www.w3.org/TR/shacl/"
+      "shacl": "https://www.w3.org/TR/shacl/",
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/",
+      "openhpi-kg": "https://open.hpi.de/courses/knowledgegraphs2023",
+      "sssom-spec": "https://mapping-commons.github.io/sssom/"
     },
-    "contractHash": "6a09723d88b42159e9136371c5ad76519b30d396fc6fa05537e3561ad14062b7"
+    "contractHash": "9810834913a5669d1643c838b5e5692e53c7dcac9cacf059ed85dd66e583096f"
   }
 }

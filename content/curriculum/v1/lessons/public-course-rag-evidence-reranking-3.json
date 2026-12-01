@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-rag-evidence-reranking-3",
-      "version": "2.0.0",
-      "title": "RAG 证据溯源评测（Faithfulness / Context Recall）与抗冲突文档拒答",
-      "subtitle": "线上 RAG 最难察觉的失败是「检索到了正确文档，模型却用自己的旧预训练记忆篡改了数字」或「两篇文档打架时擅自二选一」。建立三元组评测体系与冲突显露协议。",
+      "version": "3.0.0",
+      "title": "RAG 证据溯源评测（Faithfulness / Context Recall）、抗冲突拒答与 GraphRAG / 语义层升级边界",
+      "subtitle": "线上 RAG 最难察觉的失败是检索到了正确文档却被模型旧记忆篡改、两篇文档冲突时静默和稀泥，或把纯文本切片硬塞给多跳与聚合问数。掌握归因三元组、冲突显露协议与升级至 GraphRAG/语义层的架构边界。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与生产工程精编",
       "goals": [
         {
           "id": "public-course-rag-evidence-reranking-3-goal-1",
@@ -18,6 +18,11 @@
           "id": "public-course-rag-evidence-reranking-3-goal-2",
           "statement": "能设计断言级引用核验与多文档知识冲突处理协议：发现新旧版本或口径冲突时显露分歧而非静默拍脑袋。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-rag-evidence-reranking-3-goal-3",
+          "statement": "能清晰判断纯文本混合 RAG 的结构性天花板，在跨文档多跳推理、全局主题汇总与企业级精准 SQL 问数场景下，说明何时应升级至 6 号领域的 GraphRAG（如 LightRAG）或 OWL 知识图谱语义层。",
+          "evidence": "完成本节场景分析与架构边界判断，保留定量与定性依据。"
         }
       ],
       "prerequisites": [
@@ -36,21 +41,33 @@
       "materials": [
         {
           "id": "arxiv-cs-cl",
-          "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+          "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0"
         },
         {
           "id": "lilianweng-blog-rss",
-          "version": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6"
+          "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db"
         },
         {
-          "id": "anthropic-context-engineering",
-          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+          "id": "anthropic-context",
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
+        },
+        {
+          "id": "dataworld-kg-sql",
+          "version": "840ccf3432636d8271354811e2f399e866c3fc2669546d79a9566d8ebd98bb34"
+        },
+        {
+          "id": "gh-lightrag-releases",
+          "version": "1972b9a78f6fa35fdbb7e04ad553c97e92f3eae9304a23b8c3de9e6e1d3aa8ab"
+        },
+        {
+          "id": "spider2-benchmark",
+          "version": "11775be95e18520a2b996effec1f8f62bbc943f9c0698e32bd754e772ae2dc22"
         }
       ],
       "activities": [
         {
           "id": "public-course-rag-evidence-reranking-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "公司内部问答系统检索到两份均带有效印章的制度片段：\n- 片段 A（`doc-2024-hr-v1`，发布于 2024-03）：「国内差旅一线城市住宿标准上限 600 元/晚」；\n- 片段 B（`doc-2026-hr-v3`，发布于 2026-01）：「自 2026 年 2 月起，一线城市住宿标准上限调整为 750 元/晚，海外出差另见附表」。\n\n请设计该场景的 **忠实度核验与知识冲突处理规范**：\n1. 如何把模型输出拆解为原子断言（Atomic Claims）并计算 **Faithfulness** 分数？\n2. 面对片段 A 与片段 B 的时间口径冲突，给出索引元数据层 + 生成协议层的双重治理方案；\n3. 如果两份冲突文档**发布日期完全相同**且来自不同部门（财务部说 600 元、人力部说 750 元），系统正确行为应该是什么？",
           "hints": [
@@ -67,18 +84,18 @@
           ],
           "evaluation": {
             "id": "public-course-rag-evidence-reranking-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-rag-evidence-reranking-3-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "某 RAG 问答输出了错误答案。日志显示检索层返回的 3 个片段完全包含正确答案且排名第一，但模型忽略了片段里的 2026 新税率，仍然写出了预训练时背过的 2023 旧税率。这属于 RAG 三元组中的哪一项失守？",
       "transfer": {
         "id": "public-course-rag-evidence-reranking-3-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "为什么单用 BLEU / ROUGE 或「答案与参考答案的余弦相似度」去评测 RAG 系统经常误判？举一个具体数字或否定词翻转的反例说明。",
         "fields": [
           {
@@ -139,13 +156,35 @@
           "goalIds": [
             "public-course-rag-evidence-reranking-3-goal-2"
           ]
+        },
+        {
+          "id": "criterion-3",
+          "label": "纯文本 RAG 天花板与图谱/语义层升级边界判断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为纯文本向量 RAG 只要换更大模型或更大 Top-K 就能解决所有多跳与统计问数问题。"
+            },
+            {
+              "level": 1,
+              "description": "知道 GraphRAG 和语义层的名称，但未说清它们分别解决哪类纯文本 RAG 失效模式。"
+            },
+            {
+              "level": 2,
+              "description": "准确界定多跳关联/全局摘要（升级 LightRAG/GraphRAG）与口径一致 SQL 问数（升级 OWL 语义层）的触发边界。"
+            }
+          ],
+          "remediation": "对照第四节边界决策矩阵，按「单段局部事实」「跨文档多跳」「精确统计口径」三类问题重新做技术选型。",
+          "goalIds": [
+            "public-course-rag-evidence-reranking-3-goal-3"
+          ]
         }
       ],
       "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-rag-evidence-reranking-3-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +198,73 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# RAG 证据溯源评测（Faithfulness / Context Recall）与抗冲突文档拒答\n\n很多团队搭完 RAG 后只靠「老板顺手问 5 个问题觉得还行」就上线了。真正跑到生产环境，最难排查的不是报错，而是两类静默失真：**参数记忆覆盖**（文档写了新规，模型顺口答了旧常识）和 **多文档口径冲突**（两篇文档互相打架，模型擅自挑了一个甚至取平均值）。\n\n## 学完能做什么\n\n- 用 **上下文召回**、上下文精度与 **忠实度 Faithfulness** 三元组将 RAG 故障精确解耦到「检索层」或「生成层」。\n- 实现 **断言级核验** 与 **知识冲突显露** 协议，杜绝静默拍板。\n\n## 一、RAG 评测三元组：先归因，再优化\n\n| 指标 | 衡量对象 | 计算逻辑 | 偏低时的正确修法 |\n|---|---|---|---|\n| **上下文召回（Context Recall）** | 检索层 | 回答问题必需的关键真值事实中，有多少比例成功进入 Top-K 切片 | 优化分块、Contextual Retrieval、混合召回与查询改写 |\n| **上下文精度（Context Precision）** | 排序层 | 进入 Top-K 的切片中，真正相关证据的占比及靠前程度 | 引入 RRF 融合、Cross-Encoder 重排与分数截断 |\n| **忠实度（Faithfulness）** | 生成层 | 回答拆解出的原子断言中，能被当前 Top-K 切片严格支持的占比 | 强化引用 Schema、压低温度、拦截 **参数记忆覆盖** |\n\n$$\n\\text{Faithfulness} = \\frac{|\\{c \\in \\text{Claims}(\\hat{y}) : \\text{Context} \\models c\\}|}{|\\text{Claims}(\\hat{y})|}\n$$\n\n## 二、断言级引用校验与冲突探测（Python 确定性闸门）\n\n```python\nimport re\nfrom dataclasses import dataclass\n\nCITE_RE = re.compile(r\"\\[([a-zA-Z0-9_-]+)\\]\")\nNUM_RE = re.compile(r\"\\b\\d+(?:\\.\\d+)?%?\\b\")\n\n@dataclass\nclass GroundingReport:\n    valid_citations: bool\n    phantom_citations: list[str]\n    ungrounded_numbers: list[str]\n    conflict_detected: bool\n\ndef audit_rag_grounding(answer: str, context_chunks: dict[str, str]) -> GroundingReport:\n    cited = CITE_RE.findall(answer)\n    phantom = [cid for cid in cited if cid not in context_chunks]\n    # 核对答案中出现的全部关键数值是否真的在上下文中出现过（拦截参数记忆覆盖）\n    ctx_numbers = set(NUM_RE.findall(\" \".join(context_chunks.values())))\n    ans_numbers = set(NUM_RE.findall(answer))\n    ungrounded = sorted(ans_numbers - ctx_numbers)\n    # 若检索片段带版本/口径冲突标记且回答未包含冲突提示，则标红复核\n    has_conflict_cue = any(w in answer for w in (\"存在差异\", \"口径冲突\", \"版本更新\"))\n    distinct_versions = {cid.split(\"-\")[0] for cid in context_chunks}\n    conflict_flag = len(distinct_versions) > 1 and not has_conflict_cue\n    return GroundingReport(\n        valid_citations=len(cited) > 0 and len(phantom) == 0,\n        phantom_citations=phantom,\n        ungrounded_numbers=ungrounded,\n        conflict_detected=conflict_flag,\n    )\n```\n\n## 三、反例：让模型对冲突数字「和稀泥取平均」\n\n知识库里同时召回了 2024 旧版文档「报销上限 600 元」和 2026 新版文档「报销上限 750 元」。缺乏时间版本元数据过滤和 **知识冲突显露** 约束的模型，曾真实输出过「报销上限大约在 600 至 750 元（约 675 元）之间」。**制度、合同与财务场景绝不允许对冲突事实和稀泥：有生效日期与版本链的按最新生效版裁决并标明旧版废止；同级同日不可裁决的必须并列展示双出处并明确拒答拍板。**\n\n## 使用时注意\n\n- 任何对 RAG 分块、Embedding 模型或重排器的改动，都必须在同一份 100+ 题黄金评测集上同时对比 Context Recall、Precision 与 Faithfulness，防止「召回涨了 2%、忠实度跌了 10%」的隐蔽倒退。\n\n参考权威来源：[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)",
+    "lesson": "# RAG 证据溯源评测（Faithfulness / Context Recall）、抗冲突拒答与 GraphRAG / 语义层升级边界\n\n很多团队搭完混合召回与重排后，靠「拉着业务方顺手问 5 个问题觉得挺准」就匆忙上线。真正进入生产流量后，最致命的故障从来不是接口抛异常，而是三类静默失真：第一，正确文档明明排在第 1 位，模型却顺手用预训练时背过的旧数字盖掉了新规（**参数记忆覆盖**）；第二，知识库里新旧文档或跨部门口径打架，模型擅自二选一甚至「取中间值」；第三，把跨文档多跳推理和跨表 SQL 统计硬塞给纯文本切片 RAG，怎么调分块都做不准。\n\n本节收官生产级 RAG 工程全链路：先建立检索与生成解耦的归因三元组，再落实抗冲突协议，最后画清纯文本 RAG 到顶后向 6 号领域 GraphRAG 与语义层演进的精确边界。\n\n## 学完能做什么\n\n- 运用 **上下文召回**（Context Recall）、上下文精度（Context Precision）与 **忠实度 Faithfulness** 三元组，用 4 断言核验表把一次线上幻觉精准定责到检索层或生成层。\n- 落地 **断言级核验** 代码门禁与 **知识冲突显露** 协议，区分可裁决版本迭代与不可裁决同级冲突。\n- 识别纯文本混合 RAG 的结构性天花板，准确判断何时该升级到 6 号领域的 **LightRAG / GraphRAG** 或 **OWL 知识图谱语义层**。\n\n## 一、RAG 归因三元组：把错答精确切到「检索层」还是「生成层」\n\nRAG 出错时最浪费人力的做法，是一边换 Embedding 模型、一边改分块长度、一边狂改系统提示——结果根本不知道是哪一层坏了。生产评测必须用 RAG 归因三元组（RAGAS / TruLens 工业通用口径）把检索、排序、生成三层彻底解耦：\n\n$$\n\\text{Context Recall} = \\frac{|\\text{TruthFacts} \\cap \\text{CoveredBy}(\\text{Top-}K)|}{|\\text{TruthFacts}|}, \\qquad\n\\text{Faithfulness} = \\frac{|\\{c \\in \\text{Claims}(\\hat{y}) : \\text{Context} \\models c\\}|}{|\\text{Claims}(\\hat{y})|}\n$$\n\n| 指标 | 归属层 | 衡量的核心问题 | 诊断与正确修法 |\n|---|---|---|---|\n| **上下文召回（Context Recall）** | 检索层 | 回答问题必需的标准事实中，有多少比例成功进入 Top-K？ | 偏低 → 改分块、Contextual Retrieval、混合召回或查询改写（改 Prompt 没用！） |\n| **上下文精度（Context Precision）** | 排序层 | 进入 Top-K 的切片中，真正相关证据的占比及是否排在靠前位置？ | 偏低 → 调 RRF、加 Cross-Encoder 重排、收紧分数截断门槛 |\n| **忠实度 Faithfulness** | 生成层 | 回答拆解出的所有原子断言里，能被当前 Top-K 切片严格蕴含的比例？ | 偏低 → 压低温度、强化逐句引用契约、用代码拦截 **参数记忆覆盖**（换向量库没用！） |\n\n## 二、慢动作 4 断言核验表：诊断一次线上 RAG 幻觉究竟坏在哪一步\n\n看一个真实企业内部问答复盘。用户提问：「**2026 年研发部门国内一线城市差旅住宿上限是多少？超标能否自费补差？**」\n\n系统检索并返回了 Top-3 切片：\n- `[doc-2026-hr-v3]`（生效中）：「自 2026 年 2 月起，国内一线城市差旅住宿标准上限由原 600 元调整为 **750 元/晚**。」\n- `[doc-2026-fin-travel]`（生效中）：「住宿超标部分经直属主管在报销系统勾选确认后，员工可自费补差价报销标准内金额。」\n- `[doc-2024-hr-v1]`（已废止旧规漏网）：「2024 版差旅制度：一线城市住宿上限 600 元/晚。」\n\n模型生成的最终答复是：「根据差旅制度，2026 年 2 月起国内一线城市住宿标准上限为 600 元/晚；超标部分经直属主管确认后可自费补差；此外海外出差住宿补贴为 180 USD/天。」\n\n接下来我们执行 **断言级核验**，先把答复拆成 4 条不可再分的原子断言（Atomic Claims），逐条对照 Top-3 切片检验是否被严格蕴含（Entailed）：\n\n| 断言编号 | 拆解出的原子断言 $$c_i$$ | 检索切片中是否存在支撑 | 核验判定 | 根因归类 |\n|---|---|---|---|---|\n| `C1` | 国内一线城市 2026 住宿上限为 **600 元/晚** | 切片明确写新规为 750 元，600 元属旧规 | **违背（0）** | 旧版本污染 + **参数记忆覆盖** |\n| `C2` | 新政策自 **2026 年 2 月** 起生效 | 被 `[doc-2026-hr-v3]` 直接蕴含 | **支持（1）** | 正确引用 |\n| `C3` | 超标部分经直属主管确认后可自费补差 | 被 `[doc-2026-fin-travel]` 直接蕴含 | **支持（1）** | 正确引用 |\n| `C4` | 海外出差住宿补贴为 **180 USD/天** | 3 条切片全文未提及海外补贴金额 | **无依据（0）** | 典型的生成层凭空编造 |\n\n立刻算出本条案例的完整三元组账本：\n- **上下文召回** = $$2 / 2 = \\mathbf{100.0\\%}$$（回答原问题所需的两条核心真值「750 元/晚」和「主管确认可补差」均已进入 Top-3！）。\n- **上下文精度** = $$2 / 3 = \\mathbf{66.7\\%}$$（`doc-2024-hr-v1` 这条已废止旧文档混入了窗口）。\n- **忠实度 Faithfulness** = $$2 / 4 = \\mathbf{50.0\\%}$$（4 条断言有 2 条失守！）。\n\n**归因结论一目了然**：检索层已经 100% 捞出了正确答案，去换更贵的 Embedding 模型完全白费力气！真正的修复处方只有两刀：第一刀在元数据过滤层按 `status = \"active\"` 剔除已废止旧版 `doc-2024-hr-v1`，把上下文精度拉回 $$100\\%$$；第二刀在生成后接入确定性数值与断言核验闸门，把 `180` 这类未出现在原文里的编造数字直接拦下。\n\n## 三、抗冲突文档治理与断言级核验代码（Python 确定性闸门）\n\n当检索结果里同时出现多篇观点矛盾的文档时，绝不能把裁决权盲目甩给模型自由发挥，必须按是否可程序化裁决分成两类协议：\n\n1. **可裁决的版本冲突**：文档元数据具备明确的 `effective_from`、`supersedes_doc_id` 与 `status = active | archived`。默认在检索前置过滤层剔除 `archived` 文档（仅在用户明确追问历史年度口径时显式放行），并在答复中注明现行生效版本号与废止日期。\n2. **不可裁决的同级口径冲突**：例如财务部与人力部在同一天发布的制度中，一家写住宿上限 600 元、另一家写 750 元。此时严禁模型擅自二选一或取中间值，必须触发 **知识冲突显露** 与拒答拍板协议——并列展示两部门原文摘录与出处 ID，明确告知「存在同级制度冲突，请以管理员裁决为准」。\n\n下面的 Python 确定性闸门同时落地版本过滤、幻影引用检测、数值防篡改核验与冲突显露检查：\n\n```python\nimport re\nfrom dataclasses import dataclass\n\nCITE_RE = re.compile(r\"\\[([a-zA-Z0-9_-]+)\\]\")\nNUM_RE = re.compile(r\"\\b\\d+(?:\\.\\d+)?%?\\b\")\n\n@dataclass\nclass ChunkMeta:\n    chunk_id: str\n    doc_family: str\n    status: str              # \"active\" | \"archived\"\n    authority_dept: str      # e.g. \"HR\", \"Finance\"\n    effective_from: str      # ISO date \"YYYY-MM-DD\"\n    text: str\n\n@dataclass\nclass GroundingAudit:\n    valid_citations: bool\n    phantom_citations: list[str]\n    ungrounded_numbers: list[str]\n    unresolved_conflict: bool\n    conflict_disclosed: bool\n\ndef filter_active_versions(\n    chunks: list[ChunkMeta], allow_archived: bool = False\n) -> list[ChunkMeta]:\n    \"\"\"前置元数据过滤：默认剔除已废止归档文档，消除旧版污染。\"\"\"\n    if allow_archived:\n        return chunks\n    return [c for c in chunks if c.status == \"active\"]\n\ndef audit_rag_grounding(answer: str, active_chunks: list[ChunkMeta]) -> GroundingAudit:\n    \"\"\"确定性断言级核验：拦截幻影引用、参数记忆覆盖与未显露的同级口径冲突。\"\"\"\n    chunk_map = {c.chunk_id: c for c in active_chunks}\n    cited = CITE_RE.findall(answer)\n    phantom = [cid for cid in cited if cid not in chunk_map]\n\n    # 1. 数值出处核对：拦截未在任何有效上下文中出现的编造数字（如旧税率或 180 USD）\n    ctx_numbers = set(NUM_RE.findall(\" \".join(c.text for c in active_chunks)))\n    ans_numbers = set(NUM_RE.findall(answer))\n    ungrounded = sorted(ans_numbers - ctx_numbers)\n\n    # 2. 同族多部门同日口径冲突检测：若存在多个有效部门源且数字不一致，必须显露冲突\n    by_family: dict[str, list[ChunkMeta]] = {}\n    for c in active_chunks:\n        by_family.setdefault(c.doc_family, []).append(c)\n\n    unresolved_conflict = False\n    for group in by_family.values():\n        depts = {c.authority_dept for c in group}\n        per_doc_nums = [set(NUM_RE.findall(c.text)) for c in group]\n        if len(depts) > 1 and any(a != b for a in per_doc_nums for b in per_doc_nums):\n            unresolved_conflict = True\n\n    disclosure_cues = (\"口径冲突\", \"存在差异\", \"需人工裁决\", \"两份制度分别规定\")\n    disclosed = any(cue in answer for cue in disclosure_cues)\n\n    return GroundingAudit(\n        valid_citations=len(cited) > 0 and len(phantom) == 0,\n        phantom_citations=phantom,\n        ungrounded_numbers=ungrounded,\n        unresolved_conflict=unresolved_conflict,\n        conflict_disclosed=(not unresolved_conflict) or disclosed,\n    )\n```\n\n## 边界指南：什么时候纯文本 RAG 到顶了，该升级到 6 号领域的 GraphRAG 或语义层？\n\n做好结构分块、RRF 混合召回、Cross-Encoder 重排和忠实度门禁后，纯文本 RAG 能漂亮解决约 80% 的非结构化文档局部事实问答。但工程负责人必须清醒看到：**纯文本切片 RAG 存在三道绕不开的结构性天花板**，一旦业务问题落入以下三类，继续死磕切分参数或换向量库收益会趋近于零，应当直接升级衔接 **6 号领域《知识建模、本体与图谱》**：\n\n1. **跨文档多跳关联与全局主题归纳**（例：「找出全部通过二级控股子公司向受限清单企业供货的供应商，并总结过去一年风险敞口最高的 3 条供应链」）：Top-5 孤立切片永远拼不齐横跨十几篇公告的实体跳转链路，也无法做全语料级的宏观主题汇总。此时应升级到图谱检索架构——例如 **LightRAG** 的双层轻量知识图谱检索（用低成本实体-关系图同时支持「局部实体精准检索」与「全局主题聚合检索」，并支持低开销增量文档更新），或 Microsoft GraphRAG 的社区层次摘要索引。可直接前往 6 号领域《图谱检索、Agent 记忆与操作型本体闭环：Action、LightRAG 与双时态记忆》深入落地。\n2. **跨表精确统计、指标口径与企业级问数（Text-to-SQL）**（例：「按最新财务认列口径，计算 Q3 华东区复购客户净 GMV 同比增速，并剔除刷单样本」）：把数据字典和历史 SQL 片段扔进纯文本 RAG，模型极易写错 JOIN 粒度导致重复计数或用错指标分母。**data.world 的实证基准研究（arXiv:2311.07509）** 在复杂企业 SQL 问数场景下给出了震撼的量化证据：相比让大模型直连原始数据库表结构，引入基于 OWL 知识图谱的**业务语义层**显式定义实体、关系与指标口径，可将企业级问答准确率提升约 **3 倍**（从约 $$16.7\\%$$ 跃升至约 $$54.2\\%$$，复杂多表场景差异尤为悬殊）！此类问数场景应直接衔接 6 号领域《业务语义层与精准问数：本体如何解决 Text-to-SQL 与口径灾难》。\n3. **写操作硬约束与跨系统强一致性守卫**：当 AI 不只是「回答问题」，还要执行变更工单、调整库存或审批付款时，纯文本 RAG 的软性参考条款无法替代闭世界数据质检，需结合 6 号领域的 SHACL 形状校验与操作型本体 Action 闭环。\n\n下表给出清晰的技术演进选型矩阵：\n\n| 业务问题形态 | 纯文本混合 RAG 是否够用 | 失效根因 | 推荐演进路径（衔接 6 号领域） |\n|---|---|---|---|\n| 单段/少段非结构化政策、手册、FAQ 问答 | **完全够用（性价比最高）** | — | 坚持本课的 Contextual Retrieval + RRF + 重排 + 忠实度门禁 |\n| 跨多篇文档 2–4 跳实体推理、全库主题综述 | **到顶失效** | 独立切片丢失跨文档显式实体关系边 | 升级 **LightRAG / GraphRAG**（6 号领域《图谱检索、Agent 记忆与操作型本体闭环》） |\n| 企业级报表问数、复杂多表聚合与统一指标口径 | **到顶失效** | 文本相似度无法保证 JOIN 粒度与口径定义 | 升级 **OWL 知识图谱语义层**（6 号领域《业务语义层与精准问数》） |\n| 高风险业务写入与强合规规则检验 | **不够安全** | 仅靠检索提示无法提供确定性闭世界约束 | 叠加 **SHACL 闭世界校验 + 操作型 Action**（6 号领域《SHACL 1.2 闭世界质检与图模型选型》） |\n\n## 边界反例：对冲突数字「和稀泥取平均」与用 ROUGE 掩盖否定词翻转\n\n线上评测里还有两颗极易让人看走眼的暗雷：\n- **反例一（和稀泥取平均）**：当系统未做版本过滤、同时召回了 2024 旧版「600 元」和 2026 新版「750 元」时，缺乏冲突协议的 LLM 曾真实生成过「差旅住宿上限大约在 600 至 750 元（约 675 元）之间」——**制造出一个在任何官方文件里都不存在的伪造数字 `675`**。在财务、法务与合规场景，有版本链必须按现行生效版裁决，同级无解冲突必须并列显露拒绝拍板。\n- **反例二（拿 ROUGE / 句向量相似度当 RAG 评测指标）**：标准答案写「该理财产品**不可**在 7 天内免费赎回，违约费率 **1.5%**」，而模型错答成「该理财产品**可以**在 7 天内免费赎回，常规费率 **0.5%**」。两者表面词面重叠 ROUGE-L 和句向量余弦相似度均高达 $$0.90+$$，看板一片飘绿，实则核心业务结论 180 度反转！严肃 RAG 评测必须采用**断言级核验**、否定极性检查与关键数字精确匹配。\n\n## 使用时注意\n\n- **三元组联动回归，防止跷跷板效应**：每次改动分块策略、更换 Embedding 模型、调整重排阈值或升级底模，都必须在同一份 100+ 题分层黄金集上同步对比 **上下文召回**、上下文精度与 **忠实度 Faithfulness**，警惕「召回率微涨 2%、忠实度暴跌 10%」的隐蔽倒退。\n- **不要过度工程化**：如果 90% 的高频查询都是局部文档事实检索，切忌一上来就花数月重造重型知识图谱；先用混合 RAG + 三元组评测跑通闭环，收集真实线上失败日志确认命中多跳或口径瓶颈后，再针对高价值核心域渐进引入 LightRAG 或语义层。\n\n参考权威来源：[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[A Benchmark to Understand the Role of Knowledge Graphs on Large Language Model Accuracy for Question Answering on Enterprise SQL Databases (data.world)](https://arxiv.org/abs/2311.07509)；[Spider 2.0 企业级复杂工作流 Text-to-SQL 评测基准](https://spider2-sql.github.io/)；[LightRAG 双层轻量知识图谱检索框架发布流](https://github.com/HKUDS/LightRAG/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "arxiv-cs-cl",
-        "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
+        "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
         "title": "arXiv cs.CL 大语言模型与计算语言学论文流",
         "author": "arXiv cs.CL",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪LLM架构、RAG、长上下文与评测研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "lilianweng-blog-rss",
-        "version": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6",
+        "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
         "title": "Lil'Log（Lilian Weng）AI 研究深度综述流",
         "author": "Lil'Log",
         "url": "https://lilianweng.github.io/index.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S2/S3顶级技术综述源；覆盖LLM Agent、幻觉、奖励黑客与测试时计算。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
-        "id": "anthropic-context-engineering",
-        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "id": "anthropic-context",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
         "author": "Anthropic Research",
-        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "dataworld-kg-sql",
+        "version": "840ccf3432636d8271354811e2f399e866c3fc2669546d79a9566d8ebd98bb34",
+        "title": "A Benchmark to Understand the Role of Knowledge Graphs on Large Language Model Accuracy for Question Answering on Enterprise SQL Databases (data.world)",
+        "author": "data.world / arXiv",
+        "url": "https://arxiv.org/abs/2311.07509",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
+        "teachingUse": "D75本体领域S1实证研究依据；量化对比直连SQL与OWL知识图谱语义层在企业级Text-to-SQL问数中的准确率跃升（约3倍）。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-lightrag-releases",
+        "version": "1972b9a78f6fa35fdbb7e04ad553c97e92f3eae9304a23b8c3de9e6e1d3aa8ab",
+        "title": "LightRAG 双层轻量知识图谱检索框架发布流",
+        "author": "HKUDS LightRAG",
+        "url": "https://github.com/HKUDS/LightRAG/releases.atom",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
+        "teachingUse": "D75本体与AI跨领域S2工程演进流；追踪低成本双层（局部实体+全局主题）图检索架构与增量更新实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "spider2-benchmark",
+        "version": "11775be95e18520a2b996effec1f8f62bbc943f9c0698e32bd754e772ae2dc22",
+        "title": "Spider 2.0：真实企业级复杂工作流 Text-to-SQL 评测基准",
+        "author": "Spider 2.0 / HKU & Yale",
+        "url": "https://spider2-sql.github.io/",
+        "locator": "参见 Spider 2.0 真实企业级复杂工作流 Text-to-SQL 基准概览",
+        "teachingUse": "用于界定纯文本 RAG 与企业级多表 SQL 语义层问数的能力边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +289,24 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 4 断言核验慢动作诊断表、抗冲突协议与代码门禁、GraphRAG（LightRAG）/ OWL 语义层升级边界指南（引用 dataworld-kg-sql 与 gh-lightrag-releases）及规范源对齐；保留来源出处，未替代领域专家最终认证。",
+    "reviewedAt": "2026-12-01T07:30:00.000Z",
     "sourceHashes": {
-      "arxiv-cs-cl": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
-      "lilianweng-blog-rss": "908a62700bb3464c9fc030848268abfc628fbf55f2eeeb0c2fdddd3a392781c6",
-      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+      "arxiv-cs-cl": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
+      "lilianweng-blog-rss": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+      "dataworld-kg-sql": "840ccf3432636d8271354811e2f399e866c3fc2669546d79a9566d8ebd98bb34",
+      "gh-lightrag-releases": "1972b9a78f6fa35fdbb7e04ad553c97e92f3eae9304a23b8c3de9e6e1d3aa8ab",
+      "spider2-benchmark": "11775be95e18520a2b996effec1f8f62bbc943f9c0698e32bd754e772ae2dc22"
     },
     "sourceUrls": {
       "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "lilianweng-blog-rss": "https://lilianweng.github.io/index.xml",
-      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "dataworld-kg-sql": "https://arxiv.org/abs/2311.07509",
+      "gh-lightrag-releases": "https://github.com/HKUDS/LightRAG/releases.atom",
+      "spider2-benchmark": "https://spider2-sql.github.io/"
     },
-    "contractHash": "f31eb82e2a36f753d7828300f60a67a8cded56fad4384810418d04f9137f028a"
+    "contractHash": "03cce0cf6b8d5744417e0aa2188699f55ee2199875c7f9c2938bffd77fe30971"
   }
 }

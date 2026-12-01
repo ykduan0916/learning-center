@@ -34,6 +34,44 @@ export function humanizeCourseHeading(title: string, isCourseLesson: boolean) {
     .replace(/^反例：/, "边界反例：");
 }
 
+export type BridgeCardMeta = {
+  kind: "fast" | "prereq" | "optional";
+  badge: string;
+  hint: string;
+  cleanTitle: string;
+};
+
+export function parseBridgeChapter(title: string): BridgeCardMeta | null {
+  const fast = title.match(/^【10\s*分钟速通卡】\s*(.+)$/);
+  if (fast) {
+    return {
+      kind: "fast",
+      badge: "10 分钟速通卡",
+      hint: "熟悉可跳过 · 点击展开",
+      cleanTitle: fast[1].trim(),
+    };
+  }
+  const prereq = title.match(/^【前置速通卡】\s*(.+)$/);
+  if (prereq) {
+    return {
+      kind: "prereq",
+      badge: "前置速通卡",
+      hint: "按需补齐 · 点击展开",
+      cleanTitle: prereq[1].trim(),
+    };
+  }
+  const optional = title.match(/^【可选深读】\s*(.+)$/);
+  if (optional) {
+    return {
+      kind: "optional",
+      badge: "可选深读",
+      hint: "进阶拓展 · 点击展开",
+      cleanTitle: optional[1].trim(),
+    };
+  }
+  return null;
+}
+
 export function readingSections(source: string, unitId: string) {
   const parsed = lessonSections(source);
   const isCourseLesson = unitId.startsWith("public-course-");

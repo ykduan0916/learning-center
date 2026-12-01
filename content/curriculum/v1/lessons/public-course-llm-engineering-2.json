@@ -2,21 +2,21 @@
   "snapshot": {
     "unit": {
       "id": "public-course-llm-engineering-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "参数高效微调（LoRA / QLoRA）数学与选型：何时微调、何时靠上下文与 RAG",
-      "subtitle": "微调绝不是往模型里「塞新知识」的捷径。掌握 LoRA 低秩分解数学、QLoRA NF4 双重量化显存账，以及 RAG vs 微调的硬核决策矩阵。",
+      "subtitle": "微调绝不是往模型里「塞新知识」的捷径。手推 LoRA 低秩分解的参数账与零初始化梯度链路，拆解 QLoRA NF4 双重量化显存明细，建立 RAG 与微调的硬核工程决策树。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-llm-engineering-2-goal-1",
-          "statement": "能写出 LoRA 旁路更新公式 $W' = W_0 + \\frac{\\alpha}{r}BA$，准确计算秩 $r$ 与目标模块选择对可训练参数量、显存与推理合并延迟的影响。",
+          "statement": "能写出 LoRA 旁路更新公式 $$W' = W_0 + \\frac{\\alpha}{r}BA$$，准确手算 $$4096 \\times 4096$$ 线性层在 $$r=16$$ 下的参数压缩比、说明 $$A$$ 高斯初始化与 $$B=0$$ 的反向传播原理，并拆解 QLoRA NF4 双重量化显存账。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-llm-engineering-2-goal-2",
-          "statement": "能根据知识时效性、输出风格一致性、推理延迟/私有部署需求，准确判断何时选用 RAG/上下文工程、何时选用 LoRA 微调，并防灾难性遗忘。",
+          "statement": "能依据知识时效性、溯源与多租户权限、输出格式/低延迟蒸馏与样本质量建立 RAG 与微调决策树，识别错误微调的 ROI 陷阱并防范灾难性遗忘。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -29,57 +29,57 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 LoRA 低秩矩阵参数手算、QLoRA 显存账本、选型决策树与代码实战估算。"
       },
       "materials": [
         {
           "id": "gh-transformers-releases",
-          "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac"
+          "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578"
         },
         {
           "id": "gh-pytorch-releases",
-          "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908"
+          "version": "604f0b1f802a13c28de1000e6bcf81b5e8be9170ae769c1b3489c9ddc1d239de"
         },
         {
           "id": "hf-blog-rss",
-          "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
+          "version": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b"
         }
       ],
       "activities": [
         {
           "id": "public-course-llm-engineering-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你要为一家医疗保险公司部署私有化的「病历结构化编码器」（输入非结构化病历，输出严格符合 ICD-10 规范的紧凑 JSON，单机仅有一张 24GB 显存 GPU，要求 P95 延迟 < 600ms，已有 15,000 条经人工质检的高质量历史样本）。\n\n请完成技术方案与算账：\n1. 说明为什么该场景适合 **LoRA / QLoRA 微调小模型（如 7B/8B）** 而非只调云端超大模型 API；\n2. 设某线性层维度为 $$d_{\\text{in}} = 4096, d_{\\text{out}} = 4096$$，取 LoRA 秩 $$r = 16$$：计算单层全量参数量与 LoRA 新增参数量（$$A, B$$ 矩阵）的比值；\n3. 给出防 **灾难性遗忘** 与推理零额外延迟的两项实操规范（训练数据配比 + 推理权重合并 `merge_and_unload`）。",
+          "instructions": "你要为一家医疗保险公司部署私有化的「病历结构化编码器」（输入非结构化中文病历，输出严格符合 ICD-10 规范的紧凑 JSON，单机仅有一张 24GB 显存 GPU，要求 P95 延迟 < 600ms，已有 15,000 条经人工质检的高质量历史样本，同时 ICD-10 编码释义表每季度会局部微调）。\n\n请完成技术方案与算账：\n1. **混合架构选型**：说明为什么该场景适合「**QLoRA 微调 8B 小模型**固化病历抽取范式与严格 JSON 协议 + 外部词典检索校验季度变动编码」，而不是纯靠云端大模型 API 或纯靠微调死背全量编码表；\n2. **精确参数账**：设模型线性层维度为 $$d_{\\text{in}} = 4096, d_{\\text{out}} = 4096$$，取 LoRA 秩 $$r = 16$$：计算单层全量参数量与 LoRA 新增参数量（$$A, B$$ 矩阵）的比值，并说明全线性层挂载（Q/K/V/O + MLP）与只挂 Q/V 的区别；\n3. **防灾难性遗忘与零延迟上线**：给出训练学习率设置、通用数据回放配比，以及上线前权重合并（`merge_and_unload`）的具体做法。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "全量参数 = $$4096 \\times 4096$$；LoRA 参数 = $$4096 \\times 16 + 16 \\times 4096$$；推理时 $$W' = W_0 + \\frac{\\alpha}{r}BA$$ 可以直接合并回原权重矩阵。",
+              "text": "全量参数 = $$4096 \\times 4096$$；LoRA 参数 = $$16 \\times 4096 + 4096 \\times 16$$；推理合并 $$W' = W_0 + \\frac{\\alpha}{r}BA$$ 可把旁路开销归零。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 场景契合微调的四重条件：① 医疗隐私要求本地私有部署（单卡 24GB）；② 任务边界极窄、输出格式与编码习惯高度固定；③ 延迟要求 < 600ms；④ 已具备 1.5 万条高质量专家标注样本（且可配合外部 ICD-10 词典检索做混合校验）。\n2. 参数算账：全量单层 $$4096 \\times 4096 = 16,777,216$$；LoRA ($$r=16$$) 仅 $$2 \\times 4096 \\times 16 = 131,072$$，压缩至原单层参数量的 **0.78%**！配合 QLoRA（4-bit NF4 冻结主权重 + BF16 计算 + 分页优化器）可在单张 24GB GPU 轻松微调 7B–8B 模型。\n3. 两项实操规范：① 在 1.5 万条领域数据中混入 10%–15% 通用高质量指令与拒答数据，并监控通用基准回归以防**灾难性遗忘**；② 上线前执行 `W_merged = W0 + (alpha/r) * (B @ A)` 合并进基座权重（`merge_and_unload()`），实现推理阶段 **0 额外延迟**。",
+              "text": "1. 混合选型依据：医疗隐私要求本地单卡 24GB 私有化部署、输出格式极窄且 P95 < 600ms、手握 1.5 万条专家质检样本——这些正是 QLoRA 微调 8B 小模型的黄金场景；但季度变动的 ICD-10 释义与新增编码应放外部词典/RAG 核验，做到「微调管抽取范式与格式，外部词典管时效事实」。\n2. 参数算账：单层全量 $$4096 \\times 4096 = 16,777,216$$（约 16.78M）；$$r=16$$ 的 LoRA 仅 $$2 \\times 4096 \\times 16 = 131,072$$（约 131K），仅为原单层的 **0.78%**！将 LoRA 挂载至全部 7 类线性投影层（`q/k/v/o` + `gate/up/down`）而非仅 `q/v`，能显著提升复杂医学术语抽取的拟合上限，且仍可借助 QLoRA（NF4 4-bit 主干 + 双重量化 + 分页优化器）稳跑在单张 24GB GPU 内。\n3. 防遗忘与零延迟上线：使用相对全参放大 5–10 倍的学习率（如 `1.5e-4`、`alpha=32`），在 1.5 万条领域样本中混入 10%–15% 通用指令与拒答数据以防**灾难性遗忘**；上线前执行 `W_merged = W0 + (alpha/r) * (B @ A)` 合并回基座权重（`merge_and_unload()`），实现推理阶段 **0 额外矩阵乘延迟**。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-llm-engineering-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-llm-engineering-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "法务团队每周都会更新公司最新合同模板和实时客户白名单，有人提议「把这些客户名单和最新条款拿去给 7B 模型做 LoRA 微调，这样就不用搭 RAG 了」。为什么这是典型的路线选错？",
       "transfer": {
         "id": "public-course-llm-engineering-2-transfer",
-        "version": "2.0.0",
-        "prompt": "某工程师微调 LoRA 时把 $A$ 和 $B$ 两个矩阵都用高斯随机噪声初始化（`nn.init.normal_`），发现训练第 1 步模型输出就瞬间崩坏、初始 Loss 暴涨。请解释为什么 LoRA 论文严格规定「$A$ 高斯初始化、$B$ 全零初始化」。",
+        "version": "3.0.0",
+        "prompt": "某工程师微调 LoRA 时犯了两个常见错误：① 把 $$A$$ 和 $$B$$ 都用高斯随机噪声初始化，结果训练第 0 步模型输出就瞬间崩坏、初始 Loss 暴涨；② 后来听说要保住基座，干脆把 $$A$$ 和 $$B$$ **全部初始化为 0**，结果训练 1000 步 Loss 纹丝不动！请用前向公式与反向传播链式法则同时解释这两种错误，并说明为何必须采用「$$A \\sim \\mathcal{N}(0, \\sigma^2)$$、$$B = \\mathbf{0}$$」。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +92,7 @@
             "type": "text"
           }
         ],
-        "reference": "LoRA 前向输出为 $h = W_0 x + \\frac{\\alpha}{r} B A x$。若 $A, B$ 同时随机初始化，训练第 0 步旁路输出 $\\frac{\\alpha}{r} B A x \\neq 0$，会直接往已经预训练好的精致主干表示里注入巨大随机噪声，破坏基座能力。规定 **$B = \\mathbf{0}$、$A \\sim \\mathcal{N}(0, \\sigma^2)$** 保证了训练初始时刻 $\\Delta W = BA = \\mathbf{0}$（模型行为 100% 等价于原基座），同时第 1 步反向传播时 $\\frac{\\partial \\mathcal{L}}{\\partial B}$ 依赖非零的 $Ax$ 而立即获得有效梯度，平滑启动更新。",
+        "reference": "LoRA 前向输出为 $$h = W_0 x + \\frac{\\alpha}{r} B A x$$。① 若 $$A, B$$ 同时随机初始化，第 0 步 $$\\Delta W = \\frac{\\alpha}{r} B A \\neq \\mathbf{0}$$，会在预训练好的表示上叠加巨大随机扰动，直接击穿初始 Loss；② 若 $$A=\\mathbf{0}, B=\\mathbf{0}$$，按链式法则 $$\\frac{\\partial \\mathcal{L}}{\\partial B} = \\frac{\\alpha}{r} \\frac{\\partial \\mathcal{L}}{\\partial h} (Ax)^\\top = \\mathbf{0}$$ 且 $$\\frac{\\partial \\mathcal{L}}{\\partial A} = \\frac{\\alpha}{r} B^\\top \\frac{\\partial \\mathcal{L}}{\\partial h} x^\\top = \\mathbf{0}$$，梯度恒为零，权重永远卡死在鞍点！因此标准方案严格规定 **$$A \\sim \\mathcal{N}(0, \\sigma^2)$$、$$B = \\mathbf{0}$$**：第 0 步保证 $$BA = \\mathbf{0}$$ 无损保留基座行为；第 1 步反向传播时因 $$Ax \\neq 0$$ 使 $$B$$ 立即获得有效梯度更新，第 2 步起非零的 $$B$$ 再唤醒 $$A$$ 的梯度，实现平滑启动。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -102,20 +102,20 @@
           "anchors": [
             {
               "level": 0,
-              "description": "试图通过微调记住高频变化的业务事实、实时库存或权限隔离文档。"
+              "description": "试图通过微调记住高频变化的业务事实、实时价格或权限隔离文档。"
             },
             {
               "level": 1,
-              "description": "知道 RAG 管知识、微托管风格，但未结合延迟/隐私/样本量条件综合权衡。"
+              "description": "知道 RAG 管知识、微托管风格，但未结合时效性、权限隔离、样本量与延迟成本综合权衡。"
             },
             {
               "level": 2,
-              "description": "清晰运用时效性、权限隔离、标注样本规模与延迟成本四维准则界定 RAG 与微调边界。"
+              "description": "熟练运用决策树界定 RAG、LoRA 与混合路线边界，并能指出盲目微调动态文档的 ROI 陷阱。"
             }
           ],
-          "remediation": "先问：这条知识下个月会变吗？需要按用户角色控制可见性吗？只要有一个「是」，就必须走 RAG。",
+          "remediation": "先问三个问题：这条知识下个月会变吗？需要按用户角色控制可见性吗？需要逐字溯源撤回吗？只要有一个「是」，知识层必须走 RAG。",
           "goalIds": [
-            "public-course-llm-engineering-2-goal-1"
+            "public-course-llm-engineering-2-goal-2"
           ]
         },
         {
@@ -124,20 +124,20 @@
           "anchors": [
             {
               "level": 0,
-              "description": "不理解低秩分解参数账、$B$ 全零初始化原因或合并推理零开销。"
+              "description": "算错低秩分解参数比，或不理解 $$B=0$$ 初始化原因、NF4 显存节省与推理合并零开销。"
             },
             {
               "level": 1,
-              "description": "能背出公式，但忽略全线性层挂载（Q/K/V/O + MLP）或防灾难性遗忘配比。"
+              "description": "能写出公式，但忽略全线性层挂载（Q/K/V/O + MLP）、学习率缩放或防灾难性遗忘数据配比。"
             },
             {
               "level": 2,
-              "description": "准确计算低秩参数比、解释零初始化与 `merge_and_unload` 零延迟原理，并防范过拟合与遗忘。"
+              "description": "精确手算参数与显存账本，打通零初始化链式法则、全线性层挂载、学习率缩放、防遗忘与 `merge_and_unload`。"
             }
           ],
-          "remediation": "核对实操四要点：目标模块覆盖注意力与 FFN 全部投影层、$B=0$ 初始化、通用数据防遗忘、上线合并权重。",
+          "remediation": "核对实操五要点：$$4096\\times 4096$$ 在 $$r=16$$ 下仅占 0.78%、$$B=0$$ 且 $$A$$ 非零、全线性层挂载、放大 5–10 倍学习率、混入 10% 通用数据防遗忘并上线合并权重。",
           "goalIds": [
-            "public-course-llm-engineering-2-goal-2"
+            "public-course-llm-engineering-2-goal-1"
           ]
         }
       ],
@@ -145,54 +145,54 @@
     },
     "dataset": {
       "id": "public-course-llm-engineering-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
-      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
-      "grain": "单个 AI/Agent 系统设计与排错情境",
-      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "purpose": "检验 LoRA/QLoRA 数学手算、显存预算评估与 RAG/微调路线选型能力",
+      "grain": "单个 AI/Agent 模型定制与部署选型情境",
+      "coverage": "聚焦低秩矩阵分解、零初始化、NF4 双重量化、RAG 与微调决策树及防灾难性遗忘",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "生产部署时需结合目标基座模型架构、真实标注数据分布与业务黄金回归集验证最终增益。",
         "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 参数高效微调（LoRA / QLoRA）数学与选型：何时微调、何时靠上下文与 RAG\n\n工业界浪费最多算力的误区之一，就是「一遇到大模型答不准，立刻拉 GPU 搞微调」。在写第一行训练脚本之前，必须先厘清 **RAG 与微调边界**，再吃透 **低秩适应 LoRA** 与 **QLoRA** 的工程数学。\n\n## 学完能做什么\n\n- 掌握 **低秩适应 LoRA** 旁路分解、零初始化与推理合并的完整数学与 PyTorch 实现。\n- 用四维工程矩阵准确决策何时靠 RAG/上下文工程、何时上 **QLoRA** 微调并防止 **灾难性遗忘**。\n\n## 一、RAG vs 微调：先选对路线再动手\n\n厘清 **RAG 与微调边界** 的核心准则是：事实与权限留在外部检索，技能与低延迟格式才进入 LoRA 权重。\n\n| 决策维度 | 优先选 RAG + 上下文工程 | 优先选 LoRA / QLoRA 微调 |\n|---|---|---|\n| **核心诉求** | 注入高频变化的最新文档、合同、政策与事实 | 固化专业风格、极简 JSON 协议、专有领域推理范式 |\n| **权限与溯源** | 天然支持租户/角色级权限过滤与原文逐段引用 | 权重无法按用户隔离，难以精准删除单条过时事实 |\n| **延迟与成本** | 无需自建 GPU 训练运维，可随时升级最新旗舰闭源模型 | 把大模型能力蒸馏进 7B/8B 小模型，私有化极低延迟 |\n| **数据门槛** | 有结构化文档库即可起步 | 需数千至数万条高信噪比质检样本 + 严谨回归集 |\n\n## 二、LoRA / QLoRA 核心数学与 PyTorch 极简实现\n\nLoRA 假设适配特定下游任务时，权重增量矩阵 $$\\Delta W \\in \\mathbb{R}^{d_{\\text{out}} \\times d_{\\text{in}}}$$ 具有极低的内在秩 $$r \\ll \\min(d_{\\text{in}}, d_{\\text{out}})$$，因此冻结原预训练权重 $$W_0$$，仅训练两个瘦长矩阵 $$A \\in \\mathbb{R}^{r \\times d_{\\text{in}}}$$ 和 $$B \\in \\mathbb{R}^{d_{\\text{out}} \\times r}$$：\n\n$$\nh = W_0 x + \\frac{\\alpha}{r} B A x\n$$\n\n**QLoRA** 在此基础上将冻结主干权重 $$W_0$$ 以 4-bit NormalFloat（NF4）+ 双重量化压缩存放（7B 模型主权重从 14GB 压至 ~4GB），前向与反向时按层实时反量化至 BF16 计算，仅更新 BF16 的极小 LoRA 旁路参数。\n\n```python\nimport math, torch\nfrom torch import nn\n\nclass LoRALinear(nn.Module):\n    def __init__(self, base: nn.Linear, r: int = 16, alpha: float = 32.0):\n        super().__init__()\n        self.base = base\n        for p in self.base.parameters():\n            p.requires_grad = False\n        self.scale = alpha / r\n        self.lora_a = nn.Parameter(torch.empty(r, base.in_features))\n        self.lora_b = nn.Parameter(torch.zeros(base.out_features, r))  # 关键：B 全零初始化\n        nn.init.kaiming_uniform_(self.lora_a, a=math.sqrt(5))\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        base_out = self.base(x)\n        delta = (x @ self.lora_a.T) @ self.lora_b.T\n        return base_out + self.scale * delta\n\n    @torch.no_grad()\n    def merge_into_base(self) -> nn.Linear:\n        # 上线前合并回 W0，实现推理阶段 0 额外矩阵乘法开销\n        self.base.weight.add_(self.scale * (self.lora_b @ self.lora_a))\n        return self.base\n```\n\n## 三、反例：只微调 Q/V 投影层 + 学习率沿用全参训练\n\n很多过时脚本沿用早期论文习惯，仅在 `q_proj, v_proj` 加 LoRA 且学习率设成全参微调的 `1e-5`。实证（QLoRA 论文）表明：把 LoRA 挂载到全部线性层（注意力 Q/K/V/O + FFN `gate/up/down_proj`）并使用比全参大 5–10 倍的 **学习率缩放**（如 `1e-4 ~ 2e-4`），往往只需 $$r=16$$ 就能逼近全量微调效果；同时务必在训练集中混入 10% 通用指令数据以防 **灾难性遗忘**。\n\n## 使用时注意\n\n- 若训练数据里混有未清洗的脏样本或错误 JSON，LoRA 会极其高效地把这些错误「焊死」在模型肌肉记忆里——微调的上限永远取决于数据清洗质量，而不是秩 $$r$$ 有多大。\n\n参考权威来源：[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)",
+    "lesson": "# 参数高效微调（LoRA / QLoRA）数学与选型：何时微调、何时靠上下文与 RAG\n\n工业界浪费最多 GPU 预算和研发工期的误区之一，就是「一看到大模型答不准业务问题，立刻租八张卡搞微调」。结果团队辛辛苦苦标了三周数据、训完上线，却发现产品文档上周刚改版，微调出来的模型不仅满嘴过时条款，连原本拿手的工具调用能力也退化了一大截。\n\n在写下第一行训练脚本之前，合格的大模型工程师必须同时拿稳两把尺子：第一把是 **低秩适应 LoRA** 与 **QLoRA** 的精确数学与显存账本；第二把是清晰无情的 **RAG 与微调边界** 决策树。\n\n## 学完能做什么\n\n- 能够慢动作手算 **低秩适应 LoRA** 在 $$4096 \\times 4096$$ 权重矩阵下的参数节省比、解释 $$\\Delta W = \\frac{\\alpha}{r}BA$$ 的缩放与初始化梯度链，并掌握 **学习率缩放** 与推理零开销合并。\n- 能够逐项拆解 **QLoRA**（4-bit NF4、双重量化与分页优化器）为何能把 7B/8B 模型微调塞进单张 24GB 显卡。\n- 能够运用四步工程选型决策树划清 **RAG 与微调边界**，用数据回放与回归评测彻底防住 **灾难性遗忘**。\n\n## 一、慢动作手算低秩适应 LoRA 数学：从 1678 万参数压到 13.1 万\n\n全量微调（Full Fine-Tuning）一个 8B 参数的 Transformer，意味着要同时更新全部 80 亿个权重，并在显存里为每一个权重保存梯度和 AdamW 优化器状态。但实证研究（Aghajanyan et al., Hu et al.）发现：**预训练大模型适配某个特定下游任务时，真正发生有效变化的权重增量矩阵 $$\\Delta W$$ 具有极低的「内在秩（Intrinsic Rank）」**——你根本不需要在千万维空间里自由乱动，只需要在一个极低维子空间里调方向。\n\n**低秩适应 LoRA（Low-Rank Adaptation）** 正是基于这一洞察：训练期间完全冻结原始预训练权重 $$W_0 \\in \\mathbb{R}^{d_{\\text{out}} \\times d_{\\text{in}}}$$，在它旁边并联两条瘦长的可训练矩阵 $$A \\in \\mathbb{R}^{r \\times d_{\\text{in}}}$$（降维投影）和 $$B \\in \\mathbb{R}^{d_{\\text{out}} \\times r}$$（升维还原），其中秩 $$r \\ll \\min(d_{\\text{in}}, d_{\\text{out}})$$：\n\n$$\nh = W_0 x + \\Delta W x = W_0 x + \\frac{\\alpha}{r} B A x\n$$\n\n### 1. 慢动作参数手算：$$4096 \\times 4096$$ 线性层在 $$r = 16$$ 下省了多少？\n\n取主流 7B/8B 模型（如 Llama-3-8B / Qwen-7B 级别）中一个标准的投影矩阵 $$W_0 \\in \\mathbb{R}^{4096 \\times 4096}$$，设定常用秩 $$r = 16$$：\n\n- **全量微调参数量**：$$4096 \\times 4096 = 16,777,216$$（约 **16.78M** 参数）；\n- **LoRA 矩阵 $$A$$（$$16 \\times 4096$$）**：$$65,536$$ 参数；\n- **LoRA 矩阵 $$B$$（$$4096 \\times 16$$）**：$$65,536$$ 参数；\n- **LoRA 合计可训练参数**：$$65,536 + 65,536 = 131,072$$（约 **131K** 参数）；\n- **可训练参数占比**：\n\n$$\n\\frac{131,072}{16,777,216} = \\frac{2 \\times 16 \\times 4096}{4096 \\times 4096} = \\frac{32}{4096} = 0.0078125 \\approx \\mathbf{0.78\\%}\n$$\n\n把这一比例推广到整套 32 层 8B 模型：即使把 LoRA 挂载到每一层的全部 7 个线性模块（注意力 `q_proj, k_proj, v_proj, o_proj` + 前馈层 `gate_proj, up_proj, down_proj`），总可训练参数也仅约 **42M**（不到原模型 8,000M 的 **0.53%**），AdamW 优化器状态从动辄上百 GB 瞬间塌缩到不到 **0.5 GB**！\n\n### 2. 为什么必须初始化为 $$A \\sim \\mathcal{N}(0, \\sigma^2)$$、$$B = \\mathbf{0}$$？\n\n这是面试与实战中最高频的坑点。请直接代入第 0 步前向与第 1 步反向传播：\n\n- **第 0 步前向（零破坏启动）**：由于 $$B = \\mathbf{0}$$，初始增量 $$\\Delta W_0 = \\frac{\\alpha}{r} B A = \\mathbf{0}$$，因此 $$h = W_0 x$$ 与预训练基座 **100% 比特级等价**——绝不会像「$$A, B$$ 都随机初始化」那样在第 0 步往精细的基座表示里灌入巨大随机噪声。\n- **为什么不能 $$A, B$$ 都初始化为 0？** 写出链式法则就一目了然：\n\n$$\n\\frac{\\partial \\mathcal{L}}{\\partial B} = \\frac{\\alpha}{r} \\frac{\\partial \\mathcal{L}}{\\partial h} (A x)^\\top, \\qquad \\frac{\\partial \\mathcal{L}}{\\partial A} = \\frac{\\alpha}{r} B^\\top \\frac{\\partial \\mathcal{L}}{\\partial h} x^\\top\n$$\n\n如果 $$A$$ 和 $$B$$ 全为零，两个梯度在第 1 步就同时等于 $$\\mathbf{0}$$，整个旁路永远死锁在零点不动！而规定 **$$A$$ 高斯/Kaiming 随机初始化、$$B$$ 全零初始化** 后，第 1 步因 $$A x \\neq 0$$ 使 $$B$$ 立刻获得非零梯度而迈出第一步；第 2 步起 $$B$$ 已非零，紧接着唤醒 $$A$$ 的梯度，整个低秩子空间平滑启动。\n\n### 3. 缩放系数 $$\\frac{\\alpha}{r}$$、学习率缩放与推理零额外延迟\n\n为什么公式里要乘一个常数比值 $$\\frac{\\alpha}{r}$$？因为当你在实验中把秩 $$r$$ 从 `8` 调到 `32` 时，矩阵乘积 $$BA$$ 累加的项数翻了 4 倍，除以 $$r$$ 可以稳定增量幅值，让你不必每次换秩就重新把学习率重扫一遍（常见默认取 $$\\alpha = 2r$$；当秩很大 $$r \\ge 64$$ 时可采用 rsLoRA 的 $$\\frac{\\alpha}{\\sqrt{r}}$$ 防止梯度衰减）。同时因为 LoRA 可训练参数量不到全参的 1%，工程上必须配合 **学习率缩放**——把学习率设为全参微调的 **5–10 倍**（全参常用 `1e-5 ~ 2e-5`，LoRA 常用 `1e-4 ~ 2e-4`）。\n\n更妙的是推理阶段：由于矩阵加法满足分配律，上线部署前只需一次性离线执行权重合并：\n\n$$\nW_{\\text{merged}} = W_0 + \\frac{\\alpha}{r} B A\n$$\n\n推理引擎直接加载 $$W_{\\text{merged}}$$，**运行阶段不增加哪怕 1 毫秒的额外计算延迟**；而若你需要同一套基座服务 20 个不同客户风格，也可以保留动态加载的多租户 LoRA Adapter（如 vLLM Multi-LoRA）。\n\n## 二、QLoRA 显存账本：4-bit NF4、双重量化与分页优化器\n\n传统全参微调 7B 模型为什么需要多张 80GB 显卡？拆开显存账就清楚了（按混合精度 BF16 训练 + FP32 AdamW 优化器估算，不含长序列激活值）：\n\n| 训练方案（7B 模型） | 主干权重显存 | 梯度 + 优化器状态 | 典型单卡峰值显存（含激活） | 最低硬件门槛 |\n|---|---|---|---|---|\n| **全参微调（BF16 + AdamW）** | 14.0 GB | 14 + 28 + 56 = **98.0 GB** | ~120–140 GB | 2×–4× 80GB A100/H100 |\n| **标准 LoRA（BF16 基座）** | 14.0 GB | ~0.5 GB（仅旁路） | ~20–24 GB | 1× 24GB（紧绷，易 OOM） |\n| **QLoRA（NF4 + 双重量化）** | **~3.8 GB** | ~0.5 GB（仅 BF16 旁路） | **~9–13 GB** | **单张 16GB–24GB 消费卡** |\n\n**QLoRA**（Dettmers et al.）用三项协同技术把 7B 甚至 32B 微调门槛打穿到单卡级别：\n\n1. **4-bit NormalFloat（NF4）**：预训练神经网络权重天然近似服从零均值正态分布 $$\\mathcal{N}(0, \\sigma^2)$$。普通均匀 INT4 在权重密集的 0 附近刻度太粗、在罕见的边缘浪费编码槽位；NF4 按正态分布等概率分位数划分 16 个量化桶，使每个桶承载的权重数量相等，在信息论意义下实现 4-bit 最优保真，直接把 7B 冻结主干权重从 14 GB 压到 ~3.5 GB，前向/反向时按层实时反量化回 BF16 计算。\n2. **双重量化（Double Quantization）**：分组量化（每 64 个权重共用 1 个 FP32 缩放因子）本身会带来 $$32 / 64 = 0.5\\text{ bit/param}$$ 的额外元数据开销。QLoRA 再把每 256 个 FP32 缩放因子自身做一次 FP8 二级量化，把元数据开销从 $$0.5\\text{ bit}$$ 砍到 $$8/64 + 32/(64 \\times 256) \\approx 0.127\\text{ bit/param}$$——对 7B 模型再抠出约 0.32 GB，对 65B 模型立省 3 GB 显存！\n3. **分页优化器（Paged Optimizers）**：借助 GPU 统一内存机制，在遇到超长样本突发激活峰值即将 OOM 时，自动把优化器状态短暂换出到主机 CPU 内存，峰值过去再无缝换回，极大提升了长序列训练稳定性。\n\n## 三、工程选型决策树：RAG 与微调边界怎么划？\n\n拿到任何定制需求，按以下四步硬核决策树自上而下排查，就能清晰划定 **RAG 与微调边界**：\n\n1. **第一步问「知识会变吗 / 需要权限隔离与原文引用吗？」**\n   - 业务条款、商品价格、知识库每周甚至每天更新，或不同租户只能看各自授权文档、回答必须附原文段落链接 -> **必须走 Context + RAG / 工具检索**！把动态事实焊死进神经网络权重既无法按行做 RBAC 权限过滤，也无法精准删除某一条过时条款。\n2. **第二步问「痛点其实是风格、严苛格式、领域黑话或推理速度吗？」**\n   - 需要输出极度紧凑且 100% 合法的专有 JSON/SQL/医疗 ICD 编码协议（省去每次传 2,000 token 少样本示例的输入成本）；\n   - 需要把昂贵云端旗舰模型在窄域任务上的推理能力蒸馏进私有化 7B/8B 小模型，满足 `< 500 ms` 延迟或内网隐私合规 -> **优先选 LoRA / QLoRA 微调**。\n3. **第三步问「你有高质量质检数据集吗？」**\n   - 少于 300 条样例：先做好 Prompt + Few-Shot + 检索 + 确定性后校验，盲目微调极易过拟合；\n   - 具备 2,000–20,000 条经人工或客观程序验真的黄金样本 + 独立测试回归集 -> 具备启动 LoRA 微调的充分条件。\n4. **第四步（工业界最优解）：RAG + LoRA 混合协同**\n   - 用 **RAG** 实时提供最新、带权限过滤的外部证据；用 **LoRA** 训练小模型养成「严格按证据引用、证据不足时坚决拒答、零格式错误输出 JSON」的肌肉记忆——两者不是互斥敌人，而是最佳拍档。\n\n| 评估维度 | 首选 Context + RAG | 首选 LoRA / QLoRA 微调 | 混合路线（RAG + LoRA） |\n|---|---|---|---|\n| **事实更新频率** | 日更 / 周更 / 实时库 | 季度或年度稳定规范 | 事实走 RAG，范式走 LoRA |\n| **多租户权限与撤回** | 原生支持按角色过滤与秒级下架 | 极难单条删除与权限隔离 | 权限在检索层严格隔离 |\n| **延迟与单次 Token 成本** | Prompt 较长，依赖大模型 API | 极低延迟私有 7B/8B，省掉冗长示例 | 短检索片段 + 轻量微调小模型 |\n| **冷启动周期** | 1–3 天可上线验证 | 需数据清洗、训练与全量回归（1–3 周） | 先跑通 RAG 基线再微调降本 |\n\n## 四、PyTorch 手写 LoRA 线性层、显存检查与防灾难性遗忘配置\n\n下面这段完整 PyTorch 示例不仅手写了带零初始化与零延迟合并的 `LoRALinear`，还附带单层参数比校验以及生产 PEFT 微调时防 **灾难性遗忘** 的核心配置要点。\n\n```python\nimport math\nimport torch\nfrom torch import nn\n\nclass LoRALinear(nn.Module):\n    def __init__(self, base: nn.Linear, r: int = 16, alpha: float = 32.0):\n        super().__init__()\n        self.base = base\n        for p in self.base.parameters():\n            p.requires_grad = False  # 冻结主干 W0\n        self.r = r\n        self.scale = alpha / r       # alpha / r 稳定不同秩下的更新幅值\n        self.lora_a = nn.Parameter(torch.empty(r, base.in_features))\n        self.lora_b = nn.Parameter(torch.zeros(base.out_features, r))  # 关键：B 必须全零初始化\n        nn.init.kaiming_uniform_(self.lora_a, a=math.sqrt(5))\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        base_out = self.base(x)\n        # 先乘瘦矩阵 A^T 降到 r 维，再乘 B^T，显存与算力开销极低\n        delta = (x @ self.lora_a.T) @ self.lora_b.T\n        return base_out + self.scale * delta\n\n    @torch.no_grad()\n    def merge_into_base(self) -> nn.Linear:\n        \"\"\"上线前合并回 W0，推理阶段 0 额外矩阵乘延迟\"\"\"\n        self.base.weight.add_(self.scale * (self.lora_b @ self.lora_a))\n        return self.base\n\nif __name__ == \"__main__\":\n    base_proj = nn.Linear(4096, 4096, bias=False)\n    lora_proj = LoRALinear(base_proj, r=16, alpha=32.0)\n    base_params = sum(p.numel() for p in base_proj.parameters())\n    lora_params = sum(p.numel() for p in lora_proj.parameters() if p.requires_grad)\n    x = torch.randn(2, 4096)\n    # 验证第 0 步输出与原基座 100% 一致\n    max_diff = (lora_proj(x) - base_proj(x)).abs().max().item()\n    print(f\"Base={base_params:,} | LoRA={lora_params:,} ({lora_params / base_params:.2%}) | step0_diff={max_diff:.1e}\")\n\n# 生产 PEFT 训练核心防坑配置参考：\nPEFT_BEST_PRACTICE = {\n    \"target_modules\": [\"q_proj\", \"k_proj\", \"v_proj\", \"o_proj\", \"gate_proj\", \"up_proj\", \"down_proj\"],\n    \"r\": 16,\n    \"lora_alpha\": 32,\n    \"learning_rate\": 1.5e-4,          # 学习率缩放：比全参微调大 5–10 倍\n    \"general_replay_ratio\": 0.15,     # 混入 15% 通用高质量指令与拒答数据，防灾难性遗忘\n    \"eval_gates\": [\"domain_golden_set\", \"general_instruction_regression\", \"refusal_safety_set\"],\n}\n```\n\n## 边界反例：花三周微调每周更新的产品文档，上线第一天就过时\n\n某 B2B SaaS 客服团队为了「省掉维护检索系统的麻烦」，立项把公司 4,000 篇帮助中心文档和阶梯报价表整理成问答对，投入 3 周研发与标注工时、耗费约 ¥24,000 算力预算，给一个 14B 开源模型做了 LoRA 微调。\n\n上线第 1 周灾难全面爆发：\n1. **周更失真**：产品团队每周五发布新功能与限时折扣调整，微调模型却依然以极高自信背诵三周前的旧价格，客服赔付率飙升；\n2. **权限穿帮**：把企业版私有 API 条款和免费版文档一起喂进了权重，免费版用户随便换个问法就能套出内部大客户定制折扣；\n3. **灾难性遗忘**：由于训练集清一色是简短客服一问一答且未混入通用数据，模型原本具备的多步推理与工单 JSON 工具调用准确率直接暴跌 **18 个百分点**。\n\n团队最终忍痛下线该微调模型，用 2 天搭起带租户元数据过滤的混合检索 RAG + 300 token 系统提示词，以不到十分之一的月度成本同时解决了实时更新、权限隔离与原文溯源。\n\n## 使用时注意\n\n- **脏样本会被微调「焊死」进肌肉记忆**：如果训练集里混有 5% 闭合错误的 JSON 或偷懒跳步的推理链，LoRA 会比 Prompt 更加忠实地复现这些坏习惯；投入训练前，务必先用确定性 Schema 校验器与去重脚本洗净每一条样本。\n- **永远挂载全线性层并做通用能力回归**：不要沿用早期教程只挂 `q_proj, v_proj` 且套用 `1e-5` 全参学习率；每次产出新 Checkpoint，必须同时在「业务黄金集」与「通用/安全回归集」双双过关后才能合并上线。\n\n参考权威来源：[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[PyTorch 官方版本发布与演进日志](https://github.com/pytorch/pytorch/releases.atom)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "gh-transformers-releases",
-        "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+        "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
         "title": "Hugging Face Transformers 官方版本发布流",
         "author": "Hugging Face",
         "url": "https://github.com/huggingface/transformers/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 Transformers 与 PEFT/bitsandbytes 量化微调集成发布说明",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-pytorch-releases",
-        "version": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
+        "version": "604f0b1f802a13c28de1000e6bcf81b5e8be9170ae769c1b3489c9ddc1d239de",
         "title": "PyTorch 官方版本发布与演进日志",
         "author": "PyTorch (GitHub)",
         "url": "https://github.com/pytorch/pytorch/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 PyTorch 混合精度 BF16、线性算子与显存管理相关版本说明",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪深度学习框架编译器、分布式与算子演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "hf-blog-rss",
-        "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef",
+        "version": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b",
         "title": "Hugging Face 官方技术与研究博客流",
         "author": "Hugging Face Blog",
         "url": "https://huggingface.co/blog/feed.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 QLoRA、NF4 双重量化、rsLoRA 与 PEFT 工程实践专题博客",
         "teachingUse": "D73一级核心领域S2技术订阅源；追踪开源模型训练、RL/GRPO与评测工程深度文章。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -201,12 +201,12 @@
   "entryCheck": {
     "question": "法务团队每周都会更新公司最新合同模板和实时客户白名单，有人提议「把这些客户名单和最新条款拿去给 7B 模型做 LoRA 微调，这样就不用搭 RAG 了」。为什么这是典型的路线选错？",
     "options": [
-      "微调擅长改变输出格式、专业风格、特定推理范式与低延迟蒸馏，极不擅长高频变动的精确事实记忆（易遗忘、难撤回、无法按权限隔离且每周重训代价高）；高频事实必须走 RAG / 工具检索。",
-      "因为 LoRA 只能微调英文模型，不能微调中文条款。",
-      "只要把 LoRA 秩 $$r$$ 调大到 512，就能 100% 精确背诵实时客户名单且不产生幻觉。"
+      "微调擅长固化输出格式、专业风格、特定推理范式与低延迟蒸馏，极不擅长高频变动的精确事实记忆（易过时、难撤回、无法按租户权限隔离且重训成本高）；动态事实必须走 RAG / 工具检索。",
+      "因为 LoRA 只能微调英文模型，无法微调中文合同条款。",
+      "只要把 LoRA 秩 $$r$$ 调大到 512，就能 100% 精确背诵每周变动的客户名单且自动实现权限隔离。"
     ],
     "correctIndex": 0,
-    "explanation": "把知识存进权重（Parametric Memory）既无法做行级访问权限隔离，又无法精准「删除或修改某一条已过期条款」。**知识与事实用 RAG/数据库，技能、格式与小模型专精用 LoRA。**"
+    "explanation": "把动态事实存进神经网络权重（Parametric Memory）既无法做行级访问权限隔离，也无法精准撤回单条过期条款，还会带来高昂的重训成本与灾难性遗忘风险。**知识与事实走 RAG/数据库，技能、格式与低延迟专精走 LoRA。**"
   },
   "concepts": [
     "低秩适应 LoRA",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威公开来源核验、LoRA 低秩参数与零初始化链式法则手算校验、QLoRA 显存明细与 RAG/微调决策树升级；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T07:20:00.000Z",
     "sourceHashes": {
-      "gh-transformers-releases": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
-      "gh-pytorch-releases": "27970122d75975ff5b1618c4105044b302005a822cc5e4f30dc2695d91424908",
-      "hf-blog-rss": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
+      "gh-transformers-releases": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
+      "gh-pytorch-releases": "604f0b1f802a13c28de1000e6bcf81b5e8be9170ae769c1b3489c9ddc1d239de",
+      "hf-blog-rss": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b"
     },
     "sourceUrls": {
       "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
       "gh-pytorch-releases": "https://github.com/pytorch/pytorch/releases.atom",
       "hf-blog-rss": "https://huggingface.co/blog/feed.xml"
     },
-    "contractHash": "d5bb0db4b1a7a10a610b7b95a964accd509e283f4ca53a5bf18b90fef03c6e16"
+    "contractHash": "33af23ed02567eb793bdc91e187c6dae8389034ec07208b67f40d18a755387a0"
   }
 }

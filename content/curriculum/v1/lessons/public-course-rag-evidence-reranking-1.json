@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-rag-evidence-reranking-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "结构感知分块与 Contextual Retrieval：BM25 稀疏检索与稠密向量的语义盲区对照",
       "subtitle": "垃圾切分进，垃圾答案出。告别机械按 500 字符硬切表格与孤立代词：掌握结构感知分块、Anthropic Contextual Retrieval 与稀疏/稠密互补规律。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与生产工程精编",
       "goals": [
         {
           "id": "public-course-rag-evidence-reranking-1-goal-1",
@@ -35,22 +35,22 @@
       },
       "materials": [
         {
-          "id": "anthropic-context-engineering",
-          "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c"
+          "id": "anthropic-context",
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
         },
         {
           "id": "arxiv-cs-cl",
-          "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+          "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0"
         },
         {
           "id": "hf-blog-rss",
-          "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
+          "version": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b"
         }
       ],
       "activities": [
         {
           "id": "public-course-rag-evidence-reranking-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你要为企业的「硬件研发与错误码知识库」（含 8,000 页带表格的 Markdown/PDF 技术手册，充满类似 `ERR_NVME_0x4F2A` 的精确错误码、配置参数表与跨段落排错步骤）设计索引与检索底座。\n\n请完成三项设计：\n1. **分块策略**：如何处理标题层级、Markdown 表格与代码块，避免把表头和第 15 行数据硬切到两个切片？\n2. **Contextual Retrieval + 父子索引**：设计切片的「索引文本（用于 BM25/向量召回）」与「回填上下文文本（喂给 LLM 阅读）」的分离结构；\n3. **稀疏 vs 稠密盲区对照**：举例说明针对 `ERR_NVME_0x4F2A` 与「磁盘偶发写入卡顿怎么排查」两类问句，为什么单独用稠密向量或单独用 BM25 都会掉链子。",
           "hints": [
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-rag-evidence-reranking-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-rag-evidence-reranking-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "财务年报被按固定 500 字符硬切后，切片 #47 的正文是：「本季度同比增长 14.2%，主要受北美订阅续费拉动。」用户问「ACME 公司 2025 Q3 营收增速是多少？」时，纯向量与 BM25 都漏召了切片 #47。最根本的修复在哪个环节？",
       "transfer": {
         "id": "public-course-rag-evidence-reranking-1-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "某团队给每篇 50 页 PDF 手册运行 Contextual Retrieval 生成语境前缀时，直接把每条切片配整篇 50 页 PDF 单独发一次 LLM 请求，导致离线建库成本爆炸。利用现代 LLM API 的哪项机制可以把建库成本直接压低 80% 以上？",
         "fields": [
           {
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-rag-evidence-reranking-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 结构感知分块与 Contextual Retrieval：BM25 稀疏检索与稠密向量的语义盲区对照\n\n绝大多数 RAG 系统效果差，根源不在大模型不够聪明，而在于 **索引建库阶段就把文档切碎成了失去主语、年份和表头的残片**。如果检索阶段根本没把正确证据捞出来，再强的推理模型也只能无米之炊。\n\n## 学完能做什么\n\n- 用 **结构感知分块**、**Contextual Retrieval** 与 **父子索引** 解决「孤立切片失忆症」。\n- 精准识别 **BM25 稀疏检索** 与 **稠密向量检索** 各自的语义盲区，为混合召回打牢地基。\n\n## 一、为什么固定字符切分会毁掉 RAG？\n\n对技术文档或财务报告按 `chunk_size=500` 硬切，必然同时制造三种灾难：\n1. **主语与时间窗丢失**：切片里只剩「该政策自次月起下调 2 个百分点」，却不知道是哪家机构、哪一年、哪项税率；\n2. **表格结构断裂**：表头留在第 12 片，第 13 片只剩一排毫无列名的裸数字；\n3. **代码/公式腰斩**：把函数签名和核心异常拦截切分到两处。\n\n## 二、结构感知分块 + Contextual Retrieval 语境增强\n\n**结构感知分块** 沿文档标题树切分、保持代码原子性、拆分大表格时为每片自动复制表头。随后采用 Anthropic 提出的 **Contextual Retrieval**：为每条切片注入简短的文档级语境定位头（可由元数据规则拼接，复杂文档辅以 Prompt Caching 离线摘要），同时喂给 **BM25 稀疏检索** 与 **稠密向量检索**：\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass EnrichedChunk:\n    chunk_id: str\n    parent_section_id: str\n    context_header: str\n    raw_body: str\n\n    @property\n    def indexable_text(self) -> str:\n        # 索引文本 = 语境定位头 + 正文，同时送入 BM25 与 Embedding 模型\n        return f\"{self.context_header}\\n{self.raw_body}\"\n\ndef split_markdown_table_preserving_header(\n    table_lines: list[str], max_rows: int = 8, header_prefix: str = \"\"\n) -> list[EnrichedChunk]:\n    header = table_lines[:2]  # 表头行 + 分隔符行\n    body_rows = table_lines[2:]\n    chunks: list[EnrichedChunk] = []\n    for i in range(0, len(body_rows), max_rows):\n        part = \"\\n\".join(header + body_rows[i : i + max_rows])\n        chunks.append(\n            EnrichedChunk(\n                chunk_id=f\"tbl-{i // max_rows}\",\n                parent_section_id=\"sec-pricing-table\",\n                context_header=header_prefix,\n                raw_body=part,\n            )\n        )\n    return chunks\n```\n\n## 三、BM25 稀疏检索 vs 稠密向量检索盲区对照\n\n| 查询类型 | BM25 稀疏检索表现 | 稠密向量检索表现 | 根因说明 |\n|---|---|---|---|\n| 精确错误码 / 型号 / 条款号（`ERR_0x4F2A`, `RFC 9110 §15.5`） | **极强**（精确倒排命中 + IDF 加权） | **极弱**（词表罕见，相近编号向量混为一团） | Embedding 将字符细节压缩进连续语义空间 |\n| 语义同义 / 口语化问题（「系统写入偶发卡顿」→「I/O 尾延迟」） | **极弱**（字面零重合） | **极强**（语义空间近邻召回） | BM25 依赖词项字面共现 |\n| 否定与精确数值边界（「不含税且低于 5000 元」） | 弱（丢弃逻辑结构） | 弱（忽略否定词与大小比较） | 需结构化元数据过滤 + 后置重排 |\n\n## 使用时注意\n\n- **父子索引（Small-to-Big）** 是一条高性价比经验：用紧凑的 200–400 token 子切片做高精检索定位，命中后把其所属完整父段落（800–1200 token）送入 LLM，既不丢定位精度也不丢上下文连贯性。\n\n参考权威来源：[Anthropic Research: Effective Context Engineering for AI Agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)",
+    "lesson": "# 结构感知分块与 Contextual Retrieval：BM25 稀疏检索与稠密向量的语义盲区对照\n\n绝大多数企业 RAG 系统线上答非所问，根源往往不在大模型推理能力不够，而在于**建库分块阶段就把完整文档切碎成了丢失公司名、生效年份和表头的残片**。如果检索层连正确证据都没捞进窗口，再昂贵的旗舰模型也只能靠猜测硬编。\n\n好消息是：打好生产级 RAG 检索底座并不需要深度学习反向传播或高深数学前置——学完《AI 应用：从任务到可靠输出》后，就能直接按本课的工程套路把召回质量拉升一个台阶。\n\n## 学完能做什么\n\n- 诊断固定字符滑窗切分破坏表格、代码块与代词指代（「孤立切片失忆症」）的根本原因。\n- 组合落地 **结构感知分块**、Anthropic **Contextual Retrieval** 与 **父子索引**，在兼顾高精定位的同时保留完整上下文语境。\n- 通过 4 文档慢动作手算，透彻理解 **BM25 稀疏检索** 与 **稠密向量检索** 各自的语义盲区与互补边界。\n\n## 一、为什么固定字符切分会制造「孤立切片失忆症」？\n\n入门教程里最常见的一行代码是 `chunk_size = 500, chunk_overlap = 50`。对纯小说文本勉强可用，但放到真实企业文档（财报 PDF、API 手册、制度表格、排错日志）上，会同时制造三类结构性灾难：\n\n1. **主语与时间窗蒸发**：年报第 47 号切片原文只剩「本季度同比增长 14.2%，主要受北美订阅续费拉动」。脱离整份 PDF 后，切片里既没有公司名「ACME」，也没有年份「2025 Q3」——用户问「ACME 2025 Q3 营收增速是多少」时，BM25 和向量库全都匹配不到它。\n2. **表格表头与数据行腰斩**：第 12 片保留了表头「型号 | 额定温度 | 满载功耗」，第 13 片只剩「| HX-200 | -20°C | 480W |」。向量模型看第 13 片时根本不知道 `-20°C` 是最低工作温度还是存储上限。\n3. **代码与条件条款割裂**：把「前提例外：海外子公司不适用本条」硬切到下一片，模型只读到前半片就直接给出错误适用结论。\n\n## 二、结构感知分块、Contextual Retrieval 与父子索引\n\n工业界治本的三板斧，目标是让**每一条被检索的切片都能独立自洽，每一条送给 LLM 的正文都保有完整语境**：\n\n- **结构感知分块（Structure-Aware Chunking）**：解析 Markdown/HTML/PDF 文档树，优先沿标题层级（`H1 > H2 > H3`）和段落边界切分；把代码块与公式视为不可劈开的原子块；遇到超长表格按行组切分时，**自动给每一片重新复制表头行**。\n- **Contextual Retrieval（语境增强检索）**：Anthropic 提出的标准做法——在写入索引前，为每条切片前置一段 50–100 token 的文档级语境定位头（包含文档名、主体对象、章节路径与时间版本），**同时用增强后的文本建 BM25 倒排索引和稠密向量索引**。针对长文档离线批量生成语境头时，利用 Prompt Caching（前缀缓存）把整篇原文缓存在前缀里，单文档内后续切片只付约 10% 的缓存读价，可把建库成本压低 80% 以上。\n- **父子索引（Parent-Child / Small-to-Big Indexing）**：把「用于检索匹配的小切片（200–400 token）」与「用于喂给 LLM 阅读的大父段（800–1200 token）」解耦。小切片语义聚焦、命中率高；一旦子切片被召回，按 `parent_section_id` 回取完整父章节去重后交给模型，既不牺牲检索精度，也不丢失前后因果。\n\n下面是一段可直接复用于技术文档建库的 Python 实现：\n\n```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass ChildChunk:\n    chunk_id: str\n    parent_section_id: str\n    context_header: str\n    raw_body: str\n\n    @property\n    def indexable_text(self) -> str:\n        # 语境头 + 正文同步喂给 BM25 倒排索引与稠密向量编码器\n        return f\"{self.context_header}\\n{self.raw_body}\"\n\ndef split_markdown_table_preserving_header(\n    table_lines: list[str],\n    parent_section_id: str,\n    context_header: str,\n    max_rows: int = 8,\n) -> list[ChildChunk]:\n    \"\"\"拆分大表格时为每一片保留完整表头，避免裸数字失义。\"\"\"\n    if len(table_lines) <= 2:\n        return []\n    header = table_lines[:2]   # 表头行 + Markdown 分隔行\n    data_rows = table_lines[2:]\n    chunks: list[ChildChunk] = []\n    for start in range(0, len(data_rows), max_rows):\n        body = \"\\n\".join(header + data_rows[start : start + max_rows])\n        chunks.append(\n            ChildChunk(\n                chunk_id=f\"{parent_section_id}-tbl-{start // max_rows}\",\n                parent_section_id=parent_section_id,\n                context_header=context_header,\n                raw_body=body,\n            )\n        )\n    return chunks\n\ndef retrieve_parent_sections(\n    hit_child_ids: list[str],\n    child_store: dict[str, ChildChunk],\n    parent_store: dict[str, str],\n    max_parents: int = 4,\n) -> list[tuple[str, str]]:\n    \"\"\"父子索引回填：按子切片命中顺序映射回父章节并去重，控制送入 LLM 的窗口预算。\"\"\"\n    seen: set[str] = set()\n    results: list[tuple[str, str]] = []\n    for cid in hit_child_ids:\n        child = child_store.get(cid)\n        if not child or child.parent_section_id in seen:\n            continue\n        seen.add(child.parent_section_id)\n        if child.parent_section_id in parent_store:\n            results.append((child.parent_section_id, parent_store[child.parent_section_id]))\n        if len(results) >= max_parents:\n            break\n    return results\n```\n\n## 三、慢动作 4 文档手算对照：BM25 稀疏检索 vs 稠密向量检索的互补盲区\n\n建好高质量切片后，单用向量库是不是就万事大吉了？让我们用一个只有 4 篇文档（$$N = 4$$，平均长度 $$\\text{avgdl} = 40$$ token，每篇长度均近似 $$|d| = 40$$）的运维知识库，亲手算一遍 **BM25 稀疏检索** 和 **稠密向量检索** 的打分表现。\n\n先看直觉化的打分公式（不需要微积分）：\n- **BM25 稀疏检索**：给「越罕见的精确词项」更高的逆文档频率权重 $$\\text{IDF}(t)$$，再乘以词频饱和项（同一词在单篇里出现 2 次比 1 次分高，但出现 50 次不会无限膨胀）和文档长度归一化（常用标准参数 $$k_1 = 1.5,\\; b = 0.75$$）：\n\n$$\n\\text{IDF}(t) = \\ln\\!\\left(1 + \\frac{N - n(t) + 0.5}{n(t) + 0.5}\\right), \\qquad\n\\text{BM25}(q, d) = \\sum_{t \\in q} \\text{IDF}(t) \\cdot \\frac{f(t, d)\\,(k_1 + 1)}{f(t, d) + k_1\\!\\left(1 - b + b\\,\\frac{|d|}{\\text{avgdl}}\\right)}\n$$\n\n- **稠密向量检索**：将查询和切片各自映射为语义向量 $$\\mathbf{q}, \\mathbf{d}$$，用余弦相似度 $$\\cos(\\mathbf{q}, \\mathbf{d}) = \\frac{\\mathbf{q}\\cdot\\mathbf{d}}{\\|\\mathbf{q}\\|\\,\\|\\mathbf{d}\\|}$$ 衡量语义夹角贴近度——意思越相近，哪怕字面完全不同，分数也越接近 $$1$$。\n\n### 合成运维语料库（$$N = 4,\\; |d| = \\text{avgdl} = 40$$）\n\n- **`Doc1`**：存储节点返回精确错误码 `ERR-4092` 表示写前日志 WAL 磁盘满，请清理旧归档后重试 `ERR-4092` 恢复命令。（含 `ERR-4092` 共 $$2$$ 次，含 `磁盘` $$1$$ 次）\n- **`Doc2`**：存储节点返回错误码 `ERR-4091` 表示网络心跳超时，请排查交换机端口与链路抖动。（含形近错误码 `ERR-4091`）\n- **`Doc3`**：高并发写入场景下若 NVMe 队列深度飙升，会导致 I/O 尾延迟抖动与写请求排队阻塞。（**完全不含「卡顿」或「磁盘」字面词**）\n- **`Doc4`**：分布式存储集群日常磁盘巡检、硬件上架与排障基础概览。（含 `磁盘` $$1$$ 次，泛泛而谈）\n\n### 查询 A（精确错误码）：`\"ERR-4092 磁盘\"`\n\n1. **手算 BM25**：\n   - 词项 `ERR-4092` 仅在 `Doc1` 出现（$$n(t) = 1$$）：$$\\text{IDF}(\\text{ERR-4092}) = \\ln(1 + 3.5 / 1.5) = \\ln(3.3333) \\approx 1.2040$$。在 `Doc1` 中 $$f = 2$$，长度比 $$|d|/\\text{avgdl} = 1.0$$，词频饱和项为 $$\\frac{2 \\times 2.5}{2 + 1.5} = 1.4286$$，贡献得分 $$1.2040 \\times 1.4286 = \\mathbf{1.7200}$$；其余三篇文档得 $$0$$。\n   - 词项 `磁盘` 在 `Doc1` 与 `Doc4` 出现（$$n(t) = 2$$）：$$\\text{IDF}(\\text{磁盘}) = \\ln(1 + 2.5 / 2.5) = \\ln(2) \\approx 0.6931$$，两篇词频均为 $$f = 1$$，饱和项为 $$\\frac{1 \\times 2.5}{1 + 1.5} = 1.0000$$，各自贡献 $$0.6931$$。\n   - 总分：**`Doc1` = $$2.4131$$（断层第 1）**，`Doc4` = $$0.6931$$，`Doc2` = `Doc3` = $$0.0000$$。BM25 牢牢锁死精确错误码 `ERR-4092`！\n2. **观察稠密向量**：通用 Embedding 模型没在预训练里见过企业私有编号 `ERR-4092`，把它切碎成泛化子词后，`ERR-4092` 与 `ERR-4091` 的向量高度混叠，结果形近干扰文档 `Doc2`（$$\\cos = 0.81$$）和泛讲磁盘排障的 `Doc4`（$$\\cos = 0.79$$）反而排在 `Doc1`（$$\\cos = 0.77$$）前面——**纯向量把正确错误码漏出榜首**！\n\n### 查询 B（口语同义改写）：`\"偶发卡顿写不进去怎么排障\"`\n\n1. **手算 BM25**：查询里的口语词「偶发」「卡顿」「写不进去」在专业文档 `Doc3`（「NVMe 队列深度飙升……I/O 尾延迟抖动与写请求排队阻塞」）里**字面命中为 $$0$$**！BM25 给 `Doc3` 打出 $$0.0000$$ 分，反而把泛泛提及「排障」的 `Doc4` 排到第 1。\n2. **观察稠密向量**：语义编码器精准识别「写不进去、偶发卡顿」与「I/O 尾延迟抖动、写请求排队阻塞」在向量空间互为近邻，给出 `Doc3` $$\\cos = \\mathbf{0.88}$$（断层第 1），远高于 `Doc4`（$$0.62$$）与 `Doc1`（$$0.51$$）。\n\n两路结果并排对照一目了然：\n\n| 文档 | 查询 A（`ERR-4092 磁盘`）BM25 | 查询 A 稠密余弦 | 查询 B（`偶发卡顿写不进去`）BM25 | 查询 B 稠密余弦 | 互补结论 |\n|---|---|---|---|---|---|\n| **`Doc1`**（含 `ERR-4092`） | **$$2.4131$$（#1 命中）** | $$0.77$$（#3 漏榜首） | $$0.0000$$ | $$0.51$$ | 精确编码 / SKU / 条款号靠 BM25 |\n| `Doc2`（含 `ERR-4091`） | $$0.0000$$ | $$0.81$$（#1 误中！） | $$0.0000$$ | $$0.44$$ | 向量易混淆形近编号 |\n| **`Doc3`**（`I/O 尾延迟阻塞`） | $$0.0000$$ | $$0.53$$ | $$0.0000$$（漏召！） | **$$0.88$$（#1 命中）** | 口语同义 / 跨词表述靠稠密向量 |\n| `Doc4`（磁盘排障概览） | $$0.6931$$ | $$0.79$$（#2） | $$0.6931$$（#1 误中！） | $$0.62$$ | 泛概览文易吸走单路噪声 |\n\n这正是下一节「混合召回 + RRF 融合」不可替代的物理原因：没有任何单一路检索能同时赢下精确编号与语义同义两类查询。\n\n## 边界反例：把 `chunk_size` 直接放大到 4,000 Token 就能避开分块烦恼吗？\n\n部分团队看到长上下文模型支持 128K 窗口，便认为「干脆每 4,000 token 切一块，省得丢上下文」。结果检索召回率反而断崖下滑，原因有二：\n1. **向量语义稀释**：一个 4,000 token 的巨型切片往往同时横跨 5 个子主题，Embedding 模型把它们全部平均压缩进同一个固定维度向量后，向量落在几个主题中间的「模糊质心」上，与任何具体小问题的余弦相似度都不高。\n2. **上下文窗口被噪声塞爆**：召回 Top-5 就是 20,000 token，真正回答问题只需要其中 3 句话，其余 95% 都是无关噪声，大幅拉高推理延迟、费用并诱发长上下文注意力衰减。\n\n正确解法不是把索引块越切越大，而是用 **父子索引** 配合 **Contextual Retrieval**：小块建索引保尖锐度，命中后按父段回填保完整度。\n\n## 使用时注意\n\n- **否定词与精确数值区间两路都弱**：遇到「不含税且单价低于 ¥5000」或「仅限 2026 年生效」这类条件，BM25 与稠密向量都容易忽略逻辑否定或大小关系，必须在建库时把 `effective_year`、`region`、`doc_status` 抽成结构化元数据字段做前置精确过滤（Metadata Pre-filtering）。\n- **分块质检的最快方法**：切完库后随机抽 10 条切片，遮住文件名只看切片正文，问自己「一个陌生人单看这一条，能看懂它讲的是哪家公司、哪个版本、哪张表的哪一列吗？」答不上来就说明语境头还没补齐。\n\n参考权威来源：[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Hugging Face 官方技术与研究博客流](https://huggingface.co/blog/feed.xml)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "anthropic-context-engineering",
-        "version": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-        "title": "Anthropic Research: Effective Context Engineering for AI Agents",
+        "id": "anthropic-context",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
         "author": "Anthropic Research",
-        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
-        "teachingUse": "D73一级核心领域S2官方工程架构基准；覆盖上下文衰减、结构化压缩与子智能体隔离。",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-cl",
-        "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
+        "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
         "title": "arXiv cs.CL 大语言模型与计算语言学论文流",
         "author": "arXiv cs.CL",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪LLM架构、RAG、长上下文与评测研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "hf-blog-rss",
-        "version": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef",
+        "version": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b",
         "title": "Hugging Face 官方技术与研究博客流",
         "author": "Hugging Face Blog",
         "url": "https://huggingface.co/blog/feed.xml",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开标准、官方文档或前沿动态流对应章节",
         "teachingUse": "D73一级核心领域S2技术订阅源；追踪开源模型训练、RL/GRPO与评测工程深度文章。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 无深度学习前置化改造、4 文档 BM25 IDF/TF vs 稠密余弦慢动作手算、结构分块与父子索引代码扩展、规范源 ID 对齐（anthropic-context）；保留来源出处，未替代领域专家最终认证。",
+    "reviewedAt": "2026-12-01T07:30:00.000Z",
     "sourceHashes": {
-      "anthropic-context-engineering": "8751c4f92257a53657b78690936f8edb410bb65ec97e74c267d8bf38446ad29c",
-      "arxiv-cs-cl": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
-      "hf-blog-rss": "c7797f56c41957dbf0e6771f8661696ffd0bf0836ff00caaa16a8e344bdf9fef"
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+      "arxiv-cs-cl": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
+      "hf-blog-rss": "61d3148bc0572cab03be2891aea9f44f55d5a61b12bc771c10b86c89ad4e385b"
     },
     "sourceUrls": {
-      "anthropic-context-engineering": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
       "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "hf-blog-rss": "https://huggingface.co/blog/feed.xml"
     },
-    "contractHash": "7d314cf0e2a7d818fe4e3df816b5981e4517fddff380b9a184766a63b599b48d"
+    "contractHash": "a54675b40765d6167c90e5d9722b11243518fa066868684df0e3049b51689208"
   }
 }

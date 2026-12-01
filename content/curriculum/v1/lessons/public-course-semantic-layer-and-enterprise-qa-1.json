@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-semantic-layer-and-enterprise-qa-1",
+      "version": "3.0.0",
+      "title": "为什么直连数据库的 Text-to-SQL 准确率卡在 ~16%：Schema 歧义、隐式 Join 与口径漂移",
+      "subtitle": "为什么学术榜单 85%+ 的 Text-to-SQL 进了企业真实数仓就跌到 ~16%？通过鲜途冷链 4 张表的慢动作手算，彻底拆解同义列歧义、多对多 Join 扇出翻倍、隐含过滤漂移与时区错配四大灾难。",
+      "domain": "本体与语义建模",
+      "status": "internal-draft",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
+      "goals": [
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-1-goal-1",
+          "statement": "能依据 data.world 实证与 Spider 2.0 基准拆解直连 SQL 问数在真实企业库中失败的四大根因（同义异名、多路径 Join 扇出、隐含过滤口径与时间粒度错配）。",
+          "evidence": "完成本节场景排错练习与迁移设计，保留量化依据与口径边界说明。"
+        },
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-1-goal-2",
+          "statement": "能解释引入显式本体/语义层为何能把企业复杂问数准确率提升约 3 倍，并明确纯向量检索（RAG）与结构化问数的能力边界。",
+          "evidence": "完成本节场景排错练习与迁移设计，保留量化依据与口径边界说明。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-1-start-1",
+          "statement": "建议已掌握基础 SQL JOIN/GROUP BY 以及「本体建模」中的类与实体概念，或直接作答起点诊断题定位知识缺口。",
+          "checkPrompt": "在鲜途冷链零售数仓中，订单 `ORD_9001` 净额 ¥1,000，对应 `order_items` 里 3 行商品明细、`refunds` 里 2 笔已审批退款（¥100 和 ¥50）。若 Text-to-SQL 直接将三张表依次 JOIN 后计算 `SUM(o.net_rev_cny) - SUM(r.refund_amt)`，最终会算出多少？",
+          "ifUnknown": "先完成起点诊断题定位盲区，再按慢动作算例逐步精读。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 40,
+        "basis": "按慢动作算例手算、可执行代码对照与场景实战排错估算。"
+      },
+      "materials": [
+        {
+          "id": "dataworld-kg-sql",
+          "version": "840ccf3432636d8271354811e2f399e866c3fc2669546d79a9566d8ebd98bb34"
+        },
+        {
+          "id": "spider2-benchmark",
+          "version": "11775be95e18520a2b996effec1f8f62bbc943f9c0698e32bd754e772ae2dc22"
+        },
+        {
+          "id": "owl2-identity",
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-semantic-layer-and-enterprise-qa-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "鲜途冷链运营团队发来一段由直连 LLM 生成的「华东 11 月复购客户人均净额」SQL，怀疑数字严重偏高：\n```sql\nSELECT SUM(o.gmv_amt) / COUNT(o.customer_id) AS avg_rev_per_user\nFROM orders o\nJOIN order_items i ON o.order_id = i.order_id\nJOIN stores s ON o.store_id = s.store_id\nWHERE s.region_code = 'EAST'\n  AND o.created_at BETWEEN '2026-11-01' AND '2026-11-30';\n```\n请逐项诊断这段 SQL 隐藏的 **5 个结构性错误**（覆盖列歧义、扇出、去重分母、隐含过滤与时区/闭区间边界），并写出修正后的确定性 SQL。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "检查：① `gmv_amt` vs `net_rev_cny` 且未扣退款；② `JOIN order_items` 扇出放大分子；③ 分母用 `COUNT(o.customer_id)` 没去重且被明细行放大；④ 漏了 `DELIVERED / RETAIL / is_test=0`；⑤ `created_at` UTC 与 `BETWEEN` 漏掉 30 日当天时间或跨时区。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "5 大诊断缺陷：\n1. **Schema 歧义**：选了含优惠券的 `gmv_amt` 而非 `net_rev_cny`，且未关联预聚合后的已审批退款表 `refunds`。\n2. **隐式 Join 扇出**：不需要商品明细维度却 JOIN 了 `order_items`，导致分子 `SUM(o.gmv_amt)` 按每单商品行数成倍膨胀。\n3. **分母粒度错配**：`COUNT(o.customer_id)` 既没有 `DISTINCT` 去重，还被明细行成倍放大，算出的不是「人均」而是「平均每条商品明细行对应的整单吊牌额」。\n4. **口径漂移漏过滤**：未过滤 `status = 'DELIVERED'`、`order_type = 'RETAIL'` 与 `is_test = 0`，混入取消单、内部调拨与测试单。\n5. **时间口径与边界错配**：误用 UTC 下单时间 `created_at`（应按东八区 `delivered_at`），且 `BETWEEN '2026-11-01' AND '2026-11-30'` 会把 11 月 30 日 `00:00:01` 之后的订单截断（应使用半开区间 `>= '2026-11-01 00:00:00+08' AND < '2026-12-01 00:00:00+08'`）。\n\n修正思路：先用 CTE 过滤有效订单，再用独立 CTE 按 `order_id` 汇总已审批退款后 `LEFT JOIN`，最后计算 `(SUM(v.net_rev_cny) - COALESCE(SUM(r.refund_sum), 0)) / NULLIF(COUNT(DISTINCT v.customer_id), 0)`。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-semantic-layer-and-enterprise-qa-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-semantic-layer-and-enterprise-qa-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在鲜途冷链零售数仓中，订单 `ORD_9001` 净额 ¥1,000，对应 `order_items` 里 3 行商品明细、`refunds` 里 2 笔已审批退款（¥100 和 ¥50）。若 Text-to-SQL 直接将三张表依次 JOIN 后计算 `SUM(o.net_rev_cny) - SUM(r.refund_amt)`，最终会算出多少？",
+      "transfer": {
+        "id": "public-course-semantic-layer-and-enterprise-qa-1-transfer",
+        "version": "3.0.0",
+        "prompt": "鲜途冷链即将接入一家新收购的烘焙子公司数仓，对方库表没有外键约束且存在 `amt_total`、`amt_final`、`amt_settle` 三列金额。作为语义架构师，在允许 AI 问数接入前，你会要求数据与业务团队完成哪 3 项最小前置治理动作？如何向老板量化证明这 3 项动作的价值？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的架构方案与语义依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "3 项最小前置治理动作：\n1. **核心指标字典与物理列唯一绑定**：由财务与业务书面确认净 GMV 等 Top-20 指标唯一映射至 `amt_settle`（废止/隐藏冗余列），固化过滤谓词与 UTC+8 履约时间基准；\n2. **显式实体与基数声明**：在语义层（而非仅靠数据库物理外键）声明 `Order`（1）与 `OrderItem`（N）、`Refund`（M）的主外键及基数关系，强制所有跨事实查询走预聚合编译；\n3. **建立 30 题黄金口径回归基准**：覆盖同义列、多重扇出、取消/测试单与跨月时区 4 类陷阱。\n\n量化证明方式：参照 data.world 实证方法，在上线前对同一批 30 题黄金集分别跑「裸库直连 Text-to-SQL」与「语义层中转问数」双盲 A/B 对比，直接展示执行准确率（Execution Accuracy）、静默错数率与财务核对耗时下降幅度。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "直连 SQL 四大陷阱精准定位度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅指出 1 处表面错误，未发现隐式 Join 扇出或隐含过滤缺失。"
+            },
+            {
+              "level": 1,
+              "description": "能发现扇出与过滤缺失，但遗漏时间时区/半开区间或分母去重问题。"
+            },
+            {
+              "level": 2,
+              "description": "完整定位列歧义、Join 扇出、分母粒度、隐含过滤与时区边界 5 大问题并给出无扇出 CTE SQL。"
+            }
+          ],
+          "remediation": "排错清单逐项打钩：选列对吗？Join 改变了行数粒度吗？分母去重了吗？隐含业务过滤全吗？时区与半开区间对吗？",
+          "goalIds": [
+            "public-course-semantic-layer-and-enterprise-qa-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "语义层价值与 RAG 边界清晰度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "主张靠堆长上下文 Prompt 或用向量 RAG 解决数仓汇总错数。"
+            },
+            {
+              "level": 1,
+              "description": "知道需要建语义层，但未给出可执行前置治理步骤与回归集验收方法。"
+            },
+            {
+              "level": 2,
+              "description": "清晰界定 RAG 与确定性语义问数边界，并提出最小治理三件套与黄金集量化验证方案。"
+            }
+          ],
+          "remediation": "牢记：长 Prompt 救不了无基数声明的物理脏表，确定性汇总必须交由受控语义层编译执行。",
+          "goalIds": [
+            "public-course-semantic-layer-and-enterprise-qa-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与架构设计采用分项量规自评，程序检查提交完整度；不以单次提交替代权威专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-semantic-layer-and-enterprise-qa-1-scenario",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售 · 语义层与精准问数工程情境",
+      "provenance": "基于公开实证论文、W3C 规范与开源语义层引擎文档构造的教学合成企业数仓情境，不含真实商业机密数据。",
+      "purpose": "检验 Schema 排错、语义建模选型与可审计问数管道设计能力",
+      "grain": "订单 / 订单明细 / 退款 / 门店四表微数仓与问数查询计划",
+      "coverage": "聚焦企业级 Text-to-SQL 故障诊断、语义层编译与权限审计边界",
+      "timeSemantics": "业务口径统一采用 Asia/Shanghai (UTC+8) 签收履约日",
+      "limitations": [
+        "文中所用 4 张表为教学浓缩微数仓，真实生产数仓常含数百张表、拉链表与多币种汇率转换。",
+        "data.world（16.7% → 54.2%）与 Spider 2.0 指标源于公开基准实验，不同企业 Schema 规范化程度与模型版本下具体数值会有所浮动。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 为什么直连数据库的 Text-to-SQL 准确率卡在 ~16%：Schema 歧义、隐式 Join 与口径漂移\n\n周一早会，**鲜途冷链零售**新上线的「直连数仓 AI 问数助手」迎来首秀。财务总监随口一问：「华东区 2026 年 11 月冷链净 GMV 是多少？」两秒后屏幕弹出一段零报错的 SQL 和一个醒目数字：**¥6,750**（按微数仓样本缩放），而财务月报正式口径只有 **¥1,450**——AI 静默算胖了 **4.66 倍**！上线不到十分钟，项目即被叫停。\n\n这不是偶发翻车，而是「大模型直连物理库表做 Text-to-SQL」在真实企业环境中的结构性顽疾。本节用权威实证基准和 4 张表的慢动作手算，彻底拆穿这四个致命陷阱。\n\n## 学完能做什么\n\n- 依据 data.world 实证（arXiv:2311.07509）与 **Spider 2.0** 基准，解释为什么学术玩具库 85%+ 的 **Text-to-SQL** 进了企业数仓会暴跌至 ~16%。\n- 在鲜途冷链 4 张微数仓表上亲手算出 **Schema 歧义**、**隐式 Join 陷阱**、**口径漂移**与跨时区错配四大灾难，并写出无扇出修正 SQL。\n- 划清「非结构化文本 RAG」与「结构化语义问数」的能力红线。\n\n## 实证解剖：为什么企业真库把 Text-to-SQL 打回 ~16%？\n\n两项公开基准刺破了「大模型直接写 SQL 已经足够好」的幻觉：\n\n1. **data.world 企业级实证（arXiv:2311.07509）**：在真实企业保险数据模型（多对多高规范化物理表）上实测 GPT-4 问答：\n   - **直连原始 SQL Schema**：整体准确率仅 **16.7%**；在「高 Schema 复杂度 + 高问题复杂度」象限甚至跌至 **0%**——绝大多数 SQL 能顺利跑通，但逻辑全错。\n   - **经 OWL/RDF 知识图谱语义层中转**：准确率跃升近 3 倍至 **54.2%**，高复杂度象限回升到 **50%+**。\n   - **保持诚实**：54.2% 仍远非生产终点；它证明显式语义层是跨过 16% 悬崖的必经地基，但还必须叠加受限编译、消歧与口径校验。\n2. **Spider 2.0 企业级基准**：与玩具级的 Spider 1.0（平均 ~5 表、~28 列、单 SQLite）不同，**Spider 2.0** 面对真实云数仓（BigQuery / Snowflake / DuckDB / PostgreSQL），动辄 **1,000+ 列**、跨方言差异与文档里的隐含业务规则——裸连库表的提示词工程在这里全面溃败。\n\n## 四大失败陷阱慢动作手算：鲜途冷链 4 张表里的算术灾难\n\n把鲜途冷链数仓浓缩成 4 张真实样本表，我们逐行核对真值与错数：\n\n- **`stores`（门店）**：`ST_SH_01`（上海静安，`EAST`）、`ST_HZ_02`（杭州西湖，`EAST`）、`ST_SZ_05`（深圳南山，`SOUTH`）。\n- **`orders`（订单主表，6 行，单位：元）**：\n\n| order_id | store | gmv_amt | paid_amt | net_rev_cny | status | order_type | is_test | created_at (UTC) | delivered_at (UTC+8) |\n|---|---|---|---|---|---|---|---|---|---|\n| `ORD_9001` | `ST_SH_01` | 1200 | 1050 | 1000 | `DELIVERED` | `RETAIL` | 0 | `11-12 03:10` | `11-12 16:30` |\n| `ORD_9002` | `ST_HZ_02` | 700 | 620 | 600 | `DELIVERED` | `RETAIL` | 0 | `11-20 06:00` | `11-20 18:10` |\n| `ORD_9003` | `ST_SH_01` | 900 | 820 | 800 | `CANCELLED` | `RETAIL` | 0 | `11-22 02:00` | `NULL` |\n| `ORD_9004` | `ST_SH_01` | 5000 | 5000 | 5000 | `DELIVERED` | `INTERNAL_TRANSFER` | 0 | `11-25 04:00` | `11-25 14:00` |\n| `ORD_9005` | `ST_HZ_02` | 450 | 420 | 400 | `DELIVERED` | `RETAIL` | 0 | `11-30 22:00` | `12-01 11:20` |\n| `ORD_9006` | `ST_SH_01` | 2000 | 2000 | 2000 | `DELIVERED` | `RETAIL` | 1 | `11-15 05:00` | `11-15 15:00` |\n\n- **`order_items`（明细）**：`ORD_9001` 有 **3 行**明细（鲜奶 ¥400 + 酸奶 ¥350 + 奶酪 ¥250）；`ORD_9002` 有 **2 行**明细（¥360 + ¥240）。\n- **`refunds`（已审批退款）**：`ORD_9001` 有 **2 笔**退款：`REF_01`（¥100）与 `REF_02`（¥50）。\n\n**财务精确真值**：满足华东、已签收、零售、非测试且按东八区签收日在 11 月的仅 `ORD_9001` 与 `ORD_9002`：\n\n$$\n\\text{净 GMV 真值} = (1000 + 600) - (100 + 50) = 1450\\text{ 元}\n$$\n\n下面慢动作拆解直连 SQL 的四连踩坑：\n\n1. **陷阱 1（同义异名列引发 Schema 歧义）**：`orders` 并存 `gmv_amt`（吊牌原价）、`paid_amt`（实付含运费）、`net_rev_cny`（扣券和运费后的净额）。LLM 见「GMV」盲选 `gmv_amt`，两单净额立刻从 ¥1,600 虚增为 $$1200 + 700 = 1900$$ 元（+18.75%）。\n2. **陷阱 2（多对多隐式 Join 陷阱导致扇出翻倍）**：一旦同时关联 `order_items`（1:N）与 `refunds`（1:M）：\n   - 仅 Join 明细时，`ORD_9001` 的 ¥1,000 因 3 行明细直接**膨胀 3 倍**成 ¥3,000，两单合计错成 $$1000\\times 3 + 600\\times 2 = 4200$$ 元！\n   - 叠加 `LEFT JOIN refunds` 后触发局部笛卡尔积，单笔扇出倍率为 $$M_{\\text{fanout}}(o) = d_{\\text{items}}(o) \\times \\max(1, d_{\\text{refunds}}(o))$$：`ORD_9001` 展开为 $$3\\times 2=6$$ 行（收入膨胀至 ¥6,000，退款也随明细膨胀 3 倍至 ¥450），`ORD_9002` 展开 2 行（¥1,200），最终输出 $$(6000+1200)-450 = 6750$$ 元——精确复现 **4.66 倍**静默错数！\n3. **陷阱 3（隐含过滤缺失引发口径漂移）**：漏掉 `is_test=0`、`status='DELIVERED'`、`order_type='RETAIL'`，会瞬间混入取消单 `ORD_9003`（¥800）、内部调拨 `ORD_9004`（¥5,000）与压测单 `ORD_9006`（¥2,000），凭空多算 **¥7,800**！\n4. **陷阱 4（跨时区与有效时间粒度错配）**：`ORD_9005` 下单时间 `created_at` 是 `11-30 22:00 UTC`，换算成 `Asia/Shanghai (UTC+8)` 已是 **12 月 1 日 06:00** 且 12 月 1 日才签收；误按 UTC 下单日过滤会把 12 月的 ¥400 错算进 11 月。\n\n```sql\n-- ✅ 语义层目标编译形态：先按各自实体粒度 CTE 预聚合，再回 order_id 对齐，零扇出\nWITH valid_orders AS (\n  SELECT o.order_id, o.net_rev_cny\n  FROM orders o JOIN stores s ON o.store_id = s.store_id\n  WHERE s.region_code = 'EAST' AND o.status = 'DELIVERED'\n    AND o.order_type = 'RETAIL' AND o.is_test = 0\n    AND o.delivered_at >= '2026-11-01 00:00:00+08'\n    AND o.delivered_at <  '2026-12-01 00:00:00+08'\n),\napproved_refunds AS (\n  SELECT order_id, SUM(refund_amt) AS refund_sum\n  FROM refunds WHERE status = 'APPROVED' GROUP BY order_id\n)\nSELECT SUM(v.net_rev_cny) - COALESCE(SUM(r.refund_sum), 0) AS east_nov_net_gmv\nFROM valid_orders v LEFT JOIN approved_refunds r ON v.order_id = r.order_id;\n-- 精确返回：1450\n```\n\n## 为什么本体语义层能把准确率拉升 ~3 倍？以及 RAG 与问数的边界\n\n结合 W3C **OWL 2** 类与同一性建模原则（`owl2-identity`），本体/语义层做了物理 DDL 做不到的三件事：① 将隐含过滤固化为受控业务类（`ex:ValidColdChainOrder`）；② 显式声明主实体主键与 1:N 基数，由编译器确定性预聚合消除扇出；③ 将 1,000+ 脏列收敛为 ~40 个财务认证概念。同时必须守住**非结构化 RAG vs 结构化语义问数**红线：\n\n| 对比维度 | 非结构化文本 RAG（Vector / BM25） | 结构化语义问数（Semantic Layer / VKG） |\n|---|---|---|\n| **擅长问题** | 查退货 SOP、合同条款、事故复盘文本片段 | 净 GMV 汇总、同比、履约率、Top-N 排名 |\n| **执行引擎** | 文本相似度召回 + LLM 阅读总结 | **确定性 SQL / SPARQL 数据库引擎** |\n| **算术可靠性** | 极差（Top-K 漏行 + LLM 心算幻觉） | **100% 可复现**（附带口径公式与 SQL 血缘） |\n\n## 边界反例：把 1,200 列 DDL 全塞进 128K 长上下文能取代语义层吗？\n\n不能！实测中「暴力塞全库 DDL」会立刻触发三重失败：① 鲜途旧库里 `net_amt_v1`、`net_rev_2024_bak` 与 `net_rev_cny` 注释残缺，长上下文「中间遗忘」导致模型上午下午各猜一列；② 现代数仓常无物理外键约束，读 DDL 依然不知道 `orders` 与 `refunds` 是 1:N；③ 每次问数消耗 60K+ Token、延迟飙升且口径变更无法集中治理。\n\n## 使用时注意\n\n- **语法零报错 ≠ 业务算对了**：上线前务必构建覆盖同义列、1:N×1:M 扇出、取消/调拨/测试单过滤与跨时区边界的「黄金口径回归集」，按**执行数值精确一致**验收。\n- **跨领域衔接**：本课解决底层语义模型如何防算错数；业务指标如何拆解树与归因分析详见数据分析领域的「指标治理与归因分析」课程。\n\n参考标准与权威来源：[A Benchmark to Understand the Role of Knowledge Graphs on Large Language Model Accuracy for Question Answering on Enterprise SQL Databases (data.world)](https://arxiv.org/abs/2311.07509)；[Spider 2.0：真实企业级复杂工作流 Text-to-SQL 评测基准](https://spider2-sql.github.io/)；[本体中的类、实体与同一性（W3C OWL 2 Primer）](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "dataworld-kg-sql",
+        "version": "840ccf3432636d8271354811e2f399e866c3fc2669546d79a9566d8ebd98bb34",
+        "title": "A Benchmark to Understand the Role of Knowledge Graphs on Large Language Model Accuracy for Question Answering on Enterprise SQL Databases (data.world)",
+        "author": "data.world / arXiv",
+        "url": "https://arxiv.org/abs/2311.07509",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "spider2-benchmark",
+        "version": "11775be95e18520a2b996effec1f8f62bbc943f9c0698e32bd754e772ae2dc22",
+        "title": "Spider 2.0：真实企业级复杂工作流 Text-to-SQL 评测基准",
+        "author": "Spider 2.0 / HKU & Yale",
+        "url": "https://spider2-sql.github.io/",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "owl2-identity",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
+        "title": "本体中的类、实体与同一性",
+        "author": "W3C",
+        "url": "https://www.w3.org/TR/owl2-primer/",
+        "locator": "参见权威标准文档、评测基准或官方版本发布说明对应章节",
+        "teachingUse": "用于核对本节的实证依据、语义契约规范与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在鲜途冷链零售数仓中，订单 `ORD_9001` 净额 ¥1,000，对应 `order_items` 里 3 行商品明细、`refunds` 里 2 笔已审批退款（¥100 和 ¥50）。若 Text-to-SQL 直接将三张表依次 JOIN 后计算 `SUM(o.net_rev_cny) - SUM(r.refund_amt)`，最终会算出多少？",
+    "options": [
+      "¥5,550（`ORD_9001` 因 3×2 局部笛卡尔扇出展开为 6 行，订单净额膨胀 6 倍至 ¥6,000，退款额也随明细行膨胀 3 倍至 ¥450，而真实净额应为 ¥850）",
+      "¥850（数据库优化器会自动识别主外键并帮我们去重）",
+      "SQL 会直接报主键冲突错误，拒绝执行"
+    ],
+    "correctIndex": 0,
+    "explanation": "SQL 引擎严格按关系代数做连接展开，绝不会替你猜测业务粒度！3 行明细 × 2 行退款产生 6 行笛卡尔积：订单额被加 6 次（¥6,000），两笔退款各被加 3 次（¥450），输出零报错的静默错数 ¥5,550。"
+  },
+  "concepts": [
+    "Text-to-SQL",
+    "Schema 歧义",
+    "口径漂移",
+    "隐式 Join 陷阱",
+    "Spider 2.0"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D75 权威公开标准与实证论文核验、慢动作手算核对、可执行代码校验与场景量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
+    "sourceHashes": {
+      "dataworld-kg-sql": "840ccf3432636d8271354811e2f399e866c3fc2669546d79a9566d8ebd98bb34",
+      "spider2-benchmark": "11775be95e18520a2b996effec1f8f62bbc943f9c0698e32bd754e772ae2dc22",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
+    },
+    "sourceUrls": {
+      "dataworld-kg-sql": "https://arxiv.org/abs/2311.07509",
+      "spider2-benchmark": "https://spider2-sql.github.io/",
+      "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
+    },
+    "contractHash": "e6a70ec1fc6965561794e71ddc596007f9159864404c8e830fdc13845808daf3"
+  }
+}

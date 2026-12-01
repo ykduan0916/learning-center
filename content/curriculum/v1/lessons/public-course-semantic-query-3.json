@@ -2,84 +2,92 @@
   "snapshot": {
     "unit": {
       "id": "public-course-semantic-query-3",
-      "version": "2.0.0",
-      "title": "生产级 SPARQL 性能调优、证据路径返回与能力问题回归集",
-      "subtitle": "同样查一个结果，为什么一条 SPARQL 跑 12 毫秒，另一条却把图库 CPU 打满 30 秒超时？学习连接顺序与选择性估算、避免正则全表扫描、返回可审计证据路径与自动化查询评测。",
+      "version": "3.0.0",
+      "title": "生产级 SPARQL 性能调优、证据路径返回与图谱链接预测直觉（可选深读）",
+      "subtitle": "在 5,000 万条三元组上，为什么糟糕的连接顺序会让 SPARQL 从 8 毫秒退化成 30 秒超时？吃透 SPO/POS/OSP 索引选择性、CONSTRUCT 证据子图与 CI 回归门禁，并在「可选深读」用 2D 向量手算看懂 TransE / RotatE 链接预测直觉。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
       "goals": [
         {
           "id": "public-course-semantic-query-3-goal-1",
-          "statement": "能运用选择性（Selectivity）原则与索引顺序（SPO / POS / OSP）优化慢 SPARQL 查询，消除前置笛卡尔积、无锚点正则扫描与过度松散属性路径。",
+          "statement": "能结合三元组库 SPO / POS / OSP 索引原理与基数估算重构慢 SPARQL 查询，消除前置笛卡尔积、变量谓词全库扫描与无锚点变长路径。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-semantic-query-3-goal-2",
-          "statement": "能把图查询升级为「结论 + 证据子图（CONSTRUCT / 路径绑定）」，并将能力问题沉淀为 CI 回归评测集。",
+          "statement": "能用 CONSTRUCT 返回携带 PROV-O 溯源的可解释证据子图并沉淀 CI 能力问题回归套件；理解知识图谱嵌入（TransE / RotatE）链接预测的数学边界及候选治理红线。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-semantic-query-3-start-1",
-          "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
-          "checkPrompt": "某千万级三元组库上，一条查询以 `{ ?s ?p ?o . FILTER(CONTAINS(STR(?o), \"晨湾\")) }` 开头导致 30 秒超时。根因是什么？",
+          "statement": "建议先修完成「SPARQL 1.2 进阶陷阱：OPTIONAL、MINUS、RDF 1.2 陈述查询与跨图联邦查询」，或直接作答起点短题自测。",
+          "checkPrompt": "在 5,000 万条三元组的鲜途冷链图谱上，一条查询以 `{ ?s ?p ?o . FILTER(CONTAINS(STR(?o), \"晨湾\")) }` 开头导致 30 秒超时。根因是什么？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按技术规范精读、手算推演、代码实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "sparql-query",
-          "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+          "version": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d"
         },
         {
           "id": "stanford-cs520",
-          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+          "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51"
         },
         {
           "id": "prov-primer",
-          "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+          "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef"
+        },
+        {
+          "id": "openhpi-kg",
+          "version": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a"
+        },
+        {
+          "id": "gh-jena-releases",
+          "version": "36684aeba48cd8cf0569970fcd9f79226a9447890a0420d9e61c2a838f7dd0b4"
         }
       ],
       "activities": [
         {
           "id": "public-course-semantic-query-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "以下查询在 2,000 万三元组图谱上耗时 18 秒超时：\n```sparql\nSELECT ?company ?parent\nWHERE {\n  ?company ?p ?name .\n  ?parent a ex:Group .\n  ?company ex:subsidiaryOf+ ?parent .\n  FILTER(REGEX(STR(?name), \"^晨湾\")) .\n  FILTER(?p = ex:legalName)\n}\n```\n请指出导致超时的 3 个主要性能瓶颈，并写出优化后的 SPARQL 查询；再说明如果想向风控审计员展示「为何该子公司归属该集团」的完整中间链路，应如何改造。",
+          "instructions": "鲜途冷链零售 5,000 万条三元组的图库上，下面这条「按前缀查子公司所属集团」的查询耗时 22 秒直接超时：\n\n```sparql\nPREFIX ex: <https://xiantu-coldchain.example/supply#>\nSELECT ?company ?parent\nWHERE {\n  ?company ?p ?name .\n  ?parent a ex:Group .\n  ?company ex:subsidiaryOf+ ?parent .\n  FILTER(REGEX(STR(?name), \"^晨湾\")) .\n  FILTER(?p = ex:legalName)\n}\n```\n\n请完成三步生产改造：\n1. 指出拖垮这条查询的 **3 个核心性能瓶颈**，并估算中间绑定行膨胀规模；\n2. 写出按高选择性锚定重排后的优化版 SPARQL（以及若需要批量查 3 家指定公司时如何用 `VALUES` 替代外部 `FILTER IN`）；\n3. 风控合规官拒绝只看 `(?company, ?parent)` 两列结果，要求同时交付「为什么它归属该集团」的完整中间持股链路与来源出处——用 `CONSTRUCT` 写出证据子图查询。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "瓶颈：① 变量谓词 ?p 与外部 FILTER；② 笛卡尔积（?company 与 ?parent 先各自独立扫描）；③ 无锚点变长路径与 REGEX。",
+              "text": "排查三板斧：① 变量谓词 `?p` + 外部 `FILTER` 阻断 POS 索引；② `?company` 与 `?parent` 无共享变量连写制造巨大笛卡尔积；③ 无锚点 `subsidiaryOf+` 与全表 `REGEX`。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "3 个瓶颈：① 变量谓词 `?p` 配外部 `FILTER(?p = ex:legalName)` 妨碍索引命中；② `?company ?p ?name` 与 `?parent a ex:Group` 之间无共享变量，提前形成巨大笛卡尔积；③ 未先锚定具体公司就对全量公司做 `ex:subsidiaryOf+` 变长穿透且用全表 REGEX。\n优化写法：先直接用具体谓词 `ex:legalName`（生产中首选全文索引或 `STRSTARTS(?name, \"晨湾\")`）快速锁定极少数目标 `?company`，再从已锚定的 `?company` 出发沿 `ex:subsidiaryOf+` 向上找 `?parent`，最后验证 `?parent a ex:Group`。\n证据链改造：使用 `CONSTRUCT` 或限定 1–3 跳显式中间节点 `?m1 / ?m2` 返回整条持股路径及每条边的来源声明。",
+              "text": "1. 三大瓶颈：\n- 变量谓词 `?p` 搭配外部 `FILTER(?p = ex:legalName)` 导致无法直接走 `POS` 索引前缀，扫全库；\n- `?company ?p ?name` 与 `?parent a ex:Group` 之间没有共享变量，若优化器按书写顺序求值会直接产生海量**笛卡尔积**；\n- `REGEX` 无法走 B+ 树前缀或全文索引，且未先锚定极少数 `?company` 就做 `ex:subsidiaryOf+` 变长遍历。\n2. 优化改写：直接绑定具体谓词 `ex:legalName`（生产优先接入图库全文索引如 Jena `text:query`，或至少用 `STRSTARTS(?name, \"晨湾\")` 并前置收窄 `?company a ex:Supplier`），先将 `?company` 缩到极少数，再沿 `ex:subsidiaryOf+` 向上锚定找 `?parent`，最后验证 `?parent a ex:Group`；若查已知目标集合，在最顶部加 `VALUES ?company { ex:Org_A ex:Org_B ex:Org_C }` 直接走 `SPO` 点查。\n3. `CONSTRUCT` 证据子图：限定 1–2 跳显式中间节点 `?mid` 并返回 `prov:wasDerivedFrom` 来源声明，把「结论 + 证据链路」作为紧凑 RDF 子图一并交付给前端可视化与 GraphRAG。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-semantic-query-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-semantic-query-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某千万级三元组库上，一条查询以 `{ ?s ?p ?o . FILTER(CONTAINS(STR(?o), \"晨湾\")) }` 开头导致 30 秒超时。根因是什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "在 5,000 万条三元组的鲜途冷链图谱上，一条查询以 `{ ?s ?p ?o . FILTER(CONTAINS(STR(?o), \"晨湾\")) }` 开头导致 30 秒超时。根因是什么？",
       "transfer": {
         "id": "public-course-semantic-query-3-transfer",
-        "version": "2.0.0",
-        "prompt": "业务需要把一条复杂 SPARQL 查询接入高并发 API（每秒 200 次请求），查询逻辑涉及 3 跳推理与多图聚合。你会采用哪三层手段保证 P99 延迟稳定在 50ms 以内？",
+        "version": "3.0.0",
+        "prompt": "团队引入了 `RotatE` 链接预测模型，在鲜途冷链图谱上预测出 120 条「高度可能存在但尚未录入 ERP 的二级供货边」（例如预测 `ex:Farm_09 ex:suppliesTo ex:Plant_02`，得分 `0.91`）。产品经理兴奋地提议：「直接把这 120 条高分边批量 INSERT 进生产黄金图 `ex:g_golden`，明天风控查召回范围就能更全了！」你会如何有理有据地拦住这个方案，并设计安全的落地闭环？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +100,50 @@
             "type": "text"
           }
         ],
-        "reference": "三层手段：① 查询层：用精确谓词、`VALUES` 锚定起点、消除无界路径和冗余排序；② 图谱物化层：将高频固定口径的 3 跳推理结果与黄金属性在写入/ETL 阶段预先物化（Materialize）进专用读图或快捷关系（Shortcut Edge），把查询期 3 跳计算转为 1 跳索引查找；③ 缓存与门禁层：对高频只读实体档案加带版本键的短 TTL 缓存，并在 CI 中为该 API 查询设 P95 延迟回归阈值。",
+        "reference": "坚决反对把链接预测结果直接写入 `ex:g_golden`！原因：① 统计嵌入（TransE / RotatE）学到的是结构相关性而非真实合同/物流事实，0.91 分的候选边依然存在显著假阳性，一旦混入黄金图就会污染财务结算、合规召回清单与下游 OWL 推理闭包（且触发误召回停产损失）；② 违反本体溯源与可审计原则。安全落地闭环：将 120 条预测结果写入独立的候选命名图 `ex:g_predicted_candidates`（或以 RDF 1.2 重化陈述挂载 `ex:confidence 0.91`、`ex:modelVersion \"RotatE-v2\"`、`ex:status \"UNVERIFIED\"`），先过一遍 SHACL 类型/互斥质检剔除荒谬预测，在风控界面以虚线「AI 推测线索（待核验）」独立展示，仅在业务补录合同或人工核验签字后，才通过标准 ETL 晋升至 `ex:g_golden`。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "查询执行计划与瓶颈识别",
+          "label": "三元组索引选择性与执行计划调优",
           "anchors": [
             {
               "level": 0,
-              "description": "未能识别笛卡尔积或变量谓词扫描问题。"
+              "description": "未能识别变量谓词全扫或笛卡尔积顺序问题。"
             },
             {
               "level": 1,
-              "description": "指出了 REGEX 和变量谓词，但漏掉了笛卡尔积顺序或无锚点变长路径。"
+              "description": "指出了 REGEX 和变量谓词，但漏掉了笛卡尔积连接顺序或 VALUES 下推优化。"
             },
             {
               "level": 2,
-              "description": "完整指出 3 类瓶颈，写出按高选择性锚定重排的优化查询。"
+              "description": "完整揪出 3 类瓶颈，运用 SPO/POS/OSP 选择性重排查询并善用 VALUES 锚定起点。"
             }
           ],
-          "remediation": "看 SPARQL 慢查询三板斧：有没有全变量谓词？有没有提前笛卡尔积？变长路径锚定起点了吗？",
+          "remediation": "慢 SPARQL 排查口诀：消灭全变量谓词、消灭无共享变量笛卡尔积、先锚定起点再跑 `+`/`*`。",
           "goalIds": [
             "public-course-semantic-query-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "证据子图与高并发架构思维",
+          "label": "证据子图交付与链接预测安全边界",
           "anchors": [
             {
               "level": 0,
-              "description": "只返回单值不留证据路径，或仅靠堆机器解决并发。"
+              "description": "只返回裸结论不给证据链，或直接把 ML 预测边灌入黄金图。"
             },
             {
               "level": 1,
-              "description": "提到 CONSTRUCT 证据链，但未结合预物化快捷边应对高并发。"
+              "description": "写出了 CONSTRUCT，但未给出链接预测的候选隔离与人工核验晋升流程。"
             },
             {
               "level": 2,
-              "description": "完整兼顾可解释证据子图返回与预物化读图/缓存的高并发治理。"
+              "description": "用 CONSTRUCT 交付带 PROV-O 溯源的证据子图，并严格将链接预测输出隔离在候选图经 SHACL 与人工审核后才晋升。"
             }
           ],
-          "remediation": "读多写少的深跳推理，尽量把计算前置到写入期物化视图。",
+          "remediation": "牢记分工：图谱黄金层只放已核实事实，ML 链接预测永远先做「带分候选线索」。",
           "goalIds": [
             "public-course-semantic-query-3-goal-2"
           ]
@@ -145,90 +153,117 @@
     },
     "dataset": {
       "id": "public-course-semantic-query-3-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（鲜途冷链零售）",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
+      "grain": "单个语义查询、推理与性能调优情境",
       "coverage": "聚焦本节目标对应的标准子集与核心边界",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标三元组库（Apache Jena / Oxigraph / GraphDB）的具体版本特性做基准测试。",
+        "本节案例为教学合成情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 生产级 SPARQL 性能调优、证据路径返回与能力问题回归集\n\n在 100 条教学三元组上，任何写法的 SPARQL 都是 1 毫秒；可一旦企业图谱长到 5,000 万条三元组，糟糕的图模式顺序、滥用 `REGEX` 和无界属性路径会瞬间拖垮线上服务。\n\n## 学完能做什么\n\n- 能读懂三元组库（SPO / POS / OSP）索引工作原理，快速重构慢 SPARQL 查询。\n- 能用 `CONSTRUCT` 与显式跳步绑定向业务方与 AI Agent 返回**可解释证据路径**，并建立查询回归评测集。\n\n## 三元组库索引原理与五大性能优化铁律\n\n主流 RDF 存储引擎（Apache Jena TDB2、GraphDB、Oxigraph、Virtuoso）通常把每条三元组按多种排列存入 B+ 树索引：\n- **`SPO`**：已知主语查属性与宾语（如查某公司全部档案）；\n- **`POS`**：已知属性与值查主语（如按税号反查公司）；\n- **`OSP`**：已知宾语查所有指向它的入边（如查谁给某客户供货）。\n\n据此得出五条立竿见影的调优铁律：\n\n| 慢查询反模式 | 为什么慢 | 优化改写 |\n|---|---|---|\n| **1. 变量谓词 `?s ?p ?o`** | 无法命中 POS 索引，退化为全库扫描 | 显式指定具体谓词（如 `ex:legalName`）或用 `VALUES ?p { ... }` 限定集合 |\n| **2. `FILTER(REGEX(...))` 扫全表** | 正则无法走 B+ 树前缀索引，千万级字面量逐行匹配 | 精确查改用常量/哈希，模糊查改用图库全文检索扩展（如 `text:query`）或先用高选择性条件缩小到百行内 |\n| **3. 两个无共享变量的模式连写** | 产生 **笛卡尔积（Cartesian Product）**（1万 × 1万 = 1亿中间行） | 调整顺序，确保每一步新加入的三元组模式都与前文共享高选择性已绑定变量 |\n| **4. 双向无锚点变长路径 `?a ex:link+ ?b`** | 全图所有节点对做传递闭包，指数级爆炸 | **务必先锚定一端**（如先绑定起点 `ex:Batch_07` 或限定小范围 `VALUES`） |\n| **5. 在大结果上做无必要 `ORDER BY`** | 迫使流式引擎把全量中间结果拉进内存排序 | 仅在最终收窄的顶层子查询排序，并在分页外层加 `LIMIT` |\n\n## 返回「可解释证据路径」：别只给一个孤零零的答案\n\n当业务方问「为什么风控系统认为供应商 A 和黑名单企业 Z 存在关联？」时，只返回一个布尔值 `true` 是不可接受的。用 **`SPARQL CONSTRUCT`** 或显式 1–3 跳证据绑定，直接把支撑结论的子图与溯源信息一并交付：\n\n```sparql\nPREFIX ex:   <https://example.org/supply#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\n\nCONSTRUCT {\n  ?start ex:subsidiaryOf ?mid .\n  ?mid   ex:controls     ?blacklisted .\n  ?blacklisted ex:inBlacklist true .\n}\nWHERE {\n  VALUES ?start { ex:Org_A }\n  ?start ex:subsidiaryOf ?mid .\n  ?mid   ex:controls     ?blacklisted .\n  ?blacklisted ex:inBlacklist true .\n}\n```\n\n`CONSTRUCT` 返回的直接是一张紧凑的**证据子图**，前端可直接渲染成可视化关系链路，GraphRAG 也可直接把这张精准子图喂给大模型，杜绝幻觉编造理由。\n\n## 示范：把能力问题变成 CI 自动化查询回归评测\n\n每一轮本体升级或 ETL 更新后，运行一份固定测试夹具（小规模合成图谱 + 黄金断言集）：\n- **正确性断言**：15 条核心能力问题 SPARQL 的返回结果与黄金 JSON 100% 匹配（含 0 误召、0 漏召）；\n- **性能基线断言**：每条核心查询的 `EXPLAIN` 执行计划中无全库 `Scan` 且 P95 耗时低于预设 SLA（如 `< 200ms`）。\n\n## 反例：为了「通用查询」把所有关系都写成 `?x ?rel ?y` 再用 `FILTER(?rel IN (...))`\n\n虽然语义上等价于 `VALUES`，但许多旧版查询优化器无法把外部 `FILTER(?rel IN (...))` 下推到索引层，导致先扫全库再过滤。需要限定少量候选谓词或实体集合时，优先使用 **`VALUES ?rel { ex:p1 ex:p2 }`** 让优化器直接做多路索引定位。\n\n## 使用时注意\n\n- 性能调优不要靠猜：先在目标图库中打开查询执行计划（Query Execution Plan / Explain），确认哪一步算子产生了最多的中间绑定行（Intermediate Bindings）。\n\n参考标准与权威来源：[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# 生产级 SPARQL 性能调优、证据路径返回与图谱链接预测直觉（可选深读）\n\n在只有 20 条教学三元组的沙盒里，任何写法的 SPARQL 都在 1 毫秒内秒回；可当**鲜途冷链零售**的生产图谱膨胀到 **5,000 万条三元组**后，一条看起来完全正确的查询，仅仅因为少绑了一个谓词常量或写反了两行连接顺序，就能把 Apache Jena TDB2 的 CPU 打满 30 秒直接超时！\n\n更现实的是，哪怕查询跑得飞快，如果只给合规审计员吐出一个孤零零的布尔值 `true`（却拿不出中间证据链），或者遇到现实数据漏录缺边时束手无策，图谱依然落不了地。本节彻底打通生产查询调优、**证据子图**交付、CI 回归门禁，并在文末「可选深读」带你用手算看透知识图谱**链接预测**的直觉与工程红线。\n\n## 学完能做什么\n\n- 能看懂三元组库 **SPO / POS / OSP** 复合索引布局，手算不同连接顺序下的中间行数差异，彻底消灭**笛卡尔积**与全库正则扫描。\n- 能用 **`VALUES`** 精准锚定查询起点，用 **`CONSTRUCT`** 向审计界面与 AI Agent 交付带 PROV-O 溯源的**证据子图**，并沉淀 CI 能力问题回归套件。\n- （可选深读）能用 2D 向量手算 `TransE` 与复平面旋转 `RotatE` 的**链接预测**直觉，并守住「ML 预测边绝不直接污染黄金图」的安全红线。\n\n## 三元组库索引（SPO / POS / OSP）与连接顺序的基数手算\n\n主流生产级 RDF 存储引擎（如 Apache Jena TDB2、Oxigraph、GraphDB）并没有关系型数据库那样的固定列宽表，而是把每条三元组 `(S, P, O)` 编码成定长节点 ID，同时写入多棵 B+ 树排序索引（多图库则存四元组 `GSPO / GPOS / GOSP`）：\n\n| 索引排列 | 擅长回答什么模式的查找？ | 典型高选择性查询示例 |\n|---|---|---|\n| **`SPO`** | 已知主语 `S`（或 `S+P`），查该实体的全部属性与出边 | `ex:Org_Chenwan ex:taxId ?t`（瞬间定位 1 行） |\n| **`POS`** | 已知谓词 `P` 与宾语 `O`，反查满足该属性的主语 `S` | `?s ex:taxId \"913101MA1K88210X12\"`（瞬间定位 1 行） |\n| **`OSP`** | 已知宾语 `O`（或 `O+P`），查所有指向它的入边 | `?upstream ex:suppliesTo ex:Retail_HD`（定位十余行） |\n\n为什么同一套索引上，不同写法的耗时能差出 **3,000 倍**？我们在 5,000 万条三元组的鲜途冷链图库上做一次慢动作基数估算（假设全库有 50 万家公司、5,000 家集团，仅 12 家公司名以「晨湾」开头）：\n\n- **慢查询反模式（22 秒超时）**：\n  1. `?company ?p ?name`（无常量！无法命中 **SPO** 或 `POS` 前缀，退化为扫全库 $$5 \\times 10^7$$ 行）；\n  2. 紧接着写无共享变量的 `?parent a ex:Group`（命中 5,000 行）——两个孤立模式直接触发**笛卡尔积（Cartesian Product）**，瞬间生成 $$5 \\times 10^7 \\times 5 \\times 10^3 = 2.5 \\times 10^{11}$$ 条中间绑定行！\n  3. 再对海量中间行跑无法走前缀索引的 `FILTER(REGEX(STR(?name), \"^晨湾\"))` 和无锚点变长路径 `ex:subsidiaryOf+`——内存瞬间爆掉！\n\n- **高选择性锚定改写（8 毫秒秒回）**：\n  1. 直接用具体谓词 `ex:legalName` + 前缀/全文检索锁定以「晨湾」开头的公司（命中 **12 行**）；\n  2. 从这 12 个已锚定 `?company` 沿 `ex:subsidiaryOf+` 向上走 `SPO` 索引（平均 3 跳，共 **36 行**）；\n  3. 最后验证 `?parent a ex:Group`（筛选出 **4 行**）——中间绑定量暴降 **9 个数量级**！\n\n下面是生产中五大立竿见影的调优对照表：\n\n| 慢查询反模式 | 根因诊断 | 生产推荐改写 |\n|---|---|---|\n| **1. 变量谓词 `?s ?p ?o` + 外部 `FILTER(?p = ...)`** | 阻断 `POS` 索引前缀匹配，退化全库扫描 | 直接写死具体谓词，或用 **`VALUES ?p { ex:p1 ex:p2 }`** 走多路索引定位 |\n| **2. 无共享变量模式相邻摆放** | 提前制造巨型**笛卡尔积** | 按「最高选择性常量先出、后续每行必须共享已绑定变量」重排 BGP |\n| **3. 千万级字面量裸跑 `REGEX(...)`** | 正则表达式无法利用 B+ 树排序 | 精确匹配用常量，前缀用 `STRSTARTS`，模糊查接入图库 Lucene 全文索引（`text:query`） |\n| **4. 两端全变量变长路径 `?a ex:link+ ?b`** | 触发全图传递闭包 $$O(\\|V\\|^2)$$ 爆炸 | 顶部先用 `VALUES` 或高选择性类型/属性把一端收窄到百行以内 |\n| **5. `FILTER(?id IN (ex:A, ex:B))` 替代 `VALUES`** | 许多优化器无法将外部 `FILTER IN` 下推为索引探针 | 改用 **`VALUES ?id { ex:A ex:B }`**，让执行引擎直接做哈希/索引点查 |\n\n在 Apache Jena 中，你可以直接用命令行工具 `qparse --explain query.rq` 检查 ARQ 代数执行计划，确认顶层算子中**绝不出现无意产生的 `(join ...)` 笛卡尔积**与全表 `(quadpattern (triple ?s ?p ?o))`！\n\n## 交付可审计的「证据子图」（`CONSTRUCT`）与 CI 能力问题回归集\n\n在风控穿透与食安召回场景里，业务方和监管部门永远不会接受一个没有依据的 `true`。使用 **`SPARQL CONSTRUCT`**，把「结论三元组 + 支撑路径 + PROV-O 来源」直接打包成一张紧凑的**证据子图**返回：\n\n```sparql\nPREFIX ex:   <https://xiantu-coldchain.example/supply#>\nPREFIX prov: <http://www.w3.org/ns/prov#>\n\n# 用 VALUES 锚定起点，返回 2 跳冷链召回的完整可解释证据子图\nCONSTRUCT {\n  ?batch   ex:usedIn            ?sku .\n  ?sku     ex:deliveredTo       ?store .\n  ?store   ex:operatedBy        ?partner .\n  ?batch   prov:wasDerivedFrom  ?qaReport .\n}\nWHERE {\n  VALUES ?batch { ex:Batch_M2026_07 }\n  ?batch   ex:usedIn            ?sku .\n  ?sku     ex:deliveredTo       ?store .\n  ?store   ex:operatedBy        ?partner .\n  OPTIONAL { ?batch prov:wasDerivedFrom ?qaReport . }\n}\n```\n\n这张紧凑的**证据子图**一举两得：前端可直接渲染成可视化溯源链路图，GraphRAG 也能把它原封不动塞进大模型上下文，杜绝 AI 凭空捏造推理步骤。\n\n每次本体升级或 ETL 改版上线前，必须把核心业务**能力问题（Competency Questions, CQs）**沉淀成自动化 CI 回归套件——同时守护**正确性**和**延迟 SLA**：\n\n```python\nimport time, json, urllib.request, urllib.parse\n\nSPARQL_ENDPOINT = \"http://localhost:3030/xiantu/sparql\"\n\nCQ_SUITE = [\n    {\n        \"name\": \"CQ01_南湾冷链受影响门店召回\",\n        \"sparql\": \"PREFIX ex: <https://xiantu-coldchain.example/supply#> \"\n                  \"SELECT DISTINCT ?d WHERE { VALUES ?s { ex:Org_Nanwan } ?s ex:suppliesTo+ ?d . }\",\n        \"expected\": {\"https://xiantu-coldchain.example/supply#Org_Chenwan\",\n                     \"https://xiantu-coldchain.example/supply#Retail_HD\"},\n        \"max_ms\": 150,\n    },\n]\n\ndef run_cq_regression():\n    for case in CQ_SUITE:\n        t0 = time.perf_counter()\n        url = f\"{SPARQL_ENDPOINT}?query={urllib.parse.quote(case['sparql'])}\"\n        req = urllib.request.Request(url, headers={\"Accept\": \"application/sparql-results+json\"})\n        with urllib.request.urlopen(req, timeout=5) as resp:\n            data = json.loads(resp.read().decode(\"utf-8\"))\n        elapsed_ms = (time.perf_counter() - t0) * 1000\n        actual = {b[\"d\"][\"value\"] for b in data[\"results\"][\"bindings\"]}\n        assert actual == case[\"expected\"], f\"{case['name']} 结果漂移: {actual} != {case['expected']}\"\n        assert elapsed_ms <= case[\"max_ms\"], f\"{case['name']} 延迟超标: {elapsed_ms:.1f}ms > {case['max_ms']}ms\"\n        print(f\"PASS {case['name']} ({elapsed_ms:.1f}ms)\")\n```\n\n## 【可选深读】图谱缺边怎么办：知识图谱嵌入与链接预测直觉（TransE / RotatE）\n\n前面所有 SPARQL 查询都基于一个前提：**关键的边已经录入图谱了**。但在开放世界里，企业图谱永远存在漏录（比如某家二批冷链仓实际在给晨湾供货，却只出现在零散运单里、还没同步进主数据）。正如 Stanford CS520 与 OpenHPI Knowledge Graphs 课程所讲，想主动发现「图谱里缺失的潜在边」，就会用到机器学习领域的**知识图谱嵌入（KGE）与链接预测（Link Prediction）**。\n\n**1. `TransE` 的 2D 向量手算直觉：把关系看成向量平移**\n\n`TransE` 把每个实体（头实体 $$\\mathbf{h}$$、尾实体 $$\\mathbf{t}$$）和每种关系（$$\\mathbf{r}$$）都映射到同一个低维实数向量空间，希望所有真实三元组 $$(h, r, t)$$ 都满足简单的几何平移：\n\n$$\\mathbf{h} + \\mathbf{r} \\approx \\mathbf{t}, \\qquad d(\\mathbf{h}, \\mathbf{r}, \\mathbf{t}) = \\|\\mathbf{h} + \\mathbf{r} - \\mathbf{t}\\|_2$$\n\n来在 **2D 平面** 上手算一次鲜途冷链的**链接预测**！假设训练好的向量为：`南湾冷链` $$\\mathbf{h} = (1.0, 2.0)$$，关系 `suppliesTo` $$\\mathbf{r} = (1.5, -0.5)$$。由此推出「南湾冷链供货目标」的预期落点坐标为：\n\n$$\\mathbf{h} + \\mathbf{r} = (1.0 + 1.5,\\; 2.0 - 0.5) = (2.5, 1.5)$$\n\n现在有两个尚未连边的候选实体，分别算它们到预期落点 $$(2.5, 1.5)$$ 的欧氏距离：\n- **候选 A（晨湾总部）** $$\\mathbf{t}_1 = (2.4, 1.6)$$：$$d_1 = \\sqrt{(2.5 - 2.4)^2 + (1.5 - 1.6)^2} = \\sqrt{0.01 + 0.01} \\approx 0.141$$（距离极近，**高概率缺边！**）\n- **候选 B（华北冷冻库）** $$\\mathbf{t}_2 = (0.2, -1.0)$$：$$d_2 = \\sqrt{(2.5 - 0.2)^2 + (1.5 - (-1.0))^2} = \\sqrt{5.29 + 6.25} \\approx 3.397$$（距离悬殊，排除！）\n\n**2. 为什么 `TransE` 会在 1-to-N 与对称关系上数学崩盘？**\n\n平移模型虽然简单直观，却有两个致命的几何盲区：\n- **一对多（1-to-N）关系崩溃**：若南湾冷链同时给晨湾总部（$$\\mathbf{t}_1$$）和绿洲生鲜（$$\\mathbf{t}_2$$）供货，$$\\mathbf{h} + \\mathbf{r} \\approx \\mathbf{t}_1$$ 与 $$\\mathbf{h} + \\mathbf{r} \\approx \\mathbf{t}_2$$ 会强迫 $$\\mathbf{t}_1 \\approx \\mathbf{t}_2$$——把两家毫不相干的客户强行压成同一个点！\n- **对称关系崩溃**：若 `ex:coOperatesWith`（互为战略协作伙伴）是对称关系，则 $$\\mathbf{h} + \\mathbf{r} = \\mathbf{t}$$ 与 $$\\mathbf{t} + \\mathbf{r} = \\mathbf{h}$$ 同时成立，两式相加立刻推出 $$2\\mathbf{r} = \\mathbf{0} \\implies \\mathbf{r} = \\mathbf{0}$$ 且 $$\\mathbf{h} = \\mathbf{t}$$——整条对称关系退化成零向量！\n\n**3. `RotatE` 如何用复平面旋转优雅破局？**\n\n`RotatE` 把实体映射到**复数向量空间** $$\\mathbb{C}^k$$，把每种关系建模为**模长为 1 的复数相位旋转**（逐元素哈达玛积 $$\\circ$$）：\n\n$$\\mathbf{t} \\approx \\mathbf{h} \\circ \\mathbf{r}, \\qquad r_j = e^{i\\theta_j},\\quad |r_j| = 1$$\n\n用 1 维复数瞬间验证它如何完美解决对称关系：令对称关系 `ex:coOperatesWith` 对应旋转 $$180^\\circ$$（即 $$r = e^{i\\pi} = -1$$）。取 `晨湾总部` $$h = 2 + 0i$$，旋转一次得到伙伴 `南湾冷链` $$t = h \\cdot (-1) = -2 + 0i$$；再从 $$t$$ 旋转一次 $$t \\cdot (-1) = 2 + 0i = h$$——**两个完全不同的实体 $$h \\ne t$$ 完美满足双向对称！** 同时，逆关系只需取共轭复数 $$\\bar{r} = e^{-i\\theta}$$，组合关系（如 `母公司 + 供货`）只需相位相加 $$e^{i(\\theta_1 + \\theta_2)}$$。\n\n**4. 生产工程铁律：ML 链接预测输出只能做「带分候选」，绝不能直写黄金图！**\n\n无论 `RotatE` 的 MRR / Hits@10 指标多漂亮，统计学**链接预测**本质上是「按结构相似度猜缺失边」，**绝不等于已经签署的法律合同或真实冷链运单**！所有预测结果必须：① 写入隔离的候选命名图 `ex:g_predicted_candidates`（或 RDF 1.2 重化陈述挂载模型版本与置信分）；② 先过一遍 SHACL 类型与互斥约束滤除荒谬假设；③ 经业务核验或真实单据印证后，方可晋升至生产黄金图！\n\n## 边界反例：用 `FILTER(?rel IN (...))` 代替 `VALUES` 与将预测边直灌黄金图\n\n- **反例一：通用接口滥用 `FILTER(?rel IN (...))`**。某研发为图省事写了 `?s ?rel ?o . FILTER(?rel IN (ex:suppliesTo, ex:subsidiaryOf))`，在旧版查询规划器里该过滤未能下推至 `POS` 索引，引发 5,000 万行全扫；改成 `VALUES ?rel { ex:suppliesTo ex:subsidiaryOf } ?s ?rel ?o` 后耗时直接从 14 秒降到 6 毫秒。\n- **反例二：自动把高分链接预测写入生产召回图**。某试点项目将得分 `> 0.85` 的链接预测边自动合并进了食安溯源图，结果一次批次召回把两家从未采购过该原料的门店误报下架，造成直接货损与合作纠纷。\n\n## 使用时注意\n\n- 高并发只读 API（如 QPS > 200 的 3 跳供应链查询）不要死磕在线实时计算，应把固定口径的深跳推理结果在写入/ETL 阶段预先物化（Materialize）为快捷边或专用读图，把 3 跳查询降维成 1 跳 `SPO` 点查。\n- 调优查询不要靠盲猜：先看目标图库的 `EXPLAIN` 执行计划（如 Apache Jena ARQ Algebra），定位产生中间行最多的那一步算子再下手改写。\n\n参考标准与权威来源：[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）](https://open.hpi.de/courses/knowledgegraphs2023)；[Apache Jena 官方发布流](https://github.com/apache/jena/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "sparql-query",
-        "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+        "version": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d",
         "title": "W3C SPARQL 1.1 Query Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/sparql11-query/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stanford-cs520",
-        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
         "title": "Stanford CS520 Knowledge Graphs 公开课",
-        "author": "web.stanford.edu",
+        "author": "Stanford University",
         "url": "https://web.stanford.edu/class/cs520/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "prov-primer",
-        "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
+        "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
         "title": "W3C PROV-O 溯源本体指南",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/prov-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openhpi-kg",
+        "version": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a",
+        "title": "OpenHPI Knowledge Graphs 公开课（Prof. Harald Sack）",
+        "author": "Hasso Plattner Institute",
+        "url": "https://open.hpi.de/courses/knowledgegraphs2023",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-jena-releases",
+        "version": "36684aeba48cd8cf0569970fcd9f79226a9447890a0420d9e61c2a838f7dd0b4",
+        "title": "Apache Jena (RDF / OWL / SPARQL / SHACL) 官方发布流",
+        "author": "Apache Jena",
+        "url": "https://github.com/apache/jena/releases.atom",
+        "locator": "参见公开标准/课程对应章节与官方规范",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某千万级三元组库上，一条查询以 `{ ?s ?p ?o . FILTER(CONTAINS(STR(?o), \"晨湾\")) }` 开头导致 30 秒超时。根因是什么？",
+    "question": "在 5,000 万条三元组的鲜途冷链图谱上，一条查询以 `{ ?s ?p ?o . FILTER(CONTAINS(STR(?o), \"晨湾\")) }` 开头导致 30 秒超时。根因是什么？",
     "options": [
-      "`?s ?p ?o` 没有任何绑定常量，迫使引擎扫描全库全部三元组并逐条做字符串匹配；应先绑定高选择性的 `rdf:type` 与具体属性 `ex:legalName`，或改用图库内置全文检索索引（如 Lucene/Full-Text）。",
-      "因为三元组库不支持中文字符。",
-      "只要在末尾加上 `LIMIT 10` 就能让扫描变成 1 毫秒。"
+      "`?s ?p ?o` 主谓宾全变量无法命中 SPO / POS / OSP 复合索引前缀，迫使引擎全库扫描 5,000 万条三元组并逐条做字符串匹配；应先绑定高选择性谓词 `ex:legalName` 与类型或调用图库全文索引。",
+      "因为 RDF 三元组库不支持中文 UTF-8 字符串比较。",
+      "只要在查询末尾加上 `LIMIT 10` 就能立刻把全表扫描变成 1 毫秒索引查找。"
     ],
     "correctIndex": 0,
-    "explanation": "三元组库依赖 SPO / POS / OSP 复合索引；主谓宾全变量会退化为全库扫描！先收窄具体谓词和类（甚至使用全文索引），再做局部过滤，性能常可提升 1,000 倍。"
+    "explanation": "三元组库依赖 SPO / POS / OSP 复合 B+ 树索引；主谓宾全变量会退化为全库扫描，且若匹配行靠后或前置有排序，`LIMIT 10` 照样要扫完千万级数据！先锁定具体谓词、用 `VALUES` 锚定小集合或走全文索引，性能往往能提升上千倍。"
   },
   "concepts": [
     "SPO",
     "笛卡尔积",
     "CONSTRUCT",
     "VALUES",
-    "证据子图"
+    "证据子图",
+    "链接预测"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威标准核验、鲜途冷链零售慢动作算例推演、可执行代码与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "sparql-query": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
-      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
-      "prov-primer": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+      "sparql-query": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d",
+      "stanford-cs520": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+      "prov-primer": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
+      "openhpi-kg": "6f9b9504c4483ef1fab517c671adb12d07fd88746c6bb1374b40df5db4024b3a",
+      "gh-jena-releases": "36684aeba48cd8cf0569970fcd9f79226a9447890a0420d9e61c2a838f7dd0b4"
     },
     "sourceUrls": {
       "sparql-query": "https://www.w3.org/TR/sparql11-query/",
       "stanford-cs520": "https://web.stanford.edu/class/cs520/",
-      "prov-primer": "https://www.w3.org/TR/prov-primer/"
+      "prov-primer": "https://www.w3.org/TR/prov-primer/",
+      "openhpi-kg": "https://open.hpi.de/courses/knowledgegraphs2023",
+      "gh-jena-releases": "https://github.com/apache/jena/releases.atom"
     },
-    "contractHash": "5522c172acdfa5bc9010e487d0934d36a4423cfe75ff7747085209d379760630"
+    "contractHash": "b0e0a103f78fe7c9be801f48a51a77471c8a6d1a190305ef008d431f4ee562da"
   }
 }

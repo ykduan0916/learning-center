@@ -43,12 +43,14 @@ const schema = z
     roots: z.array(z.string().regex(/^[#.a-zA-Z][a-zA-Z0-9._-]*$/)).min(1),
     domainIds: z.array(z.string()).min(1),
     use: z.string(),
-    // D73 / D74 optional metadata (backward-compatible defaults for existing HTML entries)
+    // D73 / D74 / D75 optional metadata (backward-compatible defaults for existing HTML entries)
     kind: sourceKindSchema.optional(),
     authorityTier: authorityTierSchema.optional(),
     cadence: sourceCadenceSchema.optional(),
     publisher: z.string().min(1).max(120).optional(),
     evolutionMode: evolutionModeSchema.optional(),
+    scopeNote: z.string().min(1).max(260).optional(),
+    supersededBy: z.string().regex(/^[a-z0-9-]{1,60}$/).optional(),
   })
   .strict();
 

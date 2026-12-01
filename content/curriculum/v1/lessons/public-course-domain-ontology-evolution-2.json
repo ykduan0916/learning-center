@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-domain-ontology-evolution-2",
-      "version": "2.0.0",
-      "title": "SKOS 多维受控词表：标签体系、多父层级与跨标准映射",
-      "subtitle": "不是所有业务分类都需要重型 OWL 逻辑推理！掌握 W3C SKOS 标准，精准建模多维商品类目、行业分类与跨组织映射关系，避开把「主题相关」错建成「严格子类」的坑。",
+      "version": "3.0.0",
+      "title": "SKOS 多维受控词表与 SSSOM 开放映射规范：标签体系、多父层级与跨标准映射",
+      "subtitle": "不是所有业务分类都需要重型 OWL 逻辑推理！掌握 W3C SKOS 受控词表与 SSSOM 开放映射规范，用带置信度与审计依据的 TSV 映射表安全打通内部类目、GS1 与 FIBO 标准。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-domain-ontology-evolution-2-goal-1",
@@ -16,7 +16,7 @@
         },
         {
           "id": "public-course-domain-ontology-evolution-2-goal-2",
-          "statement": "能使用 skos:prefLabel、skos:altLabel 及 5 种跨词表映射属性（exactMatch/closeMatch/broadMatch 等）打通异构分类体系。",
+          "statement": "能使用 skos:prefLabel、skos:altLabel、5 种跨词表映射属性（exactMatch/closeMatch/broadMatch 等）及 SSSOM TSV 规范治理跨标准映射。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
@@ -29,57 +29,61 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 SKOS 与 SSSOM 规范精读、映射表实操、Python 过滤脚本与场景练习估算。"
       },
       "materials": [
         {
           "id": "skos-primer",
-          "version": "9f7da73e4e3a56c74bf2e8088ca092f47758604bb764e905e0c3ae4743d4a99d"
+          "version": "5964af871cbd8391a40b5f7a2c319928d5359b37f78131a69fe6e24d03c571f5"
         },
         {
           "id": "rdf-primer",
-          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+          "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
         },
         {
           "id": "edmc-fibo",
-          "version": "ac4e60123297c7e6c74892fab4c46dd9c5fc9cca8640dfc3656aedf3423f3171"
+          "version": "e92df33c11f998a46204a1d16d313dc0516773e33241cdba7b78366f79037a24"
+        },
+        {
+          "id": "sssom-spec",
+          "version": "f934d5215973ec62ab311f075cf3abcbf8b3854db3fcbbc34df5e01a3232b412"
         }
       ],
       "activities": [
         {
           "id": "public-course-domain-ontology-evolution-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某内容与商品混合平台需要同时管理内部「学习主题词表」和外部「大学学科目录」。其中内部概念「知识图谱（ex:KG）」在中文中常被搜成「知识图普」（错别字）和「语义网络」（近义词），它既挂在「人工智能」下也挂在「数据工程」下；而在外部目录中只有一个更宽泛的概念「语义网与本体技术（ext:SemWeb）」。\n\n请写出符合 W3C SKOS 规范的 Turtle 定义，并说明为什么这里对外部概念应选 `skos:broadMatch` 而不是 `skos:exactMatch`。",
+          "instructions": "「鲜途冷链零售」需要把内部冷链词表中的概念「急冻即食海鲜（xt:FlashFrozenSeafood）」同时挂在「冷链冷冻品（xt:FrozenFood）」与「预制即食（xt:ReadyToEat）」两个父类目下；用户在站内常搜它的别名「速冻海鲜」以及错别字「急动海鲜」。对外报关时，GS1 GPC 国际分类里只有一个范围更宽的砖类「Frozen Fish / Seafood（gpc:10000249）」。\n\n请完成：\n1. 写出符合 W3C SKOS 规范的 Turtle 定义；\n2. 写出对应的 1 行 SSSOM TSV 映射记录（须包含 subject_id、predicate_id、object_id、mapping_justification 与 confidence），并说明为何选 `skos:broadMatch` 而非 `skos:exactMatch`。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "用 prefLabel / altLabel / hiddenLabel 区分三种词形；两条 skos:broader 实现多父节点；注意 broadMatch 的方向（主语更窄，宾语更宽）。",
+              "text": "用 prefLabel / altLabel / hiddenLabel 区分首选词、同义词与错别字；两条 skos:broader 实现多父层级；A skos:broadMatch B 读作「A 有一个更宽的外部映射 B」，人工审定依据写 semapv:ManualMappingCuration。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "ex:KG a skos:Concept ;\n  skos:inScheme ex:LearningScheme ;\n  skos:prefLabel \"知识图谱\"@zh ;\n  skos:altLabel \"语义网络\"@zh ;\n  skos:hiddenLabel \"知识图普\"@zh ;\n  skos:broader ex:AI , ex:DataEngineering ;\n  skos:broadMatch ext:SemWeb .\n理由：ext:SemWeb 覆盖范围比 ex:KG 更宽（还包含传统形式本体推理标准），若误写为具备传递性的 skos:exactMatch，会导致检索范围失真及后续多跳传递漂移。",
+              "text": "1. SKOS Turtle：\nxt:FlashFrozenSeafood a skos:Concept ;\n  skos:inScheme xt:RetailCatalogScheme ;\n  skos:prefLabel \"急冻即食海鲜\"@zh ;\n  skos:altLabel \"速冻海鲜\"@zh ;\n  skos:hiddenLabel \"急动海鲜\"@zh ;\n  skos:broader xt:FrozenFood , xt:ReadyToEat ;\n  skos:broadMatch gpc:10000249 .\n2. SSSOM TSV 行：subject_id=xt:FlashFrozenSeafood, predicate_id=skos:broadMatch, object_id=gpc:10000249, mapping_justification=semapv:ManualMappingCuration, confidence=0.95。原因：gpc:10000249 包含生冻整鱼等非即食海鲜，外延比 xt:FlashFrozenSeafood 更宽；若误标为传递性的 skos:exactMatch，会导致统计口径失真并诱发多跳传递漂移。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-domain-ontology-evolution-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-domain-ontology-evolution-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "电商类目中「母婴 → 婴儿推车」和「户外出行 → 婴儿推车」同时存在。为什么用 SKOS（`skos:broader`）比强行用 OWL `rdfs:subClassOf` 更合适？",
       "transfer": {
         "id": "public-course-domain-ontology-evolution-2-transfer",
-        "version": "2.0.0",
-        "prompt": "产品经理说：「我们把『人工智能』设为『Python』的父类，这样用户选 Python 课就能自动继承人工智能领域的所有属性。」请用 OWL 与 SKOS 的语义边界指出这个方案的隐患，并给出合理的双层建模方案。",
+        "version": "3.0.0",
+        "prompt": "数据团队用自动化词法脚本把 2,000 个内部商品分类映射到了外部行业标准，直接导出成纯 RDF `(A skos:exactMatch B)` 导入生产知识图谱。一周后海关与财务报表双双出错。请用 SSSOM 的设计原则指出这套方案缺失的 3 项核心治理元数据，并给出重构流程。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +96,7 @@
             "type": "text"
           }
         ],
-        "reference": "隐患：Python 是一门通用编程语言，不仅用于人工智能，也用于 Web 后端、运维脚本和数据分析；若在 OWL 中写成 Python rdfs:subClassOf AI，会引发逻辑谬误。正确方案：课程/实体层用 OWL 建模 ex:Course 与 ex:Skill；主题标签层用 SKOS 建立多维 ConceptScheme，用 skos:related（而非 broader/subClassOf）关联 skos:Python 与 skos:AI，一门具体课程可同时通过 ex:hasTopic 指向两个 SKOS 概念。",
+        "reference": "裸 RDF 映射缺失了 SSSOM 强制要求的三项关键元数据：① mapping_justification（如 semapv:LexicalMatching vs semapv:ManualMappingCuration，无法区分机器猜想与专家审定）；② confidence（置信度分值，无法按高危报表阈值拦截低分匹配）；③ author_id / mapping_date / mapping_tool（责任人与工具版本，出错后无法按批次定向撤回）。重构流程：统一以 SSSOM TSV 作为跨标准映射的单一事实源，自动匹配默认仅生成 skos:closeMatch/broadMatch 候选并按 confidence 分级，只有高置信且经专家复核（ManualMappingCuration）的条目才编译发布进生产命名图。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -113,29 +117,29 @@
               "description": "准确使用 prefLabel/altLabel/hiddenLabel、多父 broader 与正确方向的 broadMatch。"
             }
           ],
-          "remediation": "记住记忆口诀：A skos:broadMatch B 读作「A 有一个更宽的外部映射 B」。",
+          "remediation": "记住口诀：A skos:broadMatch B 读作「A 指向一个更宽的外部概念 B」。",
           "goalIds": [
             "public-course-domain-ontology-evolution-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "OWL 与 SKOS 分层边界判断",
+          "label": "SSSOM 映射元数据与分级治理意识",
           "anchors": [
             {
               "level": 0,
-              "description": "认为 SKOS 和 OWL 可以随意互换。"
+              "description": "只写裸三元组映射，无置信度、依据或审核隔离意识。"
             },
             {
               "level": 1,
-              "description": "知道两者不同，但未给出实体层与词表层协同的建模结构。"
+              "description": "提到了置信度或人工审核，但未按 SSSOM 字段规范化管理。"
             },
             {
               "level": 2,
-              "description": "清晰阐述集合包含与主题归类的区别，给出 OWL 管实体 + SKOS 管词表的协同方案。"
+              "description": "完整运用 predicate_id、mapping_justification、confidence 与发布门禁治理跨标准映射。"
             }
           ],
-          "remediation": "实体间刚性逻辑归 OWL，多父标签、同义词检索与跨标准映射归 SKOS。",
+          "remediation": "跨标准映射不是一次性脚本产物，而是需要版本号、依据类型与置信度的受控数据资产。",
           "goalIds": [
             "public-course-domain-ontology-evolution-2-goal-2"
           ]
@@ -145,54 +149,65 @@
     },
     "dataset": {
       "id": "public-course-domain-ontology-evolution-2-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
-      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
-      "coverage": "聚焦本节目标对应的标准子集与核心边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售多维类目与 GS1/FIBO 映射情境",
+      "provenance": "基于 W3C SKOS、SSSOM 开放规范与 EDM Council FIBO 构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验 SKOS 多父词表建模、跨体系五级映射谓词与 SSSOM 审计治理能力",
+      "grain": "单个受控词表概念及其跨标准映射条目",
+      "coverage": "覆盖多父商品目录、错别字检索标签、GS1 报关分类与 FIBO 金融概念映射",
+      "timeSemantics": "教学合成词表版本（2026 年度），映射条目均附带映射日期",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "本节示例中的 GS1 GPC 与 FIBO CURIE 仅作规范结构教学演示，生产对接请以对应标准官网最新正式版本为准。",
+        "本节案例为合成工程情境，不构成对特定报关或金融监管报表的合规认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# SKOS 多维受控词表：标签体系、多父层级与跨标准映射\n\n企业里 60% 被称为「本体」的项目，实际需求其实是**受控词表、商品类目、内容标签、行业代码（国民经济行业分类 / GICS / NAICS）的统一治理**。硬拿重型 OWL 类公理去塞分类目录，只会导致无穷无尽的逻辑矛盾；**W3C SKOS（Simple Knowledge Organization System）** 正是为此量身打造的标准。\n\n## 学完能做什么\n\n- 能清晰区分 OWL 严格集合包含（`rdfs:subClassOf`）与 SKOS 主题上位关系（`skos:broader`），在正确场景选用 SKOS。\n- 能使用 `skos:prefLabel`、`skos:altLabel` 及跨词表映射属性（`exactMatch` / `closeMatch` / `broadMatch`）打通多套行业分类。\n\n## OWL 类层级 vs SKOS 概念体系：关键边界对比\n\n| 维度 | OWL 本体类（`owl:Class`） | SKOS 概念（`skos:Concept`） |\n|---|---|---|\n| **语义承诺** | 严格集合论包含：`B subClassOf A` 意味着每一个 B 的实例**必然**是 A 的实例 | 主题归类导航：`B broader A` 表示 B 在主题范围上更窄，不蕴涵实例集合包含 |\n| **典型误用例子** | 若写 `婴儿推车 subClassOf 户外出行`，逻辑上荒谬（推车不是出行） | `婴儿推车 skos:broader 户外出行` 完全合法（属于该类目频道） |\n| **同义词与多语言** | 通常仅靠 `rdfs:label`，难区分主词/俗称/隐藏拼写错词 | 原生区分 `prefLabel`（唯一首选词）、`altLabel`（同义词）、`hiddenLabel`（错别字召回） |\n| **跨体系对齐** | `owl:equivalentClass` 极强，一旦对齐两套公理全量互推 | `exactMatch` / `closeMatch` / `broadMatch` / `narrowMatch` / `relatedMatch` 精细分级 |\n\n## 用 SKOS 构建多语言词表与跨体系映射（Turtle 实操）\n\n```turtle\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n@prefix cn:   <https://example.org/scheme/cn-industry#> .\n@prefix gics: <https://example.org/scheme/gics#> .\n\ncn:Scheme2026 a skos:ConceptScheme ;\n  skos:prefLabel \"企业内部行业分类体系 2026\"@zh .\n\ncn:ColdChainLogistics a skos:Concept ;\n  skos:inScheme cn:Scheme2026 ;\n  skos:prefLabel \"冷链物流\"@zh , \"Cold Chain Logistics\"@en ;\n  skos:altLabel \"温控物流\"@zh , \"生鲜冷链\"@zh ;\n  skos:hiddenLabel \"冷练物流\"@zh ;\n  skos:definition \"在生产、贮藏、运输、销售全环节维持规定低温环境的专业物流活动。\"@zh ;\n  skos:broader cn:LogisticsService ;\n  skos:related cn:FoodSafetyCompliance ;\n  # 跨标准体系映射：不强行合并成同一概念，而是标记为近似/下位映射\n  skos:broadMatch gics:AirFreightAndLogistics .\n```\n\n## 示范：SKOS 映射五级梯度如何保护跨系统口径\n\n当需要把「国家统计局行业代码」映射到「美股 GICS 行业分类」时，不要一刀切地写 `owl:sameAs`：\n- **`skos:exactMatch`**：两个体系定义几乎完全重合，可安全互换（具有传递性，慎用！）。\n- **`skos:closeMatch`**：高度相似但边界略有差异（**无传递性**，防止 A≈B≈C≈D 一路漂移成风马牛不相及的误匹配）。\n- **`skos:broadMatch` / `skos:narrowMatch`**：一方颗粒度更粗、一方更细（如中国「新能源汽车整车制造」`broadMatch` GICS「Automobile Manufacturers」）。\n- **`skos:relatedMatch`**：无上下位关系但业务高度关联（用于推荐与扩展检索）。\n\n## 反例：滥用 `skos:exactMatch` 引发跨国报表口径污染\n\n某投研团队把国内「互联网零售」与海外「Direct Marketing Retail」标成了具有传递性的 `skos:exactMatch`，随后又把后者与「TV Shopping」标了 `exactMatch`，结果分析引擎自动把中国电商巨头归入了「电视购物」分组。**凡跨制度、跨国界的行业或法规分类，默认优先使用非传递的 `skos:closeMatch` 或 `broadMatch / narrowMatch`**。\n\n## 使用时注意\n\n- 在同一 `ConceptScheme` 下，每个概念对同一种语言（如 `@zh`）只能有**唯一一个 `skos:prefLabel`**（这是 SKOS S14 完整性约束，可用 SHACL 自动检查）。\n- 最佳实践是「**OWL 管核心业务实体与刚性关系 + SKOS 管枚举词表、类目与多语言标签**」，实体通过属性（如 `ex:hasIndustry`）指向 `skos:Concept`。\n\n参考标准与权威来源：[W3C SKOS 简单知识组织系统指南](https://www.w3.org/TR/skos-primer/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[EDM Council FIBO 金融行业标准本体](https://spec.edmcouncil.org/fibo/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# SKOS 多维受控词表与 SSSOM 开放映射规范：标签体系、多父层级与跨标准映射\n\n在「鲜途冷链零售」这类多业务线企业里，运营团队维护着「冷链生鲜前台类目」，关务团队要报 **GS1 GPC** 全球商品分类，财务和供应链金融团队还要向银行报送符合 **EDM Council FIBO** 口径的资产与主体分类。很多人一上来就想用重型 OWL 类公理把商品目录、标签和行业代码全焊死在一棵树上，结果运营刚把「冰鲜三文鱼」同时挂进「进口水产」和「低温生鲜」两个频道，OWL 推理机就开始大面积报互斥矛盾。\n\n解决之道是两套标准协同作战：**W3C SKOS** 管多维受控词表与标签体系，**SSSOM（Simple Standard for Sharing Ontological Mappings）** 管跨标准映射的置信度、证据依据与版本治理。\n\n## 学完能做什么\n\n- 清晰划定 OWL 严格集合包含（`rdfs:subClassOf`）与 **W3C SKOS** 主题归类（`skos:broader`）的边界，搭建「OWL 管刚性实体 + SKOS 管柔性词表」的双层架构。\n- 规范编写带 `ConceptScheme`、多语言标签（`prefLabel`/`altLabel`/`hiddenLabel`）与五级映射谓词（`skos:exactMatch` / `skos:closeMatch` 等）的 SKOS 词表，并用 SHACL 守住唯一首选词约束。\n- 使用 **SSSOM** 标准 TSV 格式治理企业内部类目到 GS1 / FIBO 外部标准的映射，通过 `mapping_justification` 与 `confidence` 拦截低质自动映射。\n\n## OWL 严格类属 vs W3C SKOS 主题导航：别把频道建成子类\n\n业务分类目录和形式本体类有本质区别。把频道当成 `owl:Class`，等于强行向逻辑推理机承诺集合论包含关系：\n\n| 对比维度 | OWL 本体类（`owl:Class`） | W3C SKOS 概念（`skos:Concept`） |\n|---|---|---|\n| **语义承诺** | 严格集合包含：`B subClassOf A` 意味着每一个 B 的实例**逻辑上必然**是 A 的实例 | 主题归类与导航：`B skos:broader A` 仅表示 B 在检索或目录中挂在 A 下，不蕴涵实例集合包含 |\n| **冷链零售对照** | `xt:ColdChainTruck subClassOf xt:Vehicle`（每辆冷藏车必然是交通工具） | `xt:ChilledSalmon skos:broader xt:ImportedSeafood , xt:FreshChilled`（同一商品同时归属多频道） |\n| **标签与检索支持** | 主要靠 `rdfs:label`，难以区分展示主词、别名与错别字 | 原生区分唯一首选词 `prefLabel`、同义词 `altLabel`、隐藏错词 `hiddenLabel` |\n| **跨标准对齐粒度** | `owl:equivalentClass` 极刚性，一旦等价双方所有公理全量互推 | 五级梯度：`exactMatch` / `closeMatch` / `broadMatch` / `narrowMatch` / `relatedMatch` |\n\n工程黄金法则非常简单：**核心实体与法律/物理结构归 OWL**（例如「鲜途冷链零售」的 `xt:LegalEntity`、`xt:ColdStorageContract`、`xt:BatchShipment`），**商品类目、运营标签、行业代码、温层枚举全部归 SKOS**，实体通过对象属性（如 `xt:hasCategory`）指向某个 `skos:Concept`。\n\n## 构建多父层级词表与五级跨体系映射（Turtle + SHACL 实操）\n\n在 SKOS 中，所有属于同一套分类体系的概念都通过 `skos:inScheme` 挂载到同一个 `ConceptScheme` 容器里。下面构建「鲜途冷链零售」2026 版商品与冷链服务受控词表：\n\n```turtle\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n@prefix xt:   <https://example.org/xiantu/vocab#> .\n@prefix gpc:  <https://gs1.org/gpc/> .\n@prefix fibo-fbc: <https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/> .\n\nxt:RetailCatalog2026 a skos:ConceptScheme ;\n  skos:prefLabel \"鲜途冷链零售商品与服务受控词表 2026\"@zh ;\n  skos:hasTopConcept xt:FreshChilled , xt:ImportedSeafood , xt:ColdChainService .\n\n# 多父节点：冰鲜三文鱼同时挂在「低温生鲜」和「进口水产」下\nxt:ChilledSalmon a skos:Concept ;\n  skos:inScheme xt:RetailCatalog2026 ;\n  skos:prefLabel \"冰鲜三文鱼\"@zh , \"Chilled Atlantic Salmon\"@en ;\n  skos:altLabel \"冷藏三文鱼\"@zh , \"冰鲜大西洋鲑\"@zh ;\n  skos:hiddenLabel \"冰先三文鱼\"@zh ;\n  skos:definition \"全程 0°C 至 4°C 冷链贮运、未经深度冷冻的大西洋鲑鲜切制品。\"@zh ;\n  skos:broader xt:FreshChilled , xt:ImportedSeafood ;\n  skos:related xt:ColdChainLogistics ;\n  # GS1 GPC 砖类为生鲜鱼类大类，范围更宽，必须用 broadMatch\n  skos:broadMatch gpc:10000248 .\n\nxt:ColdChainLogistics a skos:Concept ;\n  skos:inScheme xt:RetailCatalog2026 ;\n  skos:prefLabel \"冷链物流服务\"@zh , \"Cold Chain Logistics\"@en ;\n  skos:altLabel \"温控物流\"@zh ;\n  skos:broader xt:ColdChainService ;\n  # 与外部标准高度近似但制度边界略有差异，采用非传递的 closeMatch\n  skos:closeMatch fibo-fbc:CommercialService .\n```\n\n为了防止运营误给同一个中文概念挂出两个 `skos:prefLabel`（违反 W3C SKOS S14 完整性规则，导致前端展示到底该显示哪个主名直接崩溃），入库前挂载一条 SHACL 规则守门：\n\n```turtle\n@prefix sh:   <http://www.w3.org/ns/shacl#> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n\nxt:ConceptLabelShape a sh:NodeShape ;\n  sh:targetClass skos:Concept ;\n  sh:property [\n    sh:path skos:prefLabel ;\n    sh:minCount 1 ;\n    sh:uniqueLang true ;\n    sh:message \"SKOS S14 违规：同一概念在每种语言下只能有唯一一个 skos:prefLabel。\"\n  ] .\n```\n\n跨标准对接时，务必分清五种映射谓词的逻辑强度，尤其盯紧**传递性开关**：\n- **`skos:exactMatch`（慎用！具有传递性）**：两套体系概念边界高度一致，可安全互换；但因为具有传递性，$$A \\equiv B$$ 且 $$B \\equiv C$$ 会自动推出 $$A \\equiv C$$。\n- **`skos:closeMatch`（跨制度首选，无传递性）**：高度近似但口径有细微差异，不自动跨多跳传递，天然阻断语义漂移。\n- **`skos:broadMatch` / `skos:narrowMatch`**：明确一方颗粒度更粗、一方更细（读法：`主体 broadMatch 更宽的外部概念`）。\n- **`skos:relatedMatch`**：无上下位包含，仅做检索扩展与关联推荐。\n\n## 慢动作实操：用 SSSOM 规范治理跨标准映射（GS1 与 FIBO 对接）\n\n当「鲜途冷链零售」需要维护 3,000 条跨标准映射时，光写裸三元组 `xt:ChilledSalmon skos:broadMatch gpc:10000248 .` 会立刻暴露三大管理黑洞：\n1. 这条映射是**业务专家人工审定**的，还是**凌晨脚本按字符串相似度猜出来**的？\n2. 它的可信度是 `0.98` 还是 `0.61`？财务报表和站内搜索能不能用同一批映射？\n3. 外部标准升级后，谁在什么时候改过这条映射？\n\n**SSSOM（Simple Standard for Sharing Ontological Mappings）** 正是为了解决「映射本身需要元数据与审计」而生的开放标准。它采用「YAML 头部元数据 + 标准 TSV 表格」的轻量格式，既能被 Git 做行级 Code Review，又能无损编译成 RDF/OWL/JSON：\n\n```tsv\n# curie_map:\n#   xt: https://example.org/xiantu/vocab#\n#   gpc: https://gs1.org/gpc/\n#   fibo-fbc: https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/\n#   fibo-be: https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/LegalPersons/\n#   skos: http://www.w3.org/2004/02/skos/core#\n#   semapv: https://w3id.org/semapv/vocab/\n# mapping_set_id: https://example.org/xiantu/mappings/2026-q2-retail-standards.sssom.tsv\n# license: https://creativecommons.org/licenses/by/4.0/\nsubject_id\tsubject_label\tpredicate_id\tobject_id\tobject_label\tmapping_justification\tconfidence\tauthor_id\tmapping_date\nxt:ChilledSalmon\t冰鲜三文鱼\tskos:broadMatch\tgpc:10000248\tFish - Unprepared/Unprocessed (Fresh)\tsemapv:ManualMappingCuration\t0.96\torcid:0000-0002-1001\t2026-04-10\nxt:FlashFrozenDimSum\t速冻点心\tskos:exactMatch\tgpc:10000191\tFrozen Dough/Pastry Products\tsemapv:ManualMappingCuration\t0.94\torcid:0000-0002-1001\t2026-04-10\nxt:ColdChainSupplier\t冷链供应商主体\tskos:closeMatch\tfibo-be:LegalPerson\tLegal Person\tsemapv:ManualMappingCuration\t0.90\torcid:0000-0002-1008\t2026-04-12\nxt:ColdStorageBond\t冷库仓储质押凭证\tskos:closeMatch\tfibo-fbc:FinancialInstrument\tFinancial Instrument\tsemapv:SemanticSimilarityThresholdMatching\t0.72\tbot:sssom-matcher-v2\t2026-04-15\nxt:FreshFruitDirect\t产地直采水果\tskos:exactMatch\tgpc:10000249\tFrozen Fish / Seafood\tsemapv:LexicalMatching\t0.58\tbot:sssom-matcher-v2\t2026-04-15\n```\n\n仔细看这 5 行真实映射表的工程威力——通过一段极短的发布门禁脚本，合规报表与站内检索立刻实现了**按证据与置信度分级放行**：\n\n```python\nimport csv\n\n# 生产合规发布门禁：仅放行人工审定或置信度 >= 0.85 的映射，严禁低分自动映射污染报关与 FIBO 报表\ndef filter_sssom_for_production(tsv_lines: list[str], min_conf: float = 0.85):\n    body = [line for line in tsv_lines if not line.startswith(\"#\")]\n    approved, quarantined = [], []\n    for row in csv.DictReader(body, delimiter=\"\\t\"):\n        conf = float(row[\"confidence\"])\n        just = row[\"mapping_justification\"]\n        # exactMatch 具有传递性风险，强制要求人工审定（ManualMappingCuration）\n        if row[\"predicate_id\"] == \"skos:exactMatch\" and just != \"semapv:ManualMappingCuration\":\n            quarantined.append((row[\"subject_id\"], \"exactMatch 未经人工复核\"))\n        elif conf >= min_conf:\n            approved.append(row)\n        else:\n            quarantined.append((row[\"subject_id\"], f\"置信度过低: {conf}\"))\n    return approved, quarantined\n```\n\n拿上面的 5 行表手算一遍门禁结果：\n- 前 3 行（`xt:ChilledSalmon`、`xt:FlashFrozenDimSum`、`xt:ColdChainSupplier`）均经 `semapv:ManualMappingCuration` 审定且置信度 `>= 0.90` → **自动放行**进入生产映射图；\n- 第 4 行（`xt:ColdStorageBond`）由语义向量匹配器产出，置信度仅 `0.72` → **隔离进人工待审队列**（仓储质押凭证在法律上是否等同标准金融工具，必须由 FIBO 金融法务专家确认）；\n- 第 5 行（`xt:FreshFruitDirect`）因词法匹配器误撞编号且给成 `skos:exactMatch`（置信度 `0.58`） → 被规则双重拦截，避免产地直采水果被错报成冷冻海鲜！\n\n## 边界反例：skos:exactMatch 传递漂移与无证据自动映射污染\n\n1. **反例一：滥用 `skos:exactMatch` 引发跨国报表漂移**\n   某零售分析团队为了省事，把国内「生鲜冷链自营配送」标成与海外「Direct Cold Courier」`skos:exactMatch`，另一组又把「Direct Cold Courier」与「Pharma Cold Chain（医药冷链）」标了 `skos:exactMatch`。由于 `skos:exactMatch` 具有传递性，季度复盘时分析引擎把生鲜菜篮子配送的毛利率直接并入了医药冷链行业基准！**凡跨国界、跨监管口径的分类对接，默认只用非传递的 `skos:closeMatch` 或 `broadMatch`/`narrowMatch`。**\n2. **反例二：把 0.62 置信度的自动化映射直接塞进默认图**\n   没有采用 SSSOM 的团队常直接把匹配脚本输出的 RDF 导入生产库。一旦出现如上表第 5 行那种错误映射，下游报关系统会把整个水果品类套用错税则号，而且图谱里完全查不到这条映射是谁、在什么时候、用什么算法生成的。\n\n## 使用时注意\n\n- **严防 `skos:broader` 构环**：虽然 SKOS 规范本身不像某些树结构硬禁止多父节点，但若意外出现 `A broader B` 且 `B broader A` 的有向环，前台类目面包屑和聚合上卷统计都会陷入死循环，应在 CI 中增加无环检测（Cycle Check）。\n- **SSSOM 是桥梁，不是替代品**：在图谱内部继续用标准 W3C SKOS 表达词表与检索；在跨系统、跨标准、跨组织交换和审校映射时，把 **SSSOM TSV** 当作 Git 托管的单一事实源，再经门禁编译成 RDF/OWL 发布。\n\n参考标准与权威来源：[W3C SKOS 简单知识组织系统指南](https://www.w3.org/TR/skos-primer/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[EDM Council FIBO 金融行业标准本体](https://spec.edmcouncil.org/fibo/)；[SSSOM（Simple Standard for Sharing Ontological Mappings）本体映射开放规范](https://mapping-commons.github.io/sssom/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "skos-primer",
-        "version": "9f7da73e4e3a56c74bf2e8088ca092f47758604bb764e905e0c3ae4743d4a99d",
+        "version": "5964af871cbd8391a40b5f7a2c319928d5359b37f78131a69fe6e24d03c571f5",
         "title": "W3C SKOS 简单知识组织系统指南",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/skos-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 W3C SKOS Primer ConceptScheme、标签体系与跨词表映射属性章节",
+        "teachingUse": "用于核对多父词表建模、S14 唯一首选词约束与五级映射谓词语义",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "rdf-primer",
-        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+        "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
         "title": "RDF 1.1 Primer",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 RDF 1.1 语言标签字面量与 Turtle 序列化章节",
+        "teachingUse": "用于核对多语言标签 @zh/@en 语法与标准三元组表达",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "edmc-fibo",
-        "version": "ac4e60123297c7e6c74892fab4c46dd9c5fc9cca8640dfc3656aedf3423f3171",
+        "version": "e92df33c11f998a46204a1d16d313dc0516773e33241cdba7b78366f79037a24",
         "title": "EDM Council FIBO 金融行业标准本体",
         "author": "spec.edmcouncil.org",
         "url": "https://spec.edmcouncil.org/fibo/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 FIBO Foundations / Business Entities 与 Financial Products 模块规范",
+        "teachingUse": "用于演示企业内部冷链主体与金融凭证如何映射到权威金融本体标准",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "sssom-spec",
+        "version": "f934d5215973ec62ab311f075cf3abcbf8b3854db3fcbbc34df5e01a3232b412",
+        "title": "SSSOM（Simple Standard for Sharing Ontological Mappings）本体映射开放规范",
+        "author": "mapping-commons.github.io",
+        "url": "https://mapping-commons.github.io/sssom/",
+        "locator": "参见 SSSOM TSV 格式、metadata slots 与 SEMAPV mapping_justification 规范",
+        "teachingUse": "用于核对跨标准映射表结构、置信度与人工/自动依据治理规则",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -213,22 +228,25 @@
     "skos:broader",
     "skos:exactMatch",
     "skos:closeMatch",
-    "ConceptScheme"
+    "ConceptScheme",
+    "SSSOM"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威公开标准与 SSSOM 规范核验、GS1/FIBO 映射表实操与门禁代码校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "skos-primer": "9f7da73e4e3a56c74bf2e8088ca092f47758604bb764e905e0c3ae4743d4a99d",
-      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
-      "edmc-fibo": "ac4e60123297c7e6c74892fab4c46dd9c5fc9cca8640dfc3656aedf3423f3171"
+      "skos-primer": "5964af871cbd8391a40b5f7a2c319928d5359b37f78131a69fe6e24d03c571f5",
+      "rdf-primer": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
+      "edmc-fibo": "e92df33c11f998a46204a1d16d313dc0516773e33241cdba7b78366f79037a24",
+      "sssom-spec": "f934d5215973ec62ab311f075cf3abcbf8b3854db3fcbbc34df5e01a3232b412"
     },
     "sourceUrls": {
       "skos-primer": "https://www.w3.org/TR/skos-primer/",
       "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
-      "edmc-fibo": "https://spec.edmcouncil.org/fibo/"
+      "edmc-fibo": "https://spec.edmcouncil.org/fibo/",
+      "sssom-spec": "https://mapping-commons.github.io/sssom/"
     },
-    "contractHash": "4e09e13143b41d2c60a02429e02c56cd1465216792b183d7c69f0cb40aa426de"
+    "contractHash": "48742aed13cdce7a1006553b323a4163e01aa9e25c9913917d62f280bb1e909a"
   }
 }

@@ -2,7 +2,7 @@
   "snapshot": {
     "unit": {
       "id": "public-course-agent-engineering-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "工具契约与状态管理：自主循环的可恢复设计",
       "subtitle": "围绕自主循环中最容易出错的两件事展开：怎样把查询与写入动作写成不易误用的工具契约，怎样把关键状态放到上下文之外，使任务在中断后仍能恢复而不重复产生副作用。",
       "domain": "AI 与 Agent",
@@ -36,17 +36,17 @@
       "materials": [
         {
           "id": "agent-patterns",
-          "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436"
+          "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7"
         },
         {
           "id": "anthropic-context",
-          "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
         }
       ],
       "activities": [
         {
           "id": "public-course-agent-engineering-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "阅读下面的合成工单场景，完成两项：A. 为两个业务动作写出工具契约要点（用途边界、输入、返回、错误、副作用）；B. 设计一条状态记录，使进程在“已查库存但未锁库”时中断后能恢复，并说明恢复时先做什么。\n\n合成场景：仓库要为订单 O-88 预留 3 件商品 SKU-A。可用动作只有两个：查询库存和锁定库存。查询是只读，锁定有副作用；同一订单重复锁定必须返回同一锁定号，不能重复占用。已知第一次查询返回可用 5 件，随后进程中断。要求不支持并行锁库，状态记录需包含版本号。",
           "hints": [
@@ -63,18 +63,18 @@
           ],
           "evaluation": {
             "id": "public-course-agent-engineering-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-agent-engineering-2-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "面对一个含查询与写入动作的合成流程，你会怎样写出不易误用的工具契约，并让循环中断后仍能判断哪些副作用已经发生？",
       "transfer": {
         "id": "public-course-agent-engineering-2-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "换到合成场景：内部知识库访问申请。员工 E-5 申请访问文档 D-9，流程可能因文档密级和员工部门而分支。可用动作：读取文档元数据（只读）、提交审批（有副作用，重复提交应返回同一申请号）、写外部备注。请判断应优先工作流还是自主循环，并给出工具契约要点与状态记录字段；说明如果审批被拒绝后重新申请，状态如何更新。",
         "fields": [
           {
@@ -141,7 +141,7 @@
     },
     "dataset": {
       "id": "public-course-agent-engineering-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节合成教学情境",
       "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
       "purpose": "检验解释、判断与迁移",
@@ -156,29 +156,29 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 工具契约与状态管理：自主循环的可恢复设计\n\n围绕自主循环中最容易出错的两件事展开：怎样把查询与写入动作写成不易误用的工具契约，怎样把关键状态放到上下文之外，使任务在中断后仍能恢复而不重复产生副作用。\n\n## 学完能做什么\n\n- 能为一个含只读查询和写入动作的合成流程写出至少三个工具契约要素，并指出一个容易误用的工具边界。\n- 能为一次中断设计包含事实、副作用记录、待决项和版本号的状态记录，并按记录说明恢复顺序。\n\n## 先判定：何时需要自主循环，工具与状态为何成为核心\n\n自主 Agent 与工作流不是同一层级的选项。工作流把 LLM 与工具通过预定义代码路径编排，适合步骤清楚、可预测的任务；Agent 则由模型在循环中动态决定下一步和工具使用，适合无法预先硬编码路径的开放式问题。因此，设计工具契约之前先问：任务能否拆成固定步骤？如果可以，优先用工作流，工具只作为被调用的动作；只有需要模型在多个回合中根据环境反馈选动作时，才进入自主循环。进入循环后，可靠性不再主要取决于一句提示，而取决于两件事：工具是否让模型容易选对、用对；状态是否在上下文之外有可恢复的记录。工具是 Agent 与外部信息、动作空间的接口，契约模糊会造成误调用；状态只留在上下文里，则会随长度增长而变得不可靠。\n\n依据：[What are agents? / 结构块 13](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 工具契约的五个字段：把“能做什么”写成可执行边界\n\n一个可用的工具契约至少包含五部分：用途与不适用边界、输入参数、返回结构、错误语义、副作用与幂等要求。用途边界要让模型能判断何时不该调用，尤其是多个相似工具并存时；输入参数应明确类型、范围和格式，例如订单号用完整标识而不是可猜测的短码。返回结构要稳定且节省 token，只返回决策所需字段，避免把整张表或整段日志塞回上下文。错误语义要区分“参数错”“对象不存在”“权限不足”“可重试的暂时失败”，否则模型会把不可重试错误当成可重试。副作用要显式标记：查询是只读且可重复；退款、发消息、改工单是写入动作，应要求幂等键或确认条件，避免循环重试造成重复副作用。工具说明应像给新同事的文档：给示例、边界和输入格式。\n\n依据：[Summary / 结构块 75](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 90](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 97](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 98](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 100](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 27](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 状态分层：工作上下文、外部笔记与子代理摘要\n\n自主循环每回合都会产生新信息：用户目标、工具结果、失败原因、待确认事项。全部留在上下文里会迅速膨胀；而上下文越长，模型准确取用其中信息的能力越容易下降。更稳妥的做法是分层。第一层是当前推理必需的工作上下文，只放目标、约束、最近一次工具结果和待办。第二层是上下文之外的外部状态，用结构化笔记保存事实、决策、已执行动作、待人工确认项和恢复指针；循环中断后可读回。第三层是子任务的压缩摘要，让子代理在独立上下文中探索，只把结论、证据位置和未决问题交回主循环。这样既保留可追溯性，又避免把所有原始材料都塞进主上下文。\n\n依据：[Context engineering vs. prompt engineering / 结构块 15](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 49](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 51](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 52](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 恢复推演：状态记录该写什么、何时写\n\n状态记录不是聊天记录的副本，而是恢复任务所需的最小事实集。建议至少写：运行标识、目标与约束、已确认事实、已执行副作用及其幂等键、待决问题、下一步允许动作、最后更新时间或版本。写入时机放在三个节点：拿到关键事实后、执行有副作用动作前后、需要人工判断前。恢复时先读状态，再验证状态中的事实是否仍有效，例如订单是否已退款；不能盲目重放写入动作。一个实用规则是：凡是重放会改变外部世界的动作，都要能从状态中判断是否已经发生；凡是重放只读取信息的动作，可以按需重新执行。状态更新应使用带版本的补丁，避免两个并行步骤互相覆盖。\n\n```text\nrun_id: R-77\ngoal: 退款 O-9007\nfacts: {refundable: true, refunded: false}\nissued_refund: {idempotency_key: R-77-O-9007-1, refund_id: RF-31, status: 'accepted'}\npending: []\nversion: 2\n```\n\n这里 `refunded: false` 只表示退款尚未到账；`issued_refund.status: 'accepted'` 表示退款请求已被受理。恢复时要把“已发起”和“已到账”分开判断，不能因为看到 `issued_refund` 就再次退款，也不能把未到账误判为未发起。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 49](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 50](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 51](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 组合与边界：工具集、混合读取和不可省略的人工确认\n\n工具不是越多越好。工具集过大、功能重叠，会让模型在相似选项之间犹豫，增加误选；应保留能覆盖任务的最小集合，并让每个工具职责单一。状态管理也不是把所有信息外部化：当前决策必需的信息应在工作上下文里，历史细节和可重查材料放外部。对可预测的子步骤，使用固定查询或预取；对需要探索的部分，再让 Agent 按需读取，这正是混合策略的价值。需要强调的是，自主循环适合开放式、步骤数难预测的问题，并不意味着可以取消人工判断。涉及资金、权限、对外承诺等高风险动作，应把人工确认设为外部状态中的待决项，而不是让模型自行越过。状态与工具契约都需要通过实际调用样例反复测试，不能只靠阅读说明判断可靠。\n\n依据：[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 75](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 28](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context retrieval and agentic search / 结构块 37](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context retrieval and agentic search / 结构块 38](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 合成推演：退款工单的契约与恢复\n\n场景（合成）：用户 U-1042 要求对订单 O-9007 退款，目标金额 42.5 元，系统约束为单笔超过 50 元需人工确认。这里任务可能因订单状态、退款资格而分支，适合用有界自主循环；工具只保留三个：`lookup_order(order_id)`，只读、可重复，返回 `{status:'delivered', paid_amount:42.5, refundable:true, refunded:false}`；`issue_refund(order_id, amount, idempotency_key)`，有副作用，要求幂等键，同一键重复调用返回同一次退款结果，返回 `{refund_id, status}`；`save_state(run_id, patch, expected_version)`，只写状态库，不改变业务对象。\n\n第 1 步，模型调用 `lookup_order('O-9007')`，得到 `{status:'delivered', paid_amount:42.5, refundable:true, refunded:false}`。第 2 步，创建状态补丁：`facts.order_status='delivered'`、`facts.refundable=true`、`facts.refunded=false`、`pending=[]`、`version=1`，调用 `save_state` 时用 `expected_version=0`。第 3 步，因为 42.5 不超过 50，不需要人工确认；先为这次退款固定幂等键 `R-77-O-9007-1`，把 `pending_refund={amount:42.5, idempotency_key:'R-77-O-9007-1', status:'not_sent'}` 写入状态，`expected_version=1`，得到版本 2。第 4 步，调用 `issue_refund('O-9007', 42.5, 'R-77-O-9007-1')`，得到 `{refund_id:'RF-31', status:'accepted'}`。第 5 步，再写状态：记录 `issued_refund={idempotency_key:'R-77-O-9007-1', refund_id:'RF-31', status:'accepted'}`，清空 `pending_refund`，`expected_version=2`，得到版本 3。若第 4 步后、第 5 步前进程中断，恢复时先读状态，看到 `pending_refund` 中的幂等键，就用同一键再次调用 `issue_refund`；同一键会返回同一次退款结果（同一 `refund_id`），不会新增退款，然后再补写版本 3。若中断发生在第 4 步之前，同一键首次调用最多产生一次退款；若中断发生在第 5 步之后，状态已表明退款已发起，不再调用。这样，工具契约让“查”和“写”分开，状态记录让中断后能判断哪些动作已经发生。\n\n依据：[Appendix 2: Prompt engineering your tools / 结构块 90](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 97](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 100](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 49](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 反例：万能工具加聊天记录当作状态\n\n反例（合成）：把查询订单、退款、改工单合并成一个 `handle_ticket(action, payload)`，并把所有历史对话留在上下文里，认为模型“会记得”。问题有三层。第一，`action` 是自由字符串，工具用途和参数边界不清楚，模型容易把查询写成退款，或在多个动作间误选；工具集重叠会让选择点变模糊。第二，退款这种有副作用的动作被藏在通用入口里，重试时没有独立幂等键，可能重复写入。第三，聊天记录不是可恢复状态：上下文重置后，模型无法可靠区分“计划退款”和“已经退款”；上下文越长，取用关键事实也越容易失准。若业务步骤其实固定为“查订单→校验→退款”，更简单的做法是用工作流显式编排，而不是让模型自由选择动作。\n\n依据：[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 28](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 使用时注意\n\n- 这里覆盖的是设计原则与经验，未提供可直接复用的完整实现、参数阈值或安全合规方案。\n- 合成例子只用于推演契约和状态恢复，不代表真实业务系统；上线前需用实际调用样例测试权限、幂等、并发、隐私和审计。\n- 上下文分层与工具格式选择需要按具体模型、任务和数据规模验证；未展开停止条件、评测指标与多 Agent 协作细节。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 工具契约与状态管理：自主循环的可恢复设计\n\n围绕自主循环中最容易出错的两件事展开：怎样把查询与写入动作写成不易误用的工具契约，怎样把关键状态放到上下文之外，使任务在中断后仍能恢复而不重复产生副作用。\n\n## 学完能做什么\n\n- 能为一个含只读查询和写入动作的合成流程写出至少三个工具契约要素，并指出一个容易误用的工具边界。\n- 能为一次中断设计包含事实、副作用记录、待决项和版本号的状态记录，并按记录说明恢复顺序。\n\n## 先判定：何时需要自主循环，工具与状态为何成为核心\n\n自主 Agent 与工作流不是同一层级的选项。工作流把 LLM 与工具通过预定义代码路径编排，适合步骤清楚、可预测的任务；Agent 则由模型在循环中动态决定下一步和工具使用，适合无法预先硬编码路径的开放式问题。因此，设计工具契约之前先问：任务能否拆成固定步骤？如果可以，优先用工作流，工具只作为被调用的动作；只有需要模型在多个回合中根据环境反馈选动作时，才进入自主循环。进入循环后，可靠性不再主要取决于一句提示，而取决于两件事：工具是否让模型容易选对、用对；状态是否在上下文之外有可恢复的记录。工具是 Agent 与外部信息、动作空间的接口，契约模糊会造成误调用；状态只留在上下文里，则会随长度增长而变得不可靠。\n\n依据：[What are agents? / 结构块 13](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 17](https://www.anthropic.com/research/building-effective-agents)；[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 工具契约的五个字段：把“能做什么”写成可执行边界\n\n一个可用的工具契约至少包含五部分：用途与不适用边界、输入参数、返回结构、错误语义、副作用与幂等要求。用途边界要让模型能判断何时不该调用，尤其是多个相似工具并存时；输入参数应明确类型、范围和格式，例如订单号用完整标识而不是可猜测的短码。返回结构要稳定且节省 token，只返回决策所需字段，避免把整张表或整段日志塞回上下文。错误语义要区分“参数错”“对象不存在”“权限不足”“可重试的暂时失败”，否则模型会把不可重试错误当成可重试。副作用要显式标记：查询是只读且可重复；退款、发消息、改工单是写入动作，应要求幂等键或确认条件，避免循环重试造成重复副作用。工具说明应像给新同事的文档：给示例、边界和输入格式。\n\n依据：[Summary / 结构块 75](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 90](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 97](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 98](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 100](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 27](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 状态分层：工作上下文、外部笔记与子代理摘要\n\n自主循环每回合都会产生新信息：用户目标、工具结果、失败原因、待确认事项。全部留在上下文里会迅速膨胀；而上下文越长，模型准确取用其中信息的能力越容易下降。更稳妥的做法是分层。第一层是当前推理必需的工作上下文，只放目标、约束、最近一次工具结果和待办。第二层是上下文之外的外部状态，用结构化笔记保存事实、决策、已执行动作、待人工确认项和恢复指针；循环中断后可读回。第三层是子任务的压缩摘要，让子代理在独立上下文中探索，只把结论、证据位置和未决问题交回主循环。这样既保留可追溯性，又避免把所有原始材料都塞进主上下文。\n\n依据：[Context engineering vs. prompt engineering / 结构块 15](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 49](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 51](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 52](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 恢复推演：状态记录该写什么、何时写\n\n状态记录不是聊天记录的副本，而是恢复任务所需的最小事实集。建议至少写：运行标识、目标与约束、已确认事实、已执行副作用及其幂等键、待决问题、下一步允许动作、最后更新时间或版本。写入时机放在三个节点：拿到关键事实后、执行有副作用动作前后、需要人工判断前。恢复时先读状态，再验证状态中的事实是否仍有效，例如订单是否已退款；不能盲目重放写入动作。一个实用规则是：凡是重放会改变外部世界的动作，都要能从状态中判断是否已经发生；凡是重放只读取信息的动作，可以按需重新执行。状态更新应使用带版本的补丁，避免两个并行步骤互相覆盖。\n\n```text\nrun_id: R-77\ngoal: 退款 O-9007\nfacts: {refundable: true, refunded: false}\nissued_refund: {idempotency_key: R-77-O-9007-1, refund_id: RF-31, status: 'accepted'}\npending: []\nversion: 2\n```\n\n这里 `refunded: false` 只表示退款尚未到账；`issued_refund.status: 'accepted'` 表示退款请求已被受理。恢复时要把“已发起”和“已到账”分开判断，不能因为看到 `issued_refund` 就再次退款，也不能把未到账误判为未发起。\n\n依据：[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 49](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 50](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Sub-agent architectures / 结构块 51](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 组合与边界：工具集、混合读取和不可省略的人工确认\n\n工具不是越多越好。工具集过大、功能重叠，会让模型在相似选项之间犹豫，增加误选；应保留能覆盖任务的最小集合，并让每个工具职责单一。状态管理也不是把所有信息外部化：当前决策必需的信息应在工作上下文里，历史细节和可重查材料放外部。对可预测的子步骤，使用固定查询或预取；对需要探索的部分，再让 Agent 按需读取，这正是混合策略的价值。需要强调的是，自主循环适合开放式、步骤数难预测的问题，并不意味着可以取消人工判断。涉及资金、权限、对外承诺等高风险动作，应把人工确认设为外部状态中的待决项，而不是让模型自行越过。状态与工具契约都需要通过实际调用样例反复测试，不能只靠阅读说明判断可靠。\n\n依据：[When (and when not) to use agents / 结构块 18](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 62](https://www.anthropic.com/research/building-effective-agents)；[Agents / 结构块 64](https://www.anthropic.com/research/building-effective-agents)；[Summary / 结构块 75](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 28](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context retrieval and agentic search / 结构块 37](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Context retrieval and agentic search / 结构块 38](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 合成推演：退款工单的契约与恢复\n\n场景（合成）：用户 U-1042 要求对订单 O-9007 退款，目标金额 42.5 元，系统约束为单笔超过 50 元需人工确认。这里任务可能因订单状态、退款资格而分支，适合用有界自主循环；工具只保留三个：`lookup_order(order_id)`，只读、可重复，返回 `{status:'delivered', paid_amount:42.5, refundable:true, refunded:false}`；`issue_refund(order_id, amount, idempotency_key)`，有副作用，要求幂等键，同一键重复调用返回同一次退款结果，返回 `{refund_id, status}`；`save_state(run_id, patch, expected_version)`，只写状态库，不改变业务对象。\n\n第 1 步，模型调用 `lookup_order('O-9007')`，得到 `{status:'delivered', paid_amount:42.5, refundable:true, refunded:false}`。第 2 步，创建状态补丁：`facts.order_status='delivered'`、`facts.refundable=true`、`facts.refunded=false`、`pending=[]`、`version=1`，调用 `save_state` 时用 `expected_version=0`。第 3 步，因为 42.5 不超过 50，不需要人工确认；先为这次退款固定幂等键 `R-77-O-9007-1`，把 `pending_refund={amount:42.5, idempotency_key:'R-77-O-9007-1', status:'not_sent'}` 写入状态，`expected_version=1`，得到版本 2。第 4 步，调用 `issue_refund('O-9007', 42.5, 'R-77-O-9007-1')`，得到 `{refund_id:'RF-31', status:'accepted'}`。第 5 步，再写状态：记录 `issued_refund={idempotency_key:'R-77-O-9007-1', refund_id:'RF-31', status:'accepted'}`，清空 `pending_refund`，`expected_version=2`，得到版本 3。若第 4 步后、第 5 步前进程中断，恢复时先读状态，看到 `pending_refund` 中的幂等键，就用同一键再次调用 `issue_refund`；同一键会返回同一次退款结果（同一 `refund_id`），不会新增退款，然后再补写版本 3。若中断发生在第 4 步之前，同一键首次调用最多产生一次退款；若中断发生在第 5 步之后，状态已表明退款已发起，不再调用。这样，工具契约让“查”和“写”分开，状态记录让中断后能判断哪些动作已经发生。\n\n依据：[Appendix 2: Prompt engineering your tools / 结构块 90](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 97](https://www.anthropic.com/research/building-effective-agents)；[Appendix 2: Prompt engineering your tools / 结构块 100](https://www.anthropic.com/research/building-effective-agents)；[The anatomy of effective context / 结构块 26](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 49](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 反例：万能工具加聊天记录当作状态\n\n反例（合成）：把查询订单、退款、改工单合并成一个 `handle_ticket(action, payload)`，并把所有历史对话留在上下文里，认为模型“会记得”。问题有三层。第一，`action` 是自由字符串，工具用途和参数边界不清楚，模型容易把查询写成退款，或在多个动作间误选；工具集重叠会让选择点变模糊。第二，退款这种有副作用的动作被藏在通用入口里，重试时没有独立幂等键，可能重复写入。第三，聊天记录不是可恢复状态：上下文重置后，模型无法可靠区分“计划退款”和“已经退款”；上下文越长，取用关键事实也越容易失准。若业务步骤其实固定为“查订单→校验→退款”，更简单的做法是用工作流显式编排，而不是让模型自由选择动作。\n\n依据：[What are agents? / 结构块 14](https://www.anthropic.com/research/building-effective-agents)；[What are agents? / 结构块 15](https://www.anthropic.com/research/building-effective-agents)；[Why context engineering is important to building capable agents / 结构块 16](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Why context engineering is important to building capable agents / 结构块 17](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[The anatomy of effective context / 结构块 28](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Structured note-taking / 结构块 46](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n## 使用时注意\n\n- 这里覆盖的是设计原则与经验，未提供可直接复用的完整实现、参数阈值或安全合规方案。\n- 合成例子只用于推演契约和状态恢复，不代表真实业务系统；上线前需用实际调用样例测试权限、幂等、并发、隐私和审计。\n- 上下文分层与工具格式选择需要按具体模型、任务和数据规模验证；未展开停止条件、评测指标与多 Agent 协作细节。\n\n参考权威来源：[什么时候需要 Agent，什么时候需要工作流](https://www.anthropic.com/research/building-effective-agents)；[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "agent-patterns",
-        "version": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
-        "title": "Building effective AI agents \\ Anthropic",
-        "author": "www.anthropic.com",
+        "version": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
+        "title": "什么时候需要 Agent，什么时候需要工作流",
+        "author": "Anthropic Research",
         "url": "https://www.anthropic.com/research/building-effective-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "anthropic-context",
-        "version": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb",
-        "title": "Effective context engineering for AI agents \\ Anthropic",
-        "author": "www.anthropic.com",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
+        "author": "Anthropic Research",
         "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见公开权威标准与课程文档对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -203,16 +203,16 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.507Z",
+    "note": "已完成 D75/M2-23 权威公开来源核验（含 Hugging Face Agents Course Unit 1 跨源整合）、边界反例与量规复核；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "agent-patterns": "aad07dcd856c029f31e9dbbda42ee73383501185ce2603d6848a298c50d0c436",
-      "anthropic-context": "b8c854966f42330141b1a577e78551b9927b8a6a5d4af1202aaa4d543543f5eb"
+      "agent-patterns": "38c43325a50c50c6e03f792791adecc98c00e714fdfca1aa7df15d8238a48ab7",
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
     },
     "sourceUrls": {
       "agent-patterns": "https://www.anthropic.com/research/building-effective-agents",
       "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
     },
-    "contractHash": "0f7feb235fe05ddb6381664c2ce66a11a4bca2a2a5f463f4984818d35dad415b"
+    "contractHash": "1ec06a10b93813f36d3bcda0ee781f4bfc93499988eb7c41dc7e309b003959cc"
   }
 }

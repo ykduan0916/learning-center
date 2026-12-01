@@ -2,84 +2,88 @@
   "snapshot": {
     "unit": {
       "id": "public-course-mcp-and-llm-inference-systems-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "大模型推理系统原理：KV Cache 显存数学、PagedAttention 与连续批处理（vLLM）",
-      "subtitle": "一张 80GB H100 跑 70B 模型到底能撑多少并发？手推 KV Cache 精确字节公式，看懂 Prefill 计算受限与 Decode 带宽受限的硬件本质，以及 vLLM PagedAttention 如何把吞吐拉升数倍。",
+      "subtitle": "一张 80GB H100 跑 32B/70B 模型到底能撑多少并发？手推带 GQA 的 KV Cache 精确字节公式，看懂虚拟分页 PagedAttention 与迭代级连续批处理如何把吞吐榨出 3–5 倍，并直连下方 Lab 4 压测台。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-mcp-and-llm-inference-systems-2-goal-1",
-          "statement": "能根据层数 $L$、KV 头数 $n_{\\text{kv}}$、头维 $d_h$、精度字节数 $b$、序列长 $S$ 与并发数 $B$ 精确手算出 KV Cache 显存占用，并量化 GQA 与 FP8 KV Cache 的压缩效果。",
-          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+          "statement": "能用精确公式 $$\\text{KV Bytes} = 2 \\times L \\times n_{\\text{kv}} \\times d_{\\text{head}} \\times \\text{seq\\_len} \\times B \\times \\text{bytes\\_per\\_elem}$$ 手算 Llama-3-70B 级模型在 32K 上下文与不同并发下的显存账，并量化 GQA 与 FP8 KV Cache 的压缩收益。",
+          "evidence": "完成本节场景练习、Lab 4 模拟器验证与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-mcp-and-llm-inference-systems-2-goal-2",
-          "statement": "能解释推理两阶段（Prefill 计算受限 vs Decode 显存带宽受限）的屋顶线（Roofline）差异，以及 PagedAttention 消除显存碎片与连续批处理消除木桶等待的原理。",
-          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+          "statement": "能辨析预留浪费、内部与外部显存碎片，解释 PagedAttention 虚拟内存块表与迭代级连续批处理消除硬件空转的机理，并关联 Prefill 与 Decode 内存带宽瓶颈。",
+          "evidence": "完成本节场景练习、Lab 4 模拟器验证与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-mcp-and-llm-inference-systems-2-start-1",
-          "statement": "建议结合《AI 系统、MCP 协议与推理引擎：工具互联、KV Cache 与量化部署》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "部署一个 Llama-3-8B（$L=32$ 层，GQA $n_{\\text{kv}}=8$，$d_h=128$，FP16 权重约 16GB）在单张 24GB 显存 GPU 上。如果并发服务 8 个 16K 长上下文请求且使用 FP16 KV Cache，为什么会立刻 OOM 显存溢出？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "建议先修本课第 1 节《大模型推理服务架构：Prefill / Decode 分离、TTFT 与 TPOT 瓶颈及 Agent 推理网关契约》，或先独立作答起点自测题。",
+          "checkPrompt": "部署一个 Llama-3-8B（$$L=32$$ 层，GQA $$n_{\\text{kv}}=8$$，$$d_{\\text{head}}=128$$，FP16 权重约 16GB）在单张 24GB 显存 GPU 上。如果并发服务 8 个 16K 长上下文请求且使用 FP16 KV Cache，为什么会立刻 OOM 显存溢出？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲、Lab 4 交互压测与实战练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 KV Cache 慢动作手算、PagedAttention 块表推演、Lab 4 模拟器实测与场景练习估算。"
       },
       "materials": [
         {
           "id": "gh-vllm-releases",
-          "version": "80bc865bcdb5bd00f78fe1cded9f7fd99ac1766b7b00d82d7265b43f5431ff18"
+          "version": "1b6aa6b25c79e71636639cd10652b9e02d7b333578bfe9aa8df9b49218e3b880"
         },
         {
           "id": "gh-llama-cpp-releases",
-          "version": "afeb6fec6511a6d2927f9c9f090dbc73b831893857e145c49a453a683b46eb2d"
+          "version": "48997f89982be5dc57b8a5de01ce4e2e2eb73a3091e49fbbf9e7135fe735b8b5"
         },
         {
           "id": "arxiv-cs-lg",
-          "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
+          "version": "062487f827dc04278c20de1ac46395c67cb65df3ba62dd371889bc206e11008c"
+        },
+        {
+          "id": "openalex-ai-systems-eval",
+          "version": "3a52e5917099410d37c8e52784ad68ed380978eabdfff1380ccbab4a0bfeb64c"
         }
       ],
       "activities": [
         {
           "id": "public-course-mcp-and-llm-inference-systems-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你负责评估一张 80GB 显存、显存带宽 3.35 TB/s 的 H100 GPU 部署某 32B 模型（$$L=64$$ 层，$$n_{\\text{kv}}=8$$，$$d_h=128$$）的线上容量：\n1. **精确显存账**：分别计算模型 FP16 权重显存，以及在 FP16 KV Cache、序列长度 $$S=8192$$、并发数 $$B=16$$ 时的 KV Cache 总显存；判断单卡 80GB 是否放得下？如果放不下，给出两种不换卡即可落地的优化手段（如 INT4/AWQ 权重量化、FP8 KV Cache）；\n2. **Decode 速度硬件天花板**：在 `batch = 1` 解码时，每生成 1 个新 token 至少要从 HBM 显存搬运一次全部模型权重。按 FP16（64GB）与 INT4（16GB）两种权重，分别估算 3.35 TB/s 显存带宽下单个请求的理论最高 Decode 速度（tokens/s）；\n3. 解释为什么传统静态批处理（Static Batching）+ 连续显存预分配会让实际有效吞吐只有硬件潜力的 20%–30%，以及 **PagedAttention + 连续批处理** 各自消灭了哪一类浪费。",
+          "instructions": "你负责评估一张 80GB 显存、显存带宽 3.35 TB/s 的 H100 GPU 部署某 32B 模型（$$L=64$$ 层，GQA $$n_{\\text{kv}}=8$$，$$d_{\\text{head}}=128$$）的线上容量，请先手算再在下方 Lab 4 压测台核验：\n1. **精确显存账**：分别计算模型 FP16 权重显存，以及在 FP16 KV Cache、序列长度 $$S=8192$$、并发数 $$B=16$$ 时的 KV Cache 总显存；判断单卡 80GB 是否放得下？若放不下，给出两种不换卡即可落地的显存压缩手段（如 INT4/AWQ 权重量化、FP8 KV Cache）；\n2. **Decode 内存带宽天花板**：在 `batch = 1` 解码时，每生成 1 个新 token 至少要从 HBM 显存搬运一次全部模型权重。按 FP16（64GB）与 INT4（约 18GB 含元数据）两种权重，分别估算 3.35 TB/s 显存带宽下单个请求的理论最高 Decode 速度（tokens/s）；\n3. **两类吞吐杀手消除**：解释传统连续预分配 + 静态批处理为什么常把 GPU 有效吞吐压到硬件潜力的 20%–30%，以及 **PagedAttention** 与 **连续批处理** 各自消灭了哪一类浪费。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "KV Cache 公式：$$2 \\times 64 \\times 8 \\times 128 \\times 2\\text{B} = 256\\text{ KB/token}$$；单并发 Decode 带宽上限 $$\\approx \\text{Bandwidth} / \\text{WeightsBytes}$$。",
+              "text": "KV Cache 公式：$$2 \\times 64 \\times 8 \\times 128 \\times 2\\text{ B} = 262,144\\text{ B} = 256\\text{ KiB/token}$$；单并发 Decode 带宽上限 $$\\approx \\text{Bandwidth} / \\text{WeightsBytes}$$。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 显存账：FP16 权重 $$\\approx 32 \\times 2 = \\mathbf{64\\text{ GB}}$$；单 token FP16 KV Cache $$= 2 \\times 64 \\times 8 \\times 128 \\times 2\\text{ B} = 256\\text{ KB}$$；单条 8192 token 占 $$2\\text{ GB}$$，16 并发共占 **32 GB**！总计 $$64 + 32 = 96\\text{ GB} > 80\\text{ GB}$$（直接 OOM！）。优化手段：① 权重转 INT4/AWQ（64GB → ~18GB，释放 46GB）；② 开启 FP8 KV Cache（32GB → 16GB），合计仅 ~36GB 游刃有余。\n2. Decode 带宽上限（Memory-Bound）：FP16 下 $$3350\\text{ GB/s} / 64\\text{ GB} \\approx \\mathbf{52\\text{ tok/s}}$$；INT4 下 $$3350\\text{ GB/s} / 18\\text{ GB} \\approx \\mathbf{186\\text{ tok/s}}$$（这就是为什么 Decode 阶段做权重量化能直接大幅提速！）。\n3. 两类浪费消灭：传统静态预分配按 `max_seq_len` 一次性划死连续显存块导致 60%–80% 内部碎片浪费，**PagedAttention** 借鉴操作系统虚拟内存分页按固定块（如 16 tokens/block）按需非连续分配并支持共享前缀 Zero-Copy；**连续批处理（Iteration-level Scheduling）** 让短请求生成完 `<EOS>` 立刻退出并插队接入新请求，彻底消除「等同批最长请求写完」的木桶空转。",
+              "text": "1. 显存账：FP16 权重 $$\\approx 32 \\times 2 = \\mathbf{64\\text{ GB}}$$；单 token FP16 KV Cache $$= 2 \\times 64 \\times 8 \\times 128 \\times 2\\text{ B} = 256\\text{ KiB}$$；单条 8192 token 占 $$2.0\\text{ GiB}$$，16 并发共占 **32.0 GiB**！总需求 $$64 + 32 + 2\\text{（激活开销）} = 98\\text{ GB} > 80\\text{ GB}$$（直接 OOM！）。优化手段：① 权重转 INT4/AWQ（64GB → 约 18GB，释放 46GB）；② 开启 FP8 KV Cache（32GB → 16GB），合计约 36GB，单卡甚至能再扩到 32–48 并发。\n2. Decode 带宽上限（内存带宽瓶颈）：FP16 下 $$3350\\text{ GB/s} / 64\\text{ GB} \\approx \\mathbf{52.3\\text{ tok/s}}$$；INT4 下 $$3350\\text{ GB/s} / 18\\text{ GB} \\approx \\mathbf{186.1\\text{ tok/s}}$$（这就是为什么 Decode 阶段做权重量化能直接成倍加速！）。\n3. 两类浪费消灭：传统静态连续预分配按 `max_seq_len` 一次性划死整块显存，引发 60%–80% 预留与内部/外部碎片浪费；**PagedAttention** 借鉴操作系统虚拟内存分页，以固定物理块（如 16 tokens/block）按需非连续分配并支持公共前缀零拷贝共享，将碎片压至 < 4%。传统静态批处理必须等整批最长请求写完 `<EOS>` 才能释放槽位，造成严重木桶气泡；**连续批处理（Iteration-level Scheduling）** 在每个 token 步边界即时回收结束请求并无缝插队新请求，把吞吐拉升 3–5 倍。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-mcp-and-llm-inference-systems-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-mcp-and-llm-inference-systems-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "部署一个 Llama-3-8B（$L=32$ 层，GQA $n_{\\text{kv}}=8$，$d_h=128$，FP16 权重约 16GB）在单张 24GB 显存 GPU 上。如果并发服务 8 个 16K 长上下文请求且使用 FP16 KV Cache，为什么会立刻 OOM 显存溢出？",
+      "version": "3.0.0",
+      "baselinePrompt": "部署一个 Llama-3-8B（$$L=32$$ 层，GQA $$n_{\\text{kv}}=8$$，$$d_{\\text{head}}=128$$，FP16 权重约 16GB）在单张 24GB 显存 GPU 上。如果并发服务 8 个 16K 长上下文请求且使用 FP16 KV Cache，为什么会立刻 OOM 显存溢出？",
       "transfer": {
         "id": "public-course-mcp-and-llm-inference-systems-2-transfer",
-        "version": "2.0.0",
-        "prompt": "业务监控显示你的线上对话服务出现了奇怪的抖动：每当有用户发来一篇 32K 长文分析请求，同卡上其他正在流式输出短回答的 10 个用户瞬间卡顿 1.5 秒。请解释这种 **Prefill 阻塞 Decode** 现象，并说明 vLLM 中的 **Chunked Prefill（分块预填充）** 或 **PD 分离（Prefill-Decode Disaggregation）** 如何根治该问题。",
+        "version": "3.0.0",
+        "prompt": "某线上 vLLM 服务平时吞吐很高，但高峰期一旦同时涌入 40 个 16K 长对话请求，监控里的 `gpu_cache_usage_perc` 持续打满 100%，`num_preemptions_total` 飙升，总吞吐反而骤降 65%。请解释 vLLM 物理 KV 块耗尽时的 **抢占与重算（Preemption / Recomputation）** 抖动机制，并给出三项可落地的容量与参数治理手段。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +96,7 @@
             "type": "text"
           }
         ],
-        "reference": "长文本的 Prefill 是高算力密集型大矩阵乘（Compute-Bound），单次 32K Prefill 会独占 GPU 全部 SM 计算单元长达 1–2 秒，把同批里原本只需 20ms/token 的 Decode 请求全部堵死（TPOT 尾延迟飙升）。**Chunked Prefill** 将 32K 长预填充切成多个 512–2048 token 的小块，与同批 Decode 步交错混排，把卡顿摊平到毫秒级；超大规模集群则进一步采用 **PD 分离**，把算力密集的 Prefill 节点与显存/带宽敏感的 Decode 节点物理拆分并经高速 RDMA 传输 KV Cache，各自独立扩缩容。",
+        "reference": "即使开启了 PagedAttention，当活跃请求的真实物理 KV 块总需求超过显存池上限时，vLLM 为了不让进程 OOM 崩溃，必须强制**抢占（Preempt）**部分低优/后到请求的 KV 块——要么把它们换出到 CPU 内存（Swap，吃满 PCIe 带宽），要么直接丢弃其 KV 块并在稍后**重新执行完整 Prefill（Recompute）**。如果并发准入不限流，刚重算完的请求又触发新一轮抢占，系统就会陷入类似操作系统「内存颠簸（Thrashing）」的死循环，吞吐暴跌 60%+。治理手段：① 合理收紧 `max_num_seqs` 与 `max_model_len`（按真实 P99 长度配置，避免过宽准入）；② 开启 **FP8 KV Cache** 与 **Automatic Prefix Caching** 直接把 KV 块池有效容量翻倍以上；③ 在推理网关层设置基于 `gpu_cache_usage_perc`（如 > 85%）的背压限流与弹性扩容，杜绝进入抢占颠簸区。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -102,40 +106,40 @@
           "anchors": [
             {
               "level": 0,
-              "description": "估算部署显存时只算模型参数权重，完全忽略 KV Cache 随并发和长度线性膨胀。"
+              "description": "估算部署显存时只算模型参数权重，完全忽略 KV Cache 随序列长度和并发线性膨胀。"
             },
             {
               "level": 1,
-              "description": "知道 KV Cache 占显存，但公式漏乘 2（K 与 V）或忽略 GQA $n_{\\text{kv}}$ 差异。"
+              "description": "知道 KV Cache 占显存，但公式漏乘 2（K 与 V）或忽略 GQA $$n_{\\text{kv}}$$ 与字节精度差异。"
             },
             {
               "level": 2,
-              "description": "精确手算权重 + KV Cache 显存与 Decode HBM 带宽天花板，给出可落地压缩与并发预算。"
+              "description": "精确手算权重 + KV Cache 显存与 Decode 带宽上限，并用 Lab 4 模拟器核验量化与并发安全红线。"
             }
           ],
-          "remediation": "在下方配套的 KV Cache 模拟器里亲自调节模型规模、上下文长度、并发与量化精度，验证你的手算结果！",
+          "remediation": "在下方配套的 Lab 4（KV Cache 显存、量化与 PagedAttention 吞吐模拟器）里亲自调节模型规模、上下文长度、并发与量化精度，逐项对照你的手算结果！",
           "goalIds": [
             "public-course-mcp-and-llm-inference-systems-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "vLLM 核心调度优化理解",
+          "label": "PagedAttention 与连续批处理理解透彻",
           "anchors": [
             {
               "level": 0,
-              "description": "混淆静态批处理与连续批处理，不理解 PagedAttention 解决什么硬件问题。"
+              "description": "混淆静态批处理与连续批处理，不理解 PagedAttention 解决什么类型的显存碎片。"
             },
             {
               "level": 1,
-              "description": "能说出分页与连续批处理名字，但未关联显存碎片、前缀共享与 Chunked Prefill 防抖动。"
+              "description": "能说出虚拟分页和连续批处理名字，但未关联三类碎片、前缀共享、木桶气泡或 KV 块耗尽抢占风险。"
             },
             {
               "level": 2,
-              "description": "清晰打通 Roofline（Prefill 算力受限 / Decode 带宽受限）、PagedAttention、连续批处理与分块预填充。"
+              "description": "完整打通 PagedAttention 块表映射与前缀零拷贝、迭代级连续批处理、内存带宽复用以及抢占颠簸治理。"
             }
           ],
-          "remediation": "记住两个指标：TTFT（首字延迟）主要受 Prefill 算力制约，TPOT（每字间隔）主要受 Decode 显存带宽与 Batch 并发制约。",
+          "remediation": "牢记两张心智图：PagedAttention 把「60% 预留与碎片废显存」变成「<4% 末块尾差 + 前缀零拷贝共享」；连续批处理把「整批木桶干等」变成「单步完结即补位」。",
           "goalIds": [
             "public-course-mcp-and-llm-inference-systems-2-goal-2"
           ]
@@ -145,68 +149,79 @@
     },
     "dataset": {
       "id": "public-course-mcp-and-llm-inference-systems-2-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
-      "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
-      "grain": "单个 AI/Agent 系统设计与排错情境",
-      "coverage": "聚焦本节目标对应的核心算法、协议与安全边界",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（联动 Lab 4 推理显存台）",
+      "provenance": "基于 vLLM 公开论文、主流开源模型架构参数与实测基准构造的教学合成情境，配合工作区 llm_inference_bench.csv 数据集使用。",
+      "purpose": "检验 KV Cache 显存手算、PagedAttention 碎片消除与连续批处理吞吐建模能力",
+      "grain": "单卡/多卡大模型推理容量规划与排错情境",
+      "coverage": "聚焦 GQA KV Cache 公式、虚拟内存分页块表、连续批处理与显存抢占颠簸防治",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产部署时需结合目标模型快照、硬件拓扑与真实业务黄金集做端到端回归基准测试。",
+        "真实线上吞吐还受 CUDA Graph、FlashAttention 版本、张量并行通信与具体请求长度分布影响，上线前须用业务真实轨迹压测。",
         "本节案例为教学构造情境，不构成特定厂商的合规或性能背书。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 大模型推理系统原理：KV Cache 显存数学、PagedAttention 与连续批处理（vLLM）\n\n把开源模型权重下到本地跑通 `model.generate()` 只需 5 行代码，但要让它在单卡 GPU 上稳定承载几十路高并发流式请求且不 OOM、不卡顿，核心拼的是三件事：**KV Cache 显存数学**、**PagedAttention** 与 **连续批处理**。\n\n## 学完能做什么\n\n- 精确推导并手算任意 Transformer 架构的 **KV Cache 显存** 与单卡最大安全并发数。\n- 理解 **Prefill 与 Decode** 的硬件瓶颈分化（算力受限 vs **内存带宽瓶颈**），掌握 vLLM 核心调度机理。\n\n## 一、必须背熟的 KV Cache 精确显存公式\n\n自回归解码时，为避免每生成一个新 token 都把前面所有历史 token 的 Key/Value 重新算一遍，推理引擎把所有层的历史 $$(K, V)$$ 张量缓存在 GPU HBM 显存中。总 **KV Cache 显存**（字节）严格等于：\n\n$$\n\\text{Memory}_{\\text{KV}} = \\underbrace{2}_{K\\text{ 与 }V} \\times L_{\\text{layers}} \\times n_{\\text{kv\\_heads}} \\times d_{\\text{head}} \\times b_{\\text{bytes}} \\times S_{\\text{seq}} \\times B_{\\text{batch}}\n$$\n\n- **GQA 的巨大威力**：Llama-3-70B 有 64 个 Query 头，但仅 $$n_{\\text{kv\\_heads}} = 8$$ 个 KV 头，直接将 KV Cache 压缩了 **8 倍**！\n- **精度字节 $$b$$**：FP16/BF16 为 `2` 字节，开启 **FP8 KV Cache** 直接砍半为 `1` 字节。\n\n## 二、Prefill 与 Decode 的硬件两极分化\n\n1. **Prefill（预填充，决定首字延迟 TTFT）**：整段提示词并行送入大矩阵乘法，算术强度高，属于 **计算受限（Compute-Bound）**。\n2. **Decode（逐词解码，决定出字速度 TPOT）**：每步仅生成 1 个新 token，矩阵乘退化为矩阵-向量乘（GEMV），GPU 算力绝大部分时间在空等把几十 GB 权重从 HBM 搬进 SRAM——属于典型的 **内存带宽瓶颈（Memory-Bandwidth Bound）**！这也是为什么提高并发 Batch Size 能让多个请求「搭同一趟权重搬运顺风车」，大幅拉升总吞吐而几乎不增加单步耗时。\n\n```python\ndef estimate_llm_serving(\n    params_b: float,\n    layers: int,\n    kv_heads: int,\n    head_dim: int,\n    seq_len: int,\n    batch_size: int,\n    weight_bits: int = 16,\n    kv_bits: int = 16,\n    vram_gb: float = 80.0,\n    hbm_bw_gbps: float = 3350.0,\n) -> dict:\n    weights_gb = params_b * (weight_bits / 8.0) * 1.05  # 含 ~5% 元数据与运行时开销\n    kv_bytes_per_tok = 2 * layers * kv_heads * head_dim * (kv_bits / 8.0)\n    kv_gb = (kv_bytes_per_tok * seq_len * batch_size) / (1024 ** 3)\n    activation_gb = 1.5 + 0.04 * batch_size\n    total_gb = weights_gb + kv_gb + activation_gb\n    # Decode 阶段按带宽受限估算总吞吐 (tok/s)：一次前向搬运 weights + 全部 KV，产出 batch_size 个 token\n    bytes_per_step_gb = weights_gb + kv_gb\n    est_total_tps = (hbm_bw_gbps * 0.72 / bytes_per_step_gb) * batch_size\n    return {\n        \"weights_gb\": round(weights_gb, 2),\n        \"kv_cache_gb\": round(kv_gb, 2),\n        \"total_gb\": round(total_gb, 2),\n        \"oom\": total_gb > vram_gb,\n        \"est_total_tok_per_s\": round(est_total_tps, 1),\n    }\n\nprint(\"32B FP16 B=16 S=8192:\", estimate_llm_serving(32, 64, 8, 128, 8192, 16, 16, 16))\nprint(\"32B INT4+FP8KV B=16:\", estimate_llm_serving(32, 64, 8, 128, 8192, 16, 4, 8))\n```\n\n## 三、PagedAttention 与连续批处理如何榨干 GPU？\n\n- **PagedAttention（消除 60%+ 显存碎片）**：传统框架按最大长度预先划分连续显存，导致大量预留未用碎片；vLLM 像操作系统虚拟内存一样，将 KV Cache 切分为固定大小物理页块（Block，如每块 16 tokens），按需非连续动态申请，且同一 System Prompt 前缀可在并发请求间零拷贝共享（Prefix Caching）。\n- **连续批处理（Continuous Batching）**：不再傻等整批 16 个请求里最长的那个写完才放行新请求，而是在每一次 token 迭代边界动态回收已结束请求并立即插入排队中的新请求，配合 **Chunked Prefill** 防止长文档预填充卡死同卡流式用户。\n\n## 使用时注意\n\n- 在本节配套的交互模拟器中，你可以亲自切换 7B / 32B / 70B 模型、上下文长度、并发 Batch、权重/KV 量化精度与 PagedAttention 开关，实时定位 OOM 红线与最优吞吐配置！\n\n参考权威来源：[vLLM 高吞吐大模型推理引擎版本发布流](https://github.com/vllm-project/vllm/releases.atom)；[llama.cpp 端侧与量化推理发布流](https://github.com/ggml-org/llama.cpp/releases.atom)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 大模型推理系统原理：KV Cache 显存数学、PagedAttention 与连续批处理（vLLM）\n\n把开源模型权重下到本地跑通 `model.generate()` 只需 5 行 Python 代码，但要让它在生产 GPU 上稳定扛住几十路长上下文并发且不 OOM、不卡顿，你会立刻遇到一个反直觉的现实：**模型权重明明只占了 64 GB，放进 80 GB H100 里却只开了 16 路并发就当场显存爆炸！**\n\n决定大模型推理集群生死与单卡单位成本的，正是三项底层引擎核心技术：**KV Cache 显存** 精确数学、**PagedAttention** 虚拟内存分页，以及 **连续批处理** 调度机制。学完本节后，你可以直接在页面下方的 **Lab 4（交互实验室 · 大模型推理 KV Cache 显存、量化与 PagedAttention 吞吐模拟器）** 亲手拨动参数，验证每一笔显存和吞吐账。\n\n## 学完能做什么\n\n- 能够熟练推导并手算带 GQA（Grouped Query Attention）的 **KV Cache 显存** 精确字节公式，精准核算 Llama-3-70B 级模型在 32K 长上下文下 `batch = 1` 与 `batch = 32` 的显存鸿沟。\n- 能够拆解传统连续预分配造成的预留、内部与外部三大碎片浪费，掌握 **PagedAttention** 块表映射与前缀零拷贝共享原理。\n- 能够打通 **Prefill 与 Decode** 的 **内存带宽瓶颈** 与 **连续批处理** 调度机制，并在 Lab 4 压测台定位最优并发与 OOM 安全红线。\n\n## 一、慢动作手推 KV Cache 显存精确公式与 GQA 革命\n\n在 Transformer 自回归解码中，每生成第 $$t$$ 个新 token，都必须用当前查询向量 $$q_t$$ 去和历史上所有 $$1 \\dots t-1$$ 个 token 的键向量 $$K$$ 与值向量 $$V$$ 做注意力计算。如果每吐一个字就把前面几万个 token 的 $$K, V$$ 重新算一遍，计算量将暴涨为 $$O(S^2)$$；因此所有推理引擎都会用空间换时间——把每一层算过的历史 $$(K, V)$$ 张量常驻在 GPU HBM 显存里，这就是 **KV Cache**。\n\n### 1. 必须刻进肌肉记忆的精确字节公式\n\n总 **KV Cache 显存** 占用（单位：字节）严格等于以下七项连乘：\n\n$$\n\\text{KV Bytes} = \\underbrace{2}_{K\\text{ and }V} \\times L \\times n_{\\text{kv}} \\times d_{\\text{head}} \\times \\text{seq\\_len} \\times B \\times \\text{bytes\\_per\\_elem}\n$$\n\n逐项拆解每一项的物理含义：\n- $$2$$：Key 与 Value 两份独立张量（最容易漏乘的系数！）；\n- $$L$$：Transformer 解码器层数（例如 8B 通常 32 层，32B 通常 64 层，70B 通常 80 层）；\n- $$n_{\\text{kv}}$$：**KV 注意力头数**——这就是 **GQA（Grouped Query Attention，分组查询注意力）** 救命的地方！早期 MHA（Multi-Head Attention）让 $$n_{\\text{kv}} = n_q$$（如 64 头），KV 显存大到令人窒息；现代 Llama-3 / Qwen2.5 普遍采用 GQA，让每 8 个 Query 头共享 1 组 KV 头（$$n_{\\text{kv}} = 8$$），**直接把 KV Cache 体积砍掉 8 倍**且几乎不掉精度；\n- $$d_{\\text{head}}$$：单个注意力头的维度（主流几乎统一为 `128`）；\n- $$\\text{seq\\_len}$$：单个请求的总序列长度（输入 Prompt + 已生成输出 Token 数）；\n- $$B$$：当前并行服务的并发请求数（Batch Size）；\n- $$\\text{bytes\\_per\\_elem}$$：KV 缓存存储精度字节数（FP16/BF16 为 `2` 字节，开启 **FP8 KV Cache** 直接砍半为 `1` 字节）。\n\n### 2. 慢动作手算：Llama-3-70B 级模型在 32K 上下文（Batch 1 vs Batch 32）\n\n代入真实 Llama-3-70B 级架构参数：$$L = 80$$ 层，$$n_q = 64$$，GQA $$n_{\\text{kv}} = 8$$，$$d_{\\text{head}} = 128$$，FP16 精度 $$\\text{bytes\\_per\\_elem} = 2$$：\n\n1. **先算单 Token KV Cache 字节数**：\n\n$$\n\\text{Per-Token KV} = 2 \\times 80 \\times 8 \\times 128 \\times 2\\text{ B} = 327,680\\text{ B} = \\mathbf{320\\text{ KiB/token}}\n$$\n\n> 对比一下 GQA 的惊人威力：如果这是旧式 MHA（$$n_{\\text{kv}} = 64$$），单 token 就会暴涨到 `2.56 MiB/token`——整整 **8 倍**！\n\n2. **再算 32K 上下文（$$\\text{seq\\_len} = 32,768$$）单并发（$$B = 1$$）**：\n\n$$\n327,680\\text{ B} \\times 32,768 = 10,737,418,240\\text{ B} = \\mathbf{10.0\\text{ GiB}}\n$$\n\n3. **最后拉到线上常规并发（$$B = 32$$）**：\n\n$$\n10.0\\text{ GiB} \\times 32 = \\mathbf{320.0\\text{ GiB}}\n$$\n\n看看这笔触目惊心的账单：70B FP16 模型权重本身占 `140 GB`，而 32 路 32K 并发的 FP16 KV Cache 高达 **320 GiB**——**KV Cache 体积反超模型权重 2.3 倍**！两者相加 `460 GiB`，连一整台 `4×80GB H100`（320 GiB 总显存）都会当场 OOM！必须组合开启 **FP8 KV Cache**（320 GiB → 160 GiB）+ 权重量化（FP8 70 GB 或 AWQ INT4 ~38 GB），才能在 4 卡甚至更少卡上稳稳落地。\n\n| 模型规格（典型 GQA） | 参数配置 ($$L, n_{\\text{kv}}, d_h$$) | FP16 权重 | 单 Token FP16 KV | 16 路 8K FP16 KV | 16 路 8K 开启 FP8 KV |\n|---|---|---|---|---|---|\n| **Llama-3-8B** | $$32, 8, 128$$ | ~16 GB | 128 KiB | 16.0 GiB | **8.0 GiB** |\n| **32B 级模型** | $$64, 8, 128$$ | ~64 GB | 256 KiB | 32.0 GiB | **16.0 GiB** |\n| **Llama-3-70B** | $$80, 8, 128$$ | ~140 GB | 320 KiB | 40.0 GiB | **20.0 GiB** |\n\n## 二、谁偷走了 60% 显存？PagedAttention 虚拟内存分页与前缀共享\n\n即使你精准算出了上面那张理论显存表，在早期的朴素推理框架（如直接用 PyTorch 连续张量缓存）里，实际能跑起来的并发数往往只有理论值的三分之一。vLLM 论文（Kwon et al., SOSP 2023）实测发现，超过 **60%–80% 的 KV Cache 显存被白白浪费在三大碎片里**：\n\n1. **预留浪费（Reserved Fragmentation）**：请求刚进来时根本不知道最终会生成 50 个字还是 4,000 个字，传统引擎只能按 `max_model_len` 一次性划死一整段连续显存；大部分请求写到 300 字就吐出 `<EOS>` 结束了，后面几千个预留槽位全程闲置；\n2. **内部碎片（Internal Fragmentation）**：在当前请求已分配的连续缓冲区里，为未来生成预留但尚未用上的大片空洞；\n3. **外部碎片（External Fragmentation）**：长短不一的请求反复进出后，显存里布满细碎不连续的空闲缝隙，总剩余显存明明还有 15 GB，却再也塞不进一个需要 2 GB 连续空间的新请求。\n\n**PagedAttention** 给出了操作系统教科书级别的优雅解法——**把虚拟内存分页搬进 GPU KV Cache**：\n\n- **逻辑连续、物理分散**：将每个序列的 KV Cache 按固定块大小（默认 `block_size = 16` tokens）切成独立逻辑页；引擎维护一张轻量 **块表（Block Table）**，把逻辑块动态映射到 GPU HBM 里任意空闲的物理页块上，彻底消灭外部碎片与预留浪费！\n- **尾块损耗 < 4%**：只有每个序列正在写入的**最后一个未满页块**可能存在几 token 尾差（平均浪费半个块即 8 tokens，对比动辄几千 token 上下文几乎可忽略不计）；\n- **写时复制（Copy-on-Write）与前缀零拷贝共享（Automatic Prefix Caching）**：如果线上 32 个 Agent 请求共享同一段 4,000 token 系统提示词与工具 Schema，这 32 张块表的前 250 个逻辑块指针直接指向**同一组物理 KV 块**（`ref_count = 32`）——既省下 **31 倍前缀显存**，又免去了 31 次重复 Prefill 计算！只在各请求分叉生成不同回答的那一块才触发 Copy-on-Write 分配新物理块。\n\n## 三、Prefill 与 Decode 带宽真相与连续批处理（Continuous Batching）\n\n省出了大把 KV 显存后，为什么把这些省出来的显存拿去**放大并发 Batch Size** 能让系统总吞吐飙升数倍？把第 1 节学过的 **Prefill 与 Decode** 物理特性串起来看就豁然开朗：\n\n- Decode 阶段处于极端的 **内存带宽瓶颈**：每前向一步都必须把整份权重从 HBM 搬进片上 SRAM。当 `batch = 1` 时，搬运 64 GB 权重只换回 1 个 token；当 **PagedAttention** 腾出显存把并发拉到 `batch = 32` 时，**32 个用户搭了同一趟权重搬运的顺风车**，在 KV Cache 读字节尚未远超权重体积之前，单步延迟只轻微增加，系统总产出（tokens/s）却近乎线性暴涨！\n\n但要真正吃满大 Batch 红利，还必须干掉传统推理框架里的另一个吞吐杀手——**静态批处理（Static Batching）的木桶气泡**。\n\n假设 4 个请求同时打包进 GPU，各自需要生成的输出长度极不均匀（`20`、`45`、`180`、`30` tokens），第 5 个请求在队列里排队等候：\n\n| 调度机制 | 第 20 步发生什么？ | 第 30 步 / 第 45 步 | 第 180 步前累计浪费槽位 | 排队请求 R5 何时上车？ |\n|---|---|---|---|---|\n| **静态批处理** | R1 写完 `<EOS>` 但槽位死锁空转 | R4、R2 陆续写完继续陪跑填充气泡 | $$(180-20)+(180-45)+(180-30) = \\mathbf{445\\text{ 步空转！}}$$ | 死等 R3 写满 180 步整批退出后才进场 |\n| **连续批处理（vLLM）** | **第 20 步结束立即回收 R1 并把 R5 插队补位** | R4、R2 完结当步立刻让座给 R6、R7 | **接近 0 气泡浪费** | **第 21 步即刻上车**（等待延迟暴降 80%+） |\n\n这就是 Orca 与 vLLM 普及的 **连续批处理（Iteration-level Continuous Batching）**：调度器不再以「整批完成」为颗粒度，而是在**每一次单 Token 迭代边界**动态检查谁吐出了 `<EOS>`，秒级回收其物理 KV 块并立刻把排队队列中的新请求塞进同一批次（配合 **Chunked Prefill** 把新请求的预填充切成小块混跑，避免卡死老用户的流式解码）。\n\n## 四、Python 显存与带宽压测脚本 · 无缝联动下方 Lab 4\n\n下面这段精炼压测脚本同时模拟了 GQA KV Cache 公式、传统连续分配（约 62% 碎片浪费）vs **PagedAttention**（< 4% 尾差）、以及 HBM **内存带宽瓶颈** 下的 Decode 吞吐估算。\n\n```python\ndef simulate_serving_capacity(\n    params_b: float, layers: int, kv_heads: int, head_dim: int,\n    seq_len: int, batch_size: int,\n    weight_bits: int = 16, kv_bits: int = 16,\n    paged_attention: bool = True,\n    vram_gb: float = 80.0, hbm_bw_gbps: float = 3350.0,\n) -> dict:\n    weights_gb = params_b * (weight_bits / 8.0) * 1.05\n    kv_per_tok_bytes = 2 * layers * kv_heads * head_dim * (kv_bits / 8.0)\n    raw_kv_gb = (kv_per_tok_bytes * seq_len * batch_size) / (1024 ** 3)\n    # 关闭 PagedAttention 时按静态预分配典型 60%+ 碎片膨胀估算\n    eff_kv_gb = raw_kv_gb * (1.04 if paged_attention else 2.50)\n    act_gb = 1.5 + 0.04 * batch_size\n    total_gb = weights_gb + eff_kv_gb + act_gb\n    # Decode 带宽受限吞吐：每步搬运全部权重 + 活跃 KV，产出 batch_size 个 token\n    bytes_per_step_gb = weights_gb + raw_kv_gb\n    est_total_tps = (hbm_bw_gbps * 0.72 / bytes_per_step_gb) * batch_size\n    return {\n        \"weights_gb\": round(weights_gb, 2),\n        \"kv_cache_gb\": round(eff_kv_gb, 2),\n        \"total_gb\": round(total_gb, 2),\n        \"oom\": total_gb > vram_gb,\n        \"est_total_tok_per_s\": round(est_total_tps, 1),\n        \"est_per_user_tok_per_s\": round(est_total_tps / batch_size, 1),\n    }\n\nif __name__ == \"__main__\":\n    print(\"32B FP16 B=16 S=8192:\", simulate_serving_capacity(32, 64, 8, 128, 8192, 16, 16, 16, True))\n    print(\"32B INT4+FP8KV B=16:\", simulate_serving_capacity(32, 64, 8, 128, 8192, 16, 4, 8, True))\n    print(\"70B FP16 B=32 S=32768 (4xH100=320G):\", simulate_serving_capacity(70, 80, 8, 128, 32768, 32, 16, 16, True, vram_gb=320.0, hbm_bw_gbps=13400.0))\n```\n\n> **直连下方 Lab 4 动手验证**：请打开本节下方的 **交互实验室 · 大模型推理 KV Cache 显存、量化与 PagedAttention 吞吐模拟器**（并可在代码工作区加载 `llm_inference_bench.csv` 用 DuckDB SQL / Python 复算），亲自完成三组对比实验：① 在单张 80GB H100 上加载 `32B` 模型、`8K` 上下文、`Batch = 16`，观察 FP16 直接击穿 OOM 红线，再逐个切换 `INT4/AWQ` 权重与 `FP8 KV Cache` 看显存余量如何翻盘；② 保持其他参数不变，反复开关 `PagedAttention`，直观看 60% 碎片浪费如何瞬间压缩安全并发上限；③ 将 `Batch` 从 `1` 逐步拉升到 `32`，观察单用户速度微降但系统总吞吐（tok/s）成倍攀升的带宽复用拐点！\n\n## 边界反例：只看「显存装得下权重」，放任长尾高峰触发 KV 块抢占颠簸\n\n某团队在单卡 80GB GPU 上部署了 AWQ 量化后的 32B 模型（权重仅 ~18 GB），以为剩下 60 GB 显存怎么跑都不会出事，于是把 vLLM 的 `max_num_seqs` 放开到 `256`、`gpu_memory_utilization` 拉到 `0.96`，且未对上游长文档请求设并发配额。\n\n大促高峰来临时，40 个携带 24K 上下文的长对话请求同时涌入，瞬间把物理 KV 块池吃满 100%。vLLM 为保不崩溃只能持续触发 **Preemption（抢占）**——反复把后到请求的 KV 块丢弃释放、几秒后再重新跑完整 24K Prefill，刚算完又被下一个请求抢占！监控画面呈现出极其诡异的假象：**GPU 利用率飙在 99% 居高不下，但线上真实有效输出吞吐却暴跌 70%，请求排队延迟突破 40 秒**。\n\n**根治规范**：上线前务必按业务 P99 上下文长度核算 `max_num_seqs` 与 `max_model_len`，在 Prometheus 中对 `gpu_cache_usage_perc > 0.85` 与 `num_preemptions_total > 0` 配置核心告警与网关背压限流，绝不让推理引擎跌入抢占颠簸区。\n\n## 使用时注意\n\n- **开启 FP8 KV Cache 须核验长窗精度**：将 KV Cache 从 FP16 压成 FP8 可立省 50% 显存，对大多数通用对话几乎无损，但在 32K+ 极长上下文精准检索与代码生成场景下，务必先在业务长窗黄金集上做回归验证（优先选用动态每张量缩放或经过校准的静态缩放系数）。\n- **Prefix Caching 要求上游严格遵守前缀不可变纪律**：只有当字节/Token 前缀 100% 完全一致时物理块哈希才能命中；把动态日期或随机数写进 System Prompt 第 1 行会直接废掉所有零拷贝共享收益。\n\n参考权威来源：[vLLM 高吞吐大模型推理引擎版本发布流](https://github.com/vllm-project/vllm/releases.atom)；[llama.cpp 端侧与量化推理发布流](https://github.com/ggml-org/llama.cpp/releases.atom)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)；[OpenAlex 高引学术流 · 大模型推理系统、量化与评测基准](https://api.openalex.org/works?search=llm+inference+kv+cache+quantization+evaluation+benchmark&filter=from_publication_date:2025-01-01,cited_by_count:>25,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "gh-vllm-releases",
-        "version": "80bc865bcdb5bd00f78fe1cded9f7fd99ac1766b7b00d82d7265b43f5431ff18",
+        "version": "1b6aa6b25c79e71636639cd10652b9e02d7b333578bfe9aa8df9b49218e3b880",
         "title": "vLLM 高吞吐大模型推理引擎版本发布流",
         "author": "vLLM Project",
         "url": "https://github.com/vllm-project/vllm/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 PagedAttention、Automatic Prefix Caching、FP8 KV Cache 与连续批处理演进日志",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪PagedAttention、KV缓存、投机解码与部署优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-llama-cpp-releases",
-        "version": "afeb6fec6511a6d2927f9c9f090dbc73b831893857e145c49a453a683b46eb2d",
+        "version": "48997f89982be5dc57b8a5de01ce4e2e2eb73a3091e49fbbf9e7135fe735b8b5",
         "title": "llama.cpp 端侧与量化推理发布流",
         "author": "ggml-org",
         "url": "https://github.com/ggml-org/llama.cpp/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见端侧 KV Cache 量化（Q8_0/Q4_0 KV）与统一内存批处理发布说明",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪GGUF量化格式、端侧推理与底层算子优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-lg",
-        "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
+        "version": "062487f827dc04278c20de1ac46395c67cb65df3ba62dd371889bc206e11008c",
         "title": "arXiv cs.LG 机器学习与训练缩放前沿论文流",
         "author": "arXiv cs.LG",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见 GQA、KV Cache 压缩与高效注意力系统相关论文",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪优化、对齐、微调与泛化理论前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "openalex-ai-systems-eval",
+        "version": "3a52e5917099410d37c8e52784ad68ed380978eabdfff1380ccbab4a0bfeb64c",
+        "title": "OpenAlex 高引学术流 · 大模型推理系统、量化与评测基准",
+        "author": "OpenAlex (S1 学术高引)",
+        "url": "https://api.openalex.org/works?search=llm+inference+kv+cache+quantization+evaluation+benchmark&filter=from_publication_date:2025-01-01,cited_by_count:>25,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index",
+        "locator": "参见 PagedAttention、KV Cache 显存优化与连续批处理调度高引研究",
+        "teachingUse": "D74一级核心领域S1学术高引演进源（OpenAlex 被引>25 + 完整摘要）；筛选大模型推理引擎、KV缓存压缩、量化与评测基准关键论文。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "部署一个 Llama-3-8B（$$L=32$$ 层，GQA $$n_{\\text{kv}}=8$$，$$d_h=128$$，FP16 权重约 16GB）在单张 24GB 显存 GPU 上。如果并发服务 8 个 16K 长上下文请求且使用 FP16 KV Cache，为什么会立刻 OOM 显存溢出？",
+    "question": "部署一个 Llama-3-8B（$$L=32$$ 层，GQA $$n_{\\text{kv}}=8$$，$$d_{\\text{head}}=128$$，FP16 权重约 16GB）在单张 24GB 显存 GPU 上。如果并发服务 8 个 16K 长上下文请求且使用 FP16 KV Cache，为什么会立刻 OOM 显存溢出？",
     "options": [
-      "单 token KV Cache 占 $$2 \\times 32 \\times 8 \\times 128 \\times 2 = 131,072\\text{ B} = 128\\text{ KB}$$；单个 16K 请求即占 2GB，8 并发共需 16GB KV Cache，加上 16GB 权重总需求超 32GB > 24GB！",
-      "因为 8B 模型需要 8 张 GPU 才能加载权重。",
-      "因为 KV Cache 只在训练阶段存在，推理阶段不占显存。"
+      "单 token KV Cache 占 $$2 \\times 32 \\times 8 \\times 128 \\times 2 = 131,072\\text{ B} = 128\\text{ KiB}$$；单个 16K 请求即占 2 GiB，8 并发共需 16 GiB KV Cache，加上 16GB 权重总需求超 32GB > 24GB！",
+      "因为 8B 模型至少需要 8 张 GPU 才能加载权重。",
+      "因为 KV Cache 只在预训练阶段存在，推理阶段根本不占显存。"
     ],
     "correctIndex": 0,
-    "explanation": "精确手算 KV Cache 是 AI 系统工程师的基本功：$$2 \\cdot L \\cdot n_{\\text{kv}} \\cdot d_h \\cdot b \\cdot S \\cdot B$$。当上下文拉长且并发上升时，KV Cache 迅速反超模型权重本身，成为真正的显存杀手。"
+    "explanation": "精确手算 KV Cache 是 AI 系统工程师的基本功：$$2 \\times L \\times n_{\\text{kv}} \\times d_{\\text{head}} \\times \\text{seq\\_len} \\times B \\times \\text{bytes\\_per\\_elem}$$。当上下文拉长且并发上升时，KV Cache 迅速反超模型权重本身，成为单卡部署的真正显存杀手。"
   },
   "concepts": [
     "KV Cache 显存",
@@ -217,18 +232,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威公开来源核验（含 OpenAlex 高引学术源）、Llama-3-70B 32K KV Cache 显存手算、PagedAttention 与连续批处理深度升级及 Lab 4 压测台联动；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T07:20:00.000Z",
     "sourceHashes": {
-      "gh-vllm-releases": "80bc865bcdb5bd00f78fe1cded9f7fd99ac1766b7b00d82d7265b43f5431ff18",
-      "gh-llama-cpp-releases": "afeb6fec6511a6d2927f9c9f090dbc73b831893857e145c49a453a683b46eb2d",
-      "arxiv-cs-lg": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
+      "gh-vllm-releases": "1b6aa6b25c79e71636639cd10652b9e02d7b333578bfe9aa8df9b49218e3b880",
+      "gh-llama-cpp-releases": "48997f89982be5dc57b8a5de01ce4e2e2eb73a3091e49fbbf9e7135fe735b8b5",
+      "arxiv-cs-lg": "062487f827dc04278c20de1ac46395c67cb65df3ba62dd371889bc206e11008c",
+      "openalex-ai-systems-eval": "3a52e5917099410d37c8e52784ad68ed380978eabdfff1380ccbab4a0bfeb64c"
     },
     "sourceUrls": {
       "gh-vllm-releases": "https://github.com/vllm-project/vllm/releases.atom",
       "gh-llama-cpp-releases": "https://github.com/ggml-org/llama.cpp/releases.atom",
-      "arxiv-cs-lg": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "arxiv-cs-lg": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "openalex-ai-systems-eval": "https://api.openalex.org/works?search=llm+inference+kv+cache+quantization+evaluation+benchmark&filter=from_publication_date:2025-01-01,cited_by_count:>25,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index"
     },
-    "contractHash": "20b350562aeda77a498b977cf6be9674fffe6bee05deab34bbb2859d2de57f5d"
+    "contractHash": "54b88fd5aad95978043fe63a3beadb353d9de505391add60dbea42f7b6d56570"
   }
 }

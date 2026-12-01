@@ -2,84 +2,84 @@
   "snapshot": {
     "unit": {
       "id": "public-course-semantic-query-1",
-      "version": "2.0.0",
-      "title": "SPARQL 1.1 图模式与属性路径：用一条查询穿透多跳股权与 OWA 推理",
-      "subtitle": "告别写 6 层递归 SQL JOIN 的噩梦！掌握 W3C SPARQL 1.1 基础图模式（BGP）、属性路径（+ / * / ^ / /）以及开启与关闭 RDFS/OWL 推理时查询结果的本质差异。",
+      "version": "3.0.0",
+      "title": "SPARQL 1.1 图模式、属性路径与 OWA 语义查询",
+      "subtitle": "会写 SQL 的工程师 5 分钟就能上手 SPARQL！掌握基础图模式（BGP）、属性路径（+ / * / ^ / |）如何一行取代 15 行递归 SQL CTE，并结合下方 Lab 2 沙盒亲手验证 RDFS/OWL 推理开关与 OWA 未审计陷阱。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
       "goals": [
         {
           "id": "public-course-semantic-query-1-goal-1",
-          "statement": "能编写包含基础图模式（BGP）与属性路径运算符（/、+、*、^、|）的 SPARQL 1.1 查询，精准表达变长多跳图穿透。",
+          "statement": "能把常见 SQL 查询思路映射到 SPARQL 1.1 基础图模式（BGP）与五大属性路径运算符（/、+、*、^、|），精准编写多跳股权与冷链供应链穿透查询。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-semantic-query-1-goal-2",
-          "statement": "能预测同一条 SPARQL 查询在「纯显式三元组（关闭推理）」与「开启 RDFS/OWL 推理（子类与传递属性推导）」下结果集的差异，避免漏查隐含事实。",
+          "statement": "能预测同一条查询在「关闭推理（Simple Entailment）」与「开启 RDFS/OWL 推理」下的结果差异，并在开放世界假设（OWA）下避免把「暂无违规记录」误判为「已审计合规」。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-semantic-query-1-start-1",
-          "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接作答起点短题自测。",
-          "checkPrompt": "图谱中仅有显式事实 `ex:Org_A ex:subsidiaryOf ex:Org_B` 和 `ex:Org_B ex:subsidiaryOf ex:Group_X`（且未预先物化传递闭包）。在关闭 OWL 推理机时，哪条 SPARQL 写法能查出 `Org_A` 的全部上级公司（包括 `Org_B` 和 `Group_X`）？",
+          "statement": "建议先修完成「知识建模：从业务对象到语义」，或直接展开正文中的「10 分钟速通卡」从 SQL 迁移上手。",
+          "checkPrompt": "鲜途冷链图谱中仅有显式事实 `ex:Org_Nanwan ex:suppliesTo ex:Org_Chenwan` 与 `ex:Org_Chenwan ex:suppliesTo ex:Retail_HD`（未预先物化传递闭包）。在关闭 OWL 推理机时，哪条 SPARQL 写法能查出 `Org_Nanwan` 的全部 1 跳和多跳下游客户？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按技术规范精读、手算推演、代码实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "sparql-query",
-          "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529"
+          "version": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d"
         },
         {
           "id": "rdf-primer",
-          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+          "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
         }
       ],
       "activities": [
         {
           "id": "public-course-semantic-query-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "假设供应链图谱中有如下类与事实：\n- `ex:DairySupplier rdfs:subClassOf ex:FoodSupplier .`\n- `ex:FoodSupplier rdfs:subClassOf ex:Supplier .`\n- `ex:Farm_01 a ex:DairySupplier ; ex:suppliesTo ex:Plant_02 .`\n- `ex:Plant_02 ex:suppliesTo ex:Store_03 .`\n\n请写出：\n1. 在**推理机关闭**的环境中，如何用一条 SPARQL 1.1 查询同时找出所有 `ex:Supplier`（含任意层级子类）及其 1 跳或多跳下游客户；\n2. 如果 `ex:Store_03` 在图谱中没有 `ex:hasAuditReport` 边，在 OWA 语义下我们能否宣称它「已经审计合格」？应如何诚实表达？",
+          "instructions": "鲜途冷链零售图谱中有以下 TBox 与 ABox 事实（对应 Lab 2 沙盒数据集 `sparql_triples.csv`）：\n- `ex:ColdChainSupplier rdfs:subClassOf ex:Supplier .`\n- `ex:DairySupplier rdfs:subClassOf ex:Supplier .`\n- `ex:Org_Chenwan a ex:Supplier ; ex:audit_status \"PASS\" .`\n- `ex:Org_Nanwan a ex:ColdChainSupplier ; ex:suppliesTo ex:Org_Chenwan ; ex:audit_status \"PASS\" .`\n- `ex:Org_Farm01 a ex:DairySupplier ; ex:suppliesTo ex:Org_Chenwan .` *(注意：无 audit_status，也无 hasViolation)*\n- `ex:Org_Chenwan ex:suppliesTo ex:Retail_HD .`\n\n请完成两项任务：\n1. 在**推理机关闭**的环境中，写出一条 SPARQL 1.1 查询，同时找出所有 `ex:Supplier`（含全部子类）及其 1 跳或多跳下游客户，并列出返回结果行；\n2. 运营用 `FILTER NOT EXISTS { ?s ex:hasViolation ?v }` 把 `ex:Org_Farm01` 放进了「合规免检白名单」。基于开放世界假设（OWA），指出其中的逻辑错误并写出修复后的查询。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "用 `rdf:type / rdfs:subClassOf*` 穿透类层级，用 `ex:suppliesTo+` 穿透多跳供货链；注意 OWA 缺失不等于否定。",
+              "text": "用 `rdf:type / rdfs:subClassOf*` 穿透类继承链，用 `ex:suppliesTo+` 穿透多跳供货链；OWA 下要正面校验 `ex:audit_status \"PASS\"` 而非依赖「查不到违规」。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. SELECT DISTINCT ?supplier ?downstream WHERE {\n  ?supplier rdf:type/rdfs:subClassOf* ex:Supplier .\n  ?supplier ex:suppliesTo+ ?downstream .\n}\n结果将返回 (Farm_01, Plant_02) 与 (Farm_01, Store_03)。\n2. 不能！在开放世界假设（OWA）下，缺少审计报告边仅说明「当前图谱中暂无审计记录（Unknown）」，绝不等于「已通过审计」。应把未查到报告的主体归类为「待核验/缺失审计证据」，只有显式存在通过记录才标记为合格。",
+              "text": "1. 查询写法：\nSELECT DISTINCT ?supplier ?downstream WHERE {\n  ?supplier rdf:type/rdfs:subClassOf* ex:Supplier .\n  ?supplier ex:suppliesTo+ ?downstream .\n}\n返回 5 行：(Org_Chenwan, Retail_HD)、(Org_Nanwan, Org_Chenwan)、(Org_Nanwan, Retail_HD)、(Org_Farm01, Org_Chenwan)、(Org_Farm01, Retail_HD)。\n2. OWA 错误诊断：在开放世界假设下，图谱中缺少 `ex:hasViolation` 边仅代表「当前未知（Unknown）」，绝不等于「已审计零违规」。`Org_Farm01` 根本尚未完成审计却混进了白名单。修复方式是改为正面匹配已通过审计的证据边：`?supplier ex:audit_status \"PASS\"`，并将未绑定审计结果的实体显式标为 `UNKNOWN_OWA`（待核验）。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-semantic-query-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-semantic-query-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "图谱中仅有显式事实 `ex:Org_A ex:subsidiaryOf ex:Org_B` 和 `ex:Org_B ex:subsidiaryOf ex:Group_X`（且未预先物化传递闭包）。在关闭 OWL 推理机时，哪条 SPARQL 写法能查出 `Org_A` 的全部上级公司（包括 `Org_B` 和 `Group_X`）？",
+      "version": "3.0.0",
+      "baselinePrompt": "鲜途冷链图谱中仅有显式事实 `ex:Org_Nanwan ex:suppliesTo ex:Org_Chenwan` 与 `ex:Org_Chenwan ex:suppliesTo ex:Retail_HD`（未预先物化传递闭包）。在关闭 OWL 推理机时，哪条 SPARQL 写法能查出 `Org_Nanwan` 的全部 1 跳和多跳下游客户？",
       "transfer": {
         "id": "public-course-semantic-query-1-transfer",
-        "version": "2.0.0",
-        "prompt": "业务需要从最终零售终端 `ex:Store_03` **逆向溯源**，找出所有直接或间接向它供货的上游源头（不修改本体，也不新增 `suppliedBy` 逆属性）。请写出对应的 SPARQL 1.1 属性路径，并说明为什么逆向路径 `^` 能大幅减少图谱冗余边。",
+        "version": "3.0.0",
+        "prompt": "质检发现华东连锁门店 `ex:Retail_HD` 某批次酸奶菌落超标，现在需要从 `ex:Retail_HD` **逆向溯源**，找出所有直接或间接向它供货的上游节点（不修改本体，也不额外存储 `ex:suppliedBy` 逆向边）。请写出对应的 SPARQL 1.1 逆向属性路径查询，并说明逆向路径 `^` 在存储维护上的工程价值。",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +92,50 @@
             "type": "text"
           }
         ],
-        "reference": "使用逆向属性路径：`SELECT DISTINCT ?upstream WHERE { ex:Store_03 (^ex:suppliesTo)+ ?upstream . }`。\n使用 `^` 逆向运算符后，存储层只需维护单一方向的标准关系 `ex:suppliesTo`，无需把全库每条边都双向物化存储一遍（存储翻倍且易产生单边更新不同步的脏数据），同时在查询时支持双向任意深度穿透。",
+        "reference": "使用逆向属性路径：`SELECT DISTINCT ?upstream WHERE { ex:Retail_HD (^ex:suppliesTo)+ ?upstream . }`（返回 `Org_Chenwan`、`Org_Nanwan` 与 `Org_Farm01`）。工程价值：借助 `^` 运算符，图库底层只需存储单一标准方向的关系 `ex:suppliesTo`，无需把全库每条供货边都反向复制一遍（存储成本减半，且彻底消除「正向边删了、反向边忘删」引起的双边不一致脏数据），查询端依然支持双向任意跳数穿透。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "SPARQL 1.1 属性路径编写准确度",
+          "label": "SPARQL 1.1 属性路径与多跳穿透准确度",
           "anchors": [
             {
               "level": 0,
-              "description": "不会使用属性路径，仅能匹配单跳或直接报错。"
+              "description": "只会写单跳匹配，无法写出子类路径或变长多跳路径。"
             },
             {
               "level": 1,
-              "description": "用对了 +，但忘了用 rdfs:subClassOf* 覆盖多级子类或写反了逆向路径方向。"
+              "description": "用对了 `+`，但漏了 `a/rdfs:subClassOf*` 子类穿透或写反了逆向路径 `^` 方向。"
             },
             {
               "level": 2,
-              "description": "准确组合 rdf:type/rdfs:subClassOf*、+ 与 (^p)+ 逆向路径，结果无遗漏。"
+              "description": "准确组合 `a/rdfs:subClassOf*`、`+` 与 `(^p)+` 逆向路径，并准确预判全部返回行。"
             }
           ],
-          "remediation": "区分 *（0 跳及以上，含自身）与 +（至少 1 跳）；逆向边写 (^ex:prop)+。",
+          "remediation": "记住三个高频组合：`a/rdfs:subClassOf*` 捞子类、`p+` 至少走 1 跳、`(^p)+` 倒着走 1 跳及以上。",
           "goalIds": [
             "public-course-semantic-query-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "推理与 OWA 语义边界理解",
+          "label": "推理模式差异与 OWA 语义边界把握",
           "anchors": [
             {
               "level": 0,
-              "description": "把查不到数据当成「证明不存在/已合格」。"
+              "description": "把查不到违规记录直接当成「证明合规」。"
             },
             {
               "level": 1,
-              "description": "知道推理会增加结果，但未清晰解释 OWA 下缺失证据的业务含义。"
+              "description": "知道开启推理会多出结果，但未说明 OWA 下缺失事实应归类为未知/待核验。"
             },
             {
               "level": 2,
-              "description": "准确区分显式查询与推理蕴涵，坚持在 OWA 下将缺失记录诚实呈现为未知/待核验。"
+              "description": "清晰对照显式查询与 RDFS/OWL 推理差异，坚持正面验证审计证据而非用否定过滤冒充白名单。"
             }
           ],
-          "remediation": "永远记住：No Record ≠ Proven False。",
+          "remediation": "刻在脑子里：No Record ≠ Proven False；合规结论只能来自正面审计证据。",
           "goalIds": [
             "public-course-semantic-query-1-goal-2"
           ]
@@ -145,68 +145,68 @@
     },
     "dataset": {
       "id": "public-course-semantic-query-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（鲜途冷链零售）",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
+      "grain": "单个语义查询、推理与性能调优情境",
       "coverage": "聚焦本节目标对应的标准子集与核心边界",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标三元组库（Apache Jena / Oxigraph / GraphDB）的具体版本特性做基准测试。",
+        "本节案例为教学合成情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# SPARQL 1.1 图模式与属性路径：用一条查询穿透多跳股权与 OWA 推理\n\n关系数据库最怕「不定跳数的层级穿透」（比如查一家公司往上到底是谁实际控制，或者查一批有毒原料经过 2 道还是 5 道加工流向了哪些在售商品）。在 SQL 里要写冗长的 `WITH RECURSIVE` CTE，而在 **W3C SPARQL 1.1** 中，只需一个字符就能优雅搞定。\n\n## 学完能做什么\n\n- 能编写 SPARQL 1.1 基础图模式（BGP）与五大属性路径运算符（`/`、`+`、`*`、`^`、`|`）。\n- 能清楚区分「纯显式图匹配」与「开启 RDFS/OWL 推理（`subClassOf`、`TransitiveProperty`、`inverseOf`）」对查询结果的影响，并用下方交互沙盒亲手验证。\n\n## 基础图模式（BGP）与五大属性路径运算符\n\nSPARQL 的核心思维是**「把带变量的图模板按在知识图谱上找子图同构」**。变量以 `?` 开头（如 `?company`）。当你需要跨多跳或双向游走时，SPARQL 1.1 提供了类似正则表达式的**属性路径（Property Paths）**：\n\n| 运算符 | 语法示例 | 语义说明 | 典型业务用途 |\n|---|---|---|---|\n| **序列路径 `/`** | `ex:signedBy / ex:locatedIn` | 先走关系 A 再走关系 B（省去中间临时变量） | 查合同签约方所在城市 |\n| **一跳或多跳 `+`** | `ex:subsidiaryOf+` | 沿关系走 **1 跳或任意多跳** | 股权向上穿透查全部母公司/最终控制人 |\n| **零跳或多跳 `*`** | `rdf:type / rdfs:subClassOf*` | 含自身（0 跳）或沿继承链向上多跳 | **手动模拟 RDFS 子类推理**（即使推理机关闭也能捞全所有子类实例！） |\n| **逆向路径 `^`** | `^ex:subsidiaryOf` | 把有向边倒过来走（无需事先定义逆属性） | 从集团总部向下查所有子公司 |\n| **选择路径 `|`** | `(ex:controls | ex:subsidiaryOf)+` | 沿多类关系中的任意一种继续前行 | 混合股权控股与协议控制穿透 |\n\n## 实操对照：显式查询 vs 开启 RDFS/OWL 推理\n\n来看一个真实供应链片段（Turtle）：\n\n```turtle\nex:ColdChainSupplier rdfs:subClassOf ex:Supplier .\nex:Org_Nanwan a ex:ColdChainSupplier .\nex:Org_Nanwan ex:suppliesTo ex:Org_Chenwan .\nex:Org_Chenwan ex:suppliesTo ex:Retail_HuaDong .\nex:suppliesTo a owl:TransitiveProperty .\n```\n\n现在运行一条极简查询：`SELECT ?x WHERE { ?x a ex:Supplier . }`\n- **关闭推理机（Simple Entailment）**：返回 **0 行**！因为图里只有 `ex:Org_Nanwan a ex:ColdChainSupplier`，并没有显式写 `a ex:Supplier`。\n- **开启 RDFS/OWL 推理（或改写为 `?x rdf:type/rdfs:subClassOf* ex:Supplier`）**：立即返回 `ex:Org_Nanwan`！\n\n同样，查询 `ex:Org_Nanwan ex:suppliesTo ?target`：\n- **关闭推理**：仅返回直接客户 `ex:Org_Chenwan`（1 跳）；\n- **开启 OWL 传递推理（或用属性路径 `ex:suppliesTo+`）**：返回 `ex:Org_Chenwan` 与 `ex:Retail_HuaDong`（穿透 2 跳）。\n\n## 示范：一条 SPARQL 穿透「风险批次 → 多级加工 → 终极受波及零售门店」\n\n```sparql\nPREFIX ex:   <https://example.org/supply#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT DISTINCT ?sku ?retailer\nWHERE {\n  ex:Batch_Recall_07 ex:usedIn+ ?sku .\n  ?sku ex:deliveredTo / ex:operatedBy ?retailer .\n  ?retailer a/rdfs:subClassOf* ex:RetailPartner .\n}\nORDER BY ?sku\n```\n\n## 反例：忘了 OWA 语义，用 `FILTER NOT EXISTS` 误判「一定没有风险」\n\n在开放世界假设（OWA）下，图谱里查不到 `?s ex:hasViolation ?v` 只代表**「当前知识库里没有记录该供应商的违规」**，绝不代表**「该供应商经核查确认零违规」**！如果下游风控报表直接把 `FILTER NOT EXISTS` 的结果渲染成「合规认证通过」，就会把还没来得及采集的未知主体全当成白名单。正确做法是明确区分「已查验无违规（显式记录审计结果）」与「暂无记录（未知）」。\n\n## 使用时注意\n\n- 使用 `+` 或 `*` 穿透存在环路（如交叉持股 `A -> B -> A`）的图时，务必加 `DISTINCT` 或限制中间节点类型，并留意三元组库对环路去重的具体实现。\n- 请在下方**「SPARQL 多跳路径与 OWA 推理沙盒」**中亲自切换查询模式与推理开关，观察每一跳的证据链变化！\n\n参考标准与权威来源：[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# SPARQL 1.1 图模式、属性路径与 OWA 语义查询\n\n**鲜途冷链零售**上线供应关系知识图谱的第一周，风控分析师写了两条看似天衣无缝的查询，却连踩两个大坑：第一条查 `?s a ex:Supplier`，结果漏掉了冷链物流商 `Org_Nanwan` 和乳业牧场 `Org_Farm01`；第二条查「无违规记录的供应商」准备颁发免检通行证，居然把**压根还没做过质检审计**的新牧场也放进了白名单！\n\n这两次事故把 **SPARQL 1.1** 的全部精髓都摊在了台面上：它既能用短短一个 `+` 号取代 15 行痛苦的 SQL 递归查询，又要求使用者时刻清醒地掌控**显式三元组 vs RDFS/OWL 推理边界**以及**开放世界假设（OWA）**。\n\n## 学完能做什么\n\n- 能借助 SQL 对照思维，5 分钟内读懂并写出 **SPARQL 1.1** 的**基础图模式**（BGP）与变量连接。\n- 能熟练组合五大**属性路径**运算符（`/`、`+`、`*`、`^` **逆向路径**、`|`），优雅穿透不定跳数的股权控制链与冷链供货链。\n- 能准确预判开启/关闭 RDFS/OWL 推理时的结果集变化，识破**开放世界假设**下的「无记录即合规」陷阱，并直连下方 **Lab 2 沙盒**逐项验证。\n\n## 【10 分钟速通卡】会 SQL 的人 5 分钟看懂 SPARQL\n\n如果你写过 SQL，学习 SPARQL 根本不需要从零背语法——两者的代数骨架高度同构，只是 SPARQL 把「表和外键 JOIN」换成了「带 `?` 变量的三元组图模板」：\n\n| 业务操作 | SQL 写法（关系表思维） | SPARQL 1.1 写法（图模式思维） | 一句话迁移心法 |\n|---|---|---|---|\n| **声明命名空间** | `USE schema_supply;` | `PREFIX ex: <https://example.org/supply#>` | 给长 IRI 起短前缀别名 |\n| **选择输出列** | `SELECT s.id, s.name` | `SELECT ?s ?name` | 变量统一以 `?` 开头 |\n| **指定对象类型** | `FROM suppliers s` | `WHERE { ?s a ex:Supplier . }` | `a` 是 `rdf:type` 的语法糖 |\n| **多表外键连接** | `JOIN contracts c ON s.id = c.sup_id` | `?s a ex:Supplier . ?c ex:contractWith ?s .` | **同名变量 `?s` 自动触发等值 JOIN！** |\n| **条件过滤** | `WHERE c.amount > 100` | `FILTER(?amount > 100)` | 数值/正则比较写进 `FILTER(...)` |\n| **分组与排序** | `GROUP BY s.id ORDER BY cnt DESC LIMIT 10` | `GROUP BY ?s ORDER BY DESC(?cnt) LIMIT 10` | 语义几乎原样照搬 |\n| **不定跳递归穿透** | `WITH RECURSIVE cte(src,dst,hops) AS (...)` | `ex:Org_Nanwan ex:suppliesTo+ ?downstream .` | **核心降维打击：1 个 `+` 替代整段递归 CTE！** |\n\n直接看同一道题（查 `Org_Nanwan` 所有 1 跳或多跳下游客户，对应工作区 `sparql_triples.csv`）的 SQL 与 SPARQL 并排对照：\n\n```sql\n-- SQL 递归 CTE：需要手工拆初始层、递归层、自连接与最大深度防死循环\nWITH RECURSIVE supply_chain(src, dst, hops) AS (\n  SELECT subject, object, 1\n  FROM sparql_triples\n  WHERE predicate = 'suppliesTo' AND subject = 'Org_Nanwan'\n  UNION ALL\n  SELECT sc.src, t.object, sc.hops + 1\n  FROM supply_chain sc\n  JOIN sparql_triples t\n    ON sc.dst = t.subject AND t.predicate = 'suppliesTo'\n  WHERE sc.hops < 5\n)\nSELECT DISTINCT dst FROM supply_chain;\n```\n\n```sparql\n# SPARQL 1.1 属性路径：4 行直达结果，语义即图结构本身\nPREFIX ex: <https://example.org/supply#>\nSELECT DISTINCT ?downstream WHERE {\n  ex:Org_Nanwan ex:suppliesTo+ ?downstream .\n}\n```\n\n## 基础图模式（BGP）与五大属性路径运算符：慢动作绑定推演\n\n**基础图模式（Basic Graph Pattern, BGP）**是由多条带变量的三元组用句号 `.` 拼成的子图模板。引擎求解 BGP 的本质是**寻找所有变量替换映射 $$\\mu$$，使得把变量代入模板后，每一条三元组都能在图谱中命中**。\n\n来看鲜途冷链零售在下方 **Lab 2 沙盒**中加载的 9 条核心三元组（完全对应 `sparql_triples.csv`）：\n\n| 编号 | 主语 Subject | 谓词 Predicate | 宾语 Object | 所属图层 |\n|---|---|---|---|---|\n| T1 | `ex:Org_Nanwan`（南湾冷链物流） | `rdf:type` | `ex:ColdChainSupplier` | ABox 事实 |\n| T2 | `ex:Org_Farm01`（青牧乳业基地） | `rdf:type` | `ex:DairySupplier` | ABox 事实 |\n| T3 | `ex:Org_Chenwan`（晨湾食品总部） | `rdf:type` | `ex:Supplier` | ABox 事实 |\n| T4 | `ex:ColdChainSupplier` | `rdfs:subClassOf` | `ex:Supplier` | TBox 本体 |\n| T5 | `ex:DairySupplier` | `rdfs:subClassOf` | `ex:Supplier` | TBox 本体 |\n| T6 | `ex:Org_Nanwan` | `ex:suppliesTo` | `ex:Org_Chenwan` | ABox 供货 |\n| T7 | `ex:Org_Chenwan` | `ex:suppliesTo` | `ex:Retail_HD`（华东连锁门店） | ABox 供货 |\n| T8 | `ex:Org_Chenwan` | `ex:audit_status` | `\"PASS\"` | Audit 审计 |\n| T9 | `ex:Org_Nanwan` | `ex:audit_status` | `\"PASS\"` | Audit 审计 |\n\n当业务需要跨越不确定跳数或沿边逆向游走时，**SPARQL 1.1** 提供了类似正则表达式的五大**属性路径**运算符：\n\n| 运算符 | 语法示例 | 形式语义 | 冷链与股权业务高频场景 |\n|---|---|---|---|\n| **序列路径 `/`** | `ex:deliveredTo / ex:operatedBy` | 先走关系 A，再无缝走关系 B（免去中间变量） | 从批次直达门店所属运营法人 |\n| **一跳或多跳 `+`** | `ex:suppliesTo+` | 沿关系走 **$$\\ge 1$$ 跳**（不含自身） | 原料风险向下穿透影响的全部客户与门店 |\n| **零跳或多跳 `*`** | `rdf:type / rdfs:subClassOf*` | 沿关系走 **$$\\ge 0$$ 跳**（含自身） | **关闭推理机时手动捞全所有子类实例！** |\n| **逆向路径 `^`** | `(^ex:suppliesTo)+` | 把有向边反转方向游走（无需存反向边） | 从超标门店一键逆向追查全部上游供货源头 |\n| **选择路径 `\\|`** | `(ex:controls \\| ex:subsidiaryOf)+` | 沿多种关系中的任意一种继续前行 | 混合股权控股与协议控制的实控人穿透 |\n\n以 `ex:Org_Nanwan ex:suppliesTo+ ?downstream` 在 T1–T9 上的慢动作求解为例：\n1. **第 1 跳**：匹配 T6（`Org_Nanwan -> Org_Chenwan`），绑定 `?downstream = ex:Org_Chenwan`；\n2. **第 2 跳**：从 `Org_Chenwan` 继续沿 `ex:suppliesTo` 匹配 T7（`Org_Chenwan -> Retail_HD`），绑定 `?downstream = ex:Retail_HD`；\n3. **第 3 跳**：`Retail_HD` 无出边，遍历终止，最终返回 `{ex:Org_Chenwan, ex:Retail_HD}` 共 2 条下游记录。\n\n如果要从华东连锁门店逆向追查所有上游供货链，甚至穿透股权实控人，只需把方向符号 `^` 加上即可，完全不必在图库里冗余存储一份反向边 `ex:suppliedBy`：\n\n```sparql\nPREFIX ex:   <https://example.org/supply#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\n# 逆向溯源 + 股权穿透：从门店反查全部上游供货商及其直接/间接实控集团\nSELECT DISTINCT ?upstream ?declaredType ?controller\nWHERE {\n  ex:Retail_HD (^ex:suppliesTo)+ ?upstream .\n  ?upstream a ?declaredType .\n  ?declaredType rdfs:subClassOf* ex:Supplier .\n  OPTIONAL { ?upstream (ex:subsidiaryOf | ^ex:controls)+ ?controller . }\n}\nORDER BY ?upstream\n```\n\n## 显式查询 vs RDFS/OWL 推理，与开放世界假设（OWA）合规陷阱\n\n为什么同一条 SPARQL 查询在不同图库里跑出的行数完全不一样？因为图库有两档截然不同的求值语义，你可以直接对照下方 **Lab 2（SPARQL 多跳路径与 OWA 推理沙盒）**的四个预设场景：\n\n| Lab 2 预设场景 | 查询语句核心 | 关闭推理（Simple Entailment） | 开启 RDFS/OWL 推理（或属性路径改写） | 差异根因 |\n|---|---|---|---|---|\n| **1. `subclass_explicit`** | `?s a ex:Supplier` | **仅 1 条**（`Org_Chenwan`），漏掉 2 家子类！ | **全部 3 条**（补推 `Org_Nanwan`、`Org_Farm01`） | 显式图里只有 T1/T2，需 T4/T5 子类传递推导（或手写 `a/rdfs:subClassOf*`） |\n| **2. `path_single`** | `ex:Org_Nanwan ex:suppliesTo ?d` | **仅 1 条**（`Org_Chenwan`） | **2 条**（OWL 传递推理补出 `Retail_HD`） | `suppliesTo` 若声明为 `owl:TransitiveProperty`，开推理可推 2 跳 |\n| **3. `path_plus`** | `ex:Org_Nanwan ex:suppliesTo+ ?d` | **2 条**（不靠推理机也全中！） | **2 条**（结果一致） | `+` 属性路径在查询期显式求传递闭包 |\n| **4. `owa_audit`** | `FILTER NOT EXISTS { ?s ex:hasViolation ?v }` | 捞出 3 家，**误把未审计的 `Org_Farm01` 当合格！** | 开启 `strictOwaCheck` 正面查 `audit_status=\"PASS\"`，仅放行 2 家 | **开放世界假设（OWA）下，缺失违规边 = 未知，不是零违规！** |\n\n请格外警惕第 4 行这个让无数风控系统翻车的 **开放世界假设（Open World Assumption, OWA）** 陷阱！在 T1–T9 里，青牧乳业基地 `ex:Org_Farm01` 既没有 `ex:hasViolation` 违规边，也没有 `ex:audit_status` 审计记录——它是一家昨天刚接入、质检员还没去现场抽检的新牧场。在闭世界关系库里，很多工程师习惯了「查不到黑名单记录 = 安全」；但在开放世界知识图谱里，**No Record 永远不等于 Proven False！**\n\n正确的工程做法是把查询结果诚实分成三态（对照实验工作区 `sparql_triples.csv` 的 Python 复算脚本）：\n\n```python\nimport csv\n\nrows = list(csv.DictReader(open(\"/sparql_triples.csv\", encoding=\"utf-8\")))\nsub_of = {r[\"subject\"]: r[\"object\"] for r in rows if r[\"predicate\"] == \"rdfs:subClassOf\"}\ntypes = [(r[\"subject\"], r[\"object\"]) for r in rows if r[\"predicate\"] == \"rdf:type\"]\naudits = {r[\"subject\"]: r[\"object\"] for r in rows if r[\"predicate\"] == \"audit_status\"}\n\nfor subj, cls in types:\n    cur, is_supplier, via_rdfs = cls, False, False\n    while cur:\n        if cur == \"Supplier\":\n            is_supplier = True\n            break\n        cur = sub_of.get(cur)\n        via_rdfs = True\n    if is_supplier:\n        # OWA 诚实三态：PASS / FAIL / UNKNOWN_OWA（绝不把缺失映射为 PASS！）\n        status = audits.get(subj, \"UNKNOWN_OWA_待人工核验\")\n        print(f\"{subj:12s} | 声明类={cls:18s} | RDFS推理={str(via_rdfs):5s} | 合规状态={status}\")\n```\n\n## 边界反例：交叉持股环路上的 `+` 与把否定查询当成合规通行证\n\n- **反例一：交叉持股环路忘了 `DISTINCT` 或锚定起点**。真实股权图谱中常存在 `A -> B -> C -> A` 的循环持股结构。W3C SPARQL 1.1 规范规定属性路径 `+` / `*` 在单一路径求值中按**连通可达节点对**去重，不会无限死循环；但如果把 `ex:controls+` 放在两端全变量的 `?a ex:controls+ ?b` 中对全图 50 万家公司求传递闭包，中间结果数仍会按 $$O(|V|^2)$$ 爆炸直接打爆内存。**凡使用 `+` / `*`，必须先锚定至少一端实体，并按需加上 `DISTINCT`。**\n- **反例二：用 `FILTER NOT EXISTS { ?s ex:hasViolation ?v }` 生成免检清单**。一旦外部监管违规爬虫中断 3 天没有抓取新数据，所有违规供应商在图谱里都会暂时缺少 `hasViolation` 边，全部自动晋升「免检白名单」。风控放行规则只能依赖**显式正面凭证**（如 `ex:audit_status \"PASS\"` 且 `ex:auditDate >= \"2026-01-01\"^^xsd:date`）。\n\n## 使用时注意\n\n- 在接入任何新的 SPARQL 端点前，第一步先跑一条探针查询确认该端点是 **Simple Entailment（纯显式）** 还是开启了 **RDFS / OWL-RL 推理**，避免因环境差异悄悄漏掉子类数据。\n- 属性路径虽然强大，但不能直接绑定「经过了哪些中间节点」或「一共走了几跳」；若需要向审计员展示完整跳步证据链，请结合后续第 3 节的显式跳步绑定与 `CONSTRUCT` 证据子图。\n- 现在请操作下方**「交互实验室 · SPARQL 1.1 多跳属性路径与 OWA 推理沙盒」**，依次切换四个预设并拨动 `开启 RDFS/OWL 推理` 与 `严格 OWA 正面审计` 开关，观察每一跳证据链的实时变化！\n\n参考标准与权威来源：[W3C SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)；[本体中的类、实体与同一性（W3C OWL 2 Primer）](https://www.w3.org/TR/owl2-primer/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "sparql-query",
-        "version": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
+        "version": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d",
         "title": "W3C SPARQL 1.1 Query Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/sparql11-query/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "rdf-primer",
-        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+        "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
         "title": "RDF 1.1 Primer",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/rdf11-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/owl2-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "图谱中仅有显式事实 `ex:Org_A ex:subsidiaryOf ex:Org_B` 和 `ex:Org_B ex:subsidiaryOf ex:Group_X`（且未预先物化传递闭包）。在关闭 OWL 推理机时，哪条 SPARQL 写法能查出 `Org_A` 的全部上级公司（包括 `Org_B` 和 `Group_X`）？",
+    "question": "鲜途冷链图谱中仅有显式事实 `ex:Org_Nanwan ex:suppliesTo ex:Org_Chenwan` 与 `ex:Org_Chenwan ex:suppliesTo ex:Retail_HD`（未预先物化传递闭包）。在关闭 OWL 推理机时，哪条 SPARQL 写法能查出 `Org_Nanwan` 的全部 1 跳和多跳下游客户？",
     "options": [
-      "使用属性路径加号 `ex:Org_A ex:subsidiaryOf+ ?ancestor`，表示沿该关系走 1 跳或多跳。",
-      "写 `ex:Org_A ex:subsidiaryOf ?ancestor` 就够了，SPARQL 默认会自动沿所有属性无限递归。",
-      "必须手写 10 层 OPTIONAL 嵌套才能查出 2 跳。"
+      "使用属性路径加号 `ex:Org_Nanwan ex:suppliesTo+ ?downstream`，表示沿该关系走 1 跳或任意多跳。",
+      "写单跳 `ex:Org_Nanwan ex:suppliesTo ?downstream` 就够了，SPARQL 默认会自动沿所有属性无限递归。",
+      "必须手写 10 层 OPTIONAL 嵌套才能查出 2 跳以上的下游客户。"
     ],
     "correctIndex": 0,
-    "explanation": "SPARQL 默认只匹配显式存在的单跳三元组！使用 SPARQL 1.1 属性路径 `+`（1 跳及以上）或 `*`（0 跳及以上），就能在不依赖推理机物化的情况下优雅穿透任意跳数的有向链。"
+    "explanation": "默认 Simple Entailment 模式下 SPARQL 只匹配显式存在的单跳三元组！使用 SPARQL 1.1 属性路径 `+`（1 跳及以上）或 `*`（0 跳及以上），就能在不依赖推理机物化的情况下优雅穿透任意跳数的有向链。"
   },
   "concepts": [
     "SPARQL 1.1",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威标准核验、鲜途冷链零售慢动作算例推演、可执行代码与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "sparql-query": "2a94966e1c37f8aaf742c0364a1fa6959856166abe0106b18e2d03ab77a1c529",
-      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+      "sparql-query": "78ca1ac71943cbabac6c03b43dec4a0ea0a6a8de48cf3f1bcbbf2c9b2ccca24d",
+      "rdf-primer": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
     },
     "sourceUrls": {
       "sparql-query": "https://www.w3.org/TR/sparql11-query/",
       "rdf-primer": "https://www.w3.org/TR/rdf11-primer/",
       "owl2-identity": "https://www.w3.org/TR/owl2-primer/"
     },
-    "contractHash": "c766d8349008a818e86d519b98f8cf1429455a52ecb222926679d248b7fb6f36"
+    "contractHash": "823fc8d1c2de718d353ee078fbafb830be816f32e123bb4bad90c4991ac94f92"
   }
 }

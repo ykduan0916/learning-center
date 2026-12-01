@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-domain-ontology-evolution-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "双时态领域建模：有效时间、记录时间与高元关系（N-ary）",
-      "subtitle": "真实世界的事实会过期、会补录、会更正。学习双时态（Bi-temporal）语义模型与 N-ary 事件重ification，让知识图谱随时还原任意历史时点的「真实业务快照」与「系统认知快照」。",
+      "subtitle": "真实世界的事实会过期、会补录、会更正。结合「鲜途冷链零售」采购调价补录的真实审计场景，掌握双时态（Bi-temporal）语义模型、N-ary 事件节点与左闭右开区间查询。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与公开课深度精编",
       "goals": [
         {
           "id": "public-course-domain-ontology-evolution-1-goal-1",
@@ -29,57 +29,57 @@
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按双时态规范精读、4 行调价补录手算、Turtle/SPARQL 实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "prov-primer",
-          "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+          "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef"
         },
         {
           "id": "wikidata-model",
-          "version": "707d03cd21314e94fee44fc60bc4da834d64e7ca06624e0c5028fe83ea89e21a"
+          "version": "4bc51fa4da061fc62575efadcde4d1be7fd04b9e0b0e950b2207e1fca77c4703"
         },
         {
           "id": "rdf-primer",
-          "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+          "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
         }
       ],
       "activities": [
         {
           "id": "public-course-domain-ontology-evolution-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某员工 E-09 于 2026-03-01 实际调岗至「风控部」，但 HR 系统在 2026-03-12 才完成录入；3 月 18 日又发现调岗生效日录错了，实际应为 2026-03-05。\n\n请写出：\n1. 这两次录入对应的两条 Statement（含 validFrom、recordedAt、supersededAt 与 prov:wasRevisionOf）；\n2. 分别回答「3 月 3 日按最新真相 E-09 在哪个部门？」以及「3 月 15 日当天权限系统认为 E-09 在哪个部门？」。",
+          "instructions": "在「鲜途冷链零售」的人事权限图谱中，仓配主管 E-09 于 2026-03-01 实际调岗至「华东冷链风控部」，但 HR 系统在 2026-03-12 才完成补录；3 月 18 日复核发现生效日期录错了，实际调岗生效日应为 2026-03-05。\n\n请写出：\n1. 这两次录入对应的两条 Statement（含 validFrom、validTo、recordedAt、supersededAt 与 prov:wasRevisionOf，遵循左闭右开区间约定）；\n2. 分别回答「按 3 月 20 日最新真相，3 月 3 日当天 E-09 在哪个部门？」以及「3 月 15 日当天权限系统认为 E-09 在哪个部门？」。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "第一条录入（v1）在 3 月 18 日被作废（supersededAt），绝不删除；分别用 3 月 3 日和 3 月 15 日对照双时间轴。",
+              "text": "第一条录入（v1）在 3 月 18 日被作废（supersededAt），绝不物理删除；把两个查询分别投影到 (tValid=03-03, tTx=03-20) 与 (tValid=03-15, tTx=03-15) 两个坐标点上核对。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. v1: department=风控部, validFrom=2026-03-01, recordedAt=2026-03-12, supersededAt=2026-03-18；v2: department=风控部, validFrom=2026-03-05, recordedAt=2026-03-18, prov:wasRevisionOf v1（旧部门记录 validTo 在 v2 下相应截断至 2026-03-05）。\n2. 按最新真相（v2），2026-03-03 尚未调岗，仍在原部门；而在 2026-03-15 当天，v2 尚未录入、v1 处于激活状态（recordedAt=03-12 <= 03-15），因此权限系统当时认为 E-09 自 3 月 1 日起已在风控部。",
+              "text": "1. v1: department=华东冷链风控部, validFrom=2026-03-01, validTo=9999-12-31, recordedAt=2026-03-12T09:00:00Z, supersededAt=2026-03-18T14:00:00Z；v2: department=华东冷链风控部, validFrom=2026-03-05, validTo=9999-12-31, recordedAt=2026-03-18T14:00:00Z, prov:wasRevisionOf v1（旧部门记录的有效区间同步以新版本截断至 validTo=2026-03-05）。\n2. 按 3 月 20 日最新真相（v2 激活、v1 已作废），2026-03-03 < 2026-03-05，E-09 尚未调岗，仍在原部门；而在 2026-03-15 当天，v2 尚未录入，v1 处于有效记录窗口内（recordedAt=03-12 <= 03-15 < supersededAt=03-18），权限系统当时认为 E-09 自 3 月 1 日起已在华东冷链风控部。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-domain-ontology-evolution-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-domain-ontology-evolution-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "某客户 2026-01-01 实际迁入了「华东大区」，但 CRM 运营人员直到 2026-01-15 才在系统里录入这条变更。这两组日期分别是什么时间？",
       "transfer": {
         "id": "public-course-domain-ontology-evolution-1-transfer",
-        "version": "2.0.0",
-        "prompt": "如果两个相邻有效时间区间都写成闭区间 `[2026-01-01, 2026-03-31]` 和 `[2026-03-31, 2026-06-30]`，在 `2026-03-31` 当天执行价格汇总 SPARQL 查询会出现什么故障？如何用左闭右开约定及 SHACL 校验杜绝它？",
+        "version": "3.0.0",
+        "prompt": "如果两个相邻有效时间区间都写成闭区间 `[2026-01-01, 2026-03-31]` 和 `[2026-03-31, 2026-06-30]`，在 `2026-03-31` 当天执行采购价格汇总 SPARQL 查询会出现什么故障？如何用左闭右开约定及 SHACL 校验杜绝它？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,7 +92,7 @@
             "type": "text"
           }
         ],
-        "reference": "在 2026-03-31 当天两条记录都会满足 validFrom <= T <= validTo，导致 JOIN 膨胀（一笔订单被乘以两条价格，汇总翻倍）。应统一采用左闭右开 [validFrom, validTo)，即第一段为 [2026-01-01, 2026-04-01)，第二段为 [2026-04-01, 2026-07-01)，并配合 SHACL-SPARQL 规则校验同一实体同属性的有效时间区间不得重叠。",
+        "reference": "在 2026-03-31 当天两条记录都会满足 validFrom <= T <= validTo，导致 JOIN 膨胀（同一笔采购单匹配两条协议价，汇总金额翻倍）。应全局统一采用左闭右开 [validFrom, validTo)，即第一段为 [2026-01-01, 2026-04-01)，第二段为 [2026-04-01, 2026-07-01)，配合 SPARQL 的 validFrom <= ?t && ?t < validTo 条件与 SHACL-SPARQL 规则校验同一实体同属性未作废陈述的有效区间不得重叠。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
@@ -106,11 +106,11 @@
             },
             {
               "level": 1,
-              "description": "保留了两版记录，但缺少作废时间或修订指针。"
+              "description": "保留了两版记录，但缺少作废时间、左闭右开边界或修订指针。"
             },
             {
               "level": 2,
-              "description": "完整给出双时态字段与 prov:wasRevisionOf 修订链，无静默覆盖。"
+              "description": "完整给出双时态字段、左闭右开区间与 prov:wasRevisionOf 修订链，无静默覆盖。"
             }
           ],
           "remediation": "检查每条更正是否同时回答「原记录何时失效」与「新记录指向哪条旧记录」。",
@@ -128,7 +128,7 @@
             },
             {
               "level": 1,
-              "description": "只答对一个视角，未能结合 recordedAt 过滤。"
+              "description": "只答对一个视角，未能结合 recordedAt 与 supersededAt 过滤。"
             },
             {
               "level": 2,
@@ -145,54 +145,54 @@
     },
     "dataset": {
       "id": "public-course-domain-ontology-evolution-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
-      "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
-      "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
-      "coverage": "聚焦本节目标对应的标准子集与核心边界",
-      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "version": "3.0.0",
+      "title": "鲜途冷链零售双时态采购调价情境",
+      "provenance": "基于 W3C PROV-O、Wikidata 数据模型与 RDF 1.1 标准构造的教学合成情境，不含真实商业机密数据。",
+      "purpose": "检验双时态区间建模、修订链追溯、左闭右开约束与反例排错能力",
+      "grain": "单条供应商-SKU 价格协议陈述及其版本修订链",
+      "coverage": "覆盖延迟补录、错录更正、双视角时点还原与区间重叠防护",
+      "timeSemantics": "采用 ISO 8601 日期/时间戳，所有时间区间严格遵循左闭右开 [start, end) 语义",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标三元组库（如 Oxigraph / Jena / GraphDB）对日期索引与命名图分区的具体优化策略。",
+        "本节案例为合成工程情境，不构成对特定财务或审计系统的合规认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 双时态领域建模：有效时间、记录时间与高元关系（N-ary）\n\n普通三元组 `ex:Alice ex:worksFor ex:CompanyA` 隐含着一个危险的错觉：**仿佛事实是永恒不变的**。一旦 Alice 跳槽、供应商调价、或法务事后更正了上月的合同条款，直接删除旧三元组写入新三元组，就会彻底摧毁历史复盘、财务审计与时序建模的根基。\n\n## 学完能做什么\n\n- 能严格区分有效时间（Valid Time）与记录时间（Transaction Time），解释覆盖写入为什么会破坏审计与回测。\n- 能用 N-ary 事件节点或 Wikidata 限定符 / RDF-Star 模式表达带时间区间、生效条件与溯源的多元业务关系。\n\n## 为什么单时间戳不够：双时态（Bi-temporal）四问模型\n\n在企业知识图谱中，每一条可变关系事实都至少有两个独立时间轴：\n\n| 时间维度 | 英文原名 | 回答的问题 | 业务场景例子 |\n|---|---|---|---|\n| **有效时间** | Valid Time（`validFrom` / `validTo`） | 这条事实在**真实世界**何时开始、何时结束？ | 采购框架协议 2026-01-01 生效，2026-12-31 失效 |\n| **记录时间** | Transaction Time（`recordedAt` / `invalidatedAt`） | **我们的系统**何时录入、何时更正或作废了这条陈述？ | 法务 2026-01-18 才把扫描件归档进知识库；2026-02-03 发现录错了税率并提交更正版 |\n\n只有同时保留双时态，图谱才能同时回答两类关键审计问题：\n1. **真实历史回溯（As-Of Valid Time）**：「按最新纠正后的真相，2026-01-10 当天该合同的有效税率是多少？」\n2. **系统认知还原（As-Known-At Transaction Time）**：「2026-01-10 当天结算系统跑批时，它当时看到的税率是多少（为什么当时没拦住）？」\n\n## N-ary 事件节点 vs Wikidata Statement 模式（Turtle 实操）\n\n当一条关系不仅涉及「谁和谁」，还涉及「起止有效时间、记录时间、金额、审批依据」时，必须把关系升格为一个独立的一等对象（**N-ary Relation / Statement Node**），正如 Wikidata 将每条声明拆为 `Statement + Qualifiers + References`：\n\n```turtle\n@prefix ex:   <https://example.org/biz#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\n# 把「任职/供货价格协议」升格为独立状态/陈述节点，支持双时态与更正链\nex:stmt_price_v1 a ex:PriceAgreementStatement ;\n  ex:supplier     ex:Org_Chenwan ;\n  ex:sku          ex:SKU_Flour_25kg ;\n  ex:unitPrice    \"118.00\"^^xsd:decimal ;\n  ex:validFrom    \"2026-01-01\"^^xsd:date ;\n  ex:validTo      \"2026-06-30\"^^xsd:date ;\n  ex:recordedAt   \"2026-01-05T09:30:00Z\"^^xsd:dateTime ;\n  ex:supersededAt \"2026-01-20T14:10:00Z\"^^xsd:dateTime ;\n  prov:wasDerivedFrom ex:Doc_Contract_Scan_01 .\n\n# 发现录入错误：不覆盖 v1，而是新增 v2 并显式指向被取代的 v1\nex:stmt_price_v2 a ex:PriceAgreementStatement ;\n  ex:supplier     ex:Org_Chenwan ;\n  ex:sku          ex:SKU_Flour_25kg ;\n  ex:unitPrice    \"112.00\"^^xsd:decimal ;\n  ex:validFrom    \"2026-01-01\"^^xsd:date ;\n  ex:validTo      \"2026-06-30\"^^xsd:date ;\n  ex:recordedAt   \"2026-01-20T14:10:00Z\"^^xsd:dateTime ;\n  prov:wasRevisionOf ex:stmt_price_v1 ;\n  prov:wasDerivedFrom ex:Doc_Contract_Amendment_02 .\n```\n\n## 示范：按双时态参数查询不同视角下的价格\n\n- **视角 A（当前最新认知下，查 2026-01-10 的有效价）**：筛选 `validFrom <= 2026-01-10 <= validTo` 且 `supersededAt` 为空（未作废），得到 `v2 = 112.00`。\n- **视角 B（复原 2026-01-10 当天系统看到的价格）**：筛选 `recordedAt <= 2026-01-10` 且 `(supersededAt 为空 OR supersededAt > 2026-01-10)`，得到 `v1 = 118.00`。\n两条结果同时可复现，财务调账与系统排错从此零扯皮。\n\n## 反例：用 `UPDATE ... SET price = 112` 引发的回测穿越\n\n某量化/供应链分析团队把供应商报价存成单条覆盖更新的三元组。月底做历史采购成本归因时，系统拿 1 月 20 日才更正好的新价去评价 1 月 10 日采购员的比价决策，误判采购员选贵了（典型前视偏差）。凡是参与决策、审计或机器学习特征抽取的领域事实，一律禁止静默原地覆盖。\n\n## 使用时注意\n\n- 并非图谱中每条边都需要双时态重ification；只对「随时间演变且影响核算、合规或归因」的关键关系（合同、隶属、价格、资质、角色）启用 N-ary Statement 或 RDF-Star。\n- 区间边界请全局统一采用**左闭右开 `[validFrom, validTo)`** 约定，避免午夜边界点同时命中两条相邻区间。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[Wikidata 数据模型与限定符陈述（Qualifiers & Statements）](https://www.wikidata.org/wiki/Wikidata:Introduction)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# 双时态领域建模：有效时间、记录时间与高元关系（N-ary）\n\n普通三元组 `xt:Org_Chenwan xt:suppliesPrice \"118.00\"` 暗藏着一个致命假设：**仿佛世界上的价格、组织隶属和合同条款是永恒不变的**。在「鲜途冷链零售」的日常业务里，采购谈判永远滞后于合同生效日，财务补录和法务错录更正更是家常便饭。如果你每次调价都直接删掉旧三元组、写入新三元组，审计人员月底一问「2 月 15 日财务为什么要按 118 元付款？系统当时到底看到了什么价？」，整个知识图谱会瞬间哑口无言。\n\n## 学完能做什么\n\n- 严格区分**有效时间（Valid Time）**与**记录时间（Transaction Time）**，并用二维坐标系还原任意历史时点的「真实业务快照」与「系统认知快照」。\n- 能用 **N-ary** 事件陈述节点、Wikidata 限定符或 RDF-Star 表达带时间区间、生效条件与 `PROV-O` 修订链的多元关系。\n- 能写出带**左闭右开**区间过滤的 SPARQL 双时态查询，并用 SHACL-SPARQL 拦截区间重叠导致的汇总翻倍故障。\n\n## 为什么单时间戳扛不住业务变化：双时态的二维坐标系\n\n很多团队以为给每条边加一个 `updated_at` 或 `effective_date` 就叫「时序知识图谱」。事实恰恰相反：单时间戳无法区分**「事实什么时候在现实世界生效」**与**「系统什么时候知道这件事」**。企业级**双时态（Bi-temporal）**建模把每条可变事实放进两条正交的时间轴：\n\n| 时间轴 | 英文术语 | 核心字段（左闭右开） | 回答的问题 | 「鲜途冷链零售」典型业务事件 |\n|---|---|---|---|---|\n| **有效时间** | Valid Time | `validFrom` / `validTo` | 这条事实在**真实世界**何时生效、何时失效？ | 鲜途与晨湾食品谈妥冻虾降价，约定 2026-02-01 起生效至 2026-07-01 前止 |\n| **记录时间** | Transaction Time | `recordedAt` / `supersededAt` | **我们的系统**何时录入、何时将其标记作废？ | 采购 2026-03-15 才补录进系统；2026-03-18 发现敲错单价后新增修订版并将旧版作废 |\n\n把有效时间作为横轴、记录时间作为纵轴，任意一条陈述都在二维平面上占据一个矩形区域。一次审计查询本质上就是在这个平面上指定一对坐标 $$(T_{\\text{valid}}, T_{\\text{tx}})$$：\n1. **业务真相回溯（As-Of Valid Time）**：令 $$T_{\\text{tx}} = \\text{Now}$$（最新认知），查历史某天 $$T_{\\text{valid}}$$ 实际应该生效的条款——用于财务补差结算、历史成本重算与合规审计。\n2. **系统认知还原（As-Known-At Transaction Time）**：令 $$T_{\\text{tx}} = T_{\\text{valid}}$$（或某次跑批时刻），查当时系统眼里看到的世界——用于事故复盘（为什么风控规则当时没报警）与防止机器学习回测穿越（Look-ahead Bias）。\n\n## 慢动作手算：4 行冷链调价协议如何击穿单时间戳快照\n\n来看「鲜途冷链零售」向供应商「晨湾冷链食品（`xt:Org_Chenwan`）」采购 10kg 装冻虾（`xt:SKU_FrozenShrimp_10kg`）的真实风波：\n- **1 月 5 日**：系统录入上半年框架协议，单价 `¥118.00`，有效区间 `[2026-01-01, 2026-07-01)`。\n- **2 月 15 日**：鲜途收货 100 箱冻虾，当晚 ERP 自动结账。\n- **3 月 15 日**：采购终于拿回签章补充协议，**补录一条追溯至 2 月 1 日生效的降价条款**，但录入员手误把 `¥108.00` 敲成了 `¥106.00`。\n- **3 月 18 日**：法务抽检发现错录，提交更正版单价 `¥108.00`。\n\n若系统只维护单时间戳快照，3 月 15 日一覆盖、3 月 18 日再覆盖，2 月 15 日结账时为什么付了 `¥118.00`、3 月 16 日为什么多退了 `¥200` 贷项差额，全部死无对证。而在双时态不可变账本中，这 4 次状态演进形成 **4 行只增不删的 Statement 记录**：\n\n| 陈述 ID | 单价（CNY） | 有效时间 `[validFrom, validTo)` | 记录时间 `recordedAt` | 作废时间 `supersededAt` | 修订溯源 `prov:wasRevisionOf` | 业务含义 |\n|---|---|---|---|---|---|---|\n| `stmt_p1` | `¥118.00` | `[2026-01-01, 2026-07-01)` | `2026-01-05` | `2026-03-15` | 无 | 原始上半年框架价；3 月 15 日因追溯调价被拆段取代 |\n| `stmt_p2` | `¥118.00` | `[2026-01-01, 2026-02-01)` | `2026-03-15` | `NULL`（现行） | `stmt_p1` | 1 月份不受追溯调价影响，保留为现行历史有效段 |\n| `stmt_p3` | `¥106.00` | `[2026-02-01, 2026-07-01)` | `2026-03-15` | `2026-03-18` | `stmt_p1` | 3 月 15 日补录的 2 月 1 日生效调价（手误敲错） |\n| `stmt_p4` | `¥108.00` | `[2026-02-01, 2026-07-01)` | `2026-03-18` | `NULL`（现行） | `stmt_p3` | 3 月 18 日法务更正版，最终生效真相 |\n\n现在拿同一批 **2026-02-15 收货的 100 箱冻虾**，在三个不同审计视角下逐行手算命中结果（判断准则：`validFrom <= T_valid < validTo` **且** `recordedAt <= T_tx` **且** `(supersededAt 为空 OR T_tx < supersededAt)`）：\n\n1. **视角一：复原 2026-02-15 当晚 ERP 结账时的认知**，坐标 $$(T_{\\text{valid}}=\\text{02-15},\\; T_{\\text{tx}}=\\text{02-15})$$：\n   - `stmt_p2/p3/p4` 的 `recordedAt` 均晚于 `02-15`，直接排除；\n   - 只有 `stmt_p1` 满足 `01-05 <= 02-15 < 03-15` 且 `01-01 <= 02-15 < 07-01` → 命中 **`¥118.00`**（应付 `¥11,800`）。这就铁证如山地证明：2 月 15 日财务按 `¥118.00` 付款完全合规，并不是系统出 Bug。\n2. **视角二：复原 2026-03-16 财务首次补差对账时的认知**，坐标 $$(T_{\\text{valid}}=\\text{02-15},\\; T_{\\text{tx}}=\\text{03-16})$$：\n   - `stmt_p1` 已在 `03-15` 作废（`03-16` 不小于 `03-15`），排除；`stmt_p2` 有效区间只到 `02-01` 前，排除；`stmt_p4` 尚未录入，排除；\n   - 唯一命中 `stmt_p3` → **`¥106.00`**（解释了为何 3 月 16 日生成了 `¥1,200` 退款单）。\n3. **视角三：按 2026-03-20 最新真相做最终核算**，坐标 $$(T_{\\text{valid}}=\\text{02-15},\\; T_{\\text{tx}}=\\text{03-20})$$：\n   - `stmt_p1` 与 `stmt_p3` 均已作废，`stmt_p2` 不含 `02-15`；\n   - 唯一命中 `stmt_p4` → **`¥108.00`**（100 箱最终应结 `¥10,800`，较原始付款净调减 `¥1,000`，向供应商追回 3 月 16 日多扣的 `¥200`）。\n\n注意看：**同一笔 2 月 15 日的货，三个时点的账全部严丝合缝、彼此可复现，零覆盖、零扯皮！**\n\n## N-ary 事件节点、Wikidata 限定符与 RDF-Star 选型对比\n\nRDF 三元组天然只有 `(Subject, Predicate, Object)` 三个槽位，而上面每一行协议记录同时携带供应商、SKU、单价、双时态 4 个时间点、修订指针与原始合同文档来源——这就是典型的 **N-ary（高元关系）**。工程上有三种主流实现方式：\n\n| 建模模式 | 核心机制 | 优点 | 局限与适用场景 |\n|---|---|---|---|\n| **N-ary 事件/陈述节点** | 把关系升格为独立一等实体（如 `xt:PriceAgreementStatement`） | 100% 兼容任意 RDF 1.1 三元组库、OWL 推理与 SHACL 校验；天然支持多个不同版本并存 | 查询多一跳路径；需约定统一命名规范 |\n| **Wikidata Statement + Qualifiers** | 实体经 `p:` 连到 Statement 节点，再挂主值 `ps:`、限定符 `pq:` 与参考源 `pr:` | 工业界大规模验证（上亿实体）；同时原生支持声明等级（Rank）与多参考来源 | 三元组数量较多，需区分直连真相谓词 `wdt:` 与完整陈述 `p:` |\n| **RDF-Star / RDF 1.2 嵌入式三元组** | 用 `<< s p o >> ex:validFrom ...` 直接给三元组挂元数据 | 语法紧凑、人眼可读性高 | 若同一条 `(s, p, o)` 在历史上分两段重复生效（如停供半年后同价恢复），单凭嵌入三元组会撞车，仍需 RDF 1.2 Reifier 标识符区分 |\n\n下面用标准的 **N-ary 陈述节点 + W3C PROV-O**（Turtle 语法）把上述 4 行冷链冻虾协议完整落地：\n\n```turtle\n@prefix xt:   <https://example.org/xiantu/supply#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\n# 1. 原始上半年框架价（1 月 5 日录入，3 月 15 日被拆段取代）\nxt:stmt_p1 a xt:PriceAgreementStatement ;\n  xt:supplier        xt:Org_Chenwan ;\n  xt:sku             xt:SKU_FrozenShrimp_10kg ;\n  xt:unitPriceCNY    \"118.00\"^^xsd:decimal ;\n  xt:validFrom       \"2026-01-01\"^^xsd:date ;\n  xt:validTo         \"2026-07-01\"^^xsd:date ;\n  xt:recordedAt      \"2026-01-05T09:30:00Z\"^^xsd:dateTime ;\n  xt:supersededAt    \"2026-03-15T16:20:00Z\"^^xsd:dateTime ;\n  prov:wasDerivedFrom xt:Doc_Framework_2026_01 .\n\n# 2. 拆段保留的 1 月份有效段 [01-01, 02-01)\nxt:stmt_p2 a xt:PriceAgreementStatement ;\n  xt:supplier        xt:Org_Chenwan ;\n  xt:sku             xt:SKU_FrozenShrimp_10kg ;\n  xt:unitPriceCNY    \"118.00\"^^xsd:decimal ;\n  xt:validFrom       \"2026-01-01\"^^xsd:date ;\n  xt:validTo         \"2026-02-01\"^^xsd:date ;\n  xt:recordedAt      \"2026-03-15T16:20:00Z\"^^xsd:dateTime ;\n  prov:wasRevisionOf xt:stmt_p1 ;\n  prov:wasDerivedFrom xt:Doc_Amendment_2026_0315 .\n\n# 3. 3 月 15 日补录的 2 月 1 日生效调价（敲错为 106.00，3 月 18 日作废）\nxt:stmt_p3 a xt:PriceAgreementStatement ;\n  xt:supplier        xt:Org_Chenwan ;\n  xt:sku             xt:SKU_FrozenShrimp_10kg ;\n  xt:unitPriceCNY    \"106.00\"^^xsd:decimal ;\n  xt:validFrom       \"2026-02-01\"^^xsd:date ;\n  xt:validTo         \"2026-07-01\"^^xsd:date ;\n  xt:recordedAt      \"2026-03-15T16:20:00Z\"^^xsd:dateTime ;\n  xt:supersededAt    \"2026-03-18T11:05:00Z\"^^xsd:dateTime ;\n  prov:wasRevisionOf xt:stmt_p1 ;\n  prov:wasDerivedFrom xt:Doc_Amendment_2026_0315 .\n\n# 4. 3 月 18 日法务更正版（最终现行真相，无 supersededAt）\nxt:stmt_p4 a xt:PriceAgreementStatement ;\n  xt:supplier        xt:Org_Chenwan ;\n  xt:sku             xt:SKU_FrozenShrimp_10kg ;\n  xt:unitPriceCNY    \"108.00\"^^xsd:decimal ;\n  xt:validFrom       \"2026-02-01\"^^xsd:date ;\n  xt:validTo         \"2026-07-01\"^^xsd:date ;\n  xt:recordedAt      \"2026-03-18T11:05:00Z\"^^xsd:dateTime ;\n  prov:wasRevisionOf xt:stmt_p3 ;\n  prov:wasDerivedFrom xt:Doc_LegalFix_2026_0318 .\n```\n\n## 双视角时点还原：可执行 SPARQL 1.1 双时态查询\n\n只需修改 `VALUES` 中的双时态查询点 `(?tValid ?tTx)`，同一份 SPARQL 模板即可精准还原任意审计视角，且用严格小于 `<` 落定**左闭右开**语义：\n\n```sparql\nPREFIX xt:  <https://example.org/xiantu/supply#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nSELECT ?viewLabel ?stmt ?price ?validFrom ?validTo ?recordedAt\nWHERE {\n  # 一次传入三个审计坐标点：(有效日期, 系统认知截止时间戳)\n  VALUES (?viewLabel ?tValid ?tTx) {\n    (\"02-15 当晚 ERP 认知\" \"2026-02-15\"^^xsd:date \"2026-02-15T23:59:59Z\"^^xsd:dateTime)\n    (\"03-16 首次补差认知\" \"2026-02-15\"^^xsd:date \"2026-03-16T23:59:59Z\"^^xsd:dateTime)\n    (\"03-20 最终真相视图\" \"2026-02-15\"^^xsd:date \"2026-03-20T23:59:59Z\"^^xsd:dateTime)\n  }\n  ?stmt a xt:PriceAgreementStatement ;\n        xt:supplier xt:Org_Chenwan ;\n        xt:sku xt:SKU_FrozenShrimp_10kg ;\n        xt:unitPriceCNY ?price ;\n        xt:validFrom ?validFrom ;\n        xt:validTo ?validTo ;\n        xt:recordedAt ?recordedAt .\n  OPTIONAL { ?stmt xt:supersededAt ?supersededAt . }\n\n  # 轴 1：有效时间采用左闭右开 [validFrom, validTo)\n  FILTER (?tValid >= ?validFrom && ?tValid < ?validTo)\n  # 轴 2：记录时间采用左闭右开 [recordedAt, supersededAt)\n  FILTER (?recordedAt <= ?tTx && (!BOUND(?supersededAt) || ?tTx < ?supersededAt))\n}\nORDER BY ?tTx\n```\n\n## 边界反例：原地覆盖引发的回测穿越与闭区间边界翻倍\n\n在生产图谱中，双时态最常踩进两个隐蔽大坑：\n\n1. **反例一：原地 `UPDATE` 制造前视偏差（Look-ahead Bias）**\n   某生鲜供应链预测团队把供应商报价存成单行覆盖表，3 月 18 日直接把 2 月单价改写成 `¥108.00`。随后在训练采购比价推荐模型时，历史特征直接读到了「2 月 15 日当天根本还没签出来的 `¥108.00`」，导致离线回测指标虚高 18%，上线后模型在真实滞后信息环境下全面失灵。**凡参与合规审计、财务对账或时序特征抽取的事实，严禁静默原地覆盖。**\n2. **反例二：闭区间 `[2026-01-01, 2026-03-31]` 与 `[2026-03-31, 2026-06-30]` 造成午夜双倍汇总**\n   如果相邻两段价格都写成闭区间并执行 `FILTER (?d >= ?from && ?d <= ?to)`，3 月 31 日当天的所有采购单会同时 JOIN 命中两段价格，导致当日成本汇总直接翻倍；而如果第一段写成 `03-31`、第二段写成 `04-01`，一旦精度升级为 `xsd:dateTime`（如 `2026-03-31T23:59:59.500Z`），两段之间又会裂出 0.5 秒的「真空缝隙」。唯有全局死守**左闭右开 `[validFrom, validTo)`**（如 `[01-01, 04-01)` 与 `[04-01, 07-01)`），才能既无重叠、又无缝隙。\n\n## 使用时注意\n\n- **按成本分层启用**：并非图谱中每条边都需要双时态 N-ary 重写（例如国家代码、SKU 规格重量等准静态事实直接用普通三元组即可）；只对随时间演变且影响核算、风控、归因或权限的关键关系（价格协议、组织隶属、资质认证、股权比例）启用双时态 Statement。\n- **读写分离加速日常查询**：把当前最新有效版本（`supersededAt` 为空且 `validFrom <= Today < validTo`）同步投影为轻量直连边（类似 Wikidata 的 `wdt:` 视图），既能让日常业务享受 1 跳毫秒查询，又不丢失完整双时态审计底座。\n- **入库必挂重叠校验**：每次写入新 Statement 或拆段修订时，用 SHACL-SPARQL 校验同一 `(supplier, sku)` 下任意两条未作废陈述必须满足 `validTo_1 <= validFrom_2 || validTo_2 <= validFrom_1`，把区间冲突扼杀在写入事务之前。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[Wikidata 数据模型与限定符陈述（Qualifiers & Statements）](https://www.wikidata.org/wiki/Wikidata:Introduction)；[RDF 1.1 Primer](https://www.w3.org/TR/rdf11-primer/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "prov-primer",
-        "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
+        "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
         "title": "W3C PROV-O 溯源本体指南",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/prov-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 W3C PROV-O Primer 修订链（prov:wasRevisionOf）与实体派生章节",
+        "teachingUse": "用于核对双时态修订链、不可变陈述与派生溯源的规范用法",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "wikidata-model",
-        "version": "707d03cd21314e94fee44fc60bc4da834d64e7ca06624e0c5028fe83ea89e21a",
+        "version": "4bc51fa4da061fc62575efadcde4d1be7fd04b9e0b0e950b2207e1fca77c4703",
         "title": "Wikidata 数据模型与限定符陈述（Qualifiers & Statements）",
         "author": "www.wikidata.org",
         "url": "https://www.wikidata.org/wiki/Wikidata:Introduction",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 Wikidata Statements、Qualifiers 与 References 数据模型说明",
+        "teachingUse": "用于对照工业级 Statement + Qualifier 高元关系模式与真相投影视图",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "rdf-primer",
-        "version": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e",
+        "version": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e",
         "title": "RDF 1.1 Primer",
         "author": "www.w3.org",
         "url": "https://www.w3.org/TR/rdf11-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
-        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "locator": "参见 RDF 1.1 三元组、数据类型字面量与 Turtle 语法章节",
+        "teachingUse": "用于核对 XSD 日期时间数据类型与标准 Turtle 陈述写法",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威公开标准核验、4 行冷链调价补录手算校验、Turtle/SPARQL 可执行算例与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "prov-primer": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
-      "wikidata-model": "707d03cd21314e94fee44fc60bc4da834d64e7ca06624e0c5028fe83ea89e21a",
-      "rdf-primer": "1dffe7bbc9a92ec2d6b6fec147324290dceeb9a5740fc40c5a8557336ec85d5e"
+      "prov-primer": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
+      "wikidata-model": "4bc51fa4da061fc62575efadcde4d1be7fd04b9e0b0e950b2207e1fca77c4703",
+      "rdf-primer": "08d6290c008403000488564fbcca098f2f1985905361e8ab281abd2864f9e48e"
     },
     "sourceUrls": {
       "prov-primer": "https://www.w3.org/TR/prov-primer/",
       "wikidata-model": "https://www.wikidata.org/wiki/Wikidata:Introduction",
       "rdf-primer": "https://www.w3.org/TR/rdf11-primer/"
     },
-    "contractHash": "f54e70fead451a52433fda70ebf5e17b6abd35fa960f298775b0484cee066d9b"
+    "contractHash": "3eafa10a82a3614056f94d456282348da4c86c046cfa586d2456f0adff11c92d"
   }
 }

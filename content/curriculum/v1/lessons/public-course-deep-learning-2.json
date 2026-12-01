@@ -2,57 +2,65 @@
   "snapshot": {
     "unit": {
       "id": "public-course-deep-learning-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "Transformer 核心数学拆解：Scaled Dot-Product Attention、RoPE 位置编码与 Pre-LN 残差流",
-      "subtitle": "亲手拆开大模型的心脏：为什么点积要除以 √d_k？为什么现代 LLM 几乎清一色采用 Pre-RMSNorm + RoPE + GQA + SwiGLU？",
+      "subtitle": "用 2×2 迷你矩阵亲手算穿 Scaled Dot-Product Attention，直击去掉 √d_k 如何让 Softmax 梯度瘫痪 650 倍，再以二维时钟旋转读懂 RoPE、Pre-LN 残差流与 GQA。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-deep-learning-2-goal-1",
-          "statement": "能推导点积方差随维度 $d_k$ 线性增长，解释除以 $\\sqrt{d_k}$ 防止 Softmax 饱和梯度消失的精确原因。",
+          "statement": "能手算迷你矩阵的缩放点积注意力并推导点积方差随维度 $$d_k$$ 线性增长，精确解释除以 $$\\sqrt{d_k}$$ 防止 Softmax 饱和梯度消失的原因。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-deep-learning-2-goal-2",
-          "statement": "能用纯 PyTorch 写出带因果掩码与 RoPE 旋转位置编码的多头/分组查询注意力（GQA）模块，并对比 Pre-LN 与 Post-LN 的梯度流特性。",
+          "statement": "能用二维旋转几何解释 RoPE 相对位置性质，对比 Pre-LN 与 Post-LN 残差梯度流，并用纯 PyTorch 实现带因果掩码、RoPE 与 GQA 的现代注意力模块。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-deep-learning-2-start-1",
-          "statement": "建议结合《深度学习与多模态：反向传播、Transformer 数学与对齐训练》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "在多头注意力公式 $\\text{softmax}\\big(\\frac{QK^\\top}{\\sqrt{d_k}}\\big)V$ 中，如果去掉缩放因子 $\\frac{1}{\\sqrt{d_k}}$（设 $d_k = 128$），训练初期最直接的后果是？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "建议已完成本课第 1 节《自动微分与训练稳定性》，理解向量内积、残差恒等梯度通路与 LayerNorm/RMSNorm 作用。",
+          "checkPrompt": "在多头注意力公式 $$\\text{softmax}\\big(\\frac{QK^\\top}{\\sqrt{d_k}}\\big)V$$ 中，如果去掉缩放因子 $$\\frac{1}{\\sqrt{d_k}}$$（设 $$d_k = 128$$），训练初期最直接的后果是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再跟着 2×2 矩阵手算逐步拆开 Transformer 心脏。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 2×2 注意力手算、Softmax 饱和数值对比、RoPE 二维旋转几何、Pre-LN/GQA 与 PyTorch 实现估算。"
       },
       "materials": [
         {
           "id": "stanford-cs224n",
-          "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713"
+          "version": "62997134732830b14b22f35c041130bf8de0ded632defb1b752922a5029f000f"
         },
         {
           "id": "gh-transformers-releases",
-          "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac"
+          "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578"
         },
         {
           "id": "arxiv-cs-cl",
-          "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+          "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0"
+        },
+        {
+          "id": "three-blue-one-brown-nn",
+          "version": "83305c9465b670e41c94f828a10b76c0c85ac71f2eb407fab0825fdccb365e74"
+        },
+        {
+          "id": "karpathy-zero-to-hero",
+          "version": "199fdd6cb1c53427558091ebaf9c40f5975f5b828a54f9acd4761e5d6f37d6cb"
         }
       ],
       "activities": [
         {
           "id": "public-course-deep-learning-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "对比 2017 年原始 Transformer 论文与现代开源旗舰模型（Llama 3 / Qwen / DeepSeek 等）的架构演进，完成三项核心分析：\n1. **归一化位置**：为什么现代大模型几乎全部从 Post-LN（`Norm(x + Sublayer(x))`）迁移到了 **Pre-RMSNorm**（`x + Sublayer(RMSNorm(x))`）？从反向传播残差高速公路的角度说明；\n2. **位置编码**：对比绝对正弦位置编码与 **RoPE 旋转位置编码**，说明为什么 RoPE 让内积 $$\\langle R_m q, R_n k \\rangle$$ 天然只依赖相对距离 $$m - n$$；\n3. **注意力头配比**：已知某模型 $$n_{\\text{heads}} = 32, d_k = 128$$，将标准 MHA 改为 $$n_{\\text{kv\\_heads}} = 8$$ 的 **GQA（Grouped-Query Attention）** 后，单 token 的 KV Cache 显存直接缩减为原来的几分之几？",
+          "instructions": "对比 2017 年原始 Transformer 论文与现代开源旗舰模型（Llama 3 / Qwen / DeepSeek 等）的架构演进，完成三项核心分析：\n1. **归一化位置**：为什么现代大模型几乎全部从 Post-LN（`Norm(x + Sublayer(x))`）迁移到了 **Pre-RMSNorm**（`x + Sublayer(RMSNorm(x))`）？从反向传播残差高速公路的角度说明；\n2. **位置编码**：对比绝对正弦位置编码与 **RoPE 旋转位置编码**，说明为什么 RoPE 让内积 $$\\langle R_m q, R_n k \\rangle$$ 天然只依赖相对距离 $$n - m$$；\n3. **注意力头配比**：已知某模型 $$n_{\\text{heads}} = 32, d_k = 128$$，将标准 MHA 改为 $$n_{\\text{kv\\_heads}} = 8$$ 的 **GQA（Grouped-Query Attention）** 后，单 token 的 KV Cache 显存直接缩减为原来的几分之几？",
           "hints": [
             {
               "id": "practice-hint",
@@ -61,24 +69,24 @@
             },
             {
               "id": "practice-reference",
-              "text": "1. Post-LN 将归一化放在残差主干上，深层反向传播梯度在输入端衰减严重，没有精细 Warmup 极易训崩；**Pre-LN / Pre-RMSNorm** 把归一化移入分支内部，残差主干 $$x_L = x_0 + \\sum_l F_l(\\text{Norm}(x_{l-1}))$$ 保持无损恒等梯度流，极大提升深层训练稳定性。\n2. RoPE 将每对二维特征向量按位置角 $$m\\theta_i$$ 做二维正交旋转矩阵 $$R_m$$ 变换，由正交矩阵性质 $$R_m^\\top R_n = R_{n-m}$$，从而 $$\\langle R_m q, R_n k \\rangle = q^\\top R_{n-m} k$$，精确编码相对位置且与线性/FlashAttention 完全兼容。\n3. GQA 下每 4 个 Query 头共享 1 组 Key/Value 头（$$32 / 8 = 4$$），因此单 token 的 KV Cache 显存严格缩减为原来的 **$$1/4$$（节省 75%）**，精度几乎无损。",
+              "text": "1. Post-LN 将归一化放在残差主干上，深层反向传播梯度在输入端衰减严重，没有精细 Warmup 极易训崩；**Pre-LN / Pre-RMSNorm** 把归一化移入分支内部，残差主干 $$x_L = x_0 + \\sum_l F_l(\\text{Norm}(x_{l-1}))$$ 保持无损恒等梯度流，极大提升深层训练稳定性。\n2. RoPE 将每对二维特征向量按位置角 $$m\\theta_i$$ 做二维正交旋转矩阵 $$R_m$$ 变换，由正交矩阵性质 $$R_m^\\top R_n = R_{n-m}$$，从而 $$\\langle R_m q, R_n k \\rangle = q^\\top R_{n-m} k$$，精确编码相对位置且与 FlashAttention 完全兼容。\n3. GQA 下每 4 个 Query 头共享 1 组 Key/Value 头（$$32 / 8 = 4$$），因此单 token 的 KV Cache 显存严格缩减为原来的 **$$1/4$$（节省 75%）**，精度几乎无损。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-deep-learning-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-deep-learning-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在多头注意力公式 $\\text{softmax}\\big(\\frac{QK^\\top}{\\sqrt{d_k}}\\big)V$ 中，如果去掉缩放因子 $\\frac{1}{\\sqrt{d_k}}$（设 $d_k = 128$），训练初期最直接的后果是？",
+      "version": "3.0.0",
+      "baselinePrompt": "在多头注意力公式 $$\\text{softmax}\\big(\\frac{QK^\\top}{\\sqrt{d_k}}\\big)V$$ 中，如果去掉缩放因子 $$\\frac{1}{\\sqrt{d_k}}$$（设 $$d_k = 128$$），训练初期最直接的后果是？",
       "transfer": {
         "id": "public-course-deep-learning-2-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "在做长文本推理优化时，一位工程师误把因果掩码（Causal Mask）写成了在 `softmax` **之后** 把上三角置 0，而不是在 `softmax` **之前** 把上三角置为 `-inf`。请用具体数字说明这会引发哪两个严重 bug？",
         "fields": [
           {
@@ -92,13 +100,13 @@
             "type": "text"
           }
         ],
-        "reference": "Bug 1（概率分布破坏）：`softmax` 之后把上三角置 0 会让每一行的注意力权重之和严格小于 1（第 1 个 token 的自注意力权重可能从 1.0 暴跌到 0.02），导致特征尺度坍塌；Bug 2（信息泄漏）：`softmax` 的分母 $\\sum_j e^{s_{ij}}$ 已经吸收了未来 token 的打分，前向输出与反向梯度仍然泄漏了未来位置的信息！必须在 `softmax` 之前加 `-inf`（或极大负数掩码）。",
+        "reference": "Bug 1（概率分布破坏）：`softmax` 之后把上三角置 0 会让每一行的注意力权重之和严格小于 1（第 1 个 token 的自注意力权重可能从 1.0 暴跌到 0.02），导致特征尺度坍塌；Bug 2（未来信息泄漏）：`softmax` 的分母 $$\\sum_j e^{s_{ij}}$$ 已经吸收了未来 token 的打分，前向输出与反向梯度仍然泄漏了未来位置的信息！必须在 `softmax` 之前加 $$-\\infty$$ 掩码。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "注意力数学与掩码正确性",
+          "label": "注意力手算、缩放方差与掩码正确性",
           "anchors": [
             {
               "level": 0,
@@ -110,10 +118,10 @@
             },
             {
               "level": 2,
-              "description": "准确推导 $\\sqrt{d_k}$ 方差归一化、`-inf` 预掩码、RoPE 旋转正交性与 GQA 4× KV 压缩收益。"
+              "description": "准确推导 $$\\sqrt{d_k}$$ 方差归一化、$$-\\infty$$ 预掩码、RoPE 旋转正交性与 GQA 4 倍 KV 压缩收益。"
             }
           ],
-          "remediation": "动手推一遍 $q^\\top k$ 方差与 $R_m^\\top R_n = R_{n-m}$ 两个关键恒等式。",
+          "remediation": "动手推一遍 $$q^\\top k$$ 方差与 $$R_m^\\top R_n = R_{n-m}$$ 两个关键恒等式。",
           "goalIds": [
             "public-course-deep-learning-2-goal-1"
           ]
@@ -145,7 +153,7 @@
     },
     "dataset": {
       "id": "public-course-deep-learning-2-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +167,62 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# Transformer 核心数学拆解：Scaled Dot-Product Attention、RoPE 位置编码与 Pre-LN 残差流\n\n从 2017 年原论文到今天的开源旗舰大模型，Transformer 的骨干始终是 **缩放点积注意力** + 前馈网络 + 残差连接，但在工程实践中演化出了极为统一的现代配方：**Pre-LN 残差流（RMSNorm）+ RoPE 旋转位置编码 + GQA 分组查询注意力 + SwiGLU**。\n\n## 学完能做什么\n\n- 推导 $$\\frac{1}{\\sqrt{d_k}}$$ 缩放、**因果掩码** 与 **RoPE 旋转位置编码** 的核心数学性质。\n- 用纯 PyTorch 实现带 RoPE 与 **GQA 分组查询注意力** 的最小可执行模块。\n\n## 一、为什么点积必须除以 $$\\sqrt{d_k}$$？\n\n配合 **Pre-LN 残差流** 的恒等捷径，几十上百层的现代大模型得以摆脱浅层梯度衰减实现平稳收敛。\n\n正是这一除法让**缩放点积注意力**在多头并行高维点积下依然保持健康的梯度分布。\n\n设 $$q, k \\in \\mathbb{R}^{d_k}$$ 的各分量独立同分布，满足 $$\\mathbb{E}[q_i]=\\mathbb{E}[k_i]=0$$、$$\\text{Var}(q_i)=\\text{Var}(k_i)=1$$，则点积的方差为：\n\n$$\n\\text{Var}(q^\\top k) = \\sum_{i=1}^{d_k} \\text{Var}(q_i k_i) = \\sum_{i=1}^{d_k} \\mathbb{E}[q_i^2]\\mathbb{E}[k_i^2] = d_k\n$$\n\n当 $$d_k = 128$$ 时，点积标准差高达 $$\\sqrt{128} \\approx 11.3$$，送入 Softmax 后最大值直接逼近 $$1$$、其余趋近 $$0$$，导数 $$p_i(1-p_i) \\to 0$$。除以 $$\\sqrt{d_k}$$ 把方差精确归一化回 $$1$$：\n\n$$\n\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{Q K^\\top}{\\sqrt{d_k}} + M_{\\text{causal}}\\right) V\n$$\n\n其中 **因果掩码** $$M_{\\text{causal}}$$ 在 $$j > i$$（未来位置）处为 $$-\\infty$$，在 `softmax` **之前** 阻断任何未来 token 的概率与梯度泄漏。\n\n## 二、RoPE 旋转位置编码 + GQA 极简 PyTorch 实现\n\n```python\nimport math, torch\nfrom torch import nn\n\ndef apply_rope(x: torch.Tensor) -> torch.Tensor:\n    # x: [batch, heads, seq_len, head_dim]\n    _, _, seq_len, dim = x.shape\n    half = dim // 2\n    freqs = 1.0 / (10000.0 ** (torch.arange(0, half, device=x.device).float() / half))\n    pos = torch.arange(seq_len, device=x.device).float()\n    angles = torch.outer(pos, freqs)[None, None, :, :]  # [1, 1, T, dim/2]\n    cos, sin = angles.cos(), angles.sin()\n    x1, x2 = x[..., :half], x[..., half:]\n    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)\n\nclass GroupedQueryAttention(nn.Module):\n    def __init__(self, d_model=512, n_heads=8, n_kv_heads=2):\n        super().__init__()\n        self.n_heads, self.n_kv_heads = n_heads, n_kv_heads\n        self.head_dim = d_model // n_heads\n        self.q_proj = nn.Linear(d_model, n_heads * self.head_dim, bias=False)\n        self.k_proj = nn.Linear(d_model, n_kv_heads * self.head_dim, bias=False)\n        self.v_proj = nn.Linear(d_model, n_kv_heads * self.head_dim, bias=False)\n        self.o_proj = nn.Linear(d_model, d_model, bias=False)\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        b, t, _ = x.shape\n        q = apply_rope(self.q_proj(x).view(b, t, self.n_heads, self.head_dim).transpose(1, 2))\n        k = apply_rope(self.k_proj(x).view(b, t, self.n_kv_heads, self.head_dim).transpose(1, 2))\n        v = self.v_proj(x).view(b, t, self.n_kv_heads, self.head_dim).transpose(1, 2)\n        # GQA：将 KV 头沿组维度广播对齐到全部 Query 头\n        rep = self.n_heads // self.n_kv_heads\n        k = k.repeat_interleave(rep, dim=1)\n        v = v.repeat_interleave(rep, dim=1)\n        scores = (q @ k.transpose(-2, -1)) / math.sqrt(self.head_dim)\n        mask = torch.triu(torch.full((t, t), float(\"-inf\"), device=x.device), diagonal=1)\n        attn = torch.softmax(scores + mask, dim=-1)\n        out = (attn @ v).transpose(1, 2).contiguous().view(b, t, -1)\n        return self.o_proj(out)\n```\n\n## 三、反例：盲目把训练长度 4K 的 RoPE 直接推理到 64K\n\nRoPE 虽然理论上编码相对位置，但高频分量在超过训练最大长度后会出现未见过的相位组合，直接外推会导致困惑度（PPL）断崖式崩溃。长上下文模型必须配合 **RoPE 基底频率缩放**（如 YaRN / NTK-aware Scaling，把 $$\\theta_{\\text{base}}$$ 从 10,000 抬升至 500,000+）并进行长序列继续预训练。\n\n## 使用时注意\n\n- 生产环境切勿手工实例化 $$O(T^2)$$ 的完整 `scores` 矩阵，应调用 `torch.nn.functional.scaled_dot_product_attention(..., is_causal=True)` 以自动启用 FlashAttention IO 感知分块内核。\n\n参考权威来源：[Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/)；[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# Transformer 核心数学拆解：Scaled Dot-Product Attention、RoPE 位置编码与 Pre-LN 残差流\n\n从 2017 年原论文到今天的 Llama / Qwen / DeepSeek，大模型的心脏始终是 **缩放点积注意力**，但工程演进出了一套高度统一的现代配方：**Pre-LN 残差流（RMSNorm）+ RoPE 旋转位置编码 + GQA 分组查询注意力 + SwiGLU**。这一节不甩抽象大矩阵，直接拿 $$2 \\times 2$$ 迷你矩阵带你亲手算完一整遍注意力前向传播，把每个设计背后的数学与硬件动机一次讲透。\n\n## 学完能做什么\n\n- 慢动作手算 $$2 \\times 2$$ 矩阵的 **缩放点积注意力** 与 **因果掩码**，用数字看清去掉 $$\\sqrt{d_k}$$ 如何让 Softmax 梯度瘫痪 650 倍。\n- 用二维时钟旋转直觉读懂 **RoPE 旋转位置编码**，对比 **Pre-LN 残差流** 与 Post-LN 稳定性，并用 PyTorch 写出 **GQA 分组查询注意力**。\n\n## 一、慢动作 $$2 \\times 2$$ 迷你矩阵手算：缩放点积注意力与 Softmax 饱和真相\n\n标准注意力公式为：\n\n$$\n\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{Q K^\\top}{\\sqrt{d_k}} + M_{\\text{causal}}\\right) V\n$$\n\n取一个仅含 2 个词元（`T1=\"猫\"`, `T2=\"追\"`）、头维度 $$d_k = 2$$（$$\\sqrt{2} \\approx 1.4142$$）的迷你矩阵：\n\n$$\nQ = \\begin{bmatrix} 1 & 0 \\\\ 1 & 1 \\end{bmatrix}, \\quad K = \\begin{bmatrix} 1 & 0 \\\\ 0 & 2 \\end{bmatrix}, \\quad V = \\begin{bmatrix} 10 & 0 \\\\ 0 & 20 \\end{bmatrix}\n$$\n\n按 4 步慢动作手算：\n1. **原始匹配打分**：$$S = Q K^\\top = \\begin{bmatrix} 1\\cdot 1 + 0\\cdot 0 & 1\\cdot 0 + 0\\cdot 2 \\\\ 1\\cdot 1 + 1\\cdot 0 & 1\\cdot 0 + 1\\cdot 2 \\end{bmatrix} = \\begin{bmatrix} 1 & 0 \\\\ 1 & 2 \\end{bmatrix}$$。\n2. **除以 $$\\sqrt{d_k} = 1.4142$$**：$$S_{\\text{scaled}} = \\begin{bmatrix} 0.7071 & 0.0000 \\\\ 0.7071 & 1.4142 \\end{bmatrix}$$。\n3. **在 Softmax 之前叠加因果掩码**（$$M_{\\text{causal}}$$ 右上角为 $$-\\infty$$，阻断 `T1` 偷看 `T2`）：\n   - 第 1 行 `[0.7071, -inf]` → $$\\text{softmax} = [1.0000, \\; 0.0000]$$，输出 $$1.0\\times[10,0] = [\\mathbf{10.00, 0.00}]$$；\n   - 第 2 行 `[0.7071, 1.4142]` → $$e^{0.7071} = 2.0281, \\; e^{1.4142} = 4.1133$$，总和 $$6.1414$$ → 注意力权重 $$[\\mathbf{0.3302, 0.6698}]$$。\n4. **对 Value 加权汇总**：第 2 行输出 $$= 0.3302\\times[10, 0] + 0.6698\\times[0, 20] = [\\mathbf{3.302, 13.395}]$$。\n\n**为什么要死守 $$\\frac{1}{\\sqrt{d_k}}$$？** 设 $$q, k$$ 各维独立均值 0、方差 1，则点积方差 $$\\text{Var}(q^\\top k) = \\sum_{i=1}^{d_k}\\text{Var}(q_i k_i) = d_k$$。当真实 LLM 中 $$d_k = 128$$ 时，点积标准差高达 $$\\sqrt{128} \\approx 11.3$$——若不缩放，刚才第 2 行的分数很容易放大成 `[8.0, 16.0]`：此时 $$\\text{softmax}([8, 16]) = [\\mathbf{0.000335, 0.999665}]$$！分布瞬间坍塌成近似 one-hot，Softmax 导数 $$p(1-p)$$ 从健康的 $$0.2212$$ 暴跌到 **$$0.000335$$（衰减 650 倍！）**，注意力层直接进入梯度消失瘫痪状态。\n\n## 二、RoPE 旋转位置编码的二维几何：时钟指针如何天然编码相对距离\n\n3Blue1Brown 提醒我们把高维向量拆成二维平面来想象：**RoPE 旋转位置编码** 把 $$d_k$$ 维向量两两配对成 $$d_k / 2$$ 根二维「时钟指针」，位于序列第 $$m$$ 个词元时，把第 $$i$$ 对指针逆时针旋转角度 $$m \\theta_i$$（乘上二维正交旋转矩阵 $$R_m$$）：\n\n$$\n\\langle R_m q, \\; R_n k \\rangle = (R_m q)^\\top (R_n k) = q^\\top (R_m^\\top R_n) k = q^\\top R_{n - m} k\n$$\n\n因为旋转不改变向量长度，且两根指针夹角只取决于它们旋转角度之差 $$(n - m)\\theta_i$$，注意力打分天然**只依赖相对距离 $$n - m$$**！不同频率 $$\\theta_i = 10000^{-2i/d_k}$$ 就像时钟的秒针、分针和时针：高频对精准捕捉相邻词序，低频对负责编码长距离上下文依赖。\n\n## 三、Pre-LN 残差流稳定性与 GQA 分组查询注意力\n\n1. **Pre-LN 残差流 vs Post-LN**：2017 原论文采用 Post-LN（`Norm(x + F(x))`），梯度每回传一层都要穿过一次 LayerNorm 的雅可比矩阵，深层训练极度依赖脆弱的 Warmup；现代 LLM 全面切向 **Pre-LN 残差流**（`x + F(RMSNorm(x))`），展开 $$L$$ 层得到 $$x_L = x_0 + \\sum_{l=1}^L F_l(\\text{RMSNorm}(x_{l-1}))$$，反向梯度拥有直达底层的恒等高速通路 $$\\frac{\\partial x_L}{\\partial x_0} = I + \\dots$$，百层网络也能平稳收敛。\n2. **GQA 分组查询注意力**：推理解码阶段最大的瓶颈是读取 KV Cache 的显存带宽。标准 MHA 为 32 个 Query 头各配 32 组 K/V；**GQA 分组查询注意力** 让每 4 个 Query 头共享 1 组 K/V（32 Q / 8 KV），单 Token KV Cache 显存和带宽读取立省 **75%**，精度几乎无损。\n\n## 四、干净可运行的 PyTorch 实现（含 2×2 手算核对 + RoPE + GQA）\n\n```python\nimport math, torch\nfrom torch import nn\n\n# 1. 核对正文 2x2 迷你矩阵手算\nQ = torch.tensor([[1.0, 0.0], [1.0, 1.0]])\nK = torch.tensor([[1.0, 0.0], [0.0, 2.0]])\nV = torch.tensor([[10.0, 0.0], [0.0, 20.0]])\nmask = torch.tensor([[0.0, float(\"-inf\")], [0.0, 0.0]])\nattn = torch.softmax((Q @ K.T) / math.sqrt(2.0) + mask, dim=-1)\nprint(\"Row2 weights:\", attn[1].round(decimals=4).tolist(), \"| Out:\", (attn @ V)[1].round(decimals=3).tolist())\n\n# 2. 现代 LLM 核心：RoPE + 因果掩码 + GQA\ndef apply_rope(x: torch.Tensor) -> torch.Tensor:\n    _, _, T, D = x.shape\n    half = D // 2\n    freqs = 1.0 / (10000.0 ** (torch.arange(half, device=x.device).float() / half))\n    ang = torch.outer(torch.arange(T, device=x.device).float(), freqs)[None, None, :, :]\n    x1, x2 = x[..., :half], x[..., half:]\n    return torch.cat([x1 * ang.cos() - x2 * ang.sin(), x1 * ang.sin() + x2 * ang.cos()], dim=-1)\n\nclass ModernGQA(nn.Module):\n    def __init__(self, d_model=512, n_heads=8, n_kv=2):\n        super().__init__()\n        self.nh, self.nkv, self.hd = n_heads, n_kv, d_model // n_heads\n        self.wq = nn.Linear(d_model, n_heads * self.hd, bias=False)\n        self.wk = nn.Linear(d_model, n_kv * self.hd, bias=False)\n        self.wv = nn.Linear(d_model, n_kv * self.hd, bias=False)\n        self.wo = nn.Linear(d_model, d_model, bias=False)\n\n    def forward(self, x: torch.Tensor) -> torch.Tensor:\n        b, t, _ = x.shape\n        q = apply_rope(self.wq(x).view(b, t, self.nh, self.hd).transpose(1, 2))\n        k = apply_rope(self.wk(x).view(b, t, self.nkv, self.hd).transpose(1, 2)).repeat_interleave(self.nh // self.nkv, dim=1)\n        v = self.wv(x).view(b, t, self.nkv, self.hd).transpose(1, 2).repeat_interleave(self.nh // self.nkv, dim=1)\n        scores = (q @ k.transpose(-2, -1)) / math.sqrt(self.hd)\n        causal = torch.triu(torch.full((t, t), float(\"-inf\"), device=x.device), diagonal=1)\n        return self.wo((torch.softmax(scores + causal, dim=-1) @ v).transpose(1, 2).contiguous().view(b, t, -1))\n```\n\n## 边界反例：Softmax 后置掩码泄漏 & 4K RoPE 直接硬拉到 64K\n\n1. **反例一（掩码放错位置）**：若在 `softmax` **之后**才把上三角置 0，不但每行权重和远小于 1 导致特征坍塌，而且分母 $$\\sum_j e^{s_{ij}}$$ 已提前吸收未来词元的打分，造成严重未来信息泄漏。\n2. **反例二（超长上下文硬外推）**：4K 窗口训好的 RoPE 直接推理 64K，高频指针会进入从未见过的相位组合，困惑度断崖式崩盘；必须调大基底频率 $$\\theta_{\\text{base}}$$（YaRN / NTK-aware 缩放至 500,000+）并做长序列继续训练。\n\n## 使用时注意\n\n- 生产环境切勿手工实例化 $$O(T^2)$$ 完整 `scores` 显存矩阵，应调用 `torch.nn.functional.scaled_dot_product_attention(..., is_causal=True)` 自动触发 FlashAttention 分块算子。\n\n参考权威来源：[Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/)；[Hugging Face Transformers 官方版本发布流](https://github.com/huggingface/transformers/releases.atom)；[arXiv cs.CL 大语言模型与计算语言学论文流](https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10)；[3Blue1Brown：神经网络、梯度下降与注意力机制可视化直觉系列](https://www.3blue1brown.com/?topic=neural-networks)；[Andrej Karpathy · Neural Networks: Zero to Hero（从标量自动微分到手写 GPT）](https://karpathy.ai/zero-to-hero.html)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "stanford-cs224n",
-        "version": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
+        "version": "62997134732830b14b22f35c041130bf8de0ded632defb1b752922a5029f000f",
         "title": "Stanford CS224N: Natural Language Processing with Deep Learning",
         "author": "Stanford University",
         "url": "https://web.stanford.edu/class/cs224n/",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖Transformer、预训练、对齐与推理基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "gh-transformers-releases",
-        "version": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
+        "version": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
         "title": "Hugging Face Transformers 官方版本发布流",
         "author": "Hugging Face",
         "url": "https://github.com/huggingface/transformers/releases.atom",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S2开源发布流；追踪主流开源模型架构、量化与多模态接口更新。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-cl",
-        "version": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e",
+        "version": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
         "title": "arXiv cs.CL 大语言模型与计算语言学论文流",
         "author": "arXiv cs.CL",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪LLM架构、RAG、长上下文与评测研究。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "three-blue-one-brown-nn",
+        "version": "83305c9465b670e41c94f828a10b76c0c85ac71f2eb407fab0825fdccb365e74",
+        "title": "3Blue1Brown：神经网络、梯度下降与注意力机制可视化直觉系列",
+        "author": "3Blue1Brown",
+        "url": "https://www.3blue1brown.com/?topic=neural-networks",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
+        "teachingUse": "D75 1号领域S3零基础数理直觉桥接源；帮助无深厚微积分背景的学习者直观理解矩阵变换、反向传播与Transformer注意力。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "karpathy-zero-to-hero",
+        "version": "199fdd6cb1c53427558091ebaf9c40f5975f5b828a54f9acd4761e5d6f37d6cb",
+        "title": "Andrej Karpathy · Neural Networks: Zero to Hero（从标量自动微分到手写 GPT）",
+        "author": "Andrej Karpathy",
+        "url": "https://karpathy.ai/zero-to-hero.html",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
+        "teachingUse": "D75 1号领域S3手算与代码直觉桥接源；支撑反向传播计算图、BPE分词与Transformer从零推演教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -201,7 +231,7 @@
   "entryCheck": {
     "question": "在多头注意力公式 $$\\text{softmax}\\big(\\frac{QK^\\top}{\\sqrt{d_k}}\\big)V$$ 中，如果去掉缩放因子 $$\\frac{1}{\\sqrt{d_k}}$$（设 $$d_k = 128$$），训练初期最直接的后果是？",
     "options": [
-      "点积方差被放大 $$d_k=128$$ 倍，Softmax 迅速饱和成近似 one-hot 分布，几乎所有位置的梯度趋近于 0，导致注意力层学不动。",
+      "点积方差被放大 $$d_k = 128$$ 倍，Softmax 迅速饱和成近似 one-hot 分布，几乎所有位置的梯度趋近于 0，导致注意力层学不动。",
       "计算量会增加 $$\\sqrt{128}$$ 倍导致显存溢出。",
       "模型会失去因果顺序，开始偷看未来 token。"
     ],
@@ -217,18 +247,22 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威标准与公开课核验、手算推演与可执行代码检验、KaTeX 双美元规范检查及练习量规编审；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "stanford-cs224n": "7bed41eb85959e1ec6c7aab9c3a091f0e452e30ccc4c3bd60fa52e5ea4b21713",
-      "gh-transformers-releases": "eea071a05d6e866044ce6fd3b9f1e340b1fb1ddd20d00223f64107a53f5932ac",
-      "arxiv-cs-cl": "a857a86b90781cbf1ab250fbe3179f772ab5a675bd087628acc456a56e623d8e"
+      "stanford-cs224n": "62997134732830b14b22f35c041130bf8de0ded632defb1b752922a5029f000f",
+      "gh-transformers-releases": "03635484a1fa29632d8a30418460b752e48a9659027f4f6d41f618241bbf8578",
+      "arxiv-cs-cl": "87e4c629ece815dbf3994be14c393b8fb7b3191623ce22896970684ac10f3ce0",
+      "three-blue-one-brown-nn": "83305c9465b670e41c94f828a10b76c0c85ac71f2eb407fab0825fdccb365e74",
+      "karpathy-zero-to-hero": "199fdd6cb1c53427558091ebaf9c40f5975f5b828a54f9acd4761e5d6f37d6cb"
     },
     "sourceUrls": {
       "stanford-cs224n": "https://web.stanford.edu/class/cs224n/",
       "gh-transformers-releases": "https://github.com/huggingface/transformers/releases.atom",
-      "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "arxiv-cs-cl": "https://export.arxiv.org/api/query?search_query=cat:cs.CL&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "three-blue-one-brown-nn": "https://www.3blue1brown.com/?topic=neural-networks",
+      "karpathy-zero-to-hero": "https://karpathy.ai/zero-to-hero.html"
     },
-    "contractHash": "f453e6adc482c84e7d307cde322f1c616e38c01f97ed74905ed5a2bf91c1106e"
+    "contractHash": "9da4eea36ab4cc3197df19aae0d3d13ed7dfa10acb899e099838d3c30a6dfad3"
   }
 }

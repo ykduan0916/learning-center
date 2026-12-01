@@ -13,9 +13,10 @@
 3. **开发—测试—真实验收闭环**：
    凡写入项目文档的约定，后续开发必须严格按文档规定执行；每完成一个开发步骤必须同步运行类型检查、单元测试、真实浏览器操作与 E2E 测试，验证全部通过后才算完成任务。
 
-## 已安装 Skill 列表（30 个：含 1 个项目专有核心引擎 Skill + 29 个外部协作 Skill）
+## 已安装 Skill 列表（31 个：含 2 个项目专有核心引擎 Skill + 29 个外部协作 Skill）
 
-- **项目专有课程与成果切片生产引擎（D62 / M2-16）**：`learning-layer-course-engine`（封装全站 142 单元跨课知识点自动归并挂载、按需动态生成成果切片落库、以及 5 类去模板化课型编译规范与 CLI 工具）
+- **项目专有领域课程体系与权威来源评估 Skill（D75 / M2-23）**：`domain-curriculum-architecture-audit`（封装 A/B/C 三类根因诊断、按模块性格配源矩阵、来源覆盖度反查、四步深度写法与可折叠速通卡规范，内置自动化体检脚本 `scripts/audit-domain-architecture.mjs`，供逐域审计与蓝图设计前调用）
+- **项目专有课程与成果切片生产引擎（D62 / M2-16）**：`learning-layer-course-engine`（封装全站跨课知识点自动归并挂载、按需动态生成成果切片落库、以及 5 类去模板化课型编译规范与 CLI 工具）
 - **UI 与视觉系统基线**：`lenso-ui`、`lenso-ui-design`、`frontend-design`（Anthropic 官方前沿前端视觉与版式动效编排）
 - **消费级产品文案与去黑话精修**：`copywriting`、`copy-editing`（核心卖点提炼、用户痛点到收益翻译、七遍去工程黑话审校）
 - **Three.js / GLSL 着色器与程序化三维星空可视化**：`threejs-shaders`、`threejs-postprocessing`、`procedural-stars-threejs`（GPU 自定义 GLSL 流体星云着色器、局部星辉泛光分层、黑体光谱星色与三维超空间星空穿梭）

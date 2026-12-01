@@ -2,57 +2,57 @@
   "snapshot": {
     "unit": {
       "id": "public-course-machine-learning-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "梯度提升树（GBDT/XGBoost）与不平衡校准：二阶泰勒分裂、SHAP 归因与 Platt 校准",
-      "subtitle": "表格数据至今仍是 GBDT 的绝对主场。拆解 XGBoost 二阶梯度增益公式，解决类别极度不平衡下的 PR-AUC 选型与输出概率失真校准。",
+      "subtitle": "表格数据至今仍是 GBDT 的主场。用 5 行交易手算一遍 XGBoost 二阶泰勒分裂增益，吃透 SHAP 边际归因边界，并在 1% 极度不平衡场景闭环落地 PR-AUC 与 Platt/Isotonic 概率校准。",
       "domain": "AI 与 Agent",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威标准与顶校公开课深度精编",
+      "author": "学习中心 D75 权威标准与顶校公开课深度精编",
       "goals": [
         {
           "id": "public-course-machine-learning-3-goal-1",
-          "statement": "能写出 XGBoost 利用一阶梯度 $g_i$ 与二阶海森 $h_i$ 计算叶子最优权重与分裂增益的公式，并理解 $\\gamma / \\lambda / \\text{min\\_child\\_weight}$ 的正则化含义。",
+          "statement": "能写出 XGBoost 利用一阶梯度 $$g_i$$ 与二阶海森 $$h_i$$ 计算叶子最优权重与分裂增益的公式，并理解 $$\\gamma / \\lambda / \\text{min\\_child\\_weight}$$ 的正则化含义。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-machine-learning-3-goal-2",
-          "statement": "能在 1% 正例极度不平衡场景中区分 ROC-AUC 与 PR-AUC 的敏感度差异，并运用 Platt Scaling / Isotonic Calibration 修复重采样导致的概率漂移。",
+          "statement": "能在 1% 正例极度不平衡场景中区分 ROC-AUC 与 PR-AUC 的敏感度差异，并运用先验修正与 Platt Scaling / Isotonic Calibration 修复重采样导致的概率漂移。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-machine-learning-3-start-1",
-          "statement": "建议结合《统计机器学习：泛化理论、正则化与树模型工程》先修脉络阅读，或先独立作答起点自测题。",
+          "statement": "建议已完成本课前两节，熟悉交叉熵损失、L2 正则化与时间外验证切分。",
           "checkPrompt": "在欺诈交易检测（真实欺诈率 0.5%）中，团队为了「让模型多看正样本」把负样本下采样了 20 倍训练 XGBoost，然后直接把模型输出的 `predict_proba` 当成「真实欺诈概率」去乘以交易金额算期望损失。会出现什么后果？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入 5 行树分裂手算与概率校准实战。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学与代码算例精读、反例排查与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按 5 行 XGBoost 二阶分裂手算、SHAP 边界分析、不平衡 PR-AUC 与 Platt/Isotonic 校准代码估算。"
       },
       "materials": [
         {
           "id": "stanford-cs229",
-          "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b"
+          "version": "b6f4bca4fe9590bca6319f453308c095312b214814b35bf64bdb4d3b1c09e332"
         },
         {
           "id": "arxiv-cs-lg",
-          "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792"
+          "version": "062487f827dc04278c20de1ac46395c67cb65df3ba62dd371889bc206e11008c"
         },
         {
           "id": "arxiv-stat-ml",
-          "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
+          "version": "8499acd2263c6324fd8b53d338d2e916751dded840f05615e7a3aec91f568f4d"
         }
       ],
       "activities": [
         {
           "id": "public-course-machine-learning-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你负责一个线上广告点击/欺诈联合风控二分类模型（正例占比 0.8%，特征为 45 列混合数值/类别表格数据）。现有两种方案：\n- 方案 A：训练集中对负样本做 10:1 下采样，输出概率直接和阈值 0.5 比较；\n- 方案 B：保持原始分布训练 XGBoost（通过 `learning_rate=0.03`、`max_depth=5`、`min_child_weight=20`、`reg_lambda=5` 控过拟合），在独立时间外校准集上做校准，再根据误杀成本 $$C_{\\text{FP}}=10$$ 与漏放成本 $$C_{\\text{FN}}=400$$ 推导最优决策阈值。\n\n请完成：\n1. 写出根据 $$C_{\\text{FP}}$$ 与 $$C_{\\text{FN}}$$ 推导出最优贝叶斯概率阈值 $$p^*$$ 的公式及具体数值；\n2. 如果必须使用下采样（采样比 $$r=0.1$$）加速训练，写出将模型输出概率 $$q$$ 还原为真实校准概率 $$p$$ 的对数几率（Log-Odds）修正公式；\n3. 解释为何该任务应以 **PR-AUC + Brier Score** 而非准确率（Accuracy）作为主指标。",
+          "instructions": "你负责一个线上广告点击/欺诈联合风控二分类模型（正例占比 0.8%，特征为 45 列混合数值/类别表格数据）。现有两种方案：\n- 方案 A：训练集中对负样本做 10:1 下采样，输出概率直接和阈值 0.5 比较；\n- 方案 B：保持原始分布训练 XGBoost（通过 `learning_rate=0.03`、`max_depth=5`、`min_child_weight=20`、`reg_lambda=5` 控过拟合），在独立时间外校准集上做校准，再根据误杀成本 $$C_{\\text{FP}}=10$$ 与漏放成本 $$C_{\\text{FN}}=400$$ 推导最优决策阈值。\n\n请完成：\n1. 写出根据 $$C_{\\text{FP}}$$ 与 $$C_{\\text{FN}}$$ 推导出最优贝叶斯概率阈值 $$p^*$$ 的公式及具体数值；\n2. 如果必须使用下采样（负样本保留比例 $$r=0.1$$）加速训练，写出将模型输出概率 $$q$$ 还原为真实校准概率 $$p$$ 的先验修正公式；\n3. 解释为何该任务应以 **PR-AUC + Brier Score** 而非准确率（Accuracy）作为主指标。",
           "hints": [
             {
               "id": "practice-hint",
@@ -67,18 +67,18 @@
           ],
           "evaluation": {
             "id": "public-course-machine-learning-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-machine-learning-3-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "在欺诈交易检测（真实欺诈率 0.5%）中，团队为了「让模型多看正样本」把负样本下采样了 20 倍训练 XGBoost，然后直接把模型输出的 `predict_proba` 当成「真实欺诈概率」去乘以交易金额算期望损失。会出现什么后果？",
       "transfer": {
         "id": "public-course-machine-learning-3-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "业务方看到你用 XGBoost 算出的某特征 SHAP 值为 `+0.42`，立刻提出「那我们直接人工把这个特征值拉高 30%，就能把转化率大幅提升」。请说明 SHAP 归因的严格数学语义与为什么不能直接把它当成因果干预杠杆。",
         "fields": [
           {
@@ -92,13 +92,13 @@
             "type": "text"
           }
         ],
-        "reference": "TreeSHAP 计算的是在观测特征分布下，该特征对**当前模型预测对数几率（Log-Odds）的边际合作博弈贡献**（关联归因），它反映的是「模型怎么利用这个变量做预测」，而不是「现实世界中强行改变这个变量会不会引发目标变化」。例如「高客单用户在结账前点击客服图标次数多」可能带来正 SHAP，但强制给所有用户弹窗客服并不会创造购买力。要把特征变成业务动作，必须经过 A/B 实验或因果识别验证。",
+        "reference": "TreeSHAP 计算的是在观测特征分布下，该特征对 **当前模型预测对数几率（Log-Odds）的边际合作博弈贡献**（关联归因），它反映的是「模型怎么利用这个变量做预测」，而不是「现实世界中强行改变这个变量会不会引发目标变化」。例如「高客单用户在结账前点击客服图标次数多」可能带来正 SHAP，但强制给所有用户弹窗客服并不会创造购买力。要把特征变成业务动作，必须经过 A/B 实验或因果识别验证。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "GBDT 原理与正则参数映射",
+          "label": "GBDT 二阶分裂与正则参数映射",
           "anchors": [
             {
               "level": 0,
@@ -113,7 +113,7 @@
               "description": "准确说明一阶/二阶导数在分裂增益和 `min_child_weight` 中的数学含义，合理控制树复杂度。"
             }
           ],
-          "remediation": "对照 XGBoost 增益公式，明确每个超参（$\\gamma, \\lambda, \\text{min\\_child\\_weight}$）各自压制什么过拟合模式。",
+          "remediation": "对照 XGBoost 增益公式，明确每个超参（$$\\gamma, \\lambda, \\text{min\\_child\\_weight}$$）各自压制什么过拟合模式。",
           "goalIds": [
             "public-course-machine-learning-3-goal-1"
           ]
@@ -132,10 +132,10 @@
             },
             {
               "level": 2,
-              "description": "联合 PR-AUC / Brier Score 评估、贝叶斯先验/Platt 校准与不对称成本最优阈值 $p^*$ 形成决策闭环。"
+              "description": "联合 PR-AUC / Brier Score 评估、贝叶斯先验或 Platt/Isotonic 校准与不对称成本最优阈值 $$p^*$$ 形成决策闭环。"
             }
           ],
-          "remediation": "牢记：排序模型（AUC）解决「谁更风险」，概率校准解决「概率有多准」，业务成本矩阵解决「在哪一刀切下去」。",
+          "remediation": "牢记：排序模型（PR-AUC）解决「谁更风险」，概率校准解决「概率有多准」，业务成本矩阵解决「在哪一刀切下去」。",
           "goalIds": [
             "public-course-machine-learning-3-goal-2"
           ]
@@ -145,7 +145,7 @@
     },
     "dataset": {
       "id": "public-course-machine-learning-3-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开学术论文、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
       "purpose": "检验原理推导、反例排错与跨场景工程迁移能力",
@@ -159,40 +159,40 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# 梯度提升树（GBDT/XGBoost）与不平衡校准：二阶泰勒分裂、SHAP 归因与 Platt 校准\n\n在结构化表格数据（风控、信用评分、推荐精排、医疗临床特征）上，**梯度提升树**（XGBoost / LightGBM / CatBoost）凭借对非线性交互、缺失值与异构特征尺度的天然适应力，依然在精度与推理成本上领先深度神经网络。\n\n## 学完能做什么\n\n- 推导 XGBoost 基于 **二阶泰勒展开** 的叶子最优解与分裂增益公式，做到有据调参。\n- 在 **类别不平衡** 场景正确组合 **PR-AUC**、贝叶斯先验修正 / **概率校准** 与不对称成本阈值。\n\n## 一、二阶泰勒展开：XGBoost 为什么比传统一阶 GBDT 更快更稳？\n\n在异构表格数据上，**梯度提升树**凭借二阶分裂增益与天然缺失值处理保持着极强竞争力。\n\n在第 $$t$$ 轮迭代中，XGBoost 将目标函数在当前预测值 $$\\hat{y}_i^{(t-1)}$$ 处做 **二阶泰勒展开**，记一阶梯度 $$g_i = \\partial_{\\hat{y}}\\ell(y_i, \\hat{y}_i^{(t-1)})$$、二阶曲率 $$h_i = \\partial^2_{\\hat{y}}\\ell(y_i, \\hat{y}_i^{(t-1)})$$，并对叶节点数 $$T$$ 与叶子权重 $$w_j$$ 施加正则 $$\\Omega(f_t) = \\gamma T + \\frac{1}{2}\\lambda\\sum_{j=1}^T w_j^2$$。令导数为 0，直接得到叶节点 $$j$$ 的闭式最优权重与分裂增益：\n\n$$\nw_j^* = -\\frac{\\sum_{i \\in I_j} g_i}{\\sum_{i \\in I_j} h_i + \\lambda}, \\qquad \\text{Gain} = \\frac{1}{2}\\left[\\frac{G_L^2}{H_L + \\lambda} + \\frac{G_R^2}{H_R + \\lambda} - \\frac{(G_L + G_R)^2}{H_L + H_R + \\lambda}\\right] - \\gamma\n$$\n\n这直接赋予三个核心超参清晰的物理意义：\n- `reg_lambda`（$$\\lambda$$）：防止样本少的小叶子输出极端权重；\n- `gamma`（$$\\gamma$$）：增益必须严格超过 $$\\gamma$$ 才允许分裂（预剪枝门槛）；\n- `min_child_weight`：限制叶子内二阶导数之和 $$H_j = \\sum_{i \\in I_j} h_i$$ 的下界（在逻辑回归损失下 $$h_i = p_i(1-p_i)$$，相当于要求叶子内包含足够的「高不确定性有效样本」）。\n\n## 二、极度不平衡校准与不对称成本决策（Python 实算）\n\n```python\nimport numpy as np\n\ndef bayes_recalibrate_downsampled(q: np.ndarray, neg_keep_rate: float) -> np.ndarray:\n    \"\"\"将负样本按 neg_keep_rate 下采样后得到的概率 q 还原为真实总体先验概率\"\"\"\n    q = np.clip(q, 1e-6, 1 - 1e-6)\n    return (neg_keep_rate * q) / (neg_keep_rate * q + (1.0 - q))\n\ndef optimal_bayes_threshold(cost_fp: float, cost_fn: float) -> float:\n    \"\"\"最小化期望业务损失的最优概率阈值 p*\"\"\"\n    return cost_fp / (cost_fp + cost_fn)\n\n# 示例：正例率 0.8%，训练时负样本 10:1 下采样 (neg_keep_rate = 0.1)\nraw_scores = np.array([0.10, 0.25, 0.50, 0.80])\ntrue_probs = bayes_recalibrate_downsampled(raw_scores, neg_keep_rate=0.1)\np_star = optimal_bayes_threshold(cost_fp=10.0, cost_fn=400.0)\nfor q, p in zip(raw_scores, true_probs):\n    print(f\"下采样输出 q={q:.2f} -> 校准真实概率 p={p:.4f} -> 拦截={p >= p_star} (p*={p_star:.4f})\")\n```\n\n## 三、反例：用 ROC-AUC 掩盖 1% 正例场景的误报灾难\n\n在 100 万笔交易（仅 1,000 笔欺诈）中，模型把 2 万笔正常交易误判为欺诈、抓到 900 笔真欺诈：此时假阳性率 FPR 仅为 $$20000/999000 \\approx 2\\%$$，ROC-AUC 看着高达 **0.94**；但查准率 Precision 只有 $$900/20900 \\approx 4.3\\%$$（每拦 23 个客户就有 22 个是误杀！）。**类别不平衡** 任务必须把 **PR-AUC**、固定误报率下的 Recall@FPR 与 **概率校准**（Brier Score / Reliability Diagram）放进主看板。\n\n## 使用时注意\n\n- 校准器（Platt Scaling / Isotonic Regression）必须在**模型从未见过的独立时间外校准集**上拟合，绝不可用训练集本身拟合校准曲线。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 梯度提升树（GBDT/XGBoost）与不平衡校准：二阶泰勒分裂、SHAP 归因与 Platt 校准\n\n在结构化表格数据（交易反欺诈、信贷评分、用户流失预警）上，**梯度提升树**（XGBoost / LightGBM / CatBoost）凭借对高阶非线性交互、缺失值与异构特征尺度的天然适应力，依然在精度与推理成本上力压深度神经网络。本节带你在 5 条样本上亲手算一遍 XGBoost 的分裂增益，再打通 SHAP 归因直觉与极度不平衡场景的 **PR-AUC**、**概率校准** 工程闭环。\n\n## 学完能做什么\n\n- 推导并手算 XGBoost 基于 **二阶泰勒展开** 的一阶梯度 $$g_i$$、二阶海森 $$h_i$$、叶子权重与分裂增益公式，做到有据调参。\n- 理解 SHAP 边际贡献直觉与非因果边界，在 **类别不平衡** 任务中正确组合 **PR-AUC**、Platt / Isotonic **概率校准** 与不对称成本阈值。\n\n## 一、二阶泰勒展开：梯度提升树（XGBoost）的叶子权重与分裂增益\n\n第 $$t$$ 轮迭代中，**梯度提升树**（以 XGBoost 为代表）将损失在上一轮预测 $$\\hat{y}_i^{(t-1)}$$ 处做 **二阶泰勒展开**，记一阶梯度 $$g_i = \\partial_{\\hat{y}}\\ell(y_i, \\hat{y}_i^{(t-1)})$$、二阶海森（曲率）$$h_i = \\partial^2_{\\hat{y}}\\ell(y_i, \\hat{y}_i^{(t-1)})$$，并加上树复杂度正则 $$\\Omega(f_t) = \\gamma T + \\frac{1}{2}\\lambda\\sum_{j=1}^T w_j^2$$。令导数为 0，直接求得叶节点 $$j$$ 的闭式最优权重与分裂增益：\n\n$$\nw_j^* = -\\frac{G_j}{H_j + \\lambda}, \\qquad \\text{Gain} = \\frac{1}{2}\\left[\\frac{G_L^2}{H_L + \\lambda} + \\frac{G_R^2}{H_R + \\lambda} - \\frac{(G_L + G_R)^2}{H_L + H_R + \\lambda}\\right] - \\gamma\n$$\n\n三个核心超参立刻有了物理含义：`reg_lambda`（$$\\lambda$$）抑制样本稀少小叶子的极端权重；`gamma`（$$\\gamma$$）规定净收益必须超过 $$\\gamma$$ 才准分裂；`min_child_weight` 要求叶子内 $$H_j = \\sum h_i$$ 达到下界（逻辑损失下 $$h_i = p_i(1-p_i)$$，相当于保证足够的高不确定性有效样本）。\n\n## 二、慢动作 5 行样本手算：完整走一遍 XGBoost 残差树分裂！\n\n取 5 笔按交易金额升序排列的反欺诈样本，初始预测概率 $$\\hat{p}^{(0)} = 0.50$$（对数几率 $$0$$）。对二元交叉熵损失，一阶梯度 $$g_i = \\hat{p}_i - y_i$$，二阶海森 $$h_i = \\hat{p}_i(1 - \\hat{p}_i) = 0.25$$：\n\n| 样本编号 | 交易金额（¥） | 真实标签 $$y_i$$ | 一阶梯度 $$g_i = \\hat{p}_i - y_i$$ | 二阶海森 $$h_i$$ |\n|---|---|---|---|---|\n| S1 | 120 | 0（正常） | $$+0.50$$ | $$0.25$$ |\n| S2 | 350 | 0（正常） | $$+0.50$$ | $$0.25$$ |\n| S3 | 800 | 0（正常） | $$+0.50$$ | $$0.25$$ |\n| S4 | 4,500 | 1（欺诈） | $$-0.50$$ | $$0.25$$ |\n| S5 | 9,200 | 1（欺诈） | $$-0.50$$ | $$0.25$$ |\n\n设定正则参数 $$\\lambda = 1.0, \\gamma = 0.1$$。先算**根节点总和**：$$G = +0.50$$，$$H = 5 \\times 0.25 = 1.25$$，根节点得分 $$\\frac{G^2}{H+\\lambda} = \\frac{0.25}{2.25} = 0.1111$$。下面对比两个候选切分点：\n\n- **候选切分 A（金额 $$\\le 800$$：左叶 S1–S3，右叶 S4–S5）**：\n  - 左叶 $$G_L = +1.50, H_L = 0.75 \\implies \\frac{1.5^2}{0.75+1} = 1.2857$$；右叶 $$G_R = -1.00, H_R = 0.50 \\implies \\frac{(-1)^2}{0.5+1} = 0.6667$$；\n  - 分裂增益：$$\\text{Gain}_A = \\frac{1}{2}(1.2857 + 0.6667 - 0.1111) - 0.1 = \\mathbf{0.8206}$$！\n  - 最优叶子输出：左叶 $$w_L^* = -\\frac{1.5}{1.75} = -0.8571$$（把正常交易往负对数几率推），右叶 $$w_R^* = -\\frac{-1.0}{1.50} = +0.6667$$（把欺诈交易往正对数几率推）！\n- **候选切分 B（金额 $$\\le 350$$：左叶 S1–S2，右叶 S3–S5）**：\n  - 左叶 $$G_L = +1.00, H_L = 0.50 \\implies 0.6667$$；右叶 $$G_R = -0.50, H_R = 0.75 \\implies 0.1429$$；\n  - 分裂增益：$$\\text{Gain}_B = \\frac{1}{2}(0.6667 + 0.1429 - 0.1111) - 0.1 = \\mathbf{0.2492} \\ll 0.8206$$！\n\n显然 XGBoost 会果断选中切分 A。再看看正则怎么生效：若把预剪枝门槛提高到 $$\\gamma = 0.90$$，切分 A 增益变负直接停止分裂；若设 `min_child_weight = 0.60`，右叶 $$H_R = 0.50 < 0.60$$ 会被直接拒绝！\n\n## 三、SHAP 边际贡献直觉、类别不平衡与概率校准\n\n1. **SHAP 归因直觉**：源自合作博弈论 Shapley 值，衡量把某特征依次加入不同特征子集时，给单条样本预测对数几率带来的**平均边际增量**，满足严格可加性 $$\\phi_0 + \\sum_j \\phi_j = f(x)$$。它回答「模型怎么看这条数据」，但**绝不等于因果干预效果**。\n2. **类别不平衡必看 PR-AUC**：100 万笔交易中仅 1,000 笔欺诈（0.1%），若模型误杀 2 万正常用户、抓到 900 笔欺诈，假阳性率 $$\\text{FPR} \\approx 2\\%$$ 让 ROC-AUC 高达 **0.94**，但查准率 Precision 仅 $$900/20900 = 4.3\\%$$（每拦 23 人误杀 22 人！）。必须以 **PR-AUC** 与固定误报率召回率为主指标。\n3. **概率校准与不对称决策阈值**：重采样或树集成常导致输出概率偏离真实发生率。常用两把工具：① **先验修正 / Platt Scaling**（在独立校准集上对模型输出拟合双参数 Sigmoid $$\\sigma(a s + b)$$，适合校准集样本较少、畸变呈 S 形的场景）；② **Isotonic Calibration**（非参数单调阶梯回归，适合独立校准集 $$\\ge 1000$$ 条的复杂非对称畸变）。拿到校准后的真实概率 $$p$$，结合误杀成本 $$C_{\\text{FP}}$$ 与漏放成本 $$C_{\\text{FN}}$$，用最优贝叶斯阈值 $$p^* = \\frac{C_{\\text{FP}}}{C_{\\text{FP}} + C_{\\text{FN}}}$$ 落刀拦截！\n\n## 四、Python 实战：验证 5 行增益、先验还原与 Platt/Isotonic 校准\n\n```python\nimport numpy as np\nfrom sklearn.calibration import IsotonicRegression\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import brier_score_loss\n\n# 1. 复算 5 行 XGBoost 分裂增益 (y=[0,0,0,1,1], p0=0.5)\ng = np.array([0.5, 0.5, 0.5, -0.5, -0.5]); h = np.full(5, 0.25)\nlam, gamma = 1.0, 0.1\nparent = g.sum() ** 2 / (h.sum() + lam)\nfor label, cut in [(\"SplitA(<=800)\", 3), (\"SplitB(<=350)\", 2)]:\n    gl, hl, gr, hr = g[:cut].sum(), h[:cut].sum(), g[cut:].sum(), h[cut:].sum()\n    gain = 0.5 * (gl**2 / (hl + lam) + gr**2 / (hr + lam) - parent) - gamma\n    print(f\"{label}: Gain={gain:.4f}, wL={-gl/(hl+lam):.4f}, wR={-gr/(hr+lam):.4f}\")\n\n# 2. 负样本下采样 r=0.1 的贝叶斯先验还原 + Platt / Isotonic 校准示意\ndef bayes_recalibrate(q: np.ndarray, neg_keep_rate: float) -> np.ndarray:\n    q = np.clip(q, 1e-6, 1 - 1e-6)\n    return (neg_keep_rate * q) / (neg_keep_rate * q + (1.0 - q))\n\nraw_q = np.array([0.10, 0.25, 0.50, 0.80])\ntrue_p = bayes_recalibrate(raw_q, neg_keep_rate=0.1)\np_star = 10.0 / (10.0 + 400.0)  # C_FP=10, C_FN=400 -> p*=0.0244\nprint(\"Calibrated probs:\", np.round(true_p, 4), \"| Intercept:\", true_p >= p_star)\n\n# 独立时间外校准集（fit）与测试集（eval）分离，对比 Platt 与 Isotonic 的 Brier Score\nrng = np.random.default_rng(7)\nlogits = rng.normal(-2.5, 1.4, size=1600)\ny_true = (rng.random(1600) < 1 / (1 + np.exp(-logits))).astype(int)\noverconf_p = 1 / (1 + np.exp(-1.8 * logits + 0.6))  # 模拟高估概率的未校准模型\np_fit, y_fit, p_ev, y_ev = overconf_p[:1200], y_true[:1200], overconf_p[1200:], y_true[1200:]\nplatt = LogisticRegression().fit(p_fit.reshape(-1, 1), y_fit)\niso = IsotonicRegression(out_of_bounds=\"clip\").fit(p_fit, y_fit)\nprint(\"Brier Raw:\", round(brier_score_loss(y_ev, p_ev), 4),\n      \"| Platt:\", round(brier_score_loss(y_ev, platt.predict_proba(p_ev.reshape(-1, 1))[:, 1]), 4),\n      \"| Isotonic:\", round(brier_score_loss(y_ev, iso.transform(p_ev)), 4))\n```\n\n## 边界反例：在训练集上拟合校准曲线 & 把正 SHAP 当因果杠杆\n\n1. **反例一（校准集泄漏）**：把训练集预测概率直接拿去拟合 Isotonic Regression。因为树模型在训练集上极度自信（接近 0 或 1），校准器学到的映射一到测试集就会严重失真。**铁律**：校准器必须在模型从未见过的独立时间外校准集上拟合。\n2. **反例二（SHAP 误当因果）**：发现「结账前点击客服次数」SHAP 为 `+0.42`，便全量强弹客服窗口试图拉高转化——结果打扰正常用户转化率反跌。高客单买家本来就更爱咨询，关联归因绝非因果动作。\n\n## 使用时注意\n\n- 遇到稀缺正例（$$< 2\\%$$）时，排序质量看 **PR-AUC**，概率准确度看 **Brier Score / 可靠性曲线**，最终决策切分点由业务误杀/漏放成本矩阵决定。\n\n参考权威来源：[Stanford CS229: Machine Learning 官方讲义与课程](https://cs229.stanford.edu/)；[arXiv cs.LG 机器学习与训练缩放前沿论文流](https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv stat.ML 统计机器学习前沿论文流](https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "stanford-cs229",
-        "version": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
+        "version": "b6f4bca4fe9590bca6319f453308c095312b214814b35bf64bdb4d3b1c09e332",
         "title": "Stanford CS229: Machine Learning 官方讲义与课程",
         "author": "Stanford University",
         "url": "https://cs229.stanford.edu/",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S3顶尖大学公开课依据；覆盖统计学习理论、泛化界、正则化与优化。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-cs-lg",
-        "version": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
+        "version": "062487f827dc04278c20de1ac46395c67cb65df3ba62dd371889bc206e11008c",
         "title": "arXiv cs.LG 机器学习与训练缩放前沿论文流",
         "author": "arXiv cs.LG",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S1增量论文源；追踪优化、对齐、微调与泛化理论前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "arxiv-stat-ml",
-        "version": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a",
+        "version": "8499acd2263c6324fd8b53d338d2e916751dded840f05615e7a3aec91f568f4d",
         "title": "arXiv stat.ML 统计机器学习前沿论文流",
         "author": "arXiv stat.ML",
         "url": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威标准/论文流/官方发布日志对应章节",
+        "locator": "参见公开权威标准、学术高引流或官方文档对应章节",
         "teachingUse": "D73一级核心领域S1统计学习论文源；追踪不确定性量化、共形预测与高维推断前沿。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-20 权威公开来源核验、数学与代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T01:25:00.000Z",
+    "note": "已完成 D75/M2-23 权威标准与公开课核验、手算推演与可执行代码检验、KaTeX 双美元规范检查及练习量规编审；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "stanford-cs229": "58f3e61d7d1c171b09d24da642cb8701d11f44057f79eb65323f2f1cc9fb212b",
-      "arxiv-cs-lg": "ef59c4582dbffd63b1684faf622db5ae8f05241d6bbaf3f422aa3fd62f6f1792",
-      "arxiv-stat-ml": "7276fa7f571e2266d0e096912faea828b6a267d39a04269d72ed9f04916d225a"
+      "stanford-cs229": "b6f4bca4fe9590bca6319f453308c095312b214814b35bf64bdb4d3b1c09e332",
+      "arxiv-cs-lg": "062487f827dc04278c20de1ac46395c67cb65df3ba62dd371889bc206e11008c",
+      "arxiv-stat-ml": "8499acd2263c6324fd8b53d338d2e916751dded840f05615e7a3aec91f568f4d"
     },
     "sourceUrls": {
       "stanford-cs229": "https://cs229.stanford.edu/",
       "arxiv-cs-lg": "https://export.arxiv.org/api/query?search_query=cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=10",
       "arxiv-stat-ml": "https://export.arxiv.org/api/query?search_query=cat:stat.ML&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "8bb0a6b3c189f06d0924b574d4bd111c0735a34c71e7de627c2ce7507b2c3eef"
+    "contractHash": "c6d49cf2c2ff05ebbee55d7644bdc1b473d784fbfdd50df24784b303139192c9"
   }
 }

@@ -2,84 +2,84 @@
   "snapshot": {
     "unit": {
       "id": "public-course-cross-system-identity-reconciliation-3",
-      "version": "2.0.0",
-      "title": "可逆合并账本（Merge/Split Ledger）与下游指标的幂等修复",
-      "subtitle": "任何实体对齐算法都不可能 100% 永不出错。真正的生产级本体系统不赌「永不误合并」，而是靠不可变决策账本（Append-Only Ledger）、实体重定向与事件重放机制，把一次误合并的修复时间从两周缩短到分钟级。",
+      "version": "3.0.0",
+      "title": "可逆合并账本与实体拆分后的下游事件重放",
+      "subtitle": "任何实体对齐算法都无法保证 0% 误合并。生产级图谱系统不赌「永不出错」，而是用 Append-Only 的 Crosswalk 账本、owl:differentFrom 负约束与单调版本号重放，在误合并窗口内持续产生新订单的情况下，依然实现分钟级外科手术拆分且零单据丢失。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实战深度精编",
       "goals": [
         {
           "id": "public-course-cross-system-identity-reconciliation-3-goal-1",
-          "statement": "能设计 Append-Only 的实体合并/拆分决策账本（Crosswalk Ledger）与逻辑重定向（Redirect / Tombstone）数据结构。",
+          "statement": "能设计 Append-Only 的实体合并/拆分决策账本（Crosswalk 账本，含 MERGE_PROPOSED / MERGE_CONFIRMED / SPLIT_EXECUTED 状态流与 PROV-O 溯源）以及旧 IRI 重定向协议。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         },
         {
           "id": "public-course-cross-system-identity-reconciliation-3-goal-2",
-          "statement": "能解释误合并被拆分（Unmerge）后，如何通过事件版本重放与防重复合并负约束（Cannot-Link），防止算法下次把同一对实体再次误合。",
+          "statement": "能推演误合并窗口内持续写入新单据时的外科手术级 Unmerge，结合 Cannot-Link（owl:differentFrom）防僵尸回魂与基于单调版本号的下游幂等指标重算。",
           "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-cross-system-identity-reconciliation-3-start-1",
-          "statement": "建议先修完成「实体解析与对齐：多路阻塞、Fellegi-Sunter 与图聚类防护」，或直接作答起点短题自测。",
-          "checkPrompt": "人工核验发现「晨湾总部（M1）」和「晨湾加盟一店（R4）」上周被算法误合并了。执行可逆拆分（Unmerge）时，除了把 R4 拆回独立主实体 M2，最容易遗漏但最关键的一步是什么？",
+          "statement": "建议先修完成「黄金记录（Golden Record）生存规则与属性级冲突裁决」，或直接作答起点短题自测。",
+          "checkPrompt": "人工核验发现「晨湾食品总部（M1）」和「晨湾烘焙·华东加盟一店（CRM:R4）」上周被算法误合并了，且合并期间双方又各自产生了新冷链采购单。执行可逆拆分（Unmerge）时，除了把 R4 拆回独立主实体 M2，最容易遗漏但最关键的一步是什么？",
           "ifUnknown": "先尝试起点短题定位知识缺口，再进入本节系统精讲与练习。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按技术规范精读、代码算例对照与场景实战练习估算。"
+        "min": 30,
+        "max": 50,
+        "basis": "按技术规范精读、手算推演、代码实操与场景练习估算。"
       },
       "materials": [
         {
           "id": "prov-primer",
-          "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209"
+          "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef"
         },
         {
           "id": "edmc-fibo",
-          "version": "ac4e60123297c7e6c74892fab4c46dd9c5fc9cca8640dfc3656aedf3423f3171"
+          "version": "e92df33c11f998a46204a1d16d313dc0516773e33241cdba7b78366f79037a24"
         },
         {
           "id": "shacl",
-          "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+          "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e"
         }
       ],
       "activities": [
         {
           "id": "public-course-cross-system-identity-reconciliation-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某供应链图谱上周因阈值过低，将「星辰医疗总部（ERP:E1）」与「星辰医疗物流子公司（WMS:W8）」误合并为主实体 `M10`，且下游应收账款报表已按 `M10` 汇总了 120 笔单据。\n\n请设计一份完整的可逆拆分修复方案，必须包含：\n1. Crosswalk 账本中应追加的拆分事件字段；\n2. 防止次日批处理再次误合并的本体负约束写法；\n3. 说明为什么下游应收账款表必须保留 `source_record_id` 才能实现分钟级幂等修复。",
+          "instructions": "鲜途冷链零售在 `rev=12`（Day 4）误将独立加盟店 `CRM:R4` 并入了晨湾总部 `M1`。以下是财务应付账款明细表（每笔单据均保留了不可变 `source_record_id`）：\n\n| 订单号 | 发生日 | 所在阶段 | 不可变 `source_record_id` | 下单时快照主实体 | 金额（万元） | 冷库占容（吨） |\n|---|---|---|---|---|---:|---:|\n| PO-101 | Day 1 | 合并前 | `ERP:R1` | `M1` | 80 | 50 |\n| PO-102 | Day 2 | 合并前 | `CRM:R4` | `M2_old` | 18 | 12 |\n| PO-103 | Day 5 | **合并窗口内** | `ERP:R1` | `M1` | 66 | 40 |\n| PO-104 | Day 6 | **合并窗口内** | `CRM:R4` | `M1` | 24 | 15 |\n| PO-105 | Day 8 | **合并窗口内** | `CRM:R2` | `M1` | 40 | 25 |\n\nDay 9 审计发现误合，准备在 `rev=13` 执行 `SPLIT_EXECUTED` 将 `CRM:R4` 拆回独立主实体 `M2`。请完成三项设计：\n1. 列出 `Crosswalk 账本` 中应追加的 `SPLIT_EXECUTED` 事件核心字段与对应的本体负约束；\n2. 计算拆分后 `M1` 与 `M2` 各自的精确应付账款总额与冷库占容，并说明合并窗口内的 `PO-104` 为何不会丢失或错归；\n3. 若消息队列抖动导致旧事件 `rev=12 (MERGE_CONFIRMED)` 晚于 `rev=13 (SPLIT_EXECUTED)` 到达下游数仓，写出防止乱序回滚的 SQL 更新条件。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "包含 detachedRecord、fromMaster、toMaster、revision、actor、reason；使用 owl:differentFrom 负约束；解释基于不可变源记录 ID 重投影的原理。",
+              "text": "检查 PO-101 至 PO-105 各自的 source_record_id（R1/R2 归 M1，R4 归 M2）；注意防僵尸回魂用 owl:differentFrom，防乱序消费用单调 revision 高水位。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 追加 Append-Only 拆分事件：{ eventId, type: 'SPLIT', revision: nextRev, detachedRecord: 'WMS:W8', fromMaster: 'M10', toMaster: 'M11', actor, timestamp, reason: '独立物流法人子公司' }。\n2. 写入本体负约束 `ex:M10 owl:differentFrom ex:M11`（并在对齐引擎中注册 record 级 Cannot-Link(ERP:E1, WMS:W8)，硬拦截优先级高于一切名称相似度）。\n3. 只要下游应收账款明细表不可变地保留了每笔单据的 `source_record_id`（ERP:E1 或 WMS:W8），收到带最新 revision 的 EntitySplit 事件后，只需按最新 Crosswalk 映射重新分组聚合这 120 笔受影响单据，即可在分钟级精确剥离两家公司的账款，且重复消费该事件结果完全幂等。",
+              "text": "1. Append-Only 拆分事件包含：{ eventId: 'evt-013', eventType: 'SPLIT_EXECUTED', ledgerRevision: 13, detachedSourceId: 'CRM:R4', fromMaster: 'M1', toMaster: 'M2', actor: 'auditor@xiantu', timestamp: '2026-05-09T14:30:00Z', reason: '独立加盟法人误合拆分' }；同时写入永久负约束 ex:M1 owl:differentFrom ex:M2 以及记录级 Cannot-Link(ERP:R1/CRM:R2, CRM:R4)。\n2. 精确重算结果：\n- M1（包含 ERP:R1 与 CRM:R2）：PO-101(80万, 50t) + PO-103(66万, 40t) + PO-105(40万, 25t) = 186 万元、115 吨；\n- M2（包含 CRM:R4）：PO-102(18万, 12t) + PO-104(24万, 15t) = 42 万元、27 吨。\n虽然 PO-104 在合并窗口内被挂在 M1 名下，但因订单事实表永久保留了不可变的 source_record_id = 'CRM:R4'，重算时按最新 Crosswalk 表关联 source_record_id 即可 100% 精准剥离，零单据丢失。\n3. 下游数仓更新 Crosswalk 投影表时采用乐观锁/高水位幂等写入：INSERT INTO dim_crosswalk ... ON CONFLICT (source_record_id) DO UPDATE SET master_id = EXCLUDED.master_id, ledger_revision = EXCLUDED.ledger_revision WHERE EXCLUDED.ledger_revision > dim_crosswalk.ledger_revision；迟到的 rev=12 因 12 < 13 被静默丢弃。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-cross-system-identity-reconciliation-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-cross-system-identity-reconciliation-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "人工核验发现「晨湾总部（M1）」和「晨湾加盟一店（R4）」上周被算法误合并了。执行可逆拆分（Unmerge）时，除了把 R4 拆回独立主实体 M2，最容易遗漏但最关键的一步是什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "人工核验发现「晨湾食品总部（M1）」和「晨湾烘焙·华东加盟一店（CRM:R4）」上周被算法误合并了，且合并期间双方又各自产生了新冷链采购单。执行可逆拆分（Unmerge）时，除了把 R4 拆回独立主实体 M2，最容易遗漏但最关键的一步是什么？",
       "transfer": {
         "id": "public-course-cross-system-identity-reconciliation-3-transfer",
-        "version": "2.0.0",
-        "prompt": "如果分布式消息队列发生网络抖动，导致「v1 合并事件」比「v2 拆分事件」更晚到达下游 BI 消费端，会发生什么后果？如何在事件契约与消费端逻辑中彻底防止这种乱序回滚？",
+        "version": "3.0.0",
+        "prompt": "某下游合作银行的外部报表系统去年收藏了被合并前的旧主实体 URI `ex:Master_M2_old`，现在 `M2_old` 经过先合并入 `M1`、又拆分出 `M2_new` 两轮变更。如果直接把 `M2_old` 返回 HTTP 404 删除，外部链接会全部断掉；如果把 `M2_old` 永远静态重定向到 `M1` 又不准确。如何结合 Tombstone / 重定向表与审计版本解决对外 URI 生命周期治理？",
         "fields": [
           {
             "id": "reasoning",
@@ -92,50 +92,50 @@
             "type": "text"
           }
         ],
-        "reference": "若消费端无版本保护，迟到的 v1 合并事件会覆盖已生效的 v2 拆分结果，导致误合并死灰复燃。防乱序机制：每条记录/簇的 Crosswalk 事件必须携带严格单调递增的 ledger_revision（或实体状态快照版本），消费端在数据库更新条件中写死 `WHERE incoming_revision > current_revision`（乐观锁/单调高水位），丢弃一切过时乱序消息，或收到事件后直接以幂等方式拉取该实体的最新权威 Crosswalk 状态。",
+        "reference": "禁止物理删除已公开发布过的历史主实体 IRI。第一阶段（M2_old 并入 M1）时，把 M2_old 标为 Tombstone/Redirect 节点，写入 dct:isReplacedBy ex:M1 并返回 HTTP 303 See Other 指向 M1；第二阶段（Unmerge 拆分恢复）时，最佳实践是让原独立实体优先复活并复用原规范 IRI（即 CRM:R4 重新映射回 M2_old，将 M2_old 状态由 REDIRECTED 恢复为 ACTIVE，同时撤销旧重定向边并追加一条 SPLIT_EXECUTED 溯源记录）；若业务确需签发新 M2_new，则把 M2_old 的重定向目标原子更新为 M2_new 并在 PROV-O 中记录完整演进链，确保任何外部调用方都能无断链地解析到当前唯一正确主体。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "可逆账本与防僵尸回魂设计",
+          "label": "Crosswalk 账本、Unmerge 与防僵尸回魂设计",
           "anchors": [
             {
               "level": 0,
-              "description": "只修改当前映射表，无审计账本也无负约束。"
+              "description": "只做原地 UPDATE 修改映射表，无事件账本也无负约束。"
             },
             {
               "level": 1,
-              "description": "写出拆分事件，但遗漏 Cannot-Link / owl:differentFrom 负约束。"
+              "description": "写出拆分事件与重算数字，但遗漏 Cannot-Link / owl:differentFrom 负约束。"
             },
             {
               "level": 2,
-              "description": "完整设计 Append-Only 账本事件与高优先级负约束，彻底防止批处理重复误合。"
+              "description": "完整设计 Append-Only 状态事件、PROV-O 审计字段与高优先级 Cannot-Link 负约束，并精准重算合并窗口内单据。"
             }
           ],
-          "remediation": "拆分只是止血，写入 Cannot-Link 负约束才是免疫。",
+          "remediation": "拆分只是止血，写入 Cannot-Link / owl:differentFrom 才是永久免疫。",
           "goalIds": [
             "public-course-cross-system-identity-reconciliation-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "下游事件重放与防乱序机制",
+          "label": "不可变源 ID 架构与乱序幂等重放",
           "anchors": [
             {
               "level": 0,
-              "description": "无法说明下游历史单据如何精准剥离。"
+              "description": "在下游业务表覆盖原始 source_record_id 或未处理乱序事件。"
             },
             {
               "level": 1,
-              "description": "知道保留 source_record_id，但未考虑事件乱序或幂等性。"
+              "description": "知道保留 source_record_id，但未给出单调 revision 防乱序 SQL/代码。"
             },
             {
               "level": 2,
-              "description": "清晰说明基于不可变源记录 ID 局部重算及基于单调 revision 的防乱序幂等消费。"
+              "description": "清楚阐明基于 source_record_id 的局部重算机制与单调 ledger_revision 高水位幂等消费条件。"
             }
           ],
-          "remediation": "永远不要用合并后的 master_id 覆写原始明细的 source_record_id。",
+          "remediation": "检查两条架构红线：事实表绝不丢弃 source_record_id；消费端绝不接受低版本号覆盖高版本号。",
           "goalIds": [
             "public-course-cross-system-identity-reconciliation-3-goal-2"
           ]
@@ -145,68 +145,68 @@
     },
     "dataset": {
       "id": "public-course-cross-system-identity-reconciliation-3-scenario",
-      "version": "2.0.0",
-      "title": "本节工程实战情境",
+      "version": "3.0.0",
+      "title": "本节工程实战情境（鲜途冷链零售）",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
-      "grain": "单个业务架构与语义排错情境",
+      "grain": "单个跨源实体治理与语义排错情境",
       "coverage": "聚焦本节目标对应的标准子集与核心边界",
       "timeSemantics": "教学合成时点，无外部实时生产依赖",
       "limitations": [
-        "生产环境落地时需结合目标三元组库或属性图引擎的具体版本兼容清单做基准测试。",
-        "本节案例为教学构造情境，不构成对特定企业系统的合规或法律认证。"
+        "生产环境落地时需结合目标三元组库、MDM 引擎与业务合规口径做基准压测。",
+        "本节案例为教学合成情境，不构成对特定企业系统的合规或法律认证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 可逆合并账本（Merge/Split Ledger）与下游指标的幂等修复\n\n在真实企业生产中，**「不可逆物理合并」是知识图谱项目的头号杀手**。一旦直接用 `UPDATE orders SET entity_id = 'M1' WHERE entity_id = 'M2'` 改写了历史表，事后发现 M1 和 M2 其实是两家独立法人，你再也分不清 M1 下面那 3,000 笔订单原本哪些属于 M2！\n\n## 学完能做什么\n\n- 能设计 Append-Only 的实体合并/拆分账本（Crosswalk Ledger）与 IRI 重定向协议。\n- 能落地防「僵尸回魂」的显式负约束（`owl:differentFrom` / `Cannot-Link`）及下游幂等事件重放闭环。\n\n## 黄金原则：业务事实永远绑定「原始源记录 ID」，主实体 ID 仅在映射层解析\n\n```text\n[业务订单/合同表]  ── 永远不可变地记录 source_record_id (如 CRM:R4)\n        │\n        ▼ (查询/聚合时通过 Crosswalk 账本动态投影)\n[Crosswalk 账本]   ── Append-Only 事件流：\n                      v1: MERGE(R4 -> M1, reason=\"sim=0.76\", actor=\"algo-v2\")\n                      v2: SPLIT(R4 -> M2, reason=\"独立加盟法人\", actor=\"auditor@co\", add_cannot_link=(M1, M2))\n        │\n        ▼ (自动派生)\n[当前有效映射表]   ── R1->M1, R2->M1, R3->M1, R4->M2（并永久保存 M1 owl:differentFrom M2）\n```\n\n## 账本事件结构与 IRI 重定向（Turtle / JSON 契约）\n\n当两个独立主实体 `M_Old` 与 `M_Keep` 合并后，为了不破坏外部已收藏或引用的 URI，旧 IRI 不应返回 404，而是标记为重定向（如 Wikidata 的 `owl:sameAs` / HTTP 303 重定向）；而发生拆分时，必须显式写入 `owl:differentFrom` 负约束：\n\n```turtle\n@prefix ex:   <https://example.org/mdm#> .\n@prefix owl:  <http://www.w3.org/2002/07/owl#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\n# 1. 不可变拆分决策记录\nex:decision_split_089 a ex:UnmergeDecision ;\n  ex:detachedRecord ex:CRM_R4 ;\n  ex:fromMaster     ex:Master_M1 ;\n  ex:toMaster       ex:Master_M2 ;\n  prov:wasAssociatedWith ex:Auditor_Li ;\n  prov:endedAtTime  \"2026-05-10T10:20:00Z\"^^xsd:dateTime ;\n  ex:reason         \"核验营业执照确认独立加盟法人，禁止与总部合并\"@zh .\n\n# 2. 永久负约束：写入本体图并喂给实体解析引擎（优先级高于算法相似度）\nex:Master_M1 owl:differentFrom ex:Master_M2 .\n```\n\n## 示范：拆分后的下游幂等重放三步走\n\n当 `ex:decision_split_089` 落盘后，系统自动向下游发出一则携带递增 `clusterRevision` 的 `EntitySplitEvent`：\n1. **重算黄金记录**：分别按 `{R1, R2, R3}` 重算 `M1`、按 `{R4}` 重算 `M2` 的黄金属性（零手工干预）。\n2. **局部重算下游物化指标**：数仓/报表只重放关联了 `CRM:R4` 的订单分区，精确修正 M1 与 M2 的应付账款和风险敞口，无需全表重跑。\n3. **更新负约束反馈集**：将 `(R1/R2/R3, R4)` 标为已确认负样本，既硬拦截后续误合，又回流为实体解析模型的难负例训练数据。\n\n## 反例：在下游业务库直接覆写 `master_id` 导致拆分彻底不可逆\n\n某零售集团把对齐后的 `master_id` 直接覆盖回写进了 CRM 和订单表的唯一客户列，且丢弃了原 `source_customer_id`。半年后审计查出 400 对连锁加盟店与总部被误合并，但所有订单已经混在同一个 `master_id` 下，技术团队耗费三周手工翻原始支付流水才勉强剥离了一半。\n\n## 使用时注意\n\n- 任何涉及主实体合并/拆分的动作都必须保留**操作者、时间、触发规则版本、人工复核理由**四个审计字段。\n- 下游消费 `EntityMerge / EntitySplit` 事件必须做到**幂等且按 `revision` 单调递增生效**，防止消息乱序导致旧合并事件覆盖新拆分结果。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[EDM Council FIBO 金融行业标准本体](https://spec.edmcouncil.org/fibo/)；[Shapes Constraint Language](https://www.w3.org/TR/shacl/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# 可逆合并账本与实体拆分后的下游事件重放\n\n在真实企业生产中，**「不可逆物理合并」是知识图谱与主数据项目的头号杀手**。只要团队曾经对订单表或库存表执行过类似 `UPDATE orders SET supplier_id = 'M1' WHERE supplier_id = 'M2'` 的原地覆写，几天后审计一旦发现 `M1`（晨湾总部）和 `M2`（华东加盟一店）其实是两家独立法人，灾难就无法挽回了——混在 `M1` 名下的 3,000 笔订单里，哪些原本属于 `M2`、哪些是合并窗口期间 `M2` 新下的冷链采购单，已经彻底混成了一锅粥。\n\n成熟的语义主数据架构从不赌算法「100% 永不误合」，而是默认误合并一定会发生，并把**可逆拆分（Unmerge）**和**下游指标的幂等修复**设计成与合并本身同等重要的一等公民。\n\n## 学完能做什么\n\n- 能设计 Append-Only（只追加、永不覆写）的 **Crosswalk 账本** 状态机（`MERGE_PROPOSED / MERGE_CONFIRMED / SPLIT_EXECUTED`）及 PROV-O 审计溯源结构。\n- 能完整走通一次「误合并窗口内持续产生新订单 → 外科手术级 **Unmerge** → 零单据丢失精准拆账」的全链路推演。\n- 能用 **Cannot-Link**（`owl:differentFrom`）彻底杜绝拆分后的「僵尸回魂」，并用单调版本号实现下游 KPI 与冷库库存的**幂等**事件重放。\n\n## Crosswalk 账本架构：只追加事件流与三条不可变铁律\n\n要让任何一次错误合并都能在分钟级无损回滚，系统必须严守三条架构铁律：\n\n1. **业务事实永远绑定不可变的 `source_record_id`**：鲜途冷链零售的采购单、冷库入库流水、温控报警和应付账款明细表，**只能记录原始来源系统的键**（如 `ERP:R1`、`CRM:R4`），绝不用合并后的 `master_id` 去覆写它。\n2. **映射关系全部由 Append-Only 的 Crosswalk 账本驱动**：合并提案、合并生效与拆分撤销都是只追加的不可变事件，每条事件分配严格单调递增的全局 `ledger_revision`。\n3. **当前映射表与黄金视图皆为派生投影**：查询与报表层通过 `source_record_id -> current_master_id` 映射表动态聚合；一旦发生拆分，旧 IRI 按需处理重定向/复活，受影响分区按最新映射局部重算。\n\n```text\n[业务事实表：采购单 / 冷库库存 / 应付账款]\n   └─ 永远不可变地记录 source_record_id（如 ERP:R1、CRM:R2、CRM:R4）\n            │\n            ▼ (查询/物化时 JOIN 当前有效映射表)\n[Crosswalk 账本 (Append-Only Event Log)]\n   ├─ rev=11: MERGE_PROPOSED  (CRM:R4 -> M1, sim=0.76, actor=\"er-algo-v2.4\")\n   ├─ rev=12: MERGE_CONFIRMED (CRM:R4 -> M1, actor=\"auto-batch-0404\")   <-- 误合并发生！\n   └─ rev=13: SPLIT_EXECUTED  (CRM:R4 -> M2, actor=\"auditor@xiantu\",\n                               emit_cannot_link=(M1, M2))               <-- 外科手术拆分！\n            │\n            ▼ (确定性投影)\n[当前有效映射表 + 负约束表]\n   ├─ ERP:R1 -> M1, CRM:R2 -> M1, CRM:R4 -> M2 (rev=13)\n   └─ Cannot-Link: (M1, M2)  <==>  ex:M1 owl:differentFrom ex:M2\n```\n\n在 RDF/OWL 图谱层，账本事件用 W3C PROV-O 完整留痕，保证每一笔合并和拆分都有据可查（符合 EDM Council FIBO 与金融合规审计要求）：\n\n```turtle\n@prefix ex:   <https://xiantu-coldchain.example/mdm#> .\n@prefix owl:  <http://www.w3.org/2002/07/owl#> .\n@prefix prov: <http://www.w3.org/ns/prov#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\n# 1. rev=11 合并提案与 rev=12 合并确认（永久保留，绝不 DELETE！）\nex:evt_011 a ex:MergeProposedEvent ;\n  ex:ledgerRevision      11 ;\n  ex:sourceRecord        ex:CRM_R4 ;\n  ex:targetMaster        ex:Master_M1 ;\n  ex:similarityScore     \"0.76\"^^xsd:decimal ;\n  prov:wasAssociatedWith ex:ER_Algo_v24 ;\n  prov:endedAtTime       \"2026-05-04T02:00:00Z\"^^xsd:dateTime .\n\nex:evt_012 a ex:MergeConfirmedEvent ;\n  ex:ledgerRevision      12 ;\n  prov:wasInformedBy     ex:evt_011 ;\n  ex:sourceRecord        ex:CRM_R4 ;\n  ex:targetMaster        ex:Master_M1 ;\n  prov:endedAtTime       \"2026-05-04T02:05:00Z\"^^xsd:dateTime .\n\n# 2. rev=13 外科手术级拆分（Unmerge）+ 永久负约束\nex:evt_013 a ex:SplitExecutedEvent ;\n  ex:ledgerRevision      13 ;\n  prov:wasInformedBy     ex:evt_012 ;\n  ex:detachedRecord      ex:CRM_R4 ;\n  ex:fromMaster          ex:Master_M1 ;\n  ex:toMaster            ex:Master_M2 ;\n  prov:wasAssociatedWith ex:Auditor_Lin ;\n  prov:endedAtTime       \"2026-05-09T14:30:00Z\"^^xsd:dateTime ;\n  ex:auditReason         \"核验营业执照确认独立加盟法人(913109FR88)，撤销误合并\"@zh .\n\n# 3. 写入本体永久负约束，优先级高于一切统计相似度\nex:Master_M1 owl:differentFrom ex:Master_M2 .\nex:CannotLink_089 a ex:CannotLinkConstraint ;\n  ex:leftRecord   ex:ERP_R1 ;\n  ex:rightRecord  ex:CRM_R4 ;\n  ex:createdByEvt ex:evt_013 .\n```\n\n## 慢动作推演：合并窗口内产生新订单时，如何实现零丢失外科手术拆分？\n\n真实生产里最让人头疼的不是「合并完没动静，马上拆回去」，而是**在误合并持续的 5 天窗口内，总部和加盟店都在正常下单、入库、结算！** 来看鲜途冷链零售这 5 笔跨越三个阶段的真实风格采购与冷库占容流水：\n\n| 订单号 | 下单日 | 所处阶段 | 不可变 `source_record_id` | 下单时账面主实体 | 应付金额（万元） | 冷库占容（吨） |\n|---|---|---|---|---|---:|---:|\n| `PO-101` | Day 1 | 合并前 | `ERP:R1` | `M1` | `80` | `50` |\n| `PO-102` | Day 2 | 合并前 | `CRM:R4` | `M2` | `18` | `12` |\n| `PO-103` | Day 5 | **误合窗口内（rev=12）** | `ERP:R1` | `M1` | `66` | `40` |\n| `PO-104` | Day 6 | **误合窗口内（rev=12）** | `CRM:R4` | `M1` *(当时被归在总部!)* | `24` | `15` |\n| `PO-105` | Day 8 | **误合窗口内（rev=12）** | `CRM:R2` | `M1` | `40` | `25` |\n\n对照 **Unmerge 拆分前后** 的下游财务应付账款与冷库占容 KPI，看看保留不可变 `source_record_id` 的威力：\n\n| 主实体 | 拆分前错账（`rev=12`，`R4` 误归 `M1`） | 拆分后精算（`rev=13`，`R4 -> M2`） | 涉及订单明细校验 |\n|---|---|---|---|\n| **`M1` 晨湾总部** | 应付 **¥228 万** / 占库 **142 吨** | 应付 **¥186 万** / 占库 **115 吨** | `PO-101(80) + PO-103(66) + PO-105(40) = 186`；`50+40+25 = 115` |\n| **`M2` 华东加盟一店** | 应付 **¥0 万** / 占库 **0 吨** | 应付 **¥42 万** / 占库 **27 吨** | `PO-102(18) + PO-104(24) = 42`；`12+15 = 27` |\n| **全盘总额守恒核验** | 合计 ¥228 万 / 142 吨 | 合计 **¥228 万 / 142 吨**（0 丢失） | 合并窗口内新单 `PO-104` 精准归回 `M2`！ |\n\n注意 `PO-104` 的命运：它在 Day 6 发生时，系统账面上显示的确实是 `M1`；但由于订单事实表忠实留存了 `source_record_id = 'CRM:R4'`，Day 9 执行 `SPLIT_EXECUTED` 后，系统根本不需要人工翻合同，只用最新映射表重新按 `master_id` 分组，就把 `PO-104` 的 24 万元和 15 吨冷库占容严丝合缝地剥回 `M2`，同时把总部 `M1` 虚高的 42 万元负债和 27 吨占容精准扣回！\n\n## 防「僵尸回魂」与下游指标的幂等事件重放（SQL + Python）\n\n做完拆分后，还有两个极其隐蔽的生产雷区必须排掉：\n\n1. **防「僵尸回魂」**：如果只把 `CRM:R4` 改回 `M2` 却不写 **Cannot-Link** 负约束（`owl:differentFrom`），当晚 02:00 的定时对齐批处理一跑，看到 `R2` 与 `R4` 名称相似度依然是 `0.76`，明天一早又会把它们重新合并回去！因此，**每次 `SPLIT_EXECUTED` 必须原子写入高优先级负约束**——对齐引擎在生成候选边后第一步先查 `Cannot-Link`，命中即硬拦截，并将该对样本回流为模型难负例。\n2. **防消息重放与乱序回滚（幂等性）**：分布式消息队列（Kafka / Pulsar）在网络抖动时既可能**重复投递**同一条 `rev=13` 拆分事件，也可能**乱序投递**——让迟到的 `rev=12 (MERGE_CONFIRMED)` 在 `rev=13 (SPLIT_EXECUTED)` 之后到达下游数仓！如果消费端不做版本保护，迟到的旧合并事件会把刚刚修好的拆分结果再次覆写回错账！\n\n解法是**单调高水位乐观锁 + 分区局部重算**。来看下游 PostgreSQL / DuckDB 数仓消费端的核心幂等 SQL 与 Python 处理器：\n\n```sql\n-- 1. 幂等且防乱序更新当前 Crosswalk 投影表（单调高水位保护）\nINSERT INTO dim_entity_crosswalk (source_record_id, master_id, ledger_revision, updated_at)\nVALUES ('CRM:R4', 'M2', 13, '2026-05-09T14:30:00Z')\nON CONFLICT (source_record_id) DO UPDATE\nSET master_id       = EXCLUDED.master_id,\n    ledger_revision = EXCLUDED.ledger_revision,\n    updated_at      = EXCLUDED.updated_at\nWHERE EXCLUDED.ledger_revision > dim_entity_crosswalk.ledger_revision;\n\n-- 2. 仅对受影响的主实体（M1, M2）执行局部确定性 KPI 重算，无需全库重跑\nDELETE FROM mart_supplier_kpi WHERE master_id IN ('M1', 'M2');\n\nINSERT INTO mart_supplier_kpi (master_id, total_payable_wan, cold_storage_ton, as_of_rev)\nSELECT c.master_id,\n       SUM(o.amount_wan)      AS total_payable_wan,\n       SUM(o.storage_ton)     AS cold_storage_ton,\n       MAX(c.ledger_revision) AS as_of_rev\nFROM fact_coldchain_orders o\nJOIN dim_entity_crosswalk c\n  ON o.source_record_id = c.source_record_id\nWHERE c.master_id IN ('M1', 'M2')\nGROUP BY c.master_id;\n```\n\n用 Python 模拟乱序消息到达时的消费端状态机，验证重复消费与乱序到达下的严格**幂等**性：\n\n```python\nclass IdempotentCrosswalkConsumer:\n    def __init__(self):\n        self.crosswalk = {\"ERP:R1\": (\"M1\", 10), \"CRM:R2\": (\"M1\", 10), \"CRM:R4\": (\"M2\", 10)}\n        self.cannot_links = set()\n\n    def apply_event(self, evt: dict) -> str:\n        src = evt[\"source_record_id\"]\n        rev = evt[\"ledger_revision\"]\n        cur_master, cur_rev = self.crosswalk.get(src, (None, -1))\n\n        # 关键护栏：版本号不严格递增一律丢弃（同时解决重复投递与乱序回滚）\n        if rev <= cur_rev:\n            return f\"IGNORED_STALE(rev={rev} <= cur={cur_rev})\"\n\n        self.crosswalk[src] = (evt[\"target_master\"], rev)\n        if evt[\"type\"] == \"SPLIT_EXECUTED\":\n            pair = tuple(sorted([evt[\"from_master\"], evt[\"target_master\"]]))\n            self.cannot_links.add(pair)\n        return f\"APPLIED({evt['type']} rev={rev}: {src} -> {evt['target_master']})\"\n\nconsumer = IdempotentCrosswalkConsumer()\n# 模拟乱序场景：rev=13 拆分先到，随后重复到达一次，最后迟到的 rev=12 旧合并到达\nevents = [\n    {\"type\": \"SPLIT_EXECUTED\", \"source_record_id\": \"CRM:R4\", \"from_master\": \"M1\", \"target_master\": \"M2\", \"ledger_revision\": 13},\n    {\"type\": \"SPLIT_EXECUTED\", \"source_record_id\": \"CRM:R4\", \"from_master\": \"M1\", \"target_master\": \"M2\", \"ledger_revision\": 13},\n    {\"type\": \"MERGE_CONFIRMED\", \"source_record_id\": \"CRM:R4\", \"target_master\": \"M1\", \"ledger_revision\": 12},\n]\nfor e in events:\n    print(consumer.apply_event(e))\nprint(\"最终映射:\", consumer.crosswalk, \"| 永久负约束:\", consumer.cannot_links)\n```\n\n## 边界反例：用增量加减（Delta Patch）代替幂等全量重算引发「双次扣账」\n\n某团队为了追求极致的拆分响应速度，收到 `EntitySplitEvent` 后没有按最新 Crosswalk 投影局部重算 `M1/M2`，而是写了一段增量补丁代码：「收到拆分事件就把 `M1` 的应付总额减去 42 万，给 `M2` 加上 42 万」。\n\n结果某晚消费者在处理完数据库扣减后、提交 Kafka Offset 前发生 Pod 重启，消息被重新投递了一遍——`M1` 被连扣两次 42 万直接变成负负债，`M2` 的应付账款则凭空翻倍成了 84 万！**增量加减不是幂等操作；下游指标修复必须基于不可变事实表 + 最新映射做「覆盖式局部重算」或携带全局去重事件键的事务状态机。**\n\n## 使用时注意\n\n- 任何涉及主实体合并或拆分的账本事件，都必须强制记录四个审计元数据：**操作者/算法版本（`actor`）、UTC 时间戳、触发规则版本、人工复核理由**，以满足金融、医药与冷链食安监管追溯。\n- 如果误合并已经触发了**真实外部物理副作用**（例如财务系统已经把货款打到了错误的银行账户，或已向监管平台上报了错误合并报表），图谱层面的 `Unmerge` 只能修复数据视图，同时必须通过事件钩子触发业务补偿单（如冲红发票、退款核销工单）。\n- 对外开放过的主实体 IRI 在合并时应保留 HTTP 303 重定向或 `dct:isReplacedBy` 墓碑映射，切忌直接物理删除造成外部系统 404 断链。\n\n参考标准与权威来源：[W3C PROV-O 溯源本体指南](https://www.w3.org/TR/prov-primer/)；[EDM Council FIBO 金融行业标准本体](https://spec.edmcouncil.org/fibo/)；[Shapes Constraint Language（W3C SHACL）](https://www.w3.org/TR/shacl/)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "prov-primer",
-        "version": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
+        "version": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
         "title": "W3C PROV-O 溯源本体指南",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/prov-primer/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "edmc-fibo",
-        "version": "ac4e60123297c7e6c74892fab4c46dd9c5fc9cca8640dfc3656aedf3423f3171",
+        "version": "e92df33c11f998a46204a1d16d313dc0516773e33241cdba7b78366f79037a24",
         "title": "EDM Council FIBO 金融行业标准本体",
-        "author": "spec.edmcouncil.org",
+        "author": "EDM Council",
         "url": "https://spec.edmcouncil.org/fibo/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "shacl",
-        "version": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e",
+        "version": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e",
         "title": "Shapes Constraint Language",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/shacl/",
         "locator": "参见公开标准/课程对应章节与官方规范",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "人工核验发现「晨湾总部（M1）」和「晨湾加盟一店（R4）」上周被算法误合并了。执行可逆拆分（Unmerge）时，除了把 R4 拆回独立主实体 M2，最容易遗漏但最关键的一步是什么？",
+    "question": "人工核验发现「晨湾食品总部（M1）」和「晨湾烘焙·华东加盟一店（CRM:R4）」上周被算法误合并了，且合并期间双方又各自产生了新冷链采购单。执行可逆拆分（Unmerge）时，除了把 R4 拆回独立主实体 M2，最容易遗漏但最关键的一步是什么？",
     "options": [
-      "写入一条显式的永久负约束（Cannot-Link / owl:differentFrom），防止今晚定时对齐任务再次把 R4 自动合回 M1，并向下游发布带版本号的 EntitySplit 事件触发受影响指标重算。",
-      "直接删掉上周的合并日志，假装从未合并过。",
-      "把 R4 的税号手工改成乱码，让算法匹配不上。"
+      "写入一条永久负约束（Cannot-Link / owl:differentFrom）防止次日批处理再次误合，并依托业务单据不可变保留的 source_record_id 发布带递增 revision 的 SPLIT_EXECUTED 事件触发下游幂等重算。",
+      "直接用 SQL DELETE 删掉上周的合并日志，并手工把 M1 下所有订单按金额大小猜着分一半给 M2。",
+      "把 R4 的统一社会信用代码手工改成乱码，让对齐算法以后再也匹配不上。"
     ],
     "correctIndex": 0,
-    "explanation": "如果不记录 Cannot-Link（owl:differentFrom）负约束，下次批处理对齐跑完后，算法又会按同样的相似度把 R4 重新误合并回去（俗称「僵尸回魂」）；同时必须发布拆分事件通知下游重算聚合指标！"
+    "explanation": "如果不记录 Cannot-Link（owl:differentFrom）负约束，今晚的定时实体解析任务会按同样相似度把 R4 重新合回 M1（俗称「僵尸回魂」）；而只有下游明细表不可变保留 source_record_id 且消费端按单调 revision 幂等重放，才能精确剥离合并窗口内产生的新单据。"
   },
   "concepts": [
     "Crosswalk 账本",
@@ -217,18 +217,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 权威标准核验、鲜途冷链零售慢动作算例推演、可执行代码与练习量规编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "prov-primer": "956eb1e70b8b287acb68c398bb4a79348890133d7ecef8d1fd3227c1b7b19209",
-      "edmc-fibo": "ac4e60123297c7e6c74892fab4c46dd9c5fc9cca8640dfc3656aedf3423f3171",
-      "shacl": "52dad0501fb316669d70b3883e4941deefff5697b6693488db67b94befa0a49e"
+      "prov-primer": "90bd5b8fd671e130a0d5ecee595e4a94963ccc8f1bb3beb3f4467a03745ac1ef",
+      "edmc-fibo": "e92df33c11f998a46204a1d16d313dc0516773e33241cdba7b78366f79037a24",
+      "shacl": "8c25f54d7f19bb43d2a7f21efd50249ec732d16e08435007d733a6d7032c852e"
     },
     "sourceUrls": {
       "prov-primer": "https://www.w3.org/TR/prov-primer/",
       "edmc-fibo": "https://spec.edmcouncil.org/fibo/",
       "shacl": "https://www.w3.org/TR/shacl/"
     },
-    "contractHash": "4a2d85d2c36a2480c078b92f02861dc6e098957e8e10d8c59f6326d6bb99551b"
+    "contractHash": "242a065ee4e7db7b376b662f4a06ce3a02f4bb806637fef432cbf50e3043109d"
   }
 }

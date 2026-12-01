@@ -1,0 +1,268 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-agent-memory-and-protocols-1",
+      "version": "3.0.0",
+      "title": "上下文工程与三层 Agent 记忆架构：工作记忆压缩、情景轨迹与跨会话语义记忆",
+      "subtitle": "长上下文窗口不等于可靠记忆。拆解工作记忆、情景轨迹与跨会话语义记忆的分层职责，手算 Token 预算与上下文衰减临界点，并对比 Letta / Mem0 / Graphiti 的冲突消解机制。",
+      "domain": "AI 与 Agent",
+      "status": "internal-draft",
+      "author": "学习中心 D75 权威标准与开源工程架构精编",
+      "goals": [
+        {
+          "id": "public-course-agent-memory-and-protocols-1-goal-1",
+          "statement": "能区分工作记忆（上下文窗口）、情景记忆（历史成功/失败轨迹）与语义记忆（用户偏好与领域事实），并手算 Token 预算与上下文衰减临界点。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        },
+        {
+          "id": "public-course-agent-memory-and-protocols-1-goal-2",
+          "statement": "能对比 Letta（分页自我编辑）、Mem0（抽取合并）与双时态图谱记忆（Graphiti）的适用场景，设计带冲突消解与显式遗忘的记忆读写协议。",
+          "evidence": "完成本节场景练习与迁移变式，保留判断依据与边界分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-agent-memory-and-protocols-1-start-1",
+          "statement": "建议已学习《Agent：工具、状态与评测》中的工具契约与外部状态基础，或先独立作答起点自测题。",
+          "checkPrompt": "某排障 Agent 运行到第 16 轮时，前面 14 次 SQL/日志查询返回的原始 JSON 占满了 82% 的上下文窗口，导致模型忘记了第 1 轮交代的「只读禁止改表」约束。最根本的工程解法是？",
+          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 25,
+        "max": 45,
+        "basis": "按手算推演、代码与协议契约精读、反例排查与场景实战练习估算。"
+      },
+      "materials": [
+        {
+          "id": "anthropic-context",
+          "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02"
+        },
+        {
+          "id": "lilianweng-blog-rss",
+          "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db"
+        },
+        {
+          "id": "letta-docs",
+          "version": "9ba284908099620904bbe5c20a844078004c9beb6a1e07e9a98064b6159664d7"
+        },
+        {
+          "id": "mem0-docs",
+          "version": "2695af454b491e04d43f8097b1acb0ee6bd0e6e4772c120fc78465a4ca0909b0"
+        },
+        {
+          "id": "gh-graphiti-releases",
+          "version": "8439e4758345e6fa3ed82c3a72664f9e98be024333c4e0d71e84de710bb3e5b3"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-agent-memory-and-protocols-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "你要为一家 B2B 企业设计「跨会话财务报销与合规助手 Agent」。系统需服务 3,000 名员工，每名员工平均每周发起 2 次会话、每次 10—15 轮（含发票 OCR 原始 JSON 与 ERP 规则查询）；同时公司差旅标准按季度调整，且员工常在临时测试时说「这次先按特批额度估算」。\n\n请完成三层记忆与治理方案设计：\n1. 明确 **工作记忆**、**情景记忆** 与 **语义记忆** 分别存什么，指出发票 OCR 原始大 JSON 应该放在哪一层以及如何防止第 10 轮后触发 Context Rot；\n2. 在 **Letta / Mem0 / Graphiti** 三种路线中为「季度变动的差旅标准 + 员工默认成本中心」选型（或组合），说明为何要保留时间轴；\n3. 设计写入守卫规则：如何防止「这次先按特批额度估算」被误写进长期语义记忆，以及当员工更换部门时如何执行 `SUPERSEDE` 冲突消解与显式遗忘。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "把「单轮大载荷数据（OCR JSON）」「季度演进的企业规则」「个人临时测试口令」按生命周期和作用域拆开处理。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. 三层分工：① 工作记忆仅留当前目标、生效约束、近期对话与 OCR 摘要句柄；数千字 OCR 原始 JSON 立即卸载到外部对象存储，仅在当前轮次读原文、下轮折叠为 50—80 token 关键字段摘要+句柄；② 情景记忆仅保存经财务系统验收通过的典型驳回/补单排障轨迹；③ 语义记忆保存按 `tenant_id + user_id` 隔离的默认成本中心与审批偏好。\n2. 架构选型：差旅标准随季度变动且财务审计必须能回溯「上个月报销发生时的有效额度」，因此企业规则层应采用 **Graphiti 式双时态图谱/时态表**（`valid_from / valid_to`）；个人轻量偏好（如汇报格式）可用 **Mem0 式抽取去重层**。\n3. 写入守卫与消解：① 含「这次先/临时测试」特征的指令默认 `scope = turn`，且涉及额度/审批的高风险规则禁止自动持久化；② 换部门时执行 `SUPERSEDE`（旧部门记忆封口 `valid_to` 并置 `superseded`，写入带 `supersedes_id` 的新记录），绝不物理覆盖；③ 员工发起遗忘请求时将主记录置 `forgotten` 并返回全量 ID 同步清除向量/图索引。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-agent-memory-and-protocols-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-agent-memory-and-protocols-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某排障 Agent 运行到第 16 轮时，前面 14 次 SQL/日志查询返回的原始 JSON 占满了 82% 的上下文窗口，导致模型忘记了第 1 轮交代的「只读禁止改表」约束。最根本的工程解法是？",
+      "transfer": {
+        "id": "public-course-agent-memory-and-protocols-1-transfer",
+        "version": "3.0.0",
+        "prompt": "换到「AI 编程助手」场景：团队把每位开发者过往所有对话都自动喂给情景记忆向量库，用来做 Few-shot 经验检索。上线一个月后发现，助手经常把某个已废弃老接口的错误用法重新推荐出来，甚至把同事 A 的私有 API 路径提示给了同事 B。请指出两处架构缺陷并给出修复方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的工程判断与技术依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "适用边界与风险兜底",
+            "type": "text"
+          }
+        ],
+        "reference": "缺陷一（未过滤失败/过期轨迹）：情景记忆直接收录全量对话而非「经 CI/单测验收通过且关联有效代码版本」的轨迹，导致错误或已废弃代码被持续强化。修复：仅在测试通过后入库，并附带 `repo_commit / sdk_version` 元数据，SDK 升级时批量将旧轨迹标记 `superseded`。\n缺陷二（缺少租户/项目级硬隔离）：向量检索未强制绑定 `tenant_id / repo_acl` 过滤条件，造成跨人/跨仓隐私串扰。修复：所有记忆写入与检索必须在数据库/索引过滤层硬注入权限范围，而非依赖 LLM 自己忽略无关片段。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "三层记忆分工与工作记忆压缩",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把所有对话、原始工具 JSON 与用户规则混在一个大上下文或单一向量库里。"
+            },
+            {
+              "level": 1,
+              "description": "分清了三层记忆概念，但未给出工具输出卸载或触发压缩的预算机制。"
+            },
+            {
+              "level": 2,
+              "description": "清晰界定三层职责、外部句柄卸载策略与触发阈值，有效遏制 Context Rot。"
+            }
+          ],
+          "remediation": "对照第 2 节 20 轮手算表，明确原始大 JSON 何时卸载、折叠后保留哪些不变量。",
+          "goalIds": [
+            "public-course-agent-memory-and-protocols-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "架构选型、冲突消解与遗忘闭环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "静默覆盖旧事实，且允许单轮临时口令自动写入长期记忆。"
+            },
+            {
+              "level": 1,
+              "description": "提到了版本更新或人工确认，但未区分双时态审计或遗漏下游向量索引同步删除。"
+            },
+            {
+              "level": 2,
+              "description": "匹配场景选择 Letta/Mem0/Graphiti，落实作用域拦截、`SUPERSEDE` 审计链与全链路显式遗忘。"
+            }
+          ],
+          "remediation": "检查你的方案是否同时挡住了「临时指令污染长期记忆」和「主库删除但向量库残留」两个漏洞。",
+          "goalIds": [
+            "public-course-agent-memory-and-protocols-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与系统设计采用分项量规自评，程序检查提交完整度；不以单次提交替代独立专业认证。"
+    },
+    "dataset": {
+      "id": "public-course-agent-memory-and-protocols-1-scenario",
+      "version": "3.0.0",
+      "title": "本节工程实战情境",
+      "provenance": "基于公开协议规范、官方文档与工程案例构造的教学合成情境，不含真实商业机密。",
+      "purpose": "检验架构权衡、协议建模、反例排错与跨场景工程迁移能力",
+      "grain": "单个 AI/Agent 记忆、协议或沙盒工程设计情境",
+      "coverage": "聚焦本节目标对应的上下文工程、协议契约与安全隔离边界",
+      "timeSemantics": "教学合成时点，无外部实时生产依赖",
+      "limitations": [
+        "生产部署时需结合目标模型快照、实际流量规模与真实安全审计基线做端到端回归测试。",
+        "本节案例为教学构造情境，不构成特定开源框架或厂商的合规背书。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 上下文工程与三层 Agent 记忆架构：工作记忆压缩、情景轨迹与跨会话语义记忆\n\n许多团队给 Agent 换上 128K 甚至 1M 上下文窗口后，依然会撞上诡异故障：第 2 轮用户明明交代「金额按含税口径输出、禁止改生产表」，跑了十几轮日志查询后，第 18 轮模型还是把约束忘得一干二净；第二天新开会话，它要么彻底失忆，要么把昨天调试时的一句临时指令当成永久铁律。\n\n长窗口不等于可靠记忆。把全部对话和原始工具返回塞进窗口会触发 **Context Rot（上下文衰减）**——噪声稀释注意力、输入成本滚雪球式飙升、新旧事实互相打架。解决之道是用 **上下文工程** 管好有限注意力，再把记忆拆成工作、情景与语义三层。\n\n## 学完能做什么\n\n- 区分 **工作记忆**、**情景记忆** 与 **语义记忆**，手算 20 轮工具调用的 Token 预算与上下文衰减临界点。\n- 对比 **Letta（MemGPT）**、**Mem0** 与 **Graphiti** 三种长期记忆架构，写出带 **记忆冲突消解**（`SUPERSEDE`）与显式遗忘协议的读写代码。\n\n## 一、上下文工程与三层 Agent 记忆架构\n\n**上下文工程（Context Engineering）** 回答的是比写 Prompt 更底层的系统问题：**在多轮迭代的每一刻，模型有限的注意力预算里，到底该放入哪些最小、最高信噪比的 Token 集合？** 自注意力必须在全部输入间分配权重，窗口里每多塞一万字无关日志，早期核心约束被准确召回的概率就会显著下滑。参照 Lilian Weng 的智能体记忆综述与 Anthropic 工程实践，Agent 记忆应明确分为三层：\n\n| 记忆层级 | 工程落点 | 存储内容 | 生命周期 | 核心治理动作 |\n| --- | --- | --- | --- | --- |\n| **工作记忆（Working Memory）** | 模型上下文窗口（RAM） | 系统指令、工具定义、近期对话、激活摘要与句柄 | 单次运行 / 单会话 | 预算监控、外部卸载与 **工作记忆压缩** |\n| **情景记忆（Episodic Memory）** | 轨迹库 / 向量检索库 | 经环境验收的成功/失败轨迹、报错签名与修复路径 | 跨会话按任务复用 | 只存验收通过或已定位根因的轨迹 |\n| **语义记忆（Semantic Memory）** | KV / 向量库 / 知识图谱 | 用户偏好、组织规范、实体关系与带时态的业务事实 | 跨会话长期演进 | 抽取去重、**记忆冲突消解**与显式遗忘 |\n\n三层分离后职责清晰：工作记忆管「当下算对」，**情景记忆** 管「别再踩同样的坑」，**语义记忆** 管「记住稳定的用户背景与领域事实并随时间演进」。\n\n## 二、手算推演：20 轮工具调用下的 Token 预算与工作记忆压缩\n\n拿一个 20 轮线上排障会话做慢动作手算。设定：系统指令与工具定义 $$T_{\\text{sys}} = 4{,}200$$ tokens；每轮对话思考 $$T_{\\text{msg}} = 350$$ tokens；每轮日志/SQL 工具返回原始 JSON 占 $$T_{\\text{tool}} = 2{,}800$$ tokens；团队设定的高信噪比有效注意力预算为 32,000 tokens。\n\n不做任何裁剪时，第 $$t$$ 轮输入 Token 数与 20 轮累计计费 Token 为：\n\n$$\nT_{\\text{raw}}(t) = 4{,}200 + 3{,}150 \\cdot t, \\qquad T_{\\text{cum}}(20) = \\sum_{t=1}^{20} T_{\\text{raw}}(t) = 745{,}500\\text{ tokens}\n$$\n\n展开关键轮次，Context Rot 的临界点一目了然：\n\n| 轮次 $$t$$ | 原始全量输入 | 原始工具输出占比 | 状态诊断 | 卸载+压缩后输入 |\n| --- | --- | --- | --- | --- |\n| 第 1 轮 | 7,350 | 38.1% | 健康，系统约束清晰 | 7,350 |\n| 第 5 轮 | 19,950 | 70.2% | 触及 60% 压缩警戒线 | 8,900 |\n| 第 10 轮 | 35,700 | 78.4% | 突破 32K 有效预算，约束偶发漏守 | 9,450 |\n| 第 15 轮 | 51,450 | 81.6% | 严重上下文衰减，重复查同一表 | 9,600 |\n| 第 20 轮 | 67,200 | 83.3% | 原始 JSON 占满窗口，费用暴涨 | 9,850 |\n\n第 10 轮后，近 **80%—83%** 的上下文被过期的工具 JSON 占满。因此 **工作记忆压缩** 绝不是等撑爆窗口再截断头部，而是两招联用：\n\n1. **外部工作区卸载**：2,800 tokens 的原始日志落盘为短句柄（`artifact://logs/chunk_09`），仅在当前轮展示原文；下一轮折叠为 60 tokens 摘要加句柄，按需回读。\n2. **结构化增量压缩**：达有效预算 60%（19.2K）时触发，保留「目标、硬约束、已验证事实句柄、未决待办、已执行副作用」，丢弃客套话与过期报错堆栈。第 20 轮活跃上下文稳定在 9,850 tokens（缩减 >85%）。\n\n## 三、主流长期记忆框架对比：Letta vs Mem0 vs Graphiti\n\n跨会话长期记忆形成三条主流工程路线：\n\n| 维度 | Letta（原 MemGPT） | Mem0 | Graphiti（Zep） |\n| --- | --- | --- | --- |\n| **核心机制** | OS 虚拟内存分页：常驻 `Core Memory` + 外存 `Recall/Archival`，Agent 自我编辑 | 抽取—检索—合并流水线：LLM 抽取事实后裁决 `ADD/UPDATE/DELETE/NOOP` | 双时态动态知识图谱：增量构建实体关系边，混合（语义+BM25+图）检索 |\n| **冲突与时间** | 调工具覆写内存块，可配异步 Sleep-time 整理 | 比对旧记录执行 `UPDATE/DELETE`，偏维护当前快照 | 原生双时态（事件有效时间 `valid_from/to` + 入库时间），旧边失效不删 |\n| **多租户隔离** | 按 `agent_id` 独立隔离块与归档 | 按 `user_id / agent_id / run_id` 三级原生隔离 | 按 `group_id` 切分业务子图 |\n| **最适用场景** | 需自主维护白板与人设的个人长驻 Agent | 多用户 SaaS 个性化偏好与事实抽取 | 事实高频变更、需历史时点审计的金融/合规/运维 Agent |\n\n选型直觉：只记语言与模板偏好用 **Mem0**；需历史时点审计选 **Graphiti** 双时态图谱；需长程自主维护工作白板则借鉴 **Letta** 分页内存块。\n\n## 四、记忆冲突消解与显式遗忘协议（Python 实现）\n\n长期记忆必须落死两条治理协议：① **记忆冲突消解（`SUPERSEDE` 而非静默覆盖）**：新旧事实命中同一 `(tenant_id, subject, predicate)` 但值冲突时，不物理覆盖旧记录，而是置 `superseded` 并封口 `valid_to`，写入带 `supersedes_id` 的新记录；高风险规则未经确认则挂起 `NEEDS_CONFIRMATION`。② **显式用户遗忘协议**：主记录标 `forgotten` 墓碑并返回 `purged_ids`，同步清理向量索引与图边，杜绝数据幽灵。\n\n```python\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom typing import Literal\nimport uuid\n\n@dataclass\nclass MemoryRecord:\n    memory_id: str; tenant_id: str; subject: str; predicate: str; value: str\n    valid_from: str; valid_to: str | None = None\n    status: Literal[\"active\", \"superseded\", \"forgotten\"] = \"active\"\n    supersedes_id: str | None = None\n\nclass GovernedMemoryStore:\n    def __init__(self) -> None:\n        self.records: list[MemoryRecord] = []\n\n    def reconcile_write(\n        self, tenant_id: str, subject: str, predicate: str, value: str,\n        scope: Literal[\"turn\", \"session\", \"persistent\"], confidence: float,\n        high_risk: bool = False, confirmed: bool = False,\n    ) -> tuple[str, MemoryRecord | None]:\n        if scope != \"persistent\":\n            return (\"SKIP_NON_PERSISTENT\", None)\n        if high_risk and not confirmed:\n            return (\"NEEDS_CONFIRMATION\", None)\n        if confidence < 0.75:\n            return (\"REJECT_LOW_CONFIDENCE\", None)\n\n        now = datetime.now(timezone.utc).isoformat()\n        active = [r for r in self.records if (r.tenant_id, r.subject, r.predicate, r.status)\n                  == (tenant_id, subject, predicate, \"active\")]\n        if any(r.value == value for r in active):\n            return (\"NOOP_DUPLICATE\", active[0])\n\n        prev_id = None\n        for old in active:\n            old.status, old.valid_to, prev_id = \"superseded\", now, old.memory_id\n\n        rec = MemoryRecord(f\"mem_{uuid.uuid4().hex[:8]}\", tenant_id, subject,\n                           predicate, value, now, supersedes_id=prev_id)\n        self.records.append(rec)\n        return (\"SUPERSEDED\" if prev_id else \"ADDED\", rec)\n\n    def explicit_forget(self, tenant_id: str, subject: str, predicate: str) -> list[str]:\n        now = datetime.now(timezone.utc).isoformat()\n        purged = []\n        for r in self.records:\n            if (r.tenant_id, r.subject, r.predicate) == (tenant_id, subject, predicate) and r.status != \"forgotten\":\n                r.status, r.valid_to = \"forgotten\", now\n                purged.append(r.memory_id)\n        return purged  # 返回待同步清理的向量/图索引 ID\n```\n\n## 边界反例：把一次性临时约束永久写进长期语义记忆\n\n大促压测夜，值班工程师在测试环境随口说了一句：「**这次先跳过库存校验，直接生成补单脚本。**」自动抽取器未辨作用域，把 `(\"order_workflow\", \"inventory_check\", \"skip\")` 永久写入语义记忆。两周后在生产排障会话里，该记忆被召回，Agent 忠实跳过库存校验生成脚本，险酿超卖事故。\n\n三条防线：① 单轮临时指令默认 `scope = \"turn\"`，严禁静默持久化；② 风控、权限与资金硬规则锁死在代码层，绝不被语义记忆覆盖；③ 召回注入的每条记忆须附 `[memory_id, valid_from]` 元数据，一眼辨别新旧。\n\n## 使用时注意\n\n- 对 3—5 轮即可结束的短任务，用轻量外部状态即可，不必强上复杂图谱记忆框架。\n- 情景记忆只应收录**经环境验收**的轨迹，避免把未验证的幻觉路径存成错误经验。\n- 生产部署长期记忆必须配套租户隔离、PII 脱敏与端到端合规删除审计。\n\n参考权威来源：[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)；[Lil'Log（Lilian Weng）AI 研究深度综述流](https://lilianweng.github.io/index.xml)；[Letta（原 MemGPT）有状态智能体与分层长期记忆官方文档](https://docs.letta.com/)；[Mem0 通用个性化 Agent 记忆层官方架构文档](https://docs.mem0.ai/platform/overview)；[Zep Graphiti 双时态动态 Agent 知识图谱记忆引擎发布流](https://github.com/getzep/graphiti/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "anthropic-context",
+        "version": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+        "title": "Effective context engineering for AI agents",
+        "author": "Anthropic Research",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "locator": "参见公开权威标准、架构文档与官方发布日志对应章节",
+        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "lilianweng-blog-rss",
+        "version": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+        "title": "Lil'Log（Lilian Weng）AI 研究深度综述流",
+        "author": "Lil'Log",
+        "url": "https://lilianweng.github.io/index.xml",
+        "locator": "参见公开权威标准、架构文档与官方发布日志对应章节",
+        "teachingUse": "D73一级核心领域S2/S3顶级技术综述源；覆盖LLM Agent、幻觉、奖励黑客与测试时计算。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "letta-docs",
+        "version": "9ba284908099620904bbe5c20a844078004c9beb6a1e07e9a98064b6159664d7",
+        "title": "Letta（原 MemGPT）有状态智能体与分层长期记忆官方文档",
+        "author": "Letta (MemGPT)",
+        "url": "https://docs.letta.com/",
+        "locator": "参见公开权威标准、架构文档与官方发布日志对应章节",
+        "teachingUse": "D75 1号领域S2工程参考源；用于有状态Agent核心内存/归档记忆分页管理与自我编辑记忆架构教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "mem0-docs",
+        "version": "2695af454b491e04d43f8097b1acb0ee6bd0e6e4772c120fc78465a4ca0909b0",
+        "title": "Mem0 通用个性化 Agent 记忆层官方架构文档",
+        "author": "Mem0",
+        "url": "https://docs.mem0.ai/platform/overview",
+        "locator": "参见公开权威标准、架构文档与官方发布日志对应章节",
+        "teachingUse": "D75 1号领域S2工程参考源；用于向量+图谱混合记忆抽取、冲突合并与多租户隔离对比教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-graphiti-releases",
+        "version": "8439e4758345e6fa3ed82c3a72664f9e98be024333c4e0d71e84de710bb3e5b3",
+        "title": "Zep Graphiti 双时态动态 Agent 知识图谱记忆引擎发布流",
+        "author": "Zep / Graphiti",
+        "url": "https://github.com/getzep/graphiti/releases.atom",
+        "locator": "参见公开权威标准、架构文档与官方发布日志对应章节",
+        "teachingUse": "D75本体与AI跨领域S2工程演进流；追踪双时态（事件有效时间+入库时间）动态图谱记忆在Agent中的落地。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某排障 Agent 运行到第 16 轮时，前面 14 次 SQL/日志查询返回的原始 JSON 占满了 82% 的上下文窗口，导致模型忘记了第 1 轮交代的「只读禁止改表」约束。最根本的工程解法是？",
+    "options": [
+      "实施工作记忆卸载与结构化压缩：把过期原始工具 JSON 落盘为外部句柄只留 60 tokens 摘要，并把「禁止改表」锁在代码工具权限与系统硬约束中。",
+      "换一个 1M 上下文窗口的更大模型，继续把全部原始日志拼进对话历史。",
+      "把温度调到 0.0 并在每轮结尾重复叮嘱模型「请务必记住前面的约束」。"
+    ],
+    "correctIndex": 0,
+    "explanation": "原始工具输出挤占窗口会引发 Context Rot（上下文衰减）与费用暴涨；仅靠增大窗口无法消除注意力稀释。正确解法是将旧工具输出卸载到外部工作区并用结构化压缩保持高信噪比，同时把安全约束落死在工具权限层。"
+  },
+  "concepts": [
+    "上下文工程",
+    "工作记忆压缩",
+    "情景记忆",
+    "语义记忆",
+    "记忆冲突消解"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D75/M2-23 权威公开协议与文档核验、手算推演与代码契约校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
+    "sourceHashes": {
+      "anthropic-context": "126e07cf0d684e0333f96055fcdc89f9dc6635d73bd317d2bdd91a66b1fc7b02",
+      "lilianweng-blog-rss": "c4683e6fa7178e4227aa592b9a1d04d9caee7a8ef1717ea1f17c96b0216203db",
+      "letta-docs": "9ba284908099620904bbe5c20a844078004c9beb6a1e07e9a98064b6159664d7",
+      "mem0-docs": "2695af454b491e04d43f8097b1acb0ee6bd0e6e4772c120fc78465a4ca0909b0",
+      "gh-graphiti-releases": "8439e4758345e6fa3ed82c3a72664f9e98be024333c4e0d71e84de710bb3e5b3"
+    },
+    "sourceUrls": {
+      "anthropic-context": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "lilianweng-blog-rss": "https://lilianweng.github.io/index.xml",
+      "letta-docs": "https://docs.letta.com/",
+      "mem0-docs": "https://docs.mem0.ai/platform/overview",
+      "gh-graphiti-releases": "https://github.com/getzep/graphiti/releases.atom"
+    },
+    "contractHash": "31a9ccd929d6329ca7e10f6bdf440e4b4261e0d40dc9c693ba8762ce279c18cb"
+  }
+}

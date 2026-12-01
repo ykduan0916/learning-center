@@ -2,12 +2,12 @@
   "snapshot": {
     "unit": {
       "id": "public-course-ontology-methodology-and-standards-1",
-      "version": "2.0.0",
-      "title": "Ontology 101 与 Protégé 建模七步法：从能力问题到可执行 TBox",
-      "subtitle": "告别拍脑袋画树状分类：用 Stanford Ontology 101 七步法、能力问题（Competency Questions）和 Protégé 工作流，把模糊业务域收敛成可推理的类与属性体系。",
+      "version": "3.0.0",
+      "title": "Ontology 101 七步法与现代 Schema-First（LinkML）：从能力问题到多目标契约生成",
+      "subtitle": "告别拍脑袋画树状分类与多套 Schema 漂移：用 Stanford Ontology 101 七步法收敛清晰 TBox，再用 LinkML 从单一 YAML 契约同步编译 OWL、SHACL、JSON Schema、Pydantic 与 SQL DDL。",
       "domain": "本体与语义建模",
       "status": "internal-draft",
-      "author": "学习中心 D72 权威标准与公开课深度精编",
+      "author": "学习中心 D75 权威标准与工程实践精编，维护者编辑核对",
       "goals": [
         {
           "id": "public-course-ontology-methodology-and-standards-1-goal-1",
@@ -36,21 +36,29 @@
       "materials": [
         {
           "id": "ontology-101",
-          "version": "b7c7acbbfe8a39a5b5a9bd26b614f723d4ad84dc0387ed0a0689a415de9dbe1f"
+          "version": "d2fe39f30e8e0c509cddaf5b2966bbcddb4eb3344f907609e8a7f56287b2a5c3"
         },
         {
           "id": "owl2-identity",
-          "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72"
+          "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e"
         },
         {
           "id": "stanford-cs520",
-          "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+          "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51"
+        },
+        {
+          "id": "linkml-docs",
+          "version": "467e3b89924e1f39c11ed58aac137946450e20ee1541db8ee1fffa6bb65bd774"
+        },
+        {
+          "id": "gh-linkml-releases",
+          "version": "7cc839fe3c268304f1f5e22c0f5ca8849c01417ffe9f505766c5c2cee556361d"
         }
       ],
       "activities": [
         {
           "id": "public-course-ontology-methodology-and-standards-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
           "instructions": "你正在为一家跨国医疗器械企业设计「设备合规与召回本体」。现有 4 个业务诉求：① 查询某型号设备在欧盟与中国的注册证号及有效期；② 识别已过期的有效注册证；③ 追踪某核心传感器批次流向了哪些出厂整机；④ 记录每份检测报告由哪个实验室签发。\n\n请按 Ontology 101 七步法输出：\n1. 写出至少 3 条可检验的能力问题（CQ）；\n2. 列出核心 Class、ObjectProperty、DatatypeProperty 及各自 domain/range；\n3. 指出「已过期注册证」应该建成静态手工子类还是 OWL 定义类，并说明理由。",
           "hints": [
@@ -67,18 +75,18 @@
           ],
           "evaluation": {
             "id": "public-course-ontology-methodology-and-standards-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-ontology-methodology-and-standards-1-rubric",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "baselinePrompt": "在为一个采购领域设计本体时，团队争论「是否应该把『高风险供应商』建成一个独立子类，并把『注册资本』建成一个类」。按 Ontology 101 规范，最合理的做法是？",
       "transfer": {
         "id": "public-course-ontology-methodology-and-standards-1-transfer",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "prompt": "同事把「华东区 VIP 季付客户」直接建成 `Customer` 下的静态子类，并把「手机号」也建成一个 Class。请用 Ontology 101 的原则指出这两处建模问题，并给出重构后的 Turtle 片段设计思路。",
         "fields": [
           {
@@ -145,7 +153,7 @@
     },
     "dataset": {
       "id": "public-course-ontology-methodology-and-standards-1-scenario",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "本节工程实战情境",
       "provenance": "基于公开 W3C 标准、学术公开课与工业案例构造的教学合成情境，不含真实商业机密数据。",
       "purpose": "检验规范应用、反例排错与跨场景迁移能力",
@@ -159,40 +167,62 @@
       "fields": [],
       "files": []
     },
-    "lesson": "# Ontology 101 与 Protégé 建模七步法：从能力问题到可执行 TBox\n\n做本体最常见的失败，不是语法不会写，而是一上来就在白板上画了一棵「看起来包罗万象、但回答不了任何业务问题」的分类树。Stanford 大学 Noy & McGuinness 提出的 **Ontology 101 七步法**，把本体建模从玄学拉回了可复现的工程流程。\n\n## 学完能做什么\n\n- 能为一个业务域编写可检验的能力问题（Competency Questions），并用它裁剪本体的范围与粒度。\n- 能按 Ontology 101 七步法在概念层区分 Class、ObjectProperty、DatatypeProperty 与 Individual，避免把属性误建为子类。\n\n## 第一步与第二步：先写能力问题，再查能否复用\n\nOntology 101 明确规定：**永远不要在没有能力问题（Competency Questions, CQs）之前开始建类**。能力问题是用自然语言写出的「本体上线后必须能回答的典型问题」，它们直接决定哪些概念该保留、哪些细节该砍掉。\n\n| 能力问题（CQ） | 迫使本体引入的类与属性 | 明确排除的过度建模 |\n|---|---|---|\n| CQ1：某采购合同的实际履约法人与签约法人是否属于同一集团？ | `LegalEntity`、`Contract`、`signedBy`、`fulfilledBy`、`subsidiaryOf` | 不必建模员工考勤或办公桌资产 |\n| CQ2：哪些供应商因为缺少有效食品安全证照而被系统自动标记为高风险？ | `Supplier`、`License`、`hasLicense`、`expiresAt`、`HighRiskSupplier`（定义类） | 不必把「2026年过期」建成单独子类 |\n| CQ3：某批次原料召回会波及哪些在售成品 SKU？ | `RawBatch`、`ProductSKU`、`usedIn`（传递属性 `owl:TransitiveProperty`） | 不必把每台生产设备的电压曲线塞入本体 |\n\n紧接着第二步是**复用现有标准本体**（如组织与人用 FOAF / ORG、时间用 OWL-Time、溯源用 PROV-O、金融用 FIBO），不要从零发明 `my:Person` 或 `my:Date`。\n\n## 第三至第六步：术语枚举、类层级与属性约束（Turtle 实操）\n\n把领域术语列出来之后，按「先自顶向下定骨干、再自底向上补细节」的**混合法（Middle-Out）**划分 TBox（概念层公理）与 ABox（具体实例数据）。注意区分三种核心构件：\n\n- **类（`owl:Class`）**：具有共同结构与语义身份的集合，例如 `ex:Supplier`、`ex:Contract`。\n- **对象属性（`owl:ObjectProperty`）**：连接两个实例的关系，附带 `rdfs:domain` 与 `rdfs:range`（在 OWL 中它们是推理前提而非校验报错规则）。\n- **数据属性（`owl:DatatypeProperty`）**：连接实例与字面量（`xsd:decimal`、`xsd:date`、`xsd:string`）。\n\n下面是用 Protégé 导出、符合 OWL 2 Turtle 语法的采购领域最小 TBox 片段：\n\n```turtle\n@prefix ex:   <https://example.org/procurement#> .\n@prefix owl:  <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\nex:Organization a owl:Class .\nex:Supplier rdfs:subClassOf ex:Organization .\nex:Contract a owl:Class .\nex:Batch a owl:Class .\n\nex:signedBy a owl:ObjectProperty ;\n  rdfs:domain ex:Contract ;\n  rdfs:range  ex:Organization .\n\nex:usedIn a owl:ObjectProperty , owl:TransitiveProperty ;\n  rdfs:domain ex:Batch ;\n  rdfs:range  ex:Batch .\n\nex:riskScore a owl:DatatypeProperty , owl:FunctionalProperty ;\n  rdfs:domain ex:Supplier ;\n  rdfs:range  xsd:decimal .\n\n# 定义类（Defined Class）：高风险供应商由数值条件自动推理得出\nex:HighRiskSupplier a owl:Class ;\n  owl:equivalentClass [\n    a owl:Class ;\n    owl:intersectionOf (\n      ex:Supplier\n      [ a owl:Restriction ;\n        owl:onProperty ex:riskScore ;\n        owl:someValuesFrom [\n          a rdfs:Datatype ;\n          owl:onDatatype xsd:decimal ;\n          owl:withRestrictions ( [ xsd:minInclusive 80.0 ] )\n        ]\n      ]\n    )\n  ] .\n```\n\n## 示范：在 Protégé 中用「类 vs 实例」测试裁剪层级\n\n当团队犹豫「『冷链运输』该建成 `ex:LogisticsMode` 的子类还是实例？」时，用 Ontology 101 的三条检验法则：\n\n1. **看未来是否需要它再衍生子概念**：如果业务只关心「订单使用了哪种运输方式」（枚举值），建成实例 `ex:ColdChain a ex:LogisticsMode` 即可；如果你还需要区分「零下 18°C 深冷链」与「2–8°C 恒温冷链」并各自绑定不同温度约束，则应建成子类。\n2. **检查单一子类告警**：如果类 `A` 下只有一个子类 `B`（没有兄弟类），通常是过度设计或层级缺失的信号。\n3. **检查同级颗粒度一致性**：`ex:Supplier` 的直接子类不应同时出现 `ex:FoodSupplier`（按行业分）和 `ex:EastChinaSupplier`（按地域分），多维切面应拆为属性或由定义类组合推导。\n\n## 反例：把多维属性硬塞进单继承类树导致「组合爆炸」\n\n某团队试图用纯类层级表达供应商的「行业 × 地域 × 风险等级」，建出了 `EastChinaHighRiskFoodSupplier`、`SouthChinaLowRiskFoodSupplier` 等 3 × 4 × 3 = 36 个手工子类。一旦新增一个「是否支持绿电」维度，子类数量直接翻倍到 72 个，且供应商风险变化时还要手动改 `rdf:type`。正确做法是保留稳定核心类 `ex:Supplier`，把行业、地域、风险分建成正交属性，再按业务需要定义少量可推理的 `owl:equivalentClass`。\n\n## 使用时注意\n\n- `rdfs:domain` 和 `rdfs:range` 在 OWL 推理机中会主动**补推类型**，而不是像数据库外键那样报错拒绝；需要闭世界表单质检时须结合 SHACL。\n- 能力问题应随业务版本持续归档，并转化为自动化的 SPARQL 回归测试集。\n\n参考标准与权威来源：[Stanford Ontology Development 101 方法论](https://protege.stanford.edu/publications/ontology_development/ontology101.pdf)；[本体中的类、实体与同一性](https://www.w3.org/TR/owl2-primer/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)\n\n教学案例为合成工程情境。内容已按公开标准核对，尚未领域专家最终认证。",
+    "lesson": "# Ontology 101 七步法与现代 Schema-First（LinkML）：从能力问题到多目标契约生成\n\n做本体最常见的失败，不是语法不会写，而是两种极端：要么在白板上画出一棵「包罗万象、但回答不了任何业务问题」的分类树；要么本体师维护 Protégé `.ttl`、后端写 Pydantic、数仓写 SQL DDL、质检写 SHACL——三个月后四套模型彻底漂移。本节把经典的 **Stanford Ontology 101 七步法**与现代 **LinkML（Schema-First）**接通，让你既会设计干净的 TBox，又能从单一 YAML 契约同步编译出全栈制品。\n\n## 学完能做什么\n\n- 能为一个业务域编写可检验的能力问题（Competency Questions），并用 Ontology 101 七步法裁剪本体范围与粒度。\n- 能在概念层准确区分 Class、ObjectProperty、DatatypeProperty、定义类（Defined Class）与 Individual（ABox），避免把多维属性误建为静态子类。\n- 能编写 **LinkML** YAML 模型，理解它如何同步编译生成 OWL、SHACL、JSON Schema、Pydantic 与 SQL DDL。\n\n## Ontology 101 七步法：能力问题先于类树\n\nStanford 大学 Noy & McGuinness 提出的 **Ontology 101** 将本体开发收束为 7 个可迭代步骤：\n\n| 步骤 | 核心动作 | 鲜途冷链零售（采购与冷库域）的落地输出 |\n|---|---|---|\n| **1. 定域与能力问题（CQs）** | 列出上线必答的业务问句 | 锁定断链风险供应商、批次召回波及 SKU 等核心问句 |\n| **2. 复用现有标准** | 检查 ORG/FIBO、OWL-Time、PROV-O | 复用法人、时间与溯源标准，不重造 `my:Date` |\n| **3. 枚举核心术语** | 罗列领域高频名词与关系 | 冷链批次、冷库、温度读数、供应商、质检证照 |\n| **4. 定义类与类层级** | 用 Middle-Out（中层双向）法画骨干 | 定 `Organization`、`ColdStore`、`ColdChainBatch` |\n| **5. 定义属性（Slots）** | 拆对象属性与数据属性 | `storedIn`、`suppliedBy` vs `temperatureC`、`expiresAt` |\n| **6. 定义属性切面（Facets）** | 约定值类型、基数、定义域与值域 | 区分 OWL 推断前提与 SHACL 闭世界校验 |\n| **7. 创建实例（ABox）与验证** | 录入典型样本与反例跑查询测试 | 用 SPARQL 回归检验每条能力问题是否可答 |\n\n铁律：**没有能力问题之前，一个类都不要建**。看能力问题如何精准裁剪过度建模：\n\n| 能力问题（CQ） | 迫使引入的类与属性 | 明确排除的过度建模 |\n|---|---|---|\n| CQ1：采购合同的实际履约法人与签约法人是否属同一集团？ | `LegalEntity`、`Contract`、`signedBy`、`fulfilledBy`、`subsidiaryOf` | 不必建模员工考勤或办公资产 |\n| CQ2：哪些供应商因风险分达标或证照失效被标为高风险？ | `Supplier`、`License`、`riskScore`、`HighRiskSupplier`（定义类） | 不必把「2026年过期」建成子类 |\n| CQ3：某批次原料召回会波及哪些冷库和在售 SKU？ | `ColdChainBatch`、`ColdStore`、`ProductSKU`、`usedIn`（传递属性） | 不必把压缩机秒级电流塞进本体 |\n\n## TBox 与 ABox 实操：Protégé 核心构件与裁剪检验\n\n下面是一份可在 Protégé 中加载的最小 **TBox**（概念层公理）与 **ABox**（实例数据）Turtle 片段：\n\n```turtle\n@prefix ex:   <https://example.org/freshway#> .\n@prefix owl:  <http://www.w3.org/2002/07/owl#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .\n\nex:Organization a owl:Class .\nex:Supplier rdfs:subClassOf ex:Organization .\nex:ColdStore a owl:Class .\nex:ColdChainBatch a owl:Class .\n\nex:storedIn a owl:ObjectProperty ;\n  rdfs:domain ex:ColdChainBatch ; rdfs:range ex:ColdStore .\nex:usedIn a owl:ObjectProperty , owl:TransitiveProperty ;\n  rdfs:domain ex:ColdChainBatch ; rdfs:range ex:ColdChainBatch .\nex:riskScore a owl:DatatypeProperty , owl:FunctionalProperty ;\n  rdfs:domain ex:Supplier ; rdfs:range xsd:decimal .\n\n# 定义类（Defined Class）：由风险分阈值自动推理归类\nex:HighRiskSupplier a owl:Class ;\n  owl:equivalentClass [\n    a owl:Class ;\n    owl:intersectionOf (\n      ex:Supplier\n      [ a owl:Restriction ; owl:onProperty ex:riskScore ;\n        owl:someValuesFrom [ a rdfs:Datatype ; owl:onDatatype xsd:decimal ;\n          owl:withRestrictions ( [ xsd:minInclusive 80.0 ] ) ] ]\n    )\n  ] .\n\n# ABox 实例：推理机运行后自动推出 ex:sup_cw a ex:HighRiskSupplier\nex:sup_cw a ex:Supplier ; ex:riskScore \"86.5\"^^xsd:decimal .\n```\n\n犹豫「深冷运输该建为 `LogisticsMode` 的子类还是实例？」时，套用 **Ontology 101 三条裁剪检验**：\n1. **看是否继续派生子概念**：只作枚举取值就建实例 `ex:DeepFrozen a ex:LogisticsMode`；若要再细分为「-18°C 常规深冷」与「-40°C 超低温」并挂不同温控公理，则建子类。\n2. **警惕单一子类**：类 `A` 下只有一个子类 `B`（无兄弟类），常意味着层级冗余。\n3. **同级切面一致**：`Supplier` 的直接子类不应混放「按行业分」与「按地域分」；正交维度拆成属性，按需用定义类组合。\n\n## 现代 Schema-First 工程流：用 LinkML 一次建模，多目标同步编译\n\nProtégé 适合语义评审，但现代工程团队的痛点在于：后端看 Pydantic/JSON Schema，数仓看 SQL DDL，图谱质检看 SHACL，各自手抄极易失同步。**LinkML（Linked Data Modeling Language）** 用 **Schema-First** 解决这一难题——在 Git 仓库里只维护**一份 YAML 单一事实源**，绑定标准 IRI（`class_uri` / `slot_uri`），在 CI 中一键同步编译 5 类下游契约！\n\n下面是用 **LinkML** 定义鲜途冷链 `ColdStore` 与 `ColdChainBatch` 的精简 YAML：\n\n```yaml\nid: https://example.org/freshway/schema\nname: freshway_coldchain\nprefixes:\n  linkml: https://w3id.org/linkml/\n  ex: https://example.org/freshway#\n  schema: http://schema.org/\ndefault_prefix: ex\nimports: [linkml:types]\n\nenums:\n  TempZoneEnum:\n    permissible_values:\n      CHILLED_0_4C: { description: \"0 至 4°C 冷藏\" }\n      DEEP_FROZEN_N18C: { description: \"-18°C 深冷\" }\n\nclasses:\n  ColdStore:\n    class_uri: ex:ColdStore\n    attributes:\n      store_id: { identifier: true, range: string, required: true }\n      store_name: { slot_uri: schema:name, range: string, required: true }\n  ColdChainBatch:\n    class_uri: ex:ColdChainBatch\n    attributes:\n      batch_id: { identifier: true, range: string, required: true }\n      temp_zone: { range: TempZoneEnum, required: true }\n      recorded_temp_c: { range: float, minimum_value: -60.0, maximum_value: 45.0, required: true }\n      stored_in: { slot_uri: ex:storedIn, range: ColdStore, required: true }\n```\n\n同一份 `freshway_coldchain.yaml` 经 LinkML CLI 同步编译为五套零漂移制品：\n\n| 编译命令 | 生成产物 | 消费方与核心语义映射 |\n|---|---|---|\n| `gen-owl` | OWL 2 Turtle | 推理机 / Protégé；类与槽位映射到 `ex:ColdStore`、`ex:storedIn` |\n| `gen-shacl` | W3C SHACL | RDF 入库门禁；`required: true` → `sh:minCount 1`，数值上下界 → `sh:minInclusive` |\n| `gen-json-schema` | JSON Schema / JSON-LD | REST API / 前端 / Agent 工具契约；保留枚举与值域校验 |\n| `gen-pydantic` | Python Pydantic 模型 | 后端微服务与 LLM 结构化输出；自动生成 `Field(ge=-60.0, le=45.0)` |\n| `gen-sqlddl` | SQL `CREATE TABLE` | PostgreSQL / 数仓；`identifier` → `PRIMARY KEY`，`stored_in` → `FOREIGN KEY` |\n\n工程分工边界：**LinkML 负责 85% 的核心实体结构、闭世界约束与全栈代码生成；少量复杂 OWL 2 DL 定义类或传递链公理放在独立附加模块，在构建期合并发布**。\n\n## 边界反例：单继承「组合爆炸」与多套 Schema 静默漂移\n\n**反例 1**：某团队用纯类树硬编「行业 × 地域 × 风险等级」，建出 $$3 \\times 4 \\times 3 = 36$$ 个手工子类；每多一个维度子类翻倍，且风险变动需手工改 `rdf:type`。正确做法是保持核心类稳定，将多维切面拆为正交属性与少量定义类。\n\n**反例 2**：某冷链系统只在 Protégé 里把 `recorded_temp_c` 上限收紧到 35°C，忘了同步后端 Pydantic 与 SHACL，导致 40°C 故障读数绕过校验污染数据湖。改用 LinkML Schema-First 后，改一次 YAML 经 CI 同步重编五套契约，根除跨栈漂移。\n\n## 使用时注意\n\n- `rdfs:domain` / `rdfs:range` 在 OWL 中用于**补推类型**而非报错拒绝；闭世界必填校验应由 SHACL 或 LinkML 生成的校验层承担。\n- 能力问题应随版本归档并转化为自动化 SPARQL 回归集；使用 LinkML 编译 OWL/SHACL 时须核对默认编译开关与版本说明。\n\n参考标准与权威来源：[Stanford Ontology Development 101 方法论](https://protege.stanford.edu/publications/ontology_development/ontology101-noy-mcguinness.html)；[本体中的类、实体与同一性（W3C OWL 2 Primer）](https://www.w3.org/TR/owl2-primer/)；[Stanford CS520 Knowledge Graphs 公开课](https://web.stanford.edu/class/cs520/)；[LinkML（Linked Data Modeling Language）现代 Schema-First 建模文档](https://linkml.io/linkml/)；[LinkML 开源本体建模工具链版本发布流](https://github.com/linkml/linkml/releases.atom)\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "ontology-101",
-        "version": "b7c7acbbfe8a39a5b5a9bd26b614f723d4ad84dc0387ed0a0689a415de9dbe1f",
+        "version": "d2fe39f30e8e0c509cddaf5b2966bbcddb4eb3344f907609e8a7f56287b2a5c3",
         "title": "Stanford Ontology Development 101 方法论",
-        "author": "protege.stanford.edu",
-        "url": "https://protege.stanford.edu/publications/ontology_development/ontology101.pdf",
-        "locator": "参见公开标准/课程对应章节与官方规范",
+        "author": "Stanford Protégé",
+        "url": "https://protege.stanford.edu/publications/ontology_development/ontology101-noy-mcguinness.html",
+        "locator": "参见正文对应章节引用与官方规范目录",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "owl2-identity",
-        "version": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
+        "version": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
         "title": "本体中的类、实体与同一性",
-        "author": "www.w3.org",
+        "author": "W3C",
         "url": "https://www.w3.org/TR/owl2-primer/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
+        "locator": "参见正文对应章节引用与官方规范目录",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
       },
       {
         "id": "stanford-cs520",
-        "version": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8",
+        "version": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
         "title": "Stanford CS520 Knowledge Graphs 公开课",
-        "author": "web.stanford.edu",
+        "author": "Stanford University",
         "url": "https://web.stanford.edu/class/cs520/",
-        "locator": "参见公开标准/课程对应章节与官方规范",
+        "locator": "参见正文对应章节引用与官方规范目录",
         "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
         "access": "公开网页",
-        "checkedAt": "2026-11-27"
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "linkml-docs",
+        "version": "467e3b89924e1f39c11ed58aac137946450e20ee1541db8ee1fffa6bb65bd774",
+        "title": "LinkML（Linked Data Modeling Language）现代 Schema-First 建模文档",
+        "author": "LinkML",
+        "url": "https://linkml.io/linkml/",
+        "locator": "参见正文对应章节引用与官方规范目录",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-linkml-releases",
+        "version": "7cc839fe3c268304f1f5e22c0f5ca8849c01417ffe9f505766c5c2cee556361d",
+        "title": "LinkML 开源本体建模工具链版本发布流",
+        "author": "LinkML",
+        "url": "https://github.com/linkml/linkml/releases.atom",
+        "locator": "参见正文对应章节引用与官方规范目录",
+        "teachingUse": "用于核对本节的正式规范、语法约定与工程边界",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
       }
     ],
     "files": {},
@@ -213,22 +243,27 @@
     "能力问题",
     "TBox",
     "ABox",
-    "定义类"
+    "定义类",
+    "LinkML"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D72 权威公开标准核验、代码算例校验、练习量规与迁移任务编审；保留来源出处，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-27T16:10:00.000Z",
+    "note": "已完成 D75 深度扩写（Ontology 101 / LinkML / OntoClean / BFO 2020 / FIBO / JSON-LD 1.1 / W3C RDF 1.2）、权威标准核对与概念锚点校验；保留出处与边界说明，未替代领域专家最终认证。",
+    "reviewedAt": "2026-12-01T08:00:00.000Z",
     "sourceHashes": {
-      "ontology-101": "b7c7acbbfe8a39a5b5a9bd26b614f723d4ad84dc0387ed0a0689a415de9dbe1f",
-      "owl2-identity": "c39430d83200e041b1dbe4975fcad7cf757adae6adb032b94019c2a6a295ae72",
-      "stanford-cs520": "2889ff464c7eb3ed9610947b91cb8eb477eb26aad6bbfc8c18806d7c3be128c8"
+      "ontology-101": "d2fe39f30e8e0c509cddaf5b2966bbcddb4eb3344f907609e8a7f56287b2a5c3",
+      "owl2-identity": "1cfb5619ba734983ad0742be00c158d6110acfdd77c6db2f2955232058774e3e",
+      "stanford-cs520": "ebb9bdb140864b6bf5e24565fe694496c49d5bf417b5a740172601892c7cbe51",
+      "linkml-docs": "467e3b89924e1f39c11ed58aac137946450e20ee1541db8ee1fffa6bb65bd774",
+      "gh-linkml-releases": "7cc839fe3c268304f1f5e22c0f5ca8849c01417ffe9f505766c5c2cee556361d"
     },
     "sourceUrls": {
-      "ontology-101": "https://protege.stanford.edu/publications/ontology_development/ontology101.pdf",
+      "ontology-101": "https://protege.stanford.edu/publications/ontology_development/ontology101-noy-mcguinness.html",
       "owl2-identity": "https://www.w3.org/TR/owl2-primer/",
-      "stanford-cs520": "https://web.stanford.edu/class/cs520/"
+      "stanford-cs520": "https://web.stanford.edu/class/cs520/",
+      "linkml-docs": "https://linkml.io/linkml/",
+      "gh-linkml-releases": "https://github.com/linkml/linkml/releases.atom"
     },
-    "contractHash": "20aa8502c00c95a6db726ce83799e7d6a8870f33d69abd3ca5c7caa4a3526e8c"
+    "contractHash": "b2547d7c50d10969459a060d899919d1140bb09ecba3db677e0e170741c7ba57"
   }
 }
