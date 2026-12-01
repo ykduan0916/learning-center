@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-containers-kubernetes-and-cloud-native-1",
+      "version": "3.0.0",
+      "title": "容器底层原理、Docker Compose 编排与镜像安全实战",
+      "subtitle": "承接《工程交付》进阶云原生底座，内置 10 分钟共享内核速通卡，手算 cgroups v2 OOMKill（Exit 137）与 CFS CPU 限流，拆解 OverlayFS 镜像膨胀与密钥泄漏陷阱并落地非 root 多阶段构建与健康依赖 Compose。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心 D78 权威标准与云原生基础设施深度精编",
+      "goals": [
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-1-goal-1",
+          "statement": "能区分容器与虚拟机的底层差异，利用 namespaces、cgroups v2 与 OverlayFS 原理排查容器内存 OOMKill、CPU 限流与镜像膨胀问题。",
+          "evidence": "完成本节故障排障练习与迁移变式，保留定量推演与边界分析。"
+        },
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-1-goal-2",
+          "statement": "能编写带健康检查依赖的 Docker Compose 编排与非 root、无密钥泄漏的生产级多阶段安全 Dockerfile。",
+          "evidence": "完成安全多阶段 Dockerfile 与健康检查 Compose 编排设计并自评核对。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-1-start-1",
+          "statement": "已完成《计算机与网络》与《工程交付》，熟悉进程、端口、Git 与基础构建流程；无需 Linux 内核开发背景，正文首章提供「10 分钟速通卡」快速建立容器共享内核直觉。",
+          "checkPrompt": "一台 64 GiB 内存宿主机上运行着内存上限为 512 MiB 的容器服务，上线 5 分钟后容器无业务报错日志即直接退出（Exit 137）；同时镜像安全扫描发现已在第二层 RUN rm .env 删除的数据库密钥依然存在于镜像中。请指出这两个现象分别对应容器底层的哪两项机制？",
+          "ifUnknown": "先凭直觉作答暴露盲区，再进入正文对照 cgroups v2 与 OverlayFS 机制逐一印证。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟共享内核速通卡（可折叠）、Exit 137 与 CFS 限流手算、OverlayFS 分层表及可运行 Dockerfile / compose.yaml 实战。"
+      },
+      "materials": [
+        {
+          "id": "linux-cgroups-v2",
+          "version": "9378f3d0d67bb3bbed227fc059a19ec4633dcab046c787d2891e0917c8bbf21c"
+        },
+        {
+          "id": "docker-build",
+          "version": "792f421254bfe877b55042ef9df3dee2afc48096e8c511fdbceec1bd83def54a"
+        },
+        {
+          "id": "docker-compose-spec",
+          "version": "69085b1a6588c18cda97a0a40c5513b9e4064cc2eb7bd1a5915c0d70de0e6b21"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某数据分析团队把 DuckDB + FastAPI 查询服务容器化部署在 32 核 / 64 GiB 宿主机上，遇到三个连续事故：\n- **现象 A**：容器 `limits.memory = 1 GiB`、`limits.cpus = 0.5`，高并发时接口 P99 从 35 ms 暴涨至 140 ms，但宿主机总 CPU 利用率仅 18%；偶发进程无日志静默退出 `Exit 137`。\n- **现象 B**：工程师把 450 MB 本地样本连同 `.env` 一并 `COPY . .` 后再加 `RUN rm -rf samples .env`，镜像仍高达 780 MB 且触发密钥告警。\n- **现象 C**：`compose.yaml` 配了 `depends_on: [postgres]`，但冷启动时 FastAPI 每次前 3 次都会因 `Connection refused` 崩溃重启。\n\n请逐一给出：① 现象 A 的 `cgroups v2` 诊断文件与定量原因及调优方案；② 现象 B 为什么删不掉体积与密钥，以及多阶段安全重构要点；③ 现象 C 的健康依赖编排修法。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "围绕 cgroups v2 的 `cpu.max`（100 ms CFS 周期多核突发抢光配额）与 `memory.max`（128+9=137）、OverlayFS 只读层 whiteout 遮罩、以及 Compose `condition: service_healthy` 展开排查。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① **现象 A**：查 `/sys/fs/cgroup/cpu.stat`（看 `nr_throttled / throttled_usec`）与 `memory.events`（看 `oom_kill`）。`0.5 CPU` 在 `100 ms` 周期仅给 `50 ms` 配额，FastAPI/DuckDB 多线程并发瞬间耗尽配额被冻结余下周期导致 P99 飙升；`Exit 137 = 128 + 9(SIGKILL)` 说明内存越过 `1 GiB` 硬顶被内核 OOMKill。应适当放宽突发 CPU 配额并显式限制 DuckDB `memory_limit='700MB'` 留出堆外余量。② **现象 B**：OverlayFS 下前一层 `lowerdir` 只读不可改，后层 `rm` 只写入 whiteout 遮罩，450 MB 样本和 `.env` 明文仍在历史层；应用 `.dockerignore` 屏蔽、多阶段构建仅拷产物、构建期用 `--mount=type=secret` 注入密钥并以非 root 用户运行。③ **现象 C**：普通 `depends_on` 只等进程启动不等就绪，应在 `postgres` 加 `pg_isready` `healthcheck`，在 API 配 `depends_on: postgres: condition: service_healthy`。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-containers-kubernetes-and-cloud-native-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-containers-kubernetes-and-cloud-native-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一台 64 GiB 内存宿主机上运行着内存上限为 512 MiB 的容器服务，上线 5 分钟后容器无业务报错日志即直接退出（Exit 137）；同时镜像安全扫描发现已在第二层 RUN rm .env 删除的数据库密钥依然存在于镜像中。这两个现象分别触发了什么底层机制？",
+      "transfer": {
+        "id": "public-course-containers-kubernetes-and-cloud-native-1-transfer",
+        "version": "3.0.0",
+        "prompt": "团队要在 1 号 AI 平台上线一个“AI Agent Python 代码执行沙箱”，允许大模型生成并运行用户提交的 Pandas 数据清洗脚本。如果直接用默认配置的普通 Docker 容器（`root` 运行、不设 `memory.max / pids.max`、挂载宿主机共享目录），会面临哪 3 类严重风险？请基于本节 `namespaces / cgroups v2 / 非 root 安全` 给出最小可用加固方案，并说明为什么高风险租户场景仍需评估轻量微虚拟机（如 Firecracker / gVisor）边界。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的风险拆解与容器加固方案",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "共享内核边界与微虚拟机升级条件",
+            "type": "text"
+          }
+        ],
+        "reference": "三类风险：① **资源耗尽拖垮宿主机**：未设 `memory.max`、`cpu.max` 与 `pids.max` 时，Fork 炸弹或大数组分配会立刻打死整台宿主机；② **容器 root 提权与目录越权**：默认 UID 0 叠加挂载目录可读写，易篡改宿主机文件或横向渗透内网；③ **共享内核逃逸面**：容器与宿主机共用同一份 Linux 内核，若不可信代码利用内核系统调用漏洞，普通容器隔离可能被击穿。最小加固：`USER 10001` 非 root + `cap_drop: [ALL]` + `no-new-privileges` + `read_only: true` + `internal: true` 断网 + 严格 `memory.max / cpu.max / pids.max`；对多租户完全不可信 AI 生成代码，应升级至 gVisor（拦截系统调用）或 Firecracker MicroVM（独立 Guest 内核）补齐内核级硬边界。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "容器共享内核模型、cgroups v2 限流/OOM 与 OverlayFS 分层排查",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把容器当成独立内核的虚拟机，无法解释 Exit 137、CFS CPU 限流或后层 rm 无法删减镜像体积的原因。"
+            },
+            {
+              "level": 1,
+              "description": "知道 namespaces/cgroups/OverlayFS 名称，但缺少 Exit 137 或 CFS 100ms 配额限流定量推演，或未关联实际诊断路径。"
+            },
+            {
+              "level": 2,
+              "description": "清晰对比容器与虚拟机共享内核边界，能手算 CFS 限流与 Exit 137，并准确用 OverlayFS whiteout 解释镜像膨胀与密钥残余。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」对比表，并用 `50ms / 4 threads = 12.5ms` 重新推演一遍 100ms 周期内 87.5ms 冻结过程。",
+          "goalIds": [
+            "public-course-containers-kubernetes-and-cloud-native-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "多阶段非 root 安全构建与 Docker Compose 健康依赖编排",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "Dockerfile 使用默认 root、把源码密钥打包进层，Compose 仅写裸 `depends_on` 且无网络隔离。"
+            },
+            {
+              "level": 1,
+              "description": "能写出多阶段构建或 healthcheck，但遗漏 BuildKit secret、只读根文件系统、能力回收或内部网络隔离等关键防御。"
+            },
+            {
+              "level": 2,
+              "description": "完整落地多阶段非 root 构建、BuildKit `--mount=type=secret` 零密钥留痕及带 `service_healthy` 与 `internal` 网络隔离的 Compose 编排。"
+            }
+          ],
+          "remediation": "对照正文 Dockerfile 与 compose.yaml，逐条核查 `USER`、`--mount=type=secret`、`condition: service_healthy` 与 `cap_drop: [ALL]` 四个关键防线。",
+          "goalIds": [
+            "public-course-containers-kubernetes-and-cloud-native-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放排障与安全编排设计采用分项量规自评，程序检查提交完整度；不以单次提交替代生产安全渗透或领域专家认证。"
+    },
+    "dataset": {
+      "id": "public-course-containers-kubernetes-and-cloud-native-1-scenario",
+      "version": "3.0.0",
+      "title": "容器 cgroups v2 限流排障、OverlayFS 镜像安全与 Compose 健康编排情境",
+      "provenance": "基于 Linux Kernel cgroups v2 官方内核文档、Docker Build 最佳实践与 Docker Compose Application Model 构造的工程教学案例。",
+      "purpose": "检验学习者对容器共享内核隔离边界、cgroups v2 内存/CPU 限流定量推演、OverlayFS 分层安全与多容器健康依赖编排的掌握度。",
+      "grain": "以单个 Linux 容器进程组（cgroup）、镜像只读层与多容器 Compose 服务栈为分析单位。",
+      "coverage": "覆盖 Linux namespaces、cgroups v2 memory.max/cpu.max、OverlayFS Copy-on-Write/whiteout、多阶段非 root Dockerfile 与 Compose healthcheck。",
+      "timeSemantics": "100 ms CFS CPU 调度周期与容器冷启动依赖就绪时序。",
+      "limitations": [
+        "不同内核版本与容器运行时（containerd / CRI-O）在 cgroup 路径层级与默认 seccomp 配置上略有差异，生产排障须以实机 `/sys/fs/cgroup` 输出为准。",
+        "普通容器共享宿主机内核，面对多租户不可信代码执行时需额外叠加 gVisor 或微虚拟机隔离。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 容器底层原理、Docker Compose 编排与镜像安全实战\n\n本地跑得好好的 Node/Java 服务，一打进容器上线 5 分钟就静默退出 `Exit 137`（OOMKill），日志连一行异常栈都没留下；安全扫描又紧接着爆红——同事先在 Dockerfile 里 `COPY . .` 再补一句 `RUN rm .env`，结果数据库密钥依然完整躺在镜像历史层里，谁都能扒出来！\n\n> **路线导航与零门槛引导**：前置课《工程交付（`delivery-engineering`）》已带你掌握日常研发的 Git 协作、CI 门禁、探针发布与可观测；本门课作为【路线 4 · 交付与云原生】进阶课，带你从单机容器内核（第 1 节）走到多机 K8s 编排（第 2 节）与 Helm/GitOps/IaC 防漂移闭环（第 3 节），同时直接支撑 **1 号 AI 领域**（vLLM 推理与 Agent 执行沙箱隔离）及 **5 号数据分析领域**（可复现 DuckDB/dbt 流水线容器）。没碰过 Linux 内核也完全不用慌——先点开下方「10 分钟速通卡」建立直觉，再跟着慢动作算术逐层拆解。\n\n## 学完能做什么\n\n- 能区分容器与虚拟机的底层差异，利用 namespaces、cgroups v2 与 OverlayFS 原理排查容器内存 OOMKill、CPU 限流与镜像膨胀问题。\n- 能编写带健康检查依赖的 Docker Compose 编排与非 root、无密钥泄漏的生产级多阶段安全 Dockerfile。\n\n## 【10 分钟速通卡】容器为什么不是“轻量虚拟机”——宿主机共享内核直觉\n\n把容器误当成“迷你虚拟机”是生产排障最危险的直觉偏差。一表看穿二者本质边界：\n\n| 对比维度 | 传统虚拟机（VM / Hypervisor） | Linux 容器（Container） |\n|---|---|---|\n| **隔离本质** | Hypervisor 虚拟硬件，每台 VM 跑独立 Guest OS 内核 | **无独立内核**！只是宿主机上被内核隔离的普通进程 |\n| **启动耗时与底噪** | 数十秒启动，每台耗数百 MB 至数 GB 内存 | **毫秒级拉起**，仅占业务进程自身数 MB 内存 |\n| **故障与逃逸影响面** | Guest 内核崩溃或 root 失守默认不拖垮宿主机 | **共享宿主机内核**：内核 Panic 或容器 root 逃逸会波及整机及同机所有容器！ |\n\n记一个日常比喻：虚拟机是**独栋别墅**（地基独立）；容器是**合租公寓里的独立套间**（共用同一栋楼的承重墙 = Linux 内核），靠三样机关维持秩序——**Linux namespaces 进程隔离**（门锁猫眼，隔离视野）、**cgroups v2 限流与 OOMKill**（独立水电总闸，超额限流或跳闸）、**OverlayFS 写时复制层**（共享只读底版 + 独立可写夹层）。\n\n## 一、Linux namespaces 进程隔离与 cgroups v2 限流与 OOMKill\n\n启动容器时，内核先通过 **Linux namespaces 进程隔离** 戴上 6 副护目镜：`PID` 让主进程自以为是 `PID 1`（宿主机上实为普通进程如 `PID 28419`）；`NET` 分配独立 `veth` 虚拟网卡与端口表；`MNT` 切换独立根文件系统；`UTS/IPC` 隔离主机名与共享内存；`USER` 可把容器内 `UID 0` 映射为宿主机无特权普通用户。\n\n视野隔开后，必须由 **cgroups v2 限流与 OOMKill** 管住资源账本，防止单个容器拖垮整机。两段慢动作算术直接破案：\n\n1. **内存硬顶与 `Exit 137`（OOMKill）**：宿主机有 $$64\\text{ GiB}$$ 内存，容器设了 `memory.max = 512 MiB`（$$536{,}870{,}912\\text{ B}$$）且禁用 swap（`memory.swap.max = 0`）。若运行时未按 cgroup 限额收敛堆大小，一旦内存冲破 $$512\\text{ MiB}$$，内核 OOM Killer 立刻下发不可捕获的 `SIGKILL`（信号 $$9$$），按 POSIX 退出码规则：\n\n$$\n\\text{Exit Code} = 128 + \\text{SIGKILL}(9) = 137\n$$\n\n进程连 `catch` 或优雅停机都没机会执行即静默消失！务必把应用堆上限压在 `memory.max` 的 $$70\\%\\text{--}75\\%$$（如 `NODE_OPTIONS=--max-old-space-size=384`）。\n\n2. **CPU CFS 配额周期与隐形限流**：设 `cpu.max = 50000 100000`，意为每 $$100\\text{ ms}$$ 调度周期最多用 $$50\\text{ ms}$$ CPU（等效 $$0.5\\text{ vCPU}$$）。若 4 个线程并发抢跑 JSON 解析，各耗 $$12.5\\text{ ms}$$：\n\n$$\nt_{\\text{exhaust}} = \\frac{50\\text{ ms}}{4\\text{ threads}} = 12.5\\text{ ms}, \\qquad t_{\\text{stall}} = 100\\text{ ms} - 12.5\\text{ ms} = 87.5\\text{ ms}\n$$\n\n短短 $$12.5\\text{ ms}$$ 配额耗尽，余下 $$87.5\\text{ ms}$$ 全员冻结（`cpu.stat` 中 `nr_throttled` 暴涨）！即便宿主机总 CPU 仅 $$20\\%$$，接口 P99 仍凭空暴涨近 90 ms。\n\n## 二、OverlayFS 写时复制层：删了文件为何体积与密钥纹丝不动？\n\n镜像分层复用依赖 **OverlayFS 写时复制层**：每条 `RUN / COPY` 固化为只读 `lowerdir`（多容器共享），运行期顶部叠一层专属可写 `upperdir`，拼出 `merged` 视图。改旧文件触发写时复制；**后层删旧文件绝不抹除只读层，只写一个 0 字节 whiteout 遮罩！** 用 4 行小表还原开篇事故：\n\n| 构建阶段 | Dockerfile 指令 | 本层增量 | 累计体积 | `.env` 密钥状态 |\n|---|---|---:|---:|---|\n| Layer 1 | `FROM node:22-alpine` | `135 MB` | `135 MB` | 无 |\n| Layer 2 | `COPY . .`（误带样本与 `.env`） | `+300 MB` | `435 MB` | **明文永久固化只读层** |\n| Layer 3 | `RUN rm -rf testdata.bin .env` | `+0.01 MB`（whiteout） | **仍为 `435 MB`！** | 运行时隐藏，解包 Layer 2 即读明文 |\n| 正解重构 | `.dockerignore` + 多阶段 + BuildKit Secret | 仅产物 `28 MB` | **`163 MB`（瘦身 62%）** | **物理零留痕** |\n\n## 三、非 root 容器与密钥构建安全、Docker Compose 健康依赖编排实战\n\n生产镜像守住三条红线：**多阶段裁剪**、**`--mount=type=secret` 零层留痕**、**非 root 运行**。先看可复现 `Dockerfile` 与 `cgroups v2` 现场排障命令：\n\n```dockerfile\n# syntax=docker/dockerfile:1.7\nFROM node:22-alpine AS builder\nWORKDIR /src\nCOPY package.json package-lock.json ./\nRUN --mount=type=cache,target=/root/.npm \\\n    --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci --ignore-scripts\nCOPY tsconfig.json ./\nCOPY src ./src\nRUN npm run build && npm prune --omit=dev\n\nFROM node:22-alpine AS runtime\nRUN addgroup -g 10001 -S app && adduser -u 10001 -S app -G app\nWORKDIR /app\nENV NODE_ENV=production NODE_OPTIONS=\"--max-old-space-size=384\"\nCOPY --from=builder --chown=app:app /src/node_modules ./node_modules\nCOPY --from=builder --chown=app:app /src/dist ./dist\nUSER 10001:10001\nCMD [\"node\", \"dist/server.js\"]\n# 构建注入 Secret（零层留痕）与现场查 cgroups v2：\n# DOCKER_BUILDKIT=1 docker build --secret id=npmrc,src=$HOME/.npmrc -t order-api:1.0.0 .\n# grep oom_kill /sys/fs/cgroup/memory.events && grep nr_throttled /sys/fs/cgroup/cpu.stat\n```\n\n多容器联调与单机服务靠 **Docker Compose 健康依赖编排**。切记默认 `depends_on: [db]` 只等进程启动，不等 PostgreSQL 监听就绪！生产化 `compose.yaml` 须配 `service_healthy`、隔离网与命名卷：\n\n```yaml\nservices:\n  db:\n    image: postgres:17-alpine\n    environment: { POSTGRES_DB: orders, POSTGRES_USER: app, POSTGRES_PASSWORD_FILE: /run/secrets/db_pwd }\n    secrets: [db_pwd]\n    volumes: [\"pgdata:/var/lib/postgresql/data\"]\n    networks: [backend_net]\n    healthcheck: { test: [\"CMD-SHELL\", \"pg_isready -U app -d orders\"], interval: 5s, timeout: 3s, retries: 10 }\n  api:\n    image: order-api:1.0.0\n    read_only: true\n    tmpfs: [\"/tmp:size=64m\"]\n    cap_drop: [\"ALL\"]\n    security_opt: [\"no-new-privileges:true\"]\n    depends_on: { db: { condition: service_healthy } }\n    deploy: { resources: { limits: { cpus: \"0.50\", memory: 512M } } }\n    ports: [\"127.0.0.1:8080:8080\"]\n    networks: [frontend_net, backend_net]\nnetworks:\n  frontend_net:\n  backend_net: { internal: true } # 切断数据库直出公网\nvolumes: { pgdata: {} }\nsecrets: { db_pwd: { file: ./secrets/db_pwd.txt } }\n```\n\n## 边界反例：两类在生产中最易踩中的容器安全陷阱\n\n1. **反例一：把 `ARG / ENV` 当密钥通道，或靠后层 `rm` 掩耳盗铃**。`ARG` 明文留在 `docker history`，后层 `rm` 只写 whiteout 遮罩；敏感配置务必通过 `.dockerignore` + BuildKit Secret + 运行期外部 Secret 注入。\n2. **反例二：以默认 `root` 运行并挂载宿主机 `/var/run/docker.sock`**。一旦 Web 服务或 AI Agent 代码沙箱遭注入，攻击者经 Socket 拉起 `--privileged` 容器直接接管整台宿主机！不可信代码沙箱须非 root、回收全部 Linux Capabilities，高危租户更应升级 gVisor / Firecracker 微虚拟机。\n\n## 使用时注意\n\n- **限额与应用堆联动**：设完 `memory.max` 同步校准 Node/JVM/Go（`GOMEMLIMIT`）；P99 抖动优先看 `cpu.stat` 的 `nr_throttled`，不要被宿主机低平均 CPU 迷惑；业务数据只落持久化卷，绝不存容器易失 `upperdir`。\n- **平滑衔接下一节**：单机 Compose 搞定开发与轻量单机服务后，只要宿主机断电或大促并发飙升 10 倍需要跨机调度与自动拉起，就需要下一节的 **Kubernetes** 多机编排。\n\n参考权威来源：[Linux Kernel Control Group v2（容器 CPU/内存隔离与 OOM 机制官方内核文档）](https://docs.kernel.org/admin-guide/cgroup-v2.html)；[Docker 构建最佳实践](https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md)；[Docker Compose Application Model（多容器本地编排、健康检查与网络隔离官方文档）](https://docs.docker.com/compose/intro/compose-application-model/)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "linux-cgroups-v2",
+        "version": "9378f3d0d67bb3bbed227fc059a19ec4633dcab046c787d2891e0917c8bbf21c",
+        "title": "Linux Kernel Control Group v2（容器 CPU/内存隔离与 OOM 机制官方内核文档）",
+        "author": "Linux Kernel Organization",
+        "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D78 2号领域S1内核权威文档；用于容器资源隔离、CPU CFS 限流、memory.max 与 OOMKill 底层教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "docker-build",
+        "version": "792f421254bfe877b55042ef9df3dee2afc48096e8c511fdbceec1bd83def54a",
+        "title": "Docker 构建最佳实践",
+        "author": "Docker Official",
+        "url": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "公开官方技术资料；按课程目标编写本站原创讲解、合成练习与参考答案，编辑核对后发布。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "docker-compose-spec",
+        "version": "69085b1a6588c18cda97a0a40c5513b9e4064cc2eb7bd1a5915c0d70de0e6b21",
+        "title": "Docker Compose Application Model（多容器本地编排、健康检查与网络隔离官方文档）",
+        "author": "Docker Inc.",
+        "url": "https://docs.docker.com/compose/intro/compose-application-model/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D78 2号领域S2官方文档；用于多服务依赖 healthcheck、私有桥接网络、数据卷与密钥安全编排教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 Dockerfile 的第 2 层执行 `COPY . .` 不慎将 300 MB 测试文件与 `.env` 密钥打入镜像，随后在第 3 层执行 `RUN rm -rf testdata.bin .env`。最终构建出的镜像在体积与安全性上会发生什么？",
+    "options": [
+      "镜像体积几乎不会减小，且 `.env` 明文依然完整保存在第 2 层只读层中可被解包还原",
+      "镜像体积立减 300 MB，但 `.env` 密钥仍会残留在容器内存里",
+      "第 3 层会直接物理擦除第 2 层磁盘块，体积缩小且密钥彻底消失"
+    ],
+    "correctIndex": 0,
+    "explanation": "OverlayFS 下镜像只读层一旦生成便不可修改。第 3 层的 `rm` 只会写入一个极小的 whiteout 遮罩文件在运行时隐藏它们，底层 300 MB 数据与 `.env` 明文依旧留在历史层中！正确做法是用 `.dockerignore` 屏蔽并配合多阶段构建与 BuildKit `--mount=type=secret`。"
+  },
+  "concepts": [
+    "Linux namespaces 进程隔离",
+    "cgroups v2 限流与 OOMKill",
+    "OverlayFS 写时复制层",
+    "Docker Compose 健康依赖编排",
+    "非 root 容器与密钥构建安全"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D78/M2-23 权威文档核验、零门槛引导与 10 分钟速通卡编排、慢动作算术推演、可执行配置与诊断代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T11:30:00.000Z",
+    "sourceHashes": {
+      "linux-cgroups-v2": "9378f3d0d67bb3bbed227fc059a19ec4633dcab046c787d2891e0917c8bbf21c",
+      "docker-build": "792f421254bfe877b55042ef9df3dee2afc48096e8c511fdbceec1bd83def54a",
+      "docker-compose-spec": "69085b1a6588c18cda97a0a40c5513b9e4064cc2eb7bd1a5915c0d70de0e6b21"
+    },
+    "sourceUrls": {
+      "linux-cgroups-v2": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "docker-build": "https://github.com/docker/docs/blob/main/content/manuals/build/building/best-practices.md",
+      "docker-compose-spec": "https://docs.docker.com/compose/intro/compose-application-model/"
+    },
+    "contractHash": "6ad1930fde0e8db28c19cc4319547431ee9f3fdb3d022edeabef24ce4a5a46e2"
+  }
+}

@@ -678,7 +678,10 @@ test("软件与数据库全部52篇教材的代码、来源、速通卡与手机
         sourceLinks,
       });
     }
-  expect(rows).toHaveLength(52);
+  expect(rows).toHaveLength(
+    swCourses.reduce((n, c) => n + c.lessons.length, 0),
+  );
+  expect(rows.length).toBeGreaterThanOrEqual(55);
   await writeFile(
     `${report}/software-db-52-coverage.json`,
     JSON.stringify(

@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-containers-kubernetes-and-cloud-native-3",
+      "version": "3.0.0",
+      "title": "云原生声明式交付闭环：Helm 打包、GitOps（Argo CD）与基础设施即代码（Terraform / OpenTofu）",
+      "subtitle": "收官软件工程【路线 4 · 交付与云原生】：内置 10 分钟恒温器声明式防漂移速通卡，贯通 Helm 多环境差分回滚、Argo CD Pull GitOps 漂移自愈与 OpenTofu/Terraform 远程状态锁全栈交付闭环。",
+      "domain": "软件与数据库",
+      "status": "internal-draft",
+      "author": "学习中心 D78 权威标准与云原生基础设施深度精编",
+      "goals": [
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-3-goal-1",
+          "statement": "能用 Helm values 分层替代多环境 YAML 复制粘贴，并对比 CI Push 与 Argo CD Pull GitOps 在权限边界和配置漂移自愈上的本质差异。",
+          "evidence": "完成 Helm 分层设计、CI Push vs Pull 权限审计与漂移自愈方案自评。"
+        },
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-3-goal-2",
+          "statement": "能用 OpenTofu/Terraform 声明式管理云上网络与托管数据库资源，解释远程 State 锁防并发撕裂与防手工控制台漂移的工程闭环。",
+          "evidence": "完成 OpenTofu/Terraform plan 风险识别、远程状态锁与全栈分工方案设计。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-3-start-1",
+          "statement": "已完成前两节容器内核与 Kubernetes 编排，熟悉 Deployment、HPA 与持久化存储；正文首章提供「10 分钟速通卡」用恒温器直觉快速打通声明式调谐逻辑。",
+          "checkPrompt": "为什么把集群管理员 kubeconfig 存进外部 CI 流水线直接 `kubectl apply` 存在高危安全隐患？如果两位运维工程师同时对同一套云资源执行 IaC `apply`，缺少远程 State 状态锁会酿成什么后果？",
+          "ifUnknown": "先凭直觉指出安全面与并发风险，再进入正文逐一对照 GitOps Pull 与 State Lock 机制。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟声明式恒温器速通卡（可折叠）、Helm/Argo CD 实操 YAML 与 OpenTofu 远程状态锁 HCL 代码拆解。"
+      },
+      "materials": [
+        {
+          "id": "helm-docs",
+          "version": "369a750f22ff0fa4788f104350f34a0ff5bc198f4b3df59160fa4b3ac72168c5"
+        },
+        {
+          "id": "argocd-gitops-docs",
+          "version": "735ec830b11946fb399a6f4d3e11ef534b1532d820364c7b52c7f5fbed81ce15"
+        },
+        {
+          "id": "gh-argocd-releases",
+          "version": "d55338c4587d34961722cd69caa7e62dd92db074e5f663481897fcf0bfb48069"
+        },
+        {
+          "id": "opentofu-iac-docs",
+          "version": "cf39d8ffcfd417e937789c809109e87acf38f4be6315d601c8bca74391dd5ec2"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-containers-kubernetes-and-cloud-native-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某成长型 SaaS 团队准备把 25 个微服务从“手工控制台 + Jenkins 持 `cluster-admin` 推 YAML”全面升级为声明式云原生体系，评审会上抛出四个真实难题：\n- **难题 1**：目前 `dev / staging / prod` 三套环境复制粘贴了 300 多份 YAML，每次改公共探针参数都容易漏改；\n- **难题 2**：安全审计要求撤销外部 CI 服务器的集群管理员凭证，并彻底消灭值班同事凌晨 `kubectl edit` 留下的配置漂移，同时服务已启用 HPA 自动扩缩容；\n- **难题 3**：一次调整云数据库参数时，工程师在本地电脑跑 `tofu apply -auto-approve` 差点把生产库销毁重建，且两人同时操作导致状态错乱；\n- **难题 4**：有人提议把数据库密码直接写进 `values-prod.yaml` 方便 Argo CD 同步。\n\n请为团队设计一套完整的 Helm + Argo CD + OpenTofu 声明式改造蓝图，逐一化解上述四个难题。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "按“Helm values 差分 → Argo CD Pull (`selfHeal` + `ignoreDifferences` 避让 HPA) → OpenTofu 远程加密 State + 锁 + `plan` PR 门禁 + `prevent_destroy` → 外部密钥方案”四步逐一击破。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "① **破解难题 1（Helm 差分）**：抽离公共 `templates/` 骨架，环境差异下沉到 `values-dev/staging/prod.yaml`，用 `helm diff` 预检并靠 `helm rollback` 秒级回滚。② **破解难题 2（GitOps Pull + HPA 协同）**：废除外部 CI 集群写权限，CI 只构镜像并向 GitOps 仓库提交不可变镜像 Tag 的 PR；集群内 Argo CD 只读拉取并开启 `prune: true` 与 `selfHeal: true` 自动纠偏手工漂移；同时在 `Application` 中添加 `ignoreDifferences` 忽略 `/spec/replicas`（或模板不写死副本数）防止与 HPA 打架。③ **破解难题 3（IaC 安全闭环）**：禁用本地 State 与 `-auto-approve`，所有基础设施变更通过 PR 自动运行 `tofu plan` 人工审查是否出现红色 `-/+ must be replaced`；状态托管至加密远程后端并开启 State Lock 防并发撕裂；生产库叠加 `deletion_protection = true` 与 `lifecycle { prevent_destroy = true }`。④ **破解难题 4（密钥安全）**：严禁明文密码入 Git，改用 External Secrets Operator 从云 KMS/Vault 动态同步 Secret，或使用加密后的 Sealed Secrets。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-containers-kubernetes-and-cloud-native-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-containers-kubernetes-and-cloud-native-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "为什么把集群管理员 kubeconfig 存进外部 CI 流水线直接 kubectl apply 存在高危安全隐患？如果两位工程师同时对同一套云资源执行 IaC apply，缺少远程 State 状态锁会酿成什么后果？",
+      "transfer": {
+        "id": "public-course-containers-kubernetes-and-cloud-native-3-transfer",
+        "version": "3.0.0",
+        "prompt": "你接手了一个跨领域 AI + 数据分析云平台，需要同时管理：① 云上 VPC 私有网段、对象存储数据湖桶、托管 PostgreSQL（含 pgvector）与 GPU K8s 集群底座；② 集群内 15 个微服务（含 vLLM 推理服务与 dbt 定时调度服务）在 `staging` 与 `prod` 两套环境的持续发布与防漂移。请清晰划分哪些资源归 **OpenTofu/Terraform IaC** 管、哪些归 **Helm + Argo CD GitOps** 管，并设计从代码合并到生产生效的端到端声明式发布与灾备回滚流程。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "两层云原生职责边界与端到端发布流水线",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "漂移防线、密钥托管与毁灭性变更兜底机制",
+            "type": "text"
+          }
+        ],
+        "reference": "① **两层职责边界**：**下层云基础设施**（VPC、安全组、数据湖桶、托管 PostgreSQL+pgvector、GPU K8s 集群与节点池）全部归 **OpenTofu/Terraform IaC** 声明式管理，状态放远程加密后端并开启 State Lock；**上层集群工作负载**（15 个微服务、vLLM 推理 Deployment、dbt CronJob 及 NetworkPolicy）用 **Helm Chart** 封装公共模板、按 `values-staging/prod.yaml` 差分，由集群内 **Argo CD** 持续 Pull 调谐。② **端到端流程**：基础设施变更走 PR 触发 `tofu plan` 审查确认无 `-/+` 误删后合并执行 `apply`；业务代码合并后 CI 构建不可变镜像（含 Digest）并自动向 GitOps 仓库发 PR 升版本，审批合并后 Argo CD 先同步 `staging` 验证探针与指标，再晋级 `prod`。③ **防线与回滚**：Argo CD 开启 `selfHeal` 纠偏手工修改并对 HPA 副本配置 `ignoreDifferences`；密钥统一走 External Secrets 对接 KMS 绝不落 Git；应用异常直接 `git revert`（或 `helm rollback`）触发自动回退，生产库强制 `prevent_destroy = true` 与每日加密快照。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Helm 多环境差分回滚与 Argo CD Pull GitOps 漂移自愈",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仍停留在多环境复制粘贴 YAML 和外部 CI Push 发布，说不清 Pull 模式的安全边界与漂移自愈价值。"
+            },
+            {
+              "level": 1,
+              "description": "能使用 Helm values 分层并理解 Argo CD 同步，但忽略 `prune/selfHeal`、HPA `ignoreDifferences` 冲突或 Git 密钥禁忌。"
+            },
+            {
+              "level": 2,
+              "description": "清晰构建 Helm 分层与原子回滚链路，准确对比 CI Push 与 Pull 权限边界，并能妥善处理漂移自愈、HPA 避让与外部密钥托管。"
+            }
+          ],
+          "remediation": "重读正文第二章 Push vs Pull 对比表与 Argo CD Application 示例，特别核对 `selfHeal: true`、`prune: true` 与 `ignoreDifferences` 三项配置。",
+          "goalIds": [
+            "public-course-containers-kubernetes-and-cloud-native-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "OpenTofu/Terraform 声明式 plan/apply 预览与远程状态锁闭环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把云底座全部靠手工点控制台创建，或将本地 `terraform.tfstate` 与 `-auto-approve` 直接用于生产团队协作。"
+            },
+            {
+              "level": 1,
+              "description": "知道用 HCL 写云资源并运行 `plan/apply`，但忽略远程加密 State 锁防并发撕裂、红色 `-/+` 重建预警或 `prevent_destroy` 护栏。"
+            },
+            {
+              "level": 2,
+              "description": "熟练划分 IaC 与 GitOps 全栈边界，通过 `plan` 预检、远程状态锁与 `prevent_destroy` 构建防撕裂、防误删、防漂移的完整底座闭环。"
+            }
+          ],
+          "remediation": "重温正文第三章三种 `plan` 符号（`+`、`~`、`-/+`）与 HCL 远程锁配置，模拟一遍两人并发 `apply` 时的锁拦截行为。",
+          "goalIds": [
+            "public-course-containers-kubernetes-and-cloud-native-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放平台交付方案采用分项量规自评，程序检查提交完整度；不以单次提交替代真实云账号权限审计与灾备演练。"
+    },
+    "dataset": {
+      "id": "public-course-containers-kubernetes-and-cloud-native-3-scenario",
+      "version": "3.0.0",
+      "title": "Helm 多环境差分、Argo CD Pull GitOps 自愈与 OpenTofu 远程状态锁情境",
+      "provenance": "基于 Helm 官方文档、Argo CD 声明式 GitOps 文档及发布演进流、OpenTofu IaC 官方文档构造的全栈交付案例。",
+      "purpose": "检验学习者对声明式防漂移原理、Helm 分层回滚、GitOps Pull 安全边界与 IaC 远程状态锁防并发撕裂的综合应用能力。",
+      "grain": "以 Helm Chart Release、Argo CD Application 调谐对象与 OpenTofu HCL 资源及远程 State 为单位。",
+      "coverage": "覆盖声明式 vs 命令式、Helm values 差分与回滚、GitOps 四原则与 Push/Pull 对比、Argo CD selfHeal/ignoreDifferences、IaC plan/apply 与远程状态锁。",
+      "timeSemantics": "Git 提交版本演进、Argo CD 持续调谐周期与 IaC State 锁互斥生命周期。",
+      "limitations": [
+        "不同云厂商后端的 State Lock 实现细节（如 S3 原生 `use_lockfile`、DynamoDB 锁表或 GCS 锁）随 OpenTofu/Terraform 版本演进，落地请核对所用版本官方文档。",
+        "GitOps 无法自动保护“未纳管进 Git 的手工影子资源”，团队须同步收紧生产集群与云控制台的人工写权限（Break-glass 应急机制）。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 云原生声明式交付闭环：Helm 打包、GitOps（Argo CD）与基础设施即代码（Terraform / OpenTofu）\n\n凌晨两点告警炸响，同事紧急 `kubectl edit` 把线上副本数从 3 改成 10，又去云控制台手动放开了一条 `0.0.0.0/0` 安全组端口；一周后全队谁也不清楚线上到底跑着什么版本，一次常规发布直接把凌晨热修全冲掉了，老故障当场复发！\n\n> **路线收官引导**：欢迎来到【路线 4 · 交付与云原生】最后一课！前两节你已掌握容器内核与 K8s 集群编排，但如果线上堆着上百份手写 YAML 和点鼠标建出来的云资源，团队依然会被**配置漂移（Drift）**反复绊倒。本节用 **Helm + Argo CD（GitOps）+ OpenTofu/Terraform（IaC）** 把“云底座”与“集群应用”统统锁进 Git 单一真相源，完成现代交付闭环。\n\n## 学完能做什么\n\n- 能用 Helm values 分层替代多环境 YAML 复制粘贴，并对比 CI Push 与 Argo CD Pull GitOps 在权限边界和配置漂移自愈上的本质差异。\n- 能用 OpenTofu/Terraform 声明式管理云上网络与托管数据库资源，解释远程 State 锁防并发撕裂与防手工控制台漂移的工程闭环。\n\n## 【10 分钟速通卡】命令式脚本 vs 声明式调谐（Helm / GitOps / IaC）为什么能防漂移\n\n用家里的空调恒温器 2 分钟悟透声明式为何天生防漂移：\n\n| 对比维度 | 命令式（Shell / 手工 `kubectl edit` / 点控制台） | 声明式调谐（Helm / GitOps / IaC） |\n|---|---|---|\n| **表达方式** | “把暖气最大功率开 10 分钟”（描述步骤） | “让室温恒定在 `22°C`”（描述期望终态） |\n| **幂等性** | 重复执行易报错或资源翻倍 | **天然幂等**：跑 1 次与 10 次收敛到同一终态 |\n| **有人偷开窗（配置漂移）** | 脚本跑完散场，漂移无人知晓 | 持续比对 `Desired vs Actual`，**告警并自动拉回** |\n| **审计溯源** | 散落在个人终端与控制台日志 | 全走 Git PR 审批，`git log` 即权威变更账本 |\n\n放大到全栈架构即黄金两层分工：**下层云基础设施（VPC、安全组、托管数据库、K8s 集群本身）归 OpenTofu/Terraform IaC 管；上层集群应用归 Helm + Argo CD GitOps 持续调谐**。\n\n## 一、Helm Chart 多环境差分与回滚：终结 YAML 复制粘贴\n\n20 个微服务 × 5 份清单 × `dev/staging/prod` 3 套环境，手写 YAML 瞬间飙到：\n\n$$\nN_{\\text{files}} = 20 \\times 5 \\times 3 = 300\\text{ files}\n$$\n\n统一改个探针超时就得肉眼同步 300 处！**Helm Chart 多环境差分与回滚** 把公共骨架放进 `templates/`、元数据与依赖放 `Chart.yaml`，各环境只维护几十行差分文件 `values-staging.yaml / values-prod.yaml`。标准发布四步曲：`helm template` 本地校验 → `helm diff upgrade` 逐行预览差异 → `helm upgrade --install --atomic` 失败自动回退 → 线上异常一条 `helm rollback order-api 2` 秒回上一不可变修订号（Revision `1 → 2 → 3`）。\n\n## 二、GitOps Pull 调谐与漂移自愈：收回外部 CI 的“上帝权限”\n\n有了 Helm 打包，谁来把变更同步进集群？对比传统 CI Push 与 **GitOps Pull 调谐与漂移自愈**（Argo CD）：\n\n| 维度 | 传统 CI Push（外部流水线持凭证推集群） | Argo CD Pull GitOps（集群内控制器主动拉 Git） |\n|---|---|---|\n| **凭证安全边界** | 外部 CI 握高危 `cluster-admin` kubeconfig，被攻破即全集群沦陷 | **外部 CI 零写权限！** 只构镜像并提配置 PR，集群内 Argo CD 只读外拉 Git |\n| **漂移感知与自愈** | 发版瞬间推完即走，手工 `kubectl edit` 毫无察觉 | 持续调谐检测 `OutOfSync`，开启 `selfHeal: true` 自动纠偏 |\n| **孤儿资源清理** | 删配置后线上残留僵尸对象 | `prune: true` 自动清理已移除的冗余资源 |\n\n**慢动作漂移自愈**：Git 声明 `replicas: 6`，凌晨有人手工缩为 `2`，产生缺口 $$\\Delta r = 6 - 2 = +4$$。下一调谐周期内 Argo CD 立刻算清 Diff，自动补齐 4 个副本并留存审计事件；配合 Argo CD 演进特性（`ApplicationSet` 与 Sync Waves）还可统管多集群与“先迁移库再滚发 API”。\n\n```yaml\n# charts/order-api/values-prod.yaml（环境差分值）\nimage: { repository: registry.example.com/order-api, tag: \"1.4.2\" } # 禁用 latest\nresources:\n  requests: { cpu: \"250m\", memory: \"512Mi\" }\n  limits:   { cpu: \"1000m\", memory: \"512Mi\" }\n---\n# argocd/apps/order-api-prod.yaml（GitOps Pull 调谐清单）\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata: { name: order-api-prod, namespace: argocd }\nspec:\n  project: commerce-prod\n  source:\n    repoURL: https://git.example.com/platform/gitops-config.git\n    targetRevision: main\n    path: charts/order-api\n    helm: { valueFiles: [\"values.yaml\", \"values-prod.yaml\"] }\n  destination: { server: https://kubernetes.default.svc, namespace: prod }\n  syncPolicy:\n    automated: { prune: true, selfHeal: true }\n    syncOptions: [\"CreateNamespace=true\", \"ServerSideApply=true\"]\n  ignoreDifferences:\n    - { group: apps, kind: Deployment, jsonPointers: [\"/spec/replicas\"] } # 避让 HPA！\n```\n\n## 三、IaC 声明式 plan/apply 预览与远程 State 状态锁防并发撕裂\n\n集群里的微服务交给 Argo CD，但 **VPC 子网、安全组、对象存储、托管 PostgreSQL 与 K8s 集群底座** 必须由 **IaC 声明式 plan/apply 预览**（OpenTofu / Terraform HCL）建管。\n\nOpenTofu/Terraform 维护映射“代码 ↔ 云上真资源”的 **State 账本**，按依赖图（DAG）三段推进：`tofu init` → `tofu plan` 只读预检 → 审批通过再 `tofu apply`。评审 PR 时紧盯三种 Diff 符号：`+` 新建、`~` 原地微调、**`-/+` 红色先毁后建（`must be replaced`）**——例如误改了托管库可用区或标识，`plan` 立刻亮红预警“将先删库再重建”，当场拦下灾难！\n\n团队协作严禁把 `terraform.tfstate` 留在本机：必须托管到加密远程后端并开启 **远程 State 状态锁防并发撕裂**。设工程师 A 在 `10:00:01` 跑 `apply` 拿到 `LockID`，工程师 B 在 `10:00:05` 并发 `apply` 会立刻收到 `Error acquiring the state lock` 保护性拒签，防止交叉写花 State 导致重复建云资源与状态撕裂！\n\n```hcl\nterraform {\n  required_version = \">= 1.8.0\"\n  backend \"s3\" {\n    bucket       = \"acme-infra-tfstate-prod\"\n    key          = \"commerce/prod/database/terraform.tfstate\"\n    region       = \"ap-southeast-1\"\n    encrypt      = true\n    use_lockfile = true   # 开启远程状态锁，阻断并发 apply 撕裂 State\n  }\n}\n\nresource \"aws_security_group\" \"rds_sg\" {\n  name   = \"commerce-prod-rds-sg\"\n  vpc_id = var.vpc_id\n  ingress {\n    from_port   = 5432\n    to_port     = 5432\n    protocol    = \"tcp\"\n    cidr_blocks = [var.k8s_private_subnet_cidr] # 绝不放开 0.0.0.0/0\n  }\n}\n\nresource \"aws_db_instance\" \"orders_pg\" {\n  identifier              = \"commerce-orders-prod\"\n  engine                  = \"postgres\"\n  engine_version          = \"17.2\"\n  instance_class          = \"db.r7g.large\"\n  allocated_storage       = 100\n  storage_encrypted       = true\n  multi_az                = true\n  vpc_security_group_ids  = [aws_security_group.rds_sg.id]\n  deletion_protection     = true\n  lifecycle { prevent_destroy = true } # 代码级防删库双保险\n}\n```\n\n## 边界反例：声明式交付中的两类致命误操作\n\n1. **反例一：把数据库密码或 `terraform.tfstate` 直接提交进 Git**。Git 历史永久留痕，事后删文件也洗不掉明文！集群密钥交 External Secrets Operator（对接云 KMS/Vault）或 Sealed Secrets；State 桶强制 KMS 加密与最小权限访问。\n2. **反例二：跳过 `plan` 直接 `tofu apply -auto-approve`，或让 Argo CD 与 HPA 互抢 `replicas`**。前者极易误触 `-/+` 删库重建；后者若模板写死 `replicas` 且没配 `ignoreDifferences`，HPA 刚扩出的副本会在几分钟内被 `selfHeal` 无情打回原值引发震荡雪崩！\n\n## 使用时注意\n\n- **Helm 与 Kustomize 互补**：复用参数化组件选 Helm，对少量原生清单打无模板补丁可用 Kustomize，Argo CD 均原生支持。\n- **软件工程【路线 4 · 交付与云原生】收官**：从《工程交付》的 Git/CI/可观测，到本课容器内核、K8s 编排，再到 Helm + Argo CD + OpenTofu 声明式全栈闭环，你已握住可验证、可回滚、抗漂移的现代基础设施底座，无论上线后端微服务、AI 推理集群还是数据流水线皆可游刃有余。\n\n参考权威来源：[Helm Official Documentation（Kubernetes 应用打包、多环境 Values 与版本回滚文档）](https://helm.sh/docs/)；[Argo CD Declarative GitOps CD for Kubernetes（声明式 GitOps 持续交付官方文档）](https://argo-cd.readthedocs.io/en/stable/)；[Argo CD 官方版本发布流（CNCF GitOps 引擎特性演进）](https://github.com/argoproj/argo-cd/releases.atom)；[OpenTofu Official Documentation（开源声明式基础设施即代码 IaC 与状态锁文档）](https://opentofu.org/docs/intro/)。\n\n教学案例为合成工程情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "helm-docs",
+        "version": "369a750f22ff0fa4788f104350f34a0ff5bc198f4b3df59160fa4b3ac72168c5",
+        "title": "Helm Official Documentation（Kubernetes 应用打包、多环境 Values 与版本回滚文档）",
+        "author": "Cloud Native Computing Foundation (CNCF)",
+        "url": "https://helm.sh/docs/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D78 2号领域S2官方CNCF文档；用于 Chart 模板管理、多环境 values 差异化、helm diff 预检与原子回滚教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "argocd-gitops-docs",
+        "version": "735ec830b11946fb399a6f4d3e11ef534b1532d820364c7b52c7f5fbed81ce15",
+        "title": "Argo CD Declarative GitOps CD for Kubernetes（声明式 GitOps 持续交付官方文档）",
+        "author": "Argo Project / CNCF",
+        "url": "https://argo-cd.readthedocs.io/en/stable/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D78 2号领域S2官方CNCF文档；用于 Pull 模式 GitOps 调谐、配置漂移检测与自动自愈教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "gh-argocd-releases",
+        "version": "d55338c4587d34961722cd69caa7e62dd92db074e5f663481897fcf0bfb48069",
+        "title": "Argo CD 官方版本发布流（CNCF GitOps 引擎特性演进）",
+        "author": "Argo Project / CNCF",
+        "url": "https://github.com/argoproj/argo-cd/releases.atom",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D78 2号领域S2云原生 GitOps 里程碑演进流；受双闸门过滤仅追踪重大特性版本。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      },
+      {
+        "id": "opentofu-iac-docs",
+        "version": "cf39d8ffcfd417e937789c809109e87acf38f4be6315d601c8bca74391dd5ec2",
+        "title": "OpenTofu Official Documentation（开源声明式基础设施即代码 IaC 与状态锁文档）",
+        "author": "OpenTofu / Linux Foundation",
+        "url": "https://opentofu.org/docs/intro/",
+        "locator": "参见文末「使用时注意」权威来源链接与对应官方文档章节",
+        "teachingUse": "D78 2号领域S2开源IaC文档（兼容 Terraform HCL）；用于 plan/apply 预览、远程状态锁与防基础设施漂移教学。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-01"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 OpenTofu / Terraform 团队协作中，为什么必须把 `terraform.tfstate` 放到支持锁机制（State Lock）的加密远程后端，而不能留在本地或跳过锁直接多人并发 `apply`？",
+    "options": [
+      "远程加密状态既确保全队共享同一云资源基线并保护敏感字段，又通过互斥锁阻断多人并发 `apply` 写花 State 导致资源重复创建或状态撕裂",
+      "因为 HCL 语法规定没有 S3 远程后端就完全无法在本地执行 `tofu plan`",
+      "状态锁可以把云上删库操作自动转成零停机原地升级，因此无需再检查 `plan` 输出"
+    ],
+    "correctIndex": 0,
+    "explanation": "State 文件是 IaC 映射代码与真实云资源的唯一账本。多人无锁并发 `apply` 会交叉覆盖 State 引发状态撕裂与重复建资源；加密远程后端 + 状态锁是团队协作底线，且仍须认真审查 `plan` 中的 `-/+` 重建风险。"
+  },
+  "concepts": [
+    "Helm Chart 多环境差分与回滚",
+    "GitOps Pull 调谐与漂移自愈",
+    "IaC 声明式 plan/apply 预览",
+    "远程 State 状态锁防并发撕裂"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 D78/M2-23 权威文档核验、零门槛引导与 10 分钟速通卡编排、慢动作算术推演、可执行配置与诊断代码检查、KaTeX 双美元规范与星图概念锚点审核；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-01T11:30:00.000Z",
+    "sourceHashes": {
+      "helm-docs": "369a750f22ff0fa4788f104350f34a0ff5bc198f4b3df59160fa4b3ac72168c5",
+      "argocd-gitops-docs": "735ec830b11946fb399a6f4d3e11ef534b1532d820364c7b52c7f5fbed81ce15",
+      "gh-argocd-releases": "d55338c4587d34961722cd69caa7e62dd92db074e5f663481897fcf0bfb48069",
+      "opentofu-iac-docs": "cf39d8ffcfd417e937789c809109e87acf38f4be6315d601c8bca74391dd5ec2"
+    },
+    "sourceUrls": {
+      "helm-docs": "https://helm.sh/docs/",
+      "argocd-gitops-docs": "https://argo-cd.readthedocs.io/en/stable/",
+      "gh-argocd-releases": "https://github.com/argoproj/argo-cd/releases.atom",
+      "opentofu-iac-docs": "https://opentofu.org/docs/intro/"
+    },
+    "contractHash": "bfe80b94ce659fc85e41c119d28ad55b66bd5502354e589dbb546c2575566c37"
+  }
+}

@@ -182,15 +182,16 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     assert.ok(src, `missing D77 verified source ${daSrcId}`);
   }
 
-  // Domain #2 (D76) structural & source invariants
+  // Domain #2 (D76 / D78) structural & source invariants
   const swCourses = curriculum.courses.filter((c) => c.domainId === "software-databases");
-  assert.ok(swCourses.length >= 14, `expected >=14 software-databases courses, got ${swCourses.length}`);
+  assert.ok(swCourses.length >= 15, `expected >=15 software-databases courses, got ${swCourses.length}`);
   assert.ok(
-    swCourses.reduce((n, c) => n + c.lessons.length, 0) >= 52,
-    "expected >=52 software-databases lessons",
+    swCourses.reduce((n, c) => n + c.lessons.length, 0) >= 55,
+    "expected >=55 software-databases lessons",
   );
   assert.ok(courseById("database-internals-and-operations"), "missing D76 database internals course");
   assert.ok(courseById("distributed-systems-and-resilience"), "missing D76 distributed systems course");
+  assert.ok(courseById("containers-kubernetes-and-cloud-native"), "missing D78 cloud-native infrastructure course");
   for (const swSrcId of [
     "pg-mvcc-wal",
     "pg-vacuum-wal",
@@ -209,9 +210,17 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     "open-data-structures",
     "k8s-concepts",
     "openalex-db-distributed",
+    "linux-cgroups-v2",
+    "docker-compose-spec",
+    "k8s-workloads-networking",
+    "k8s-storage-stateful",
+    "helm-docs",
+    "argocd-gitops-docs",
+    "gh-argocd-releases",
+    "opentofu-iac-docs",
   ]) {
     const src = registeredSources.find((s) => s.id === swSrcId);
-    assert.ok(src, `missing D76 verified source ${swSrcId}`);
+    assert.ok(src, `missing D76/D78 verified source ${swSrcId}`);
   }
 
   // Spot-check key bridge card parsing on real loaded packages across all 4 domains
@@ -224,6 +233,9 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     "public-course-database-internals-and-operations-1",
     "public-course-software-architecture-2",
     "public-course-distributed-systems-and-resilience-1",
+    "public-course-containers-kubernetes-and-cloud-native-1",
+    "public-course-containers-kubernetes-and-cloud-native-2",
+    "public-course-containers-kubernetes-and-cloud-native-3",
     "public-course-growth-retention-and-bayesian-decisions-3",
     "public-course-applied-tabular-modeling-and-uplift-1",
     "public-course-applied-tabular-modeling-and-uplift-2",

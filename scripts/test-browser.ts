@@ -32,7 +32,10 @@ const tutorBotOnly = process.argv.includes("--tutor-bot-only");
 const d75Only = process.argv.includes("--d75-only");
 const d76Only = process.argv.includes("--d76-only");
 const d77Only = process.argv.includes("--d77-only");
-const suites = d77Only
+const d78Only = process.argv.includes("--d78-only");
+const suites = d78Only
+  ? ["d78-cloud-native.spec.ts"]
+  : d77Only
   ? ["d77-data-analysis.spec.ts"]
   : d76Only
   ? ["d76-software-databases.spec.ts"]
