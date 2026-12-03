@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-1",
+      "version": "3.0.0",
+      "title": "非参数重抽样：Bootstrap 置信区间（百分位/BCa）与精确置换检验",
+      "subtitle": "内置「不用正态假设怎么算置信区间和 p 值」10 分钟速通卡：用纯 Python 对严重右偏小样本实现百分位与 BCa Bootstrap 区间、C(12,6) 精确置换检验，并对比错按行重抽与整群重抽的标准误边界。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-1-goal-1",
+          "statement": "用纯 Python 对严重右偏小样本实现百分位与 BCa Bootstrap 置信区间及精确置换检验，对比正态近似 t 检验的覆盖失真。",
+          "evidence": "能够实现偏差校正加速（BCa）区间与全排列精确置换检验，定量验证偏态分布下对称 t 区间的上尾漏覆盖缺陷。"
+        },
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-1-goal-2",
+          "statement": "严守重抽样必须匹配原始抽样/随机化单位（整群须按群重抽、时间序列须块重抽），避开错误打乱相关数据的隐蔽陷阱。",
+          "evidence": "能够诊断按行重抽对聚类数据的标准误坍塌（低估过半），并用整群重抽或块重抽正确还原抽样不确定性。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-1-start-1",
+          "statement": "建议先了解抽样分布、标准误与假设检验基本逻辑；若尚不清楚「有放回重抽」与「无放回打乱标签」的区别，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某多中心研究包含 `20` 家医院，每家医院记录 `8` 名患者（共 `160` 条记录，院内患者高度相关）。为了不依赖正态假设估算总体均值的标准误，分析者把 `160` 行数据直接混在一起有放回随机抽取 `160` 行做普通 Bootstrap，结果算出的标准误会怎样？",
+          "ifUnknown": "先完成起点自测排查重抽样边界误区，再展开「10 分钟速通卡」建立 Bootstrap 与置换直觉，最后运行 Python 脚本对比错按行重抽与整群重抽。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟速通卡、BCa 与精确置换推导、纯 Python 右偏覆盖率与整群重抽仿真及重抽样边界排雷。"
+      },
+      "materials": [
+        {
+          "id": "gelman-regression-stories",
+          "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9"
+        },
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        },
+        {
+          "id": "reproducible-carpentry",
+          "version": "8e6c85a5bfce99884c182bf18242adacc83797a8b6cb96a58e079076764a8fac"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某康复科临床小试验收集了 `12` 名患者的术后住院费用（万元），随机分为常规组 `6` 人 `[2.1, 2.3, 2.4, 2.6, 2.8, 6.1]` 与新路径组 `6` 人 `[1.6, 1.8, 1.9, 2.0, 2.2, 2.4]`。常规组出现 `1` 例并发症极端高值 `6.1` 万元，数据严重右偏。\n\n请完成三步方法决策与估算：\n1. 若对新路径组平均费用构建 `95%` 置信区间，为什么标准对称 $$\\bar{x} \\pm t \\cdot \\text{SE}$$ 与普通百分位 Bootstrap 在严重右偏小样本下都容易出现上尾漏覆盖，而 **偏差校正加速区间 BCa** 通过哪两个参数纠偏？\n2. 要检验两组住院费用中位数是否存在真实差异，一共有多少种无放回分组排列方式（写出组合数 $$\\binom{12}{6}$$）？简述 **精确置换检验与随机化推断** 计算双侧精确 p 值的步骤；\n3. 如果这 `12` 名患者并非单独随机，而是来自 `4` 个整群随机化病区（每病区 `3` 人），置换检验应该怎么打乱标签才合法？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "BCa 引入中位偏差校正 $$z_0$$ 与刀切法偏度加速因子 $$a$$；组合数 $$\\binom{12}{6} = 12!/(6!6!) = 924$$；置换单位必须与随机化单位严格一致。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **偏态小样本与 BCa 纠偏**：右偏样本的均值抽样分布同样右偏，且标准误随均值增大而膨胀。对称 t 区间强行左右等距，极易在上尾漏掉真实总体均值；普通百分位区间虽呈非对称，但仍残留有限样本偏差与尺度变化扭曲。**BCa** 用 $$z_0$$ 修正自助分布相对点估计的中位偏移，再用刀切法加速因子 $$a$$ 刻画标准误随参数值的变化率，使上下分位点自适应向右伸展，显著压低上尾漏覆盖。\n2. **精确置换步骤**：总排列数 $$\\binom{12}{6} = 924$$ 种。① 计算观测中位数差 $$T_{\\text{obs}}$$；② 枚举全部 `924` 种等概率标签分配，逐一算出中位数差 $$T_k$$；③ 双侧精确 $$p = (\\#\\{|T_k| \\ge |T_{\\text{obs}}|\\}) / 924$$。全程零正态假设、对极端异常值 `6.1` 万元天然稳健。\n3. **整群随机化的合法置换**：若按病区整群随机，则必须以「整个病区」为单位置换标签（`4` 个病区选 `2` 个，共 $$\\binom{4}{2} = 6$$ 种排列，最小双侧 p 值仅 `2/6 = 0.333`，这也提前暴露 `4` 个整群根本不具备 `0.05` 级别置换检验功效！），绝不能拆散病区按患者个人打乱。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-simulation-uncertainty-and-sensitivity-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某多中心研究包含 `20` 家医院，每家医院记录 `8` 名患者（共 `160` 条记录，院内患者高度相关）。为了不依赖正态假设估算总体均值的标准误，分析者把 `160` 行数据直接混在一起有放回随机抽取 `160` 行做普通 Bootstrap，结果算出的标准误会怎样？",
+      "transfer": {
+        "id": "public-course-simulation-uncertainty-and-sensitivity-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某高频金融与环境监测团队获得 `365` 天连续日度空气质量指数（一阶自相关系数 $$\\rho_1 = 0.85$$），打算用普通 **自助法 Bootstrap 重抽样** 逐天有放回抽取 `365` 天计算年均值的 `95%` 置信区间；与此同时，团队另一名成员打算对极小样本（$$n = 8$$）计算最大值 $$\\max(X_1, \\dots, X_n)$$ 的普通非参数 Bootstrap 置信区间。\n\n请从 **重抽样对聚类与独立性的边界** 及平滑性前提剖析：这两项应用各自为何会彻底失效？分别应替换为哪类合规方法？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的重抽样失效机理与边界分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "块长选择与极值分布替代方案",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **强自相关时间序列破坏独立性**：日度空气质量具有 $$\\rho_1 = 0.85$$ 的强跨日延续性。逐天独立重抽彻底切断时间相依结构，把真实有效样本量严重夸大，算出的置信区间远比真实窄（假阳性失控）。合规替代方案是 **移动块自助法（Moving Block Bootstrap）** 或平稳块自助法（Stationary Bootstrap），按连续时间块（如长度 $$L \\approx n^{1/3}$$ 至 `14` 天）整体有放回重抽，保留块内自相关。\n2. **样本极值违背 Bootstrap 平滑前提**：普通非参数 Bootstrap 只能从已有 `8` 个值里反复抽样，任何一次重抽的最大值都不可能超过样本最大值 $$X_{(n)}$$，且约有 $$1 - (1 - 1/n)^n \\approx 65.6\\%$$ 的自助样本直接命中完全相同的最大值，造成极值抽样分布严重畸变、覆盖率塌陷。边界极值估计应改用参数极值理论（广义极值分布 GEV）或子抽样法（Subsampling，无放回抽取规模 $$m \\ll n$$）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "百分位/BCa Bootstrap 与精确置换检验实现及覆盖辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆 Bootstrap（有放回估计不确定性）与置换检验（无放回构造零分布），或误以为小样本右偏分布仍适用对称 t 区间。"
+            },
+            {
+              "level": 1,
+              "description": "能写出普通百分位重抽与置换循环，但未理解 BCa 偏差校正与加速因子如何缓解右偏上尾漏覆盖。"
+            },
+            {
+              "level": 2,
+              "description": "独立实现 BCa 区间与精确组合置换检验，准确解释重抽样对右偏与离群值的稳健优势及有限样本限制。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第 1 节 BCa 变换公式，复跑第 2 节 Python 脚本对比 `正态t`、`百分位` 与 `BCa` 的 300 轮覆盖率与上尾漏覆盖。",
+          "goalIds": [
+            "public-course-simulation-uncertainty-and-sensitivity-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "重抽样匹配抽样与随机化单位的边界守护",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "对整群嵌套或强自相关序列直接按单行独立重抽，忽视标准误坍塌风险。"
+            },
+            {
+              "level": 1,
+              "description": "知道聚类数据应按群重抽，但未将「置换单位必须对齐随机化单位」与极值失效边界融会贯通。"
+            },
+            {
+              "level": 2,
+              "description": "严格执行「抽样/随机化怎么来、重抽样就怎么模拟」铁律，精准应对整群、时序与极值三类失效边界。"
+            }
+          ],
+          "remediation": "复核第 2 节 `20 × 8` 整群重抽输出（错按行 SE `0.96` vs 整群 SE `2.30`）并精读第 3 节边界清单。",
+          "goalIds": [
+            "public-course-simulation-uncertainty-and-sensitivity-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "重抽样脚本实现、覆盖率诊断与边界识别采用分项量规自评，程序核查提交完整度；算例为教学合成偏态与聚类数据，仅用于计算统计方法训练。"
+    },
+    "dataset": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-1-scenario",
+      "version": "3.0.0",
+      "title": "严重右偏小样本 BCa 覆盖率、C(12,6) 精确置换与 20×8 整群重抽仿真情境",
+      "provenance": "基于 Regression and Other Stories、Improving Your Statistical Inferences 与计算科学可复现最佳实践构造的教学合成数据。",
+      "purpose": "定量检验右偏小样本下正态 t、百分位与 BCa 区间的真实覆盖表现，演示精确组合置换检验，并复现按行重抽聚类数据的标准误坍塌。",
+      "grain": "300 轮 n=20 对数正态覆盖实验、924 种精确分组组合、以及 20 群 × 8 条整群截面。",
+      "coverage": "覆盖 BCa 偏差与加速参数、上尾漏覆盖率、中位数/均值精确置换 p 值及聚类参考 SE 对比。",
+      "timeSemantics": "独立抽样仿真与静态整群截面，不含时序动态滞后。",
+      "limitations": [
+        "BCa 在极端重尾超小样本（n=20, 对数正态 σ=1.1）下虽显著压缩上尾漏覆盖，但总体覆盖率仍略低于 95%，说明重抽样不能无中生有创造样本里未抽到的尾部。",
+        "所有随机仿真必须固定随机种子并保留足够重抽次数（置信区间建议 B >= 2000 至 5000），以压低蒙特卡洛抽样噪声。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 非参数重抽样：Bootstrap 置信区间（百分位/BCa）与精确置换检验\n\n真实数据很少服从完美正态：医疗费用拖着长右尾，反应时混杂离群点，中位数差等统计量更无简洁解析标准误。依据 Regression and Other Stories、Daniël Lakens 教材与计算可复现准则，本节讲透 Bootstrap 与精确置换检验，并用纯 Python 验证 BCa 纠偏与聚类重抽边界。\n\n## 学完能做什么\n\n- 用纯 Python 对严重右偏小样本实现百分位与 BCa Bootstrap 置信区间及精确置换检验，对比正态近似 t 检验的覆盖失真。\n- 严守重抽样必须匹配原始抽样/随机化单位（整群须按群重抽、时间序列须块重抽），避开错误打乱相关数据的隐蔽陷阱。\n\n## 【10 分钟速通卡】不用正态假设怎么算置信区间和 p 值：Bootstrap 与置换直觉\n\n脱离正态公式的奥秘，是**直接用计算机模拟抽样或随机化过程**。两大方法分工截然不同：\n1. **Bootstrap（有放回重抽）→ 算置信区间**：把手里 $$n$$ 条样本视作未知总体的缩影，每次**有放回地**摸 $$n$$ 条重算统计量 $$\\hat{\\theta}^{*b}$$，重复数千次后的分布宽度直接度量抽样不确定性。\n2. **置换检验（无放回打乱标签）→ 算零假设 p 值**：假设两组毫无差异，观测值挂哪个组标签纯属抽签。将两组数据合池后**无放回地**重分标签，拼出零假设精确分布；真实差值越靠尾部，p 值越小！\n\n口诀：**算区间用有放回 Bootstrap，求 p 值用无放回置换**。\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 一、BCa 偏差校正加速与精确置换原理\n\n对 **自助法 Bootstrap 重抽样** 得到的 $$B$$ 个重抽值直接取 `2.5%–97.5%` 便是百分位区间，但在右偏小样本下仍易漏盖上尾。Efron 提出的 **偏差校正加速区间 BCa** 引入中位偏差 $$z_0$$ 与刀切加速因子 $$a$$：\n\n$$\n\\begin{aligned}\nz_0 &= \\Phi^{-1}\\!\\Big(\\#\\{\\hat{\\theta}^{*b} < \\hat{\\theta}\\} / B\\Big) \\\\\na &= \\frac{\\sum_{i}(\\bar{\\theta}_{(\\cdot)} - \\hat{\\theta}_{(-i)})^3}\n{6\\,[\\sum_{i}(\\bar{\\theta}_{(\\cdot)} - \\hat{\\theta}_{(-i)})^2]^{3/2}}\n\\end{aligned}\n$$\n\n再用非对称调整分位点截取自助分布（$$k \\in \\{1, 2\\}$$）：\n\n$$\n\\begin{aligned}\n\\alpha_k &= \\Phi\\!\\left(z_0\n+ \\frac{z_0 + z^{(k)}}{1 - a(z_0 + z^{(k)})}\\right)\n\\end{aligned}\n$$\n\n对于随机分组试验，**精确置换检验与随机化推断** 穷举全部 $$\\binom{n_1+n_2}{n_1}$$ 种无放回分组，在零假设下提供完全精确的有限样本 I 类错误控制，且对极端异常值天然稳健。\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 二、纯 Python 仿真：BCa 覆盖率、精确置换与整群边界\n\n下方零依赖 Python 3 脚本固定随机种子，同步跑通：① 严重右偏小样本（$$n = 20$$，对数正态 $$\\sigma = 1.1$$）`300` 轮覆盖率对比；② 含 `610 ms` 离群值的 $$\\binom{12}{6} = 924$$ 全排列精确置换；③ `20 × 8` 整群数据错按行重抽与整群重抽标准误对比：\n\n```python\nimport itertools, math, random\n\nrng = random.Random(101)\ncdf = lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2)))\nmean = lambda xs: sum(xs) / len(xs)\nsd = lambda xs: math.sqrt(sum((x - mean(xs))**2 for x in xs) / (len(xs) - 1))\n\ndef ppf(p):\n    lo, hi, p = -8.0, 8.0, min(max(p, 1e-10), 1 - 1e-10)\n    for _ in range(42):\n        m = 0.5 * (lo + hi)\n        if cdf(m) < p: lo = m\n        else: hi = m\n    return 0.5 * (lo + hi)\n\ndef pct(s, q):\n    i = q * (len(s) - 1); lo = int(i); hi = min(len(s) - 1, lo + 1)\n    return s[lo] + (i - lo) * (s[hi] - s[lo])\n\ndef ci_all(xs, B=800):\n    n, th = len(xs), mean(xs)\n    bs = sorted(mean([xs[rng.randrange(n)] for _ in range(n)]) for _ in range(B))\n    z0 = ppf(sum(b < th for b in bs) / B)\n    jk = [(sum(xs) - xs[i]) / (n - 1) for i in range(n)]; jm = mean(jk)\n    den = 6 * (sum((jm - j)**2 for j in jk) ** 1.5)\n    a = sum((jm - j)**3 for j in jk) / den if den > 1e-12 else 0.0\n    a1, a2 = cdf(z0 + (z0 - 1.96) / (1 - a * (z0 - 1.96))), cdf(z0 + (z0 + 1.96) / (1 - a * (z0 + 1.96)))\n    se = sd(xs) / math.sqrt(n)\n    return (th - 2.093 * se, th + 2.093 * se), (pct(bs, 0.025), pct(bs, 0.975)), (pct(bs, a1), pct(bs, a2))\n\n# 1. 右偏小样本 300 轮覆盖率 (n=20, LogNormal sigma=1.1, 真均值=1.831)\nmu, cv, hi = math.exp(0.605), [0, 0, 0], [0, 0, 0]\nfor _ in range(300):\n    xs = [math.exp(rng.gauss(0, 1.1)) for _ in range(20)]\n    for k, c in enumerate(ci_all(xs)):\n        cv[k] += c[0] <= mu <= c[1]; hi[k] += c[1] < mu\nprint(f\"300轮覆盖 | t={cv[0]/3:.1f}%(上漏{hi[0]/3:.1f}%) | 百分位={cv[1]/3:.1f}%(上漏{hi[1]/3:.1f}%) | BCa={cv[2]/3:.1f}%(上漏{hi[2]/3:.1f}%)\")\n\n# 2. 精确置换 C(12,6)=924 (含单个异常值)\npool = [210, 225, 240, 255, 280, 610, 165, 175, 190, 200, 215, 235]\nmed = lambda xs: 0.5 * (sorted(xs)[2] + sorted(xs)[3])\nom, on, cm, cn = med(pool[:6]) - med(pool[6:]), mean(pool[:6]) - mean(pool[6:]), 0, 0\nfor ix in itertools.combinations(range(12), 6):\n    s = set(ix); g1 = [pool[i] for i in range(12) if i in s]; g2 = [pool[i] for i in range(12) if i not in s]\n    cm += abs(med(g1) - med(g2)) >= abs(om) - 1e-12; cn += abs(mean(g1) - mean(g2)) >= abs(on) - 1e-12\nprint(f\"精确置换(924) | 中位差={om:.1f}ms p={cm/924:.4f} | 均值差={on:.1f}ms p={cn/924:.4f}\")\n\n# 3. 整群边界 (G=20群×8条, 共享群效应 tau=12, sigma=6)\ncl = [[u + rng.gauss(0, 6) for _ in range(8)] for u in (rng.gauss(50, 12) for _ in range(20))]\nflat = [x for c in cl for x in c]\nref = sd([mean(c) for c in cl]) / math.sqrt(20)\ns_row = sd([mean([flat[rng.randrange(160)] for _ in range(160)]) for _ in range(1500)])\ns_cls = sd([mean([x for _ in range(20) for x in cl[rng.randrange(20)]]) for _ in range(1500)])\nprint(f\"整群SE(20×8) | 解析参考={ref:.2f} | 错按行重抽={s_row:.2f} | 整群重抽={s_cls:.2f}\")\n```\n\n输出给出三项清晰定量证据（见下表）：\n\n| 验证实验 | 对比方法 | 核心数值输出 | 诊断结论 |\n|---|---|---|---|\n| **右偏 `300` 轮覆盖** | 正态对称 t / 百分位 | `86.3%` / `85.0%`（上尾漏 **`13.7%`**） | 偏态下严重漏盖上尾 |\n| **右偏 `300` 轮覆盖** | **BCa Bootstrap** | **`87.3%`**（上尾漏降至 **`10.0%`**） | 有效纠偏右偏上尾失真 |\n| **精确置换 `924` 种** | 中位数差 / 均值差 | `52.5 ms`（$$p = 0.0130$$）；`106.7 ms`（$$p = 0.0152$$） | 零正态假设、稳健抗离群 |\n| **`20 × 8` 整群 SE** | 解析聚类 SE 参考 | **`2.41`** | 真实整群抽样基准 |\n| **`20 × 8` 整群 SE** | **错按行** / **整群重抽** | 错按行 **`0.96`** vs 整群 **`2.30`** | 按行重抽把 SE 压低六成 |\n\n错按行重抽将真实标准误 `2.41` 拦腰斩至 **`0.96`**，而整群重抽则精准还原至 **`2.30`**，直观印证独立性边界的致命分量。\n\n依据：[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 三、重抽样铁律与失效边界排雷\n\n非参数方法并非没有假设，必须严守 **重抽样对聚类与独立性的边界** ——核心铁律是**重抽样机制必须一比一匹配原始抽样与随机化单位**：\n1. **整群与区组须整体重抽**：多中心与同被试重复测量按群整块有放回抽取；分层随机化置换须在各区组内部独立打乱。\n2. **强自相关时间序列须用块重抽**：逐点重抽会切断时间相依，须采用移动块或平稳块 Bootstrap 保留自相关结构。\n3. **极值与边界参数会令常规 Bootstrap 失效**：样本最大值、最小值不满足平滑条件，应改用极值分布或无放回子抽样。\n4. **小样本缺失尾部无法凭空补齐**：若 `n = 20` 样本恰好未抽到极端右尾，即便 BCa 覆盖率仍低于 `95%`，不可神化重抽样。\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)\n\n## 使用时注意\n\n- 科研可复现实践要求在脚本首行固定随机种子并设定足够重抽次数（区间建议 $$B \\ge 2{,}000$$，蒙特卡洛置换建议 $$B \\ge 10{,}000$$），严禁反复更换种子挑拣显著结果。\n\n参考权威来源：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)。\n\n教学算例与仿真数据均为方法论训练构造的合成情境，不构成任何具体临床费用或疗效评估意见。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "gelman-regression-stories",
+        "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+        "title": "Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)",
+        "author": "Columbia University / Aalto University · Gelman & Vehtari",
+        "url": "https://avehtari.github.io/ROS-Examples/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "阐释回归推断、缺失数据多重插补、低功效 Type M 与 Type S 错误及重抽样模拟诊断的权威实证教材。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放科学统计推断权威教材，涵盖贝叶斯因子、ROPE、Holm/BH 多重校正、TOST 等效性、先验功效与多重宇宙稳健性。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "reproducible-carpentry",
+        "version": "8e6c85a5bfce99884c182bf18242adacc83797a8b6cb96a58e079076764a8fac",
+        "title": "Good enough practices in scientific computing",
+        "author": "PLOS Computational Biology · Greg Wilson et al.",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "计算科学研究工程最佳实践论文，提供固定随机种子、可复现重抽样仿真脚本与数据流审计规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某多中心研究包含 `20` 家医院，每家医院记录 `8` 名患者（共 `160` 条记录，院内患者高度相关）。为了不依赖正态假设估算总体均值的标准误，分析者把 `160` 行数据直接混在一起有放回随机抽取 `160` 行做普通 Bootstrap，结果算出的标准误会怎样？",
+    "options": [
+      "严重偏小（常低估一半以上）—— 按行重抽打碎了院内相关性，相当于把聚类数据错当 160 个独立样本，必须改为按医院整群有放回重抽。",
+      "完全准确 —— Bootstrap 属于非参数方法，不需要任何独立性或聚类假设，直接按行抽样总能还原真实标准误。",
+      "严重偏大 —— 有放回抽样会重复抽到相同患者，从而人为夸大样本方差使置信区间过宽。"
+    ],
+    "correctIndex": 0,
+    "explanation": "普通按行 Bootstrap 虽然摆脱了正态分布假设，但仍然严格依赖「抽样单元彼此独立」假设。正文 `20 × 8` 整群仿真表明，解析聚类参考标准误为 `2.41`，错按行重抽给出 `0.96`（低估约六成），唯有按医院整群重抽（`2.30`）才能忠实还原聚类不确定性。"
+  },
+  "concepts": [
+    "自助法 Bootstrap 重抽样",
+    "偏差校正加速区间 BCa",
+    "精确置换检验与随机化推断",
+    "重抽样对聚类与独立性的边界"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成计算统计与稳健性第 1 节原创撰写：内置 Bootstrap 与置换直觉 10 分钟速通卡、BCa 数学公式、纯 Python 右偏 300 轮覆盖率/C(12,6) 精确置换/20×8 整群重抽仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "gelman-regression-stories": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+      "reproducible-carpentry": "8e6c85a5bfce99884c182bf18242adacc83797a8b6cb96a58e079076764a8fac"
+    },
+    "sourceUrls": {
+      "gelman-regression-stories": "https://avehtari.github.io/ROS-Examples/",
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/",
+      "reproducible-carpentry": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/"
+    },
+    "contractHash": "61ab2a03ef84bd8d18441bc6af736dc2d6a56cfbf417f5a1e83953f5d32c6109"
+  }
+}

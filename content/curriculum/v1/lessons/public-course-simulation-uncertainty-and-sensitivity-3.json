@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-3",
+      "version": "3.0.0",
+      "title": "稳健性压测：规格曲线（Specification Curve）、多重宇宙分析与 E-value 边界",
+      "subtitle": "内置「E-value 未测混淆敏感性边界的数学推导」可选深读卡：用纯 Python 跑通 18 条分析分支的多重宇宙规格曲线与联合置换检验，量化 E-value 未测混淆强度门槛，并用精确 Fisher 检验计算试验脆弱指数（FI）。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-3-goal-1",
+          "statement": "用纯 Python 枚举清洗口径、离群值门槛与协变量组合构成的多重宇宙规格曲线，一眼识别结果是否仅靠个别脆弱分支才显著。",
+          "evidence": "能够编程枚举多维度合理分析分支，输出效应范围、显著比例与联合置换 p 值，清晰区分脆弱挑拣信号与跨口径稳健信号。"
+        },
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-3-goal-2",
+          "statement": "计算未测混淆敏感性指标 E-value，定量标明“需要多强的未观测混杂因素才能把当前观察到的关联完全归零”。",
+          "evidence": "能够手推并计算点估计与置信区间近 1 端的 E-value，并结合精确 Fisher 脆弱指数（FI）评估观察研究与临床试验结论的抗冲击边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-3-start-1",
+          "statement": "建议先熟悉多元线性回归混杂控制、相对风险比（RR）与 Fisher 精确检验基本概念；想深入掌握未测混淆边界推导者可展开正文「可选深读」卡片。",
+          "checkPrompt": "某大型观察性队列研究控制了已知协变量后，报告某日常饮食习惯与疾病风险的相对风险 $$\\text{RR} = 1.25$$（`95%` 置信区间 `[1.04, 1.50]`，$$p = 0.018$$）。经计算，其置信区间下界 `1.04` 对应的未测混淆敏感性指标 $$E\\text{-value} = 1.24$$。这一数字说明什么？",
+          "ifUnknown": "先完成起点自测建立未测混淆边界直觉，再精读正文多重宇宙分析与 E-value 计算，并通过 Python 脚本同时核验规格曲线、E-value 与脆弱指数。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含多重宇宙与规格曲线推导、E-value 数学边界可选深读卡、纯 Python 18 规格联合置换与脆弱指数仿真。"
+      },
+      "materials": [
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        },
+        {
+          "id": "openalex-research-methods",
+          "version": "83e71a0a3a9466227e9e1a238e477058d96a0d73578e0e1201a1ed4a9190801c"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "两项已发表医学研究均给出了 $$p < 0.05$$ 的「统计学显著」结论：\n- **研究甲（观察性队列）**：控制年龄与性别后，报告某暴露与住院风险的相对风险 $$\\text{RR} = 1.80$$，95% 置信区间 `[1.35, 2.40]`；\n- **研究乙（两臂随机试验）**：干预组 `100` 人发生 `12` 例不良事件，对照组 `100` 人发生 `24` 例不良事件（双侧 Fisher 精确检验 $$p = 0.0419$$），但全试验有 `9` 名受试者失访未知结局。\n\n请运用 **未测混淆敏感性 E-value** 与 **脆弱指数与临界点分析** 完成三步审计：\n1. 按 $$E = \\text{RR} + \\sqrt{\\text{RR}(\\text{RR} - 1)}$$ 手算研究甲点估计（`1.80`）与置信区间下界（`1.35`）对应的 E-value，并说明在什么条件下研究甲的观察性关联可被未观测混杂因素完全推翻至不显著；\n2. 结合正文 Fisher 精确检验结果（研究乙 **脆弱指数** $$\\text{FI} = 1$$，只需干预组多 `1` 例事件即从 `12/100` 变为 `13/100`、$$p$$ 飙升至 `0.0676`），比较研究乙的脆弱指数与失访人数（`9` 人），评价其结论抗冲击能力；\n3. 如果审稿人质疑研究甲的回归模型对离群值删失与对数变换高度敏感，作者应如何用 **多重宇宙分析 Multiverse Analysis** 与 **规格曲线与联合置换检验** 给出系统回应？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "代入公式：$$1.80 + \\sqrt{1.80 \\times 0.80} = 1.80 + 1.20 = 3.00$$；下界 `1.35` 对应 $$1.35 + \\sqrt{1.35 \\times 0.35} \\approx 2.04$$。比较脆弱指数 `FI = 1` 与失访 `9` 人的数量级差距。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **研究甲 E-value 手算与解读**：点估计 $$E_{\\text{point}} = 1.80 + \\sqrt{1.80 \\times 0.80} = 3.00$$；置信区间下界 $$E_{\\text{CI}} = 1.35 + \\sqrt{1.35 \\times 0.35} \\approx 2.04$$。这意味着：只有存在一个在已控制协变量条件下，同时与暴露和结局都具有至少 `3.00` 倍风险关联的未测混杂因素，才能把点估计彻底归零；而若该未测混杂与两者的关联各达到 `2.04` 倍，就足以把 95% 置信区间下界拉过 `1.0` 令统计显著性消失。是否稳健需结合领域判断——在生活习惯等混杂复杂的队列中，`2.04` 倍未测混杂并不少见。\n2. **研究乙极度脆弱**：脆弱指数仅 $$\\text{FI} = 1$$，说明只要干预组里区区 `1` 名患者的结局由「未发生」翻转为「发生」，统计显著性瞬间瓦解（$$p = 0.0676$$）。更致命的是失访人数高达 `9` 人（远超 `FI = 1`），仅失访不确定性就足以数倍翻转主结论，该试验亟需更大样本复验。\n3. **多重宇宙回应路径**：预先列出所有科学上合理的离群值门槛、因变量变换与协变量组合（排除明显违反因果 DAG 的对撞因子！），绘制全部规格的效应量排序曲线并公开显著规格占比；再在零假设下对整个规格宇宙执行联合置换检验，证明跨规格中位效应显著超越随机挑拣。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-simulation-uncertainty-and-sensitivity-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某大型观察性队列研究控制了已知协变量后，报告某日常饮食习惯与疾病风险的相对风险 $$\\text{RR} = 1.25$$（`95%` 置信区间 `[1.04, 1.50]`，$$p = 0.018$$）。经计算，其置信区间下界 `1.04` 对应的未测混淆敏感性指标 $$E\\text{-value} = 1.24$$。这一数字说明什么？",
+      "transfer": {
+        "id": "public-course-simulation-uncertainty-and-sensitivity-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某社会科学团队为了向审稿人展示「我们的结论通过了多重宇宙稳健性检验」，一口气排列组合了 `256` 种回归规格，结果发现其中 `190` 种显著、中位效应为正，遂宣称结论坚不可摧。然而独立方法学者核查其规格清单后发现：\n- 其中一半规格遗漏了关键混杂变量（如家庭收入），另一半规格错误控制了因果路径上的中介变量或对撞因子；\n- 还有人看到某队列保护性效应 $$\\text{RR} = 0.55$$（`95%` 置信区间 `[0.40, 0.75]`）时，直接拿 `0.55` 代入公式算 $$\\sqrt{0.55 \\times (0.55 - 1)}$$ 报错，便声称保护性效应无法计算 E-value。\n\n请分别指出两处方法学错误并给出正确修正方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的因果规格筛选与保护性 E-value 修正",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "多重宇宙权重设定与非风险比近似边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **多重宇宙绝不能沦为因果垃圾场**：多重宇宙分析只应涵盖 **科学上与因果图上均等价合理**（Reasonable & Equivalent）的分析决策分支（如不同的合理离群值截断、测量合成方式或功能形式）。如果把漏掉核心混杂的偏倚规格、或错误控制中介/对撞因子的错误规格混进分子分母，即便 `190/256` 显著也毫无因果可信度——因为错误模型可能制造一致方向的结构性偏倚。应先依据领域因果 DAG 剔除无效规格，再对合理规格集合开展规格曲线与联合置换检验。\n2. **保护性效应的 E-value 正确求法**：当 $$\\text{RR} < 1$$ 时，先取倒数 $$\\text{RR}^* = 1 / \\text{RR}$$，同时取最靠近 `1` 的置信区间**上界**（此处为 `0.75`）求倒数 $$\\text{CI}^* = 1 / 0.75 = 1.333$$，再代入标准公式：点估计 $$\\text{RR}^* = 1/0.55 \\approx 1.818 \\implies E_{\\text{point}} = 3.04$$；置信区间近 1 端 $$E_{\\text{CI}} = 1.333 + \\sqrt{1.333 \\times 0.333} = 2.00$$。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "多重宇宙合理分支构建、规格曲线与联合置换检验",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只报告单一最优回归规格（隐藏分析自由度），或把违反因果图的错误模型盲目混入多重宇宙凑数。"
+            },
+            {
+              "level": 1,
+              "description": "能枚举多条回归规格并统计显著占比，但未用联合置换检验判断整体跨规格效应是否超越偶然挑拣。"
+            },
+            {
+              "level": 2,
+              "description": "严格按科学合理性界定规格空间，完整运行规格曲线与联合置换检验，准确识别脆弱挑拣与稳健真实信号。"
+            }
+          ],
+          "remediation": "重读第 1 节与第 2 节 `脆弱(0.00)`（6/18 显著但联合 $$p = 0.256$$）对比 `稳健(0.55)`（18/18 显著且联合 $$p = 0.008$$）的结果。",
+          "goalIds": [
+            "public-course-simulation-uncertainty-and-sensitivity-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "E-value 数学边界推导与脆弱指数（FI）批判性审计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅凭观察研究 p < 0.05 断言因果稳健，或不会对保护性 RR < 1 与置信区间近 1 端正确计算 E-value。"
+            },
+            {
+              "level": 1,
+              "description": "能套用 E-value 与 Fisher 检验公式，但未结合领域混杂强度或试验失访数做出实质稳健性判断。"
+            },
+            {
+              "level": 2,
+              "description": "准确推导并计算各类 RR 的 E-value 与临床试验脆弱指数 FI，能把统计敏感性边界与失访/领域先验有机结合。"
+            }
+          ],
+          "remediation": "展开「可选深读」核对 Ding-VanderWeele 不等式推导，并复跑第 2 节 E-value 与 FI（`FI = 1` vs `FI = 6`）脚本。",
+          "goalIds": [
+            "public-course-simulation-uncertainty-and-sensitivity-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "多重宇宙分析、E-value 边界与脆弱指数计算采用分项量规自评，程序核查提交完整度；算例为教学合成观察队列与试验四格表，仅用于稳健性方法训练。"
+    },
+    "dataset": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-3-scenario",
+      "version": "3.0.0",
+      "title": "18 条回归分支多重宇宙联合置换、四类暴露 E-value 与两项试验脆弱指数仿真情境",
+      "provenance": "基于 Improving Your Statistical Inferences、The Effect 因果教材与科研方法学高引文献（Steegen / Simonsohn / VanderWeele & Ding / Walsh）构造的教学合成数据。",
+      "purpose": "定量演示多重宇宙规格曲线如何戳穿 p 值挑拣、联合置换检验如何评估跨规格稳健性，以及 E-value 与脆弱指数如何标定观察与试验结论的抗冲击下界。",
+      "grain": "220 人观察队列 × 18 条合理规格 × 120 轮联合置换、4 类暴露 RR 敏感性截面及 2 组 2×2 试验四格表。",
+      "coverage": "覆盖离群值处理/因变量变换/协变量组合枚举、联合置换 p 值、点与 CI 端 E-value 及精确 Fisher 脆弱指数。",
+      "timeSemantics": "单期横断面观察队列与终末事件四格表，不含时变混杂与动态删失。",
+      "limitations": [
+        "多重宇宙分析只量化数据清洗与建模自由度带来的不确定性，无法替代正确因果识别；若所有规格均漏掉关键混杂，则全宇宙都会一致偏倚。",
+        "脆弱指数（FI）本质上与 p 值及样本量强相关，仅适用于二分类结局的辅助风险提示，应与绝对风险差、置信区间及失访人数并列解读，不可单独作为废除试验的唯一依据。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 稳健性压测：规格曲线（Specification Curve）、多重宇宙分析与 E-value 边界\n\n同一份数据交到不同人手里，离群值删不删、取不取对数、控哪些协变量会走出几十条「分岔小径」。暗中试遍所有路只挑唯一显著分支发表，会让假阳性率彻底失控。依据 Daniël Lakens 教材、The Effect 与前沿方法学文献，本节用纯 Python 构建多重宇宙规格曲线、E-value 与脆弱指数三道稳健性护栏。\n\n## 学完能做什么\n\n- 用纯 Python 枚举清洗口径、离群值门槛与协变量组合构成的多重宇宙规格曲线，一眼识别结果是否仅靠个别脆弱分支才显著。\n- 计算未测混淆敏感性指标 E-value，定量标明“需要多强的未观测混杂因素才能把当前观察到的关联完全归零”。\n\n## 一、多重宇宙、规格曲线、E-value 与脆弱指数\n\n**多重宇宙分析 Multiverse Analysis** 与 **规格曲线与联合置换检验** 的思路十分干脆：枚举所有领域上等价合理的清洗与建模组合（例如 `3 × 2 × 3 = 18` 条规格），完整展示效应分布与显著占比，并在零假设下打乱自变量标签重跑整套宇宙做联合置换检验，识破局部挑拣。\n\n观察研究即使全规格显著，仍受未观测混杂 $$U$$ 威胁。**未测混淆敏感性 E-value** 标定「推翻观测相对风险 $$\\text{RR}$$ 所需的最小混杂强度」（保护性 $$\\text{RR} < 1$$ 先取倒数 $$\\text{RR}^* = 1/\\text{RR}$$）：\n\n$$\n\\text{E-value}(\\text{RR}) = \\text{RR} + \\sqrt{\\text{RR}(\\text{RR} - 1)}\n$$\n\n对二分类试验，**脆弱指数与临界点分析**（FI）度量最少翻转几例事件即可令 Fisher 精确检验跌出 `0.05`；若 FI 小于失访数，结论极度脆弱。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 二、纯 Python 压测：18 规格多重宇宙、E-value 与脆弱指数\n\n下方零依赖 Python 3 脚本（正交残差回归）同步跑通 `18` 规格联合置换、三类 E-value 与精确 Fisher 脆弱指数：\n\n```python\nimport math, random\n\nrng = random.Random(2027)\nmean = lambda xs: sum(xs) / len(xs)\ndot = lambda a, b: sum(x * y for x, y in zip(a, b))\n\ndef ols_x(xs, ys, zs):\n    r, y, bs = [x - mean(xs) for x in xs], [v - mean(ys) for v in ys], []\n    for z in zs:\n        u = [v - mean(z) for v in z]\n        for b in bs:\n            c = dot(u, b) / dot(b, b); u = [a - c * d for a, d in zip(u, b)]\n        bs.append(u); uu = dot(u, u)\n        cr, cy = dot(r, u) / uu, dot(y, u) / uu\n        r = [a - cr * d for a, d in zip(r, u)]; y = [a - cy * d for a, d in zip(y, u)]\n    sxx = dot(r, r); b = dot(r, y) / sxx\n    s2 = sum((c - b * a)**2 for a, c in zip(r, y)) / (len(y) - 2 - len(zs))\n    return b, math.erfc(abs(b / math.sqrt(s2 / sxx)) / math.sqrt(2))\n\ndef mverse(rows):\n    ys = [r[1] for r in rows]; my = mean(ys)\n    sy = math.sqrt(sum((v - my)**2 for v in ys) / (len(ys) - 1))\n    s_y = sorted(ys); lo, hi = s_y[11], s_y[209]; out = []\n    for rl in (0, 1, 2):\n        sub = [r for r in rows if not (rl == 1 and abs(r[1] - my) > 3 * sy)]\n        xs, z1, z2 = [float(r[0]) for r in sub], [r[2] for r in sub], [r[3] for r in sub]\n        yv = [min(max(r[1], lo), hi) if rl == 2 else r[1] for r in sub]\n        for ym in (yv, [math.log(max(v, 1)) * 10 for v in yv]):\n            for zs in ([], [z1], [z1, z2]): out.append(ols_x(xs, ym, zs))\n    return out\n\nfor tag, tb in [(\"脆弱(0.00)\", 0.0), (\"稳健(0.55)\", 0.55)]:\n    dat = []\n    for _ in range(220):\n        z1, z2 = rng.gauss(0, 1), rng.gauss(0, 1)\n        x = int(rng.random() < 1 / (1 + math.exp(-(0.5 * z1 - 0.3 * z2))))\n        e = rng.gauss(0, 1) + ((4.5 if x else -1.5) if rng.random() < 0.04 else 0.0)\n        dat.append((x, 10 + tb * x + 0.9 * z1 - 0.6 * z2 + e, z1, z2))\n    sp = mverse(dat); bs = sorted(s[0] for s in sp); med = bs[9]; xs0, ge = [r[0] for r in dat], 0\n    for _ in range(120):\n        xs = xs0[:]; rng.shuffle(xs)\n        ge += abs(sorted(s[0] for s in mverse([(xs[i], *dat[i][1:]) for i in range(220)]))[9]) >= abs(med)\n    print(f\"{tag}: sig={sum(s[1]<0.05 for s in sp)}/18 [{bs[0]:+.2f},{bs[-1]:+.2f}] med={med:+.2f} p={(ge+1)/121:.3f}\")\n\nev = lambda r: (x := r if r >= 1 else 1 / r) + math.sqrt(x * (x - 1))\nfor t, rr, ci in [(\"弱\", 1.25, 1.04), (\"强\", 3.50, 2.40), (\"保护\", 0.55, 0.75)]:\n    print(f\"E({t}) RR={rr:.2f}(CI={ci:.2f}): pt={ev(rr):.2f} CI={ev(ci):.2f}\")\n\ndef fp(a, b, c, d):\n    n, r1, r2, c1 = a + b + c + d, a + b, c + d, a + c\n    pr = lambda x: math.comb(r1, x) * math.comb(r2, c1 - x) / math.comb(n, c1)\n    p0 = pr(a)\n    return sum(pr(x) for x in range(max(0, c1 - r2), min(r1, c1) + 1) if pr(x) <= p0 + 1e-12)\n\nfor et, nt, ec, nc in [(12, 100, 24, 100), (10, 120, 28, 120)]:\n    a, b, c, d = et, nt - et, ec, nc - ec; p0 = pc = fp(a, b, c, d); fi = 0\n    while pc < 0.05 and b > 0: a += 1; b -= 1; fi += 1; pc = fp(a, b, c, d)\n    print(f\"FI({et}/{nt} vs {ec}/{nc}): p0={p0:.4f} -> FI={fi} (p={pc:.4f})\")\n```\n\n| 审计模块 | 情境 | 核心输出 | 裁决 |\n|---|---|---|---|\n| **多重宇宙** | 脆弱（真 `0.00`） | **`6/18` 显著**，中位 `+0.16`，联合 $$p = 0.256$$ | 局部挑拣、未过置换 |\n| **多重宇宙** | 稳健（真 `0.55`） | **`18/18` 显著**，中位 `+1.05`，联合 $$p = 0.008$$ | 跨口径一致、稳健过关 |\n| **E-value** | 弱 `1.25` / 强 `3.50` | 弱 $$E_{\\text{CI}} = 1.24$$ vs 强 $$E_{\\text{CI}} = 4.23$$ | 弱关联极易被混杂击穿 |\n| **E-value** | 保护 `0.55`（CI `0.75`） | 点 $$E = 3.04$$，CI 端 $$E_{\\text{CI}} = 2.00$$ | 先取倒数再算界 |\n| **脆弱指数** | `12/100` vs `24/100` | `p = 0.0419` → **`FI = 1`**（翻转 `0.0676`） | 1 例变动即推翻显著 |\n| **脆弱指数** | `10/120` vs `28/120` | `p = 0.0023` → **`FI = 6`**（翻转 `0.0657`） | 抗扰动能力明显提升 |\n\n真效应为 `0.00` 时仍有 `6/18` 条分支跑出 $$p < 0.05$$，但联合置换（$$p = 0.256$$）一键戳穿脆弱挑拣！\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 【可选深读】E-value 未测混淆敏感性边界的数学推导\n\nE-value 源自 Ding 与 VanderWeele（2016）的无分布假设不等式：设真因果 $$\\text{RR}^{\\text{true}} = 1$$ 而观测 $$\\text{RR}^{\\text{obs}} > 1$$，记混杂—暴露与混杂—结局最大关联为 $$\\text{RR}_{AU}, \\text{RR}_{UY}$$，则偏倚因子 $$B$$ 满足精确上界：\n\n$$\nB \\le \\frac{\\text{RR}_{AU}\\,\\text{RR}_{UY}}\n{\\text{RR}_{AU} + \\text{RR}_{UY} - 1}\n$$\n\n令两关联对称等于 $$E$$，要求 $$B \\ge \\text{RR}$$ 足以完全归零，解二次不等式：\n\n$$\n\\begin{aligned}\nE^2 - 2\\,\\text{RR}\\,E + \\text{RR} &\\ge 0 \\\\\n\\implies E &= \\text{RR} + \\sqrt{\\text{RR}(\\text{RR} - 1)}\n\\end{aligned}\n$$\n\n连续效应 $$d$$ 可经 $$\\text{RR} \\approx \\exp(0.91\\,d)$$ 近似换算，或结合偏 $$R^2$$ 敏感性交叉核验。\n\n依据：[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、稳健性压测排雷清单\n\n1. **规格空间须过因果图审查**：剔除漏核心混杂或误控对撞因子的错误规格，只枚举科学合理分支。\n2. **并列报告点端与 CI 端 E-value**：结论是否失守由更小的 $$E_{\\text{CI}}$$ 决定，须对照领域已知混杂定标。\n3. **联动解读 FI 与失访数**：脆弱指数须结合失访人数、绝对风险差与置信区间综合研判。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 使用时注意\n\n- 常见结局（发病率 > `15%`）下比值比 OR 会高估 RR，求 E-value 前宜先以 $$\\text{RR} \\approx \\sqrt{\\text{OR}}$$ 修正或直接拟合修正泊松回归。\n\n参考权威来源：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学算例与仿真队列均为方法论训练构造的合成情境，不构成任何流行病学因果认定或临床试验审批建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放科学统计推断权威教材，涵盖贝叶斯因子、ROPE、Holm/BH 多重校正、TOST 等效性、先验功效与多重宇宙稳健性。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "实证研究设计与因果识别开源教材，系统剖析混杂偏倚、规格选择稳健性与未测混淆敏感性分析。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-research-methods",
+        "version": "83e71a0a3a9466227e9e1a238e477058d96a0d73578e0e1201a1ed4a9190801c",
+        "title": "OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 科研方法学高引学术文献流，追踪可复现危机、多重宇宙分析、脆弱指数与未测混淆敏感性前沿。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某大型观察性队列研究控制了已知协变量后，报告某日常饮食习惯与疾病风险的相对风险 $$\\text{RR} = 1.25$$（`95%` 置信区间 `[1.04, 1.50]`，$$p = 0.018$$）。经计算，其置信区间下界 `1.04` 对应的未测混淆敏感性指标 $$E\\text{-value} = 1.24$$。这一数字说明什么？",
+    "options": [
+      "该显著结论对未测混杂十分脆弱 —— 只要存在一个同时与暴露和疾病仅呈 1.24 倍弱关联的未观测混杂因素，就足以把 95% 置信区间拉过 1.0 使显著性消失。",
+      "该结论高度稳健 —— 只要 E-value 大于 1.0，就证明在统计上已经彻底排除了任何未观测混杂因素的干扰。",
+      "说明未测混杂因素实际存在且恰好使疾病风险升高了 24%，可直接把原始 RR 减去 0.24 得到真实因果效应。"
+    ],
+    "correctIndex": 0,
+    "explanation": "E-value 量化的是「推翻当前结论所需的最小未测混杂关联强度」。对于置信区间下界 `1.04`，$$E_{\\text{CI}} = 1.04 + \\sqrt{1.04 \\times 0.04} = 1.24$$，在营养流行病学等高度混杂的观察性场景里，仅 `1.24` 倍的未测生活方式混杂随处可见，说明该 $$p = 0.018$$ 结论极易被未测混杂击穿。"
+  },
+  "concepts": [
+    "多重宇宙分析 Multiverse Analysis",
+    "规格曲线与联合置换检验",
+    "未测混淆敏感性 E-value",
+    "脆弱指数与临界点分析"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成计算统计与稳健性第 3 节原创撰写：内置 E-value 数学推导可选深读卡、18 规格多重宇宙与联合置换纯 Python 仿真、四类 RR E-value 与精确 Fisher 脆弱指数及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+      "openalex-research-methods": "83e71a0a3a9466227e9e1a238e477058d96a0d73578e0e1201a1ed4a9190801c"
+    },
+    "sourceUrls": {
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/",
+      "the-effect-book": "https://theeffectbook.net/",
+      "openalex-research-methods": "https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "e588240dd4e9e699088c9dd67b51d94f1b5170cfb3e5eee11212e18c47974653"
+  }
+}

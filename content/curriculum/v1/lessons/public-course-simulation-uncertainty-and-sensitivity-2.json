@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-2",
+      "version": "3.0.0",
+      "title": "面向复杂设计的蒙特卡洛仿真：先验功效、稳健性校准与参数恢复检验",
+      "subtitle": "在收第一条真实数据前先把实验与脚本压测到零漏洞：用纯 Python 编写含 15% 脱落与协变量调整的 DGP 先验功效仿真，量化低功效 Type M/S 陷阱，并用零假设 U(0,1) 均匀性校验拦截方差不齐与厚尾失真。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-2-goal-1",
+          "statement": "在正式收数据前先编写生成式数据模拟器（DGP），用纯 Python 跑通无解析解实验设计的蒙特卡洛功效曲线与名义 5% I 类错误校准。",
+          "evidence": "能够针对含随机脱落与基线协变量的复杂设计编写 DGP 仿真，精确规划达到 80%–90% 功效的样本量，并量化低功效下的幅度夸张与符号反转风险。"
+        },
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-2-goal-2",
+          "statement": "运用“零效应下 p 值必须服从 U(0,1) 均匀分布”与参数恢复测试，上线前拦截有漏洞的自定义统计脚本。",
+          "evidence": "能够运行参数恢复（估计均值、经验 SD 与平均报告 SE 核对）和零假设 p 值分桶均匀性检验，定量揭露方差不齐加厚尾下 Student 合并方差 t 检验的假阳性崩塌。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-2-start-1",
+          "statement": "建议先掌握统计功效（$$1 - \\beta$$）、线性回归协变量调整（ANCOVA）以及 Student 与 Welch 两样本 t 检验的基本公式。",
+          "checkPrompt": "某实验设计在预期真效应 $$\\delta = 0.35$$ 下，由于预算紧张只招了每组 `15` 人（实际统计功效仅约 `20%`）。假设该低功效实验「幸运地」做出了 $$p < 0.05$$ 的统计显著结果，根据 Gelman & Carlin 的 Type M（幅度错误）与 Type S（符号错误）框架，这批显著估计值最可能呈现出什么特征？",
+          "ifUnknown": "先完成起点自测识别「低功效反而更严谨」的常见错觉，再按正文运行 DGP 先验功效与 Type M/S 仿真，以及零假设 U(0,1) 均匀性压测。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 DGP 设计逻辑、Type M/S 机制推导、纯 Python ANCOVA 功效曲线与厚尾不齐压测及脚本审计清单。"
+      },
+      "materials": [
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        },
+        {
+          "id": "rethinking-stat",
+          "version": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8"
+        },
+        {
+          "id": "gelman-regression-stories",
+          "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-simulation-uncertainty-and-sensitivity-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某团队计划开展一项双臂随机对照试验，预期标准化处理效应 $$\\delta = 0.35$$，基线前测 $$X$$ 与期末结局 $$Y$$ 的相关系数 $$r = 0.65$$，且预计随访期内将有 `15%` 的受试者脱落。团队希望以至少 `80%` 的统计功效检出该效应，但内部对分析模型和样本量预算存在分歧。\n\n结合正文 **生成式数据模拟 DGP** 与 **蒙特卡洛先验功效曲线** 的输出数据，请完成三步设计决策：\n1. 对比无协变量调整的 Welch t 检验与纳入基线 $$X$$ 的 ANCOVA 回归：当每组招募 `80` 人时两者功效差距有多大？若预算仅够每组招募 `80–90` 人，为什么把主分析预注册为 ANCOVA 相当于「零成本白赚近一倍样本量」？\n2. 审视每组 `15` 人（ANCOVA 功效仅 `20.5%`）时的显著结果：平均幅度夸张倍数 `Type M = 2.21x` 意味着什么？为何「样本小还能做出显著说明效应一定很大」是极其危险的反向幻觉？\n3. 如果数据采集后发现处理组 `15` 人方差极大（$$\\text{SD} = 3.0$$）而对照组 `45` 人方差较小（$$\\text{SD} = 1.0$$）且呈现厚尾，如何依据 **方差齐性与厚尾违背压测** 结果在 Student t 与 Welch t 之间做默认选型？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "ANCOVA 吸收了基线解释的方差 $$r^2 \\approx 42\\%$$，等效方差缩减为 $$(1 - r^2)\\sigma^2$$；在低功效下，只有噪声恰好与真效应同向叠加的极端样本才能越过 $$p < 0.05$$ 门槛，造成赢家诅咒（Winner's Curse）。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **ANCOVA 功效红利**：每组 `80` 人（扣除 15% 脱落约剩 `68` 人）时，未调整 Welch t 功效仅 `54.2%`，而纳入基线 $$X$$ 的 ANCOVA 功效一举跃升至 `77.5%`（每组 `120` 人时达 `89.0%` vs `70.0%`）。因为基线 $$X$$ 解释了约 $$0.65^2 = 42.3\\%$$ 的残差方差，ANCOVA 大幅压缩了处理效应的标准误，在不增加一分招募经费的情况下实现近 `1.7` 倍等效样本量增益。\n2. **低功效赢家诅咒（Type M）**：当每组 `15` 人、真实效应 `0.35` 而标准误高达 `0.31` 时，单次估计至少要冲到约 $$1.96 \\times 0.31 \\approx 0.61$$ 以上才可能跨过 `p < 0.05` 门槛！因此被筛选出来的显著结果平均夸大了 **`2.21` 倍**（并且伴随 `1.2%` 方向完全做反的 Type S 符号错误）。样本小却做出显著往往不是效应惊人，而是巨大抽样噪声撞过了门槛。\n3. **默认选用 Welch 非齐性 t 检验**：当小样本组对应大方差且分布厚尾时，Student 合并方差 t 检验错误地用大样本组的小方差稀释了总体标准误，导致零效应假阳性率从 `5%` 暴涨至 **`19.9%`**（5 桶均匀性 $$\\chi^2 = 213.9$$）；而 Welch t 检验将假阳性率稳守在 **`4.2%`**（$$\\chi^2 = 2.1$$），且方差齐性时功效几乎无损，应作为两独立组均值比较的默认首选。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-simulation-uncertainty-and-sensitivity-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某实验设计在预期真效应 $$\\delta = 0.35$$ 下，由于预算紧张只招了每组 `15` 人（实际统计功效仅约 `20%`）。假设该低功效实验「幸运地」做出了 $$p < 0.05$$ 的统计显著结果，根据 Gelman & Carlin 的 Type M（幅度错误）与 Type S（符号错误）框架，这批显著估计值最可能呈现出什么特征？",
+      "transfer": {
+        "id": "public-course-simulation-uncertainty-and-sensitivity-2-transfer",
+        "version": "3.0.0",
+        "prompt": "一名博士生自行编写了一套复杂的新型生存分析/回归统计脚本，准备直接跑在耗资百万收集的真实队列数据上。导师要求他在碰真实数据前先执行 **参数恢复与零分布均匀性校验** ：\n- 测试 1（参数恢复）：用已知真斜率 $$\\beta = 0.80$$ 的合成 DGP 跑 `500` 轮，脚本输出的平均估计为 `0.79`，平均报告标准误为 `0.12`，但 `500` 轮点估计本身的经验标准差却高达 `0.21`；\n- 测试 2（零分布均匀性）：将真斜率设为 $$\\beta = 0.00$$ 跑 `1,000` 轮，统计输出 p 值落入 `[0, 0.2)`、`[0.2, 0.4)`、`[0.4, 0.6)`、`[0.6, 0.8)`、`[0.8, 1.0]` 五个区间的频数分别为 `[360, 185, 160, 155, 140]`（`p < 0.05` 占比 `18.5%`）。\n\n请解读这两项测试分别抓出了脚本中哪类致命缺陷？为何「点估计均值几乎无偏（`0.79 ≈ 0.80`）」绝不能让该脚本放行上线？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的参数恢复与零分布审计诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "蒙特卡洛测试覆盖盲区与边界假设",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **点估计无偏却暗藏致命标准误漏洞**：测试 1 揭示点估计公式基本无偏（`0.79` 贴近 `0.80`），但脚本报告的标准误（`0.12`）远低于点估计跨轮次的真实波动（经验 SD `0.21`），低估了近 `43%`！常见代码成因包括：漏掉聚类/配对相关性、自由度分母误用 $$n$$ 替代 $$n - p$$、忘记计入两阶段估计或插补的额外不确定性，或方差矩阵求逆写错索引。\n2. **零分布严重左偏实锤假阳性失控**：在真零假设下，连续校准良好的统计检验产生的 p 值必须严格服从 $$U(0, 1)$$ 均匀分布（五桶频数应在 `200` 上下随机波动）。当前第一桶 `[0, 0.2)` 堆出 `360` 次、名义 `5%` 假阳性率高达 `18.5%`，直接证明脚本一旦上线真实数据会批量制造虚假显著。必须逐行排查方差计算公式直至「平均报告 SE ≈ 经验 SD」且「零效应 p 值通过均匀性卡方检验」后方可接触真实数据。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "DGP 建模、先验功效曲线与低功效 Type M/S 风险解读",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "套用脱离实验结构的简单功效计算器，忽略脱落、协变量调整或误以为低功效显著更可信。"
+            },
+            {
+              "level": 1,
+              "description": "会用蒙特卡洛跑出功效曲线，但未系统评估低功效下的 Type M 夸张倍数与 Type S 符号错误。"
+            },
+            {
+              "level": 2,
+              "description": "完整编写贴合复杂设计（脱落、ANCOVA）的 DGP 模拟器，精准权衡样本量预算并量化低功效赢家诅咒。"
+            }
+          ],
+          "remediation": "重读第 1 节与第 2 节四档样本量输出表，对比 `n = 15`（`Type M = 2.21x`）与 `n = 120`（`Type M = 1.05x`）的变化趋势。",
+          "goalIds": [
+            "public-course-simulation-uncertainty-and-sensitivity-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "参数恢复核对、零分布 U(0,1) 校验与前提违背压测",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "写完统计代码直接跑真实数据，不做零效应假阳性校准或盲目信任 Student 合并方差 t 检验。"
+            },
+            {
+              "level": 1,
+              "description": "知道检查零假设下 p < 0.05 占比，但忽略「经验 SD vs 报告 SE」核对或未检查全区间 p 值均匀性。"
+            },
+            {
+              "level": 2,
+              "description": "熟练执行参数恢复、全区间 U(0,1) 均匀性卡方核查及厚尾/非齐性压测，能在上线前拦截脚本与模型缺陷。"
+            }
+          ],
+          "remediation": "复跑第 2 节零分布压测脚本，观察 Student 合并 t 的 5 桶堆积 `[322, 151, 113, 113, 101]`（`chi2 = 213.9`）与 Welch t 的均匀分布（`chi2 = 2.1`）。",
+          "goalIds": [
+            "public-course-simulation-uncertainty-and-sensitivity-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "DGP 仿真设计、Type M/S 解读与零分布审计采用分项量规自评，程序核查提交完整度；算例为教学合成试验参数，仅用于计算统计方法论训练。"
+    },
+    "dataset": {
+      "id": "public-course-simulation-uncertainty-and-sensitivity-2-scenario",
+      "version": "3.0.0",
+      "title": "15% 脱落 ANCOVA 先验功效曲线与非齐性厚尾零分布校准仿真情境",
+      "provenance": "基于 Improving Your Statistical Inferences、Statistical Rethinking 与 Regression and Other Stories 构造的教学合成数据。",
+      "purpose": "演示在无封闭解析解的复杂实验设计中如何通过 DGP 仿真规划样本量、核验参数恢复与 Type M/S 错误，并压测经典参数检验的稳健性边界。",
+      "grain": "4 档样本量 × 400 轮 DGP 功效仿真（合计 1,600 次试验）叠加 800 轮非齐性 t(5) 厚尾零假设压测。",
+      "coverage": "覆盖 Welch vs ANCOVA 功效差、参数无偏性、经验 SD 与平均 SE 吻合度、Type M/S 与 5 桶卡方均匀性。",
+      "timeSemantics": "基线前测与期末随访两期随机化试验仿真，不含多期纵向缺失。",
+      "limitations": [
+        "蒙特卡洛功效估算自身带有二项抽样误差（R = 400 时功效 80% 处的标准误约 2 个百分点）；正式方案预注册定稿建议将重复次数提高至 R = 2,000 至 5,000。",
+        "DGP 仿真结果的有效性取决于模拟假设是否忠实覆盖现实摩擦（如真实脱落机制、非线性底/天花板效应与聚类结构），应针对关键未知参数做悲观/基准/乐观三档压测。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 面向复杂设计的蒙特卡洛仿真：先验功效、稳健性校准与参数恢复检验\n\n真实科研常伴随 `15%` 随访脱落、强基线协变量、组间方差不齐与重尾噪声，此时简化功效表完全失灵。依据 Daniël Lakens、McElreath 与 Gelman 的模拟工作流，本节建立「**先写模拟器、再收真数据**」的实战范式，用纯 Python 跑通先验功效曲线、参数恢复与零假设均匀性压测。\n\n## 学完能做什么\n\n- 在正式收数据前先编写生成式数据模拟器（DGP），用纯 Python 跑通无解析解实验设计的蒙特卡洛功效曲线与名义 5% I 类错误校准。\n- 运用“零效应下 p 值必须服从 U(0,1) 均匀分布”与参数恢复测试，上线前拦截有漏洞的自定义统计脚本。\n\n## 一、DGP 模拟、Type M/S 陷阱与零分布校准\n\n编写 **生成式数据模拟 DGP** 是把已知真参数 $$\\delta$$、协变量相关与脱落机制写进代码生成器，把统计脚本跑在 $$R$$ 份合成数据上，扫描样本量即可绘出 **蒙特卡洛先验功效曲线** ：\n\n$$\n\\begin{aligned}\n\\widehat{\\text{Power}}(n) &= \\frac{1}{R}\\sum_{r=1}^{R}\n\\mathbb{I}(p_r < \\alpha) \\\\\n\\text{SE}_{\\text{MC}} &= \\sqrt{\\hat{P}(1 - \\hat{P}) / R}\n\\end{aligned}\n$$\n\nGelman 与 Carlin 强调低功效设计潜藏两大杀手：**Type M（幅度夸张倍数）** $$\\mathbb{E}[|\\hat{\\delta}| \\mid p < \\alpha] / |\\delta|$$ 与 **Type S（符号反转率）** $$P(\\hat{\\delta}\\cdot\\delta < 0 \\mid p < \\alpha)$$——低功效时唯有叠加巨大同向噪声的样本才能越过门槛，造成严重「赢家诅咒」。\n\n任何自定义脚本碰真实数据前，必须通过 **参数恢复与零分布均匀性校验** ：① 非零真值下验证平均估计无偏，且「平均报告 SE」吻合「跨轮点估计经验 SD」；② 零效应下连续检验的 p 值必须服从 $$U(0, 1)$$ 均匀分布，若在 `[0, 0.2)` 异常堆积即实锤脚本或假设漏洞。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)\n\n## 二、纯 Python 仿真：ANCOVA 功效曲线与厚尾非齐性压测\n\n下方零依赖 Python 3 脚本同时执行：① 含 `15%` 脱落与基线协变量（$$Y = 0.35T + 0.65X + \\varepsilon$$）的四档样本量功效、参数恢复与 Type M/S 仿真；② 在不平衡非齐性（`15` 人 $$\\text{SD}=3$$ 对 `45` 人 $$\\text{SD}=1$$）叠加 `df = 5` 重尾下开展 **方差齐性与厚尾违背压测** ：\n\n```python\nimport math, random\n\nrng = random.Random(314)\nmean = lambda xs: sum(xs) / len(xs)\nvar = lambda xs: sum((x - mean(xs))**2 for x in xs) / (len(xs) - 1)\n\ndef t_p2(tv, df, steps=80):\n    x = abs(tv)\n    if x > 14: return 0.0\n    c = math.exp(math.lgamma((df + 1) / 2) - math.lgamma(df / 2)) / math.sqrt(df * math.pi)\n    f = lambda u: c * (1 + u * u / df) ** (-(df + 1) / 2)\n    h = x / steps\n    s = f(0) + f(x) + sum((4 if i % 2 else 2) * f(i * h) for i in range(1, steps))\n    return max(0.0, min(1.0, 1 - 2 * s * h / 3))\n\ndef ttests(y0, y1):\n    n0, n1, v0, v1 = len(y0), len(y1), var(y0), var(y1)\n    d = mean(y1) - mean(y0)\n    dfw = (v0 / n0 + v1 / n1)**2 / ((v0 / n0)**2 / (n0 - 1) + (v1 / n1)**2 / (n1 - 1))\n    pw = t_p2(d / math.sqrt(v0 / n0 + v1 / n1), dfw)\n    dfs = n0 + n1 - 2; sp2 = ((n0 - 1) * v0 + (n1 - 1) * v1) / dfs\n    ps = t_p2(d / math.sqrt(sp2 * (1 / n0 + 1 / n1)), dfs)\n    return ps, pw\n\ndef ancova(xs, ts, ys):\n    n, mx, mt, my = len(ys), mean(xs), mean(ts), mean(ys)\n    sxx = sum((x - mx)**2 for x in xs); stt = sum((t - mt)**2 for t in ts)\n    sxt = sum((x - mx) * (t - mt) for x, t in zip(xs, ts))\n    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))\n    sty = sum((t - mt) * (y - my) for t, y in zip(ts, ys))\n    det = stt * sxx - sxt * sxt\n    b1, b2 = (sxx * sty - sxt * sxy) / det, (stt * sxy - sxt * sty) / det\n    b0 = my - b1 * mt - b2 * mx\n    se = math.sqrt((sum((y - b0 - b1 * t - b2 * x)**2 for x, t, y in zip(xs, ts, ys)) / (n - 3)) * sxx / det)\n    return b1, se, t_p2(b1 / se, n - 3)\n\n# 1. DGP 先验功效、参数恢复与 Type M/S (delta=0.35, 脱落15%, R=400)\nfor na in (15, 50, 80, 120):\n    pw_w = pw_a = serr = 0; hats, ses, sigs = [], [], []\n    for _ in range(400):\n        xs, ts, ys, y0, y1 = [], [], [], [], []\n        for arm in (0, 1):\n            for _ in range(na):\n                if rng.random() < 0.15: continue\n                x = rng.gauss(0, 1); y = 0.35 * arm + 0.65 * x + rng.gauss(0, 0.76)\n                xs.append(x); ts.append(float(arm)); ys.append(y); (y1 if arm else y0).append(y)\n        pw_w += ttests(y0, y1)[1] < 0.05\n        b1, se, pa = ancova(xs, ts, ys); hats.append(b1); ses.append(se)\n        if pa < 0.05: pw_a += 1; sigs.append(abs(b1)); serr += (b1 < 0)\n    print(f\"n={na:3d} | Welch={pw_w/4:4.1f}% ANCOVA={pw_a/4:4.1f}% | hat={mean(hats):.3f}(SD={math.sqrt(var(hats)):.3f}/SE={mean(ses):.3f}) | TypeM={mean(sigs)/0.35:.2f}x TypeS={serr/max(1,pw_a)*100:.1f}%\")\n\n# 2. 非齐性厚尾零分布 U(0,1) 压测 (n1=15 SD=3 vs n2=45 SD=1, t5)\nps_s, ps_w = [], []\nfor _ in range(800):\n    hv = lambda s: rng.gauss(0, s) / math.sqrt(rng.gammavariate(2.5, 2) / 5)\n    ps, pw = ttests([hv(3.0) for _ in range(15)], [hv(1.0) for _ in range(45)])\n    ps_s.append(ps); ps_w.append(pw)\nfor tag, ps in [(\"Student合并t\", ps_s), (\"Welch非齐性t\", ps_w)]:\n    bns = [sum(i * 0.2 <= p < (i + 1) * 0.2 + (i == 4) for p in ps) for i in range(5)]\n    print(f\"{tag} | FPR={sum(p<0.05 for p in ps)/8:4.1f}%, 5桶={bns}, chi2={sum((c-160)**2/160 for c in bns):5.1f}\")\n```\n\n仿真输出带来三条直接可落地的实验设计洞见（见下表）：\n\n| 仿真模块 / 样本量 | 对比模型 / 指标 | 核心输出数值 | 决策启示 |\n|---|---|---|---|\n| **每组 `n = 15`** | Welch / ANCOVA | `10.8%` vs **`20.5%`** | **`Type M = 2.21x`**、`Type S = 1.2%`（严重夸张） |\n| **每组 `n = 80`** | Welch / ANCOVA | `54.2%` vs **`77.5%`** | ANCOVA 零成本提功效 `+23.3` 百分点 |\n| **每组 `n = 120`** | Welch / ANCOVA | `70.0%` vs **`89.0%`** | 参数恢复精准（SD `0.113` vs SE `0.107`），**`Type M = 1.05x`** |\n| **非齐性厚尾零分布** | **Student 合并 t** | FPR **`19.9%`**，5 桶 `[322,151,113,113,101]`，$$\\chi^2 = 213.9$$ | 严重左偏堆积，门控崩盘 |\n| **非齐性厚尾零分布** | **Welch 非齐性 t** | FPR **`4.2%`**，5 桶 `[153,170,158,169,150]`，$$\\chi^2 = 2.1$$ | 贴合 $$U(0, 1)$$ 均匀分布 |\n\n1. **ANCOVA 吸收基线方差显著省钱**：`n = 120` 时功效从 `70.0%` 跃升至 **`89.0%`**，且各档经验 SD 与平均报告 SE 吻合度极高。\n2. **低功效显著不可轻信**：`n = 15` 显著估计平均高估真实效应 **`2.21` 倍**，须将功效推至 `80%–90%` 方可把夸张压回 `1.05x`。\n3. **默认弃用合并方差 Student t**：小样本大方差叠厚尾令 Student t 假阳性飙至 **`19.9%`**，而 Welch t 稳守 **`4.2%`**（$$\\chi^2 = 2.1$$）。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)\n\n## 三、设计前模拟审计排雷清单\n\n1. **忌用「先测方差齐性再选 t 检验」两步法**：齐性预检小样本功效极低且扭曲条件 I 类错误，直接默认 Welch t 更稳健。\n2. **锁定预注册分析流水线**：用合成 DGP 跑通全部清洗、建模与制表脚本后再解盲真实数据，杜绝事后微调口径。\n3. **执行悲观效应压测**：考虑发表偏倚虚高，将文献预期效应下调 `30%`、脱落率上调 `10` 个百分点复跑 DGP 确保底线精度。\n\n依据：[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 使用时注意\n\n- 正文脚本为秒级运行采用 `R = 400 / 800`；正式试验样本量定稿应增至 `R = 2,000–5,000` 并报告蒙特卡洛标准误。\n\n参考权威来源：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)。\n\n教学算例与仿真数据均为方法论训练构造的合成情境，不构成任何临床试验方案批复或样本量监管建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放科学统计推断权威教材，涵盖贝叶斯因子、ROPE、Holm/BH 多重校正、TOST 等效性、先验功效与多重宇宙稳健性。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "rethinking-stat",
+        "version": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8",
+        "title": "Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)",
+        "author": "Max Planck Institute · Richard McElreath",
+        "url": "https://xcelab.net/rm/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统整合多层混合效应模型、部分池化收缩、贝叶斯后验预测检验与生成式数据模拟的科研统计教材。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gelman-regression-stories",
+        "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+        "title": "Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)",
+        "author": "Columbia University / Aalto University · Gelman & Vehtari",
+        "url": "https://avehtari.github.io/ROS-Examples/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "阐释回归推断、缺失数据多重插补、低功效 Type M 与 Type S 错误及重抽样模拟诊断的权威实证教材。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某实验设计在预期真效应 $$\\delta = 0.35$$ 下，由于预算紧张只招了每组 `15` 人（实际统计功效仅约 `20%`）。假设该低功效实验「幸运地」做出了 $$p < 0.05$$ 的统计显著结果，根据 Gelman & Carlin 的 Type M（幅度错误）与 Type S（符号错误）框架，这批显著估计值最可能呈现出什么特征？",
+    "options": [
+      "严重高估真实效应幅度（Type M 往往超过 2 倍）并伴随不可忽视的符号反转风险 —— 只有噪声恰好大幅推高估计值的样本才能跨过显著门槛。",
+      "比大样本显著结果更稳健可靠 —— 因为在如此小的样本里都能做到 p < 0.05，证明真实效应量必然极其巨大。",
+      "幅度无偏但标准误偏大 —— 只要统计方法本身无偏，筛选出 p < 0.05 的子集平均值依然严格等于真实效应 0.35。"
+    ],
+    "correctIndex": 0,
+    "explanation": "虽然全部重复实验的整体均值无偏，但以 $$p < 0.05$$ 为 **筛选条件** 后会触发剧烈的「赢家诅咒」。正文仿真显示，每组 `15` 人（功效 `20.5%`）时显著结果的平均绝对值高达真实效应 `0.35` 的 **`2.21` 倍**（且有 `1.2%` 方向做反），绝非「小样本做出显著说明效应大」。"
+  },
+  "concepts": [
+    "生成式数据模拟 DGP",
+    "蒙特卡洛先验功效曲线",
+    "参数恢复与零分布均匀性校验",
+    "方差齐性与厚尾违背压测"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成计算统计与稳健性第 2 节原创撰写：涵盖 DGP 先验功效曲线、ANCOVA 降噪红利、Type M/S 量化、参数恢复与零假设 U(0,1) 均匀性卡方检验、非齐性厚尾压测纯 Python 仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+      "rethinking-stat": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8",
+      "gelman-regression-stories": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9"
+    },
+    "sourceUrls": {
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/",
+      "rethinking-stat": "https://xcelab.net/rm/",
+      "gelman-regression-stories": "https://avehtari.github.io/ROS-Examples/"
+    },
+    "contractHash": "86e03d00170b82b7357918a11895103c0b04d0877cc0db20fa6983d7894d8c6f"
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-measurement-psychometrics-and-validity-3",
+      "version": "3.0.0",
+      "title": "测量误差衰减偏误、仪器漂移标定与无应答/幸存者抽样偏差校正",
+      "subtitle": "把前两节的测量误差直接代入下游回归与总体推断：用纯 Python 仿真自变量经典测量误差引发的回归衰减偏误及去衰减校正，揭露差异性误分类方向偏倚与仪器漂移，并以事后分层加权与逆概率加权校正无应答抽样失真。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-3-goal-1",
+          "statement": "用纯 Python 仿真自变量随机测量误差如何将真实斜率系统性压缩向零（衰减偏误），并演示信度校正与差异性误分类的危险。",
+          "evidence": "能够推导并运行经典测量误差衰减因子与去衰减校正脚本，阐明 X 误差与 Y 误差的非对称后果，并识别差异性误分类制造的虚假比值比。"
+        },
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-3-goal-2",
+          "statement": "结合事后分层加权（Post-stratification）与逆概率加权评估无应答和幸存者抽样造成的总体均值失真。",
+          "evidence": "能够运用总体分层权重与逆应答概率重构无偏总体均值估计，并识别层内非随机缺失（MNAR）与极端权重方差膨胀的失效边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-3-start-1",
+          "statement": "建议已完成本课程前两节，理解信度系数、方差分解与普通最小二乘（OLS）斜率含义。",
+          "checkPrompt": "某营养流行病学研究用线性回归 $$Y = \\alpha + \\beta X + \\varepsilon$$ 评估每日真实钠摄入量 $$X$$ 对收缩压 $$Y$$ 的真实斜率（真值 $$\\beta = 2.0$$）。由于 `24` 小时膳食回忆问卷存在大量纯随机测量噪声，观测摄入量 $$X^* = X + u$$ 的信度仅 $$\\lambda = 0.50$$。即使将样本量从 `500` 人暴增到 `50` 万人，普通 OLS 回归估计出的斜率会收敛到多少？",
+          "ifUnknown": "先作答起点自测直面“大样本能否消除随机测量误差”的直觉陷阱，再通过第 1 节推导与第 3 节纯 Python 仿真彻底掌握衰减因子机制。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含经典测量误差衰减推导、差异性误分类与盲法标定、事后分层加权与 IPW 推导、纯 Python 三合一仿真及大数据悖论排雷。"
+      },
+      "materials": [
+        {
+          "id": "rethinking-stat",
+          "version": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8"
+        },
+        {
+          "id": "gelman-regression-stories",
+          "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9"
+        },
+        {
+          "id": "strobe-statement",
+          "version": "a7fc7dfde004a837a409ac19b4cc267a198f9c297a68dce1e5828eda6834f08d"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某区域公共卫生机构开展了三项关联评估，现场汇报中暴露出典型测量与抽样隐患：① 在 `10,000` 人的队列回归里，自变量“日均久坐小时数”靠简易问卷自报，经穿戴式加速度计子样本标定后信度为 $$\\lambda = 0.60$$，直接跑 OLS 得到的血脂升高斜率为 `0.90`；② 在另一项病例对照调查中，患者组（回忆暴露灵敏度 `0.90`、特异度 `0.80`）比健康对照组（灵敏度 `0.70`、特异度 `0.92`）更用力回忆过往接触史，研究助理称“反正测量有误差只会把效应往无害方向拉低，测出 `OR = 1.92` 说明真实致病力更强”；③ 一项全市居民数字素养抽样调查覆盖四个分层，总体人口占比、样本层内均分与应答率如下：城市青年（权重 `0.25`、层内均分 `82`、应答率 `80%`）、城市中年（权重 `0.25`、均分 `70`、应答率 `50%`）、乡村青年（权重 `0.20`、均分 `62`、应答率 `35%`）、乡村中年（权重 `0.30`、均分 `50`、应答率 `15%`）。\n\n请完成三步定量诊断：\n1. **回归衰减去偏校正**：利用 **经典测量误差与回归衰减偏误** 公式，反推久坐对血脂的去衰减校正斜率，并说明为何扩大样本到 `10` 万人仍无法消除该偏误；\n2. **驳斥“误分类必然保守”错觉**：用 **差异性误分类方向偏倚** 机理驳斥研究助理关于 `OR = 1.92` 的判断；\n3. **事后分层加权校正**：手算这四层的 **分层加权与无应答偏差校正** 总体均值，并与未加权样本均分 `72.2` 对比偏差方向与幅度。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "去衰减校正公式为 $$\\hat{\\beta}_{\\text{corr}} = \\hat{\\beta}_{\\text{OLS}} / \\lambda$$；事后分层加权直接将每层总体权重 $$W_h$$ 与该层观测均分 $$\\bar{y}_h$$ 乘积相加：$$\\sum_h W_h \\bar{y}_h$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **衰减偏误去偏**：由于观测斜率依概率收敛于 $$\\lambda \\beta$$，代入 $$\\hat{\\beta}_{\\text{OLS}} = 0.90, \\lambda = 0.60$$ 得去衰减斜率 $$\\hat{\\beta}_{\\text{corr}} = 0.90 / 0.60 = 1.50$$（原 OLS 系统低估了整整 `40%`！）。这是渐近不一致偏误，扩大样本量只会让错误估计以极窄置信区间死死钉在 `0.90` 上，绝不会回归真值 `1.50`。\n2. **驳斥保守错觉**：只有当病例组与对照组的灵敏度、特异度完全相同（非差异性误分类）且为二元变量时，观测 OR 才通常向 `1.0` 保守衰减；本案中患者组回忆灵敏度更高、特异度更低，误分类率直接依赖结局状态，属于典型的 **差异性误分类** ——即便真实 $$\\text{OR} = 1.00$$（完全无致病关系），这种不对等回忆偏差也能凭空制造出 **`OR = 1.92`** 的虚假高危风险，绝不是保守下界！\n3. **事后分层加权精算**：$$\\hat{\\mu}_{\\text{PS}} = 0.25 \\times 82 + 0.25 \\times 70 + 0.20 \\times 62 + 0.30 \\times 50 = 20.5 + 17.5 + 12.4 + 15.0 = 65.4$$ 分！未加权样本因为高分城市青年应答率（`80%`）是低分乡村中年（`15%`）的 `5` 倍多，把全市真实均值 `65.4` 严重高估到了 `72.2`（虚高 `+6.8` 分）；采用事后分层加权或逆概率加权即可把结构性偏差精准拉回真实水平。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-measurement-psychometrics-and-validity-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-measurement-psychometrics-and-validity-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某营养流行病学研究用线性回归 $$Y = \\alpha + \\beta X + \\varepsilon$$ 评估每日真实钠摄入量 $$X$$ 对收缩压 $$Y$$ 的真实斜率（真值 $$\\beta = 2.0$$）。由于 `24` 小时膳食回忆问卷存在大量纯随机测量噪声，观测摄入量 $$X^* = X + u$$ 的信度仅 $$\\lambda = 0.50$$。即使将样本量从 `500` 人暴增到 `50` 万人，普通 OLS 回归估计出的斜率会收敛到多少？",
+      "transfer": {
+        "id": "public-course-measurement-psychometrics-and-validity-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某生物标记物实验室开展一项为期 `6` 个月的疾病早筛验证研究：前 `3` 个月先用旧批次试剂盒集中检测全部 `200` 份健康对照血样，后 `3` 个月换用新批次试剂盒集中检测全部 `200` 份癌症患者血样，全程未掺入质控盲样；同时在评估某款在线干预 App 留存收益时，运营分析仅纳入了“连续打卡满 `90` 天未卸载的活跃用户”做统计，且计划用简单的全局应答权重把结果外推至所有下载用户。\n\n请运用 **仪器漂移与盲法校准** 与 **分层加权与无应答偏差校正** 完成两项诊断：\n1. 指出血样检测流程中的致命批次漂移缺陷，并设计一套可落地的盲法随机混测与质控标定规程；\n2. 指出“仅看满 90 天未卸载用户”属于哪类抽样偏倚，并说明为何在层内存在 **非随机缺失（MNAR）** 时，单靠年龄/城市事后分层加权仍无法彻底修复该偏差。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的仪器漂移治理与幸存者偏倚解剖",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "加权边界与敏感性应对建议",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **仪器/试剂漂移解耦与盲法校准**：病例与对照严格按前后 `3` 个月和试剂盒批次完全分离，导致任何试剂灵敏度偏移、环境温湿度变化或仪器零点漂移都与疾病标签 `100%` 混杂，极易造出虚假高 AUC。合规规程须做到三点：① **病例与对照分层随机混入每一检测批次与微孔板位置**，彻底切断时间/批次与标签共线；② **双盲编号送检**，检测人员不知样本归属；③ **每批嵌入已知浓度的盲态标准质控品（QC Standards）与重复盲样**，实时监控漂移曲线并建立跨批次标定方程。\n2. **幸存者偏倚与加权失效边界**：只统计连续打卡满 `90` 天的留存者属于典型的 **幸存者偏差（Survivorship Bias）** ——中途因体验差、无效果而卸载的用户被彻底抹除。事后分层加权与 IPW 成立的核心前提是 **层内随机缺失（MAR）** ，即在同年龄同城市层内，留存者与卸载者的真实获益分布相同。但在现实中，恰恰是“真实体验差的人直接卸载”，留存概率直接取决于未观测的真实结局本身（**非随机缺失 MNAR**），因此单靠人口学加权只能把残余留存者的过度乐观分重新排列，仍会高估真实均值！必须改用全量入组意向性追踪、外呼追访卸载子样本或开展 MNAR 最坏/最乐观边界敏感性分析。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "衰减偏误推导校正、差异性误分类方向偏倚与盲法校准",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为大样本可以抵消自变量测量误差，或误信测量误分类永远只会让结果更保守安全。"
+            },
+            {
+              "level": 1,
+              "description": "知道 X 误差会压低斜率，但分不清 X 误差与 Y 误差的非对称后果，或未能辨析非差异与差异性误分类的截然不同方向。"
+            },
+            {
+              "level": 2,
+              "description": "准确推导并仿真经典衰减因子与去衰减校正，区分差异性误分类的风险方向偏倚，并能设计随机混测与盲样标定方案堵住仪器漂移。"
+            }
+          ],
+          "remediation": "复跑第 3 节衰减与误分类 Python 脚本，牢记：X 经典噪声压低斜率（`2.0 → 1.0`）、Y 经典噪声无偏仅增方差、差异性误分类可凭空造出 `OR = 1.92`。",
+          "goalIds": [
+            "public-course-measurement-psychometrics-and-validity-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "事后分层加权、逆概率加权（IPW）与 MNAR 边界识别",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接把非随机高应答样本均值外推到总体，或以为抽样人数越多总体偏差就越小。"
+            },
+            {
+              "level": 1,
+              "description": "会套用事后分层加权公式计算加权均值，但未理解 IPW 逻辑、极端权重方差膨胀以及层内 MNAR 失效边界。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用事后分层与 IPW 校正结构性无应答偏差，并清晰划定层内 MAR 前提、极端权重截断与幸存者 MNAR 敏感性边界。"
+            }
+          ],
+          "remediation": "重读第 2 节加权公式与第 4 节大数据悖论，复跑第 3 节四层无应答仿真核对 `72.06 → 65.24 / 65.12` 如何逼近真实总体均值 `65.40`。",
+          "goalIds": [
+            "public-course-measurement-psychometrics-and-validity-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "测量误差校正与抽样加权推演采用分项量规自评，程序核查提交完整度；教学算例为合成流行病学与抽样调查情境，仅用于方法论训练，不构成具体公共卫生决策或临床检测规范。"
+    },
+    "dataset": {
+      "id": "public-course-measurement-psychometrics-and-validity-3-scenario",
+      "version": "3.0.0",
+      "title": "三档信度回归衰减（N=5000）、差异性误分类 OR 扭曲与四层无应答分层/IPW 校正仿真情境",
+      "provenance": "依据 Richard McElreath《Statistical Rethinking》、Andrew Gelman 等《Regression and Other Stories》及 STROBE 观察性研究报告规范构造的教学合成情境。",
+      "purpose": "以零依赖纯 Python 仿真贯通下游回归衰减与校正、病例对照差异性误分类方向偏倚、以及无应答样本的事后分层加权与逆概率加权还原。",
+      "grain": "5000 条连续回归观测（3 档 X 信度 + Y 噪声对照）+ 10000×2 病例对照误分类解析表 + 20000 人 4 分层非均匀应答抽样总体。",
+      "coverage": "覆盖经典测量误差与衰减偏误、X/Y 误差非对称性、差异性误分类、仪器漂移盲法校准、事后分层加权与 Hájek IPW 校正。",
+      "timeSemantics": "截面回归与单轮抽样加权静态仿真。",
+      "limitations": [
+        "单变量简单信度去衰减校正公式仅在无混杂的经典加性随机误差下精确成立；多元回归中若含多个带误差自变量，误差可能向任意方向溢出，需借助贝叶斯潜变量测量误差模型（如 McElreath 第 15 章框架）联合估计。",
+        "事后分层与 IPW 仅能消除可观测分层变量解释的结构性无应答偏差，对层内非随机缺失（MNAR）无能为力。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 测量误差衰减偏误、仪器漂移标定与无应答/幸存者抽样偏差校正\n\n前两节我们查清了测量工具的信度与效度；现在直面下游统计最痛的拷问：**自变量含随机噪声、仪器跨批悄悄漂移、或问卷只收回最活跃人群回复时，回归斜率与总体均值会错到何种地步，又该如何校正？** 本节依据《Statistical Rethinking》《Regression and Other Stories》与 STROBE 规范，打通 **经典测量误差与回归衰减偏误** 、 **差异性误分类方向偏倚** 、 **仪器漂移与盲法校准** 以及 **分层加权与无应答偏差校正** 。\n\n## 学完能做什么\n\n- 用纯 Python 仿真自变量随机测量误差如何将真实斜率系统性压缩向零（衰减偏误），并演示信度校正与差异性误分类的危险。\n- 结合事后分层加权（Post-stratification）与逆概率加权评估无应答和幸存者抽样造成的总体均值失真。\n\n## 一、经典测量误差与回归衰减偏误、差异性误分类与盲法校准\n\n设真实机制为 $$Y = \\alpha + \\beta X + \\varepsilon$$，但只能观测混入纯随机噪声 $$u$$ 的 $$X^* = X + u$$（$$\\mathbb{E}[u] = 0$$ 且独立于 $$X, \\varepsilon$$）。用 OLS 直接回归 $$Y$$ 对 $$X^*$$ 时，斜率的概率极限为：\n\n$$\n\\begin{aligned}\n\\operatorname{plim} \\hat{\\beta}_{\\text{OLS}}\n&= \\frac{\\text{Cov}(X + u,\\, \\beta X + \\varepsilon)}{\\text{Var}(X + u)} \\\\\n&= \\frac{\\sigma_X^2}{\\sigma_X^2 + \\sigma_u^2} \\cdot \\beta = \\lambda \\beta\n\\end{aligned}\n$$\n\n这就是 **经典测量误差与回归衰减偏误** ：衰减因子 $$\\lambda \\in (0, 1)$$ 恰好等于自变量 $$X^*$$ 的信度系数！只要 $$\\lambda < 1$$，OLS 斜率就会被系统性压缩向零——信度仅 `0.50` 时斜率惨遭腰斩，即便样本量扩至 `50` 万人也永远无法消除这种不一致偏误。若通过重测或黄金标定子样本获知信度 $$\\lambda$$，单变量情形可用 $$\\hat{\\beta}_{\\text{corr}} = \\hat{\\beta}_{\\text{OLS}} / \\lambda$$ 实现去衰减校正（多元复杂模型建议采用贝叶斯潜变量测量误差建模）。特别注意 **非对称规律** ：若经典随机误差仅出现在 **因变量** $$Y$$ 上（$$Y^* = Y + v$$），OLS 斜率依然 **严格无偏** ，只是残差方差与标准误变大、统计功效下降。\n\n但绝不可误信“误分类总向零保守缩水”！离散暴露分类必须警惕 **差异性误分类方向偏倚** ：非差异性误分类（病例与对照灵敏度 Se、特异度 Sp 相同）通常把二元比值比（OR）拉向 `1.0`；一旦误分类率依赖结局状态（如患者比健康人更用力回忆接触史，病例 Se `0.90`/Sp `0.80` vs 对照 Se `0.70`/Sp `0.92`），偏倚方向彻底失控——即便真实 $$\\text{OR} = 1.00$$ 也能凭空吹出虚假高危风险！\n\n物理与生化实验则须严防批次与时间漂移，落实 **仪器漂移与盲法校准** 三铁律：① 病例与对照 **分层随机混入同一检测批次与微孔板** ，杜绝“先测对照、换试剂再测病例”；② **双盲编码送检** 切断预期偏差；③ 每批嵌入已知浓度盲态质控品（QC）监控漂移曲线并跨批标定。\n\n依据：[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)\n\n## 二、无应答、幸存者偏倚与分层加权与无应答偏差校正\n\n即便仪器零漂移，若入样人群失衡，总体估计仍会大幅跑偏。STROBE 要求透明披露两类偏倚：① **无应答偏倚**（各层回收率悬殊，如城市青年 `80%` vs 乡村中年 `15%`）；② **幸存者偏倚**（只分析留存到终点的成功个体，抹去中途失败退出的群体）。\n\n若已知总体分层占比 $$W_h$$ 或个体应答概率 $$\\pi_i$$，可采用 **分层加权与无应答偏差校正** ——事后分层加权（PS）与 Hájek 逆概率加权（IPW）：\n\n$$\n\\begin{aligned}\n\\hat{\\mu}_{\\text{PS}} &= \\sum_{h=1}^{H} W_h \\bar{y}_h \\\\\n\\hat{\\mu}_{\\text{IPW}}\n&= \\frac{\\sum_{i \\in S} y_i / \\pi_i}{\\sum_{i \\in S} 1 / \\pi_i}\n\\end{aligned}\n$$\n\n逆概率加权的直觉极为清澈：应答率仅 `15%` 的乡村中年样本，每一位回收样本在总体中实际代表约 $$1 / 0.15 \\approx 6.67$$ 名同群居民，赋予倒数权重即可抵消代表性失衡。但加权成立的生命线假设是 **层内随机缺失（MAR within strata）** ：同一分层内应答与未应答者的真实结局分布必须近似一致；若层内恰好是“症状最重或疗效最差的人拒绝回复”（非随机缺失 MNAR），单靠人口学加权永远无法独自填平层内偏差。\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)\n\n## 三、纯 Python 仿真：衰减偏误去衰减校正、差异性误分类 OR 膨胀与分层/IPW 校正\n\n下方零依赖纯 Python 3 同步复现：① $$\\beta = 2.0$$ 在 $$\\lambda = 1.00, 0.75, 0.50$$ 下的 OLS 衰减、去衰减校正及仅 $$Y$$ 噪声对照；② 真实 $$\\text{OR} = 1.00$$ 的非差异 vs 差异性误分类；③ `20,000` 人四层悬殊应答总体的裸均值、事后分层与 IPW 校正：\n\n```python\nimport math, random, statistics\n\ndef ols_slope(x, y):\n    mx, my = statistics.mean(x), statistics.mean(y)\n    return sum((a - mx)*(b - my) for a, b in zip(x, y)) / sum((a - mx)**2 for a in x)\n\nrandom.seed(2026)\nN_R = 5000\nX_true = [random.gauss(0, 1) for _ in range(N_R)]\nY_true = [1.0 + 2.0 * x + random.gauss(0, 1.0) for x in X_true]\nfor lam in (1.0, 0.75, 0.50):\n    sd_u = math.sqrt((1.0 - lam) / lam) if lam < 1.0 else 0.0\n    X_obs = [x + random.gauss(0, sd_u) for x in X_true]\n    b_hat = ols_slope(X_obs, Y_true)\n    print(f\"X信度={lam:.2f}: OLS斜率={b_hat:.3f} (理论={2.0*lam:.3f}) | 去衰减={b_hat/lam:.3f}\")\nY_noisy = [y + random.gauss(0, 1.5) for y in Y_true]\nprint(f\"仅Y随机误差(sd=1.5): OLS斜率={ols_slope(X_true, Y_noisy):.3f} (无偏=2.000)\")\n\ndef obs_or(se1, sp1, se0, sp0, p=0.30):\n    a = p * se1 + (1 - p) * (1 - sp1)\n    c = p * se0 + (1 - p) * (1 - sp0)\n    return (a * (1 - c)) / ((1 - a) * c)\nprint(f\"非差异误分类 OR={obs_or(0.80,0.90,0.80,0.90):.2f} | 差异性误分类虚假 OR={obs_or(0.90,0.80,0.70,0.92):.2f}\")\n\nrandom.seed(2026)\nstrata = [(\"城市青年\",0.25,82.0,0.80),(\"城市中年\",0.25,70.0,0.50),\n          (\"乡村青年\",0.20,62.0,0.35),(\"乡村中年\",0.30,50.0,0.15)]\ntrue_mu = sum(w * mu for _, w, mu, _ in strata)\nobs_all, ipw_num, ipw_den, ps_est = [], 0.0, 0.0, 0.0\nfor _, w, mu, pr in strata:\n    resp = [y for y in (random.gauss(mu, 8.0) for _ in range(int(20000*w))) if random.random() < pr]\n    obs_all.extend(resp)\n    ps_est += w * statistics.mean(resp)\n    ipw_num += sum(y / pr for y in resp)\n    ipw_den += len(resp) / pr\nprint(f\"总体真均值={true_mu:.2f} | 裸均值={statistics.mean(obs_all):.2f} | 事后分层={ps_est:.2f} | IPW={ipw_num/ipw_den:.2f}\")\n```\n\n| 仿真诊断模块 | 真实设定 | 裸观测估计 | 校正后估计 / 发现 |\n|---|---|---|---|\n| **自变量衰减**（$$\\lambda = 0.75$$） | 真斜率 `2.000` | OLS = **`1.489`**（压缩 25%） | 去衰减 = **`1.985`**（精准复原） |\n| **自变量衰减**（$$\\lambda = 0.50$$） | 真斜率 `2.000` | OLS = **`1.000`**（惨遭腰斩） | 去衰减 = **`2.000`**（精准复原） |\n| **仅因变量** $$Y$$ **随机误差** | 真斜率 `2.000` | OLS = **`1.968`**（无偏） | 印证 X 与 Y 误差非对称性 |\n| **非差异 vs 差异误分类** | 真 `OR = 1.00` | 非差异 `1.00` vs 差异 **`1.92`** | 病例回忆偏倚造出近两倍虚假高危 |\n| **四层无应答抽样校正** | 真均值 **`65.40`** | 裸均值 **`72.06`**（虚高 `+6.66`） | 事后分层 **`65.24`**、IPW **`65.12`** 精准拉回 |\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)\n\n## 四、实战排雷：大数据悖论、极端权重爆炸与层内 MNAR 盲区\n\n1. **大数据悖论（Big Data Paradox）**：哈佛统计学家孟晓犁证明，只要存在非随机选择偏倚，即便把问卷收回 `100` 万份，系统偏差丝毫不会缩小，反而会把标准误压到极窄、让你以 `99.99%` 的虚假自信死死钉在错误均值上——**数据质量缺陷永远靠盲目堆样本量救不回来**。\n2. **IPW 极端权重引爆方差**：当某层应答率低至 `1%` 时，单个样本的逆概率权重高达 `100`，一两个离群观测就能让加权均值剧烈震荡；实操中须检查有效样本量（ESS）、实施权重截断或升级为 Gelman **多层回归与事后分层（MRP）** ，借部分池化稳住小格点估计。\n3. **错把加权当幸存者偏差万能药**：退课、停药或拒答本身源于“疗效极差或副反应重”（层内 MNAR）时，必须完整披露 STROBE 入组—失访流图、外呼追访未应答子样本并给出 MNAR 最坏/最乐观边界敏感性区间。\n\n依据：[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)\n\n## 使用时注意\n\n- 多元回归中若混淆控制变量存在测量误差，误差会向主变量 $$X$$ 系数泄露且方向不定，不可套用单变量去衰减公式，须改用潜变量或贝叶斯测量误差模型。\n- 真实项目执行校正前，须先用验证子样本标定真实信度与应答机制。\n\n参考权威来源：[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)。\n\n教学案例为合成测量与抽样校正情境，仅用于方法论训练，不构成具体流行病学定论或公共卫生政策依据。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "rethinking-stat",
+        "version": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8",
+        "title": "Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)",
+        "author": "Max Planck Institute · Richard McElreath",
+        "url": "https://xcelab.net/rm/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "马克斯·普朗克研究所经典统计建模教材，深入剖析潜变量测量误差建模、斜率衰减机制与缺失数据生成结构。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gelman-regression-stories",
+        "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+        "title": "Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)",
+        "author": "Columbia University / Aalto University · Gelman & Vehtari",
+        "url": "https://avehtari.github.io/ROS-Examples/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "哥伦比亚大学与阿尔托大学权威回归教科书，系统阐释无应答抽样偏差、事后分层加权、IPW 与多层回归事后分层（MRP）。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "strobe-statement",
+        "version": "a7fc7dfde004a837a409ac19b4cc267a198f9c297a68dce1e5828eda6834f08d",
+        "title": "STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology",
+        "author": "STROBE Initiative · University of Bern",
+        "url": "https://www.strobe-statement.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "瑞士伯尔尼大学牵头的国际观察性研究报告标准，规范测量偏倚、误分类方向、无应答流失与敏感性边界的透明报告。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某营养流行病学研究用线性回归 $$Y = \\alpha + \\beta X + \\varepsilon$$ 评估每日真实钠摄入量 $$X$$ 对收缩压 $$Y$$ 的真实斜率（真值 $$\\beta = 2.0$$）。由于 `24` 小时膳食回忆问卷存在大量纯随机测量噪声，观测摄入量 $$X^* = X + u$$ 的信度仅 $$\\lambda = 0.50$$。即使将样本量从 `500` 人暴增到 `50` 万人，普通 OLS 回归估计出的斜率会收敛到多少？",
+    "options": [
+      "收敛到 1.00 —— 自变量经典随机测量误差会产生衰减偏误，OLS 斜率依概率收敛于 λβ = 0.50 × 2.0 = 1.00，扩大样本量永远无法消除该偏误。",
+      "收敛到 2.00 —— 只要样本量达到 50 万人，正负随机测量误差就会依据大数定律相互抵消，斜率自动恢复无偏。",
+      "收敛到 4.00 —— 测量噪声拉大了数据波动范围，导致回归斜率被系统性放大为真值的两倍。"
+    ],
+    "correctIndex": 0,
+    "explanation": "当自变量存在均值为零的经典随机测量误差 $$X^* = X + u$$ 时，OLS 斜率的概率极限为 $$\\lambda \\beta = [\\sigma_X^2 / (\\sigma_X^2 + \\sigma_u^2)] \\beta$$。代入 $$\\lambda = 0.50, \\beta = 2.0$$，斜率会被系统性腰斩为 **`1.00`** 。这是渐近不一致偏误，样本量增加到 `50` 万只会把标准误压得很小，让估计值更加“精确地错在 `1.00` 上”，必须依靠信度标定去衰减或潜变量测量误差模型加以校正。"
+  },
+  "concepts": [
+    "经典测量误差与回归衰减偏误",
+    "差异性误分类方向偏倚",
+    "仪器漂移与盲法校准",
+    "分层加权与无应答偏差校正"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成测量理论、信效度检验与抽样偏差第 3 节编审：含经典测量误差衰减推导与去衰减校正、差异性误分类方向偏倚与盲法校准、事后分层加权与 Hájek IPW 推导、三合一纯 Python 仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "rethinking-stat": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8",
+      "gelman-regression-stories": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+      "strobe-statement": "a7fc7dfde004a837a409ac19b4cc267a198f9c297a68dce1e5828eda6834f08d"
+    },
+    "sourceUrls": {
+      "rethinking-stat": "https://xcelab.net/rm/",
+      "gelman-regression-stories": "https://avehtari.github.io/ROS-Examples/",
+      "strobe-statement": "https://www.strobe-statement.org/"
+    },
+    "contractHash": "483979e1c98e4bab3ae428593cdf6a2524e8c05b0683df9e3fa537dbde3d59a6"
+  }
+}

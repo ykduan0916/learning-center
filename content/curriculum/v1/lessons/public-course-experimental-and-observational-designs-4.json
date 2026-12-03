@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-experimental-and-observational-designs-4",
+      "version": "3.0.0",
+      "title": "失访流失、依从性偏离与意向性分析（ITT）vs 符合方案（PP）边界",
+      "subtitle": "内置「失访流失的 Lee / Manski 最坏与最佳敏感性边界推导」可选深读卡：用纯 Python 仿真健康依从者效应如何让 PP 对无效药造假、用 Wald CACE 无偏还原依从者疗效，并计算 Manski 与 Lee 失访敏感性区间。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-experimental-and-observational-designs-4-goal-1",
+          "statement": "用纯 Python 仿真选择性退组如何破坏随机化平衡并使符合方案分析（PP）严重高估疗效，阐明为何主分析必须坚守 ITT。",
+          "evidence": "能够复现健康依从者偏倚下零疗效药物的 PP 假阳性现象，解释差异性失访为何等价于在碰撞因子上做条件筛选。"
+        },
+        {
+          "id": "public-course-experimental-and-observational-designs-4-goal-2",
+          "statement": "在不完全依从场景下用 Wald 比值估计依从者平均因果效应（CACE），并计算最坏/最佳情形失访敏感性区间（Lee/Manski Bounds）。",
+          "evidence": "能够核验 CACE 工具变量四大假设并用 Wald 公式还原真实疗效，能手算并编程验证 Manski 无假设界与 Lee 单调截尾界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-experimental-and-observational-designs-4-start-1",
+          "statement": "建议已完成前 3 节（RCT 随机化与分配隐藏、进阶实验结构、观察性偏倚），对期望与条件分布有基本认识。",
+          "checkPrompt": "某双盲 RCT 评估一款昂贵新药（实际真实疗效为零），试验组有 `37%` 的患者未按规定坚持服药，且基线越健康、越自律的患者服药依从率越高。若研究者剔除不依从者、只拿试验组“全程乖乖吃药者”对比对照组（符合方案分析 PP），结果会怎样？",
+          "ifUnknown": "先完成起点自测暴露“剔除不吃药者更公平”的常见直觉陷阱，再依次拆解 ITT、PP、Wald CACE 与 Manski/Lee 边界，并展开「可选深读」完成严格推导。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 ITT/PP/CACE 原理拆解、10,000 人纯 Python 仿真、Lee/Manski 边界可选深读卡及 Cochrane RoB 2 排雷演练。"
+      },
+      "materials": [
+        {
+          "id": "consort-statement",
+          "version": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8"
+        },
+        {
+          "id": "cochrane-handbook",
+          "version": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-experimental-and-observational-designs-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某高强度戒烟数字疗法 RCT 共随机入组 `1,000` 名受试者（两组各 `500` 人），主要终点为 6 个月戒烟成功二元指标 $$Y \\in \\{0, 1\\}$$（`1` 代表戒烟成功，`0` 代表失败）：\n- **情形一（单向不依从但无失访）**：对照组无人接触数字疗法（$$P(D=1 \\mid Z=0) = 0$$），试验组仅 `60%` 完成核心课程（$$P(D=1 \\mid Z=1) = 0.60$$）。全样本测得试验组戒烟率 `36%`，对照组 `24%`；若只看试验组完成课程的 300 人，其戒烟率高达 `52%`。\n- **情形二（差异性失访）**：假设另一项试验终点出现失访——试验组 `400` 人完成随访（留存率 $$r_1 = 80\\%$$），留存者戒烟率 `50%`；对照组 `450` 人完成随访（留存率 $$r_0 = 90\\%$$），留存者戒烟率 `30%`。\n\n请完成三步定量计算与方法学判读：\n1. 在情形一中，分别算出 **ITT 效应** 、 **PP 估计** 与 **Wald CACE 估计** ，并说明为何 PP 高达 `+28%` 极可能夹杂了健康依从者偏倚；\n2. 在情形二中，算出朴素完整病例差、 **Manski 最坏/最佳无假设边界**（$$Y \\in [0, 1]$$）以及单调失访假设下的截尾比例 $$q$$ 与 **Lee 边界** 数值；\n3. 说明若在情形二中采用“把失访者全部按基线吸烟状态结转（LOCF）”或“修改版 mITT 直接删掉未上完 3 节课的人”，为什么都通不过 Cochrane RoB 2 审查。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "情形一套用 $$\\text{CACE} = \\text{ITT}_Y / \\text{ITT}_D = (0.36 - 0.24) / 0.60$$；情形二中二元结局 $$Y \\in \\{0, 1\\}$$ 的对照组观测里有 `30%` 个 `1`、`70%` 个 `0`，截尾比例 $$q = (0.90 - 0.80)/0.90 = 1/9$$，删去最低 `1/9`（全是 `0`）或最高 `1/9`（全是 `1`）可直接心算 Lee 界！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **情形一三类估计对比**：**意向性分析原则 ITT** 效应为 $$36\\% - 24\\% = +12.0\\%$$；**符合方案分析 PP** 直接拿完课者比全对照组得 $$52\\% - 24\\% = +28.0\\%$$；**工具变量依从者平均效应 CACE** 为 $$\\text{ITT}_Y / \\text{ITT}_D = 12.0\\% / 0.60 = +20.0\\%$$。注意 PP（`+28%`）比无偏的 CACE（`+20%`）整整虚高了 `8` 个百分点——因为未完课的 40% 受试者戒烟率仅 `12%`（远低于对照组均值 `24%`），说明意志力强、烟瘾轻的人更易完课，PP 把人群自我筛选错当成了疗法神效。\n2. **情形二边界核算**：朴素完整病例差为 $$50\\% - 30\\% = +20.0\\%$$。\n   - **Manski 无假设边界**：下界 $$[0.80 \\times 0.50 + 0.20 \\times 0] - [0.90 \\times 0.30 + 0.10 \\times 1] = 0.40 - 0.37 = +3.0\\%$$；上界 $$[0.80 \\times 0.50 + 0.20 \\times 1] - [0.90 \\times 0.30 + 0.10 \\times 0] = 0.60 - 0.27 = +33.0\\%$$（甚至最坏情况下下界仍大于零！）；\n   - **Lee 单调截尾边界**：截尾比例 $$q = (0.90 - 0.80) / 0.90 = 1/9 \\approx 11.1\\%$$。对照组留存 `450` 人中有 `135` 个 `1`、`315` 个 `0`，需裁去 `50` 人。裁去最低 `50` 个 `0` 得剩余对照组最高均值 $$135 / 400 = 33.75\\%$$，**Lee 下界** $$50\\% - 33.75\\% = +16.25\\%$$；裁去最高 `50` 个 `1` 得剩余对照组最低均值 $$85 / 400 = 21.25\\%$$，**Lee 上界** $$50\\% - 21.25\\% = +28.75\\%$$。\n3. **Cochrane RoB 2 排雷**：直接删掉未上完 3 节课的人属于披着“mITT”外衣的变相 PP，直接破坏随机化；而单一结转 LOCF 强行假设失访后状态永恒冻结，在差异失访下会人为制造偏倚且低估不确定性，Cochrane 明确要求以完整 ITT 为主分析，并用多重插补加 Manski/Lee/翻转点敏感性分析检验稳健性。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-experimental-and-observational-designs-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-experimental-and-observational-designs-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某双盲 RCT 评估一款昂贵新药（实际真实疗效为零），试验组有 `37%` 的患者未按规定坚持服药，且基线越健康、越自律的患者服药依从率越高。若研究者剔除不依从者、只拿试验组“全程乖乖吃药者”对比对照组（符合方案分析 PP），结果会怎样？",
+      "transfer": {
+        "id": "public-course-experimental-and-observational-designs-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某在线职业培训机构开展随机对照实验评估“高价一对一简历辅导”对 3 个月后求职薪资的影响。试验组学员中，有 `30%` 因辅导员反馈严厉或自觉准备不足中途失访拒填薪资问卷（留存 `70%`），而对照组仅 `10%` 失访（留存 `90%`）。此外，试验组中有 `20%` 学员虽收到辅导名额却从未预约上课，但在发薪问卷中仍完整填写了薪资。机构运营团队直接删掉所有失访者和未预约者，报告“接受辅导使月薪大涨 `2,800` 元”。\n\n请综合运用 **差异性失访流失偏倚** 、 **意向性分析原则 ITT** 、 **工具变量依从者平均效应 CACE 与 Lee 界** 拆解运营报告叠加了哪两层偏倚，并说明 Lee 界单调性假设在什么现实情形下可能失效。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的两层偏倚拆解与严谨分析路线",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "排除限制与 Lee 单调性假设的现实失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **两层叠加偏倚拆解**：① **删掉未预约者（PP 选择偏倚）**：能主动预约上课的学员通常求职动力更强、原始履历更优，将其单独挑出对比全对照组会把求职能力差异算成辅导功劳；② **忽略 `30%` vs `10%` 差异性失访（碰撞选择偏倚）**：试验组因自信不足或求职受挫而拒填问卷的恰恰是低薪人群，导致试验组留存样本被高薪者富集，完整病例均值被双重推高！\n2. **严谨分析路线**：① 对所有获得结局的样本先按初始随机分组计算 **ITT** （不剔除未预约者）；② 在排除限制成立的前提下，用初始分配 $$Z$$ 作为工具变量，通过 Wald 比值 $$\\text{ITT}_Y / \\text{ITT}_D$$ 无偏还原实际预约上课依从者的 **CACE** ；③ 针对 `70%` vs `90%` 的差异失访，按截尾比例 $$q = (0.90 - 0.70)/0.90 = 22.2\\%$$ 报告 **Lee 截尾上下界** （并辅以有界区间的 Manski 界与翻转点分析），若 Lee 下界仍稳健高于零才可宣称正向薪资增益。\n3. **两大假设失效边界**：① **排除限制失效**：若收到“获得一对一辅导资格”本身就给未预约学员带来了心理激励或焦虑，从而绕过实际辅导影响了薪资，则 Wald CACE 出现偏倚；② **Lee 单调性失效**：Lee 界要求“分到试验组对每个人的留存影响同方向”（如全部人留存概率只降不升）。若试验组既有人因严厉批评退填问卷，又有一批原本对照组会失访的学员因辅导关系反而更愿意填表，单调性被打破，此时需改用无假设 Manski 界或参数化模式混合敏感性分析。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "差异性失访碰撞机制与 ITT 主分析防线",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为剔除不依从者（PP）或直接用完整病例/LOCF 结转更能反映药物真实疗效。"
+            },
+            {
+              "level": 1,
+              "description": "知道主分析必须做 ITT，但未能清晰解释健康依从者偏倚如何让 PP 凭空造假，或未识别变相 mITT 陷阱。"
+            },
+            {
+              "level": 2,
+              "description": "精准阐明差异性失访与 PP 筛选如何破坏随机化平衡，并在主分析中坚守 ITT 同时透明区分政策效应与实际治疗效应。"
+            }
+          ],
+          "remediation": "复跑第 3 节纯 Python 仿真查看零疗效药物下 ITT `+0.08` vs PP `+3.53` 的强烈对比，并重读第 1 节健康依从者机制。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Wald CACE 工具变量还原与 Lee/Manski 敏感性边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "无法在不丢弃随机化的前提下估计实际治疗效应，且面对高失访率只会输出单一均值不做边界敏感性分析。"
+            },
+            {
+              "level": 1,
+              "description": "会套用 Wald 比值或 Manski 界公式，但忽略排除限制与单调性假设，或未掌握 Lee 截尾比例与上下界构造方向。"
+            },
+            {
+              "level": 2,
+              "description": "准确检验并计算 Wald CACE、Manski 无假设界与 Lee 单调截尾界，并能清晰界定各自识别假设与 Cochrane RoB 2 审查边界。"
+            }
+          ],
+          "remediation": "展开「可选深读」逐行复推 Manski 极值代入与 Lee 截尾公式，并核对第 3 节仿真中 Lee 界宽度（`7.43`）相对 Manski（`34.20`）的收窄原理。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "随机化后偏倚治理、CACE 估计与失访边界核算采用分项量规自评，程序核查提交完整度；教学算例为合成科研方法情境，仅用于方法论训练，不构成临床诊疗或药物审评意见。"
+    },
+    "dataset": {
+      "id": "public-course-experimental-and-observational-designs-4-scenario",
+      "version": "3.0.0",
+      "title": "健康依从者 PP 假阳性、Wald CACE 还原与 Manski/Lee 失访敏感性边界仿真情境",
+      "provenance": "基于 CONSORT 声明、Cochrane 干预措施系统综述手册（RoB 2）与《The Effect》因果识别教材构造的教学合成仿真情境。",
+      "purpose": "定量对比零疗效与正疗效场景下 ITT、PP 与 Wald CACE 的偏倚特性，并实测差异性失访下完整病例估计、Manski 界与 Lee 截尾界的宽度差异。",
+      "grain": "每场景 10,000 名随机入组受试者的个体健康、依从、留存与有界结局记录。",
+      "coverage": "覆盖单向不依从依从率、ITT/PP/CACE 对比、差异留存率、截尾比例 q 以及 Manski 与 Lee 敏感性区间。",
+      "timeSemantics": "随机分配后至终点随访结束的个体行为偏离与失访截尾截面仿真。",
+      "limitations": [
+        "单向不依从仿真中对照组无法获取试验干预；若存在双向换组（对照组私下用药），Wald 分母仍为两组实际用药率之差，但需仔细评估排除限制是否受损。",
+        "Lee 界精准刻画的是“无论分入哪组均会被观测到（Always-Observed）”亚群的局部因果效应，外推至全样本需额外审慎。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 失访流失、依从性偏离与意向性分析（ITT）vs 符合方案（PP）边界\n\n即便完美落地了分层区组随机化、中央 IWRS 分配隐藏与三盲，真正的考验仍在入组之后：受试者会因副作用停药、因自觉无效失联或私自换药。**随机化只在分组瞬间成立，一旦在分析阶段草率剔除退组或不依从者，黄金标准 RCT 立刻退化为偏倚缠身的观察性研究！** 依据 CONSORT、Cochrane 手册与《The Effect》因果框架，本节建立随机化后偏倚治理的定量工具箱。\n\n## 学完能做什么\n\n- 用纯 Python 仿真选择性退组如何破坏随机化平衡并使符合方案分析（PP）严重高估疗效，阐明为何主分析必须坚守 ITT。\n- 在不完全依从场景下用 Wald 比值估计依从者平均因果效应（CACE），并计算最坏/最佳情形失访敏感性区间（Lee/Manski Bounds）。\n\n## 一、差异性失访流失偏倚、意向性分析原则 ITT 与符合方案分析 PP 与选择偏倚\n\n随机化完成后潜伏着两类后随机化破洞：① **不完全依从（Non-compliance）**——结局测到了，但受试者未按分配用药；② **差异性失访流失偏倚** ——结局 $$Y$$ 彻底缺失。即使两组失访率同为 `20%`，只要退组动因不同（如试验组因副作用退出体弱者、对照组因恶化转院），留存样本（$$S=1$$）的基线平衡立刻瓦解：从因果图看，“是否留存 $$S$$”受分组 $$Z$$ 与潜在健康 $$H$$ 共同影响，属于 **碰撞因子（Collider）** ，仅分析留存者会在分组与健康间撬开虚假关联。\n\n面对不完全依从，评估围绕两类主口径博弈：\n\n- **意向性分析原则 ITT** （“一旦随机，终生归组”）：不论事后是否服药，一律按初始随机分组 $$Z \\in \\{0, 1\\}$$ 分析。它是 **唯一完整保全随机化无偏性** 的防线——单向不依从下会按依从率向零保守稀释，但绝不对无效药造出假阳性；\n- **符合方案分析 PP 与选择偏倚** ：剔除未完整服药者后对比两组，极易撞上 **健康依从者效应（Healthy Adherer Effect）** 。经典冠心病试验（Coronary Drug Project）发现，即便在纯安慰剂组，高依从者 5 年死亡率（`15.1%`）也比低依从者（`28.2%`）低近一半！PP 筛掉试验组低自律体弱者再对比全对照组，对零疗效药也能刷出假神效。\n\n依据：[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)\n\n## 二、工具变量依从者平均效应 CACE 与 Lee 界：Wald 比值估计\n\n如何在 **不破坏随机化** 的前提下还原实际服药者的因果疗效？核心是 **工具变量依从者平均效应 CACE 与 Lee 界** 中的第一把利器——以初始分配 $$Z$$ 作为 **工具变量** 。按潜在服药行为 $$(D(1), D(0))$$ 将人群分为依从者 $$(1,0)$$、恒接受者 $$(1,1)$$、恒拒绝者 $$(0,0)$$ 与逆反者 $$(0,1)$$。满足随机独立、**排除限制**（$$Z$$ 仅经由 $$D$$ 影响 $$Y$$）、**单调性**（无逆反者）及依从率净增不为零四条假设时，依从者平均因果效应（CACE / LATE）由 **Wald 比值估计量** 无偏识别：\n\n$$\n\\begin{aligned}\n\\text{CACE} &= E[Y(1) - Y(0) \\mid \\text{Complier}] \\\\\n&= \\frac{E[Y|Z=1] - E[Y|Z=0]}{E[D|Z=1] - E[D|Z=0]} \\\\\n&= \\frac{\\text{ITT}_Y}{\\text{ITT}_D}\n\\end{aligned}\n$$\n\n非依从者在两组实际用药相同，对分子 $$\\text{ITT}_Y$$ 贡献为零；将 $$\\text{ITT}_Y$$ 除以依从率差 $$\\text{ITT}_D$$，无需剔除一人便把被稀释的疗效无偏放大回真值。\n\n依据：[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 三、纯 Python 仿真：PP 假阳性陷阱、Wald CACE 还原与 Manski / Lee 失访边界\n\n下方零依赖纯 Python 3 脚本构造两组 `10,000` 人随机试验：① 在健康依从者机制下于 $$\\tau = 0$$ 与 $$\\tau = +10.0$$ 场景对比 ITT、PP 与 Wald CACE；② 在 $$Y \\in [0, 100]$$、试验组副作用失访更高（留存 `74.6%` vs `91.2%`）场景中，对比完整病例 CC、Manski 界与 Lee 截尾界：\n\n```python\nimport math, random, statistics\n\nfor tau, sd in [(0.0, 2029), (10.0, 2027)]:\n    rng = random.Random(sd)\n    z1y, z0y, z1d, pp1 = [], [], [], []\n    for _ in range(10000):\n        z, h = rng.random() < 0.5, rng.gauss(0, 1)\n        d = int(z and rng.random() < 1 / (1 + math.exp(-(0.8 + 1.8 * h))))\n        y = 50 + 8 * h + tau * d + rng.gauss(0, 5)\n        if z:\n            z1y.append(y); z1d.append(d)\n            if d: pp1.append(y)\n        else: z0y.append(y)\n    itt_y = statistics.mean(z1y) - statistics.mean(z0y); itt_d = statistics.mean(z1d)\n    print(f\"真tau={tau:+4.1f}(依从{itt_d*100:.1f}%): ITT={itt_y:+.2f}, PP={statistics.mean(pp1)-statistics.mean(z0y):+.2f}, CACE={itt_y/itt_d:+.2f}\")\n\nrng = random.Random(2028)\ny1o, y0o, y1a, y0a = [], [], [], []\nfor _ in range(10000):\n    z, h = rng.random() < 0.5, rng.gauss(0, 1)\n    y = max(0.0, min(100.0, 55 + 10 * h + (8 if z else 0) + rng.gauss(0, 6)))\n    s0 = rng.random() < (0.94 if h > -0.8 else 0.78)\n    s1 = s0 and rng.random() < (0.88 if h > -0.5 else 0.68)\n    (y1a if z else y0a).append(y)\n    if z and s1: y1o.append(y)\n    elif (not z) and s0: y0o.append(y)\n\nr1, r0 = len(y1o)/len(y1a), len(y0o)/len(y0a)\nm1, m0 = statistics.mean(y1o), statistics.mean(y0o)\nq = (r0 - r1) / r0; y0s = sorted(y0o); k = round(q * len(y0s))\nml, mu = r1*m1 - (r0*m0 + (1-r0)*100), (r1*m1 + (1-r1)*100) - r0*m0\nll, lu = m1 - statistics.mean(y0s[k:]), m1 - statistics.mean(y0s[:-k])\nprint(f\"留存 r1={r1*100:.1f}%, r0={r0*100:.1f}%, q={q*100:.1f}% | 真值={statistics.mean(y1a)-statistics.mean(y0a):+.2f}, CC={m1-m0:+.2f}\")\nprint(f\"Manski=[{ml:+.2f}, {mu:+.2f}](宽={mu-ml:.2f}) | Lee=[{ll:+.2f}, {lu:+.2f}](宽={lu-ll:.2f})\")\n```\n\n仿真结果清晰呈现各估计量与边界表现：\n\n| 仿真实验场景 | 关键实测输出 | 方法学判读 |\n|---|---|---|\n| **零疗效（$$\\tau=0$$，依从 `62.6%`）** | ITT **`+0.08`**；CACE **`+0.13`**；PP **`+3.53`** | ITT 与 CACE 稳守零真值；PP 造出巨额假阳性 |\n| **正疗效（$$\\tau=+10$$，依从 `63.0%`）** | ITT **`+6.41`**；PP **`+13.57`**；CACE **`+10.18`** | ITT 稀释；PP 虚高 `3.57`；CACE 精准还原 |\n| **差异失访（$$r_1=74.6\\%$$ vs $$r_0=91.2\\%$$）** | 真值 `+7.89`；朴素 CC `+8.68` | 试验组低健康者退组更多，CC 虚高 `+0.79` |\n| **Manski 无假设界** | **`[-11.56, +22.64]`**（宽 `34.20`） | 零假设最保守，失访超 15% 时极易跨零 |\n| **Lee 单调截尾界**（$$q=18.2\\%$$） | **`[+4.97, +12.40]`**（宽 `7.43`） | 宽度缩窄近 5 倍且稳居零上方，严密包裹真值 |\n\n依据：[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 【可选深读】失访流失的 Lee / Manski 最坏与最佳敏感性边界推导\n\n当结局因失访缺失时，与其强加难核验的随机缺失插补假设，不如算出无分布假设的 **部分识别边界** 。\n\n**1. Manski（1990）无假设最坏—最佳边界**\n\n设 $$Y \\in [y_{\\min}, y_{\\max}]$$，留存率 $$r_z = P(S=1 \\mid Z=z)$$，观测均值 $$\\mu_z^{\\text{obs}}$$。由全期望 $$E[Y \\mid Z=z] = r_z \\mu_z^{\\text{obs}} + (1 - r_z) E[Y \\mid Z=z, S=0]$$，将缺失项替换为支集极值即得：\n\n$$\n\\begin{aligned}\n\\text{ATE}_{M}^{L} &= [r_1 \\mu_1^{\\text{obs}} + (1 - r_1) y_{\\min}] \\\\\n&\\quad - [r_0 \\mu_0^{\\text{obs}} + (1 - r_0) y_{\\max}], \\\\\n\\text{ATE}_{M}^{U} &= [r_1 \\mu_1^{\\text{obs}} + (1 - r_1) y_{\\max}] \\\\\n&\\quad - [r_0 \\mu_0^{\\text{obs}} + (1 - r_0) y_{\\min}]\n\\end{aligned}\n$$\n\n区间总宽度为 $$[(1 - r_1) + (1 - r_0)](y_{\\max} - y_{\\min})$$：若同号则最极端缺失也推翻不了结论。\n\n**2. Lee（2009）单调失访截尾边界**\n\n若附加 **选择单调性** $$S_i(1) \\le S_i(0)$$（从而 $$r_1 < r_0$$），试验组观测样本全属 **恒观测亚群** ，而对照组混入了占比 $$q = (r_0 - r_1) / r_0$$ 的额外留存者。分别假设额外留存者全是对照组结局最差或最好的 $$q$$ 分位样本并截尾，即得恒观测亚群因果效应的锐利上下界：\n\n$$\n\\begin{aligned}\n\\Delta_{\\text{Lee}}^{L} &= \\mu_1^{\\text{obs}} - \\mu_{0,\\text{top}(1-q)}, \\\\\n\\Delta_{\\text{Lee}}^{U} &= \\mu_1^{\\text{obs}} - \\mu_{0,\\text{bot}(1-q)}, \\\\\nq &= \\frac{r_0 - r_1}{r_0}\n\\end{aligned}\n$$\n\nLee 界无需结局有界或正态假定，但若两组存在反向失访动因则单调性失效，须退回 Manski 界或翻转点敏感性分析。\n\n依据：[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 四、Cochrane 偏倚风险评估与实践边界核查\n\n对照 Cochrane RoB 2 第 2 域（干预偏离）与第 3 域（结局缺失），实践须守三条红线：① **警惕变相 PP 的“改良 mITT”** ——剔除未服满最低疗程者即破坏随机化；② **淘汰末次观测结转法（LOCF）** ——僵硬抄录旧值既引入未知偏倚又伪造精度；③ **先防后治** ——分离停药与停随访压低失访，主表坚守完整 ITT，辅以 Wald CACE 与 Manski / Lee / 翻转点边界透明披露不确定性。\n\n依据：[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)\n\n## 使用时注意\n\n- 在 **非劣效性试验** 或 **严重不良反应安全性** 评估中，ITT 的向零稀释可能掩盖劣效或毒副作用，监管规范常要求同步审查 ITT 与经逆概率删失加权（IPCW）校正的方案依从分析。\n- 停药不等于失访：规范试验应在受试者停药后继续温和收集终点结局以支撑完整 ITT。\n\n参考权威来源：[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)。\n\n教学案例为合成科研方法情境，仅用于实验分析与因果推断原理训练，不构成临床诊疗、药物审批或公共卫生政策建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "consort-statement",
+        "version": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8",
+        "title": "CONSORT Statement: Consolidated Standards of Reporting Trials",
+        "author": "CONSORT Group / EQUATOR Network",
+        "url": "https://www.equator-network.org/reporting-guidelines/consort/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "规范随机化后失访、方案偏离、受试者流向披露及按初始随机分组执行意向性分析（ITT）的国际报告标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cochrane-handbook",
+        "version": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7",
+        "title": "Cochrane Handbook for Systematic Reviews of Interventions",
+        "author": "Cochrane Collaboration",
+        "url": "https://training.cochrane.org/handbook/current",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "循证医学系统综述权威手册（含 RoB 2 偏倚风险评估），系统阐述干预偏离偏倚、差异性失访流失偏倚及缺失结局敏感性分析原则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统讲解碰撞因子选择偏倚、工具变量 Wald 估计（LATE/CACE）识别假设与随机化后因果效应边界推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某双盲 RCT 评估一款昂贵新药（实际真实疗效为零），试验组有 `37%` 的患者未按规定坚持服药，且基线越健康、越自律的患者服药依从率越高。若研究者剔除不依从者、只拿试验组“全程乖乖吃药者”对比对照组（符合方案分析 PP），结果会怎样？",
+    "options": [
+      "产生严重正向选择偏倚——PP 把基线更健康的自律人群筛选进试验组并对比全对照组，对完全无效的新药也会凭空造出显著虚假疗效。",
+      "准确还原药物的真实零疗效——因为剔除没吃药的人后，比较的才是真正吃过药的纯粹人群。",
+      "必然低估疗效变成显著负值——因为高依从人群在双盲试验中通常表现更差。"
+    ],
+    "correctIndex": 0,
+    "explanation": "这就是经典的健康依从者偏倚：一旦剔除试验组中的不依从者，两组之间的随机化基线平衡立刻被打破。纯 Python 仿真显示，真实疗效严格为零时，ITT（`+0.08`）与 Wald CACE（`+0.13`）均无偏守住零真值，而 PP 却凭空刷出 `+3.53` 的显著假阳性。"
+  },
+  "concepts": [
+    "差异性失访流失偏倚",
+    "意向性分析原则 ITT",
+    "符合方案分析 PP 与选择偏倚",
+    "工具变量依从者平均效应 CACE 与 Lee 界"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实验与观察性设计第 4 节编审：内置 Lee/Manski 敏感性边界可选深读卡、健康依从者 PP 假阳性与 Wald CACE 纯 Python 仿真、Cochrane RoB 2 失访排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:20:00.000Z",
+    "sourceHashes": {
+      "consort-statement": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8",
+      "cochrane-handbook": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+    },
+    "sourceUrls": {
+      "consort-statement": "https://www.equator-network.org/reporting-guidelines/consort/",
+      "cochrane-handbook": "https://training.cochrane.org/handbook/current",
+      "the-effect-book": "https://theeffectbook.net/"
+    },
+    "contractHash": "19887445617e7d05d8c3a4af0f02faee743b2fcbbd3bb96ccc9e2db024450ec9"
+  }
+}

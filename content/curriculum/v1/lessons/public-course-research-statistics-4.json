@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-research-statistics-4",
+      "version": "3.0.0",
+      "title": "推断严密性：Holm/BH-FDR 多重校正、标准化效应量与 TOST 等效性检验",
+      "subtitle": "打通严谨统计推断最后一公里：用纯 Python 对比 Bonferroni、Holm-Bonferroni 与 Benjamini-Hochberg FDR 校正发现率，精确实现 Hedges' g 置信区间与双单侧等效性检验（TOST），厘清统计显著与临床显著边界。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-research-statistics-4-goal-1",
+          "statement": "根据研究性质选择 FWER 强控制（Holm-Bonferroni）或探索筛选 FDR 控制（Benjamini-Hochberg），并严格界定“比较族”范围。",
+          "evidence": "能够手算并编程复核 Bonferroni、Holm 与 BH-FDR 校正 p 值，结合验证性试验与探索性筛选场景精准选用误差控制目标。"
+        },
+        {
+          "id": "public-course-research-statistics-4-goal-2",
+          "statement": "用纯 Python 实现双单侧等效性检验（TOST）与 Cohen's d / Hedges' g 置信区间，科学论证两方案在预设 SESOI 界内实际等效。",
+          "evidence": "能够利用精确 Student-t 分布计算 TOST 双单侧 p 值、90% 置信区间与 Hedges' g，准确区分「低功效无定论」「统计等效」与「超大样本微不足道显著」。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-research-statistics-4-start-1",
+          "statement": "建议先掌握独立两样本 t 检验、I 类错误率 $$\\alpha$$ 与置信区间含义，重点思考当一次研究同时检验数十个结局指标时会发生什么。",
+          "checkPrompt": "某超大规模电子病历试验（每组 $$n = 5{,}000$$）对比新旧两套血压管理方案，发现新方案平均多降压 `0.6 mmHg`（组内标准差 `8.0 mmHg`，双侧 $$p = 0.0002$$），而临床指南事先界定的最小有意义效应量（SESOI）为 `3.0 mmHg`。以下哪项统计与临床解读最准确？",
+          "ifUnknown": "先完成起点自测辨析 p 值与效应量的脱节，再精读正文多重校正与 TOST 等效性推导，并用 Python 复算三种样本量情境的对照结果。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 FWER 与 FDR 校正手推、Hedges' g 与 TOST 精确纯 Python 实现、三类样本量情境对照及比较族排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        },
+        {
+          "id": "nist-multiple",
+          "version": "837645932b1f264587f9bd1aeab60d27218d34f8d4e459195a57df9f22d302c2"
+        },
+        {
+          "id": "asa-pvalue",
+          "version": "486046ac35a2d3d408298716e5e6e9a9a4b8cbd80e075f36d5ce1c38a2cffca0"
+        },
+        {
+          "id": "nist-two-sample",
+          "version": "d417de2ea130481bc455890a4b4e2015f0226e59d33ca6ccbe78f0913f73b88e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-research-statistics-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某生物标志物筛选项目在独立验证队列中同时检验了 `5` 个预注册候选指标，按从小到大排序后的原始双侧 p 值为：`0.006`、`0.011`、`0.020`、`0.038`、`0.210`。此外，某新工艺替代试验（每组 $$n = 80$$，合并标准差 $$s_p = 10$$）测得均值差 $$\\Delta \\bar{y} = +1.0$$，事先规定等效边界 $$\\text{SESOI} = \\pm 4.0$$。\n\n请完成三步计算与决策：\n1. 对上述 `5` 个 p 值分别手算 **Holm-Bonferroni 与 BH-FDR 校正** 后的调整 p 值，并指出在 `0.05` 阈值下传统 Bonferroni、Holm 与 BH-FDR 各自判定几个显著；\n2. 针对工艺替代试验，计算 **双单侧等效性检验 TOST** 的两个单侧 $$t$$ 统计量 $$t_L$$ 与 $$t_U$$（提示：$$\\text{SE} = 10\\sqrt{2/80} = 1.581$$，自由度 `158` 下单侧 `5%` 临界值 $$t_{0.95} \\approx 1.655$$），判定能否宣称新旧工艺实际等效；\n3. 解释为什么验证性临床主要终点通常要求控制 FWER（Holm），而前期千级基因探索筛选更适合控制 FDR（BH）？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "Holm 乘数依次为 `5, 4, 3, 2, 1`（并从前向后取累计最大值）；BH 乘数依次为 `5/1, 5/2, 5/3, 5/4, 5/5`（并从后向前取累计最小值）。TOST 要求 $$t_L = (\\Delta\\bar{y} + 4)/\\text{SE} > 1.655$$ 且 $$t_U = (\\Delta\\bar{y} - 4)/\\text{SE} < -1.655$$ 同时成立。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **多重校正精确手算**（$$m = 5$$）：\n   - 传统 Bonferroni（均乘 `5`）：`0.030, 0.055, 0.100, 0.190, 1.000` -> 仅第 `1` 个显著；\n   - Holm-Bonferroni（依次乘 `5, 4, 3, 2, 1` 并单调不减）：`0.030, 0.044, 0.060, 0.076, 0.210` -> 前 **`2`** 个显著（Holm 挽救了被 Bonferroni 误杀的第 2 个指标）；\n   - BH-FDR（依次乘 `5/1, 5/2, 5/3, 5/4, 5/5` 并从后向前取累计最小）：`0.0275, 0.0275, 0.0333, 0.0475, 0.210` -> 前 **`4`** 个在 $$q = 0.05$$ 下通过筛选。\n2. **TOST 等效性判定**：$$\\text{SE} = 1.581$$，则 $$t_L = (1.0 - (-4.0)) / 1.581 = +3.162 > 1.655$$，$$t_U = (1.0 - 4.0) / 1.581 = -1.897 < -1.655$$。两个单侧检验均在 $$\\alpha = 0.05$$ 下显著（对应 `90%` 置信区间 $$[-1.62, +3.62]$$ 严格落入 $$[-4.0, +4.0]$$ 内），可以科学宣称新旧工艺在预设边界内统计等效！\n3. **控制目标选型原则**：验证性试验中哪怕混入 `1` 个虚假主要终点就可能导致错误获批上市，故须用 Holm 强控制族错误率（FWER）；而探索性组学筛选旨在从海量候选中挑出值得后续复验的名单，容许发现列表中存在少量（如 `5%`）假阳性以换取更高检出功效，因此优先选用 BH-FDR。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-research-statistics-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-research-statistics-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某超大规模电子病历试验（每组 $$n = 5{,}000$$）对比新旧两套血压管理方案，发现新方案平均多降压 `0.6 mmHg`（组内标准差 `8.0 mmHg`，双侧 $$p = 0.0002$$），而临床指南事先界定的最小有意义效应量（SESOI）为 `3.0 mmHg`。以下哪项统计与临床解读最准确？",
+      "transfer": {
+        "id": "public-course-research-statistics-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某研究团队开展一项 20 个认知量表指标的探索试验，发现其中仅第 `14` 个量表的原始 $$p = 0.032$$。团队在论文撰写时悄悄删去其余 `19` 个无显著结果的量表，只围绕这 `1` 个量表撰写完整假设，并宣称「因本研究仅检验单一核心指标，无需做多重比较校正」。此外，在主假设未显著（$$p = 0.41$$，每组仅 `18` 人）的另一段讨论里，作者又顺手写道「数据证明两方案效果完全等效」。\n\n请运用 **Holm-Bonferroni 与 BH-FDR 校正** 的比较族界定原则与 **双单侧等效性检验 TOST** ，逐条揭穿这两处常见学术漏洞，并给出合规修正方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的比较族审计与等效性举证分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "预注册透明披露与非参数/相关检验边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **隐匿比较族（Cherry-picking）破坏误差控制**：在 `20` 个独立零假设下，至少出现 `1` 个原始 $$p < 0.05$$ 的家族假阳性概率高达 $$1 - 0.95^{20} = 64.2\\%$$。事后隐去 `19` 个非显著指标相当于把多重检验的代价转嫁给读者。合规做法是在预注册方案中明确界定全部 `20` 个检验所属的「比较族」，统一报告全部原始 p 值与 Holm/BH 校正结果，并将未预注册发现明确标注为待验证的探索性线索。\n2. **把「没测出差异」偷换成「证明等效」**：每组仅 `18` 人时统计功效极低，$$p = 0.41$$ 仅表明数据既不能排除零效应，也无法排除可观的真实差异（90% 置信区间极宽，远跨出 SESOI 边界）。若要主张等效，必须先依据领域共识设定最小有意义效应量 SESOI，再执行 TOST 检验；若样本量不足导致 TOST 同样不显著，唯一诚实结论是「证据尚不足以判断等效或差异」。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "FWER（Holm）与 FDR（BH）校正计算及比较族边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "多指标检验不做校正，或混淆 FWER 与 FDR 的统计含义，甚至按事后筛选后的子集决定校正个数。"
+            },
+            {
+              "level": 1,
+              "description": "会套用 Bonferroni 公式，但未掌握 Holm 逐步降阶增效或 BH-FDR 的适用场景。"
+            },
+            {
+              "level": 2,
+              "description": "准确手算并编程对比三种校正方法，能依据验证性或探索性目标选对 FWER/FDR 并严格界定比较族。"
+            }
+          ],
+          "remediation": "重读第 1 节校正公式，复跑第 3 节 Python 脚本对比 `E01–E05` 在 Bonferroni（1 个）、Holm（2 个）与 BH-FDR（4 个）下的发现变化。",
+          "goalIds": [
+            "public-course-research-statistics-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "标准化效应量置信区间与 TOST 等效性判定",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把常规 NHST 不显著直接当成等效，或把大样本微小显著误判为高临床价值。"
+            },
+            {
+              "level": 1,
+              "description": "能计算 Cohen's d 或 TOST 统计量，但忽略小样本 Hedges' g 纠偏或混淆 90% 与 95% 区间对应关系。"
+            },
+            {
+              "level": 2,
+              "description": "熟练实现 Hedges' g 置信区间与精确 TOST 检验，清晰辨析统计显著、实际临床显著与无定论三类状态。"
+            }
+          ],
+          "remediation": "复核第 2 节 TOST 与 90% 置信区间等价关系，并对照第 3 节三种样本量情境（`n = 25 / 160 / 5000`）的结果表。",
+          "goalIds": [
+            "public-course-research-statistics-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "多重校正计算、Hedges' g 估计与 TOST 判定采用分项量规自评，程序核查提交完整度；算例为教学合成试验场景，仅用于统计推断训练，不构成具体医疗或工艺认证依据。"
+    },
+    "dataset": {
+      "id": "public-course-research-statistics-4-scenario",
+      "version": "3.0.0",
+      "title": "10 项候选终点多重校正与三档样本量 TOST 等效性验证情境",
+      "provenance": "基于 Improving Your Statistical Inferences 与 NIST 工程统计手册（多重比较与两样本 t 检验章节）构造的教学合成数据。",
+      "purpose": "定量对比 Bonferroni、Holm 与 BH-FDR 的发现功效差异，并演示低功效无定论、充分功效等效与超大样本微不足道显著三种核心推断格局。",
+      "grain": "10 项有序 p 值比较族截面与三档样本量（每组 25、160、5000 例）双样本试验参数。",
+      "coverage": "覆盖调整 p 值单调化算法、精确 Student-t 积分 CDF、TOST 双单侧检验、90% CI 及 Hedges' g 95% CI。",
+      "timeSemantics": "单期终末比较族与平行对照组截面，不含序贯中途偷看（α 消耗）。",
+      "limitations": [
+        "经典 BH-FDR 假设检验统计量独立或满足正回归依赖（PRDS）；若检验间存在强任意负相关，应改用更保守的 Benjamini-Yekutieli（BY）校正。",
+        "TOST 结论高度依赖预设 SESOI 边界，该边界必须基于领域机制、成本收益或既有指南在看数据前锁定，切忌事后按观测区间反推。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 推断严密性：Holm/BH-FDR 多重校正、标准化效应量与 TOST 等效性检验\n\n一次扫 `20` 个指标，至少撞出 `1` 个假阳性的家族概率便高达 $$1 - 0.95^{20} = 64.2\\%$$；反过来，每组上千样本时毫无实用价值的微差也会跑出 $$p < 0.001$$。依据 Daniël Lakens 教材与 NIST 手册，本节打通多重校正、效应量置信区间与 TOST 等效性检验，堵死假阳性泛滥与「无显著当等效」两大漏洞。\n\n## 学完能做什么\n\n- 根据研究性质选择 FWER 强控制（Holm-Bonferroni）或探索筛选 FDR 控制（Benjamini-Hochberg），并严格界定“比较族”范围。\n- 用纯 Python 实现双单侧等效性检验（TOST）与 Cohen's d / Hedges' g 置信区间，科学论证两方案在预设 SESOI 界内实际等效。\n\n## 一、FWER 与 FDR：Holm-Bonferroni 与 BH-FDR 校正\n\n对同一「比较族」内按升序排列的 $$m$$ 个原始 p 值 $$p_{(1)} \\le \\dots \\le p_{(m)}$$，须按研究性质选用 **Holm-Bonferroni 与 BH-FDR 校正** ：\n1. **验证性试验控 FWER（至少 1 个假阳性概率）**：**Holm-Bonferroni** 逐步降阶，在严格控制 FWER 的前提下一致比 Bonferroni 更具检验力；\n2. **探索性筛选控 FDR（发现中假阳性期望比例）**：**Benjamini-Hochberg（BH）** 自后向前单调升阶：\n\n$$\n\\begin{aligned}\np_{(i)}^{\\text{Holm}} &= \\min\\big(1,\\,\n\\max_{k \\le i}[(m - k + 1)p_{(k)}]\\big) \\\\\np_{(i)}^{\\text{BH}} &= \\min\\big(1,\\,\n\\min_{k \\ge i}[(m / k)p_{(k)}]\\big)\n\\end{aligned}\n$$\n\n前提是在看数据前锁定「比较族」边界，绝不事后剔除非显著指标伪装单次检验。\n\n依据：[Bonferroni Method](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)；[Multiple Comparisons](https://www.itl.nist.gov/div898/handbook/prc/section4/prc47.htm)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 二、标准化效应量、临床边界与 TOST 等效性检验\n\n严谨报告必须附带 **标准化效应量与置信区间** 。两独立组均值差常用带自由度 $$\\nu = n_1 + n_2 - 2$$ 小样本纠偏的 Hedges' $$g$$：\n\n$$\n\\begin{aligned}\ng &= J(\\nu)\\frac{\\bar{y}_1 - \\bar{y}_2}{s_p}, \\quad\nJ(\\nu) \\approx 1 - \\frac{3}{4\\nu - 1} \\\\\n\\text{SE}_g &\\approx \\sqrt{\\frac{n_1 + n_2}{n_1 n_2}\n+ \\frac{g^2}{2(n_1 + n_2)}}\n\\end{aligned}\n$$\n\n为做好 **统计显著与实际临床显著区分** ，须先依领域共识预注册最小有意义效应量（SESOI）区间 $$[\\Delta_L, \\Delta_U]$$，再跑 **双单侧等效性检验 TOST** 同时检验 $$H_{01}: \\Delta \\le \\Delta_L$$ 与 $$H_{02}: \\Delta \\ge \\Delta_U$$：\n\n$$\n\\begin{aligned}\nt_L &= \\frac{\\hat{\\Delta} - \\Delta_L}{\\text{SE}}, \\quad\nt_U = \\frac{\\hat{\\Delta} - \\Delta_U}{\\text{SE}} \\\\\np_{\\text{TOST}} &= \\max\\big(1 - F_{\\nu}(t_L),\\; F_{\\nu}(t_U)\\big)\n\\end{aligned}\n$$\n\n在 $$\\alpha = 0.05$$ 下，$$p_{\\text{TOST}} < 0.05$$ 严格等价于差值的 **`90%` 置信区间**（即 $$(1 - 2\\alpha)$$ 区间）完全落入 $$(\\Delta_L, \\Delta_U)$$ 内部！\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)\n\n## 三、纯 Python 实现：多重校正对比与精确 TOST 验算\n\n下方零依赖 Python 3 脚本（用辛普森数值积分高精度求解 Student-t CDF）同步演示 `10` 项候选终点的三种校正与 $$\\text{SESOI} = \\pm 3.0$$ 下三档样本量的 NHST / TOST / Hedges' $$g$$ 联合诊断：\n\n```python\nimport math\n\n# 1. 多重校正: Bonferroni vs Holm-Bonferroni vs BH-FDR (m=10)\nraw = [(\"E01\", 0.0020), (\"E02\", 0.0054), (\"E03\", 0.0120), (\"E04\", 0.0180), (\"E05\", 0.0310),\n       (\"E06\", 0.0440), (\"E07\", 0.0800), (\"E08\", 0.1900), (\"E09\", 0.4200), (\"E10\", 0.7800)]\nm = len(raw)\nbonf = [min(1.0, p * m) for _, p in raw]\nholm, run = [], 0.0\nfor i, (_, p) in enumerate(raw):\n    run = max(run, min(1.0, p * (m - i))); holm.append(run)\nbh, run = [0.0] * m, 1.0\nfor i in range(m - 1, -1, -1):\n    run = min(run, min(1.0, raw[i][1] * m / (i + 1))); bh[i] = run\nfor i in range(5):\n    eid, p = raw[i]\n    print(f\"{eid} raw={p:.4f} | Bonf={bonf[i]:.4f} | Holm={holm[i]:.4f} | BH={bh[i]:.4f}\")\nprint(f\"显著数: Bonf={sum(v<0.05 for v in bonf)}, Holm={sum(v<0.05 for v in holm)}, BH={sum(v<0.05 for v in bh)}\")\n\n# 2. 精确 t-CDF + TOST 等效性 + Hedges' g 区间\ndef t_cdf(tv, df, steps=300):\n    if tv == 0: return 0.5\n    c = math.exp(math.lgamma((df + 1) / 2) - math.lgamma(df / 2)) / math.sqrt(df * math.pi)\n    f = lambda u: c * (1 + u * u / df) ** (-(df + 1) / 2)\n    x, h = abs(tv), abs(tv) / steps\n    s = f(0) + f(x) + sum((4 if i % 2 else 2) * f(i * h) for i in range(1, steps))\n    area = min(0.5, max(0.0, s * h / 3))\n    return 0.5 + (area if tv > 0 else -area)\n\ndef t_inv(pr, df):\n    lo, hi = -12.0, 12.0\n    for _ in range(42):\n        mid = 0.5 * (lo + hi)\n        if t_cdf(mid, df, 100) < pr: lo = mid\n        else: hi = mid\n    return 0.5 * (lo + hi)\n\nfor tag, n, diff, sd, ses in [(\"低功效\", 25, 0.8, 8.0, 3.0), (\"充分等效\", 160, 0.4, 8.0, 3.0), (\"大样微差\", 5000, 0.6, 8.0, 3.0)]:\n    df, se = 2 * n - 2, sd * math.sqrt(2 / n)\n    pn = max(0.0, 2 * (1 - t_cdf(abs(diff / se), df)))\n    pt = max(max(0.0, 1 - t_cdf((diff + ses) / se, df)), max(0.0, t_cdf((diff - ses) / se, df)))\n    t90 = t_inv(0.95, df)\n    g = (diff / sd) * (1 - 3 / (4 * df - 1))\n    seg = math.sqrt(2 / n + g * g / (4 * n))\n    print(f\"{tag}(n={n}): NHST={pn:.4f} TOST={pt:.4f} 90%CI=[{diff-t90*se:+.2f},{diff+t90*se:+.2f}] g={g:.3f}[{g-1.96*seg:+.3f},{g+1.96*seg:+.3f}]\")\n```\n\n输出定量刻画了多重校正梯度与三种典型推断格局（见下表）：\n\n| 检验 / 情境 | 参数设定 | NHST / Bonf | Holm / TOST | BH-FDR / 90% CI 与 Hedges' $$g$$ |\n|---|---|---|---|---|\n| **指标 `E02`** | 原始 $$p = 0.0054$$ | Bonf `0.0540`（否） | **Holm `0.0486`（是）** | **BH `0.0270`（是）** |\n| **指标 `E03–E04`** | `0.0120 / 0.0180` | Bonf 均否 | Holm 均否 | **BH `0.040 / 0.045`（入选）** |\n| **情境 1 低功效** | $$n = 25$$，差 `0.8` | NHST `0.7252` | TOST `0.1679`（否） | 90%CI `[-3.00,+4.60]`，$$g=0.098$$（**无定论**） |\n| **情境 2 充分等效** | $$n = 160$$，差 `0.4` | NHST `0.6550` | **TOST `0.0020`（是）** | 90%CI `[-1.08,+1.88]`，$$g=0.050$$（**等效**） |\n| **情境 3 超大样本** | $$n = 5000$$，差 `0.6` | **NHST `0.0002`** | **TOST `0.0000`（是）** | 90%CI `[+0.34,+0.86]`，$$g=0.075$$（**微差**） |\n\nHolm 在零额外 FWER 代价下多挽救了 `E02`（发现数 `2` vs `1`），BH-FDR 选出 `4` 项供复验；而三档样本量清晰隔离出「低功效无定论」「充分功效等效」与「统计显著但无临床价值的超大样本微差」。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Bonferroni Method](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)\n\n## 四、多重推断与等效性排雷清单\n\n1. **全面用 Holm 替代传统 Bonferroni**：同为 FWER 强控制且对任意依赖结构均合法，检验力严格占优。\n2. **SESOI 必须先于看数据锁定**：事后按观测区间反推等效界会彻底破坏 TOST 的错误率控制。\n3. **谨记 TOST 对应 90% 置信区间**：单侧 `5%` 两端截尾合为 `10%`，误用 `95%` 区间会把等效门槛暗中收紧至 `2.5%`。\n\n依据：[Multiple Comparisons](https://www.itl.nist.gov/div898/handbook/prc/section4/prc47.htm)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 使用时注意\n\n- 方差严重不齐时 TOST 应改用 Welch 非齐性标准误与 Satterthwaite 自由度；若多指标间存在强任意负相关，FDR 控制宜切换为更保守的 Benjamini-Yekutieli（BY）校正。\n\n参考权威来源：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Bonferroni Method](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)；[Multiple Comparisons](https://www.itl.nist.gov/div898/handbook/prc/section4/prc47.htm)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)。\n\n教学算例与数值试验均为方法论训练构造的合成情境，不构成任何临床等效认证或监管申报意见。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放科学统计推断权威教材，涵盖贝叶斯因子、ROPE、Holm/BH 多重校正、TOST 等效性、先验功效与多重宇宙稳健性。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-multiple",
+        "version": "837645932b1f264587f9bd1aeab60d27218d34f8d4e459195a57df9f22d302c2",
+        "title": "Bonferroni Method",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院多重比较手册，界定族错误率（FWER）与 Bonferroni/Holm 校正边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "asa-pvalue",
+        "version": "486046ac35a2d3d408298716e5e6e9a9a4b8cbd80e075f36d5ce1c38a2cffca0",
+        "title": "Multiple Comparisons",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/prc/section4/prc47.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院多重比较与推断原则章节，阐明多重检验膨胀与统计显著性误用防范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-two-sample",
+        "version": "d417de2ea130481bc455890a4b4e2015f0226e59d33ca6ccbe78f0913f73b88e",
+        "title": "Two-Sample t-Test for Equal Means",
+        "author": "NIST/SEMATECH e-Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院两样本均值检验规范，提供 Student 合并方差与 Welch 自由度标准公式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某超大规模电子病历试验（每组 $$n = 5{,}000$$）对比新旧两套血压管理方案，发现新方案平均多降压 `0.6 mmHg`（组内标准差 `8.0 mmHg`，双侧 $$p = 0.0002$$），而临床指南事先界定的最小有意义效应量（SESOI）为 `3.0 mmHg`。以下哪项统计与临床解读最准确？",
+    "options": [
+      "差异具有统计显著性但缺乏实际临床显著性 —— 90% 置信区间 [+0.34, +0.86] 远低于 3.0 mmHg，NHST 与 TOST 同时显著说明真实差异微不足道。",
+      "差异兼具极高的统计显著性与重大临床价值 —— 因为 p = 0.0002 远小于 0.001，证明新方案降压效果十分强劲。",
+      "由于 0.6 mmHg 小于 3.0 mmHg，说明新方案真实降压效果严格等于零，p = 0.0002 一定是计算错误。"
+    ],
+    "correctIndex": 0,
+    "explanation": "超大样本会让极微小的非零差异（Hedges' $$g = 0.075$$）也轻松达到 $$p = 0.0002$$。但结合预设 $$\\text{SESOI} = \\pm 3.0\\text{ mmHg}$$ 执行 TOST 可见，$$90\\%$$ 置信区间 `[+0.34, +0.86]` 完全落在等效带内（$$p_{\\text{TOST}} < 0.0001$$），表明差异虽非零却小到没有临床实用意义。"
+  },
+  "concepts": [
+    "Holm-Bonferroni 与 BH-FDR 校正",
+    "标准化效应量与置信区间",
+    "双单侧等效性检验 TOST",
+    "统计显著与实际临床显著区分"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成研究统计第 4 节原创撰写：涵盖 Bonferroni/Holm/BH-FDR 比较族校正、Hedges' g 置信区间、精确纯 Python Student-t 积分 TOST 等效性实现、三档样本量对照及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+      "nist-multiple": "837645932b1f264587f9bd1aeab60d27218d34f8d4e459195a57df9f22d302c2",
+      "asa-pvalue": "486046ac35a2d3d408298716e5e6e9a9a4b8cbd80e075f36d5ce1c38a2cffca0",
+      "nist-two-sample": "d417de2ea130481bc455890a4b4e2015f0226e59d33ca6ccbe78f0913f73b88e"
+    },
+    "sourceUrls": {
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/",
+      "nist-multiple": "https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm",
+      "asa-pvalue": "https://www.itl.nist.gov/div898/handbook/prc/section4/prc47.htm",
+      "nist-two-sample": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm"
+    },
+    "contractHash": "e8b29b10d0f7f0042b815fca2896ac181320f0265345f5f4d1e1fa8fea2c7a87"
+  }
+}

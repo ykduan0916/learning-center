@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-measurement-psychometrics-and-validity-1",
+      "version": "3.0.0",
+      "title": "古典测量理论、内部一致性（Cronbach α / ω）与评定者间信度（ICC）",
+      "subtitle": "内置「3 分钟分清信度、效度与评定者间一致性 ICC」10 分钟速通卡：从古典真分数模型与测量标准误 SEM 出发，拆穿靠堆砌同义题项拉高 Cronbach α 的假象，并用纯 Python 精确核算 McDonald ω、双向随机 ICC(2,1) 与二次加权 Kappa。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-1-goal-1",
+          "statement": "用古典测量理论 X = T + E 拆解观测方差与信度系数，并拆穿“仅靠堆砌同义题项拉高 Cronbach α”的统计假象。",
+          "evidence": "能够推导真分数方差占比与测量标准误 SEM，说明本质 tau 等价假设失效时 Cronbach α 为何失真，并对比 McDonald ω 进行校正。"
+        },
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-1-goal-2",
+          "statement": "在连续评分与等级标注场景下用纯 Python 精确计算双向随机绝对一致 ICC(2,1) 与加权 Cohen's κ，区分一致性与绝对吻合。",
+          "evidence": "能够运行并复核双向随机 ANOVA 组内相关与加权 Kappa 脚本，在存在评委严松系统偏移时准确甄别 ICC(2,1) 与 ICC(C,1) 的背离。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-1-start-1",
+          "statement": "建议已完成科研思维底座课程，具备基础方差与相关系数直觉；若对「信度、效度与 ICC 的区别」尚不清晰，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "在大模型回答质量人工评审中，评委乙的打分规律总是精准等于评委甲的打分减去 `12` 分（例如甲打 `82` 分、乙打 `70` 分），且最终上线门槛规定“平均分达到 `75` 分方可发布”。若只算两位评委得分的 Pearson 相关系数，结果高达 `1.00`。这能否说明两位评委达到了极高的绝对一致评定信度？",
+          "ifUnknown": "先完成起点自测直面 Pearson 相关盲区，再展开「10 分钟速通卡」并用第 3 节纯 Python 计算器验证 ICC(2,1) 为何从 0.987 暴跌至 0.532。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含信度/效度/ICC 10 分钟速通卡、真分数模型与 SEM 推导、Cronbach α vs ω 及 ICC(2,1)/加权 Kappa 纯 Python 实战与排雷。"
+      },
+      "materials": [
+        {
+          "id": "rethinking-stat",
+          "version": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8"
+        },
+        {
+          "id": "gelman-regression-stories",
+          "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9"
+        },
+        {
+          "id": "nist-two-sample",
+          "version": "d417de2ea130481bc455890a4b4e2015f0226e59d33ca6ccbe78f0913f73b88e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某数字临床研发团队推出一套 `25` 题焦虑自评量表与一套人工病历严重度 `4` 级标注规程（`0` 正常、`1` 轻度、`2` 中度、`3` 重度）。产品评审会上汇报了三条“亮眼数据”：① 尽管任意两题平均相关只有 $$\\bar{r} = 0.15$$，但因把 `5` 道核心题换着措辞改写扩充到了 `25` 题，Cronbach $$\\alpha$$ 高达 `0.815`，团队宣称“量表高度单维且信度极佳”；② 该量表样本总分标准差 $$s_X = 10$$ 分、重测信度 $$r_{xx} = 0.64$$，医生据此认定患者复测降了 `5` 分就是确凿病情好转；③ 两位标注员对 `100` 份病历打分，原始完全一致率 $$P_o = 0.79$$，且误差全部集中在相邻 1 级（无 0 级错标 3 级），团队不知该报非加权 $$\\kappa$$ 还是二次加权 $$\\kappa_w$$。\n\n请完成三步诊断：\n1. **拆穿 α 通胀假象**：套用标准化 $$\\alpha$$ 公式核验 `25` 题下 $$\\bar{r} = 0.15$$ 对应的 $$\\alpha$$ 值，解释为何靠同义改写堆砌题数会制造高 $$\\alpha$$ 幻觉，以及在题项载荷不均时为何应改报 McDonald $$\\omega$$；\n2. **计算 SEM 与最小可检测变化**：计算该焦虑量表的 **测量标准误** $$\\text{SEM}$$ 与 `95%` 最小可检测变化 $$\\text{MDC}_{95}$$，判断患者下降 `5` 分是否超出随机测量噪声范围；\n3. **选择有序标注信度指标**：对比非加权与二次加权 Cohen's $$\\kappa$$ 在 `4` 级有序标注上的差异，说明哪项指标更契合病历分级任务及理由。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "标准化 $$\\alpha = k \\bar{r} / [1 + (k-1)\\bar{r}]$$；测量标准误 $$\\text{SEM} = s_X \\sqrt{1 - r_{xx}}$$，两次独立测量的差值标准误为 $$\\sqrt{2} \\cdot \\text{SEM}$$，故 $$\\text{MDC}_{95} = 1.96 \\sqrt{2} \\cdot \\text{SEM}$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **拆穿 α 题数通胀**：代入 $$k = 25, \\bar{r} = 0.15$$ 得 $$\\alpha = (25 \\times 0.15) / (1 + 24 \\times 0.15) = 3.75 / 4.60 \\approx 0.815$$。即便题间平均相关低至 `0.15`（彼此几乎松散无关），单靠机械扩充同义题项就能把 $$\\alpha$$ 强行吹过 `0.80` 门槛；而且高 $$\\alpha$$ 既不证明单维性，也会因同义词冗余损害内容覆盖度。若各题对潜因子的真实载荷不等（违背本质 $$\\tau$$ 等价），应先做因子结构检验并报告 McDonald $$\\omega$$。\n2. **SEM 与 MDC 精算**：代入 $$s_X = 10, r_{xx} = 0.64$$ 得 $$\\text{SEM} = 10 \\times \\sqrt{1 - 0.64} = 10 \\times 0.6 = 6.0$$ 分；个体前后两次测量的 `95%` 最小可检测变化为 $$\\text{MDC}_{95} = 1.96 \\times \\sqrt{2} \\times 6.0 \\approx 16.63$$ 分！患者复测仅降 `5` 分甚至还不及 `1` 个测量标准误，完全可能纯属随机测量波动，绝不能据此断言确凿好转。\n3. **有序标注指标选择**：非加权 $$\\kappa$$ 把“轻度标成中度”与“正常标成重度”一视同仁全按全错扣分，丢失了等级距离信息；在严重度 `0/1/2/3` 有序任务中，应主报 **二次加权（或线性加权）Cohen's** $$\\kappa_w$$（对跨多级严重错标施加平方惩罚），同时附上完整混淆矩阵，既检验偶合校正后的一致度，又让审稿人核查是否存在极高危的跨级误判。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-measurement-psychometrics-and-validity-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-measurement-psychometrics-and-validity-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在大模型回答质量人工评审中，评委乙的打分规律总是精准等于评委甲的打分减去 `12` 分（例如甲打 `82` 分、乙打 `70` 分），且最终上线门槛规定“平均分达到 `75` 分方可发布”。若只算两位评委得分的 Pearson 相关系数，结果高达 `1.00`。这能否说明两位评委达到了极高的绝对一致评定信度？",
+      "transfer": {
+        "id": "public-course-measurement-psychometrics-and-validity-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某 AI 评测团队招募 `3` 名标注员独立为 `200` 条代码生成结果打 `0–100` 质量分，随后有两种不同业务用法：\n- **场景甲（排名选优）**：只打算把同一位评委负责的候选模型按得分从高到低排个名次，选出相对最优的 Top 1 模型；\n- **场景乙（绝对准入）**：把 `200` 条样本随机分派给 `3` 名标注员各自单评，并规定凡得分 $$\\ge 80$$ 分的样本直接入库作为高质量微调数据集。\n\n请运用 **评定者间一致性 ICC 与加权 Kappa** 框架回答两问：\n1. 场景甲与场景乙分别应选择哪种 ICC 口径（一致性 `ICC(C,1)` vs 绝对一致 `ICC(2,1)`），并说明统计分母中是否包含评委间系统均方 $$\\text{MSC}$$ 的根本原因；\n2. 若实测发现 `ICC(C,1) = 0.94` 而 `ICC(2,1) = 0.56`，说明标注团队内部出现了什么具体质量故障？最立竿见影的校准整改动作是什么？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 ICC 口径匹配与故障诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "实操校准方案与局限边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **场景与 ICC 口径精准匹配**：场景甲仅关心相对排序不依赖绝对分数门槛，适用 **一致性口径 `ICC(C,1)`**（分母不包含评委间均方 $$\\text{MSC}$$，容忍评委间恒定加减偏移）；场景乙将单评绝对分数与固定红线 `80` 分直接挂钩且随机分派不同评委，任何评委严松偏差都会直接改变入库决策，因此必须采用 **双向随机绝对一致 `ICC(2,1)`**（分母显式计入 $$k(\\text{MSC} - \\text{MSE})/n$$，对评委均值差异施加惩罚）。\n2. **故障诊断与校准动作**：`ICC(C,1) = 0.94` 极高说明三位标注员对“好坏排序”的直觉高度吻合，但 `ICC(2,1) = 0.56` 大幅跳水证明存在严重的 **评委严松系统偏移**（有人整体打分偏严、有人偏松）。立竿见影的整改动作不是重新重写全部评判标准，而是组织 **锚定样例校准会（Anchor Calibration）**：为 `60 / 75 / 85 / 95` 分各自树立清晰基准范例，并要求全体标注员在共享黄金测试集上盲评对齐均值，直至 `ICC(2,1)` 追平 `ICC(C,1)` 并跨过 `0.80` 准入线。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "古典真分数模型、SEM 噪声带与 Cronbach α / ω 辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把高信度等同于高效度，或迷信只要 Cronbach α > 0.80 量表就一定单维且优质。"
+            },
+            {
+              "level": 1,
+              "description": "能写出 X = T + E 与 SEM 基本含义，但未看透题数通胀机制或本质 tau 等价违背时 α 相对 ω 的偏差。"
+            },
+            {
+              "level": 2,
+              "description": "熟练拆解观测方差与 SEM / MDC 噪声边界，精准拆穿题项堆砌假象并在非 tau 等价场景正确选用 McDonald ω。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」及第 1–2 节公式，复跑第 3 节 Python 脚本对比 `k=4` 至 `k=30` 的 α 膨胀及非 tau 等价下 `alpha=0.678` vs `omega=0.717`。",
+          "goalIds": [
+            "public-course-measurement-psychometrics-and-validity-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "ICC(2,1) vs ICC(C,1) 双向方差分解与加权 Kappa 应用",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "用 Pearson 相关系数或原始一致率直接衡量多位评委的绝对一致信度，忽略严松偏移与偶合一致。"
+            },
+            {
+              "level": 1,
+              "description": "知道需要用 ICC 或 Kappa，但混淆一致性与绝对吻合的适用场景，或不清楚有序等级标注为何要加权。"
+            },
+            {
+              "level": 2,
+              "description": "能准确完成双向随机 ANOVA 计算 ICC(2,1) 与 ICC(C,1)、按业务门槛匹配口径，并在有序标注中合理运用加权 Kappa。"
+            }
+          ],
+          "remediation": "对照第 3 节 Python 输出核对“+-12 分偏移下 ICC(C,1)=0.986 但 ICC(2,1)=0.532”的方差分解细节，并手算 4 级混淆矩阵的二次加权惩罚项。",
+          "goalIds": [
+            "public-course-measurement-psychometrics-and-validity-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "测量信度计算与评定一致性诊断采用分项量规自评，程序核查提交完整度；教学算例为合成心理测量与标注情境，仅用于方法论训练，不构成具体临床诊断或评测上线标准。"
+    },
+    "dataset": {
+      "id": "public-course-measurement-psychometrics-and-validity-1-scenario",
+      "version": "3.0.0",
+      "title": "题数通胀 α、非 tau 等价 ω、10×3 评委矩阵 ICC(2,1) 与 4 级有序标注加权 Kappa 计算情境",
+      "provenance": "依据 Richard McElreath《Statistical Rethinking》、Andrew Gelman 等《Regression and Other Stories》及 NIST 工程统计手册构造的教学合成情境。",
+      "purpose": "以可复现纯 Python 数值验证打通古典真分数模型、α 题数通胀、ω 校正、双向随机绝对一致 ICC(2,1) 与二次加权 Cohen's κ 的完整计算链路。",
+      "grain": "4 档题数参数序列 + 5 题非 tau 等价载荷向量 + 10 样本×3 评委双情景评分矩阵 + 100 样本 4×4 有序标注混淆矩阵。",
+      "coverage": "覆盖信度与效度区分、CTT 真分数方差拆解、SEM/MDC、Cronbach α 与 McDonald ω、ICC(2,1) vs ICC(C,1) 及加权 Kappa。",
+      "timeSemantics": "截面单次测试与多评委独立盲评静态矩阵。",
+      "limitations": [
+        "古典测量理论假定测量误差与真分数相互独立且在不同分数段方差恒定；当量表存在明显天花板或地板效应时，需进阶至项目反应理论（IRT）建模条件测量精度。",
+        "Cohen's κ 对类别边际分布极度敏感，极端不平衡标注任务须配合 Gwet's AC1 或完整混淆矩阵联合审读。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 古典测量理论、内部一致性（Cronbach α / ω）与评定者间信度（ICC）\n\n体重秤每次称重随机乱跳 `±5` 公斤，再高级的模型也算不出减脂效果；两位评审对同一回答打分相差 `15` 分，基于这批标签训练的奖励模型只会放大噪声。本节依据《Statistical Rethinking》《Regression and Other Stories》与 NIST 手册，从 **古典测量理论真分数模型** 出发，打通 **重测信度与测量标准误 SEM** 、 **Cronbach Alpha 与 tau 等价假设** 以及 **评定者间一致性 ICC 与加权 Kappa** 的数学原理与纯 Python 核验工具。\n\n## 学完能做什么\n\n- 用古典测量理论 X = T + E 拆解观测方差与信度系数，并拆穿“仅靠堆砌同义题项拉高 Cronbach α”的统计假象。\n- 在连续评分与等级标注场景下用纯 Python 精确计算双向随机绝对一致 ICC(2,1) 与加权 Cohen's κ，区分一致性与绝对吻合。\n\n## 【10 分钟速通卡】3 分钟分清信度、效度与评定者间一致性 ICC\n\n用“射箭打靶”三句话即可拆清三个高频混淆概念：\n- **信度 ＝ 落点聚不聚拢**：连射 `10` 箭全扎左上角 `2` 环同一点，说明重测稳定、随机抖动极小。\n- **效度 ＝ 有没有瞄准靶心**：上述 `10` 箭虽极聚拢却偏离靶心甚远，可见 **高信度绝不等于高效度** ；反之满靶乱飞更谈不上准度——**信度是效度的必要非充分条件** 。\n- **评定者间一致性 ICC ＝ 评委能否对齐标尺**：评委乙总是精准比甲少打 `12` 分时，Pearson 相关达 `1.00`，只管排名的 **一致性 `ICC(C,1)`** 也近 `1.0`；但面对 `75` 分绝对门槛两人裁决完全相反——此时惩罚严松偏移的 **绝对一致 `ICC(2,1)`** 会立刻暴跌报警！\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)\n\n## 一、古典测量理论真分数模型、重测信度与测量标准误 SEM\n\n测量学共同基石是 **古典测量理论真分数模型** （CTT）：观测得分 $$X$$ 等于潜藏真分数 $$T$$ 加上均值为零、与 $$T$$ 无关的随机误差 $$E$$：\n\n$$\n\\begin{aligned}\nX &= T + E, \\qquad \\text{Cov}(T, E) = 0 \\\\\n\\sigma_X^2 &= \\sigma_T^2 + \\sigma_E^2 \\\\\n\\rho_{XX'} &= \\frac{\\sigma_T^2}{\\sigma_X^2}\n\\end{aligned}\n$$\n\n信度 $$\\rho_{XX'} \\in [0, 1]$$ 表示观测方差中来自真实差异的占比。注意信度是“工具 × 特定人群”的联合属性：样本异质性 $$\\sigma_T^2$$ 越小，同一把尺子的信度数值就越低。\n\n跨时点评估工具稳定性须结合 **重测信度与测量标准误 SEM** ：已知观测标准差 $$s_X$$ 与信度 $$r_{xx}$$，单次测量误差带宽 $$\\text{SEM}$$ 与个体前后复测的 `95%` 最小可检测变化（$$\\text{MDC}_{95}$$）为：\n\n$$\n\\begin{aligned}\n\\text{SEM} &= s_X \\sqrt{1 - r_{xx}} \\\\\n\\text{MDC}_{95} &= 1.96 \\cdot \\sqrt{2} \\cdot \\text{SEM}\n\\end{aligned}\n$$\n\n例如 $$s_X = 10, r_{xx} = 0.64$$ 时 $$\\text{SEM} = 6.0$$、$$\\text{MDC}_{95} \\approx 16.6$$ 分——患者复测只降 `5` 分远在噪声带内，不可宣称好转。\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)\n\n## 二、Cronbach Alpha 与 tau 等价假设及评定者间一致性 ICC 与加权 Kappa\n\n多题项量表常报 Cronbach's $$\\alpha$$，其标准化形式与现代推荐的 McDonald's $$\\omega$$ 对照如下：\n\n$$\n\\begin{aligned}\n\\alpha_{\\text{std}} &= \\frac{k \\bar{r}}{1 + (k - 1)\\bar{r}} \\\\\n\\omega_{\\text{total}} &= \\frac{S_\\lambda^2}{S_\\lambda^2 + S_\\theta} \\\\\nS_\\lambda &= \\sum \\lambda_j, \\qquad S_\\theta = \\sum \\theta_j\n\\end{aligned}\n$$\n\n审读 **Cronbach Alpha 与 tau 等价假设** 须防两礁：① **题数通胀**——只要 $$\\bar{r} > 0$$，靠堆砌同义题数 $$k$$ 即可硬把 $$\\alpha$$ 拉过 `0.80`；② $$\\alpha$$ 要求严格单维、误差独立且 **本质** $$\\tau$$ **等价**（载荷 $$\\lambda_j$$ 相等），载荷不均时 $$\\alpha$$ 会低估真实信度，而 **McDonald** $$\\omega$$ 不受此限。\n\n多位人工评委或标注员质控须启用 **评定者间一致性 ICC 与加权 Kappa** ：\n1. **连续评分（双向随机 ANOVA）**：由样本均方 $$\\text{MSR}$$、评委偏移均方 $$\\text{MSC}$$ 与残差均方 $$\\text{MSE}$$ 计算绝对一致 `ICC(2,1)` 与一致性 `ICC(C,1)`，前者在分母惩罚评委严松偏移 $$\\text{MSC}$$：\n\n$$\n\\begin{aligned}\nD_c &= \\text{MSR} + (k - 1)\\text{MSE} \\\\\nD_a &= D_c + k(\\text{MSC} - \\text{MSE})/n \\\\\n\\text{ICC}(2,1) &= \\frac{\\text{MSR} - \\text{MSE}}{D_a} \\\\\n\\text{ICC}(C,1) &= \\frac{\\text{MSR} - \\text{MSE}}{D_c}\n\\end{aligned}\n$$\n\n2. **有序等级标注**：Cohen's $$\\kappa = (P_o - P_e)/(1 - P_e)$$ 扣除随机偶合一致 $$P_e$$；对 $$K$$ 级有序标签，**二次加权** $$\\kappa_w$$ 按距离平方 $$[(i-j)/(K-1)]^2$$ 严惩跨级错标、宽容相邻分歧。\n\n依据：[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)\n\n## 三、纯 Python 量化验证：α 题项通胀、ω 纠偏、ICC(2,1) 拆解与加权 Kappa\n\n下方零依赖纯 Python 3 一次验证：① 低相关 $$\\bar{r} = 0.15$$ 扩题 `k = 4 → 30`；② 非 $$\\tau$$ 等价载荷下的 $$\\alpha$$ vs $$\\omega$$ 与 $$\\text{SEM}$$；③ `10×3` 评委矩阵在无偏移 vs `±12` 分偏移时的 `ICC(2,1)` 与 `ICC(C,1)`；④ `4` 级有序标注的 $$P_o$$、非加权 $$\\kappa$$ 与二次加权 $$\\kappa_w$$：\n\n```python\nimport math\n\nfor k in (4, 10, 20, 30):\n    print(f\"r_bar=0.15, k={k:2d} -> alpha={(k*0.15)/(1+(k-1)*0.15):.3f}\")\n\nlam = [0.90, 0.85, 0.40, 0.35, 0.30]\nvar_t = sum(lam)**2 + sum(1.0 - l*l for l in lam)\nalpha_u = (len(lam) / (len(lam) - 1)) * (1.0 - len(lam) / var_t)\nomega_u = (sum(lam)**2) / var_t\nprint(f\"非tau等价: alpha={alpha_u:.3f}, omega={omega_u:.3f}, SEM={math.sqrt(var_t*(1-omega_u)):.2f}\")\n\ndef calc_icc(mat):\n    n, k = len(mat), len(mat[0])\n    gm = sum(x for r in mat for x in r) / (n * k)\n    msr = k * sum((sum(r)/k - gm)**2 for r in mat) / (n - 1)\n    msc = n * sum((sum(mat[i][j] for i in range(n))/n - gm)**2 for j in range(k)) / (k - 1)\n    ss_e = sum((mat[i][j]-gm)**2 for i in range(n) for j in range(k)) - msr*(n-1) - msc*(k-1)\n    mse = ss_e / ((n - 1) * (k - 1))\n    return (msr-mse)/(msr+(k-1)*mse+k*(msc-mse)/n), (msr-mse)/(msr+(k-1)*mse)\n\nmat_a = [[52,54,51],[58,57,60],[63,65,62],[67,66,69],[71,72,70],\n         [75,74,77],[79,81,78],[83,82,85],[88,89,86],[92,91,94]]\nmat_b = [[r[0], r[1]-12, r[2]+12] for r in mat_a]\nprint(f\"校准一致: ICC(2,1)={calc_icc(mat_a)[0]:.3f}, ICC(C,1)={calc_icc(mat_a)[1]:.3f}\")\nprint(f\"+-12分偏移: ICC(2,1)={calc_icc(mat_b)[0]:.3f}, ICC(C,1)={calc_icc(mat_b)[1]:.3f}\")\n\ncm = [[18,4,0,0],[3,20,5,0],[0,4,21,3],[0,0,2,20]]\nN, K = sum(sum(r) for r in cm), 4\nrs, cs = [sum(r) for r in cm], [sum(cm[i][j] for i in range(K)) for j in range(K)]\npo = sum(cm[i][i] for i in range(K)) / N\npe = sum(rs[i]*cs[i] for i in range(K)) / (N * N)\nnum = sum(((i-j)/(K-1))**2 * cm[i][j] for i in range(K) for j in range(K)) / N\nden = sum(((i-j)/(K-1))**2 * rs[i]*cs[j] for i in range(K) for j in range(K)) / (N * N)\nprint(f\"4级标注: Po={po:.3f}, 非加权Kappa={(po-pe)/(1-pe):.3f}, 二次加权Kappa={1-num/den:.3f}\")\n```\n\n| 量化核验场景 | 关键输出指标 | 方法学诊断 |\n|---|---|---|\n| **低相关扩题**（$$\\bar{r}=0.15$$） | `k=4→0.414`、`k=10→0.638`、`k=20→0.779`、**`k=30→0.841`** | 堆砌题数即可“人造高 α”，不代表紧凑单维 |\n| **非** $$\\tau$$ **等价量表** | `alpha = 0.678` vs **`omega = 0.717`**（`SEM = 1.76`） | α 低估 `0.039`，ω 准确还原真分数占比 |\n| **校准一致 3 评委** | **`ICC(2,1) = 0.987`**，`ICC(C,1) = 0.986` | 排序与绝对基准双对齐，可放心单评准入 |\n| **存在 `±12` 分偏移** | **`ICC(2,1) = 0.532`**，`ICC(C,1) = 0.986` | 排序无差但绝对一致塌陷，须锚定校准均值 |\n| **`4` 级有序标注** | `Po = 0.790`，非加权 `κ = 0.719`，**二次加权 `κ_w = 0.907`** | 分歧全在相邻 1 级，加权 κ 忠实刻画有序一致 |\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)\n\n## 四、实战排雷：α > 0.95 冗余、Pearson 误用与 Kappa 悖论\n\n1. **把** $$\\alpha > 0.95$$ **当完美金标**：超高 α 多因同义词复读造成，徒增疲惫并窄化构念覆盖。\n2. **用 Pearson 相关或原始一致率代替 ICC / 加权** $$\\kappa$$：Pearson 对平移缩放盲区；极度不平衡数据里全猜多数类也能拿到 `90%+` 原始一致率。\n3. **忽视极度不平衡下的 Kappa 悖论**：某类占 `95%` 时 $$P_e \\approx 0.90$$，即便原始一致 `94%`，$$\\kappa$$ 仍可能跌破 `0.35`；须同步附混淆矩阵与 Gwet's AC1。\n\n依据：[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)\n\n## 使用时注意\n\n- `ICC >= 0.75` 或 `α >= 0.70` 仅为经验门槛；高风险个体临床决策通常要求信度 `>= 0.90` 并核查个体 $$\\text{SEM}$$，且 ICC 模型须严格对应单评/均分流程。\n\n参考权威来源：[Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)](https://xcelab.net/rm/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Two-Sample t-Test for Equal Means](https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm)。\n\n教学案例为合成测量与标注质控情境，仅用于方法论训练，不构成具体临床诊断或商业评测准入标准。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "rethinking-stat",
+        "version": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8",
+        "title": "Statistical Rethinking: A Bayesian Course with Examples (Richard McElreath)",
+        "author": "Max Planck Institute · Richard McElreath",
+        "url": "https://xcelab.net/rm/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "马克斯·普朗克研究所统计建模权威教材，阐释观测噪声生成机制、层级方差分解与不确定性量化直觉。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gelman-regression-stories",
+        "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+        "title": "Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)",
+        "author": "Columbia University / Aalto University · Gelman & Vehtari",
+        "url": "https://avehtari.github.io/ROS-Examples/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "哥伦比亚大学与阿尔托大学经典实证回归教材，系统剖析测量信度、随机噪声方差分解与实证测量质量评估。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-two-sample",
+        "version": "d417de2ea130481bc455890a4b4e2015f0226e59d33ca6ccbe78f0913f73b88e",
+        "title": "Two-Sample t-Test for Equal Means",
+        "author": "NIST/SEMATECH e-Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST 工程统计手册基础方差与均值检验章节，提供测量方差估计、标准误与样本差异统计界限基准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在大模型回答质量人工评审中，评委乙的打分规律总是精准等于评委甲的打分减去 `12` 分（例如甲打 `82` 分、乙打 `70` 分），且最终上线门槛规定“平均分达到 `75` 分方可发布”。若只算两位评委得分的 Pearson 相关系数，结果高达 `1.00`。这能否说明两位评委达到了极高的绝对一致评定信度？",
+    "options": [
+      "不能 —— Pearson 相关对恒定平移完全盲区；12 分的系统严松偏移会直接扭曲 75 分绝对准入决策，必须用双向随机绝对一致 ICC(2,1) 检验并先校准评委均值。",
+      "完全可以 —— Pearson 相关系数达到 1.00 是统计一致性的最高境界，说明两位评委的打分完全可以互换使用。",
+      "不能，但只需计算一致性口径 ICC(C,1) 就能立即暴露这 12 分的系统严松差异。"
+    ],
+    "correctIndex": 0,
+    "explanation": "Pearson 相关系数与一致性口径 `ICC(C,1)` 都只关心“相对排序是否平行”，对恒定加减 `12` 分的系统严松偏移完全免疫（二者均接近 `1.0`）。然而当业务采用 `75` 分绝对门槛且由不同评委分评时，`12` 分偏移会让同一份作品在甲手里通过、在乙手里被拒，必须使用分母显式惩罚评委间系统均方 $$\\text{MSC}$$ 的双向随机绝对一致 `ICC(2,1)` 才能揪出这一致命偏差。"
+  },
+  "concepts": [
+    "古典测量理论真分数模型",
+    "Cronbach Alpha 与 tau 等价假设",
+    "评定者间一致性 ICC 与加权 Kappa",
+    "重测信度与测量标准误 SEM"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成测量理论、信效度检验与抽样偏差第 1 节编审：内置信度/效度/ICC 10 分钟速通卡、CTT 真分数模型与 SEM/MDC、Cronbach α 题项通胀与 McDonald ω 纠偏、双向随机 ICC(2,1) 与二次加权 Kappa 纯 Python 实战及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "rethinking-stat": "f193999cb8d1d948e4f6a7917548edfaca8cfdd21fcc430d96b21b539ed9d8b8",
+      "gelman-regression-stories": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+      "nist-two-sample": "d417de2ea130481bc455890a4b4e2015f0226e59d33ca6ccbe78f0913f73b88e"
+    },
+    "sourceUrls": {
+      "rethinking-stat": "https://xcelab.net/rm/",
+      "gelman-regression-stories": "https://avehtari.github.io/ROS-Examples/",
+      "nist-two-sample": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda353.htm"
+    },
+    "contractHash": "6bc55603eda571cf6053d24b6f4718b5a76f61aa0fc75e9b60a07740bdae1c5c"
+  }
+}

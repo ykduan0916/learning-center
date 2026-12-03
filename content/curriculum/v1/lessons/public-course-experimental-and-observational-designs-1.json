@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-experimental-and-observational-designs-1",
+      "version": "3.0.0",
+      "title": "随机对照试验（RCT）：分层区组随机化、分配隐藏与三盲对照（CONSORT）",
+      "subtitle": "内置「随机化、分配隐藏与盲法分别防什么偏倚」10 分钟速通卡：用纯 Python 实现可变区组长度分层随机化并量化破盲挑人偏倚，对照 CONSORT 2025 核查基线平衡与终点锁定红线。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-experimental-and-observational-designs-1-goal-1",
+          "statement": "用纯 Python 实现可变区组长度分层随机化序列，严格区分随机序列生成、分配隐藏（防入组挑人）与实施/结局盲法。",
+          "evidence": "能够编写并运行分层可变区组仿真，量化固定区组破盲概率及选择偏倚伪疗效，并说明各防护环节的作用时点。"
+        },
+        {
+          "id": "public-course-experimental-and-observational-designs-1-goal-2",
+          "statement": "对照 CONSORT 清单核验基线协变量平衡表（拒绝滥用基线 p 值检验）与主要/次要终点预设红线。",
+          "evidence": "能够用标准化均数差（SMD）评估基线平衡，识别事后切换终点与模糊双盲表述等报告违规。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-experimental-and-observational-designs-1-start-1",
+          "statement": "建议先了解对照比较、混杂变量与统计检验的基本概念；若容易混淆随机化、分配隐藏与盲法，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某外科手术与药物保守治疗的随机对照试验无法对患者和手术医师实施盲法，研究团队遂决定改用“按住院号单双号分组”，认为反正无法设盲，分配隐藏也失去了意义。这一判断错在哪里？",
+          "ifUnknown": "先完成起点自测暴露常见直觉误区，再展开「10 分钟速通卡」拆解入组前与入组后的三道防线，最后运行纯 Python 破盲仿真验证后果。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含三道防线 10 分钟速通卡、分层可变区组纯 Python 仿真、盲法对照矩阵、CONSORT 2025 核查清单与情景演练。"
+      },
+      "materials": [
+        {
+          "id": "consort-statement",
+          "version": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8"
+        },
+        {
+          "id": "equator-network",
+          "version": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3"
+        },
+        {
+          "id": "nist-experiment",
+          "version": "586af592c32f94f47bfb47eb3a5378f907a28aa878fd898052160173026b2275"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-experimental-and-observational-designs-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某多中心慢病干预试验计划招募 `60` 名患者（覆盖 3 家医院，每院重症与轻症约各半），方案草稿写出四项安排：① 采用计算机简单随机生成全序列；② 把分组名单打印成纸质顺序表贴在门诊分诊台方便医生查阅；③ 论文拟统称“双盲设计”，但实际由主治医生负责记录患者的主观疼痛评分；④ 表 1 计划对年龄、性别、病程等 12 项基线特征逐一做 $$t$$ 检验，若无 $$p < 0.05$$ 项即宣称随机化成功。\n\n请完成三步审稿诊断：\n1. 逐项指出上述四条方案分别违背了哪条 RCT 方法学防线，可能诱发哪类系统偏倚；\n2. 给出可落地的随机化与分配隐藏重构方案（包含分层因子、区组长度策略与发号机制）；\n3. 说明如何按 CONSORT 2025 规范重写表 1 平衡评估与盲法角色披露。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "按时间轴拆分诊断：样本量 `N=60` 跨越 6 个“中心×病情”亚层，简单随机极易失衡；纸质公开表直接击穿分配隐藏；主观终点由知情实施者评估会引入测量偏倚；表 1 应看标准化均数差 SMD 而非基线 $$p$$ 值。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **四项违规与偏倚诊断**：① `N=60` 拆成 6 个亚层后每层仅约 `10` 人，简单随机极易出现某院重症全落入单一组的偶然失衡；② 纸质顺序表贴墙等于彻底放弃 **分配隐藏** ，招募医师可预知下一槽位并选择性推迟或劝退患者，造成严重入组选择偏倚；③ 主治医生知晓分组又评主观疼痛分，导致测量偏倚，且模糊的“双盲”未交代究竟对谁设盲；④ 随机化下基线差异的原假设必为真，做 12 项基线 $$p$$ 值检验属于逻辑谬误（平均预期出现 $$12 \\times 0.05 = 0.6$$ 次假阳性），且高 $$p$$ 值不能证明临床重要协变量平衡。\n2. **重构方案**：改用 **简单随机与分层置换区组随机化** 中的中心×重症分层设计，每层采用随机混合的可变区组长度（如 `{4, 6}`），由外部独立统计师生成序列并接入中央交互式网络随机系统（IWRS），仅在患者完成知情同意与电子基线锁定后才吐出唯一分组号。\n3. **CONSORT 2025 合规改写**：明确逐一披露受试者、干预实施者、结局评估员与统计分析员四类角色的盲态（如疼痛评分改由独立盲态随访员电话采集）；表 1 删去基线 $$p$$ 值列，改报均数/标准差、中位数/四分位距与标准化均数差 $$\\text{SMD}$$（通常核查 $$|\\text{SMD}| < 0.10$$），并预先在统计分析计划中指定核心预后协变量的回归校正。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-experimental-and-observational-designs-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-experimental-and-observational-designs-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某外科手术与药物保守治疗的随机对照试验无法对患者和手术医师实施盲法，研究团队遂决定改用“按住院号单双号分组”，认为反正无法设盲，分配隐藏也失去了意义。这一判断错在哪里？",
+      "transfer": {
+        "id": "public-course-experimental-and-observational-designs-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某高校团队开展一项开放标签（无法对师生设盲）的 AI 助教教学实验，共招募 `96` 名学生，使用固定长度为 `4` 的置换区组随机化，并将分组信封交给班主任保管，同时允许班主任查看已拆封名单以协调教室座位。实验末期发现，试验组期中测验高于对照组 `4.2` 分，但试验组基线数学前测高出 `0.28` 个标准差。\n\n请运用 **分配隐藏与破盲偏倚**、**单盲双盲三盲与安慰剂对照** 以及 **CONSORT 2025 规范核查** 三个维度，剖析该结果为何不可直接归因为 AI 助教的净效应，并设计一套既满足开放标签现实约束又守住因果严谨的改进方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的偏倚链路拆解与实验重构设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "仍存的实施摩擦与报告透明边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **破盲挑人链路**：开放标签下固定区组 `b=4` 使约 `33.3%` 的后续槽位完全可预测；班主任既保管信封又知晓已拆名单，极易在已知下一槽位为 AI 组时优先安排基础好、配合度高的学生入组，直接导致基线前测 $$\\text{SMD} = +0.28$$ 的系统失衡，进而把基线优势伪装成 `4.2` 分的教学增益。\n2. **开放标签下的严谨重构**：① **随机与隐藏分离**——改用按前测成绩分层的可变区组长度 `{4, 6, 8}`，由独立教务系统在线实时分配（IWRS），班主任在提交完整花名册并锁定资格前完全无法获知任何分组；② **PROBE 盲态评估**——虽无法盲化师生，但期末试卷匿名编号、交由不知晓分组的校外阅卷组按统一量规评分（结局评估者盲法），并由盲态统计师锁定代码后再揭盲；③ **过程监控与 CONSORT 披露**——提前在公开平台注册主要终点（期末统一标准分）与分析计划，表 1 完整报告基线前测与关键协变量的 SMD，避免事后挑选有利子维度报告。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "分层可变区组随机化、分配隐藏与盲法防线辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "将分配隐藏混同于双盲，认为开放标签试验无需分配隐藏，或误以为固定区组长度越短越安全。"
+            },
+            {
+              "level": 1,
+              "description": "能区分入组前分配隐藏与入组后盲法，但未能定量说明固定区组为何触发破盲挑人或简单随机在小样本下的失衡风险。"
+            },
+            {
+              "level": 2,
+              "description": "精准区分随机序列生成、分配隐藏与三类盲法对象各自防范的偏倚，并能用分层可变区组与中央 IWRS 阻断入组选择偏倚。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」三阶段防线表，复跑第 2 节 Python 仿真观察固定区组 `b=4` 的 `33.6%` 可预测槽位如何造出虚假 `z=+5.23` 疗效。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "盲法分层披露与 CONSORT 2025 规范核查",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅以“双盲”二字概括试验，且把表 1 基线协变量 p > 0.05 当作随机化成功的充分证明。"
+            },
+            {
+              "level": 1,
+              "description": "知道不应做基线 p 值检验，但未掌握 SMD 定量指标、PROBE 客观终点盲法及事前终点锁定核查要点。"
+            },
+            {
+              "level": 2,
+              "description": "能逐类界定受试者/实施者/评估者/分析员盲态，用 SMD 与流程图执行 CONSORT 2025 规范核查并拦截终点切换。"
+            }
+          ],
+          "remediation": "复核第 3 节盲法对象矩阵与 CONSORT 2025 四大红线，对照练习参考逐条检查表 1 与注册终点一致性。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "RCT 设计诊断与规范核查采用分项量规自评，程序核查提交完整度；教学算例为合成科研方法情境，仅用于实验设计原理训练，不构成临床诊疗或伦理审查意见。"
+    },
+    "dataset": {
+      "id": "public-course-experimental-and-observational-designs-1-scenario",
+      "version": "3.0.0",
+      "title": "小样本分层可变区组随机化、固定区组可预测度与破盲挑人偏倚仿真情境",
+      "provenance": "基于 CONSORT 声明、EQUATOR Network 临床研究报告指南与 NIST 实验设计手册构造的教学合成仿真情境。",
+      "purpose": "定量对比简单随机与分层可变区组的平衡能力，实测固定区组破盲概率及分配隐藏缺失如何在零疗效干预上捏造显著假阳性。",
+      "grain": "2000 次小样本（N=48）分层随机化重复试验、1000 次区组前缀状态机遍历及 4000 名模拟受试者入组流水。",
+      "coverage": "覆盖最大层内失衡度、100% 可预测槽位比例、基线健康 SMD 偏移与虚假效应 z 统计量。",
+      "timeSemantics": "入组前序列生成与分配隐藏阶段至干预实施与结局评估阶段的全流程截面仿真。",
+      "limitations": [
+        "仿真假定招募者按固定概率延迟不利基线患者，现实中破盲行为往往更加隐蔽（如微调纳排标准边界），实际偏倚方向取决于研究者预期。",
+        "分层因子过多会产生大量稀疏单元格导致区组未填满即结束，工程中通常控制分层变量不超过 2 至 3 个核心预后因子。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 随机对照试验（RCT）：分层区组随机化、分配隐藏与三盲对照（CONSORT）\n\n为什么同样宣称“随机对照”的临床或干预试验，用透明信封分组的报告常常比中央系统隐蔽分配夸大 20% 至 30% 的疗效？随机化绝不是“抓阄分两拨”那么简单。依据 CONSORT、EQUATOR Network 与 NIST 框架，本节拆解入组前后三道防线，用纯 Python 量化分层可变区组与破盲挑人偏倚，并建立 CONSORT 报告核查红线。\n\n## 学完能做什么\n\n- 用纯 Python 实现可变区组长度分层随机化序列，严格区分随机序列生成、分配隐藏（防入组挑人）与实施/结局盲法。\n- 对照 CONSORT 清单核验基线协变量平衡表（拒绝滥用基线 p 值检验）与主要/次要终点预设红线。\n\n## 【10 分钟速通卡】随机化、分配隐藏与盲法到底分别防什么偏倚\n\n初学者常把“随机化”“分配隐藏”和“盲法”混成一件事，甚至误以为“手术对比吃药无法设盲，分配隐藏也没用了”。三道防线落在不同时间点，防范的是三种截然不同的偏倚：\n\n1. **随机序列生成（入组前制表）**：用不可预测机制生成分组序列，防住院号单双号或就诊顺序等规律混淆；\n2. **分配隐藏（入组确认至分配瞬间）**：在受试者签署知情同意并锁定资格 **之前** ，绝不让招募医师猜到下一名额归属，防招募者把轻症塞进试验组、把重症劝退或拖入对照组（ **选择偏倚 Selection Bias** ）；\n3. **盲法（分配完成之后）**：分组确定后隐瞒分组，防心理预期与额外护理差异（ **实施偏倚 Performance Bias** ），并防主观疼痛或影像判分倾斜（ **测量偏倚 Detection Bias** ）。\n\n铁律：**盲法有时受限于干预形态（如手术对比药物）而无法盲化受试者，但分配隐藏在任何 RCT 中都必须 100% 严格做到！**\n\n依据：[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)\n\n## 一、简单随机与分层置换区组随机化、分配隐藏与破盲偏倚\n\n大样本下简单随机足以平衡两组；但在小样本或关键亚组内，试验组人数 $$N_T \\sim \\text{Binomial}(N, 0.5)$$，两组人数差标准差为：\n\n$$\n\\text{SD}(N_T - N_C) = \\sqrt{N}\n$$\n\n单层 `24` 人时标准差达 `4.90` 人，极易出现某医院重症 `16` 人进试验组、仅 `8` 人进对照组的严重失衡。工程标准解法是 **简单随机与分层置换区组随机化** ：按 1 至 2 个强预后因子（如“中心 × 轻重症”）分层，每层内按区组生成 1:1 平衡排列（如 $$b=4$$ 有 $$\\binom{4}{2}=6$$ 种排列，满 4 人必 2:2 齐平）。\n\n若图省事采用 **固定区组长度** （如全程 $$b=4$$），在开放标签或可察觉副作用试验中会立刻触发 **分配隐藏与破盲偏倚** ：前 3 人揭晓时第 4 人必知；前 2 人同组时后 2 人亦锁死，整条序列有恰好 `1/3`（`33.3%`）槽位完全可预测！规范实践须双锁合用：① 层内混用 **可变区组长度** （$$b \\in \\{4, 6, 8\\}$$ 且保密集合）；② 淘汰纸质信封，改由 **中央 IWRS 系统** 在锁定电子基线后发号。\n\n基线平衡定量标尺是 **标准化均数差（SMD）** 而非基线 $$p$$ 值：\n\n$$\n\\text{SMD} = \\frac{\\bar{X}_T - \\bar{X}_C}{\\sqrt{(s_T^2 + s_C^2) / 2}}\n$$\n\n一般以 $$|\\text{SMD}| < 0.10$$ 作为基线协变量良好平衡的实用门槛。\n\n依据：[Design of Experiments](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)；[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)\n\n## 二、纯 Python 仿真：可变区组分层随机化与分配隐藏防挑人对比\n\n下方零依赖纯 Python 3 代码验证：① $$N=48$$ 下简单随机 vs 分层可变区组 `{4, 6}` 失衡度；② `(4,)`、`(4, 6)`、`(4, 6, 8)` 确定性破盲比例；③ 零疗效（$$\\text{ATE}=0$$）下中央 IWRS 隐藏 vs 未隐藏挑人偏倚：\n\n```python\nimport math, random, statistics\nrng = random.Random(2026)\n\n# 1. 小样本(N=48, 轻/重症各24)简单随机 vs 分层可变区组{4,6}\ns_imb, b_imb, big = [], [], 0\nfor _ in range(2000):\n    t1 = sum(rng.random() < 0.5 for _ in range(24))\n    t2 = sum(rng.random() < 0.5 for _ in range(24))\n    s_imb.append(max(abs(2 * t1 - 24), abs(2 * t2 - 24)))\n    big += abs(2 * (t1 + t2) - 48) >= 6\n    ds = []\n    for _st in range(2):\n        seq = []\n        while len(seq) < 24:\n            b = rng.choice([4, 6]) if 24 - len(seq) >= 6 else 24 - len(seq)\n            blk = [1]*(b//2) + [0]*(b//2); rng.shuffle(blk); seq += blk\n        ds.append(abs(2 * sum(seq) - 24))\n    b_imb.append(max(ds))\nprint(f\"简单随机: 最大层失衡={statistics.mean(s_imb):.2f}, P(|NT-NC|>=6)={big/20:.1f}%\")\nprint(f\"分层可变区组{{4,6}}: 最大层失衡={statistics.mean(b_imb):.2f}, 最大总失衡={max(b_imb)}\")\n\n# 2. 区组前缀确定性破盲比例\ndef det_rate(blocks):\n    det = tot = 0\n    for _ in range(800):\n        seq = []\n        while len(seq) < 48:\n            b = rng.choice(blocks); blk = [1]*(b//2) + [0]*(b//2); rng.shuffle(blk); seq += blk\n        st = {(0, 0, b) for b in blocks}\n        for x in seq[:48]:\n            ct = any(t < b//2 for p, t, b in st); cc = any(p - t < b//2 for p, t, b in st)\n            det += (ct != cc); tot += 1\n            st = {(0, 0, nb) for p, t, b in st if ((x and t < b//2) or (not x and p-t < b//2)) and p+1 == b for nb in blocks} | \\\n                 {(p+1, t+x, b) for p, t, b in st if ((x and t < b//2) or (not x and p-t < b//2)) and p+1 < b}\n    print(f\"区组{blocks}: 100%可预测槽位={det/tot*100:.1f}%\")\n\nfor bs in [(4,), (4, 6), (4, 6, 8)]: det_rate(bs)\n\n# 3. 零疗效药物(ATE=0): 中央IWRS隐藏 vs 未隐藏固定区组挑人\nfor tag, hid in [(\"中央IWRS分配隐藏\", True), (\"未隐藏固定区组挑人\", False)]:\n    ty, cy, th, ch = [], [], [], []\n    while len(ty) + len(cy) < 4000:\n        blk = [1, 1, 0, 0]; rng.shuffle(blk)\n        for i, g in enumerate(blk):\n            kt = (not hid) and (i - sum(blk[:i]) == 2)\n            kc = (not hid) and (sum(blk[:i]) == 2)\n            while True:\n                h = rng.gauss(50, 12)\n                if (kt and h < 45 and rng.random() < 0.7) or (kc and h > 55 and rng.random() < 0.7): continue\n                break\n            y = 60 + 0.8 * h + rng.gauss(0, 8)\n            (ty if g else cy).append(y); (th if g else ch).append(h)\n    smd = (statistics.mean(th) - statistics.mean(ch)) / math.sqrt((statistics.variance(th) + statistics.variance(ch)) / 2)\n    diff = statistics.mean(ty) - statistics.mean(cy)\n    se = math.sqrt(statistics.variance(ty)/len(ty) + statistics.variance(cy)/len(cy))\n    print(f\"{tag}: SMD={smd:+.3f}, 效应={diff:+.2f}, z={diff/se:+.2f}\")\n```\n\n仿真输出结果构成清晰的量化对照：\n\n| 实验策略 | 实测指标 | 解读 |\n|---|---|---|\n| 简单随机（$$N=48$$） | 最大层失衡 `5.45`；`45.9%` 总失衡 $$\\ge 6$$ | 小样本亚层极易失衡 |\n| 分层可变区组 `{4, 6}` | 最大层失衡 `0.00`；最大总失衡 `0` | 轻重症两层精确 1:1 齐平 |\n| `(4,)` vs `(4, 6, 8)` | 可预测槽位从 `33.6%` 降至 `5.8%`、`2.1%` | 混用区组大幅压缩确定性破盲 |\n| **中央 IWRS 隐藏** | $$\\text{SMD}=+0.047$$，效应 `+0.28`（$$z=+0.73$$） | 无偏还原零真值 |\n| **未隐藏挑人** | $$\\text{SMD}=+0.219$$，虚假 `+2.00`（$$z=+5.23$$） | 零疗效药造出极显著假阳性 |\n\n依据：[Design of Experiments](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)\n\n## 三、单盲双盲三盲与安慰剂对照及 CONSORT 2025 规范核查\n\n入组后防线是 **单盲双盲三盲与安慰剂对照** 。因“双盲”在不同学科指代不一，国际规范要求 **逐一列明四类角色盲态** ：\n\n| 称谓 | 典型设盲对象 | 防范偏倚 | 现实替代方案 |\n|---|---|---|---|\n| **单盲** | 受试者 | 安慰剂与主观汇报偏倚 | 外观口感一致安慰剂 |\n| **双盲** | 受试者 + 实施医师 | 额外护理差异（实施偏倚） | 剂型不同用 **双模拟** |\n| **三盲** | 受试者 + 实施者 + 评估与分析员 | 判分与分析偏倚 | 锁定代码出主表后再揭盲 |\n| **PROBE** | 独立结局裁定与分析员 | 开放标签测量偏倚 | 配合硬终点与匿名盲态评分 |\n\n审阅 RCT 须对照 **CONSORT 2025 规范核查** 守住四条红线：① **完整流程图**——筛选、排除、随机、施治、失访至主分析人数算术闭合；② **拒绝表 1 滥用基线 $$p$$ 值**——严格随机化下 $$H_0: \\mu_T = \\mu_C$$ 天然成立，20 项检验平均必出 1 个假阳性，反之小样本大失衡也可能 $$p > 0.05$$，须改报均数/标准差、中位数/四分位距与 SMD 并按预设方案校正强预后因子；③ **注册库主终点锁定**——严防主终点不显著后偷偷扶正次要终点（Outcome Switching）；④ **全量披露不良事件与方案修订**。\n\n依据：[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)\n\n## 使用时注意\n\n- 分层因子过多会产生残缺区组削弱平衡，常规多中心试验控制在 2 至 3 个最强预后因子，或配合含随机成分的最小化法。\n- 已有公认有效标准疗法时不得剥夺对照组标准治疗，应采用“标准治疗 + 试验药 vs 标准治疗 + 安慰剂”加载对照。\n\n参考权威来源：[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)；[Design of Experiments](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)。\n\n教学案例为合成科研方法情境，仅用于实验设计原理训练，不构成临床诊疗、药物审批或伦理审查建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "consort-statement",
+        "version": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8",
+        "title": "CONSORT Statement: Consolidated Standards of Reporting Trials",
+        "author": "CONSORT Group / EQUATOR Network",
+        "url": "https://www.equator-network.org/reporting-guidelines/consort/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际随机对照试验报告黄金标准（含 CONSORT 2025 更新），系统规范随机序列生成、分配隐藏、角色盲态、流程图、基线平衡报告与主要终点锁定。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "equator-network",
+        "version": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3",
+        "title": "EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research",
+        "author": "EQUATOR Network · University of Oxford",
+        "url": "https://www.equator-network.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "牛津大学牵头的国际健康研究报告透明标准总库，提供试验注册、终点预设与各类研究设计报告清单的权威指引。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-experiment",
+        "version": "586af592c32f94f47bfb47eb3a5378f907a28aa878fd898052160173026b2275",
+        "title": "Design of Experiments",
+        "author": "NIST/SEMATECH e-Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院工程统计手册实验设计分册，提供随机化、区组平衡与系统误差隔离的数理基础。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某外科手术与药物保守治疗的随机对照试验无法对患者和手术医师实施盲法，研究团队遂决定改用“按住院号单双号分组”，认为反正无法设盲，分配隐藏也失去了意义。这一判断错在哪里？",
+    "options": [
+      "混淆了入组前的分配隐藏与入组后的盲法——即使无法对患者和医师设盲，仍必须用随机序列加中央 IWRS 隐藏下一名受试者的分组，否则招募医师会挑人入组导致严重选择偏倚。",
+      "住院号单双号其实属于完全合格的随机序列，只要样本量大于 100 就不会产生任何入组选择偏倚。",
+      "只要试验无法做到三盲，随机对照试验的内部效度就会彻底等同于回顾性病例对照研究，因此无需做随机分配。"
+    ],
+    "correctIndex": 0,
+    "explanation": "按住院号单双号属于可提前预知的准随机分配，既不是真随机，也完全丧失了分配隐藏。分配隐藏作用于入组确认之前，防范招募阶段的选择偏倚，在任何开放标签试验中都必须严格执行；入组后则可通过独立盲态结局评估（PROBE）尽量控制测量偏倚。"
+  },
+  "concepts": [
+    "简单随机与分层置换区组随机化",
+    "分配隐藏与破盲偏倚",
+    "单盲双盲三盲与安慰剂对照",
+    "CONSORT 2025 规范核查"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实验与观察性设计第 1 节编审：内置随机化/分配隐藏/盲法 10 分钟速通卡、分层可变区组与破盲挑人纯 Python 仿真、角色盲态矩阵、CONSORT 2025 四大红线及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:20:00.000Z",
+    "sourceHashes": {
+      "consort-statement": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8",
+      "equator-network": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3",
+      "nist-experiment": "586af592c32f94f47bfb47eb3a5378f907a28aa878fd898052160173026b2275"
+    },
+    "sourceUrls": {
+      "consort-statement": "https://www.equator-network.org/reporting-guidelines/consort/",
+      "equator-network": "https://www.equator-network.org/",
+      "nist-experiment": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm"
+    },
+    "contractHash": "f41cf242ed4848bf589be3016eb4930e0bd2c9a97fc5de66cb946b449dcc9af6"
+  }
+}

@@ -2,210 +2,226 @@
   "snapshot": {
     "unit": {
       "id": "public-course-literature-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "系统检索协议：PICO 问题拆解、布尔受控词表与防检索偏倚",
-      "subtitle": "在 Google Scholar 随手搜两个关键词挑 10 篇顺眼的论文写综述，叫「叙事摘抄」而非系统综述——它极易沦为确认偏误的回音室。",
+      "subtitle": "用 PICO/PECO 拆解实证问题并构建受控词与自由词双轨布尔检索式，通过纯 Python 多库仿真校验基准种子论文召回率、灰色文献覆盖与可复现去重日志。",
       "domain": "科研与前沿",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威科研方法与统计复现深度精编",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
       "goals": [
         {
           "id": "public-course-literature-1-goal-1",
-          "statement": "能将宽泛研究兴趣拆解为精确的 PICO/PECO 结构化问题，并构建兼顾查全率与查准率的布尔检索式。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用 PICO/PECO 框架拆解研究问题并组合受控主题词（如 MeSH）与自由词截词符，防止遗漏负结果与灰色文献。",
+          "evidence": "能够将模糊研究问题转化为 PICO/PECO 概念块，正确编写受控主题词与自由词截词并联检索式并说明为何不将结局词硬嵌进布尔 AND。"
         },
         {
           "id": "public-course-literature-1-goal-2",
-          "statement": "能制定覆盖多库去重、灰色文献追踪与检索日志留痕的可复现检索协议。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "构建可复现的多库去重与检索式版本号日志，通过基准种子论文召回率验证检索灵敏度与查准率权衡。",
+          "evidence": "能够运行并修改多库去重与检索审计脚本，核算灵敏度、查准率、NNR 与种子论文召回率，输出符合 PRISMA-S 标准的版本号检索日志。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-literature-1-start-1",
-          "statement": "建议结合《文献与综述：系统检索、PRISMA 筛选与随机效应 Meta 分析》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "在系统综述检索时，如果把「检索结果里只保留正式发表在英文高影响因子期刊上的论文、剔除全部预印本/学位论文/临床试验注册库未发表阴性结果」写进纳入标准，会引入什么最严重的系统性偏差？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议先具备基本的文献数据库检索经验与科研问题界定意识；若尚不熟悉布尔集合运算与主题词树爆炸，可先完成起点自测。",
+          "checkPrompt": "在构建“线上正念减压改善医护人员职业倦怠”的 PubMed 系统检索式时，研究员写下 `(nurse OR doctor) AND mindfulness AND \"burnout reduction\" AND English[lang] NOT students`。该检索式存在哪些导致系统性漏检的致命缺陷？",
+          "ifUnknown": "先完成起点自测辨析“查准率高但查全率崩塌”的常见误区，再精读第 1 节双轨词表原则并运行第 2 节 Python 检索仿真。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 50,
+        "basis": "含 PICO 布尔集合推导、多库去重与种子召回纯 Python 仿真、灰色文献与 PRISMA-S 检索日志审计练习。"
       },
       "materials": [
         {
           "id": "prisma-2020",
-          "version": "02bed55a33b667715e4d584ad75b56e0dbd930111aa59c97f8114da34c9abebe"
+          "version": "cd42e52c17659a7e0ad32bf78d9f7f61f3ec879ebb60fe4bb1ee6ad3e6464acf"
         },
         {
           "id": "cochrane-handbook",
-          "version": "49a3e4d2d1eb0b4ff28edbe913fa8b95516fc468e220d28dd5ecf33d6a590db4"
+          "version": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7"
+        },
+        {
+          "id": "harrer-meta-r",
+          "version": "61646c49bb49f023f5996c049ae961a8ee936993c71efe6bf48baf39e0d309d9"
         },
         {
           "id": "reproducible-carpentry",
-          "version": "ddda1d869e6a7eecf65a3ccc6f274c5c86d40e5e044bfb78447149f7e62bce26"
+          "version": "8e6c85a5bfce99884c182bf18242adacc83797a8b6cb96a58e079076764a8fac"
         }
       ],
       "activities": [
         {
           "id": "public-course-literature-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你想开展一项关于「间隔重复闪卡（Spaced Repetition）对成人长期专业知识留存率影响」的系统综述。\n1. 用 **PICO** 四要素写出清晰的纳入与排除边界（明确剔除什么人群或无对照设计）；\n2. 构造一条包含 `OR` 同义词扩展与 `AND` 组间交集的规范布尔检索式，并说明**为什么通常不建议把具体的统计指标词（Outcome）卡死在检索式里**；\n3. 列出至少 2 类必须补充检索的**灰色文献来源**以及防止漏检的种子文献校验步骤。",
+          "instructions": "某团队计划系统综述“间歇性禁食改善超重成人胰岛素敏感性”的随机对照试验。初版检索方案为：① 仅检 PubMed 单库；② 检索式写作 `\"intermittent fasting\" AND overweight AND \"insulin sensitivity improved\" NOT mice`；③ 限 `2020–2026` 年与英文；④ 未检 ClinicalTrials.gov 与预印本，仅凭肉眼删重。用 `10` 篇基准种子论文测试仅召回 `4` 篇（共命中 `12` 篇，其中 `6` 篇真相关、全库真相关共 `15` 篇）。\n\n请完成三步审计：\n1. 计算初版方案的 **灵敏度（Sensitivity）** 、**查准率（Precision）** 与 **需阅读文献数（NNR）** ，解释为何 `50%` 查准率掩盖不了检索失败；\n2. 运用 **PICO 结构化临床与实证问题** 与 **布尔检索策略与受控词表** 原则，指出至少 `4` 处硬伤并给出修订逻辑；\n3. 设计满足 **系统综述检索日志可复现性** 与 **灰色文献与检索偏倚防范** 的改进清单。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "P=成人学习者（排除儿童/记忆障碍临床患者）；I=间隔重复/主动提取；C=集中复习或纯重读；检索式若硬加 'retention rate' 会漏掉只写 'long-term recall' 或在正文表格报留存的文献！",
+              "text": "套用 $$\\text{Sensitivity} = \\text{TP}/(\\text{TP}+\\text{FN})$$、$$\\text{Precision} = \\text{TP}/(\\text{TP}+\\text{FP})$$ 与 $$\\text{NNR} = 1/\\text{Precision}$$ 核算定量表现；从硬嵌正向结局词、滥用 NOT、缺受控词与同义词、单库与缺灰色文献、手工删重五个维度拆解。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **PICO 边界**：\n   - **P**：18 岁以上健康成人（排除 K12 儿童及临床失忆/痴呆患者）；\n   - **I**：基于遗忘曲线的间隔重复/分布式提取练习；\n   - **C**：等时长的集中学习（Massed Practice）或被动重复阅读；\n   - **O**：干预结束至少 7 天后的延迟迁移/回忆测试得分（排除仅测当场瞬时记忆的研究）。\n2. **布尔检索式**：`(\"adult learner*\" OR \"university student*\" OR \"professional training\") AND (\"spaced repetition\" OR \"distributed practice\" OR \"spacing effect\" OR \"retrieval practice\") AND (\"randomized\" OR \"controlled trial\" OR \"quasi-experiment*\")`。不卡死 Outcome 是因为许多论文标题与摘要只写 `learning performance` 而把延迟留存率放在正文结果表，强加 `AND retention` 会导致大量漏召回！\n3. **灰色文献与校验**：补充检索 PsyArXiv/ERIC 预印本库与 ProQuest 硕博论文库对抗发表偏倚；正式导出前用 5 篇已知经典间隔效应 RCT 验证检索式 100% 召回种子文献。",
+              "text": "1. **定量诊断**：$$\\text{TP} = 6, \\text{FP} = 6, \\text{FN} = 9$$，灵敏度仅 $$6/15 = 40.0\\%$$，种子召回仅 `4/10`，查准率 `50.0%`，$$\\text{NNR} = 2.00$$。系统综述首要目标是高查全率，漏掉六成真相关论文与基准种子意味着证据底座已严重残缺。\n2. **检索式硬伤与修订**：① **硬嵌正向结局词** `\"insulin sensitivity improved\"` 会过滤负结果与采用 HOMA-IR 等缩写的论文，应从核心交集移除 O 词块；② **滥用 `NOT mice`** 可能误杀同时含动物机制与人体 RCT 的转化研究，应改用标准人类过滤或留待初筛排除；③ **缺受控词与同义词**，须按 `(MeSH OR Free*)` 并联 `\"Fasting\"[Mesh]`、`time-restricted eat*`、`alternate-day fast*` 与 `obes*`；④ **无依据限英文与年份**易诱发语言偏倚与经典试验截断。\n3. **防偏倚与日志协议**：扩至 PubMed + Embase + CENTRAL 三库联合检索，补充 ClinicalTrials.gov、WHO ICTRP 与预印本及前后向引文滚雪球；冻结逐行检索式、平台接口、执行日期、原始导出快照哈希与脚本化 DOI/标题去重日志，直至种子召回达 `100%`。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-literature-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-literature-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在系统综述检索时，如果把「检索结果里只保留正式发表在英文高影响因子期刊上的论文、剔除全部预印本/学位论文/临床试验注册库未发表阴性结果」写进纳入标准，会引入什么最严重的系统性偏差？",
+      "version": "3.0.0",
+      "baselinePrompt": "在构建“线上正念减压改善医护人员职业倦怠”的 PubMed 系统检索式时，研究员写下 `(nurse OR doctor) AND mindfulness AND \"burnout reduction\" AND English[lang] NOT students`。该检索式存在哪些导致系统性漏检的致命缺陷？",
       "transfer": {
         "id": "public-course-literature-1-transfer",
-        "version": "2.0.0",
-        "prompt": "某研究生在 PubMed 检索式末尾加上了 `NOT \"review\"` 试图排除综述文章，结果事后发现漏掉了好几篇标题里带有 `peer-reviewed` 或摘要里写 `we review prior work before conducting an RCT` 的高质量原始实验论文。如何安全过滤文献类型？",
+        "version": "3.0.0",
+        "prompt": "迁移至软件工程实证综述场景：你正在系统检索“大语言模型辅助代码评审（LLM-assisted code review）对软件缺陷检出率的影响”。该领域文献分散在 ACM Digital Library、IEEE Xplore、arXiv cs.SE 与企业工程报告中，缺乏类似医学 MeSH 的统一人工词表。\n\n请运用 **PICO 结构化临床与实证问题** 、**布尔检索策略与受控词表** 变通思路、**灰色文献与检索偏倚防范** 与 **系统综述检索日志可复现性** 原则，设计一份可落地的检索与去重校验方案。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "你的 PICO 拆解、跨库布尔检索与去重日志方案",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "无统一受控词表场景下的召回缺口与应对边界",
             "type": "text"
           }
         ],
-        "reference": "绝不能对自由文本使用粗暴的 `NOT \"review\"`！正确做法是利用数据库结构化出版类型字段（如 PubMed 的 `NOT Review[Publication Type]`），或者先保留命中记录、在标题/摘要筛选阶段由双人按标准剔除综述并同时对综述的参考文献列表做**向后滚雪球引文追踪**！",
+        "reference": "1. **PICO 映射**：P = 软件代码库/拉取请求（Pull Request / Software Artifact），I = LLM 辅助评审（`\"large language model*\" OR LLM* OR GPT* OR \"foundation model*\"` 与 `\"code review*\" OR \"pull request*\" OR \"static analysis\"` 交集），C = 人工评审或传统静态工具（不强嵌），O = 缺陷检出率/误报率/评审耗时（不强嵌，避免漏掉仅报耗时或阴性研究）。\n2. **弥补无 MeSH 缺口**：用 `10–15` 篇种子论文做词频挖掘，提炼同义变体与近邻算符；对 ACM/IEEE 结合自有分类索引（ACM CCS）与自由词并联，并强制执行前后向引文滚雪球补齐术语漂移文献。\n3. **灰色文献与日志契约**：纳入 arXiv cs.SE 预印本、工业界白皮书与顶会 Artifact 仓库（并在合成时分层标注同行评议与预印本）；按 PRISMA-S 记录各平台 API/网页检索式、查询日期、命中总数、脚本去重规则（DOI/arXiv ID 优先，次选标准化标题）及快照哈希，将 `100%` 种子召回作为冻式门槛。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "规范构建 PICO 边界、布尔检索式与灰色文献策略",
+          "label": "PICO 问题拆解与受控词/自由词双轨布尔逻辑",
           "anchors": [
             {
               "level": 0,
-              "description": "PICO 泛泛而谈无排除标准，或把所有词全部用 AND 串联导致召回骤降。"
+              "description": "把正向结局词和 `NOT` 直接写死在单库自由词检索式中，忽视受控词表与同义词截词。"
             },
             {
               "level": 1,
-              "description": "写对 PICO 与布尔式，但遗漏灰色文献或未说明为何少卡 Outcome。"
+              "description": "能按 PICO 拆解概念块并使用 AND/OR，但未阐明受控词标引滞后或未说明为何不强嵌结局指标 O。"
             },
             {
               "level": 2,
-              "description": "精准界定 PICO 纳排标准、写出 OR/AND 嵌套检索式并配套灰色文献与种子校验。"
+              "description": "精准运用 PICO/PECO 拆解与双轨并联集合公式，清晰规避硬嵌 O、滥用 NOT 与语言截断等检索偏倚。"
             }
           ],
-          "remediation": "复查正文 PICO 拆解、布尔策略与去重脚本。",
+          "remediation": "重读第 1 节 PICO 表格与双轨并联公式，对照第 2 节策略 A/B/C 的种子召回差异复核布尔逻辑。",
           "goalIds": [
             "public-course-literature-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "识别 NOT 关键词误杀风险并给出结构化过滤方案",
+          "label": "多库去重、灵敏度/查准率量化校验与可复现检索日志",
           "anchors": [
             {
               "level": 0,
-              "description": "认为 NOT review 是高效的常规去噪技巧。"
+              "description": "仅凭单库命中数或高查准率判断检索质量，采用手工删重且未留存完整逐行检索日志。"
             },
             {
               "level": 1,
-              "description": "知道可能误删，但未给出出版类型字段过滤或滚雪球替代方案。"
+              "description": "会计算灵敏度与查准率并提及灰色文献，但未结合基准种子论文召回与可复现版本日志形成闭环。"
             },
             {
               "level": 2,
-              "description": "精准指出自由文本 NOT 的误杀机理，提出结构化字段过滤或初筛留痕+滚雪球追踪。"
+              "description": "能用种子召回率、灵敏度、查准率与 NNR 量化权衡检索协议，规范归档灰色文献渠道、自动化去重规则与 PRISMA-S 日志指纹。"
             }
           ],
-          "remediation": "复查正文关于慎用 NOT 与可复现检索日志的说明。",
+          "remediation": "复跑第 2 节 Python 多库检索脚本，并逐项核对第 3 节 PRISMA-S 六项检索日志冻结要素。",
           "goalIds": [
             "public-course-literature-1-goal-2"
           ]
         }
       ],
-      "judgment": "科研设计与统计推断采用分项量规自评，程序核查提交完整度；教学示例仅用于科研方法训练，不替代具体学科伦理审查（IRB）或期刊审稿。"
+      "judgment": "系统检索策略与日志规范采用分项量规自评，程序核查提交完整度；教学语料为科研方法合成情境，仅用于循证检索训练。"
     },
     "dataset": {
       "id": "public-course-literature-1-scenario",
-      "version": "2.0.0",
-      "title": "本节科研设计与实证统计情境",
-      "provenance": "基于 PRISMA 2020、Cochrane Handbook、OSF Pre-registration、NIST 统计手册与 The Effect 开源教材构造的教学合成情境。",
-      "purpose": "检验因果 DAG、功效/ICC、预注册防钓鱼、混合模型/贝叶斯、PRISMA/Meta 分析与可复现规范",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "失眠数字疗法多库检索仿真语料（PubMed / Embase / CENTRAL / 灰色文献）",
+      "provenance": "基于 PRISMA 2020 报告标准、Cochrane 系统综述手册与科学计算良好实践构造的教学合成检索语料。",
+      "purpose": "演示单库窄词硬嵌结局词、纯受控词标引滞后与双轨词表联合灰色文献三种策略在灵敏度、种子召回率、查准率与 NNR 上的定量差异。",
+      "grain": "13 条跨数据库原始题录记录（去重后 11 条唯一研究，含 7 条真相关与 5 条基准种子论文）。",
+      "coverage": "覆盖受控主题词标引、自由词同义变体、未发表注册库与预印本负结果及跨库 DOI 重复检测。",
+      "timeSemantics": "单次静态检索快照截面，附带 SHA-256 日志摘要用于版本可复现性校验。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "合成语料规模精简以便手算验证，真实系统综述常涉及数千至数万条记录与更复杂的邻近算符语法。",
+        "不同检索平台（如 Ovid 与 PubMed）的字段标签和自动词表映射规则存在差异，移植检索式时须逐库翻译验证。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 系统检索协议：PICO 问题拆解、布尔受控词表与防检索偏倚\n\n系统综述（Systematic Review）处于循证医学与实证科学证据金字塔的顶端，其权威性不来自作者资历，而来自**让任何同行按同一份检索日志都能复现出完全一致的候选文献池**。\n\n## 学完能做什么\n\n- 用 **PICO 结构化临床与实证问题** 锁定纳入排除硬边界，编写 **布尔检索策略与受控词表**。\n- 执行 **灰色文献与检索偏倚防范**，并输出符合 PRISMA 标准的 **系统综述检索日志可复现性** 文档。\n\n## 一、PICO 结构化临床与实证问题与布尔检索策略与受控词表\n\n1. **PICO 结构化临床与实证问题**（观察性研究为 PECO）：\n   - **P（Population）**：精确人群/对象边界（如“成年在职软件工程师”，排除 K12 学生）；\n   - **I（Intervention / Exposure）**：明确干预或暴露定义（如“结对 AI 代码补全工具”）；\n   - **C（Comparison）**：明确对照基线（如“无 AI 工具的常规 IDE”）；\n   - **O（Outcome）**：可量化的主次结局指标（如“任务完成耗时与缺陷引入率”）。\n2. **布尔检索策略与受控词表**：\n   - **组内用 `OR` 扩召回**（同义词、缩写、词干截词 `*` + 数据库受控词表如 PubMed MeSH / IEEE Thesaurus）；\n   - **组间用 `AND` 做交集**（如 `(P词群) AND (I词群)`；实践中常省略 `O` 词群防止漏检仅在正文报告该指标的论文！）；\n   - **慎用 `NOT`**：一个草率的 `NOT animal` 可能把同时包含人类临床与小鼠机制的顶级论文直接误杀！\n\n## 二、灰色文献与检索偏倚防范、系统综述检索日志可复现性\n\n- 至少覆盖 **3 个互补数据库**（如学科核心库 + 跨学科索引库 + 预印本/注册库灰色文献），再辅以**滚雪球法（Backward/Forward Citation Tracking）**回溯纳入文献的参考文献与施引文献。\n- **检索日志留痕**：必须记录数据库名、确切检索日期、逐行完整布尔式、命中条数及去重规则（DOI / 标题归一化哈希），确保同行可一键复现。\n\n## 三、标准可复现布尔检索协议模板（含 Python DOI/标题去重脚本）\n\n```text\n# 示例：系统检索式（跨软件工程与 AI 辅助开发，适配 Scopus / WoS / arXiv）\n# Block 1 (Population / Context):\n(\"software engineer*\" OR \"developer*\" OR \"programming\" OR \"code review\")\nAND\n# Block 2 (Intervention):\n(\"large language model*\" OR \"LLM*\" OR \"code generation\" OR \"AI pair programming\" OR \"Copilot\")\nAND\n# Block 3 (Study Design — 限定实证对照/实验，不卡死 Outcome 词以防漏召回):\n(\"randomized\" OR \"controlled experiment\" OR \"field study\" OR \"RCT\" OR \"empirical evaluation\")\n```\n\n```python\nimport re\n\ndef normalize_title(t: str) -> str:\n    return re.sub(r\"[^a-z0-9]+\", \"\", t.lower())\n\nrecords = [\n    {\"db\": \"IEEE\", \"doi\": \"10.1109/tse.2025.001\", \"title\": \"AI Pair Programming: An RCT!\"},\n    {\"db\": \"ACM\",  \"doi\": \"10.1109/TSE.2025.001\", \"title\": \"AI pair programming: an RCT\"},\n    {\"db\": \"arXiv\",\"doi\": \"\",                     \"title\": \"AI Pair Programming — An RCT\"},\n    {\"db\": \"arXiv\",\"doi\": \"\",                     \"title\": \"Zero Effect of Auto-Completion in Legacy C\"},\n]\nseen_doi, seen_title, unique = set(), set(), []\nfor r in records:\n    d = r[\"doi\"].strip().lower()\n    nt = normalize_title(r[\"title\"])\n    if (d and d in seen_doi) or nt in seen_title:\n        continue\n    if d: seen_doi.add(d)\n    seen_title.add(nt)\n    unique.append(r)\nprint(f\"原始 {len(records)} 条 -> 去重后 {len(unique)} 条（含灰色未发阴性预印本）\")\n```\n\n## 使用时注意\n\n- **先用「黄金种子文献集（5–8 篇已知必中核心论文）」校准检索式**：如果连已知经典文献都没被你的布尔式命中，说明同义词或受控词表遗漏，必须迭代检索式后再正式冻结导出！\n\n参考权威来源：[PRISMA 2020 系统综述与 Meta 分析报告国际标准指南](https://www.prisma-statement.org/prisma-2020)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)",
+    "lesson": "# 系统检索协议：PICO 问题拆解、布尔受控词表与防检索偏倚\n\n面对数十篇结论相左的论文，若打开单一数据库随手输几个词、挑顺眼的拼成综述，得到的只是**确认偏倚的回音室**。循证方法学的第一道防线是透明可复现的系统检索协议。本节依据 PRISMA 2020 与 Cochrane 手册，建立 **PICO 结构化临床与实证问题** 拆解、**布尔检索策略与受控词表** 双轨设计、**灰色文献与检索偏倚防范** 机制，并用纯 Python 仿真多库去重与 **系统综述检索日志可复现性** 校验。\n\n## 学完能做什么\n\n- 用 PICO/PECO 框架拆解研究问题并组合受控主题词（如 MeSH）与自由词截词符，防止遗漏负结果与灰色文献。\n- 构建可复现的多库去重与检索式版本号日志，通过基准种子论文召回率验证检索灵敏度与查准率权衡。\n\n## 一、PICO 结构化临床与实证问题与布尔检索双轨设计\n\n系统检索须先把模糊直觉转化为 **PICO 结构化临床与实证问题**（观察性病因研究对应 **PECO**，将干预换为暴露 Exposure）：\n\n| 要素 | 含义 | 成人失眠数字疗法示例 | 检索式建议 |\n|---|---|---|---|\n| **P** | Population（人群） | 成人慢性失眠患者 | **必选组块** |\n| **I / E** | Intervention / Exposure | 数字认知行为疗法（dCBT-I） | **必选组块** |\n| **C** | Comparator（对照） | 等候名单或常规睡眠卫生教育 | **不强嵌检索式** |\n| **O** | Outcome（结局） | 睡眠效率、入睡潜伏期、ISI | **慎入布尔交集** |\n\n为何 Cochrane 强调**检索式通常只组合 P 与 I，不要把 C 与 O 硬塞进布尔 AND**？因为作者写标题摘要存在报告异质性：某 RCT 可能把“焦虑”作主要结局、把“睡眠效率”藏在正文次要表；某阴性试验可能只在摘要写“组间无显著差异”而不提指标缩写。把 `AND \"sleep efficiency\"` 写死必系统漏掉负结果与次要结局。\n\n随后按集合代数构造 **布尔检索策略与受控词表**：组块内用 `OR` 穷尽同义词与变体，组块间用 `AND` 取交集，**严禁滥用 `NOT`**（如 `NOT children` 会误杀含成人与青少年分层的多中心试验）。更关键的是**受控词表与自由词双轨并联**：\n\n$$\nQ_{\\text{final}} = (M_P \\cup F_P) \\cap (M_I \\cup F_I)\n$$\n\n其中 $$M_P, M_I$$ 为人工标引受控主题词树（如 PubMed MeSH 或 Embase Emtree，开启下位词爆炸），$$F_P, F_I$$ 为标题摘要自由词（配截词符 `insomni*`、`sleepless*` 与邻近算符 `NEAR/3`）。只用受控词会因标引滞后漏掉新文与预印本；只用自由词易漏掉俗称与旧称试验。\n\n依据：[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[PRISMA 2020 系统综述与 Meta 分析报告国际标准指南](https://www.prisma-statement.org/prisma-2020)\n\n## 二、纯 Python 实战：多库检索仿真、种子召回校验与去重日志\n\n设去重后命中真相关数 $$\\text{TP}$$、误检数 $$\\text{FP}$$、漏检数 $$\\text{FN}$$，灵敏度、查准率与需阅读文献数 $$\\text{NNR}$$ 定义为：\n\n$$\n\\begin{aligned}\n\\text{Sensitivity} &= \\frac{\\text{TP}}{\\text{TP} + \\text{FN}}, \\qquad\n\\text{Precision} = \\frac{\\text{TP}}{\\text{TP} + \\text{FP}}, \\\\\n\\text{NNR} &= \\frac{1}{\\text{Precision}}\n\\end{aligned}\n$$\n\n冻式前须预设已知必含的**基准种子论文（Seed Papers）**；召回未达 `100%` 即存在同义词或库覆盖硬漏洞。下方零依赖 Python 3 模拟 `4` 库 `13` 条记录（去重 `11` 篇，含 `7` 篇真相关、`5` 篇种子），量化对比三种策略并生成日志哈希：\n\n```python\nimport hashlib\n\n# (库, DOI/注册号, 受控词, 自由词, 真相关, 种子)\ncorpus = [\n    (\"PubMed\", \"10.1/a1\", {\"Ins\",\"CBT\"}, \"digital cbt insomnia sleep efficiency\", 1, 1),\n    (\"PubMed\", \"10.1/a2\", {\"CBT\"},       \"web behavioral therapy sleeplessness null\", 1, 1),\n    (\"Embase\", \"10.1/a1\", {\"Ins\",\"CBT\"}, \"digital cbt chronic insomnia rct\", 1, 1),\n    (\"Embase\", \"10.1/a3\", {\"Ins\"},       \"mobile app cbti sleep latency\", 1, 1),\n    (\"CENTRAL\",\"10.1/a4\", set(),         \"online cbt-i primary insomnia anxiety\", 1, 1),\n    (\"GreyLit\",\"NCT0491\", set(),         \"digital cognitive behavioral insomnia null\", 1, 1),\n    (\"GreyLit\",\"10.3/p7\", set(),         \"preprint smartphone cbti sleeplessness null\", 1, 0),\n    (\"PubMed\", \"10.1/a5\", {\"Ins\",\"CBT\"}, \"internet cbti insomnia remission\", 1, 0),\n    (\"PubMed\", \"10.1/n1\", {\"Ins\"},       \"melatonin jet lag sleep efficiency\", 0, 0),\n    (\"PubMed\", \"10.1/n2\", {\"CBT\"},       \"cbt depression fatigue primary care\", 0, 0),\n    (\"PubMed\", \"10.1/n4\", {\"Ins\",\"CBT\"}, \"protocol digital cbt insomnia planned\", 0, 0),\n    (\"Embase\", \"10.1/n5\", {\"Ins\",\"CBT\"}, \"pediatric children cbt insomnia\", 0, 0),\n    (\"CENTRAL\",\"10.1/a4\", set(),         \"online cbt-i primary insomnia dup\", 1, 1),\n]\ndef dedup(rows):\n    seen, out = set(), []\n    for r in rows:\n        if r[1] not in seen: seen.add(r[1]); out.append(r)\n    return out\nuniq = dedup(corpus)\nn_rel, n_sd = sum(r[4] for r in uniq), sum(r[5] for r in uniq)\n\ndef eval_q(name, fn, grey=True):\n    raw = [r for r in corpus if (grey or r[0] != \"GreyLit\") and fn(r)]\n    kept = dedup(raw); tp = sum(r[4] for r in kept)\n    sens, prec = tp / n_rel, tp / len(kept)\n    h = hashlib.sha256(f\"{name}:{len(raw)}:{len(kept)}:{tp}\".encode()).hexdigest()[:8]\n    print(f\"{name:12s} raw={len(raw):2d} dedup={len(kept):2d} TP={tp} FP={len(kept)-tp} FN={n_rel-tp} \"\n          f\"Sens={sens*100:5.1f}% Seed={sum(r[5] for r in kept)}/{n_sd} Prec={prec*100:5.1f}% NNR={1/prec:.2f} sha={h}\")\n\neval_q(\"A_单库硬O\", lambda r: r[0]==\"PubMed\" and all(w in r[3] for w in (\"insomnia\",\"cbt\",\"efficiency\")), False)\neval_q(\"B_仅受控词\", lambda r: {\"Ins\",\"CBT\"} <= r[2], False)\neval_q(\"C_双轨+灰\", lambda r: ((\"Ins\" in r[2]) or any(w in r[3] for w in (\"insomnia\",\"sleepless\")))\n       and ((\"CBT\" in r[2]) or any(w in r[3] for w in (\"cbt\",\"cognitive behavioral\",\"behavioral therapy\"))), True)\n```\n\n仿真对比清晰揭示查全与查准的博弈：\n\n| 检索策略 | 原始 / 去重 | TP / FP / FN | 灵敏度 | 种子召回 | 查准率 / NNR |\n|---|---:|---:|---:|---:|---:|\n| **A_单库硬 O** | `1 / 1` | `1 / 0 / 6` | **`14.3%`** | `1 / 5` | `100.0% / 1.00` |\n| **B_仅受控词** | `5 / 4` | `2 / 2 / 5` | **`28.6%`** | `1 / 5` | `50.0% / 2.00` |\n| **C_双轨+灰** | `11 / 9` | `7 / 2 / 0` | **`100.0%`** | **`5 / 5`** | `77.8% / 1.29` |\n\n策略 A 查准率 `100%` 却漏掉 `6` 篇真相关（含 `sleeplessness` 阴性文与注册库试验）；策略 B 漏掉未人工标引的 CENTRAL 与灰文献；策略 C 以 `NNR = 1.29` 达成 `100%` 灵敏度与 `5/5` 种子全召回并产出自动化去重哈希。\n\n依据：[Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/)；[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)\n\n## 三、灰色文献、检索偏倚防范与检索日志可复现契约\n\n落实 **灰色文献与检索偏倚防范** 须堵住四大结构缺口：① **数据库偏倚**——PubMed 偏北美生物医学，Embase 广覆欧洲药理与会议摘要，CENTRAL 专收 RCT，Cochrane 要求干预综述至少联检 `3` 个核心库（社科/计算叠加 PsycINFO、WoS、IEEE/ACM）；② **发表偏倚与灰色文献盲区**——阴性试验常停留在 ClinicalTrials.gov、WHO ICTRP、预印本、硕博论文与监管报告，漏检如 `NCT0491` 必致效应高估；③ **语言偏倚**——无正当理由武断加 `AND English[lang]` 会系统排斥非英语阴性研究，受限于翻译能力须诚实披露；④ **前后向引文滚雪球**——核查终纳论文的参考文献与后续施引，捕获冷门术语关键研究。\n\n为保障 **系统综述检索日志可复现性**，PRISMA 2020 与 PRISMA-S 要求把检索当作代码同等严谨归档，在补充材料冻结六项元数据：① 数据库与访问平台接口（Ovid 与 PubMed 网页语法不等价）；② 精确到**年月日**的执行与更新日期；③ 逐行可复跑的完整布尔检索式；④ 各行及各库原始命中条数；⑤ 去重脚本版本号与优先级（先 DOI/PMID 精确匹配，再归一化标题+首作者+年份模糊复核）；⑥ 原始 `.ris` / `.nbib` 只读导出快照及其 SHA-256 哈希。\n\n依据：[PRISMA 2020 系统综述与 Meta 分析报告国际标准指南](https://www.prisma-statement.org/prisma-2020)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)\n\n## 使用时注意\n\n- 本节语料为教学合成集；真实系统综述常涉数千至数万条题录，冻结前宜邀请信息专家按 PRESS 清单对检索式做同行评议。\n- 预印本与注册库灰色文献未经完整同行评议，纳入合成前须单列来源层级并在敏感性分析中核验稳健性。\n\n参考权威来源：[PRISMA 2020 系统综述与 Meta 分析报告国际标准指南](https://www.prisma-statement.org/prisma-2020)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/)；[Good enough practices in scientific computing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/)。\n\n教学案例为合成科研方法情境，仅用于系统综述检索协议与证据合成方法论训练，不构成任何临床诊疗或政策干预建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "prisma-2020",
-        "version": "02bed55a33b667715e4d584ad75b56e0dbd930111aa59c97f8114da34c9abebe",
+        "version": "cd42e52c17659a7e0ad32bf78d9f7f61f3ec879ebb60fe4bb1ee6ad3e6464acf",
         "title": "PRISMA 2020 系统综述与 Meta 分析报告国际标准指南",
-        "author": "PRISMA Statement",
+        "author": "PRISMA Group",
         "url": "https://www.prisma-statement.org/prisma-2020",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1国际系统综述报告标准；支撑文献检索、筛选流程图与偏倚核查课程。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统综述与 Meta 分析报告标准指南，提供 PRISMA 2020 检索披露条目、四阶段筛选流程图守恒口径与偏倚透明报告规范。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "cochrane-handbook",
-        "version": "49a3e4d2d1eb0b4ff28edbe913fa8b95516fc468e220d28dd5ecf33d6a590db4",
+        "version": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7",
         "title": "Cochrane Handbook for Systematic Reviews of Interventions",
-        "author": "Cochrane",
+        "author": "Cochrane Collaboration",
         "url": "https://training.cochrane.org/handbook/current",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1循证综述与Meta分析黄金方法手册；支撑RoB 2与随机效应异质性建模。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Cochrane 循证干预系统综述方法手册，提供多库布尔检索、RoB 2 五大偏倚域判定规则、随机效应合成、发表偏倚审计与 GRADE 分级基准。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "harrer-meta-r",
+        "version": "61646c49bb49f023f5996c049ae961a8ee936993c71efe6bf48baf39e0d309d9",
+        "title": "Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)",
+        "author": "Mathias Harrer · Pim Cuijpers · Toshi Furukawa · David Ebert",
+        "url": "https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开源实战 Meta 分析权威教材，系统推导逆方差加权、DerSimonian-Laird 与 REML 估计量、预测区间、Egger 回归、剪补法、p-curve 与网状 Meta。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "reproducible-carpentry",
-        "version": "ddda1d869e6a7eecf65a3ccc6f274c5c86d40e5e044bfb78447149f7e62bce26",
+        "version": "8e6c85a5bfce99884c182bf18242adacc83797a8b6cb96a58e079076764a8fac",
         "title": "Good enough practices in scientific computing",
-        "author": "pmc.ncbi.nlm.nih.gov",
+        "author": "PLOS Computational Biology · Greg Wilson et al.",
         "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "科学计算良好工程实践指南，支撑目录只读数据契约、版本号与去重脚本自动化、环境依赖锁定及可复现审计日志规范。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在系统综述检索时，如果把「检索结果里只保留正式发表在英文高影响因子期刊上的论文、剔除全部预印本/学位论文/临床试验注册库未发表阴性结果」写进纳入标准，会引入什么最严重的系统性偏差？",
+    "question": "在构建系统综述布尔检索式时，为什么 Cochrane 手册通常建议只将人群（P）与干预（I）纳入布尔 AND 交集，而尽量不把具体结局指标（O）强行写入检索式？",
     "options": [
-      "严重的发表偏倚与语言偏倚（File-Drawer Problem）：未发表的阴性/零效应结果被系统遗漏，导致综述严重高估真实干预效果",
-      "能保证纳入文献质量 100% 完美，完全不会引入任何偏差",
-      "只会让参考文献数量变少，对合并效应量方向没有影响"
+      "作者常将次要结局或负结果隐藏在正文表格而不在摘要提及，硬嵌 O 会系统性漏检负结果并诱发检索偏倚。",
+      "PubMed 和 Embase 的布尔引擎不支持三个及以上概念块同时执行 AND 运算，加入 O 会导致查询报错。",
+      "只要限定了 P 与 I，数据库就会自动把所有未发表的灰色文献与注册库阴性试验一并补齐。"
     ],
     "correctIndex": 0,
-    "explanation": "这就是 **灰色文献与检索偏倚防范** 的核心意义！顶刊强烈偏爱“阳性显著结果”，大量零结果实验沉睡在学位论文、arXiv/bioRxiv 预印本、ClinicalTrials.gov 注册库与政府白皮书（即**灰色文献**）里。系统综述必须主动检索灰色文献并透明记录，才能对抗抽屉效应（File-Drawer Problem）！"
+    "explanation": "不同研究对同一结局常使用不同缩写、量表或仅在正文报告次要/阴性结局。将 O 硬嵌进布尔 AND 会造成高查准、低灵敏度的虚假整洁，系统漏检负结果；正确做法是以 `(MeSH OR Free*)` 双轨组合 P 与 I，再在筛选阶段核对结局。"
   },
   "concepts": [
     "PICO 结构化临床与实证问题",
@@ -215,18 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22A 科研方法与循证统计权威来源（PRISMA/OSF/Cochrane/NIST/ASA/The Effect/arXiv）核验、Python 统计与 Meta 分析复算及量规编审；未替代独立学术同行评审。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成系统检索协议第 1 节编审：涵盖 PICO/PECO 拆解、受控词与自由词双轨布尔检索、纯 Python 多库去重与种子召回仿真、灰色文献偏倚防范及 PRISMA-S 可复现检索日志。",
+    "reviewedAt": "2026-12-03T12:20:00.000Z",
     "sourceHashes": {
-      "prisma-2020": "02bed55a33b667715e4d584ad75b56e0dbd930111aa59c97f8114da34c9abebe",
-      "cochrane-handbook": "49a3e4d2d1eb0b4ff28edbe913fa8b95516fc468e220d28dd5ecf33d6a590db4",
-      "reproducible-carpentry": "ddda1d869e6a7eecf65a3ccc6f274c5c86d40e5e044bfb78447149f7e62bce26"
+      "prisma-2020": "cd42e52c17659a7e0ad32bf78d9f7f61f3ec879ebb60fe4bb1ee6ad3e6464acf",
+      "cochrane-handbook": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7",
+      "harrer-meta-r": "61646c49bb49f023f5996c049ae961a8ee936993c71efe6bf48baf39e0d309d9",
+      "reproducible-carpentry": "8e6c85a5bfce99884c182bf18242adacc83797a8b6cb96a58e079076764a8fac"
     },
     "sourceUrls": {
       "prisma-2020": "https://www.prisma-statement.org/prisma-2020",
       "cochrane-handbook": "https://training.cochrane.org/handbook/current",
+      "harrer-meta-r": "https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/",
       "reproducible-carpentry": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5461709/"
     },
-    "contractHash": "ac6209530aab289deb214e36e163eb8b8f6c17b11a29a8b47b43a64571c83ba1"
+    "contractHash": "7b72d50f06c861dcbce0f2a70ff3f93b5031c4b7ef414ac96d786dfcd1f6a66f"
   }
 }

@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-measurement-psychometrics-and-validity-2",
+      "version": "3.0.0",
+      "title": "构念效度、收敛/区分效度（MTMM）与跨群组测量不变性边界",
+      "subtitle": "从内容效度与效标效度迈向构念效度核心阵地：用多质多法（MTMM）矩阵检验收敛与区分效度、识破同一问卷引发的共同方法偏差（CMB），并以形态—弱—强测量不变性三级门槛和纯 Python 仿真守住跨人群均值比较红线。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-2-goal-1",
+          "statement": "用多质多法（MTMM）相关矩阵量化检验收敛效度与区分效度，识别同一问卷来源引发的共同方法偏差（CMB）。",
+          "evidence": "能够解读 MTMM 三类相关块并核对 Campbell-Fiske 判据，定量诊断共同方法偏差如何扭曲甚至反转变量间真实相关方向。"
+        },
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-2-goal-2",
+          "statement": "按形态—弱（载荷）—强（截距）不变性三级门槛核查跨地区/跨人群量表得分是否具备直接比较均值的合法性。",
+          "evidence": "能够运行并分析跨组测量方程仿真，区分载荷不变与截距不变各自对应的统计比较权限，识别违背强不变性制造的虚假组间均值差。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-2-start-1",
+          "statement": "建议已完成本课程第 1 节，理解信度与效度的区别以及基础线性因子载荷含义。",
+          "checkPrompt": "某跨国组织用同一份中文与英文翻译版“员工敬业度 5 点量表”调查甲、乙两个地区分部，确认两地验证性因子模型结构相同、且每道题的因子载荷也完全相等（满足弱/度量不变性），但尚未检验题项截距是否相等。此时直接用两样本 $$t$$ 检验比较甲、乙两地的量表平均分，这种做法是否合法？",
+          "ifUnknown": "先作答起点自测直面跨群组比较高频误区，再通过第 2 节测量不变性三级门槛与第 3 节纯 Python 仿真观察截距偏移如何无中生有地造出 z = 15.8 的虚假差异。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含内容/效标/构念效度体系、Campbell-Fiske MTMM 判据、共同方法偏差机理、测量不变性三级阶梯与纯 Python 双重仿真。"
+      },
+      "materials": [
+        {
+          "id": "gelman-regression-stories",
+          "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9"
+        },
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        },
+        {
+          "id": "equator-network",
+          "version": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-measurement-psychometrics-and-validity-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某管理研究团队在同一份匿名在线问卷上一次性向 `600` 名员工同时测量“职业倦怠”与“创新效能感”，发现两者自评得分呈显著正相关 `r = +0.34`，于是草率下结论“越倦怠越能激发创新”。审稿人要求补测客观行为日志与主管评定以构建 `2×2` 多质多法矩阵，补测结果如下：\n- 单质异法（同构念不同方法）：倦怠自评 vs 倦怠行为日志 `r = +0.52`；创新自评 vs 创新客观产出 `r = +0.52`；\n- 异质同法（不同构念同自评问卷）：倦怠自评 vs 创新自评 `r = +0.34`；\n- 异质异法（不同构念不同方法）：倦怠自评 vs 创新客观产出 `r = -0.11`；倦怠行为日志 vs 创新客观产出 `r = -0.14`。\n\n请完成三步诊断：\n1. **MTMM 收敛与区分效度判读**：对照 Campbell-Fiske 判据逐项检验这组矩阵是否通过 **收敛效度与区分效度 MTMM** 核查，并解释为何同法相关（`+0.34`）与异法相关（`-0.11 / -0.14`）连符号都彻底反转；\n2. **诊断共同方法偏差**：指出导致正相关假象的核心 **共同方法偏差 CMB** 来源，并提出至少两条在数据采集阶段从源头切断 CMB 的程序化设计方案；\n3. **跨群组推广边界**：若团队随后把这份创新效能感自评量表搬到海外子公司做跨文化均值比较，列出放行均值比较前必须依次通过的 **跨群体测量不变性层级** 。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "将异质同法相关（`+0.34`）与异质异法相关（`-0.11 / -0.14`）作对比：两者符号截然相反、绝对值相差近 `0.48`，正是强烈同源问卷方法因子的铁证；跨群组比较均值必须过“强（截距/标量）不变性”。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **MTMM 判读**：单质异法相关均在 `+0.52` 左右且显著大于零，显示基本具备收敛效度；在异质异法块里，两个构念呈微弱负相关（`-0.11` 至 `-0.14`），远低于收敛对角线，说明在剥离同源方法后二者区分清晰。但异质同法相关竟然跃升至 `+0.34`，不仅方向由负翻正，还大幅偏离客观异法基线，暴露出严重的方法方差污染，原“越倦怠越创新”结论彻底站不住脚。\n2. **CMB 溯源与源头阻断**：同一名受访者在同一时点、同一量表格式下作答，极端作答风格、情绪状态或默认赞同倾向（共同方法因子）会同时拉高或压低两套自评得分，使原本 `-0.20` 级别的真实负相关硬生生扭转为 `+0.34` 正相关。源头阻断措施包括：① **多来源拆分**（自变量用自评，因变量采用客观行为日志或独立主管盲评）；② **时间隔离与格式变换**（将两套测量相隔 `2–4` 周分批施测，并穿插不同标尺格式与反向校核题），绝不依赖事后单一统计补丁。\n3. **测量不变性放行门槛**：跨文化直接比较均值前，必须按阶梯依次检验并通过：**形态不变性**（因子数与题项归属图相同）→ **弱/度量不变性**（对应题项因子载荷 $$\\lambda_j$$ 跨组相等，至此仅能比较相关与回归斜率）→ **强/标量不变性**（对应题项截距 $$\\tau_j$$ 跨组相等，唯有通过此关才具备比较潜变量与观测均值的合法性）。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-measurement-psychometrics-and-validity-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-measurement-psychometrics-and-validity-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某跨国组织用同一份中文与英文翻译版“员工敬业度 5 点量表”调查甲、乙两个地区分部，确认两地验证性因子模型结构相同、且每道题的因子载荷也完全相等（满足弱/度量不变性），但尚未检验题项截距是否相等。此时直接用两样本 $$t$$ 检验比较甲、乙两地的量表平均分，这种做法是否合法？",
+      "transfer": {
+        "id": "public-course-measurement-psychometrics-and-validity-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某大型科技公司开发了一套 `10` 题“AI 工具信任度”问卷，仅依靠 `3` 位产品经理扫读一遍觉得“题目看着都挺贴切”，便宣称具备极高构念效度；接着只用同一批问卷数据跑了一遍 Harman 单因子探索性因子分析，见第一因子解释方差 `38%`（低于网上流传的 `50%` 经验线），就宣布“已排除共同方法偏差”；随后将得分与“员工年度绩效”做横断面相关，并直接宣布 A 事业部信任度均分比 B 事业部低 `0.4` 分，判定 A 部门对 AI 存在严重抵触。\n\n请综合本节 **内容效度与效标效度** 、 **共同方法偏差 CMB** 与 **跨群体测量不变性层级** 三条标尺，逐项拆解该报告的 **三大效度硬伤** 并给出可执行修复路线。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的三大效度硬伤解剖",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "可执行修复路线与适用边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **硬伤一：把“表面效度”冒充内容效度与构念效度**。`3` 位内部产品经理主观觉得“看着贴切”仅是最弱的表面效度（Face Validity）。合格修复应先组织独立领域专家做内容效度指数（CVI）盲评以覆盖构念全貌（如能力信任、风险可控、透明度），再用外部行为指标（如次月 AI 实际调用采纳率）验证 **效标效度**（预测效度），并辅以 MTMM 验证收敛与区分效度。\n2. **硬伤二：盲信 Harman 单因子检验放行 CMB**。方法学仿真早已证实 Harman 单因子检验灵敏度极低，即便存在严重扭曲相关方向的共同方法偏差，第一因子方差占比也常低于 `50%`。必须通过程序化多源采集（如信任问卷与独立系统日志/跨时点绩效分离）和潜变量标记因子控制来真正治理 CMB。\n3. **硬伤三：跳过强（标量）不变性直接比较跨部门均值**。A 事业部（如合规法务团队）与 B 事业部（如市场创意团队）对“非常信任”一词的心理刻度起点（题项截距 $$\\tau_j$$）可能存在系统差异。在直接下结论前，必须先跑多群组验证性因子分析依次核查形态、弱与强不变性；若发现个别题项存在差异功能（DIF），须采用部分强不变性潜均值建模，而不能把原始总分差 `0.4` 直接当成真实态度抵触。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "内容/效标效度边界、MTMM 收敛与区分效度及 CMB 诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆表面效度与构念效度，或仅凭同源问卷高相关和 Harman 单因子 < 50% 便宣称不存在方法偏差。"
+            },
+            {
+              "level": 1,
+              "description": "能说出收敛与区分效度名词，但无法在 MTMM 矩阵中对照三类相关块定位共同方法偏差的定量迹象。"
+            },
+            {
+              "level": 2,
+              "description": "熟练划分内容、效标与构念效度证据，能借 MTMM 矩阵精准揪出 CMB 扭曲并制定多源/分时程序化阻断方案。"
+            }
+          ],
+          "remediation": "重读第 1–2 节 MTMM 判据与 CMB 机理，复跑第 3 节 Python 仿真观察真实 `-0.20` 相关如何在同源问卷中反转成 `+0.341`。",
+          "goalIds": [
+            "public-course-measurement-psychometrics-and-validity-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "跨群体测量不变性三级阶梯（形态—弱—强）与均值比较权限",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为只要把同一套问卷翻译准确，就能直接对不同国家、性别或部门做原始总分均值 t 检验。"
+            },
+            {
+              "level": 1,
+              "description": "知道跨群组要做不变性检验，但混淆弱不变性（载荷）与强不变性（截距）分别解锁哪类统计比较。"
+            },
+            {
+              "level": 2,
+              "description": "严格掌握形态—弱—强—严格不变性阶梯对应的数学参数约束与统计比较边界，能诊断截距偏移导致的虚假组差。"
+            }
+          ],
+          "remediation": "核对第 2 节测量方程 $$X_{ij}^{(g)} = \\tau_j^{(g)} + \\lambda_j^{(g)} \\eta_i^{(g)} + \\varepsilon_{ij}^{(g)}$$ 与三级权限表，并复跑第 3 节跨组仿真核验 `z = 15.8` 的虚假差异。",
+          "goalIds": [
+            "public-course-measurement-psychometrics-and-validity-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "构念效度审查、MTMM 矩阵诊断与测量不变性评估采用分项量规自评，程序核查提交完整度；教学算例为合成心理测量情境，仅用于方法论训练，不构成具体组织评估或临床量表认证依据。"
+    },
+    "dataset": {
+      "id": "public-course-measurement-psychometrics-and-validity-2-scenario",
+      "version": "3.0.0",
+      "title": "2×2 多质多法 CMB 方向反转（N=4000）与跨组强不变性截距偏移（N=2000×2）仿真情境",
+      "provenance": "依据 Andrew Gelman 等《Regression and Other Stories》、Daniël Lakens 统计推断教材及 EQUATOR Network 报告规范构造的教学合成情境。",
+      "purpose": "定量演示同一问卷共同方法因子如何把真实负相关反转成强正相关，以及在真实潜均值完全相等时，部分题项截距偏移如何制造高度显著的虚假组间均值差。",
+      "grain": "4000 名个体的 2 构念 × 2 方法合成观测矩阵 + 两组各 2000 名个体的 4 题项测量方程仿真截面。",
+      "coverage": "覆盖内容/效标/构念效度体系、MTMM 三类相关块、CMB 机制与阻断、测量不变性四级阶梯及部分强不变性边界。",
+      "timeSemantics": "单期截面潜变量生成模型仿真。",
+      "limitations": [
+        "多群组验证性因子分析（MG-CFA）在真实研究中需配合 CFI、RMSEA 与 SRMR 拟合差值综合判定，而非仅看易受大样本影响的卡方检验。",
+        "当全部题项截距系统漂移且缺乏锚定题时，单靠观测数据无法区分真实潜均值差与全局截距偏移，需结合认知访谈或客观效标外部锚定。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 构念效度、收敛/区分效度（MTMM）与跨群组测量不变性边界\n\n一把始终偏高 `10` 公斤的体重秤信度极高却毫无准度。拿到一份 Cronbach $$\\alpha = 0.88$$ 的量表后，真正决定研究能否立住的核心拷问才刚开始——**这把尺子到底测到了目标构念，还是混进了作答习惯与社会赞许性，甚至在不同人群里悄悄变了刻度？** 本节依据《Regression and Other Stories》、Daniël Lakens 教材与牛津 EQUATOR 规范，系统打通 **内容效度与效标效度** 、 **收敛效度与区分效度 MTMM** 、 **共同方法偏差 CMB** 以及 **跨群体测量不变性层级** 。\n\n## 学完能做什么\n\n- 用多质多法（MTMM）相关矩阵量化检验收敛效度与区分效度，识别同一问卷来源引发的共同方法偏差（CMB）。\n- 按形态—弱（载荷）—强（截距）不变性三级门槛核查跨地区/跨人群量表得分是否具备直接比较均值的合法性。\n\n## 一、内容效度与效标效度，以及收敛效度与区分效度 MTMM 矩阵判据\n\n效度不是贴在量表包装盒上的永久标签，而是“针对特定用途与人群、由得分做推论的证据链充分程度”，立于三层支柱：\n1. **内容效度与效标效度** ：**内容效度** 检验题项是否无遗漏覆盖构念维度（靠独立专家盲评 CVI 与认知访谈，而非内部拍脑袋的“表面效度”）；**效标效度** 核查得分与外部金标准的关联（同步对应称同时效度，预测未来结局称预测效度）。\n2. **收敛效度与区分效度 MTMM** ：Campbell 与 Fiske（1959）创立的 **多质多法矩阵（MTMM）** 要求用至少 `2` 种独立方法（如自评问卷 $$M_1$$ 与客观行为日志 $$M_2$$）同步测至少 `2` 个不同构念（$$T_1, T_2$$），将相关矩阵拆成三块：\n\n| MTMM 相关块 | 定义（构念 × 方法） | 检验目标 | 合格判据 |\n|---|---|---|---|\n| **单质异法对角线** | 同构念、不同方法（$$T_1 M_1$$ vs $$T_1 M_2$$） | **收敛效度** | 显著且较高（异法测同一特质应收敛） |\n| **异质异法三角块** | 不同构念、不同方法（$$T_1 M_1$$ vs $$T_2 M_2$$） | **纯净区分效度** | 显著低于同列/同行收敛相关 |\n| **异质同法三角块** | 不同构念、相同方法（$$T_1 M_1$$ vs $$T_2 M_1$$） | **方法偏差警报** | 亦须低于收敛相关；若反超即方法压倒特质 |\n\n在结构方程中还可叠加平均萃取方差（AVE）与异质—单质比率（HTMT `< 0.85`）进一步把关区分效度。\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)\n\n## 二、共同方法偏差 CMB 机理与跨群体测量不变性层级门槛\n\n为何异质同法块频频爆雷？元凶是 **共同方法偏差 CMB** 。当自变量与因变量出自同一批受访者、同一时点与同一问卷格式时，作答风格、当日情绪与社会赞许性会形成隐藏 **共同方法因子** $$M_{\\text{CMB}}$$，向两项得分注入同向协方差：\n\n$$\n\\begin{aligned}\nY_1 &= \\alpha_1 T_1 + \\gamma_1 M_{\\text{CMB}} + e_1 \\\\\nY_2 &= \\alpha_2 T_2 + \\gamma_2 M_{\\text{CMB}} + e_2 \\\\\n\\text{Cov}(Y_1, Y_2) &= \\alpha_1 \\alpha_2 \\text{Cov}(T_1, T_2) \\\\\n&\\quad + \\gamma_1 \\gamma_2 \\text{Var}(M_{\\text{CMB}})\n\\end{aligned}\n$$\n\n只要后项足够大，哪怕真实 $$\\text{Cov}(T_1, T_2) < 0$$，同源问卷也能硬生生测出强正相关！\n\n跨地区、跨性别或跨部门比较得分时，还须跨越 **跨群体测量不变性层级** 。对群组 $$g$$ 个体 $$i$$ 的第 $$j$$ 题观测分：\n\n$$\n\\begin{aligned}\nX_{ij}^{(g)} &= \\tau_j^{(g)} + \\lambda_j^{(g)} \\eta_i^{(g)} \\\\\n&\\quad + \\varepsilon_{ij}^{(g)}\n\\end{aligned}\n$$\n\n其中 $$\\lambda_j^{(g)}$$ 为因子载荷（刻度斜率），$$\\tau_j^{(g)}$$ 为题项截距（刻度零点）。统计比较权限按层级递进：\n\n| 不变性层级 | 跨组相等参数约束 | 解锁的合法统计比较 |\n|---|---|---|\n| **1. 形态不变性** | 相同因子结构图 | 仅确认维度形态一致（不可比斜率或均值） |\n| **2. 弱 / 度量不变性** | $$\\lambda_j^{(A)} = \\lambda_j^{(B)}$$ | **可比较相关与回归斜率**（仍不可比均值！） |\n| **3. 强 / 标量不变性** | 增约束 $$\\tau_j^{(A)} = \\tau_j^{(B)}$$ | **正式解锁潜均值与观测均分跨组比较** |\n| **4. 严格不变性** | 增约束残差方差跨组相等 | 原始总分方差与信度严格可比 |\n\n若未通过 **强（标量）不变性** ——例如 B 地区文化更含蓄导致部分题截距天然偏低 `-0.8`——裸比原始均分就会把“表达风格”误判成“真实鸿沟”。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)\n\n## 三、纯 Python 仿真：MTMM 共同方法偏差反转与违背强不变性制造虚假组差\n\n下方零依赖纯 Python 3 同步复现：① 倦怠 $$T_1$$ 与创新 $$T_2$$ 真实相关 **`-0.20`**，但自评问卷 $$M_1$$ 混入权重 `0.65` 的共同方法因子，客观日志 $$M_2$$ 无同源污染；② A、B 两组真实潜均值 **严格相等**（均服从 $$\\mathcal{N}(0, 1)$$）且载荷相同（满足弱不变性），仅因 B 组后 `2` 题截距偏低 `-0.8`（违背强不变性），检视观测均分差与 $$z$$ 值：\n\n```python\nimport math, random, statistics\n\ndef corr(x, y):\n    mx, my = statistics.mean(x), statistics.mean(y)\n    num = sum((a - mx) * (b - my) for a, b in zip(x, y))\n    return num / math.sqrt(sum((a - mx)**2 for a in x) * sum((b - my)**2 for b in y))\n\nrandom.seed(2026)\nN_M = 4000\nz1 = [random.gauss(0, 1) for _ in range(N_M)]\nz2 = [random.gauss(0, 1) for _ in range(N_M)]\nT1 = z1\nT2 = [-0.20 * a + math.sqrt(1 - 0.04) * b for a, b in zip(z1, z2)]\nM1_cmb = [random.gauss(0, 1) for _ in range(N_M)]\nT1M1 = [0.65 * t + 0.65 * m + random.gauss(0, 0.40) for t, m in zip(T1, M1_cmb)]\nT2M1 = [0.65 * t + 0.65 * m + random.gauss(0, 0.40) for t, m in zip(T2, M1_cmb)]\nT1M2 = [0.80 * t + random.gauss(0, 0.60) for t in T1]\nT2M2 = [0.80 * t + random.gauss(0, 0.60) for t in T2]\nprint(f\"单质异法(收敛): r(T1M1,T1M2)={corr(T1M1,T1M2):+.3f}, r(T2M1,T2M2)={corr(T2M1,T2M2):+.3f}\")\nprint(f\"异质同法(受CMB): r(T1M1,T2M1)={corr(T1M1,T2M1):+.3f} (真实=-0.200竟反转为正!)\")\nprint(f\"异质异法(区分): r(T1M1,T2M2)={corr(T1M1,T2M2):+.3f}, r(T2M1,T1M2)={corr(T2M1,T1M2):+.3f}, \"\n      f\"r(T1M2,T2M2)={corr(T1M2,T2M2):+.3f}\")\n\nrandom.seed(7)\nN_G = 2000\neta_A = [random.gauss(0, 1) for _ in range(N_G)]\neta_B = [random.gauss(0, 1) for _ in range(N_G)]\nlam, tau_A, tau_B = [0.8]*4, [3.0, 3.0, 3.0, 3.0], [3.0, 3.0, 2.2, 2.2]\nsc_A = [sum(tau_A[j] + lam[j]*e + random.gauss(0, 0.6) for j in range(4))/4 for e in eta_A]\nsc_B = [sum(tau_B[j] + lam[j]*e + random.gauss(0, 0.6) for j in range(4))/4 for e in eta_B]\ndiff = statistics.mean(sc_A) - statistics.mean(sc_B)\nse_d = math.sqrt(statistics.variance(sc_A)/N_G + statistics.variance(sc_B)/N_G)\nprint(f\"强不变性违背(真差=0): A={statistics.mean(sc_A):.3f} vs B={statistics.mean(sc_B):.3f} \"\n      f\"| 虚假差={diff:+.3f} (z={diff/se_d:.1f})\")\n```\n\n| 仿真诊断项 | 真实设定 | 观测统计输出 | 效度失效机理 |\n|---|---|---|---|\n| **单质异法（收敛）** | 同特质不同源 | `r = +0.515 / +0.518` | 异法收敛良好，证实两构念可被稳定捕捉 |\n| **异质异法（区分）** | 真实 `-0.200` | `r = -0.107 / -0.113 / -0.139` | 方向忠实还原负相关（受测量误差略衰减） |\n| **异质同法（CMB）** | 真实 `-0.200` | **`r = +0.341`** | 同源问卷方法方差强行把负相关反转成强正相关 |\n| **跨组强不变性违背** | 真潜均值差 **`0.000`** | `A=3.017` vs `B=2.590`，**虚假差 `+0.427`（`z=15.8`）** | 仅 2 题截距偏低 `-0.8`，在零真差下造出假鸿沟 |\n\n依据：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 四、实战排雷：表面效度迷信、Harman 单因子幻觉与裸比均值\n\n1. **把表面效度包装成构念效度**：内部觉得“题目贴切”零实证效力，须补齐专家 CVI 内容效度、外部效标与 MTMM 闭环。\n2. **迷信 Harman 单因子 `< 50%` 免检 CMB**：多维构念下第一主成分几乎天然低于 `50%`，对足以颠倒回归符号的 CMB 毫无警觉。正途是在采集端做 **多源异法、分时隔离与盲评效标** ，辅以潜变量标记因子核查。\n3. **跳过强不变性硬做跨文化/跨性别均值排名**：发现少数题项存在差异功能（DIF）时，应建立 **部分强不变性** 模型，靠至少 `2` 道恒定锚定题对齐标尺再比潜均值，切忌直接拿总分做 $$t$$ 检验。\n\n依据：[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 使用时注意\n\n- 效度随语种、人群与用途动态迁移：英文样本验证通过的量表跨文化翻译后，必须重新核验内容回译、MTMM 与跨组不变性。\n- 若预算有限，至少应在核心子样本上补采第二类客观方法数据，是识破 CMB 性价比最高的投资。\n\n参考权威来源：[Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)](https://avehtari.github.io/ROS-Examples/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)。\n\n教学案例为合成心理测量与构念验证情境，仅用于方法论训练，不构成具体组织评测或临床量表认证依据。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "gelman-regression-stories",
+        "version": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+        "title": "Regression and Other Stories (Andrew Gelman, Jennifer Hill & Aki Vehtari)",
+        "author": "Columbia University / Aalto University · Gelman & Vehtari",
+        "url": "https://avehtari.github.io/ROS-Examples/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "经典实证回归与测量教材，阐释效标关联、潜在变量测量误差以及跨组比较中度量口径一致性约束。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放科研推断教材，深入剖析构念效度论证链、多方法收敛区分检验与跨群体推论边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "equator-network",
+        "version": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3",
+        "title": "EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research",
+        "author": "EQUATOR Network · University of Oxford",
+        "url": "https://www.equator-network.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "牛津大学国际研究透明报告体系，规范量表开发、效度验证及跨文化适应报告清单要求。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某跨国组织用同一份中文与英文翻译版“员工敬业度 5 点量表”调查甲、乙两个地区分部，确认两地验证性因子模型结构相同、且每道题的因子载荷也完全相等（满足弱/度量不变性），但尚未检验题项截距是否相等。此时直接用两样本 $$t$$ 检验比较甲、乙两地的量表平均分，这种做法是否合法？",
+    "options": [
+      "不合法 —— 弱（度量）不变性仅保证斜率与相关可跨组比较；直接比较均值前必须通过强（标量/截距）不变性检验，否则文化作答截距偏移会凭空造出虚假组差。",
+      "完全合法 —— 只要因子载荷跨组相等，就足以证明两地量表刻度与零点完全一致，可以直接进行均值差异检验。",
+      "不合法，只要在样本量大于 1000 时跳过截距检验改用非参数检验，就能彻底消除作答风格造成的均值偏差。"
+    ],
+    "correctIndex": 0,
+    "explanation": "测量方程 $$X_{ij}^{(g)} = \\tau_j^{(g)} + \\lambda_j^{(g)} \\eta_i^{(g)} + \\varepsilon_{ij}^{(g)}$$ 中，弱（载荷）不变性仅锁定斜率 $$\\lambda_j$$，允许两地比较回归关系与相关系数；若两地截距 $$\\tau_j$$ 不等（如某地区文化更谦逊保守），即便真实潜均值完全相等，原始均分仍会出现系统性偏差，且样本量越大、检验越会把这份系统偏差吹成高度显著的虚假差异（如正文中 `z = 15.8`）。因此比较均值前必须检验强（标量）不变性。"
+  },
+  "concepts": [
+    "内容效度与效标效度",
+    "收敛效度与区分效度 MTMM",
+    "共同方法偏差 CMB",
+    "跨群体测量不变性层级"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成测量理论、信效度检验与抽样偏差第 2 节编审：含内容/效标效度与 Campbell-Fiske MTMM 判据、共同方法偏差机理、形态—弱—强—严格测量不变性四级阶梯、CMB 反转与截距偏移纯 Python 仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:15:00.000Z",
+    "sourceHashes": {
+      "gelman-regression-stories": "11db832ec024eb897eed6fff41d505a39d4447b10e3d1756d0661ba5a06d8cf9",
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+      "equator-network": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3"
+    },
+    "sourceUrls": {
+      "gelman-regression-stories": "https://avehtari.github.io/ROS-Examples/",
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/",
+      "equator-network": "https://www.equator-network.org/"
+    },
+    "contractHash": "2d6a3adcc229026da1f16ec6a76b326f6cbdcb46de149e9eaa747d1bf68bb608"
+  }
+}

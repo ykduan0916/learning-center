@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-experimental-and-observational-designs-2",
+      "version": "3.0.0",
+      "title": "进阶实验结构：析因交互、重复测量交叉试验（洗脱期）与整群随机化",
+      "subtitle": "打通 2×2 全因子交互样本量陷阱、被试内交叉试验方差缩减与半衰期洗脱推导，用纯 Python 仿真延滞污染与整群设计效应（DEFF），掌握整群随机化与阶梯楔形设计的时间混杂治理。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-experimental-and-observational-designs-2-goal-1",
+          "statement": "定量对比个体被试内交叉试验的方差缩减优势与延滞效应（Carryover）污染风险，计算安全洗脱期设计。",
+          "evidence": "能够用组内相关系数估算交叉相对效率、用半衰期公式核算安全洗脱期，并用 Python 仿真延滞偏倚。"
+        },
+        {
+          "id": "public-course-experimental-and-observational-designs-2-goal-2",
+          "statement": "识别院系/社区干预中的组间沾染问题，用整群随机化（CRT）与阶梯楔形设计在伦理与因果严谨间取得平衡。",
+          "evidence": "能够计算设计效应 DEFF 与有效样本量，解释忽略聚群如何导致 I 类错误膨胀，并说明阶梯楔形设计对日历时间趋势的校正要求。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-experimental-and-observational-designs-2-start-1",
+          "statement": "建议已完成随机对照试验基础（随机化、分配隐藏与盲法），并熟悉方差、标准误与统计功效概念。",
+          "checkPrompt": "某降压药研究计划在 20 家社区卫生中心（每中心 30 名患者，共 600 人）按中心整群随机开展标准化随访干预，结局的组内相关系数 $$\\text{ICC} = 0.05$$。若统计师把这 600 名患者直接当作独立个体做两样本 $$t$$ 检验，会发生什么后果？",
+          "ifUnknown": "先完成起点自测暴露个体独立性误区，再依次梳理析因、交叉与整群三种进阶实验结构，并通过纯 Python 仿真直观查看 I 类错误飙升幅度。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 2×2 析因交互分析、交叉方差缩减与半衰期洗脱计算、整群 DEFF 纯 Python 仿真与阶梯楔形排雷演练。"
+      },
+      "materials": [
+        {
+          "id": "nist-experiment",
+          "version": "586af592c32f94f47bfb47eb3a5378f907a28aa878fd898052160173026b2275"
+        },
+        {
+          "id": "consort-statement",
+          "version": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8"
+        },
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-experimental-and-observational-designs-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "请依次评估以下两个真实感科研设计决策：\n- **场景甲（慢病新药评估）**：某稳定型哮喘支气管扩张剂消除半衰期 $$t_{1/2} = 18$$ 小时，患者肺功能基线个体间标准差 $$\\sigma_b = 12$$、个体内波动 $$\\sigma_w = 6$$。团队纠结采用平行两臂 RCT 还是 AB/BA 交叉试验；若做交叉，有人提议仅留 `2` 天（48 小时）洗脱期，并打算先用假设检验测试延滞效应，若 $$p < 0.05$$ 再回退只用第一周期数据。\n- **场景乙（医院手卫生干预）**：某院感科在 24 个病房（每病房平均 `40` 名患者，$$\\text{ICC} = 0.05$$）测试新型床旁消毒提醒流程。方案 A 在同一病房内按患者个体随机；方案 B 按病房整群随机；方案 C 因全部病房主任都希望最终用上新流程，拟采用分 4 批上线、每批 6 个病房的阶梯楔形设计。\n\n请完成三步量化决策：\n1. 对场景甲计算交叉试验相对平行试验的样本量节省倍数，并核算 `48` 小时洗脱后的残留比例与达 `<1%` 残留所需的最短洗脱天数，指出“先检验延滞再回退”为何违规；\n2. 对场景乙说明方案 A 为何失效，并计算方案 B 的设计效应 $$\\text{DEFF}$$ 与 960 名患者的等效独立样本量 $$N_{\\text{eff}}$$；\n3. 指出方案 C（阶梯楔形设计）最大的统计风险，并说明建模必须加入哪些控制项。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "场景甲先算 $$\\rho = \\sigma_b^2 / (\\sigma_b^2 + \\sigma_w^2)$$，再套用相对效率 $$2 / (1 - \\rho)$$ 与半衰期残留 $$(1/2)^{t/t_{1/2}}$$；场景乙套用 $$\\text{DEFF} = 1 + (m - 1)\\text{ICC}$$，并回忆阶梯楔形中干预观测天然偏向后期日历时间。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **场景甲量化与洗脱排雷**：组内相关系数 $$\\rho = 12^2 / (12^2 + 6^2) = 144 / 180 = 0.80$$。**2x2 交叉试验与延滞洗脱期** 相对平行 RCT 的样本量效率倍数为 $$2 / (1 - 0.80) = 10$$ 倍（仅需平行试验 `1/10` 的人数即可达到相同精度）。但 `48` 小时仅为 $$48 / 18 = 2.67$$ 个半衰期，药物残留仍高达 $$(1/2)^{2.67} \\approx 15.8\\%$$，严重污染第二周期！要令残留降至 `1%` 以下至少需 `7` 个半衰期（$$7 \\times 18 = 126$$ 小时，约 `5.25` 天，工程上宜设 `6` 至 `7` 天）。此外，“先检验延滞、显著就回退第一周期”的两阶段预检法会使最终 I 类错误率剧烈膨胀至 `10%` 以上且功效极低，必须在设计阶段靠充分洗脱杜绝延滞，而非事后靠检验修补。\n2. **场景乙沾染与 DEFF 核算**：同一病房内护士会交叉照护不同病床，方案 A 必然引发严重组间沾染，把干预效果稀释向零。方案 B（ **整群随机化与沾染防控** ）下 $$\\text{DEFF} = 1 + (40 - 1) \\times 0.05 = 2.95$$，表面 `960` 名患者的有效独立样本量仅为 $$960 / 2.95 \\approx 325.4$$ 人，样本量规划必须乘以 `2.95` 且优先增加病房数而非盲目扩充单病房人数。\n3. **阶梯楔形设计风险治理**：方案 C 能兼顾全院最终受益与分批实施资源限制，但由于随着时间推进越来越多病房转入干预态，干预观测系统性集中在后期月份，极易与院感季节波动或同步质量改进产生 **日历时间混杂** 。分析时必须采用包含日历周期固定效应与病房随机效应的混合效应模型，并核查时间 × 干预的潜在变异。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-experimental-and-observational-designs-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-experimental-and-observational-designs-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某降压药研究计划在 20 家社区卫生中心（每中心 30 名患者，共 600 人）按中心整群随机开展标准化随访干预，结局的组内相关系数 $$\\text{ICC} = 0.05$$。若统计师把这 600 名患者直接当作独立个体做两样本 $$t$$ 检验，会发生什么后果？",
+      "transfer": {
+        "id": "public-course-experimental-and-observational-designs-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某慢病康复中心计划同时评估两种干预：饮食指导 A 与运动打卡 B，设计了总样本量 `N = 200`（每格 50 人）的 $$2 \\times 2$$ 全因子析因试验，仅按“单主效应 80% 功效”估算样本量。试验结果显示：单独 A 降糖 `0.6%`，单独 B 降糖 `0.5%`，A+B 联合仅降糖 `0.4%`，但交互项检验 $$p = 0.14$$。项目负责人据此宣称“没有交互作用，应按边际合并宣称 A 和 B 均显著有效”。\n\n请运用 **全因子析因设计与交互作用** 的方差倍数原理，拆解该结论的统计漏洞，并说明如果团队想改用 **2x2 交叉试验与延滞洗脱期** 提升检验功效，需要满足哪两条不可妥协的前提条件。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的交互项功效诊断与交叉适用性判断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "现实中行为干预洗脱与多因素外推边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **交互作用 4 倍样本量陷阱**：本案交互点估计为 $$(0.4 - 0.6) - (0.5 - 0.0) = -0.7\\%$$（明显的拮抗信号：合用反而劣于单用！）。由于交互对比涉及四个格子均值线性组合，其方差是边际主效应估计方差的 **4 倍** （检测同量级交互所需样本量是主效应的 `4` 倍）。按单主效应功效估算的 `N = 200` 对交互项几乎毫无检出能力（功效可能不足 `30%`），因此 $$p = 0.14$$ 绝不等于“无交互”！强行按边际合并会把拮抗效应摊薄，导致对单药或联用效果的错误解读，应如实分格报告简单效应并明确功效不足。\n2. **改用 2x2 交叉试验的两条铁律**：① **病情稳定且可逆**——受试者基线血糖状态在两周期内不能持续单向恶化或永久治愈；② **无不可洗脱的心理/行为延滞**——饮食指导与运动习惯属于**认知技能与行为学习干预**，一旦第一周期学会便无法像药物那样靠半衰期代谢清除（永久性学习延滞），因此行为教育类干预原则上 **不适用** 交叉设计，强行交叉只会严重低估真实疗效！",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "析因交互方差膨胀、交叉效率增益与安全洗脱期计算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为析因试验自带交互检验充足功效，或误以为行为学习类干预也能随意做交叉洗脱。"
+            },
+            {
+              "level": 1,
+              "description": "知道交叉能减小个体差异、洗脱期需看半衰期，但未能定量推导出相对效率公式或忽略两阶段预检陷阱。"
+            },
+            {
+              "level": 2,
+              "description": "准确计算析因交互 4 倍样本需求、交叉效率比与半衰期洗脱门槛，并能识别延滞污染机制与不可洗脱干预边界。"
+            }
+          ],
+          "remediation": "复读第 1、2 节公式推导，复跑第 3 节交叉仿真对比无延滞（功效 `95.7%`）与延滞 `λ=2.4`（均值低估至 `+3.76`）的定量差异。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "整群随机化 DEFF 核算与阶梯楔形时间混杂治理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "在易沾染的病房/校园场景坚持个体随机，或分析整群数据时直接套用个体独立 t 检验。"
+            },
+            {
+              "level": 1,
+              "description": "能计算 DEFF 与有效样本量，但未理解群数 K 优于群内人数 m，或忽视阶梯楔形设计的日历时间混杂。"
+            },
+            {
+              "level": 2,
+              "description": "熟练结合沾染风险选型 CRT / 阶梯楔形设计，准确核算 DEFF 与聚群 I 类错误膨胀，并构建含时间周期固定效应的混合模型思路。"
+            }
+          ],
+          "remediation": "复跑第 3 节聚群仿真观察 ICC 从 `0.01` 升至 `0.10` 时朴素 I 类错误如何飙升至 `32.4%`，并重读第 4 节阶梯楔形日历混杂拆解。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "进阶实验选型与量化诊断采用分项量规自评，程序核查提交完整度；教学算例为合成科研方法情境，仅用于实验设计原理训练，不构成临床诊疗或行政管理建议。"
+    },
+    "dataset": {
+      "id": "public-course-experimental-and-observational-designs-2-scenario",
+      "version": "3.0.0",
+      "title": "被试内交叉方差缩减、延滞污染与整群随机化设计效应（DEFF）仿真情境",
+      "provenance": "基于 NIST 实验设计手册、CONSORT 扩展声明及 Daniël Lakens 统计推断开源教材构造的教学合成仿真情境。",
+      "purpose": "定量演示 2×2 交叉试验在强个体异质性下的功效飞跃与洗脱不足偏倚，以及整群数据忽略聚群导致的严重假阳性膨胀。",
+      "grain": "1500 次平行 vs 交叉重复试验（N=40）与 1500 次整群零假设检验（K=20 群 × m=30 人）。",
+      "coverage": "覆盖经验标准误、统计功效、半衰期残留曲线、DEFF、有效样本量与聚群校正前后 I 类错误率。",
+      "timeSemantics": "双周期交叉洗脱动力学及横截面整群对照实验仿真。",
+      "limitations": [
+        "半衰期指数衰减假定一级药代动力学且药效衰减与血药浓度同步，若存在受体不可逆结合或生物标志物滞后，所需洗脱期会远超血药半衰期。",
+        "整群仿真采用等群大小与平衡分配；当各群人数差异悬殊时，需按群大小变异系数对 DEFF 做额外上调。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 进阶实验结构：析因交互、重复测量交叉试验（洗脱期）与整群随机化\n\n标准双臂平行 RCT 并非万能模具：想在有限经费内同时检验两种干预是否协同、患者个体差异极大淹没信号，或病房与班级里的个体必然互相影响时，硬套平行试验要么样本量天价，要么结果被严重沾染。依据 NIST 实验设计手册、CONSORT 扩展规范与 Daniël Lakens 统计推断教材，本节建立析因、交叉与整群三类进阶实验结构的定量选型框架。\n\n## 学完能做什么\n\n- 定量对比个体被试内交叉试验的方差缩减优势与延滞效应（Carryover）污染风险，计算安全洗脱期设计。\n- 识别院系/社区干预中的组间沾染问题，用整群随机化（CRT）与阶梯楔形设计在伦理与因果严谨间取得平衡。\n\n## 一、全因子析因设计与交互作用：主效应分离与协同/拮抗陷阱\n\n**全因子析因设计与交互作用** 将受试者随机分配至 $$2 \\times 2 = 4$$ 个组合格：$$(0, 0)$$、仅 A $$(1, 0)$$、仅 B $$(0, 1)$$ 与联合 $$(1, 1)$$，对应格子真均值 $$\\mu_{00}, \\mu_{10}, \\mu_{01}, \\mu_{11}$$。当 A 与 B 无交互作用时，用同一份样本就能同时比较含 A 与不含 A、含 B 与不含 B 的边际均值，相当于“一份预算做两场试验”。但必须警惕 **交互作用（Interaction）** 定义：\n\n$$\n\\begin{aligned}\nI_{AB} &= (\\mu_{11} - \\mu_{10}) - (\\mu_{01} - \\mu_{00}) \\\\\n&= \\mu_{11} - \\mu_{10} - \\mu_{01} + \\mu_{00}\n\\end{aligned}\n$$\n\n设每格样本量为 $$n_c$$、误差方差为 $$\\sigma^2$$。边际主效应估计方差为 $$\\sigma^2 / n_c$$，而四格线性组合交互项 $$\\hat{I}_{AB}$$ 的估计方差为：\n\n$$\n\\begin{aligned}\n\\text{Var}(\\hat{I}_{AB}) &= \\frac{4\\sigma^2}{n_c} \\\\\n&= 4 \\cdot \\text{Var}(\\hat{\\Delta}_{\\text{main}})\n\\end{aligned}\n$$\n\n这揭示了高频功效陷阱：**检出与主效应同量级的交互作用需要 4 倍总样本量**（交互为主效应一半时更是暴增至 16 倍）！按主效应算样本后看到交互 $$p = 0.15$$ 绝不能断言“无交互”并盲目合并边际，须事前明确目标是独立并行评估还是检验联合协同。\n\n依据：[Design of Experiments](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 二、2x2 交叉试验与延滞洗脱期：被试内方差缩减与半衰期计算\n\n在慢病对症治疗或认知测试中，总方差 $$\\sigma^2 = \\sigma_b^2 + \\sigma_w^2$$ 中个体间方差 $$\\sigma_b^2$$ 常远超个体内波动 $$\\sigma_w^2$$，定义组内相关系数 $$\\rho = \\sigma_b^2 / \\sigma^2$$。**2x2 交叉试验与延滞洗脱期** 采用 AB/BA 对称随机序列，每人充当自身对照。取被试内差值 $$D_i = Y_{i,T} - Y_{i,C}$$ 时，个体基线效应 $$u_i$$ 精确抵消！总人数 $$N$$ 相同时，平行与交叉方差及相对样本量效率为：\n\n$$\n\\begin{aligned}\n\\text{Var}(\\hat{\\Delta}_{p}) &= \\frac{4\\sigma^2}{N}, \\\\\n\\text{Var}(\\hat{\\Delta}_{c}) &= \\frac{2(1 - \\rho)\\sigma^2}{N}, \\\\\n\\frac{N_{\\text{par}}}{N_{\\text{cross}}} &= \\frac{2}{1 - \\rho}\n\\end{aligned}\n$$\n\n当 $$\\rho = 0.80$$ 时，交叉试验仅需平行 RCT **十分之一** 人数即可获同等精度，且 AB/BA 对称消除了统一周期漂移。但其致命隐患是 **延滞效应（Carryover）** ：若第一周期干预 A 在第二周期残余效应 $$\\lambda$$，标准估计量会系统性低估为 $$E[\\hat{\\Delta}_{\\text{cross}}] = \\Delta - \\lambda / 2$$。\n\n药理学试验须靠 **充分洗脱期（Washout Period）** 根除延滞。一级消除下血药残留按半衰期 $$t_{1/2}$$ 指数衰减：\n\n$$\n\\frac{C(t)}{C_0} = \\left(\\frac{1}{2}\\right)^{t / t_{1/2}}\n$$\n\n`5` 个半衰期残留降至 `3.125%`，`7` 个半衰期低于 `0.8%`。务必严守两条红线：① **不可逆治愈或行为学习干预（手术、技能培训）严禁做交叉**；② **拒绝先检延滞、显著就退回第一周期的两阶段预检法**（会剧烈抬高 I 类假阳性率）。\n\n依据：[Design of Experiments](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)；[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)\n\n## 三、纯 Python 仿真：交叉方差缩减、延滞污染与整群设计效应（DEFF）\n\n下方零依赖纯 Python 3 代码验证三组核心定量规律：① 在 $$\\rho = 0.80$$、真 $$\\Delta = 5.0$$、$$N = 40$$ 下比较平行、充分洗脱交叉与延滞 $$\\lambda = 2.4$$ 交叉的精度与功效；② 计算半衰期残留曲线；③ 在零真效应（$$\\Delta = 0$$）的 `20` 群 × `30` 人整群试验中量化 DEFF 及忽略聚群的 I 类错误暴涨：\n\n```python\nimport math, random, statistics\nrng = random.Random(2026)\n\n# 1. 平行RCT vs 2x2交叉(充分洗脱 vs 延滞λ=2.4), N=40, ρ=0.80, Δ=5.0\nfor tag, mode in [(\"平行两臂RCT\", 0), (\"2x2交叉(充分洗脱)\", 1), (\"2x2交叉(延滞λ=2.4)\", 2)]:\n    ests, sig = [], 0\n    for _ in range(1500):\n        if mode == 0:\n            yt = [5 + rng.gauss(0, 12) + rng.gauss(0, 6) for _ in range(20)]\n            yc = [rng.gauss(0, 12) + rng.gauss(0, 6) for _ in range(20)]\n            est = statistics.mean(yt) - statistics.mean(yc)\n            se = math.sqrt((statistics.variance(yt) + statistics.variance(yc)) / 20)\n        else:\n            lam = 0.0 if mode == 1 else 2.4\n            dab = [5 - lam + rng.gauss(0, 6) - rng.gauss(0, 6) for _ in range(20)]\n            dba = [5 + rng.gauss(0, 6) - rng.gauss(0, 6) for _ in range(20)]\n            est = 0.5 * (statistics.mean(dab) + statistics.mean(dba))\n            se = 0.5 * math.sqrt((statistics.variance(dab) + statistics.variance(dba)) / 20)\n        ests.append(est); sig += abs(est / se) >= 1.96\n    print(f\"{tag}: 均值={statistics.mean(ests):+.2f}, SE={statistics.stdev(ests):.2f}, 功效={sig/15:.1f}%\")\n\nfor k in (3, 5, 7, 10): print(f\"洗脱{k:2d}个半衰期: 残留={(0.5**k)*100:.3f}%\")\n\n# 2. 整群随机化(K=20群×m=30人, 真Δ=0): DEFF与忽略聚群I类错误膨胀\nfor icc in (0.01, 0.05, 0.10):\n    sb, sw, nfp, cfp = math.sqrt(icc), math.sqrt(1 - icc), 0, 0\n    for _ in range(1500):\n        ta, ca, tm, cm = [], [], [], []\n        for k in range(20):\n            u = rng.gauss(0, sb); ys = [u + rng.gauss(0, sw) for _ in range(30)]\n            (ta if k < 10 else ca).extend(ys); (tm if k < 10 else cm).append(statistics.mean(ys))\n        d = statistics.mean(ta) - statistics.mean(ca)\n        nfp += abs(d / math.sqrt((statistics.variance(ta) + statistics.variance(ca)) / 300)) >= 1.96\n        cfp += abs(d / math.sqrt((statistics.variance(tm) + statistics.variance(cm)) / 10)) >= 2.101\n    deff = 1 + 29 * icc\n    print(f\"ICC={icc:.2f}: DEFF={deff:.2f}, N_eff={600/deff:5.1f}/600, 朴素I类={nfp/15:4.1f}%, 校正={cfp/15:4.1f}%\")\n```\n\n仿真输出结果构成清晰的量化标尺：\n\n| 仿真模块与设定 | 关键实测输出 | 设计启示 |\n|---|---|---|\n| 平行两臂 RCT（$$N=40$$） | 均值 `+4.99`，SE `4.22`，功效 **`23.7%`** | 基线噪音淹没信号，严重欠功效 |\n| 2×2 交叉（充分洗脱） | 均值 **`+4.96`**，SE **`1.31`**，功效 **`95.7%`** | SE 缩小超 3 倍，同人数功效跃至 `95.7%` |\n| 2×2 交叉（延滞 $$\\lambda=2.4$$） | 均值跌至 **`+3.76`**（偏低约 $$\\lambda/2=1.20$$） | 洗脱不足截走近四分之一真实疗效 |\n| 洗脱 3 / 5 / 7 / 10 半衰期 | 残留 `12.500%` / `3.125%` / `0.781%` / `0.098%` | 至少设 `5` 至 `7` 个半衰期保安全 |\n| 整群 ICC `0.01` / `0.05` / `0.10` | DEFF `1.29` / `2.45` / `3.90`；朴素假阳性 **`8.5%`** / **`21.5%`** / **`32.4%`** | 聚群校正后稳回名义 `5%`（`4.6%` / `4.9%` / `4.7%`） |\n\n仅 `0.05` 的温和组内相关就会把 `600` 人打折成 `244.9` 个等效独立样本；忽略聚群会让零疗效干预的假阳性率从 `5%` 失控飙至 `21.5%`（ICC `0.10` 时达 `32.4%`）！\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 四、整群随机化与沾染防控及阶梯楔形设计\n\n当干预载体是医生、教师或院区流程时，个体随机必然引发 **组间沾染（Contamination）** ——对照组蹭到干预，真实效应被稀释向零。解法是 **整群随机化与沾染防控** （CRT），以病房、社区或班级为单位整体随机。其方差膨胀系数即 **设计效应（Design Effect）** 为：\n\n$$\n\\text{DEFF} = 1 + (m - 1) \\cdot \\text{ICC}\n$$\n\n各群人数不均时须进一步乘以变异系数修正 $$1 + [(1 + \\text{CV}^2)\\bar{m} - 1]\\cdot \\text{ICC}$$。由此得出黄金资源法则：**单群人数 $$m$$ 增大后功效很快触顶，增加独立群数 $$K$$ 才是压低标准误与守住自由度的根本出路**（每臂宜至少 8 至 10 群），并须用群均值检验或线性混合效应模型分析。\n\n若社区出于公平伦理拒绝永久留对照，或人力只能分批上线，可采用 **阶梯楔形设计** （Stepped-Wedge CRT）：全部群从对照起步，按随机批次依次单向切入干预直至全覆盖。其最大陷阱是 **日历时间混杂** ——干预期观测系统性集中在后期月份，易与季节波动或同步改革混在一起。按 CONSORT 阶梯楔形扩展规范，混合效应模型必须显式纳入各时间周期固定效应与群随机效应。\n\n依据：[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 使用时注意\n\n- 交叉试验高度敏感于第二周期失访：受试者在首期后退组会破坏配对结构并引入选择偏倚，须配套严密随访。\n- 整群随机化若在群分配揭晓后再由群内医生招募患者，易触发招募选择偏倚；CONSORT 整群扩展建议尽量先锁定全员名单再随机，或由盲态团队招募。\n\n参考权威来源：[Design of Experiments](https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm)；[CONSORT Statement: Consolidated Standards of Reporting Trials](https://www.equator-network.org/reporting-guidelines/consort/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)。\n\n教学案例为合成科研方法情境，仅用于实验设计原理训练，不构成临床诊疗、药物研发或公共卫生决策建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nist-experiment",
+        "version": "586af592c32f94f47bfb47eb3a5378f907a28aa878fd898052160173026b2275",
+        "title": "Design of Experiments",
+        "author": "NIST/SEMATECH e-Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院实验设计手册，系统阐述全因子析因交互分解、区组化与重复测量方差缩减原理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "consort-statement",
+        "version": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8",
+        "title": "CONSORT Statement: Consolidated Standards of Reporting Trials",
+        "author": "CONSORT Group / EQUATOR Network",
+        "url": "https://www.equator-network.org/reporting-guidelines/consort/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "包含交叉试验、整群随机化试验（CRT）与阶梯楔形设计扩展清单，规范洗脱期、ICC、DEFF 与日历时间混杂的透明报告。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "埃因霍温理工大学开源统计推断教材，深入解析交互作用样本量膨胀、统计功效规划与聚群错误率控制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某降压药研究计划在 20 家社区卫生中心（每中心 30 名患者，共 600 人）按中心整群随机开展标准化随访干预，结局的组内相关系数 $$\\text{ICC} = 0.05$$。若统计师把这 600 名患者直接当作独立个体做两样本 $$t$$ 检验，会发生什么后果？",
+    "options": [
+      "低估真实标准误并导致 I 类假阳性错误率大幅膨胀——实际设计效应 DEFF 为 2.45，有效样本量仅约 245 人，零疗效干预的假阳性率会从 5% 飙升至 22% 以上。",
+      "结果会变得过于保守——因为把 600 人当独立样本会夸大标准误，使真实疗效更难达到显著。",
+      "只要总人数达到 600 人且 ICC 小于 0.10，聚群效应可完全忽略，个体 t 检验仍能准确维持 5% 的假阳性水平。"
+    ],
+    "correctIndex": 0,
+    "explanation": "按公式 $$\\text{DEFF} = 1 + (30 - 1) \\times 0.05 = 2.45$$，同中心患者共享医生与环境，观测存在正相关，600 名患者的有效独立样本量仅剩 $$600 / 2.45 \\approx 245$$ 人。忽略聚群会严重低估标准误，使真实效应为零时的假阳性率从 `5%` 暴涨至 `22%` 以上。"
+  },
+  "concepts": [
+    "全因子析因设计与交互作用",
+    "2x2 交叉试验与延滞洗脱期",
+    "整群随机化与沾染防控",
+    "阶梯楔形设计"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实验与观察性设计第 2 节编审：涵盖 2x2 析因交互 4 倍样本量原理、交叉方差缩减与半衰期洗脱推导、纯 Python 交叉与整群 DEFF 仿真、阶梯楔形日历混杂治理及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:20:00.000Z",
+    "sourceHashes": {
+      "nist-experiment": "586af592c32f94f47bfb47eb3a5378f907a28aa878fd898052160173026b2275",
+      "consort-statement": "46f6b526ba0d0cadbac116b9ea895d09e075a477f37da4239d5043189e7bd3f8",
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+    },
+    "sourceUrls": {
+      "nist-experiment": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri31.htm",
+      "consort-statement": "https://www.equator-network.org/reporting-guidelines/consort/",
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/"
+    },
+    "contractHash": "0691d03877d2653b93a0429e7c16a2eeda2eaa4a0dddd34d56cd26d0b00369ad"
+  }
+}

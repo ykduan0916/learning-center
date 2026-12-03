@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-experimental-and-observational-designs-3",
+      "version": "3.0.0",
+      "title": "观察性研究架构：队列研究、病例对照（OR vs RR）与不朽时间偏倚（STROBE）",
+      "subtitle": "内置「为什么不朽时间偏倚能让无效神药凭空降 40% 死亡率」10 分钟速通卡：定量拆解 OR 与 RR 稀病近似边界，用纯 Python 复现不朽时间偏倚并以时变人时切分和靶向试验模拟根治，对照 STROBE 核查观察性研究红线。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-experimental-and-observational-designs-3-goal-1",
+          "statement": "定量区分相对危险度（RR）与比值比（OR），演示结局发生率较高时错把 OR 当作 RR 导致的倍数夸大。",
+          "evidence": "能够通过 Zhang-Yu 换算恒等式计算给定基线风险下的 OR 夸大倍数，并说明病例对照为何无法直接求 RR 及稀病近似失效红线。"
+        },
+        {
+          "id": "public-course-experimental-and-observational-designs-3-goal-2",
+          "statement": "用纯 Python 复现流行病学经典“不朽时间偏倚”如何把完全无效的干预凭空造出 `40%` 死亡率下降假象，并用靶向试验模拟（Target Trial）根治。",
+          "evidence": "能够识别静态事后暴露分类引入的不朽人时，通过时变暴露切分与时间零点对齐（Landmark / Target Trial）消除偏倚，并按 STROBE 清单审查观察性论文。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-experimental-and-observational-designs-3-start-1",
+          "statement": "建议先了解对照比较、混杂因素与随机对照试验的因果识别思路；若对“不朽时间偏倚”感到陌生，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "一项回顾性电子病历研究随访 `20,000` 名出院心衰患者 `1` 年，将“出院后 1 年内任意时间开过新药 X 处方者”归为用药组，其余归为未用药组，算出用药组死亡率比未用药组低 `40%`。即使该药完全无效，为什么几乎必然会算出这一惊人降幅？",
+          "ifUnknown": "先完成起点自测检验直觉盲区，再展开「10 分钟速通卡」看清“必须活着等到开药”的数学魔术，随后运行纯 Python 仿真验证靶向试验根治方案。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含不朽时间偏倚 10 分钟速通卡、OR vs RR 精确推导、20,000 人纯 Python 生存仿真、靶向试验模拟与 STROBE 报告核查。"
+      },
+      "materials": [
+        {
+          "id": "strobe-statement",
+          "version": "a7fc7dfde004a837a409ac19b4cc267a198f9c297a68dce1e5828eda6834f08d"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        },
+        {
+          "id": "equator-network",
+          "version": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-experimental-and-observational-designs-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "请诊断某医学期刊投稿中的两处典型方法学硬伤：\n- **硬伤甲（指标误读）**：一项队列研究报告，在非暴露组 3 年复发率高达 `30%` 的高危肿瘤人群中，某生物标志物阳性者的复发率是 `60%`。作者用 Logistic 回归得出比值比 $$\\text{OR} = 3.50$$，随后在摘要和新闻稿中写道：“该标志物阳性使患者复发风险升高至原来的 `3.5` 倍”。\n- **硬伤乙（设计偏倚）**：同一数据库另一篇论文以“确诊入库日”为随访起点（$$t = 0$$），将“随访期间连续服用降脂药满 180 天者”定义为长期服药组，其余患者（包括前 180 天内已去世者）全部划为对照组，最终得出长期服药使死亡风险暴降 `48%`，并在多因素模型中额外校正了随访第 90 天复查的胆固醇水平。\n\n请完成三步审稿诊断：\n1. 用精确公式核算硬伤甲的真实相对危险度 $$\\text{RR}$$ 与 $$\\text{OR}$$ 相对 $$\\text{RR}$$ 的夸大百分比，说明为何稀病近似在此彻底失效；\n2. 指出硬伤乙同时踩中了哪两类致命时间/因果陷阱（分别涉及入组时间零点与事后中间变量）；\n3. 给出按靶向试验模拟与 STROBE 规范重构该观察性研究的四条实操指令。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "硬伤甲直接算 $$\\text{RR} = p_1 / p_0 = 0.60 / 0.30$$ 并对比 $$\\text{OR} = \\text{RR} \\cdot (1 - p_0)/(1 - p_1)$$；硬伤乙注意“连服 180 天”意味着该组前 180 天绝对不能死（不朽时间），而第 90 天胆固醇是服药后的中介变量！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **OR 严重夸大 RR**：真实 **前瞻与回顾性队列相对危险度 RR** 为 $$\\text{RR} = 0.60 / 0.30 = 2.00$$（风险只是 `2.0` 倍而非 `3.5` 倍！）。代入换算关系 $$\\text{OR} = 2.00 \\times (1 - 0.30) / (1 - 0.60) = 3.50$$，**比值比 OR 把真实相对危险度夸大了 `75%`** 。当基线结局发生率超过 `10%` 时，稀病近似即告失效，队列研究应直接用改良 Poisson 回归或对数二项模型估计 RR，并同步报告绝对风险差（$$+30$$ 个百分点）。\n2. **双重致命陷阱**：① **不朽时间偏倚 Immortal Time Bias** ——要求“连续服药满 180 天”才算治疗组，人为赋予治疗组 `180` 天绝对不会死亡的不朽保护期，而所有在 180 天内早逝的患者全被塞进对照组，凭空制造巨额降死假象；② **过度调整中介变量偏倚**——第 90 天胆固醇位于“降脂药 → 降胆固醇 → 降死亡”的因果通路中间（Mediator），强行在回归中控制它会截断药物真实作用路径。\n3. **靶向试验与 STROBE 重构**：① 严格对齐入选资格、暴露判定与随访起点 $$T_0$$（如采用第 180 天 Landmark 或克隆—删失—加权靶向试验模拟）；② 用时变暴露人时切分，把服药前人时正确归入未暴露分母；③ 仅在基线 $$T_0$$ 之前测量并控制混杂变量，绝不控制用药后的中介或碰撞变量；④ 按 **STROBE 观察性报告核查** 清单完整呈现未校正与校正估计、绝对风险、受试者筛选流向图及残余混杂敏感性分析。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-experimental-and-observational-designs-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-experimental-and-observational-designs-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一项回顾性电子病历研究随访 `20,000` 名出院心衰患者 `1` 年，将“出院后 1 年内任意时间开过新药 X 处方者”归为用药组，其余归为未用药组，算出用药组死亡率比未用药组低 `40%`。即使该药完全无效，为什么几乎必然会算出这一惊人降幅？",
+      "transfer": {
+        "id": "public-course-experimental-and-observational-designs-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某互联网教育平台发布研究宣称：“付费购买年度会员（会员期 1 年内随时可升级购买）的用户，首年留存率比普通免费用户高出 `45%`”，并据此给增长团队加倍投放弹窗诱导升级。已知许多用户在注册后第 2 至第 6 个月才决定购买会员，而大量免费用户在注册首月便已彻底流失。\n\n请将该商业分析问题映射到 **不朽时间偏倚 Immortal Time Bias** 与 **STROBE 观察性报告核查** 框架中，说明为何“注册起 1 年内买过会员”的静态分组必然高估会员本身的留存拉动效果，并设计一套对齐时间零点的无偏评估方案（同时指出仍可能残存哪类混杂偏倚）。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的不朽时间机制映射与无偏评估方案",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "对齐时间零点后仍需警惕的混杂与选择边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **商业版不朽时间偏倚**：把“注册后 1 年内任意时点付费者”从注册日 $$t = 0$$ 起就打上会员标签，意味着这些用户在注册日至付费日之间 **必然没有流失** （否则不可能活到第 4 个月点击付费！）。这段“不可能流失的窗口”就是商业分析中的不朽时间——早期自然流失者全部被划进免费对照组，即便会员权益本身对留存零贡献，静态分组也会凭空造出数十个百分点的虚假留存优势。\n2. **时间零点对齐方案**：① 采用 **Landmark 靶向试验** （例如锁定注册满 `60` 天且当时仍活跃的用户群体，仅按第 60 天是否已付费分组，比较第 61 天至第 365 天的后续留存率）；或② 建立 **时变生存/离散风险模型** ，将用户在付费前的活跃天数严格计入免费组暴露人日，仅将付费后的观察期计入会员组，彻底剥离不朽时间。\n3. **残余混杂警示**：消除不朽时间偏倚后，主动付费用户仍往往具备更高的原始学习意愿与消费能力（自选择混杂 Confounding by Indication），必须在 $$T_0$$ 前匹配或调整基线活跃度、完课率等混杂协变量，并在报告中坦诚未观测意愿偏倚，切忌把观察性关联直接等同于弹窗推广的净因果收益。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "队列 RR 与病例对照 OR 边界辨析及稀病近似量化",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "在病例对照研究中强算发病率 RR，或在常见结局下直接把 Logistic 回归的 OR 解读为风险倍数。"
+            },
+            {
+              "level": 1,
+              "description": "知道 OR 会高估 RR 且仅在稀病下近似，但未能用精确公式核算偏差幅度或区分队列与病例对照抽样逻辑。"
+            },
+            {
+              "level": 2,
+              "description": "精准区分队列 RR 与病例对照 OR 的设计适用边界，能用 Zhang-Yu 关系量化高发结局的 OR 倍数夸大并选择恰当估计方法。"
+            }
+          ],
+          "remediation": "复读第 1 节四格表推导与第 2 节 OR/RR 夸大表，验证基线风险 `30%` 与 `45%` 时 OR 分别放大 `1.75` 倍与 `5.50` 倍的数学成因。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "不朽时间偏倚机制、靶向试验根治与 STROBE 核查",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "未能识别事后暴露分类引入的不朽保护期，或把普通基线混杂与不朽时间偏倚混为一谈。"
+            },
+            {
+              "level": 1,
+              "description": "能口头解释“必须活着等到用药”，但未能构造时变人时切分或对齐时间零点的靶向试验，或漏判中介/碰撞变量误控。"
+            },
+            {
+              "level": 2,
+              "description": "能复现并定量拆解不朽时间偏倚，熟练应用时变人时切分与靶向试验三点对齐根治，并按 STROBE 清单执行观察性报告核查。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第 2 节 20,000 人生存仿真，对照第 3 节靶向试验三点对齐与 STROBE 核查红线完成复盘。",
+          "goalIds": [
+            "public-course-experimental-and-observational-designs-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "观察性研究偏倚诊断与规范审查采用分项量规自评，程序核查提交完整度；教学算例为合成科研方法情境，仅用于流行病学与实证设计训练，不构成临床诊疗或药物评估意见。"
+    },
+    "dataset": {
+      "id": "public-course-experimental-and-observational-designs-3-scenario",
+      "version": "3.0.0",
+      "title": "常见结局 OR 夸大曲线与 20,000 人出院队列不朽时间偏倚仿真情境",
+      "provenance": "基于 STROBE 声明、EQUATOR Network 指南与 Nick Huntington-Klein《The Effect》研究设计框架构造的教学合成仿真情境。",
+      "purpose": "定量演示结局高发时 OR 偏离 RR 的爆发轨迹，并复现零疗效药物在静态分组下如何凭空产生 40% 死亡率下降假象及两种根治算法。",
+      "grain": "5 档基线风险解析曲线与 20,000 名连续时间生存模拟患者的 365 天随访记录。",
+      "coverage": "覆盖 RR/OR 偏离倍数、错误静态分组虚假 RR/IRR、时变人时切分 IRR 与 90 天 Landmark 靶向试验 RR。",
+      "timeSemantics": "连续天数指数风险生存过程与固定 365 天随访截尾窗口。",
+      "limitations": [
+        "仿真假定恒定基线死亡风险率与独立处方启动时间，纯粹分离出不朽时间偏倚；真实电子病历往往还叠加病情恶化触发开药的适应证混杂。",
+        "固定时点 Landmark 分析会丢弃 t0 前的早期事件与 t0 后的新发暴露，需根据临床起效窗口谨慎选择 Landmark 时点或升级为克隆—删失—加权靶向试验。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 观察性研究架构：队列研究、病例对照（OR vs RR）与不朽时间偏倚（STROBE）\n\n当暴露存在伦理伤害（如吸烟、工业毒物）、结局罕见或潜伏期长达数十年时，随机对照试验无法落地，只能转向观察性研究。但真实世界数据库潜伏着两类极隐蔽的数学陷阱：一是把常见结局的比值比（OR）错读成风险倍数（RR），二是让完全无效的糖丸凭空交出“降死亡率 40%”惊人答卷的不朽时间偏倚。依据 STROBE 声明、EQUATOR Network 与《The Effect》因果识别框架，本节打通观察性研究架构与排雷闭环。\n\n## 学完能做什么\n\n- 定量区分相对危险度（RR）与比值比（OR），演示结局发生率较高时错把 OR 当作 RR 导致的倍数夸大。\n- 用纯 Python 复现流行病学经典“不朽时间偏倚”如何把完全无效的干预凭空造出 `40%` 死亡率下降假象，并用靶向试验模拟（Target Trial）根治。\n\n## 【10 分钟速通卡】为什么不朽时间偏倚能让无效神药凭空降 40% 死亡率\n\n假设你拿到了 `20,000` 名出院心衰患者 `1` 年的电子病历，想评估新药 X 能否降低死亡率。该药其实 **100% 无效** ——吃不吃药每天的死亡风险完全一致。但你在分析时用了一个看似自然的分组规则：“出院后 1 年内开过新药 X 处方者划为 **用药组** ；从未开过处方者划为 **未用药组** ”。\n\n停下来问一个致命问题：**假如某位患者在第 120 天才去门诊开了第一张处方，他在第 0 天到第 119 天之间有可能死亡吗？**\n\n**绝对不可能！** 因为如果他在第 50 天就不幸离世，他永远等不到第 120 天去开药，系统会自动把他归进 **未用药组** ！只要你用随访开始 **之后** 才发生的开药行为倒推分组，就等于给每一位用药组患者白送了一段绝对不会死亡的免死保护期——流行病学称之为 **不朽时间（Immortal Time）** 。早期死亡全被倾倒进未用药组，大量无死亡的安全等待期全记在用药组账上，无需任何造假，一颗糖丸也能稳刷 `40%` 以上的虚假降死率！\n\n依据：[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 一、前瞻与回顾性队列相对危险度 RR 与病例对照研究与比值比 OR 稀病近似\n\n观察性研究按“先选暴露还是先选结局”严格分为两大架构：\n\n1. **前瞻与回顾性队列相对危险度 RR** ：无论未来追踪（前瞻队列）还是追溯历史档案再顺时间追踪（回顾队列），本质都是 **按基线暴露分组，顺时间轴测发病率** 。设暴露组发病 $$a$$、未发病 $$b$$，风险 $$p_1 = a/(a+b)$$；非暴露组发病 $$c$$、未发病 $$d$$，风险 $$p_0 = c/(c+d)$$。队列可直接算绝对风险差 $$\\text{RD} = p_1 - p_0$$ 与 **相对危险度（RR）** ：\n\n$$\n\\text{RR} = \\frac{p_1}{p_0} = \\frac{a / (a + b)}{c / (c + d)}\n$$\n\n2. **病例对照研究与比值比 OR 稀病近似** ：面对发病率万分之一的罕见病，队列追踪一万人也凑不齐病例。病例对照研究反其道而行之——直接从医院抽取确诊病例（$$a+c$$）与同一源人群未患病对照（$$b+d$$），再回溯历史暴露。因病例与对照抽样比（如 1:1）由研究者人为锁定，表内边际比例 $$a/(a+b)$$ 不再反映真实发病风险，**病例对照研究严禁直接计算 RR** ！精妙之处在于，暴露比值比在代数上恰好严格等于疾病 **比值比（Odds Ratio, OR）** ：\n\n$$\n\\begin{aligned}\n\\text{OR} &= \\frac{a / c}{b / d} = \\frac{a \\cdot d}{b \\cdot c} \\\\\n&= \\frac{p_1 / (1 - p_1)}{p_0 / (1 - p_0)} \\\\\n&= \\text{RR} \\cdot \\frac{1 - p_0}{1 - p_1}\n\\end{aligned}\n$$\n\n当结局极罕见（$$p_0, p_1 < 5\\%$$）时，$$(1 - p_0)/(1 - p_1) \\approx 1$$，故 $$\\text{OR} \\approx \\text{RR}$$，此即 **稀病近似（Rare Disease Assumption）** 。可一旦结局较常见（如肿瘤复发率、住院并发症或留存率达 `20%` 至 `50%`），若 $$\\text{RR} > 1$$ 则 $$1 - p_1 < 1 - p_0$$，OR 永远比 RR 更剧烈地偏离 `1`！把常见结局 Logistic 回归算出的 OR 直接翻译成“风险增至几倍”，是科研报道最高频的数学翻车事故；队列研究面对常见二元结局应优先使用改良 Poisson 回归或对数二项模型直接输出 RR。（补充：若病例对照采用与每例新发病例同步匹配当前未发病者的 **风险集抽样 Incidence-Density Sampling** ，则 OR 无须稀病近似即可直接无偏估计发病密度比 IRR。）\n\n依据：[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 二、纯 Python 仿真：OR 夸大曲线、不朽时间偏倚复现与靶向试验模拟根治\n\n下方零依赖纯 Python 3 代码分两段运行：① 固定真 $$\\text{RR}=2.00$$ 扫描基线风险 $$p_0$$ 从 `0.5%` 至 `45%` 的 OR 夸大倍数；② 模拟 `20,000` 名出院患者 `365` 天生存数据（恒定日死亡率 `0.0012`，`55%` 计划在第 `30` 至 `200` 天开药，**药物真实疗效为零**），对比静态分组与两种根治算法：\n\n```python\nimport math, random\n\nfor p0 in (0.005, 0.05, 0.15, 0.30, 0.45):\n    p1 = 2 * p0; or_v = (p1 / (1 - p1)) / (p0 / (1 - p0))\n    print(f\"p0={p0*100:4.1f}%, p1={p1*100:4.1f}%: RR=2.00, OR={or_v:5.2f}, OR/RR={or_v/2:.2f}x\")\n\nrng = random.Random(2026)\nnd1 = nn1 = nd0 = nn0 = ld1 = ln1 = ld0 = ln0 = 0\nnpt1 = npt0 = tvd1 = tvp1 = tvd0 = tvp0 = 0.0\nfor _ in range(20000):\n    td = -math.log(1 - rng.random()) / 0.0012\n    trx = rng.uniform(30, 200) if rng.random() < 0.55 else 1e9\n    died, tend = td <= 365, min(td, 365.0)\n    if trx < tend:\n        nn1 += 1; nd1 += died; npt1 += tend\n        tvp0 += trx; tvp1 += tend - trx; tvd1 += died\n    else:\n        nn0 += 1; nd0 += died; npt0 += tend\n        tvp0 += tend; tvd0 += died\n    if tend > 90:\n        if trx <= 90: ln1 += 1; ld1 += died\n        else: ln0 += 1; ld0 += died\n\nrr_n = (nd1 / nn1) / (nd0 / nn0); irr_n = (nd1 / npt1) / (nd0 / npt0)\nirr_tv = (tvd1 / tvp1) / (tvd0 / tvp0); rr_lm = (ld1 / ln1) / (ld0 / ln0)\nprint(f\"错误静态分组: 死率 {nd1/nn1*100:.1f}% vs {nd0/nn0*100:.1f}%, RR={rr_n:.3f}(降{(1-rr_n)*100:.1f}%), IRR={irr_n:.3f}(降{(1-irr_n)*100:.1f}%)\")\nprint(f\"时变人时切分: 人年死率 {tvd1/(tvp1/365)*100:.1f}% vs {tvd0/(tvp0/365)*100:.1f}%, IRR={irr_tv:.3f}\")\nprint(f\"Landmark(90天): 死率 {ld1/ln1*100:.1f}% vs {ld0/ln0*100:.1f}%, RR={rr_lm:.3f}\")\n```\n\n仿真结果把两类偏倚钉在精确数字上：\n\n1. **OR 加速失真（固定 $$\\text{RR}=2.00$$）**：基线风险 `0.5%`、 `5%` 时 $$\\text{OR}$$ 为 `2.01`、 `2.11`；风险升至 `15%`、 `30%`、 `45%` 时，OR 依次飙至 **`2.43`**（`1.21x`）、 **`3.50`**（`1.75x`）与 **`11.00`**（`5.50x`）！\n2. **不朽时间偏倚复现与根治对比（真值 `RR = 1.00, IRR = 1.00`）**：\n\n| 分析策略 | 用药组结局 | 未用药组结局 | 估计比值 | 结论诊断 |\n|---|---|---|---|---|\n| **错误静态分组（含不朽时间）** | 死率 `26.7%` | 死率 `44.7%` | `RR = 0.598`（**降 40.2%**）<br>`IRR = 0.482`（**降 51.8%**） | 对零疗效药物造出“神药”假象 |\n| **时变人时切分（根治法一）** | `45.3%` / 人年 | `44.2%` / 人年 | **`IRR = 1.024`** | 开药前人时归还对照组，偏倚归零 |\n| **Landmark 靶向试验（根治法二）** | 死率 `28.3%` | 死率 `28.9%` | **`RR = 0.977`** | 对齐 `t0=90` 天零点，还原无效真值 |\n\n同一份 20,000 人数据，仅因把开药前等待期错归用药组，零疗效药物便摇身变成“降死亡 40.2%”；一旦将开药前人时切回未暴露组或对齐 Landmark 零点，虚假疗效即刻归零。\n\n依据：[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 三、不朽时间偏倚 Immortal Time Bias 识别清单与 STROBE 观察性报告核查\n\n审阅电子病历、医保库或商业留存研究，见到以下三条信号之一须立刻拉响 **不朽时间偏倚 Immortal Time Bias** 警报：① **事后静态定义暴露**（用随访期“曾经发生过”的事件倒推初始分组）；② **强加最低累计服药时长或处方次数门槛**（如“连服 90 天以上才算治疗组”）；③ **仅从治疗组删去开药前等待期** 却未将其归还给未暴露对照组（排除型不朽时间）。\n\n流行病学根治此类偏倚的统一范式是 Miguel Hernán 提出的 **靶向试验模拟（Target Trial Emulation）** ——分析观察性数据前先明确理想 RCT 方案，并强制保证三项时间锚点在 **同一时刻 $$T_0$$ 精确对齐** ：\n\n$$\n\\text{入选资格确认} \\equiv \\text{治疗分配判定} \\equiv \\text{随访计时零点 } T_0\n$$\n\n绝不偷看 $$T_0$$ 之后的未来信息来决定分组；若临床策略本身跨越一段时间（如“出院后 30 天内启动用药”），则应采用时变暴露生存模型或克隆—删失—逆概率加权（Clone–Censor–Weight）策略无偏评估。\n\n完成时间零点对齐后，整篇观察性研究的报告质量须逐项对照 **STROBE 观察性报告核查** 清单（覆盖队列、病例对照与横断面三大架构的 22 条核心条目），重点守住四条防线：① **抽样来源、口径与时间零点透明**——明确病例与对照是否来自同一源人群，附完整受试者筛选、排除与失访流程图；② **按因果图（DAG）严分三类变量**——仅控制位于暴露之前的混杂变量，严禁误控暴露后产生的 **中介变量（Mediator）** 导致过度调整，更不可在暴露与结局共同引发的 **碰撞因子（Collider）** 上筛选或分层；③ **粗效应、校正效应与绝对风险并列呈现**——同步报告未校正与多因素校正估计、精确分母及绝对风险差 RD，防止孤立夸大相对比值；④ **缺失处理与残余混杂敏感性**——透明交代缺失机制假设，并给出残余混杂翻转阈值（如 E-value），诚实划定因果外推边界。\n\n依据：[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)\n\n## 使用时注意\n\n- 消除不朽时间偏倚仅清除“时间错配”硬伤，无法自动消灭未观测适应证混杂（医生按病情轻重开药），结论仍需外部随机或准实验证据印证。\n- 病例对照研究还易受回忆偏倚与医院对照选择偏倚（Berkson 偏倚）侵蚀，应尽量使用客观前瞻档案替代事后回忆。\n\n参考权威来源：[STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology](https://www.strobe-statement.org/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research](https://www.equator-network.org/)。\n\n教学案例为合成科研方法情境，仅用于观察性研究设计与流行病学方法训练，不构成临床诊疗、药物审批或公共卫生建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "strobe-statement",
+        "version": "a7fc7dfde004a837a409ac19b4cc267a198f9c297a68dce1e5828eda6834f08d",
+        "title": "STROBE Statement: Strengthening the Reporting of Observational Studies in Epidemiology",
+        "author": "STROBE Initiative · University of Bern",
+        "url": "https://www.strobe-statement.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际流行病学观察性研究报告规范，系统界定队列、病例对照与横断面研究的抽样、偏倚控制、绝对/相对指标呈现与敏感性核查清单。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "经典开源研究设计与因果推断教材，清晰阐述混杂/中介/碰撞变量区分、时间零点对齐与观察性偏倚识别框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "equator-network",
+        "version": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3",
+        "title": "EQUATOR Network: Enhancing the QUAlity and Transparency Of health Research",
+        "author": "EQUATOR Network · University of Oxford",
+        "url": "https://www.equator-network.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "牛津大学健康研究报告透明准则网络，汇总 STROBE 扩展版与真实世界观察性研究方法学报告指引。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一项回顾性电子病历研究随访 `20,000` 名出院心衰患者 `1` 年，将“出院后 1 年内任意时间开过新药 X 处方者”归为用药组，其余归为未用药组，算出用药组死亡率比未用药组低 `40%`。即使该药完全无效，为什么几乎必然会算出这一惊人降幅？",
+    "options": [
+      "触发了不朽时间偏倚——只有活到开药日才可能被划入用药组，开药前的安全生存期被错误计入用药组，而早期死亡者全部被归入未用药组，凭空造出约 40% 降幅。",
+      "因为样本量高达 20,000 人，大样本下即使真实效应为零也会必然产生约 40% 的随机抽样波动。",
+      "因为回顾性队列只能算比值比 OR 而不能算相对危险度 RR，更换指标公式即可直接消除该 40% 差异。"
+    ],
+    "correctIndex": 0,
+    "explanation": "用随访起点之后才发生的开药事件回溯定义静态分组，会把“出院至开药前不可能死亡”的不朽人时白送给用药组，并把所有早期死亡压给未用药组。纯 Python 仿真证实，零疗效药物由此也会出现 `40.2%` 的虚假死亡率降幅；必须通过时变人时切分或对齐时间零点的靶向试验（如 Landmark）彻底消除。"
+  },
+  "concepts": [
+    "前瞻与回顾性队列相对危险度 RR",
+    "病例对照研究与比值比 OR 稀病近似",
+    "不朽时间偏倚 Immortal Time Bias",
+    "STROBE 观察性报告核查"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实验与观察性设计第 3 节编审：内置不朽时间偏倚 10 分钟速通卡、OR vs RR 精确换算与稀病边界、20,000 人纯 Python 仿真及靶向试验根治、STROBE 核查清单与 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T12:20:00.000Z",
+    "sourceHashes": {
+      "strobe-statement": "a7fc7dfde004a837a409ac19b4cc267a198f9c297a68dce1e5828eda6834f08d",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+      "equator-network": "7ea2f20602e9c8edfa6d72b2579890ac5c8f4ddba8d8c810c3f292d8b8b8adf3"
+    },
+    "sourceUrls": {
+      "strobe-statement": "https://www.strobe-statement.org/",
+      "the-effect-book": "https://theeffectbook.net/",
+      "equator-network": "https://www.equator-network.org/"
+    },
+    "contractHash": "7e899af6ea01cf21abe2962d4c0716d23e250fe7cdbcb01137cdc88ea0b515da"
+  }
+}

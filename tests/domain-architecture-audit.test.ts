@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75–D82 领域体系评估 Skill CLI 对七大已升级领域（六大一级核心域 + 7 号经济）严格体检 0 缺陷且含双向折叠卡", async () => {
+test("D75–D83 领域体系评估 Skill CLI 对八大已升级领域（六大核心域 + 7 号经济 + 8 号科研）严格体检 0 缺陷且含双向折叠卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -300,6 +300,23 @@ test("D75–D82 领域体系评估 Skill CLI 对七大已升级领域（六大�
     "public-course-international-economics-1",
     "public-course-international-economics-3",
     "public-course-international-economics-4",
+    "public-course-research-design-1",
+    "public-course-measurement-psychometrics-and-validity-1",
+    "public-course-experimental-and-observational-designs-1",
+    "public-course-experimental-and-observational-designs-4",
+    "public-course-confounder-identification-preregistration-1",
+    "public-course-confounder-identification-preregistration-3",
+    "public-course-research-statistics-1",
+    "public-course-research-statistics-3",
+    "public-course-simulation-uncertainty-and-sensitivity-1",
+    "public-course-simulation-uncertainty-and-sensitivity-3",
+    "public-course-literature-3",
+    "public-course-literature-4",
+    "public-course-research-reproducibility-1",
+    "public-course-research-reproducibility-3",
+    "public-course-scientific-writing-2",
+    "public-course-research-proposal-and-frontier-synthesis-1",
+    "public-course-research-proposal-and-frontier-synthesis-3",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
@@ -457,5 +474,56 @@ test("D75–D82 领域体系评估 Skill CLI 对七大已升级领域（六大�
   ]) {
     const src = registeredSources.find((s) => s.id === eSrcId);
     assert.ok(src, `missing D82 verified source ${eSrcId}`);
+  }
+
+  // Domain #8 (D83) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const rCourses = curriculum.courses.filter((c) => c.domainId === "research");
+  assert.ok(rCourses.length >= 10, `expected >=10 research courses, got ${rCourses.length}`);
+  assert.equal(
+    rCourses.reduce((n, c) => n + c.lessons.length, 0),
+    36,
+    "expected exactly 36 D83 research lessons",
+  );
+  assert.equal(tracksInDomain("research").length, 6, "expected 6 research tracks incl. measurement-and-experiments");
+  assert.equal(courseById("research-design")!.lessons.length, 3);
+  assert.equal(courseById("measurement-psychometrics-and-validity")!.lessons.length, 3);
+  assert.equal(courseById("experimental-and-observational-designs")!.lessons.length, 4);
+  assert.equal(courseById("confounder-identification-preregistration")!.lessons.length, 4);
+  assert.equal(courseById("research-statistics")!.lessons.length, 4);
+  assert.equal(courseById("simulation-uncertainty-and-sensitivity")!.lessons.length, 3);
+  assert.equal(courseById("literature")!.lessons.length, 4);
+  assert.equal(courseById("research-reproducibility")!.lessons.length, 4);
+  assert.equal(courseById("scientific-writing")!.lessons.length, 4);
+  assert.equal(courseById("research-proposal-and-frontier-synthesis")!.lessons.length, 3);
+  const rActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("research") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    rActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in research, got ${rActiveStreams.length}`,
+  );
+  for (const rSrcId of [
+    "lakens-improving-inferences",
+    "turing-way-handbook",
+    "fair-principles",
+    "equator-network",
+    "consort-statement",
+    "strobe-statement",
+    "icmje-recommendations",
+    "harrer-meta-r",
+    "bayes-rules-book",
+    "rethinking-stat",
+    "gelman-regression-stories",
+    "quarto-docs",
+    "zenodo-about",
+    "osf-guides",
+    "nature-methods-rss",
+    "science-news-rss",
+    "retraction-watch-rss",
+    "openalex-research-methods",
+  ]) {
+    const src = registeredSources.find((s) => s.id === rSrcId);
+    assert.ok(src, `missing D83 verified source ${rSrcId}`);
   }
 });

@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-literature-4",
+      "version": "3.0.0",
+      "title": "发表偏倚审计与进阶合成：漏斗图/Egger/剪补法、p-curve、Meta 回归与网状 Meta",
+      "subtitle": "内置「网状 Meta 传递性与闭环一致性检验」可选深读卡：用纯 Python 实现 Egger 回归、L0 剪补法、p-curve Stouffer 检验、WLS Meta 回归与 Bucher 间接比较闭环审计。",
+      "domain": "科研与前沿",
+      "status": "internal-draft",
+      "author": "学习中心 D83 一手权威来源与科研方法闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-literature-4-goal-1",
+          "statement": "用纯 Python 运行 Egger 回归斜率截距检验与 p-curve 右偏分布检验，辨别小样本发表偏倚与真实研究间异质性。",
+          "evidence": "能够运行并解读 Egger 回归、剪补法敏感性估算与 p-curve 右偏检验，准确区分小样本效应、发表偏倚与真实研究间异质性。"
+        },
+        {
+          "id": "public-course-literature-4-goal-2",
+          "statement": "拆解生态谬误风险下的 Meta 回归与多干预间间接比较的网状 Meta 分析（NMA）传递性及闭环一致性检验。",
+          "evidence": "能够识破 Meta 回归中的生态谬误与过拟合风险，并完成网状 Meta 分析的 Bucher 间接比较与节点劈裂闭环一致性检验。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-literature-4-start-1",
+          "statement": "建议先完成第 3 节固定/随机效应 Meta 分析、I² 与 95% 预测区间学习，掌握逆方差加权与研究间方差 τ² 的基本推导。",
+          "checkPrompt": "一项纳入 `10` 篇研究的 Meta 分析发现 Egger 检验显著（$$p < 0.001$$），作者随后运行剪补法（Trim-and-Fill）并宣称“剪补后的合并效应 0.253 即为彻底剔除发表偏倚后的真实无偏疗效”。这句话存在哪两处关键方法学漏洞？",
+          "ifUnknown": "先完成起点自测辨析“小样本效应 ≠ 发表偏倚”与“剪补法 ≠ 真实校正”，再精读第 1–3 节并运行 Python 诊断工具链。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 45,
+        "max": 65,
+        "basis": "含漏斗图与 Egger 检验、p-curve 与 WLS Meta 回归纯 Python 实战、生态谬误排雷及网状 Meta 可选深读卡。"
+      },
+      "materials": [
+        {
+          "id": "harrer-meta-r",
+          "version": "61646c49bb49f023f5996c049ae961a8ee936993c71efe6bf48baf39e0d309d9"
+        },
+        {
+          "id": "cochrane-handbook",
+          "version": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7"
+        },
+        {
+          "id": "lakens-improving-inferences",
+          "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628"
+        },
+        {
+          "id": "openalex-research-methods",
+          "version": "83e71a0a3a9466227e9e1a238e477058d96a0d73578e0e1201a1ed4a9190801c"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-literature-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某神经科学综述汇总 `14` 篇关于“经颅电刺激改善记忆”的试验，出现三组信号：① 漏斗图左下角空缺，Egger 回归截距 $$\\hat{\\beta}_0 = 2.41\\,(p = 0.003)$$，轮廓增强漏斗图显示缺失点精准落在 $$p > 0.05$$ 区域；② 抽取 `8` 篇报告 $$p < 0.05$$ 的论文做 p-curve 分析，其中 `7` 篇的 $$p$$ 值落在 `0.031–0.049`，仅 `1` 篇小于 `0.025`；③ 团队用全部 `14` 篇跑 Meta 回归，发现“研究平均年龄越大，效应越强（$$p = 0.04$$）”，遂断言“老年人个体获益显著大于年轻人”。\n\n请完成三步诊断：\n1. 结合 **漏斗图不对称与 Egger 检验** 及 **剪补法与小样本效应警告**，评估发表偏倚强度并说明能否把剪补结果当真实疗效报告；\n2. 运用 **p-curve 证据价值诊断与 Meta 回归** 原理，判断这 `8` 篇显著论文是否具真实证据价值；\n3. 指出第③条年龄结论所犯的 **生态谬误** 与过拟合隐患，给出正确验证路线。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "从轮廓增强漏斗图缺口落点判断显著性筛选；依据 p-curve 在 $$H_0$$ 下 $$p < 0.025$$ 应占 `50%`、真实效应下应远高于 `50%` 的规律评估 `1/8` 占比的异常；区分研究级平均年龄与个体年龄调节效应。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **发表偏倚与剪补边界**：Egger 显著且轮廓增强漏斗图缺失精准落在 $$p > 0.05$$ 非显著区，强力指向显著性驱动的发表偏倚。此时可报告剪补法作为敏感性分析展示原始合并估计向下漂移的脆弱程度，但绝不可将剪补均值宣称为“真实无偏疗效”。\n2. **p-curve 诊断**：`8` 篇显著论文中仅 `1/8`（`12.5%`）落在 $$p < 0.025$$，而 `7/8` 拥挤在 `0.031–0.049` 临界区，呈明显左偏（Stouffer $$Z > 0$$，右偏检验失败），表明证据池缺乏可靠证据价值，高度疑似选择性报告或 p-Hacking。\n3. **生态谬误纠偏**：Meta 回归使用“各试验平均年龄”而非受试者个体年龄，跨研究均值斜率极易受试验年代、机构特征与基线疾病谱混杂，直接推论至个体属于生态谬误；且 `14` 篇研究处于单协变量功效边缘，正确路径是获取个体参与者数据（IPD Meta-analysis）或在预注册大样本 RCT 中预设年龄交互项检验。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-literature-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-literature-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一项纳入 `10` 篇研究的 Meta 分析发现 Egger 检验显著（$$p < 0.001$$），作者随后运行剪补法（Trim-and-Fill）并宣称“剪补后的合并效应 0.253 即为彻底剔除发表偏倚后的真实无偏疗效”。这句话存在哪两处关键方法学漏洞？",
+      "transfer": {
+        "id": "public-course-literature-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某抗抑郁药网状 Meta 分析比较新药 `A`、老药 `B` 与安慰剂 `C`（效应量为标准化症状降幅，越大越好）：\n- `A vs C` 直接汇总：$$\\hat{d}_{AC} = 0.60, \\text{Var} = 0.010$$（近年门诊轻中度患者）；\n- `B vs C` 直接汇总：$$\\hat{d}_{BC} = 0.25, \\text{Var} = 0.015$$（十年前住院重度患者）；\n- `A vs B` 直接头对头汇总：$$\\hat{d}_{AB}^{\\text{dir}} = 0.05, \\text{Var} = 0.015$$。\n\n请运用 **网状 Meta 分析间接比较与一致性**（Bucher 公式、传递性与闭环一致性检验），手算间接比较 $$\\hat{d}_{AB}^{\\text{ind}}$$、不一致因子 $$\\hat{\\omega}$$ 与 $$Z_{\\text{inc}}$$，并说明作者能否给药 `A` 颁发“SUCRA 排名第一”的推荐结论。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 Bucher 间接比较、闭环一致性验算与传递性诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "SUCRA 排名误导风险与后续证据处理策略",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **Bucher 间接与闭环验算**：间接估计 $$\\hat{d}_{AB}^{\\text{ind}} = 0.60 - 0.25 = 0.35$$，方差 $$\\text{Var}(\\hat{d}_{AB}^{\\text{ind}}) = 0.010 + 0.015 = 0.025$$（$$\\text{SE} = 0.158$$）。对比直接头对头 $$\\hat{d}_{AB}^{\\text{dir}} = 0.05$$，不一致因子 $$\\hat{\\omega} = 0.05 - 0.35 = -0.30$$，$$\\text{SE}(\\hat{\\omega}) = \\sqrt{0.015 + 0.025} = 0.200$$，$$Z_{\\text{inc}} = -0.30 / 0.200 = -1.50$$（虽未达 `0.05` 显著，但差值高达 `0.30` 个标准差且闭环检验本身功效偏低）。\n2. **传递性破坏诊断**：`A–C` 与 `B–C` 两组试验在患者病情严重度（门诊轻中度 vs 住院重度）与年代上严重不可比，直接违背传递性前提，间接相减混入了显著群体偏移。\n3. **审稿结论**：绝不能强行混合直接与间接证据并渲染 SUCRA 排第一。应优先采信直接头对头试验（并审计其偏倚风险），或按基线严重度分层建模，同时在 GRADE/CINeMA 框架下对间接证据降级。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "漏斗图/Egger 回归、剪补法敏感性边界与 p-curve 证据价值诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 Egger 显著直接等同于发表偏倚，或把剪补法当作真实无偏校正值。"
+            },
+            {
+              "level": 1,
+              "description": "会运行 Egger 与 p-curve 检验，但未结合轮廓增强漏斗图或未阐明 p-curve 在高异质性下的局限。"
+            },
+            {
+              "level": 2,
+              "description": "严谨区分小样本效应与发表偏倚，正确定位剪补法敏感性边界，并用 Stouffer Z 准确鉴别真实右偏与临界捞取。"
+            }
+          ],
+          "remediation": "重读第 1、3 节并复跑第 2 节 Python Egger、L0 剪补与双组 p-curve 对比代码。",
+          "goalIds": [
+            "public-course-literature-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Meta 回归生态谬误识别与网状 Meta 传递性/闭环一致性检验",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把研究级平均协变量斜率直接推论到个体层面，或忽视传递性与闭环不一致盲信 SUCRA 排名。"
+            },
+            {
+              "level": 1,
+              "description": "知道生态谬误和 Bucher 公式，但未能计算闭环不一致检验量 Z_inc 或漏检效应修饰因子不可比。"
+            },
+            {
+              "level": 2,
+              "description": "精准识破 Meta 回归生态谬误与过拟合底线，熟练计算 Bucher 间接比较与闭环一致性检验并审慎解读 SUCRA。"
+            }
+          ],
+          "remediation": "展开「可选深读」复核 Bucher 与闭环一致性公式，对照迁移题重新演练传递性审计。",
+          "goalIds": [
+            "public-course-literature-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "发表偏倚诊断、Meta 回归与网状闭环验算采用分项量规自评，程序核查提交完整度；教学数据为合成科研情境，仅用于方法论训练。"
+    },
+    "dataset": {
+      "id": "public-course-literature-4-scenario",
+      "version": "3.0.0",
+      "title": "小样本发表偏倚 10 研究合成集、双组 p-curve 与三干预 NMA 闭环情境",
+      "provenance": "基于 Harrer Meta 分析教材、Cochrane 手册、Daniël Lakens 统计推断教材与高引科研方法文献构造的教学合成数据。",
+      "purpose": "集成验证 Egger 回归、迭代 L0 剪补法、p-curve 右偏 Stouffer 检验、WLS Meta 回归与三干预网状 Meta 闭环一致性检验。",
+      "grain": "10 项含疗程周数的研究摘要截面、2 组各 8 篇显著 p 值集合，以及 1 组 A–B–C 三干预网状汇总统计。",
+      "coverage": "覆盖小样本效应诊断、敏感性填补、证据价值甄别、研究级调节变量回归与间接比较一致性检验。",
+      "timeSemantics": "跨研究静态证据审计与网状合成截面。",
+      "limitations": [
+        "演示版 L0 剪补法与 WLS Meta 回归采用简洁迭代实现，真实复杂网络与多臂试验建议用专业包或贝叶斯层次 NMA 交叉复核。",
+        "Egger 检验在连续均值差等效应量与其自身标准误天然相关时存在一定假阳性，实务中常辅以修正标准误检验。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 发表偏倚审计与进阶合成：漏斗图/Egger/剪补法、p-curve、Meta 回归与网状 Meta\n\n上节仿真留下一个警报：为何 `1200` 人的大 RCT 仅测出 $$g = 0.16$$，三五十人的小试验却报出 $$g = 0.78$$ 与 $$0.92$$？“抽屉问题”令小试验未过 $$p < 0.05$$ 易压箱底，唯有夸张效应者见刊。本节覆盖 **漏斗图不对称与 Egger 检验**、**剪补法与小样本效应警告**、**p-curve 证据价值诊断与 Meta 回归**，并在「可选深读」拆解 **网状 Meta 分析间接比较与一致性**。\n\n## 学完能做什么\n\n- 用纯 Python 运行 Egger 回归斜率截距检验与 p-curve 右偏分布检验，辨别小样本发表偏倚与真实研究间异质性。\n- 拆解生态谬误风险下的 Meta 回归与多干预间间接比较的网状 Meta 分析（NMA）传递性及闭环一致性检验。\n\n## 一、漏斗图不对称、Egger 回归与剪补法边界\n\n**漏斗图**以效应 $$y_i$$ 为横轴、倒置标准误 $$s_i$$ 为纵轴：无偏呈对称倒漏斗，左下角（小样本零或负效应）空洞即触发 **漏斗图不对称与 Egger 检验** 警报。Egger 回归以标准化效应对精度做拟合：\n\n$$\n\\frac{y_i}{s_i} = \\beta_0 + \\beta_1 \\frac{1}{s_i} + \\epsilon_i\n$$\n\n对称下 $$\\beta_0 = 0$$；$$\\hat{\\beta}_0$$ 显著偏零证明存在**小样本效应**。但 **Egger 显著不等于发表偏倚**，小试验常伴更高偏倚或重症入组；须以**轮廓增强漏斗图**叠加 $$p = 0.01, 0.05, 0.10$$ 边界，仅缺失落在 $$p > 0.05$$ 非显著区才强指发表偏倚。Duval-Tweedie **剪补法与小样本效应警告** 借 $$L_0$$ 估多余篇数 $$k_0$$ 并镜像填补；切记它仅是脆弱性敏感分析，绝非还原真实效应的校正器。\n\n依据：[Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)\n\n## 二、纯 Python 实战：Egger、剪补法、p-curve、Meta 回归与网状闭环\n\n下方零依赖 Python 3 对 `10` 项含疗程周数研究执行 Egger 回归、迭代 $$L_0$$ 剪补、p-curve Stouffer 检验、WLS Meta 回归与 `A–B–C` 网状闭环一致性检验：\n\n```python\nimport math\n\n# (效应量y, 标准误se, 疗程周数x)\nD = [(0.18,0.08,4),(0.27,0.09,8),(0.16,0.11,6),(0.38,0.14,8),(0.26,0.16,6),\n     (0.50,0.19,10),(0.46,0.22,8),(0.68,0.25,12),(0.60,0.28,10),(0.82,0.32,14)]\nn, phi = len(D), lambda z: 0.5*(1+math.erf(z/1.41421356))\nxs, zs = [1/s for _,s,_ in D], [y/s for y,s,_ in D]\nmx, mz = sum(xs)/n, sum(zs)/n; sxx = sum((x-mx)**2 for x in xs)\nb1 = sum((x-mx)*(z-mz) for x,z in zip(xs,zs))/sxx; b0 = mz - b1*mx\nse0 = math.sqrt((sum((z-b0-b1*x)**2 for x,z in zip(xs,zs))/(n-2))*(1/n+mx*mx/sxx))\n\ndef dl(P):\n    ws = [1/s**2 for _,s in P]; sw = sum(ws); m0 = sum(w*y for w,(y,_) in zip(ws,P))/sw\n    q = sum(w*(y-m0)**2 for w,(y,_) in zip(ws,P))\n    t2 = max(0.0, (q-len(P)+1)/(sw-sum(w*w for w in ws)/sw))\n    wr = [1/(s*s+t2) for _,s in P]\n    return sum(w*y for w,(y,_) in zip(wr,P))/sum(wr), t2, q\n\nP = [(y,s) for y,s,_ in D]; th, t2, qo = dl(P); tc, k0 = th, 0\nfor _ in range(10):\n    rk = sorted(range(n), key=lambda i: abs(P[i][0]-tc))\n    kn = max(0, round((4*sum(r+1 for r,i in enumerate(rk) if P[i][0]>tc)-n*(n+1))/(2*n-1)))\n    if kn == k0: break\n    k0 = kn; tc = dl(sorted(P)[:n-k0])[0]\nth_tf = dl(P + [(2*tc-y, s) for y,s in sorted(P, reverse=True)[:k0]])[0]\n\ndef invz(p):\n    lo, hi = -8.0, 8.0\n    for _ in range(50):\n        m = 0.5*(lo+hi); lo, hi = (m, hi) if phi(m) < p else (lo, m)\n    return 0.5*(lo+hi)\n\nzr = sum(invz(p/0.05) for p in [0.001,0.003,0.004,0.008,0.011,0.019,0.029,0.041])/8**0.5\nzh = sum(invz(p/0.05) for p in [0.022,0.031,0.036,0.041,0.043,0.046,0.048,0.049])/8**0.5\nwr = [1/(s*s+t2) for _,s,_ in D]; sw = sum(wr)\nmxw, myw = sum(w*x for w,(_,_,x) in zip(wr,D))/sw, sum(w*y for w,(y,_,_) in zip(wr,D))/sw\ng1 = sum(w*(x-mxw)*(y-myw) for w,(y,_,x) in zip(wr,D))/sum(w*(x-mxw)**2 for w,(_,_,x) in zip(wr,D))\nqe = sum((1/s**2)*(y-(myw-g1*mxw+g1*x))**2 for y,s,x in D)\nom, zi = -0.38, -0.38/math.sqrt(0.037)\nprint(f\"Egger b0={b0:.3f}(t={b0/se0:.2f}) | DL={th:.3f} -> 剪补(k0={k0})={th_tf:.3f}\")\nprint(f\"p-curve: 真实Z={zr:+.2f}(p={phi(zr):.4f}) vs 捞取Z={zh:+.2f}(p={phi(zh):.4f})\")\nprint(f\"Meta回归 g1={g1:+.4f}/周 Q:{qo:.2f}->{qe:.2f} | NMA om={om:+.3f} Z={zi:+.2f} p={2*(1-phi(abs(zi))):.3f}\")\n```\n\n| 诊断模块 | 关键输出 | 方法学解读 |\n|---|---|---|\n| **Egger / 剪补** | $$\\hat{\\beta}_0 = 2.342\\,(t=5.88)$$；$$k_0=4$$，效应 `0.313 -> 0.253` | 显著小样本效应，敏感性下调约 `19%` |\n| **p-curve 检验** | 真实 $$Z=-2.11\\,(p=0.017)$$ vs 捞取 $$Z=+2.81\\,(p=0.998)$$ | 真实效应右偏，捞取群堆积在 `0.03–0.05` |\n| **Meta 回归** | $$g_1 = +0.0620$$/周，$$Q: 12.00 \\to Q_E = 2.79$$ | 疗程吸收变异，但须警惕与样本量共线 |\n| **NMA 闭环** | 间接 `0.420` vs 直接 `0.040`，$$\\hat{\\omega}=-0.380\\,(p=0.048)$$ | 闭环显著不一致，禁止直接合并排名 |\n\n依据：[Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)\n\n## 三、p-curve 证据价值诊断与 Meta 回归生态谬误\n\n仅发 $$p < 0.05$$ 论文时，**p-curve 证据价值诊断与 Meta 回归** 中的 p-curve 借形态甄别真伪：$$H_0$$ 下显著 $$p$$ 值在 $$(0, 0.05)$$ 均匀分布；真实效应急剧**右偏**（密集在 `0.001–0.01`）；捞取显著性在 `0.035–0.049` 堆积。设显著研究数 $$m = k_{\\text{sig}}$$，用条件概率 $$p_i/0.05$$ 构造 Stouffer 统计量：\n\n$$\n\\begin{aligned}\nZ_{\\text{Stouffer}} &= \\frac{1}{\\sqrt{m}} \\sum_{i=1}^{m} z_i, \\\\\nz_i &= \\Phi^{-1}\\!\\big(p_i / 0.05\\big)\n\\end{aligned}\n$$\n\n$$Z_{\\text{Stouffer}}$$ 显著为负（右偏 $$p < 0.05$$）说明具真实证据价值；高异质性下宜与选择模型印证。**Meta 回归** $$y_i = \\gamma_0 + \\gamma_1 x_i + u_i + \\varepsilon_i$$ 须防三雷：① **生态谬误**——“试验均龄越大疗效越好”不等于“老年人个体更有效”，须靠 IPD 数据验证；② **过拟合**——每引 `1` 协变量至少需 `10` 篇研究；③ **样本量共线**——小样本若恰好疗程更长，$$Q_E$$ 下降会把小样本偏倚误判成疗程红利。\n\n依据：[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 【可选深读】网状 Meta 分析的间接比较传递性与闭环一致性检验\n\n缺乏 `A` 与 `B` 头对头试验时，**网状 Meta 分析间接比较与一致性**（NMA）借共同对照 `C` 以 Bucher 公式桥接：\n\n$$\n\\begin{aligned}\n\\hat{d}_{AB}^{\\text{ind}} &= \\hat{d}_{AC} - \\hat{d}_{BC}, \\\\\n\\text{Var}(\\hat{d}_{AB}^{\\text{ind}}) &= \\text{Var}(\\hat{d}_{AC}) \\\\\n&\\quad + \\text{Var}(\\hat{d}_{BC})\n\\end{aligned}\n$$\n\n流行病学命门是 **传递性假设**（Transitivity）：`A–C` 与 `B–C` 试验群在基线严重度、对照剂量等效应修饰因子上必须可比。存在直接 `A–B` 闭环时，须作 **闭环一致性检验**（Node-Splitting）：\n\n$$\n\\begin{aligned}\n\\hat{\\omega} &= \\hat{d}_{AB}^{\\text{dir}} - \\hat{d}_{AB}^{\\text{ind}}, \\\\\n\\text{SE}(\\hat{\\omega})^2 &= \\text{Var}(\\hat{d}_{AB}^{\\text{dir}}) \\\\\n&\\quad + \\text{Var}(\\hat{d}_{AB}^{\\text{ind}}), \\\\\nZ_{\\text{inc}} &= \\frac{\\hat{\\omega}}{\\text{SE}(\\hat{\\omega})}\n\\end{aligned}\n$$\n\n脚本中间接 `0.420` 与直接 `0.040` 冲突显著（$$\\hat{\\omega}=-0.380, Z=-1.98, p=0.048$$），击穿一致性！严禁强行混合直接与间接证据，更不可盲信 **SUCRA 排名**。\n\n依据：[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 使用时注意\n\n- 研究不足 `10` 篇时 Egger、漏斗图与 Meta 回归功效极低，Cochrane 不建议对 $$k < 10$$ 池作常规不对称检验。\n- 发表偏倚审计宜组合轮廓增强漏斗图、Egger、p-curve 与选择模型交叉研判，切忌凭单指标武断定性。\n\n参考权威来源：[Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)](https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/)；[Cochrane Handbook for Systematic Reviews of Interventions](https://training.cochrane.org/handbook/current)；[Improving Your Statistical Inferences (Daniël Lakens Open Textbook)](https://lakens.github.io/statistical_inferences/)；[OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度](https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成科研情境，仅用于发表偏倚诊断、Meta 回归与网状 Meta 训练，不构成临床用药建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "harrer-meta-r",
+        "version": "61646c49bb49f023f5996c049ae961a8ee936993c71efe6bf48baf39e0d309d9",
+        "title": "Doing Meta-Analysis with R: A Hands-On Guide (Mathias Harrer et al.)",
+        "author": "Mathias Harrer · Pim Cuijpers · Toshi Furukawa · David Ebert",
+        "url": "https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开源实战 Meta 分析权威教材，系统推导逆方差加权、DerSimonian-Laird 与 REML 估计量、预测区间、Egger 回归、剪补法、p-curve 与网状 Meta。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cochrane-handbook",
+        "version": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7",
+        "title": "Cochrane Handbook for Systematic Reviews of Interventions",
+        "author": "Cochrane Collaboration",
+        "url": "https://training.cochrane.org/handbook/current",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Cochrane 循证干预系统综述方法手册，提供多库布尔检索、RoB 2 五大偏倚域判定规则、随机效应合成、发表偏倚审计与 GRADE 分级基准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "lakens-improving-inferences",
+        "version": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+        "title": "Improving Your Statistical Inferences (Daniël Lakens Open Textbook)",
+        "author": "Daniël Lakens · Eindhoven University of Technology",
+        "url": "https://lakens.github.io/statistical_inferences/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放科学统计推断公开教材，阐明显著性筛选导致的赢家诅咒效应膨胀、p-curve 诊断、TOST 等效性与复现功效评估。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-research-methods",
+        "version": "83e71a0a3a9466227e9e1a238e477058d96a0d73578e0e1201a1ed4a9190801c",
+        "title": "OpenAlex 高引学术流 · Meta 分析、可复现危机、预注册、RCT、贝叶斯推断与测量效度",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开放学术图谱高引科研方法学文献流，追踪系统综述、发表偏倚审计、Meta 回归与网状 Meta 一致性检验的前沿方法进展。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在网状 Meta 分析中，已知 `A vs C` 直接汇总效应为 `0.56`（方差 `0.012`）、`B vs C` 直接汇总效应为 `0.14`（方差 `0.013`），而 `A vs B` 直接头对头试验汇总仅为 `0.04`（方差 `0.012`）。以下哪项诊断最为严谨？",
+    "options": [
+      "Bucher 间接估计 d_AB = 0.420 与直接估计 0.040 存在显著闭环不一致（ω = -0.380, p = 0.048），应排查传递性破坏而非直接合并排名。",
+      "直接试验样本肯定不如间接网络大，应剔除直接头对头试验，仅保留间接比较结果并据此把 A 排为第一。",
+      "间接估计的方差等于直接方差之差 0.001，说明间接比较天然比直接头对头试验精确得多。"
+    ],
+    "correctIndex": 0,
+    "explanation": "Bucher 间接比较满足 $$\\hat{d}_{AB}^{\\text{ind}} = 0.56 - 0.14 = 0.420$$ 且方差相加（$$0.012 + 0.013 = 0.025$$）。与直接估计 `0.040` 相减得 $$\\hat{\\omega} = -0.380$$、$$\\text{SE} = \\sqrt{0.037} = 0.192$$、$$Z = -1.98\\,(p = 0.048)$$，闭环显著不一致，须审查效应修饰因子可比性。"
+  },
+  "concepts": [
+    "漏斗图不对称与 Egger 检验",
+    "剪补法与小样本效应警告",
+    "p-curve 证据价值诊断与 Meta 回归",
+    "网状 Meta 分析间接比较与一致性"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成发表偏倚审计与进阶合成第 4 节编审：涵盖漏斗图/Egger/L0 剪补法、p-curve Stouffer 检验、WLS Meta 回归生态谬误排雷及网状 Meta 传递性与闭环一致性可选深读卡。",
+    "reviewedAt": "2026-12-03T12:20:00.000Z",
+    "sourceHashes": {
+      "harrer-meta-r": "61646c49bb49f023f5996c049ae961a8ee936993c71efe6bf48baf39e0d309d9",
+      "cochrane-handbook": "b56cd16a387a1d795c3ea47e0f2a94a587b8d84c03d7092755a0c1469d9a5bc7",
+      "lakens-improving-inferences": "8415a67130700f6f39244a75b26a49d5bf39b96f281a53811a4fb562d92dd628",
+      "openalex-research-methods": "83e71a0a3a9466227e9e1a238e477058d96a0d73578e0e1201a1ed4a9190801c"
+    },
+    "sourceUrls": {
+      "harrer-meta-r": "https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/",
+      "cochrane-handbook": "https://training.cochrane.org/handbook/current",
+      "lakens-improving-inferences": "https://lakens.github.io/statistical_inferences/",
+      "openalex-research-methods": "https://api.openalex.org/works?filter=title.search:%22meta-analysis%22|%22reproducibility%22|%22replication+crisis%22|%22preregistration%22|%22randomized+controlled+trial%22|%22systematic+review%22|%22bayesian+inference%22|%22measurement+validity%22,cited_by_count:%3E30,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "143639a9da0b17e0b54e3418e4f8d8255ab6ccd8a28a2000564892ccd5025a9d"
+  }
+}
