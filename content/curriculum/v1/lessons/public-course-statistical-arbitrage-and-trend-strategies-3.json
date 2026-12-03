@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-3",
+      "version": "3.0.0",
+      "title": "跨资产 CTA 趋势与波动率定标：TSMOM 时间序列动量、多周期融合与震荡 whipsaw 损耗",
+      "subtitle": "打通跨资产时间序列动量（TSMOM）与按波动率倒数定标的风险均衡机制，手算四资产风险预算账本，量化横盘震荡市 Whipsaw 磨损与多周期融合减损，并界定危机 Alpha 凸性边界。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-3-goal-1",
+          "statement": "能推导并实现按近期波动率倒数缩放仓位的跨资产 TSMOM 趋势策略，说明波动率定标如何让低波债券与高波商品贡献均衡风险。",
+          "evidence": "完成四资产等名义与波动率定标方差份额对比核算，并验证无未来函数延迟的仓位缩放公式。"
+        },
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-3-goal-2",
+          "statement": "能定量测算横盘震荡市中的反复止损（Whipsaw）磨损成本，并说明为何多品种跨资产分散与快慢周期融合是 CTA 生存关键。",
+          "evidence": "完成震荡磨损定量估算、快慢信号连续融合设计及危机 Alpha 失效边界迁移分析。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-3-start-1",
+          "statement": "建议已掌握收益率年化波动率、夏普比率与最大回撤度量；本节将从股票横截面转向跨资产期货时间序列趋势建模。",
+          "checkPrompt": "一个趋势跟踪组合把 50% 名义本金配置在年化波动率 5% 的十年期国债期货，另 50% 配置在年化波动率 40% 的原油期货（假设两者不相关）。原油大约占整个组合总方差的多少比例？",
+          "ifUnknown": "先凭直觉估算再对照正文方差分解公式，体会等名义资金为何等于伪分散。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 TSMOM 推导、四资产波动率定标手算表、震荡 Whipsaw 磨损测算、多周期 Python 仿真与危机 Alpha 边界。"
+      },
+      "materials": [
+        {
+          "id": "aqr-research-insights",
+          "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490"
+        },
+        {
+          "id": "man-institute-research",
+          "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55"
+        },
+        {
+          "id": "qc-metrics",
+          "version": "fdfa11f8590fd884d1e2cf90b67dd8e966c622b8925ef5dd0d416140cd567f1e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "研究团队拟构建一个跨资产模拟趋势组合，覆盖三类期货标的：① 10 年期国债（近期 EWMA 年化波动率 $$\\hat{\\sigma}_1 = 5\\%$$）；② 宽基股指（$$\\hat{\\sigma}_2 = 16\\%$$）；③ 原油期货（$$\\hat{\\sigma}_3 = 40\\%$$）。初始方案采用等名义资金（各 `1/3`）叠加单一 8/24 日二值均线信号。\n\n请完成如下诊断与重构：\n1. 假设三资产近似不相关，计算初始等名义方案下原油与国债各自的组合方差占比，说明为何必须升级为 **波动率目标定标 Vol-Targeting**（若单资产目标年化波动率设为 $$10\\%$$，给出三资产缩放名义倍数）；\n2. 量化解释为何单一 8/24 日二值快线在持续 200 天的横盘区间会产生严重的 **震荡市 Whipsaw 磨损**，并设计 **多周期趋势信号融合** 与连续仓位映射方案；\n3. 设定两项防范定标失真的工程边界护栏（例如极低波动率下的杠杆爆表与交易成本摩擦）。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "方差占比按 (w_i * sigma_i)^2 之和归一化：5^2=25, 16^2=256, 40^2=1600。再思考波动率下限 floor 与 tanh 连续仓位如何降低换手。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **方差失衡与定标倍数**：等名义下三资产方差贡献正比于 $$5^2 : 16^2 : 40^2 = 25 : 256 : 1600$$（总和 `1881`），原油独占 **85.1%** 的组合风险，而国债仅占 **1.3%**，名义三等分实质是单押原油！改用 **波动率目标定标 Vol-Targeting**（$$w_i = \\sigma_{\\text{target}}/\\hat{\\sigma}_{i,t-1}$$，$$\\sigma_{\\text{target}} = 10\\%$$）后，国债、股指、原油的独立目标名义倍数分别为 $$2.00\\times$$、$$0.625\\times$$、$$0.25\\times$$（再按组合分散乘数统一缩放），使三类资产独立风险贡献完全均衡。\n2. **Whipsaw 磨损与多周期连续融合**：8/24 日二值信号在横盘周期内每 2 至 3 周反复在高位翻多、低位翻空，每次反向调仓不仅净亏区间振幅还承受 `200%` 名义换手的双倍滑点，年换手轻易飙升至 `50x` 以上。重构方案：① 融合短（8/24 日）、中（24/96 日）、长（48/192 日）三组波动率标准化均线差；② 用 $$\\tanh(\\cdot)$$ 替代 `{-1, +1}` 硬跳变，让弱趋势期仓位自然衰减到零附近，大幅削减震荡换手与磨损；③ 扩展至股指、债券、外汇、商品四大低相关板块分散单一品种震荡期。\n3. **工程护栏**：① 为波动率估计设置硬下限 $$\\hat{\\sigma}_{\\min}$$（如 `2%`）与单资产名义杠杆上限，防止极低波短端利率期货被放大出 `10x` 以上危险杠杆；② 所有信号与 $$\\hat{\\sigma}_{t-1}$$ 严格延迟至 $$t-1$$ 日收盘，并对调仓加入最小变动死区（No-Trade Buffer）过滤微小抖动。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-statistical-arbitrage-and-trend-strategies-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一个趋势跟踪组合把 50% 名义本金配置在年化波动率 5% 的十年期国债期货，另 50% 配置在年化波动率 40% 的原油期货（假设两者不相关）。原油大约占整个组合总方差的多少比例？",
+      "transfer": {
+        "id": "public-course-statistical-arbitrage-and-trend-strategies-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某资产配置报告宣称：「跨资产 CTA 趋势策略具备 **危机 Alpha 凸性收益特征**，因此配置 30% CTA 就能对冲一切股市暴跌风险。」然而在一次仅持续 3 个交易日的闪崩（股指 3 天跳空暴跌 14% 后迅速 V 型反弹）中，该 CTA 模拟组合非但没有赚钱，反而在首日跟随此前多头趋势暴亏 4%，第 3 天刚刚翻空又被 V 型反弹打脸止损。\n\n请准确界定危机 Alpha 生效与失效的市场动力学边界，并说明为何不能把 CTA 等同于瞬时看跌期权。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "危机 Alpha 生效与失效边界分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "组合防御互补与风控边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **生效与失效边界**：① **生效场景（持续性熊市 / 宏观拐点）**：如 2008 年金融危机或 2022 年通胀加息熊市，下跌持续数月并伴随债券/商品同步趋势，CTA 的中长周期信号有充足时间完成「减多→翻空→顺势加仓」，从而在股市深度回撤时兑现显著正收益（类似长跨式期权的 U 型微笑曲线）；② **失效场景（1 至 5 日瞬时闪崩与急剧 V 型反转）**：CTA 本质是滞后于价格确认的动量跟随系统，在牛市顶部突然闪崩的第 1 至 2 天依然持有惯性多头头寸，若市场未形成持续下跌趋势而是立刻 V 型反弹，CTA 会遭遇「先吃下跌多头亏损、刚翻空又吃反弹空头亏损」的双面打脸。\n2. **防御互补边界**：不能把 CTA 包装为无条件瞬时保险；瞬时跳空风险需依靠降低总杠杆、现金缓冲或结构化尾部保护来吸收，而 CTA 的核心价值在于对冲传统 60/40 组合最致命的**跨季度长期熊市与通胀宏观逆风**，并与 Carry 等高胜率负偏态策略形成天然互补。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "TSMOM 推导与波动率目标定标风险均衡核算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆横截面动量与时间序列动量，或按等名义资金分配导致高波资产吞噬组合风险。"
+            },
+            {
+              "level": 1,
+              "description": "写出波动率倒数缩放公式，但遗漏滞后一期防未来函数或波动率下限护栏。"
+            },
+            {
+              "level": 2,
+              "description": "清晰推导 TSMOM 与 EWMA 波动率定标，准确手算方差占比变化并落实杠杆封顶与延迟约束。"
+            }
+          ],
+          "remediation": "重读第一节 TSMOM 公式与第二节四资产方差对比表，核对 5^2 vs 40^2 的风险失衡。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "震荡 Whipsaw 磨损测算、多周期融合与危机 Alpha 边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "忽视震荡市换手磨损，或把危机 Alpha 误当成对任何 1 至 3 日闪崩都必然盈利的万能保险。"
+            },
+            {
+              "level": 1,
+              "description": "提及多周期融合和跨资产分散，但缺少量化换手对比或闪崩 V 反转失效机理说明。"
+            },
+            {
+              "level": 2,
+              "description": "定量拆解震荡 Whipsaw 成本，用连续多周期融合与跨资产分散控损，并精准界定持续熊市 vs 瞬时闪崩边界。"
+            }
+          ],
+          "remediation": "复盘第三节震荡磨损与第四节危机 Alpha 边界，对比 Python 输出中单快线与多周期的换手与回撤差异。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与策略研究设计采用分项量规自评，程序检查提交完整度；仅用于量化研究方法论训练，不构成实盘投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-3-scenario",
+      "version": "3.0.0",
+      "title": "跨资产 TSMOM 波动率定标、多周期融合与震荡磨损仿真情境",
+      "provenance": "基于 AQR 时间序列动量（Moskowitz-Ooi-Pedersen）研究、Man Institute CTA 趋势与危机 Alpha 报告及 QuantConnect 指标文档构造的教学合成情境。",
+      "purpose": "检验学习者对跨资产 TSMOM 建模、波动率倒数定标、震荡市 Whipsaw 磨损测算及危机 Alpha 凸性边界的掌握度。",
+      "grain": "以三类合成跨资产日收益序列、EWMA 波动率缩放权重、周期组合表现及窗口收益拆解为分析单位。",
+      "coverage": "覆盖 TSMOM、EWMA 波动率目标定标、多周期连续信号融合、震荡市 Whipsaw 换手损耗与持续熊市危机 Alpha。",
+      "timeSemantics": "严格采用 t-1 日收盘计算的趋势信号与 EWMA 波动率决定第 t 日持仓，零未来函数。",
+      "limitations": [
+        "本单元严格限定于跨资产趋势策略数学建模与历史仿真研究，不涉及实盘期货券商接口或自动化实盘下单。",
+        "真实期货跨资产回测还须计入主力合约换月展期、保证金利率与极端行情涨跌停板流动性限制。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 跨资产 CTA 趋势与波动率定标：TSMOM 时间序列动量、多周期融合与震荡 whipsaw 损耗\n\n如果把 50% 本金买年化波动率 `5%` 的十年期国债期货、另 50% 买年化波动率 `40%` 的原油期货，表面看似股债商品均衡分散，实则原油独占组合方差的 **98.5%**（$$40^2 / (5^2 + 40^2)$$）——国债沦为毫无存在感的装饰！本节立足 AQR 与 Man Institute 的系统化趋势研究，完整推演 **时间序列动量 TSMOM** 与 **波动率目标定标 Vol-Targeting**，定量拆解 **震荡市 Whipsaw 磨损** 与 **多周期趋势信号融合**，并划清 **危机 Alpha 凸性收益特征** 的真实生效边界。\n\n## 学完能做什么\n\n- 推导并实现按近期波动率倒数缩放仓位的跨资产 **时间序列动量 TSMOM**，说明 **波动率目标定标 Vol-Targeting** 如何均衡低波债券与高波商品风险。\n- 定量测算 **震荡市 Whipsaw 磨损**，并说明 **多周期趋势信号融合**、跨资产分散及 **危机 Alpha 凸性收益特征** 的边界条件。\n\n## 一、时间序列动量 TSMOM 与波动率目标定标 Vol-Targeting\n\n股票多因子常用的横截面动量（XSMOM）永远做多相对赢家、做空相对输家，维持市场中性；而跨资产 CTA 核心引擎 **时间序列动量 TSMOM** 只让每个资产和**自身过去表现**比较——过去趋势向上就做多、向下就做空，允许整个组合在熊市中全面转空。单资产第 $$t$$ 日 TSMOM 收益定义为：\n\n$$\nr_t^{\\text{TSMOM}, i} = s_{i, t-1} \\cdot \\frac{\\sigma_{\\text{target}}}{\\hat{\\sigma}_{i, t-1}} \\cdot r_{i, t}\n$$\n\n其中 $$s_{i, t-1}$$ 为严格截至 $$t-1$$ 日计算的趋势信号，$$w_{i, t} = \\sigma_{\\text{target}} / \\hat{\\sigma}_{i, t-1}$$ 即 **波动率目标定标 Vol-Targeting**。近期年化波动率 $$\\hat{\\sigma}_{i, t-1}$$ 通常由 60 日指数加权方差 $$\\hat{\\sigma}_t^2 = \\lambda \\hat{\\sigma}_{t-1}^2 + (1-\\lambda)r_t^2$$ 乘以 $$\\sqrt{252}$$ 估计。\n\n下表对比四类不相关资产在「等名义（各 25%）」与「波动率定标（独立目标 $$\\sigma_{\\text{target}}=10\\%$$）」下的风险账本：\n\n| 资产类别 | 年化波动率 $$\\hat{\\sigma}_i$$ | 等名义方差占比 | 定标名义倍数 $$10\\%/\\hat{\\sigma}_i$$ | 定标后独立方差占比 |\n|---|---:|---:|---:|---:|\n| 10 年期国债 | `5%` | `1.2%` | `2.00x` | `25.0%` |\n| 黄金期货 | `15%` | `10.7%` | `0.67x` | `25.0%` |\n| 宽基股指 | `16%` | `12.1%` | `0.63x` | `25.0%` |\n| 原油期货 | `40%` | `76.0%` | `0.25x` | `25.0%` |\n\n定标不仅让低波债券与高波商品贡献均衡风险，还自带**危机自动刹车**：一旦市场暴跌引发波动率翻倍，$$1/\\hat{\\sigma}_{i, t-1}$$ 会立刻将名义仓位砍半，自动收紧尾部风险。\n\n依据：[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)\n\n## 二、震荡市 Whipsaw 磨损与多周期趋势信号融合\n\nCTA 并非印钞机，它把利润交给趋势、把保费交给了 **震荡市 Whipsaw 磨损**。假设商品在 $$\\pm 4\\%$$ 区间内每 20 天来回拉锯一次：单快线二值规则（$$+1 / -1$$）往往在涨到区间上沿 `+3%` 时刚确认翻多就被砸回下沿 `-3%`，单轮亏损 `6%` 叠加 `200%` 反转名义换手摩擦；若一年拉锯 6 次，单品种累计磨损轻易超过 `-35%`！\n\n系统化 CTA 靠两大机制跨越震荡寒冬：\n\n1. **多周期趋势信号融合 + 连续仓位映射**：同时混合快（如 8/24 日）、中（24/96 日）、慢（48/192 日）三组波动率标准化均线差，并用 $$\\tanh(\\cdot)$$ 映射至连续区间 $$[-1, +1]$$。横盘震荡时快线反复翻向但中慢线接近零，整体仓位自动缩水、大幅削减换手与磨损；单边大趋势启动时三组信号共振推至满仓。\n2. **跨资产低相关分散**：当股指深陷半年横盘时，利率债、外汇或农产品往往正走单边趋势，靠多板块组合利润覆盖震荡期保费。\n\n## 三、危机 Alpha 凸性收益特征与边界条件\n\n将成熟 CTA 组合的月度收益对股市收益作散点拟合，会呈现出经典的 **U 型微笑曲线**（正凸性，神似长期持有看涨+看跌跨式期权），业界称之为 **危机 Alpha 凸性收益特征**：当股市陷入持续数月的深度熊市（如 2008 年全球金融危机或 2022 年高通胀加息熊市），持续下行趋势会让 CTA 逐步转为做空股指与债券、做多能源商品，恰好在传统 60/40 股债组合最惨痛时兑现丰厚正收益。\n\n**关键边界反例**：危机 Alpha 只对**具有方向持续性的中长期危机**有效，绝不对 **1 至 3 天瞬时闪崩 + 急剧 V 型反转** 提供保护！暴跌首日趋势模型仍惯性持有多头，若未形成连续下跌便迅速反弹，策略反而面临多空双面止损。\n\n依据：[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)\n\n## 四、Python 实战：跨资产 TSMOM、波动率定标与多周期融合仿真\n\n下面纯 Python 代码构建 750 日三资产市场（5% 低波国债、15% 股指含 `t=420..560` 持续 `-42.9%` 熊市、36% 高波商品含 `t=160..360` 200 日震荡拉锯），严守 `t-1` 无未来函数并计入单边 10 bps 摩擦：\n\n```python\nimport math, random\n\ndef ewma(s, n):\n    a, o = 2/(n+1), [s[0]]\n    for x in s[1:]: o.append(a*x + (1-a)*o[-1])\n    return o\n\ndef ewma_vol(rs, n=60):\n    a, v, o = 2/(n+1), rs[0]**2, []\n    for r in rs: v = a*r*r + (1-a)*v; o.append(max(math.sqrt(v*252), 0.02))\n    return o\n\nrandom.seed(108)\nrb, re, rc = [], [], []\ns252 = math.sqrt(252)\nfor t in range(750):\n    if 420 <= t < 560:  # 持续熊市危机期\n        rb.append(random.gauss(6e-4, 0.05/s252)); re.append(random.gauss(-2.4e-3, 0.24/s252)); rc.append(random.gauss(2.8e-3, 0.38/s252))\n    elif 160 <= t < 360:  # 200日横盘震荡期\n        cyc = 0.015 * math.sin(2*math.pi*(t-160)/22)\n        rb.append(random.gauss(1.8e-4, 0.05/s252)); re.append(0.45*cyc+random.gauss(0, 0.14/s252)); rc.append(1.4*cyc+random.gauss(0, 0.34/s252))\n    else:\n        rb.append(random.gauss(3e-4, 0.05/s252)); re.append(random.gauss(9e-4, 0.15/s252)); rc.append(random.gauss(-1.2e-3, 0.36/s252))\n\nassets = [rb, re, rc]\npx = [[100.0] for _ in range(3)]\nfor i, rs in enumerate(assets):\n    for r in rs: px[i].append(px[i][-1]*math.exp(r))\npx = [p[1:] for p in px]; vols = [ewma_vol(rs) for rs in assets]\n\ndef run(mode, vt):\n    sigs = []\n    for p, v in zip(px, vols):\n        e8, e24, e48, e96, e192 = ewma(p,8), ewma(p,24), ewma(p,48), ewma(p,96), ewma(p,192)\n        sigs.append([1.0 if e8[t]>e24[t] else -1.0 for t in range(750)] if mode==\"fast\" else [\n            (math.tanh((e8[t]-e24[t])/(1.5*p[t]*v[t]/s252)) + math.tanh((e24[t]-e96[t])/(2.5*p[t]*v[t]/s252))\n             + math.tanh((e48[t]-e192[t])/(3.5*p[t]*v[t]/s252)))/3 for t in range(750)])\n    rets, pw, tos, ct = [], [0.0]*3, 0.0, [[],[],[]]\n    for t in range(120, 750):\n        w = [sigs[i][t-1]*((0.15/vols[i][t-1])/math.sqrt(3) if vt else 1/3) for i in range(3)]\n        to = sum(abs(w[i]-pw[i]) for i in range(3)); tos += to; pw = w\n        for i in range(3): ct[i].append(w[i]*assets[i][t])\n        rets.append(sum(w[i]*assets[i][t] for i in range(3)) - to*0.001)\n    mu = sum(rets)/len(rets); sd = math.sqrt(sum((r-mu)**2 for r in rets)/(len(rets)-1))\n    eq, pk, mdd = 1.0, 1.0, 0.0\n    for r in rets: eq *= 1+r; pk = max(pk, eq); mdd = min(mdd, eq/pk-1)\n    vs = [sum(x*x for x in c) for c in ct]; tv = sum(vs)\n    return mu*252, (mu*252)/(sd*s252), mdd, sum(rets[300:440]), sum(rets[40:240]), tos*252/len(rets), [round(v/tv*100,1) for v in vs]\n\nfor tag, m, vt in [(\"等名义单快线\",\"fast\",False), (\"波定标单快线\",\"fast\",True), (\"波定标多周期\",\"multi\",True)]:\n    ar, sh, mdd, cr, ch, to, vs = run(m, vt)\n    print(f\"{tag}: Ret={ar*100:+.2f}%, Sharpe={sh:+.2f}, MDD={mdd*100:.2f}%, Crisis={cr*100:+.2f}%, Chop={ch*100:+.2f}%, TO={to:.1f}x, Var={vs}\")\n```\n\n实测输出直击核心：`等名义单快线` 方差占比 `[1.3%, 19.0%, 79.6%]` 严重偏科且震荡期惨亏 `-36.95%`（Sharpe `+0.04`）；`波定标单快线` 将三资产方差拉平至 `[33.2%, 34.0%, 32.8%]`，却因二值跳变年换手飙至 `66.4x`（MDD `-43.26%`）；`波定标多周期` 将年换手大砍七成至 `19.7x`、震荡亏损减半至 `-15.72%`、最大回撤收窄至 `-22.80%`、夏普跃升至 `+0.42`，且在股指暴跌 `-42.92%` 的危机窗狂揽 **`+23.90%` 危机 Alpha**！\n\n依据：[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)\n\n## 使用时注意\n\n- 本节严格限定于**跨资产趋势策略数学建模与历史仿真研究**，不涉及实盘期货券商接入或自动化下单。\n- 实施波动率定标必须内置**波动率下限**（如 `2%`）与单品种杠杆上限，防止极低波动率的短端利率合约被放大出失控名义敞口；调仓摩擦还应叠加拥挤突破滑点敏感性检验。\n\n参考权威来源：[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)；[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)；[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "aqr-research-insights",
+        "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+        "title": "AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）",
+        "author": "AQR Capital Management",
+        "url": "https://www.aqr.com/Insights/Research",
+        "locator": "参见时间序列动量（TSMOM）与跨资产趋势跟踪研究专题",
+        "teachingUse": "用于核对跨资产时间序列动量定义、波动率倒数缩放机制与长期实证收益分解。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "man-institute-research",
+        "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+        "title": "Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）",
+        "author": "Man Group · Man Institute",
+        "url": "https://www.man.com/maninstitute",
+        "locator": "参见趋势跟踪危机 Alpha 凸性与多周期信号研究专题",
+        "teachingUse": "用于核对 CTA 收益微笑曲线、危机 Alpha 生效边界与震荡市磨损治理机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-metrics",
+        "version": "fdfa11f8590fd884d1e2cf90b67dd8e966c622b8925ef5dd0d416140cd567f1e",
+        "title": "Drawdown and performance objectives",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives",
+        "locator": "参见夏普比率、最大回撤与换手绩效评估指标章节",
+        "teachingUse": "用于核对跨资产回测绩效指标、最大回撤计算口径与交易摩擦敏感性验证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一个趋势跟踪组合把 50% 名义本金配置在年化波动率 5% 的十年期国债期货，另 50% 配置在年化波动率 40% 的原油期货（假设两者不相关）。原油大约占整个组合总方差的多少比例？",
+    "options": [
+      "约 98.5%（按方差贡献 40^2 / (5^2 + 40^2) 计算），等名义分配实质上几乎完全被高波动率原油主导。",
+      "恰好 50%，因为两个品种分配了完全相同的名义资金权重。",
+      "约 88.9%（按标准差线性比例 40 / (5 + 40) 计算）。"
+    ],
+    "correctIndex": 0,
+    "explanation": "在不相关假设下，组合总方差等于各资产方差贡献 (w_i * sigma_i)^2 之和。等权重时原油与国债方差贡献之比为 40^2 : 5^2 = 1600 : 25，原油独占 1600/1625 ≈ 98.5% 的风险。这正是跨资产 CTA 必须采用波动率倒数定标的核心原因。"
+  },
+  "concepts": [
+    "时间序列动量 TSMOM",
+    "波动率目标定标 Vol-Targeting",
+    "多周期趋势信号融合",
+    "震荡市 Whipsaw 磨损",
+    "危机 Alpha 凸性收益特征"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成跨资产 CTA 趋势与波动率定标单元编审：含四资产风险预算核算、震荡 Whipsaw 磨损与多周期连续融合分析、纯 Python 仿真、KaTeX 双美元公式与 5 项星图概念锚点；严格限定研究仿真边界，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T12:00:00.000Z",
+    "sourceHashes": {
+      "aqr-research-insights": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+      "man-institute-research": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+      "qc-metrics": "fdfa11f8590fd884d1e2cf90b67dd8e966c622b8925ef5dd0d416140cd567f1e"
+    },
+    "sourceUrls": {
+      "aqr-research-insights": "https://www.aqr.com/Insights/Research",
+      "man-institute-research": "https://www.man.com/maninstitute",
+      "qc-metrics": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives"
+    },
+    "contractHash": "f78341b2c70315bfa36ca0c7e44f700ba4fc4d3962e5cd9d237f318aad31cbed"
+  }
+}

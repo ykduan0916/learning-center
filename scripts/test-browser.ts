@@ -33,7 +33,10 @@ const d75Only = process.argv.includes("--d75-only");
 const d76Only = process.argv.includes("--d76-only");
 const d77Only = process.argv.includes("--d77-only");
 const d78Only = process.argv.includes("--d78-only");
-const suites = d78Only
+const d80Only = process.argv.includes("--d80-only");
+const suites = d80Only
+  ? ["d80-quantitative.spec.ts"]
+  : d78Only
   ? ["d78-cloud-native.spec.ts"]
   : d77Only
   ? ["d77-data-analysis.spec.ts"]

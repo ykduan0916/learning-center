@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 号软件数据库与 5 号数据分析四域严格体检 0 缺陷且含可折叠速通卡", async () => {
+test("D75/D76/D77/D80 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 号软件数据库、5 号数据分析与 4 号量化五域严格体检 0 缺陷且含可折叠速通卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -255,13 +255,76 @@ test("D75/D76/D77 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 �
     "public-course-applied-tabular-modeling-and-uplift-4",
     "public-course-statistical-inference-2",
     "public-course-quasi-experiment-did-2",
+    "public-course-quant-foundations-1",
+    "public-course-alpha-factor-orthogonality-1",
+    "public-course-alpha-factor-orthogonality-2",
+    "public-course-walk-forward-regime-stress-3",
+    "public-course-forecasting-4",
+    "public-course-statistical-arbitrage-and-trend-strategies-2",
+    "public-course-statistical-arbitrage-and-trend-strategies-5",
+    "public-course-portfolio-research-1",
+    "public-course-portfolio-research-4",
+    "public-course-market-microstructure-2",
+    "public-course-quant-ml-1",
+    "public-course-quant-risk-sizing-and-strategy-lifecycle-1",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
     const chapters = readingSections(pack!.snapshot.lesson, lessonId).chapters;
     assert.ok(
       chapters.some((ch) => parseBridgeChapter(ch.title) !== null),
-      `expected a collapsible bridge card chapter in ${lessonId}`,
+      `expected a collapsible bridge/optional card chapter in ${lessonId}`,
     );
+  }
+
+  // Domain #4 (D80) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const qCourses = curriculum.courses.filter((c) => c.domainId === "quantitative");
+  assert.ok(qCourses.length >= 10, `expected >=10 quantitative courses, got ${qCourses.length}`);
+  assert.equal(
+    qCourses.reduce((n, c) => n + c.lessons.length, 0),
+    40,
+    "expected exactly 40 D80 quantitative lessons",
+  );
+  assert.equal(courseById("quant-foundations")!.lessons.length, 4);
+  assert.equal(courseById("alpha-factor-orthogonality")!.lessons.length, 4);
+  assert.equal(courseById("quant-validation")!.lessons.length, 3);
+  assert.equal(courseById("walk-forward-regime-stress")!.lessons.length, 4);
+  assert.equal(courseById("forecasting")!.lessons.length, 5);
+  assert.equal(courseById("statistical-arbitrage-and-trend-strategies")!.lessons.length, 5);
+  assert.equal(courseById("portfolio-research")!.lessons.length, 5);
+  assert.equal(courseById("market-microstructure")!.lessons.length, 4);
+  assert.equal(courseById("quant-ml")!.lessons.length, 3);
+  assert.equal(courseById("quant-risk-sizing-and-strategy-lifecycle")!.lessons.length, 3);
+  const qActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("quantitative") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    qActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in quantitative, got ${qActiveStreams.length}`,
+  );
+  for (const qSrcId of [
+    "boyd-convex-trading",
+    "cvxpy-docs",
+    "skfolio-docs",
+    "scipy-optimize-docs",
+    "statsmodels-tsa",
+    "statsmodels-statespace",
+    "arch-garch-docs",
+    "quantlib-docs",
+    "nyu-quant-econ",
+    "arxiv-dsr-paper",
+    "arxiv-pbo-paper",
+    "bis-market-micro",
+    "aqr-research-insights",
+    "man-institute-research",
+    "gh-cvxpy-releases",
+    "gh-arch-releases",
+    "gh-skfolio-releases",
+    "gh-quantlib-releases",
+    "openalex-quant-alpha-execution",
+  ]) {
+    const src = registeredSources.find((s) => s.id === qSrcId);
+    assert.ok(src, `missing D80 verified source ${qSrcId}`);
   }
 });

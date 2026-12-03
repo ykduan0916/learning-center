@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-foundations-4",
+      "version": "3.0.0",
+      "title": "真实交易摩擦账本：双边佣金、印花税、买卖价差、滑点与做空借券成本",
+      "subtitle": "逐项拆解双边佣金、单边印花税、半买卖价差与平方根市场冲击滑点，算出五大换手档位的盈亏平衡毛 Alpha 红线，并把难借券做空融券费率与保证金资金成本纳入多空策略净值账本。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-quant-foundations-4-goal-1",
+          "statement": "能按双边换手率逐项核算佣金、印花税、半价差与冲击滑点，算出策略在不同换手频次下维持正净收益的最低毛 Alpha 门槛。",
+          "evidence": "完成五档换手频次的逐项交易摩擦分解与盈亏平衡门槛核算，并给出平方根冲击滑点的资金容量估算。"
+        },
+        {
+          "id": "public-course-quant-foundations-4-goal-2",
+          "statement": "能把做空融券费率（Hard-to-Borrow）与期货/保证金资金成本纳入多空策略净值模型，识破“毛收益亮眼但扣费腰斩”的高换手假象。",
+          "evidence": "完成 100%/100% 市场中性多空组合在常态与高难借券情景下的完整净 Alpha 压力测试。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-foundations-4-start-1",
+          "statement": "建议已完成本课前 3 节，理解事件驱动撮合引擎、ADV 成交量参与率与做空保证金基础；熟悉基点（1 bps = 0.01%）换算即可上手本节成本账本。",
+          "checkPrompt": "某短线轮动策略回测毛年化收益 +18%，年化双边换手倍数 160 倍，单边综合交易摩擦（佣金 + 税费 + 半价差 + 冲击滑点）为 15 bps（0.15%）。不计资金费用，该策略真实净年化收益约是多少？",
+          "ifUnknown": "先别急着把 18% 减 0.15%——想想 0.15% 是乘以「单次成交额」还是「本金」，再进正文第 1 节核对换手放大效应。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 50,
+        "basis": "含显性/隐性摩擦四要素、平方根冲击滑点公式、五档换手盈亏平衡表、多空借券压力测试与纯 Python 成本账本代码。"
+      },
+      "materials": [
+        {
+          "id": "qc-fees",
+          "version": "0f89cd24dc56b41df809af8390f3ab2ca5a78f8641f4c43ddbc410dbd4b82a5c"
+        },
+        {
+          "id": "qc-slippage",
+          "version": "2e01c6d2d72ce61808c1cb6633621c9a62d2af20be3d135f942bfd9f7a4c74db"
+        },
+        {
+          "id": "bis-market-micro",
+          "version": "a05d51bad781028cbe9d5da38fc6eb689e80df1533c87c6480d3c8eb3e837bb5"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-foundations-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "研究团队评审一套 100% 多头 + 100% 空头（总杠杆 2 倍）的股票市场中性多空方案：回测毛年化 Alpha 为 $$+13.0\\%$$，多空两边合并年化双边换手 80 倍（即多头 40 倍 + 空头 40 倍），单边显性佣金加均摊印花税合计 `4.5 bps`，平均买卖全价差 `8.0 bps`，预计冲击滑点 `5.5 bps`。空头组合中 65% 为普通易借券（年化借券费 `0.6%`），35% 为小盘热门难借券（Hard-to-Borrow，年化借券费 `12.0%`），且保证金与融券利息回扣利差损耗年化 `1.0%`。\n\n请完成完整交易摩擦审计并给出立项决策：\n1. 计算单边综合交易成本（bps）与全年交易摩擦拖累（%）；\n2. 计算空头加权年化借券费与资金费率总拖累，并给出该策略的**最终净年化 Alpha**；\n3. 若策略管理规模扩大 4 倍（单笔下单占比 $$Q/\\text{ADV}$$ 扩大 4 倍），按平方根冲击法则冲击滑点将如何变化？并提出 2 条不改核心 Alpha 逻辑却能显著改善净收益的降本工程措施。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "注意买卖价差单边只需跨过「半价差」（8.0 / 2 = 4.0 bps）！单边综合 = 4.5 + 4.0 + 5.5 = 14.0 bps；80 × 0.14% = 11.20%；再叠加借券加权成本 0.65×0.6% + 0.35×12% = 4.59% 与资金费率 1.0% 看看总成本有没有爆表。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **单边综合成本与交易摩擦拖累**：单边显性费税 `4.5 bps` + 半价差 $$8.0 / 2 = 4.0\\text{ bps}$$ + 冲击滑点 `5.5 bps` = **单边综合 14.0 bps（0.14%）**。年化双边换手 80 倍对应的交易摩擦拖累 = $$80 \\times 0.14\\% = \\mathbf{11.20\\%}$$。\n2. **借券与资金成本及最终净 Alpha**：空头加权年化借券费 = $$0.65 \\times 0.6\\% + 0.35 \\times 12.0\\% = 0.39\\% + 4.20\\% = \\mathbf{4.59\\%}$$；加上保证金资金利差损耗 `1.00%`，总摩擦账本高达 $$11.20\\% + 4.59\\% + 1.00\\% = \\mathbf{16.79\\%}$$！扣除摩擦后，表面亮眼的 +13.0% 毛 Alpha 实际变成 **-3.79% 净亏损**，立项必须一票否决。\n3. **规模扩张冲击与降本工程措施**：按平方根市场冲击模型 $$\\text{Impact} \\propto \\sqrt{Q/\\text{ADV}}$$，规模扩大 4 倍会让单边冲击滑点翻倍（$$\\sqrt{4} = 2$$ 倍），从 `5.5 bps` 涨至 `11.0 bps`，单边综合成本升至 `19.5 bps`，总交易拖累飙升至 `15.60%`！降本措施：① 引入 **L1 换手惩罚或无交易缓冲区（No-Trade Band）** 砍掉微弱信号触发的无效换仓，把双边换手从 80 倍压至 30 倍以下；② 在选股约束中剔除借券费率高于阈值（如 `> 3%/年`）的 Hard-to-Borrow 极端标的，或改用低费率股指期货对冲系统性风险。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-foundations-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-foundations-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某短线轮动策略回测毛年化收益 +18%，年化双边换手倍数 160 倍，单边综合交易摩擦（佣金 + 税费 + 半价差 + 冲击滑点）为 15 bps（0.15%）。不计资金费用，该策略真实净年化收益约是多少？",
+      "transfer": {
+        "id": "public-course-quant-foundations-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某个人研究者用 5 万元初始资金回测一个「等权持有 50 只小盘股、每日微调仓位」的日频策略：每只股票单笔调仓金额仅 200 元，代码中把佣金设成固定比例 `万分之 2.5`（0.025%），跑出漂亮的扣费净收益。可他忘了大多数券商存在「单笔最低佣金 5 元」的显性下限规则。\n\n请定量核算「单笔 200 元 + 最低 5 元佣金」下的真实有效佣金费率是多少（与 0.025% 相差多少倍）？并说明在量化研究回测中，如何为不同资金规模设定贴近现实的分层费率模型与最低调仓门槛。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的费率失真核算与机制分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "分层费率建模与降频整改方案",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **最低佣金下限的惊人放大**：单笔成交额 200 元却收 5 元最低佣金，真实有效佣金费率高达 $$5 / 200 = \\mathbf{2.50\\%}$$（`250 bps`），比回测假设的 `0.025%`（`2.5 bps`）足足贵了 **100 倍**！只要连续调仓 20 次，光是最低佣金就能把全部本金吞噬殆尽。\n2. **分层费率建模与工程整改**：① 在回测费用模型（如 QuantConnect `FeeModel`）中严格采用分段函数 $$\\text{Fee} = \\max(\\text{Notional} \\times r_{\\text{comm}}, \\, \\text{MinTicketFee})$$，严禁只用百分比近似；② 对中小资金研究组合设置**最小单笔调仓金额门槛**（例如仅当目标变动额 `>= 20,000 元` 才触发调仓，确保 `5 / 20,000 = 2.5 bps` 不触发最低费率惩罚），同时适当收缩持仓股数与调仓频率；③ 无论资金大小，策略立项前必须分别在当前研究规模、5 倍规模与 10 倍规模下跑全套费率+冲击滑点压力测试，标出明确策略容量上限。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "显性费税、半价差与冲击滑点的换手门槛核算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只扣除佣金忽略印花税、价差或滑点，或误把单边费率直接从年化收益中减一次而不乘换手倍数。"
+            },
+            {
+              "level": 1,
+              "description": "能用换手倍数乘以固定滑点估成本，但混淆全价差与半价差，或未理解平方根市场冲击随资金规模放大。"
+            },
+            {
+              "level": 2,
+              "description": "精确拆解四项交易摩擦并构建换手率盈亏平衡表，熟练应用平方根冲击法则评估策略规模容量。"
+            }
+          ],
+          "remediation": "重读第 1 节四层成本拆解与第 2 节五档换手盈亏平衡表，确认半价差与双边换手口径一致。",
+          "goalIds": [
+            "public-course-quant-foundations-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "做空借券费率与保证金资金成本纳入多空净值",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "假设空头可免费无限借券且无资金利差损耗，直接把多空毛收益当净收益。"
+            },
+            {
+              "level": 1,
+              "description": "知道做空有融券费用，但用统一的极低费率估算，忽视 Hard-to-Borrow 飙升与召回风险。"
+            },
+            {
+              "level": 2,
+              "description": "把 GC/HTB 分层借券费、保证金资金利差与换手摩擦合并入账，精准识破高换手多空纸面幻觉。"
+            }
+          ],
+          "remediation": "复盘第 3 节多空净值压力测试与纯 Python 成本核算脚本，核对常态与高难借券情景的净收益反转。",
+          "goalIds": [
+            "public-course-quant-foundations-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与交易成本审计采用分项量规自评，程序核验提交完整度；不以单次提交替代独立专业认证。"
+    },
+    "dataset": {
+      "id": "public-course-quant-foundations-4-scenario",
+      "version": "3.0.0",
+      "title": "五档换手盈亏平衡门槛与多空借券摩擦压力测试合成情境",
+      "provenance": "基于 QuantConnect 手续费/滑点现实建模文档与国际清算银行（BIS）电子订单簿微观结构报告构建的教学合成成本账本。",
+      "purpose": "检验学习者对双边佣金印花税、买卖价差、平方根冲击滑点、做空借券与资金费率及换手门槛的综合核算能力。",
+      "grain": "以单笔成交订单成本拆解、单策略年度换手摩擦账本与多空组合融资融券年化账单为分析单位。",
+      "coverage": "覆盖显性费税、半买卖价差、平方根冲击滑点、GC/HTB 借券费率、保证金资金利差与最低佣金下限反例。",
+      "timeSemantics": "按年化双边换手倍数与日均持仓规模归集的年度摩擦成本口径。",
+      "limitations": [
+        "不同市场与资产类别（A 股、美股、股指期货、债券）的印花税方向、免税规则与融券机制差异显著，研究时须填入目标市场真实费率表。",
+        "平方根冲击系数 k 受盘口深度、算法拆单（TWAP/VWAP）及极端波动行情影响，高波动日冲击成本可能成倍跃升。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 真实交易摩擦账本：双边佣金、印花税、买卖价差、滑点与做空借券成本\n\n上一节我们用事件驱动状态机堵住了涨停买不进与跌停卖不掉的漏洞，但很多回测报告仍习惯轻描淡写一句「按万分之三佣金扣除，影响很小」。国际清算银行（BIS）市场微观结构研究指出：**显性手续费只是冰山一角，买卖价差、订单簿冲击滑点、高频换手乘数与做空难借券成本，才是吞噬量化 Alpha 的真正深渊**。本节带你建立完整的真实交易摩擦账本。\n\n## 学完能做什么\n\n- 能按双边换手率逐项核算佣金、印花税、半价差与冲击滑点，算出策略在不同换手频次下维持正净收益的最低毛 Alpha 门槛。\n- 能把做空融券费率（Hard-to-Borrow）与期货/保证金资金成本纳入多空策略净值模型，识破“毛收益亮眼但扣费腰斩”的高换手假象。\n\n## 一、显性与隐性交易摩擦全拆解：从佣金印花税到平方根冲击\n\n我们统一用基点（$$1\\text{ bps} = 0.01\\% = 10^{-4}$$）度量**单边成交成本**（每次买入或卖出按成交额支付的摩擦），共分四层：\n1. **双边佣金与印花税（显性成本）**：佣金双边征收（约 `2.0–3.0 bps`，常带单笔最低收费下限）；印花税在多数股票市场仅卖出单边征收（如 `5.0 bps`，均摊到买卖双边为每单边 `2.5 bps`）。\n2. **买卖价差 Bid-Ask Spread（一阶隐性成本）**：回测按中间价 $$P_{\\text{mid}}$$ 估值，市价吃单买在卖一、卖在买一，每单边瞬间先亏半个买卖价差：\n\n$$\nc_{\\text{spread}} = \\frac{1}{2} \\cdot \\frac{P_{\\text{ask}} - P_{\\text{bid}}}{P_{\\text{mid}}}\n$$\n\n蓝筹股半价差仅 `2–4 bps`，冷门小盘股则动辄高达 `15–40 bps`。\n3. **冲击滑点建模（二阶非线性成本）**：大单吃穿多档挂单会把成交均价推向不利方向。QuantConnect 滑点规范与 BIS 微观结构实证均指向经典的**平方根市场冲击定律**：\n\n$$\nc_{\\text{impact}} = k \\cdot \\sigma_d \\cdot \\sqrt{\\frac{Q}{\\text{ADV}}}\n$$\n\n其中 $$\\sigma_d$$ 为日度波动率，$$\\text{ADV}$$ 为日均成交量，$$k \\in [0.3, 0.7]$$。若 $$\\sigma_d = 200\\text{ bps}$$、$$k = 0.3$$、订单占比 $$Q/\\text{ADV} = 1\\%$$，冲击滑点为 $$0.3 \\times 200 \\times 0.1 = \\mathbf{6.0\\text{ bps}}$$；规模扩大 9 倍时，冲击瞬间跳升 3 倍至 **18.0 bps**——这就是策略容量衰减的数学根源。\n\n依据：[交易手续费建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[成交滑点建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure](https://www.bis.org/publ/mktc01.htm)\n\n## 二、换手率盈亏平衡门槛：为什么 15 bps 能杀死 +18% 的毛收益\n\n合并上述四项得中等流动性股票单边综合摩擦 `15.0 bps`（佣金 `2.5` + 均摊印花税 `2.5` + 半价差 `4.0` + 冲击 `6.0`）。定义**年化双边换手倍数**（1 次完整买卖轮换计 2 倍：买 100% 仓位算 1 倍，卖 100% 仓位再算 1 倍）与 **换手率盈亏平衡门槛**：\n\n$$\n\\text{TO}_{\\text{2-way}} = \\frac{\\text{BuyNotional} + \\text{SellNotional}}{\\text{AvgNAV}}, \\qquad \\text{Annual Drag} = \\text{TO}_{\\text{2-way}} \\times c_{\\text{one-way}}\n$$\n\n为什么交易摩擦对高频调仓杀伤力如此惊人？因为佣金、税费、半价差与滑点**不是按初始本金一年只扣一次，而是按每一笔成交金额逐次征收**！下表按 `15.0 bps` 单边摩擦给出五档换手频次的生死红线：\n\n| 调仓频次档位 | 年化双边换手 | 单边摩擦 | 年化摩擦拖累 | 最低保本毛 Alpha | 毛收益 +18% 的净收益 |\n|---|---:|---:|---:|---:|---:|\n| **季度调仓（低频基本面）** | `4x` | `15 bps` | **0.60%** | `> 0.60%` | `+17.40%` |\n| **月度调仓（中低频多因子）** | `16x` | `15 bps` | **2.40%** | `> 2.40%` | `+15.60%` |\n| **周度调仓（中高频量价）** | `60x` | `15 bps` | **9.00%** | `> 9.00%` | `+9.00%`（腰斩） |\n| **双日调仓（高频短线）** | `160x` | `15 bps` | **24.00%** | `> 24.00%` | **-6.00%（倒亏）** |\n| **日度全换（超高频轮动）** | `360x` | `15 bps` | **54.00%** | `> 54.00%` | **-36.00%（血亏）** |\n\n看清这张表，就能一眼破掉无数「高频神策略」的纸面幻象：同样是 `+18%` 毛年化收益，低频基本面扣完摩擦仍稳拿 `+17.40%`，周度中高频直接拦腰斩半，而双日换手 160 倍的短线策略在还没算资金成本之前就已经实打实净亏 **-6.00%**。若你的单边研究滑点还要再高 `5 bps`（冷门小盘股常态），盈亏平衡门槛还会同步抬升三分之一。\n\n## 三、多空策略的隐形黑洞：做空借券与资金费率账本\n\n对 100% 多 / 100% 空（名义总杠杆 2 倍）的市场中性组合，交易摩擦之上还压着 **做空借券与资金费率** 两座大山：\n1. **融券费率分层（GC vs Hard-to-Borrow）**：流动性充沛的大盘易借券（General Collateral，GC）年化借券费仅 `0.3%–0.8%`；但量化空头信号（如短期反转、低质量困境股、高拥挤小盘股）高度扎堆在券源稀缺的 **难借券**（Hard-to-Borrow，HTB）上，年化借券费动辄 **8%–25%**，逼空行情中更面临出借方临时强制召回（Buy-in Recall）导致被动高价平仓。\n2. **保证金与资金利差**：空头卖出所得现金存于保证金池中，经纪商返还的利息回扣（Short Rebate）普遍低于无风险利率或融资利率，形成年化 `0.8%–2.0%` 的持续资金利差拖累；若改用股指期货对冲系统性风险，则须在回测中显式计入期货展期贴水（负基差 Roll Yield）成本。\n\n以 100% 多 / 100% 空组合核算（毛 Alpha `+11.00%`，多空合计双边换手 `48x`，单边摩擦 `12 bps`，保证金资金利差 `1.20%/年`）：\n- **常态券源**（70% GC `0.5%` + 30% HTB `10.0%`）：交易摩擦 $$48 \\times 0.12\\% = 5.76\\%$$，加权借券 $$0.7 \\times 0.5\\% + 0.3 \\times 10.0\\% = 3.35\\%$$，资金利差 `1.20%`，总摩擦高达 **10.31%** → 净 Alpha 仅剩 **+0.69%**！\n- **逼空压力**（30% HTB 飙升至 `20.0%`）：加权借券跳至 `6.35%`，总摩擦冲上 **13.31%** → 净 Alpha 翻绿变成 **-2.31%**！\n\n## 四、可执行 Python 实战：净收益扣费账本与盈亏平衡计算器\n\n下面这段纯标准库 Python 脚本将四层单边成交摩擦、平方根冲击滑点、分层做空借券费与保证金资金利差合入同一张可复算账本：\n\n```python\nimport math\n\ndef one_way_cost_bps(comm_bps, sell_stamp_bps, full_spread_bps,\n                     daily_vol_bps, q_over_adv, impact_k=0.3):\n    impact = impact_k * daily_vol_bps * math.sqrt(q_over_adv)\n    total = comm_bps + 0.5 * sell_stamp_bps + 0.5 * full_spread_bps + impact\n    return round(total, 2), round(impact, 2)\n\ndef net_alpha_ledger(gross_alpha_pct, two_way_turnover, one_way_bps,\n                     htb_share=0.0, gc_fee_pct=0.5, htb_fee_pct=10.0,\n                     funding_drag_pct=0.0):\n    trading_drag = two_way_turnover * (one_way_bps / 100.0)\n    borrow_drag = ((1.0 - htb_share) * gc_fee_pct + htb_share * htb_fee_pct) if htb_share > 0 else 0.0\n    total_drag = trading_drag + borrow_drag + funding_drag_pct\n    return {\n        \"trading_pct\": round(trading_drag, 2), \"borrow_pct\": round(borrow_drag, 2),\n        \"funding_pct\": round(funding_drag_pct, 2), \"total_pct\": round(total_drag, 2),\n        \"net_alpha_pct\": round(gross_alpha_pct - total_drag, 2),\n    }\n\nc_bps, imp_bps = one_way_cost_bps(2.5, 5.0, 8.0, 200.0, 0.01, impact_k=0.3)\nprint(f\"单边综合={c_bps} bps (冲击={imp_bps} bps)\")\nfor name, to in [(\"季度4x\", 4), (\"月度16x\", 16), (\"周度60x\", 60), (\"双日160x\", 160)]:\n    res = net_alpha_ledger(18.0, to, c_bps)\n    print(f\"{name}: 摩擦={res['total_pct']:.2f}% -> 净收益={res['net_alpha_pct']:+.2f}%\")\nprint(\"多空常态:\", net_alpha_ledger(11.0, 48, 12.0, htb_share=0.30, htb_fee_pct=10.0, funding_drag_pct=1.20))\nprint(\"多空压力:\", net_alpha_ledger(11.0, 48, 12.0, htb_share=0.30, htb_fee_pct=20.0, funding_drag_pct=1.20))\n```\n\n## 边界反例：两类常被低估的摩擦黑天鹅\n\n1. **危机日流动性瞬间蒸发**：BIS 报告指出，恐慌暴跌日做市商撤单会让价差放大 3–5 倍、波动率飙升 3 倍，全年半数真实滑点常集中在最恐慌的 5 个交易日。压力测试必须对高波动分位日施加 2–3 倍滑点乘数。\n2. **空头纸面盈利不可复制**：若多空策略 75% 超额来自做空极难借券的小微盘股，该收益在现实中无法复现。合格报告须拆分披露多头/空头各自超额与空头可借券覆盖率。\n\n## 使用时注意\n\n- 本节成本与借券模型仅用于离线回测审计、容量估算与模拟盘对账，不构成任何实盘交易操作指导。\n- 策略立项前必须并列披露「1 倍基准摩擦」与「2 倍压力摩擦」净值曲线，只有顶住 2 倍摩擦压力仍为正净夏普的想法才值得进入多因子深化研究。\n\n参考权威来源：[交易手续费建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[成交滑点建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure](https://www.bis.org/publ/mktc01.htm)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "qc-fees",
+        "version": "0f89cd24dc56b41df809af8390f3ab2ca5a78f8641f4c43ddbc410dbd4b82a5c",
+        "title": "交易手续费建模",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对回测引擎中按比例佣金、单笔最低费用下限与税费分离的工程建模规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-slippage",
+        "version": "2e01c6d2d72ce61808c1cb6633621c9a62d2af20be3d135f942bfd9f7a4c74db",
+        "title": "成交滑点建模",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对成交量占比驱动的非线性滑点模型与买卖价差穿透成本核算依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "bis-market-micro",
+        "version": "a05d51bad781028cbe9d5da38fc6eb689e80df1533c87c6480d3c8eb3e837bb5",
+        "title": "BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure",
+        "author": "Bank for International Settlements (BIS)",
+        "url": "https://www.bis.org/publ/mktc01.htm",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对电子订单簿买卖价差、流动性脆弱性与压力情景下市场冲击放大的微观结构依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某短线轮动策略回测毛年化收益 +18%，年化双边换手倍数 160 倍，单边综合交易摩擦（佣金 + 税费 + 半价差 + 冲击滑点）为 15 bps（0.15%）。不计资金费用，该策略真实净年化收益约是多少？",
+    "options": [
+      "约 +17.85%（单次费率 0.15% 几乎可以忽略）。",
+      "约 +15.60%（总交易摩擦约 2.40%）。",
+      "约 -6.00%（总交易摩擦 = 160 × 0.15% = 24.00%，彻底吃光毛收益并倒亏）。"
+    ],
+    "correctIndex": 2,
+    "explanation": "交易成本是按每次实际成交金额征收的，而非按初始本金只扣一次。年化双边换手 160 倍 × 单边综合摩擦 0.15% = 24.00% 年化摩擦拖累，扣除后净收益 = +18.00% - 24.00% = -6.00%。"
+  },
+  "concepts": [
+    "双边佣金与印花税",
+    "买卖价差 Bid-Ask Spread",
+    "冲击滑点建模",
+    "做空借券与资金费率",
+    "换手率盈亏平衡门槛"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成量化研究基础第 4 节编审：含显性/隐性四层交易摩擦拆解、平方根冲击公式、五档换手盈亏平衡表、多空 GC/HTB 借券与资金费率压力账本、可执行纯 Python 扣费脚本及 5 项星图概念锚点；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "qc-fees": "0f89cd24dc56b41df809af8390f3ab2ca5a78f8641f4c43ddbc410dbd4b82a5c",
+      "qc-slippage": "2e01c6d2d72ce61808c1cb6633621c9a62d2af20be3d135f942bfd9f7a4c74db",
+      "bis-market-micro": "a05d51bad781028cbe9d5da38fc6eb689e80df1533c87c6480d3c8eb3e837bb5"
+    },
+    "sourceUrls": {
+      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
+      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+      "bis-market-micro": "https://www.bis.org/publ/mktc01.htm"
+    },
+    "contractHash": "0f84acfaacde45417914da6d871e65ed98dbbb506ad4b81d864baa6dd6a6c269"
+  }
+}

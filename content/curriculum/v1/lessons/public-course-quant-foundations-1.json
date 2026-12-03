@@ -2,217 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-quant-foundations-1",
-      "version": "2.0.0",
-      "title": "收益、回撤与比较基准",
-      "subtitle": "用一条按时间排列的资金净值序列计算期间收益与最大回撤，并在同一时间窗、无额外资金流条件下与明确基准比较，区分历史观察和可证明结论。",
+      "version": "3.0.0",
+      "title": "收益、回撤与比较基准：对数/算术收益、夏普/索提诺/Calmar 与水下恢复周期",
+      "subtitle": "内置 10 分钟速通卡打通复利非对称与做多/做空/保证金直觉，手算 12 个月净值账本中的算术/对数收益、年化波动率、夏普/索提诺/Calmar 比率与水下恢复周期，并用全收益基准拆穿伪超额收益。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-quant-foundations-1-goal-1",
-          "statement": "从一条资金净值序列计算简单收益与最大回撤，说明两者回答的问题。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能手算算术收益、对数收益、年化波动率、夏普/索提诺比率与最大回撤，解释涨 50% 再跌 50% 净亏 25% 的复利非对称性。",
+          "evidence": "完成多策略风险收益指标与水下恢复账本复算，并用波动率拖拽公式量化高波动侵蚀。"
         },
         {
           "id": "public-course-quant-foundations-1-goal-2",
-          "statement": "在相同时间窗和投入条件下与明确基准比较，并指出仅凭历史收益不能证明的结论。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能为策略挑选风格与无风险利率口径对齐的比较基准，识别挑高点起点或忽略分红再投资的伪超额收益。",
+          "evidence": "完成含分红全收益指数与无风险利率口径的基准审计，指出高估超额收益的具体误差项。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-quant-foundations-1-start-1",
-          "statement": "会用四则运算和百分比；能按时间顺序阅读数值表。",
-          "checkPrompt": "给定一条有峰谷的净值序列和一个同窗基准，怎样计算期间收益与最大回撤，并说明与基准的差值能支持什么、不能支持什么？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "无需金融实盘经验，具备高中代数、自然对数与基础样本标准差概念即可开始；若对复利亏损非对称或做空保证金不熟悉，可直接展开正文首章「10 分钟速通卡」。",
+          "checkPrompt": "某量化策略连续两年的年度收益率分别为 +50% 与 -50%（算术平均收益为 0%），且无手续费。两年结束后，100 万元初始本金的期末净值与年化几何收益率分别是多少？",
+          "ifUnknown": "先凭直觉作答暴露「算术平均等于零就不亏钱」的盲区，再展开正文首章「10 分钟速通卡」逐行验算。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 35,
+        "max": 50,
+        "basis": "含 10 分钟复利与多空保证金速通卡、五大风险收益指标推导、12 个月手算账本、纯 Python 核验脚本与基准对齐排雷。"
       },
       "materials": [
         {
           "id": "qc-metrics",
-          "version": "12ffcec2d6ee74f728e68a8e2dd2f50409aedbaff6f4ca3d07e37ddc71a6a319"
+          "version": "6db13cb4c5ed427c2fdb8f39514178c000367000b67e1c91c9bd442eebd59e26"
         },
         {
           "id": "qc-benchmark",
-          "version": "6f3b233e186fb4e22371d00253b7d2942d68ae941b1686943da5e0c9ce176a41"
+          "version": "cb17410997ffd1bb395101a6dec1a6997ea9631278862ac79ca0d524f2fd27de"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "c6f672a7d713ff988c47e9f31c5ec13c16e76e854415c598e5008dde1074fc77"
         }
       ],
       "activities": [
         {
           "id": "public-course-quant-foundations-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "计算策略期间简单收益、最大回撤、基准期间收益和两者差；写一句可以下的历史结论和一句不能下的结论。\n\n策略在 2025-03-31 至 2025-12-31 的季末净值为：200000、206000、202000、212000 元；期间无追加或取出资金。基准在同一时间窗从 200000 元变为 208000 元，也无资金流。",
+          "instructions": "研究团队评审两个同为 1 年期的回测候选方案（年度无风险利率 $$r_f = 2.4\\%$$）：\n- 策略 A（小盘高波动轮动）：算术年化收益 $$+24.0\\%$$，年化波动率 $$42.0\\%$$，最大回撤 $$-31.0\\%$$，水下最长持续 9 个月，报告中与「不含分红的大盘价格指数（$$+6.0\\%$$）」对比并宣称取得 $$+18.0\\%$$ 超额 Alpha。\n- 策略 B（大盘均衡多头）：几何年化收益 $$+12.2\\%$$，年化波动率 $$11.9\\%$$，下行年化半偏差 $$7.9\\%$$，最大回撤 $$-11.4\\%$$，水下最长持续 8 个月。\n\n请完成研究评审：\n1. 用波动率拖拽近似公式 $$g \\approx \\mu - \\frac{1}{2}\\sigma^2$$ 估算策略 A 的真实几何复利增速，解释为何其算术年化收益严重虚高；\n2. 分别计算策略 B 的年化夏普比率、索提诺比率与 Calmar 比率，说明为何仅看夏普比率可能低估正偏态收益曲线的质量；\n3. 指出策略 A 在**基准超额收益对齐**上的三处核心口径缺陷，并写出合规的基准重估方案。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "收益只看起点和终点；回撤要逐个时点与“此前最高净值”比较，再取最大跌幅。",
+              "text": "先算 0.5 × 0.42² = 8.82% 的波动率拖拽，再分别用 (12.2% - 2.4%) 除以总波动率与下行半偏差，最后从分红再投资、市值风格匹配与起点/无风险口径逐项排查基准缺陷。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "策略期间收益：$$212000/200000 - 1 = 6.00\\%$$。最大回撤：206000 为峰值，202000 相对它的回撤为 $$4000/206000 \\approx 1.94\\%$$；其他时点要么创新高，要么回撤更小，所以最大回撤约为 1.94%。基准收益：$$208000/200000 - 1 = 4.00\\%$$。差值为 2.00 个百分点。可以下的历史结论是：在这段窗口且无资金流条件下，策略收益 6.00%、最大回撤约 1.94%，比基准收益 4.00% 高 2.00 个百分点。不能下的结论是：不能据此证明未来会继续跑赢，也不能证明收益来自技能；这段比较还没有覆盖费用、滑点和更长样本。",
+              "text": "1. **策略 A 波动率拖拽核算**：波动率拖拽 $$\\frac{1}{2}\\sigma^2 = 0.5 \\times 0.42^2 = 8.82\\%$$，故策略 A 真实几何年化增速约为 $$24.0\\% - 8.82\\% = 15.18\\%$$，高波动吞噬了超过三分之一的纸面算术收益；且其 Calmar 比率仅约 $$15.18\\% / 31.0\\% \\approx 0.49$$，风险调整表现远逊于标题数字。\n2. **策略 B 指标核算**：超额收益 $$12.2\\% - 2.4\\% = 9.8\\%$$，故夏普比率 $$\\approx 9.8\\% / 11.9\\% = 0.82$$，索提诺比率 $$\\approx 9.8\\% / 7.9\\% = 1.24$$，Calmar 比率 $$= 12.2\\% / 11.4\\% = 1.07$$。因为夏普比率把上行大涨波动同样计入分母惩罚，若策略收益呈右偏特征，只看夏普会误杀优质策略，必须配合只惩罚低于目标收益下行偏差的索提诺比率联合研判。\n3. **策略 A 基准对齐三处缺陷**：① **漏算分红**：价格指数忽略约 2.5%–3.5% 的现金股息再投资，必须改用**全收益指数（Total Return Index）**；② **风格错配**：拿小盘股策略对标大盘宽基指数，会把小盘风险溢价错当成选股 Alpha，应匹配同市值区间的全收益小盘指数；③ **口径与起点检查**：须统一用几何复合超额收益（而非算术差）并核验起止日期是否刻意跳过大盘走强区间，同时披露无风险利率来源与样本外水下恢复时长。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-quant-foundations-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-quant-foundations-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "给定一条有峰谷的净值序列和一个同窗基准，怎样计算期间收益与最大回撤，并说明与基准的差值能支持什么、不能支持什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "某量化策略连续两年的年度收益率分别为 +50% 与 -50%（算术平均收益为 0%），且无手续费。两年结束后，100 万元初始本金的期末净值与年化几何收益率分别是多少？",
       "transfer": {
         "id": "public-course-quant-foundations-1-transfer",
-        "version": "2.0.0",
-        "prompt": "两位研究员用同一 6 个月窗口、均无追加或取出资金，比较两个合成策略与同一合成基准。策略 A 期初 50000 元，月末净值为：50000、52000、49400、55000、53900、56000。策略 B 期初 80000 元，月末净值为：80000、82400、81600、86000、84000、88000。基准期初 60000 元，期末 63000 元。请算 A、B 的期间收益和最大回撤，分别与基准收益比较；说明哪个收益更高、哪个回撤更小，以及不能据此证明什么。",
+        "version": "3.0.0",
+        "prompt": "某中性多空研究模型过去 3 年日度回测呈现极度平滑的净值曲线，月度统计给出年化收益 $$+14.0\\%$$、年化波动率 $$4.0\\%$$、夏普比率 $$2.90$$；但进一步检查发现其日收益率存在一阶正自相关 $$\\rho_1 = +0.35$$（源于低流动性小盘股陈旧报价），且策略曾隐性使用 3 倍多空总杠杆。\n\n请分析：1）正自相关为何会让直接乘以 $$\\sqrt{252}$$ 算出的年化夏普比率严重虚高？2）在保证金与流动性压力场景下，为何仅看历史最大回撤与高夏普仍可能低估爆仓风险，应补充哪些量化体检指标？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的量化诊断与数学依据",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "假设边界与补充体检清单",
             "type": "text"
           }
         ],
-        "reference": "A 的期间收益：$$56000/50000 - 1 = 12\\%$$。A 的最大回撤：峰值 52000 到 49400，回撤 $$2600/52000 = 5\\%$$；峰值 55000 到 53900，回撤 $$1100/55000 = 2\\%$$；最大为 5%。B 的期间收益：$$88000/80000 - 1 = 10\\%$$。B 的最大回撤：峰值 82400 到 81600，回撤约 $$0.97\\%$$；峰值 86000 到 84000，回撤约 $$2.33\\%$$；最大约 2.33%。基准收益：$$63000/60000 - 1 = 5\\%$$。A 比基准高 7 个百分点，B 比基准高 5 个百分点。A 的收益更高，B 的最大回撤更小；两者期初资金不同并不妨碍比较百分比收益，但不能拿金额差直接比较。不能据此证明 A 或 B 未来仍会跑赢，也不能在没有风险偏好的情况下断言谁整体更好；这只是一段历史窗口的观察。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "1. **$$\\sqrt{252}$$ 独立同分布假设失效**：经典年化公式 $$\\sigma_{\\text{ann}} = \\sigma_d \\sqrt{252}$$ 严格依赖收益序列独立同分布（i.i.d.）。当存在一阶正自相关 $$\\rho_1 = +0.35$$ 时，多期收益方差会因正协方差项放大约 $$\\frac{1+\\rho_1}{1-\\rho_1} \\approx 2.08$$ 倍（Andrew Lo 修正），真实年化波动率被低估约 $$\\sqrt{2.08} \\approx 1.44$$ 倍，导致报告夏普比率虚高超 40%（实际接近 2.0 以下）。\n2. **高杠杆与尾部风险补充体检**：陈旧报价会人为抹平日常回撤，一旦遭遇集中赎回或流动性枯竭，3 倍杠杆组合可能出现跳跃式负偏态暴跌，击穿维持保证金线导致强制平仓。补充门禁：① 改用周度/月度非重叠收益或 Newey-West 异方差自相关稳健方差重估夏普；② 披露左尾偏度、超额峰度、索提诺比率与最长水下恢复周期；③ 在回测账本中显式核算保证金占用与杠杆上限下的压力回撤。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "收益与最大回撤的计算和解释",
+          "label": "收益复利非对称性与核心风险收益指标手算",
           "anchors": [
             {
               "level": 0,
-              "description": "把期末减期初当成收益，或把单次下跌、累计跌幅误当成最大回撤；不能说明两者回答的问题。"
+              "description": "混淆算术平均与几何复利，无法正确计算对数收益、波动率拖拽、夏普/索提诺或最大回撤。"
             },
             {
               "level": 1,
-              "description": "能算期间收益，但计算回撤时漏掉“此前峰值”，或能算数值却说不清收益与回撤分别回答什么。"
+              "description": "能套用公式算出基本指标，但未讲清波动率拖拽机制或混淆夏普与索提诺的波动惩罚口径。"
             },
             {
               "level": 2,
-              "description": "能用起点和终点正确计算期间收益，逐点相对此前峰值计算跌幅并取最大回撤，且能说明收益回答增长多少、回撤回答路径中最深下行。"
+              "description": "准确手算全部风险收益与水下周期指标，定量阐明波动率拖拽并识别独立同分布假设失效边界。"
             }
           ],
-          "remediation": "重做一张包含“时点、净值、此前峰值、回撤”的表格，每个时点都先更新峰值再算跌幅，最后单独写一句话说明收益和回撤各自回答的问题。",
+          "remediation": "重读「10 分钟速通卡」与第 2 节 12 个月净值手算账本，对照 Python 输出核对每一行指标定义。",
           "goalIds": [
             "public-course-quant-foundations-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "同窗同条件基准比较与结论边界",
+          "label": "全收益比较基准对齐与伪超额收益排雷",
           "anchors": [
             {
               "level": 0,
-              "description": "用不同时间窗、不同资金流或不同投入条件直接比较，或把历史差值说成未来保证。"
+              "description": "直接将策略收益减去任意价格指数收益，忽视分红再投资、风格匹配与无风险利率口径。"
             },
             {
               "level": 1,
-              "description": "能算基准收益和差值，但没有检查时间窗与资金流是否一致，或结论边界只说了其中一部分。"
+              "description": "意识到应选风格相近基准，但遗漏全收益分红口径或起点挑选偏差的定量影响。"
             },
             {
               "level": 2,
-              "description": "能检查同一时间窗和资金流口径，算基准收益并用百分点报告差值，明确历史观察不能证明未来收益、技能或因果。"
+              "description": "系统完成全收益指数、市值风格、无风险利率与滚动窗口的基准对齐审计，精准识破伪超额收益。"
             }
           ],
-          "remediation": "列出比较前检查清单：起止日期、资金流、估值频率、基准定义；每次比较后强制补写一句“这段历史不能证明什么”。",
+          "remediation": "复盘第 4 节基准对齐三项陷阱与价格指数 vs 全收益指数的定量差额核算。",
           "goalIds": [
             "public-course-quant-foundations-1-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与指标审计采用分项量规自评，程序核验提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-quant-foundations-1-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "12 个月量化策略净值账本与基准对齐审计合成情境",
+      "provenance": "基于 QuantConnect 绩效目标规范、基准研究指南与 MIT 18.S096 金融数学基础构建的教学合成净值序列。",
+      "purpose": "检验学习者对算术/对数收益、波动率拖拽、夏普/索提诺/Calmar、最大回撤水下周期及全收益基准对齐的定量掌握度。",
+      "grain": "以单期月度净值快照与单策略年度风险收益账本为分析单位。",
+      "coverage": "覆盖复利非对称性、做多做空保证金直觉、五大核心绩效指标、水下恢复时长与三大基准错配陷阱。",
+      "timeSemantics": "按严格时间顺序排列的 12 期月末净值收盘观测点，无未来信息混入。",
       "limitations": [
-        "只讨论一条净值序列在给定窗口内的期间收益与最大回撤，不展开年化收益、风险调整收益或统计显著性。",
-        "基准比较要求同时间窗、同估值频率并一致处理资金流；存在追加、取出、币种不同或估值频率不同时，需要先统一口径，本文没有展开这些调整。",
-        "最大回撤会随观察频率和窗口变化，比较时应说明净值点频率；不同频率下的数值不宜直接混用。",
-        "示例均为合成数据，只用于推演计算和判断边界；历史表现不能保证未来结果，也未覆盖费用、滑点等执行因素。"
+        "12 个月样本仅作公式手算与口径核对教学演示，真实统计推断至少需跨越完整市场周期的长期多窗口样本。",
+        "夏普比率年化系数依赖收益独立同分布假设，存在显著序列自相关时必须做方差修正。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 收益、回撤与比较基准\n\n用一条按时间排列的资金净值序列计算期间收益与最大回撤，并在同一时间窗、无额外资金流条件下与明确基准比较，区分历史观察和可证明结论。\n\n## 学完能做什么\n\n- 从一条资金净值序列计算简单收益与最大回撤，说明两者回答的问题。\n- 在相同时间窗和投入条件下与明确基准比较，并指出仅凭历史收益不能证明的结论。\n\n## 先分清收益与路径\n\n本课的账户净值指某时点持有资产的总价值减去相关负债；以下简化情境没有外部追加或取出资金，按同一计价口径比较。\n\n一条按时间排列的资金净值序列，最少要抓住起点、终点和中间路径。期间简单收益只问“从期初到期末增长了多少”，定义为\n\n$$\nr = E / S - 1\n$$\n\n其中 $$S$$ 是期初净值，$$E$$ 是期末净值。若期初 100000 元、期末 112000 元，则 $$r = 112000/100000 - 1 = 0.12$$，即 12%。这个数把中间起伏压成一个总增长比例，适合回答“这段窗口总共增长了多少比例”。但它不告诉你过程有多难承受：两条路径可以有相同的期末收益，却一条平稳、一条大起大落。因此在看收益时，必须同时固定时间窗和资金流；若期间有追加或取出资金，期末减期初会把新增本金误当成收益。收益回答“增长多少”，不回答“最大亏损经历多大”。\n\n依据：[CAGR / 结构块 270](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[CAGR / 结构块 273](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)\n\n## 最大回撤看的是峰谷落差\n\n最大回撤问的是“从某个历史高点跌到随后低点，最深跌了多少”。先维护一个“到当前时点为止的最高净值” $$P_t$$，再算每个时点的回撤\n\n$$\nDD_t = 1 - V_t / P_t\n$$\n\n然后取所有 $$DD_t$$ 中的最大值。这里 $$V_t$$ 是当前净值，$$P_t$$ 是此前最高净值；分母用峰值，不是用期初。比如净值从 106027 跌到 93949，跌幅为 $$1 - 93949/106027 \\approx 0.114$$，即约 11.4%；另一段从 112848 跌到 99576，跌幅为 $$1 - 99576/112848 \\approx 0.118$$，即约 11.8%，所以最大回撤取 11.8%。回撤回答“路径中最深的下行经历”，与期末总收益是不同问题；它依赖观察频率和窗口，换窗口或换采样点，数值可能变化，比较时要写清楚。\n\n依据：[Drawdown / 结构块 275](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[Drawdown / 结构块 277](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[Drawdown / 结构块 279](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)\n\n## 基准比较要先统一参照系\n\n与基准比较，核心不是找一个“看起来厉害”的数字，而是把策略放在同一个参照系里。先明确基准是什么：可以是事先写明的市场指数，也可以是规则透明的参照组合；基准一旦选定，就应在同一时间窗、同一估值频率、同一币种下计算收益。若期间没有追加或取出资金，策略收益 $$r_s = E_s/S_s -1$$，基准收益 $$r_b = E_b/S_b -1$$，差值为\n\n$$\nd = r_s - r_b\n$$\n\n$$d$$ 用“百分点”表述，例如 12% 减 8% 是高出 4 个百分点，而不是“高 4%”。比较前要检查：起止日期是否一致、资金流是否一致处理、基准是否可实际持有或可计算。历史窗口里高出基准，只能说明这段历史路径的相对表现；它不能证明未来仍会跑赢，不能单独证明来自技能，也不能证明风险适合所有人。\n\n依据：[The Importance of Benchmarking - QuantConnect.com / 结构块 32](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)；[The Importance of Benchmarking - QuantConnect.com / 结构块 33](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)；[The Importance of Benchmarking - QuantConnect.com / 结构块 34](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)\n\n## 一次可复做的判断流程\n\n把两个指标合成一次可复做的判断，可以按固定顺序走。第一步，写下起止日期和资金流规则，确认没有追加、取出，或已按同一口径调整。第二步，只用起点和终点算期间收益，避免把中间波动混进总收益。第三步，从起点开始逐点维护峰值，算每个时点的回撤，再取最大值。第四步，选一个明确基准，在相同窗口和相同资金流条件下算基准收益，用百分点报告差值。第五步，把结论写成“在某个窗口、某种条件下，观察到什么”，再列出不能推出的结论。一个合格的表述应像这样：在这段历史窗口且无资金流的条件下，策略收益为多少、最大回撤为多少、相对基准高多少个百分点；但不能据此保证未来收益，也不能把这段差值直接归因于策略能力。\n\n依据：[Introduction / 结构块 268](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[The Importance of Benchmarking - QuantConnect.com / 结构块 32](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)\n\n## 合成净值路径：12%收益与2.5%最大回撤\n\n以下为合成情境，不对应任何真实产品。某策略在六个观察点的净值为 100000、104000、101400、109200、106800、112000 元，期初为 100000 元，期间无追加或取出资金。\n\n| 时点 | 0 | 1 | 2 | 3 | 4 | 5 |\n|---|---:|---:|---:|---:|---:|---:|\n| 净值 | 100000 | 104000 | 101400 | 109200 | 106800 | 112000 |\n\n期间收益为\n\n$$\nr = 112000/100000 - 1 = 0.12 = 12\\%\n$$\n\n再逐点看回撤：时点 1 的净值为新高，回撤为 0；时点 2 相对峰值 104000 的回撤为 $$1 - 101400/104000 = 0.025 = 2.5\\%$$；时点 3 创新高；时点 4 相对峰值 109200 的回撤为 $$1 - 106800/109200 \\approx 0.02198 = 2.20\\%$$；时点 5 再创新高。因此最大回撤是 2.5%。\n\n同一窗口的合成基准从 100000 元变为 108000 元，且无资金流，基准收益为 $$108000/100000 - 1 = 8\\%$$。策略与基准的差为 12% 减 8%，即高出 4 个百分点。这个推演说明：收益回答整段增长，回撤回答路径最深处；同窗比较只能描述这段历史，不能证明未来仍会跑赢，也不能单独证明收益来自策略能力。\n\n依据：[CAGR / 结构块 270](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[Drawdown / 结构块 275](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[Drawdown / 结构块 279](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[The Importance of Benchmarking - QuantConnect.com / 结构块 32](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)；[The Importance of Benchmarking - QuantConnect.com / 结构块 33](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)\n\n## 把追加资金算成收益，比较就失真\n\n以下为合成反例。策略 A 在 1 月至 6 月从 100000 元开始，6 月末前刚追加 10000 元且这笔钱未参与期间收益，期末显示 120000 元；研究者直接用 $$120000/100000 - 1$$ 得到 20%，再与同一窗口从 100000 元到 106000 元的基准 B 比较，宣称 A 高出 14 个百分点。这个判断错在把追加本金当成投资收益。剔除未参与收益的 10000 元后，A 原有资金的期末值为 110000 元，收益是 $$110000/100000 - 1 = 10\\%$$；与 B 的 6% 相比，只能说是高出 4 个百分点。若再把 B 换成不同起止日期的数据，时间窗也不一致，差异更不能归因于策略。这个反例说明：有资金流或窗口不一致时，不能直接套用简单收益比较；需要先统一口径，或者明确说明该比较不成立。\n\n依据：[The Importance of Benchmarking - QuantConnect.com / 结构块 32](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)；[The Importance of Benchmarking - QuantConnect.com / 结构块 33](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)\n\n## 使用时注意\n\n- 只讨论一条净值序列在给定窗口内的期间收益与最大回撤，不展开年化收益、风险调整收益或统计显著性。\n- 基准比较要求同时间窗、同估值频率并一致处理资金流；存在追加、取出、币种不同或估值频率不同时，需要先统一口径，本文没有展开这些调整。\n- 最大回撤会随观察频率和窗口变化，比较时应说明净值点频率；不同频率下的数值不宜直接混用。\n- 示例均为合成数据，只用于推演计算和判断边界；历史表现不能保证未来结果，也未覆盖费用、滑点等执行因素。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 收益、回撤与比较基准：对数/算术收益、夏普/索提诺/Calmar 与水下恢复周期\n\n一份回测报告封面写着「年化收益 +24%、跑赢大盘 +18%」，却在 5 分钟内被风控退回：策略年化波动率 42%，真实复利远低于算术均值；净值连续 8 个月套在水下；报告还拿小盘高波策略对标「不含分红的大盘价格指数」，虚增近 6 个百分点伪超额。量化研究的第一道防线，是说清**赚了多少、冒了多大风险、跟谁比**。本节先用 10 分钟速通卡建立复利非对称与多空保证金直觉，再拆解收益率、风险比率、水下周期与基准对齐。\n\n## 学完能做什么\n\n- 能手算算术收益、对数收益、年化波动率、夏普/索提诺比率与最大回撤，解释涨 50% 再跌 50% 净亏 25% 的复利非对称性。\n- 能为策略挑选风格与无风险利率口径对齐的比较基准，识别挑高点起点或忽略分红再投资的伪超额收益。\n\n## 【10 分钟速通卡】为什么涨 50% 再跌 50% 净亏 25%，以及做多、做空与保证金直觉\n\n把「第一年 +50%、第二年 -50%」当成「平均 0%、不赚不赔」是复利世界最常见的直觉误区：100 万元先涨 50% 变成 150 万元，次年跌 50% 是按 **150 万元新基数** 砍半，只剩 **75 万元**，实亏 **25%**！反过来，跌 $$d$$ 后回本所需涨幅为 $$\\frac{d}{1-d}$$：跌 50% 要涨 **+100%**，跌 80% 要暴涨 **+400%** 才能解套。\n\n再补齐三个仓位直觉：\n1. **做多（Long）**：先买后卖押注上涨；无杠杆下最大亏损 -100%，上行开放。\n2. **做空（Short）**：借券卖出、跌后买还赚差价；标的翻倍即亏 -100% 且理论上行无顶，必须配硬止损与杠杆风控。\n3. **保证金（Margin）**：杠杆或做空须抵押担保资金。若 100 万元本金开 2 倍多头（持仓 200 万元）、维持保证金 25%，标的跌 33.3% 即逼近强平出局——高回撤叠加杠杆会让你倒在黎明前。\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)\n\n## 一、算术与对数收益率、波动率拖拽与核心绩效指标\n\n研究净值必须区分 **算术与对数收益率**。设相邻两期总收益净值为 $$P_{t-1}, P_t$$：\n\n$$\nR_t = \\frac{P_t - P_{t-1}}{P_{t-1}}, \\qquad r_t = \\ln\\left(\\frac{P_t}{P_{t-1}}\\right) = \\ln(1 + R_t)\n$$\n\n两者分工明确：**算术收益具横截面可加性**，组合当期收益精确等于 $$R_p = \\sum_i w_i R_i$$；**对数收益具时间可加性**，跨 $$T$$ 期累计对数收益等于 $$r_{0\\to T} = \\sum_{t=1}^{T} r_t$$，还原总简单收益只需 $$\\exp(r_{0\\to T}) - 1$$。\n\n由二阶泰勒展开 $$\\ln(1 + R) \\approx R - \\frac{1}{2}R^2$$ 取期望，即得 **波动率拖拽直觉**：\n\n$$\ng \\approx \\mu - \\frac{1}{2}\\sigma^2\n$$\n\n算术年化同为 $$10\\%$$，低波策略（$$\\sigma = 10\\%$$）真实复利约 $$9.5\\%$$，而高波策略（$$\\sigma = 40\\%$$）被方差吃掉 $$0.5 \\times 0.4^2 = 8.0\\%$$，复利仅剩 **2.0%**！\n\n设每年期数 $$M$$（日频 252、月频 12）、期无风险利率 $$r_f$$，核心绩效指标全景如下：\n\n| 指标 | 公式 | 衡量维度 | 盲区与前提 |\n|---|---|---|---|\n| **年化波动率** | $$\\sigma_{\\text{ann}} = s_R \\sqrt{M}$$ | 收益总离散度 | 依赖 i.i.d. 假设；正自相关低估波动 |\n| **夏普比率** | $$\\text{SR} = \\frac{\\bar{R} - r_f}{s_{R - r_f}} \\sqrt{M}$$ | 单位总波动超额 | 同等惩罚上行大涨与下行大跌 |\n| **索提诺比率** | $$\\text{SoR} = \\frac{\\bar{R} - r_f}{\\sigma_{\\text{down}}} \\sqrt{M}$$ | 单位下行偏差超额 | 仅惩罚低于目标的负偏离，辨识右偏 |\n| **Calmar 比率** | $$\\text{Calmar} = \\frac{\\text{CAGR}}{|\\text{MaxDD}|}$$ | 年化复利 / 极端深坑 | 对单次极值敏感，短窗口易失真 |\n| **最大回撤与水下周期** | $$\\text{DD}_t = \\frac{V_t - \\max_{s\\le t} V_s}{\\max_{s\\le t} V_s}$$ | 峰谷最大跌幅与解套时长 | 漏看水下时长会低估长期横盘煎熬 |\n\n其中 **夏普与索提诺比率** 的关键分野在分母：下行半偏差 $$\\sigma_{\\text{down}} = \\sqrt{\\frac{1}{N}\\sum_{t=1}^{N} \\min(0, R_t - r_{\\text{MAR}})^2}$$（分母必须除以全部 $$N$$ 期而非仅亏损期数）。\n\n依据：[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)\n\n## 二、慢动作手算：12 个月净值账本、最大回撤与水下周期\n\n取 12 个月月度算术收益率（$$V_0=1.0000$$，年无风险利率 $$2.4\\%$$ 即月 $$r_f=0.20\\%$$）：\n\n| 月份 | $$R_t$$ | 净值 $$V_t$$ | 历史峰值 | 当月回撤 $$\\text{DD}_t$$ | 水下月数 |\n|---|---:|---:|---:|---:|---|\n| `M01` | `+3.20%` | `1.0320` | `1.0320` | `0.00%` | 新高（0） |\n| `M02` | `+1.80%` | `1.0506` | `1.0506` | `0.00%` | 新高（0） |\n| `M03` | `+2.50%` | `1.0768` | `1.0768` | `0.00%` | 阶段峰值（0） |\n| `M04` | `-4.80%` | `1.0252` | `1.0768` | `-4.80%` | 水下（1） |\n| `M05` | `-5.50%` | `0.9688` | `1.0768` | `-10.04%` | 水下（2） |\n| `M06` | `-1.50%` | `0.9542` | `1.0768` | **-11.39%** | **谷底（3）** |\n| `M07` | `+2.20%` | `0.9752` | `1.0768` | `-9.44%` | 修复（4） |\n| `M08` | `+4.50%` | `1.0191` | `1.0768` | `-5.36%` | 修复（5） |\n| `M09` | `+3.80%` | `1.0578` | `1.0768` | `-1.76%` | 逼近（6） |\n| `M10` | `-1.20%` | `1.0451` | `1.0768` | `-2.94%` | 回踩（7） |\n| `M11` | `+3.00%` | `1.0765` | `1.0768` | `-0.03%` | 差 3 bps 未破顶（8） |\n| `M12` | `+4.20%` | `1.1217` | `1.1217` | `0.00%` | 创新高解套（0） |\n\n手算核验：① 1 年复利 `+12.17%`，对数收益和 `+11.49%`（$$e^{0.1149}-1=+12.17\\%$$），简单求和 `+12.20%` 略偏高；② 月标准差 `3.443%`、年化波动率 `11.93%`，夏普 **0.821**，索提诺 **1.241**（显著高于夏普说明上行偏态健康）；③ 最大回撤 `M03→M06` 为 **-11.39%**，Calmar **1.069**；留意 `M11` 仅差 3 基点未创新高，水下周期累计达 **8 个月**，直到 `M12` 才解套。\n\n## 三、可执行 Python 实战：净值绩效与水下周期审计脚本\n\n```python\nimport math, statistics\n\ndef audit_performance(returns, periods_per_year=12, rf_annual=0.024):\n    n = len(returns)\n    nav = [1.0]\n    for r in returns:\n        nav.append(nav[-1] * (1.0 + r))\n    log_rets = [math.log(1.0 + r) for r in returns]\n    cagr = nav[-1] ** (periods_per_year / n) - 1.0\n    ann_vol = statistics.stdev(returns) * math.sqrt(periods_per_year)\n    rf_p = rf_annual / periods_per_year\n    excess = [r - rf_p for r in returns]\n    sharpe = (statistics.mean(excess) / statistics.stdev(excess)) * math.sqrt(periods_per_year)\n    down_dev = math.sqrt(sum(min(0.0, r - rf_p) ** 2 for r in returns) / n)\n    sortino = (statistics.mean(excess) / down_dev) * math.sqrt(periods_per_year)\n    peak, max_dd, cur_uw, max_uw = nav[0], 0.0, 0, 0\n    for v in nav:\n        if v >= peak:\n            peak, cur_uw = v, 0\n        else:\n            cur_uw += 1\n            max_uw = max(max_uw, cur_uw)\n        max_dd = min(max_dd, (v - peak) / peak)\n    calmar = cagr / abs(max_dd) if max_dd < 0 else float(\"inf\")\n    return {\n        \"nav\": round(nav[-1], 4), \"cagr_pct\": round(cagr * 100, 2),\n        \"sum_log_pct\": round(sum(log_rets) * 100, 2), \"ann_vol_pct\": round(ann_vol * 100, 2),\n        \"sharpe\": round(sharpe, 3), \"sortino\": round(sortino, 3),\n        \"max_dd_pct\": round(max_dd * 100, 2), \"max_uw\": max_uw, \"calmar\": round(calmar, 3),\n    }\n\nmonthly_rets = [0.032, 0.018, 0.025, -0.048, -0.055, -0.015,\n                0.022, 0.045, 0.038, -0.012, 0.030, 0.042]\nprint(audit_performance(monthly_rets))\n# {'nav': 1.1217, 'cagr_pct': 12.17, 'sum_log_pct': 11.49, 'ann_vol_pct': 11.93,\n#  'sharpe': 0.821, 'sortino': 1.241, 'max_dd_pct': -11.39, 'max_uw': 8, 'calmar': 1.069}\n```\n\n## 四、边界反例：基准超额收益对齐中的三大伪 Alpha 陷阱\n\n缺乏规范的 **基准超额收益对齐**，再精准的指标也能讲出假故事：\n1. **用价格指数冒充全收益基准**：主流宽基价格指数在成分股派息除权时直接跳空、漏计股息再投资。上例策略涨 `+12.17%`，若同期价格指数涨 `+8.00%` 而股息贡献 `+2.80%`（全收益指数 `+10.80%`），拿价格指数对比会凭空伪造 `+4.17%` 超额，真实全收益超额仅 **+1.37%**！\n2. **市值与风格跨界错配**：拿小盘高波或加杠杆组合对标大盘现货指数，会把小盘风险溢价错当选股能力。必须对齐**同可投资股票池、同杠杆与市值加权口径**的全收益指数；市场中性多空策略则对标现金/国债无风险利率。\n3. **挑高点起点与无风险利率硬编码为零**：把起点卡在大盘阶段高点能凭空拔高超额；利率升至 4%–5% 时仍设 $$r_f=0$$，等于把无风险票息白算给策略。评审须强制附带滚动 12 个月超额胜率与同期无风险利率口径。\n\n依据：[The Importance of Benchmarking](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)\n\n## 使用时注意\n\n- 本节严格限定于量化研究评估与离线净值审计，不涉及任何券商接口或实盘自动化下单。\n- 年化夏普与波动率依赖独立同分布假设；面对低流动性正自相关或左尾肥尾分布时，须联合索提诺比率、最大回撤、水下恢复周期与非重叠多期窗口检验。\n\n参考权威来源：[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)；[The Importance of Benchmarking](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "qc-metrics",
-        "version": "12ffcec2d6ee74f728e68a8e2dd2f50409aedbaff6f4ca3d07e37ddc71a6a319",
-        "title": "Objectives - QuantConnect.com",
-        "author": "www.quantconnect.com",
+        "version": "6db13cb4c5ed427c2fdb8f39514178c000367000b67e1c91c9bd442eebd59e26",
+        "title": "Drawdown and performance objectives",
+        "author": "QuantConnect Documentation",
         "url": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对夏普比率、索提诺比率、最大回撤与绩效目标函数的工程定义及边界条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "qc-benchmark",
-        "version": "6f3b233e186fb4e22371d00253b7d2942d68ae941b1686943da5e0c9ce176a41",
-        "title": "The Importance of Benchmarking - QuantConnect.com",
-        "author": "www.quantconnect.com",
+        "version": "cb17410997ffd1bb395101a6dec1a6997ea9631278862ac79ca0d524f2fd27de",
+        "title": "The Importance of Benchmarking",
+        "author": "QuantConnect Research",
         "url": "https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对比较基准选取原则、全收益分红对齐、风格匹配与伪超额收益排雷依据。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "c6f672a7d713ff988c47e9f31c5ec13c16e76e854415c598e5008dde1074fc77",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对算术与对数收益关系、波动率拖拽二阶展开及金融数学风险测度推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某合成策略在同一时间窗、无追加或取出资金条件下，净值依次为 100、110、99、121（单位：千元），基准从 100 变为 106（单位：千元）。下面哪个判断同时正确处理了收益、回撤和基准比较？",
+    "question": "某量化策略连续两年的年度收益率分别为 +50% 与 -50%（算术平均收益为 0%），且无手续费。两年结束后，100 万元初始本金的期末净值与年化几何收益率分别是多少？",
     "options": [
-      "策略期间收益 21%，最大回撤 10%，相对基准高 15 个百分点；但这段历史不能证明未来仍会跑赢。",
-      "策略期间收益 10%，最大回撤 21%，因为净值曾从 110 降到 99。",
-      "策略期间收益 21%，基准收益 6%，所以未来一定比基准高 15 个百分点。"
+      "期末净值 100 万元，年化几何收益率 0.00%（涨跌幅度相等刚好抵消）。",
+      "期末净值 75 万元，年化几何收益率约 -13.40%（因复利基数变化与波动率拖拽净亏 25%）。",
+      "期末净值 87.5 万元，年化几何收益率约 -6.46%（亏损按两年平均分摊）。"
     ],
-    "correctIndex": 0,
-    "explanation": "正确项是 A：收益为 $$121/100-1=21\\%$$，最大回撤为从峰值 110 跌到 99 的 $$11/110=10\\%$$，基准收益为 $$106/100-1=6\\%$$，差为 15 个百分点；同时保留了历史结论的边界。B 把收益和回撤的数值对调，并把峰值到低点的跌幅误算成 21%。C 虽然算对了历史差值，却把历史观察直接推成未来一定跑赢，越过了证据边界。"
+    "correctIndex": 1,
+    "explanation": "100 万元先涨 50% 变为 150 万元，再按 150 万元跌 50% 仅剩 75 万元，总亏损 25%；两年复合年化几何收益率为 sqrt(0.75) - 1 ≈ -13.40%。高波动会通过波动率拖拽（约 0.5 σ²）持续侵蚀复利。"
   },
   "concepts": [
-    "期间收益",
-    "最大回撤",
-    "基准",
-    "时间窗"
+    "算术与对数收益率",
+    "夏普与索提诺比率",
+    "最大回撤与水下周期",
+    "基准超额收益对齐",
+    "波动率拖拽直觉"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.523Z",
+    "note": "已完成量化研究基础第 1 节编审：含 10 分钟复利与多空保证金速通卡、12 个月手算账本、可执行纯 Python 绩效与水下周期审计脚本、三大基准对齐排雷与 5 项星图概念锚点；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "qc-metrics": "12ffcec2d6ee74f728e68a8e2dd2f50409aedbaff6f4ca3d07e37ddc71a6a319",
-      "qc-benchmark": "6f3b233e186fb4e22371d00253b7d2942d68ae941b1686943da5e0c9ce176a41"
+      "qc-metrics": "6db13cb4c5ed427c2fdb8f39514178c000367000b67e1c91c9bd442eebd59e26",
+      "qc-benchmark": "cb17410997ffd1bb395101a6dec1a6997ea9631278862ac79ca0d524f2fd27de",
+      "mit-18s096-quant": "c6f672a7d713ff988c47e9f31c5ec13c16e76e854415c598e5008dde1074fc77"
     },
     "sourceUrls": {
       "qc-metrics": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives",
-      "qc-benchmark": "https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/"
+      "qc-benchmark": "https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
     },
-    "contractHash": "186993394bc272ce957edf5d94705905edffa464f30d4308b91b71df4da60074"
+    "contractHash": "08165db37c613db9167f03f0fc3ba99dec16a0bcf2f4d4c14ae6eb4b7f20f187"
   }
 }

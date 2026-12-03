@@ -2,232 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-alpha-factor-orthogonality-2",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "行业与市值回归中性化、多重共线性诊断与对称正交（Löwdin）剥离",
-      "subtitle": "很多看起来很美的「新 Alpha 因子」剥掉小盘股和科技行业敞口后什么都不剩；把高度相关的因子直接等权相加只会成倍放大同一笔风格赌注。",
+      "subtitle": "配套多因子优化交互实验室，落地对数市值与行业哑变量 WLS 回归中性化，用 VIF 与有效因子数诊出隐性共线杠杆，对比施密特顺序正交的次序失真与 Löwdin 对称正交最小改动保真，并附 SVD 严格推导可选深读卡。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-alpha-factor-orthogonality-2-goal-1",
-          "statement": "能通过带权最小二乘（WLS/OLS）对行业哑变量与对数市值回归取残差，剥离隐藏的 Beta 与行业风格暴露。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能用截面对数市值与行业哑变量 WLS 回归剥离隐藏贝塔暴露，防止把小盘或单一行业押注误认为选股 Alpha。",
+          "evidence": "完成 WLS 行业市值回归取残差设计与无截距哑变量排雷，在配套交互实验室验证风格泄漏归零效果。"
         },
         {
           "id": "public-course-alpha-factor-orthogonality-2-goal-2",
-          "statement": "能比较施密特顺序正交与对称正交（Löwdin / 规范正交）的差异，并用交互实验台评估正交前后组合净夏普与因子相关矩阵。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能对比施密特顺序正交的次序敏感性与 Löwdin 对称正交（最小改变量保真特性），并在配套交互实验室复算中性化前后变化。",
+          "evidence": "复算 8 股 3 因子面板的 VIF、有效因子数、施密特顺序漂移与 Löwdin 最小 Frobenius 改动结果。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-alpha-factor-orthogonality-2-start-1",
-          "statement": "建议结合《因子研究进阶：横截面预处理、行业市值中性化与正交检验》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某研究员开发了 4 个新基本面因子，每个单因子 IC 都在 0.05 左右，但彼此横截面相关系数高达 0.88。如果不做正交化或去冗余，直接把 4 个因子等权相加合成，同时已有 1 个动量因子，会发生什么？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "建议已完成本课第 1 节（MAD 去极值与横截面标准化），具备基础多元线性回归与矩阵特征值概念；学完本节建议同步打开配套多因子优化交互实验室动手调参验算。",
+          "checkPrompt": "团队把 3 个两两相关系数高达 0.85 的盈利因子（ROE、ROIC、毛利率）直接与 1 个动量因子做 4 因子等权相加，最严重的隐蔽风险是？",
+          "ifUnknown": "先想一想把同一份盈利信号复印三遍再等权求和意味着什么，再进正文第 2 节用 VIF 与有效因子数精确破案。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
+        "min": 40,
+        "max": 60,
+        "basis": "含 WLS 行业市值中性化、VIF 与有效因子数诊断、施密特 vs Löwdin 对照手算、NumPy 实战代码、SVD 可选深读卡与交互实验室联调。"
       },
       "materials": [
         {
-          "id": "fama-french-data-lib",
-          "version": "977a03fa84a91d06ff7c16acb36475034967e2132aed6962812361263a5c0d88"
-        },
-        {
-          "id": "arxiv-qfin-pm",
-          "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
-        },
-        {
           "id": "mit-18s096-quant",
-          "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226"
+          "version": "c6f672a7d713ff988c47e9f31c5ec13c16e76e854415c598e5008dde1074fc77"
+        },
+        {
+          "id": "skfolio-docs",
+          "version": "df3c27e5ab5e357fceee453ca6ed1f9cd34235240ab97aa644826daf9682c04b"
+        },
+        {
+          "id": "cfa-research-foundation",
+          "version": "e248d5aee1f24b8b0fb46d70ccdeebdfdd5705872038316815dcdccd94c94ddb"
         }
       ],
       "activities": [
         {
           "id": "public-course-alpha-factor-orthogonality-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某截面有 3 个候选因子：估值 $$f_1$$、盈利质量 $$f_2$$、反转 $$f_3$$。你发现 $$f_1$$ 与对数市值 $$\\ln(\\text{Cap})$$ 的相关系数达 `-0.72`（强烈偏向小盘股），且 $$f_1$$ 与 $$f_2$$ 相关系数达 `0.80`。\n\n请完成建模与权衡：\n1. 写出对行业哑变量矩阵 $$I$$（$$N \\times K$$）与对数市值 $$s$$ 做 **行业市值回归中性化** 的矩阵公式，并说明为何直接回归时行业哑变量与截距项会触发「虚拟变量陷阱」（共线性不可逆）；\n2. 对比 **施密特顺序正交（Gram-Schmidt）** 与 **对称正交（Symmetric / Löwdin Orthogonalization）**：为什么实盘多因子库更偏爱对称正交？\n3. 思考反例：在什么业务场景下，**不应该**强行把一个基本面因子对行业完全中性化？",
+          "instructions": "请结合本节配套的「多因子横截面中性化、对称正交与组合优化台」交互实验室，审核团队提交的 4 因子合成流水线（包含 `ROE`、`ROIC`、`盈利收益率 EP`、`12-1M 动量`）：\n1. 研究员在做 **行业与市值中性化** 时，在设计矩阵 $$\\mathbf{X}$$ 中同时放入了「常数截距列 `1` + 全部 28 个申万一级行业哑变量 + 对数市值 $$\\ln(\\text{Cap})$$」，并直接用等权 OLS 回归。请指出这两处工程缺陷（哑变量陷阱与小盘异方差杠杆）并写出正确的 WLS 回归规范；\n2. 经中性化后发现 `ROE` 与 `ROIC` 相关系数高达 `0.84`，团队打算用 **施密特顺序正交** 按 `ROE → ROIC → 动量` 依次取残差。解释为何换个输入顺序会导致 `ROIC` 经济含义剧烈畸变，并说明 **Löwdin 对称正交** 如何用 $$\\mathbf{F}\\mathbf{S}^{-1/2}$$ 同时实现顺序无关与最小改动保真；\n3. 解释在做完对称正交后，为什么仍建议在进入组合权重优化前核对有效因子数与协方差收缩（可结合配套实验室的 Ledoit-Wolf + L1 换手缓冲观察）。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "行业哑变量所有列之和恰好等于全 1 截距列！对称正交用 $$F_{\\text{sym}} = F (F^\\top F)^{-1/2}$$ 不依赖因子排列顺序，且使正交前后因子矩阵的 Frobenius 距离最小。",
+              "text": "① 28 个行业哑变量之和恒等于全 1 截距列，直接触发 XᵀX 奇异不可逆；且等权 OLS 会被海量小微盘股主导拟合直线，须改用市值平方根权重 WLS；② 施密特把重合信息全判给第一位、第二位只剩难解释的残渣；Löwdin 经特征分解平摊旋转。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 行业市值中性化回归：去掉截距项（或删去 1 个基准行业列）以避免 $$I \\mathbf{1}_K = \\mathbf{1}_N$$ 导致的完全共线性，拟合 $$f = I\\gamma + \\beta s + \\varepsilon$$，取残差 $$\\hat{\\varepsilon} = f - X(X^\\top X)^{-1}X^\\top f$$（工业界常用 $$\\sqrt{\\text{Cap}}$$ 加权 WLS 以避免微盘股主导回归斜率），再对残差做截面 Z-Score。\n2. 正交对比：施密特正交高度依赖**因子排序**——排第一的因子原封不动，排最后的因子被剥得面目全非、经济学可解释性荡然无存；而对称正交 $$F_{\\text{sym}} = F S^{-1/2}$$（其中 $$S = F^\\top F = U\\Lambda U^\\top$$，故 $$S^{-1/2} = U\\Lambda^{-1/2}U^\\top$$）**与因子顺序完全无关**，且在数学上严格最小化 $$\\|F_{\\text{orth}} - F\\|_F$$，最大程度保留每个因子的原始含义！\n3. 不可盲目行业中性化的反例：若策略本身就是要做 **行业轮动（Industry Rotation / Sector Allocation）**（例如景气度与宏观利率敏感度），把行业均值剥光就等于把全部目标信号扔进了垃圾桶！",
+              "text": "1. **哑变量陷阱与 WLS 修正**：① **完全多重共线性**：全部 28 个行业哑变量逐行相加恒等于常数列 `1`，与截距项线性相关导致 $$\\mathbf{X}^\\top \\mathbf{W} \\mathbf{X}$$ 奇异不可逆。必须**去掉常数截距列**（保留全部 28 个行业哑变量 + 对数市值），或保留截距并删掉 1 个基准行业；② **小盘异方差杠杆**：全市场小微盘股数量极多且财务噪声大，等权 OLS 回归直线会被小盘噪声绑架，导致大盘核心权重股残差偏斜。工业界（如 Barra 风险模型规范）普遍采用权重 $$w_i = \\sqrt{\\text{Cap}_i}$$ 做加权最小二乘（WLS），令残差在可投资市值结构下更稳健。\n2. **施密特顺序缺陷 vs Löwdin 对称正交**：施密特正交把 `ROE` 与 `ROIC` 重叠的 84% 盈利信息 100% 归给排第一的 `ROE`，逼迫排第二的 `ROIC` 仅保留与 `ROE` 正交的细碎残差（与原始 `ROIC` 相关性暴跌至约 0.54）；一旦调换两者顺序，输出因子完全面目全非且无法归因。**Löwdin 对称正交** 利用相关矩阵特征分解 $$\\mathbf{S} = \\mathbf{U}\\mathbf{\\Lambda}\\mathbf{U}^\\top$$ 构造 $$\\mathbf{F}_{\\text{sym}} = \\mathbf{F}\\mathbf{U}\\mathbf{\\Lambda}^{-1/2}\\mathbf{U}^\\top$$，完全不依赖列排列顺序，且在 Frobenius 范数下与原始因子矩阵距离最小（两者与原因子相关性对称保持在 `0.85+`），最大程度守住经济学可解释性。\n3. **与组合优化衔接**：Löwdin 正交消除的是**当期横截面因子暴露共线性**，但各因子对应的资产**未来收益率协方差矩阵**仍受高维估计误差困扰；如配套交互实验室所示，需再叠加 Ledoit-Wolf 收缩协方差（稳定求逆）与 L1 换手缓冲（抑制高频微调滑点），才能把纯 Alpha 暴露稳健转化为高净夏普持仓。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-alpha-factor-orthogonality-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-alpha-factor-orthogonality-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某研究员开发了 4 个新基本面因子，每个单因子 IC 都在 0.05 左右，但彼此横截面相关系数高达 0.88。如果不做正交化或去冗余，直接把 4 个因子等权相加合成，同时已有 1 个动量因子，会发生什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "团队把 3 个两两相关系数高达 0.85 的盈利因子（ROE、ROIC、毛利率）直接与 1 个动量因子做 4 因子等权相加，最严重的隐蔽风险是？",
       "transfer": {
         "id": "public-course-alpha-factor-orthogonality-2-transfer",
-        "version": "2.0.0",
-        "prompt": "在实盘中，即使每个因子都做了行业市值中性化和对称正交，为什么把正交后的因子按过去 6 个月样本内 IC 最大化权重（IC_IR 最优加权）合成时，样本外业绩往往不如简单的「收缩协方差加权或等权」？",
+        "version": "3.0.0",
+        "prompt": "研究员为了追求「极致纯净」，把 12 个候选因子（其中包含 2 个几乎完全共线的估值指标 $$\\rho = 0.995$$，且其中一个估值指标本身毫无预测力、纯属噪声）一股脑全部塞进 **Löwdin 对称正交** 矩阵求解 $$\\mathbf{S}^{-1/2}$$。\n\n请从最小特征值 $$\\lambda_{\\min}$$ 爆炸的数学视角，解释「把近乎共线的弱噪声因子强行送进对称正交」为何会毁掉整个好因子的信噪比？正确的预处理准入门禁应该怎么设？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的量化推导与实证依据",
+            "label": "你的特征值数值分析与信噪比诊断",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "统计假设与失效边界",
+            "label": "正交前的筛选与准入门禁设计",
             "type": "text"
           }
         ],
-        "reference": "因为月度因子 IC 的估计方差很大（信噪比低），直接用短窗口样本协方差矩阵求逆 $\\hat{\\Sigma}_{IC}^{-1} \\hat{\\mu}_{IC}$ 会把噪声放大成极端多空因子权重（甚至给真实正 Alpha 因子配负权重）。必须采用 **Ledoit-Wolf 协方差收缩（Shrinkage）**、非负权重约束或结合半衰期指数加权（EWMA）平滑 IC 估计。",
+        "reference": "1. **最小特征值爆炸机制**：当两个因子相关系数 $$\\rho = 0.995$$ 时，相关矩阵 $$\\mathbf{S}$$ 会出现极小特征值 $$\\lambda_{\\min} \\approx 1 - \\rho = 0.005$$。Löwdin 变换需要乘以 $$\\lambda_{\\min}^{-1/2} \\approx 14.14$$，这会把两因子之间那仅剩 0.5% 的微小差值（高度可能是财报口径差异或测量噪声！）强行放大 **14 倍** 并赋予与主因子同等的单位方差！结果不仅没提纯信号，反而把原本扎实的好因子严重掺杂了放大后的垃圾噪声，回测与模拟盘全面崩坏。\n2. **正交前准入门禁**：① **单因子质量先行**：未通过独立有效性检验（下一节 IC/HLZ 门禁）的弱因子严禁入池；② **高共线聚类去重**：先算 VIF 与两两相关矩阵，凡相关系数 `> 0.85` 或 `VIF > 10` 的同源代理指标，优先合并降维（如取同类均值或保留经济口径最稳健者）而非硬塞正交；③ **条件数与特征值截断**：监控 $$\\mathbf{S}$$ 的最小特征值与条件数 $$\\kappa(\\mathbf{S}) = \\lambda_{\\max}/\\lambda_{\\min}$$，避免对近奇异矩阵做无保护的 $$\\mathbf{S}^{-1/2}$$ 放大。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "中性化回归与虚拟变量陷阱识别",
+          "label": "WLS 行业与市值中性化回归及哑变量陷阱排除",
           "anchors": [
             {
               "level": 0,
-              "description": "直接把行业哑变量和常数截距项同时丢进不可逆 OLS，或未对残差重新标准化。"
+              "description": "未做行业与市值中性化，或回归中同时带截距与全行业哑变量导致矩阵奇异。"
             },
             {
               "level": 1,
-              "description": "能写出回归取残差，但未说明虚拟变量共线性或微盘股 WLS 权重问题。"
+              "description": "能用 OLS 做行业市值回归取残差，但未理解市值平方根加权 WLS 对抑制小盘异方差的作用。"
             },
             {
               "level": 2,
-              "description": "准确给出无共线回归矩阵形式、残差再标准化及 WLS 防微盘股杠杆机制。"
+              "description": "正确设计无截距行业哑变量 + 对数市值 WLS 中性化，精准剥离隐藏行业与小盘 Beta 暴露。"
             }
           ],
-          "remediation": "复查正文第一节回归投影矩阵与代码实现。",
+          "remediation": "重读第 1 节 WLS 回归推导，并打开配套多因子交互实验室开关「行业市值中性化」观察风格泄漏变化。",
           "goalIds": [
             "public-course-alpha-factor-orthogonality-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "施密特 vs 对称正交权衡清晰",
+          "label": "VIF 共线性诊断与 Löwdin 对称正交原理及边界",
           "anchors": [
             {
               "level": 0,
-              "description": "混淆去相关与去量纲，认为正交化不改变因子语义。"
+              "description": "忽视因子间高相关性直接等权叠加，或混淆施密特顺序正交与 Löwdin 对称正交特性。"
             },
             {
               "level": 1,
-              "description": "知道对称正交不依赖顺序，但未给出特征值分解公式或不可中性化反例。"
+              "description": "知道 Löwdin 顺序无关且优于施密特，但不会用 VIF/有效因子数诊断或忽视近奇异特征值放大风险。"
             },
             {
               "level": 2,
-              "description": "清楚给出 $S^{-1/2}$ 构造、最小 Frobenius 偏移性质及行业轮动反例边界。"
+              "description": "熟练计算 VIF、有效因子数与 Löwdin 对称正交，理解 Frobenius 最小改动定理并设好高共线去重门禁。"
             }
           ],
-          "remediation": "进入本节配套的「多因子 IC 中性化与组合优化实验台」亲自切换中性化开关观察因子纯 Alpha 变化！",
+          "remediation": "复盘第 2 节 8 股 3 因子对照表、第 3 节 NumPy 实战与可选深读 SVD 推导。",
           "goalIds": [
             "public-course-alpha-factor-orthogonality-2-goal-2"
           ]
         }
       ],
-      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
+      "judgment": "开放判断与正交流水线设计采用分项量规自评，程序核验提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-alpha-factor-orthogonality-2-scenario",
-      "version": "2.0.0",
-      "title": "本节量化建模与验证情境",
-      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
-      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
-      "grain": "单个量化研究或组合执行情境",
-      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
-      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
+      "version": "3.0.0",
+      "title": "8 股双行业三因子 WLS 中性化与 Löwdin 对称正交合成面板",
+      "provenance": "基于 MIT 18.S096 线性代数矩阵分解、skfolio 组合工程指南与 CFA 投研多因子中性化规范构建的教学合成面板。",
+      "purpose": "检验学习者对 WLS 行业市值中性化、VIF/有效因子数诊断、施密特顺序缺陷及 Löwdin 对称正交的数学与编程掌握。",
+      "grain": "以单日横截面 8 股 × 3 因子暴露矩阵与相关矩阵特征谱为分析单位。",
+      "coverage": "覆盖 WLS 回归中性化、VIF 与有效独立因子数、施密特顺序漂移、Löwdin 对称正交、SVD 极分解证明与近奇异特征值反例。",
+      "timeSemantics": "严格限定于单个 PIT 调仓截面的横截面回归与正交变换，不跨越时间维度。",
       "limitations": [
-        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
-        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
+        "正交化仅消除当期因子暴露的线性相关，不能自动保证样本外因子收益协方差恒定为零。",
+        "高度冗余（相关系数 > 0.95）的因子直接求 S^{-1/2} 会触发数值放大噪声，须先做聚类合并或降维。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 行业与市值回归中性化、多重共线性诊断与对称正交（Löwdin）剥离\n\n当你发现一个横截面回测年化 25% 的神奇因子时，第一件要做的事绝不是开香槟，而是拿行业和市值把它「剥皮抽筋」——看看里面到底是真 Alpha，还是披着新名字的小盘股赌注。\n\n## 学完能做什么\n\n- 掌握 **行业市值回归中性化** 的矩阵投影推导与微盘股 WLS 防偏技巧。\n- 诊断 **因子多重共线性**，对比 **施密特顺序正交** 与 **对称正交 Löwdin** 的最优适用边界。\n\n## 一、行业市值回归中性化：剥离隐蔽风格 Beta\n\n如果一个「研发费用率」因子在科技与医药板块天然偏高、在银行与煤炭天然为 0，直接按该因子做多前 20%、做空后 20%，本质上是在赌「做多科技、做空银行」。一旦市场切换成高股息红利行情，组合就会剧烈回撤。\n\n标准的 **行业市值回归中性化** 在每个截面 $$t$$ 构造暴露矩阵 $$X_t = [I_{t,1}, \\dots, I_{t,K},\\; \\ln(\\text{Cap}_t)]$$（注意：已包含全部 $$K$$ 个行业哑变量时**不加常数截距列**，避免虚拟变量完全共线性），求解加权最小二乘（通常以权重 $$W = \\text{diag}(\\sqrt{\\text{Cap}_i})$$ 抑制微盘股的高杠杆影响）：\n\n$$\n\\hat{\\beta}_t = (X_t^\\top W X_t)^{-1} X_t^\\top W f_t, \\qquad f_t^{\\text{neut}} = \\text{ZScore}(f_t - X_t \\hat{\\beta}_t)\n$$\n\n残差 $$f_t^{\\text{neut}}$$ 在加权意义下与全部行业暴露及对数市值严格正交（相关系数为 0），反映的是「同行业、同体量公司内部的纯粹相对强弱」。\n\n## 二、因子多重共线性与两种正交剥离：施密特 vs 对称正交 Löwdin\n\n当因子库积累到几十个因子时，`ROE`、`ROA`、`毛利率`、`自由现金流收益率` 往往两两相关超过 `0.7`（**因子多重共线性**）。直接等权相加会隐性给盈利类风格配出超额权重。常见两种矩阵正交方案：\n\n| 方法 | 核心机制 | 优点 | 致命缺陷 |\n|---|---|---|---|\n| **施密特顺序正交（Gram-Schmidt）** | 按固定顺序 $$1 \\to 2 \\to \\dots \\to M$$，逐个对前面所有因子做回归取残差 | 计算简单，可用于「固定保留核心主因子，只检验新因子增量」 | 强依赖输入顺序！排在后面的因子被剥离后与原因子相关性骤降，经济含义支离破碎 |\n| **对称正交 Löwdin（Symmetric）** | 令 $$S = F^\\top F = U\\Lambda U^\\top$$，计算 $$F_{\\text{sym}} = F U \\Lambda^{-1/2} U^\\top$$ | **完全顺序无关**；数学上严格最小化 $$\\|F_{\\text{orth}} - F\\|_F$$，每个因子最大程度保留原貌 | 若两因子相关系数达 `0.99`，最小特征值趋近 0 会放大噪声（需先剔除冗余或加微小正则） |\n\n## 三、Python 实现：行业市值回归中性化与对称正交\n\n```python\nimport numpy as np\n\ndef neutralize(factor: np.ndarray, ind_dummies: np.ndarray, log_mcap: np.ndarray) -> np.ndarray:\n    X = np.column_stack([ind_dummies, log_mcap])\n    beta, *_ = np.linalg.lstsq(X, factor, rcond=None)\n    resid = factor - X @ beta\n    return (resid - resid.mean()) / (resid.std(ddof=1) + 1e-12)\n\ndef symmetric_orthogonalize(F: np.ndarray, eps: float = 1e-8) -> np.ndarray:\n    # F: shape (N_stocks, M_factors), columns zero-mean unit-std\n    S = (F.T @ F) / len(F)\n    eigvals, eigvecs = np.linalg.eigh(S)\n    inv_sqrt = eigvecs @ np.diag(1.0 / np.sqrt(np.maximum(eigvals, eps))) @ eigvecs.T\n    F_orth = F @ inv_sqrt\n    return F_orth\n\nrng = np.random.default_rng(42)\nN = 200\nf1 = rng.normal(size=N)\nf2 = 0.85 * f1 + 0.52 * rng.normal(size=N)  # 强共线\nF = np.column_stack([f1, f2])\nF = (F - F.mean(0)) / F.std(0, ddof=1)\nF_sym = symmetric_orthogonalize(F)\nprint(\"正交前相关矩阵:\\n\", np.round(np.corrcoef(F.T), 3))\nprint(\"对称正交后相关矩阵:\\n\", np.round(np.corrcoef(F_sym.T), 3))\nprint(\"与原因子保持相关性:\", np.round([np.corrcoef(F[:,i], F_sym[:,i])[0,1] for i in range(2)], 3))\n```\n\n## 四、反例：盲目全中性化扼杀真实宏观/行业轮动 Alpha\n\n如果某个策略的目标本来就是「在利率下行周期超配长久期成长行业」，强制在行业内做中性化等于亲手砍掉了主收益来源。是否中性化取决于策略定位：**纯粹选股 Alpha 池必须做行业市值中性化；行业轮动与大类择时策略则应在行业层面保留行业间差异**。\n\n## 使用时注意\n\n- 中性化后务必检查残差因子与**未纳入回归的其他风格因子**（如波动率、换手率、动量）的相关性，谨防「按下市值葫芦，浮起高波小盘瓢」。\n\n参考权威来源：[Kenneth R. French Data Library 经典学术因子基准库](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[arXiv q-fin.PM 组合管理与因子投资前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 行业与市值回归中性化、多重共线性诊断与对称正交（Löwdin）剥离\n\n洗干净极值还远远不够：银行天然低 PE、科技天然高研发、小微盘天然高换手——回测里看似亮眼的选股超额，剥开后往往 **60%–80% 是隐藏行业与小盘 Beta**；而把 3 个高度相关的盈利因子直接等权相加，等价于给盈利风格偷偷上了 3 倍杠杆。本节结合**配套多因子优化交互实验室**，落地 **行业与市值中性化**、**多重共线性 VIF 诊断** 与 **Löwdin 对称正交**，完成 **纯粹 Alpha 暴露剥离**。\n\n## 学完能做什么\n\n- 能用截面对数市值与行业哑变量 WLS 回归剥离隐藏贝塔暴露，防止把小盘或单一行业押注误认为选股 Alpha。\n- 能对比施密特顺序正交的次序敏感性与 Löwdin 对称正交（最小改变量保真特性），并在配套交互实验室复算中性化前后变化。\n\n## 一、WLS 行业与市值中性化：剥离隐藏贝塔暴露\n\n在每个 PIT 调仓日 $$t$$，设清洗后的因子向量 $$\\mathbf{f} \\in \\mathbb{R}^N$$，构造截面风险暴露矩阵 $$\\mathbf{X} = [\\mathbf{I}_1, \\dots, \\mathbf{I}_K, \\; \\ln(\\mathbf{Cap})]$$（含全部 $$K$$ 个行业哑变量，故**必须去掉常数截距列**，防 $$\\sum_k \\mathbf{I}_k = \\mathbf{1}$$ 引发哑变量陷阱）。\n\n为何工业界采用**加权最小二乘（WLS）** 做 **行业与市值中性化** 而非等权 OLS？因为小微盘股数量庞大且财务噪声大，等权 OLS 直线会被小盘股绑架；赋权 $$w_i = \\sqrt{\\text{Cap}_i}$$（记 $$\\mathbf{W} = \\text{diag}(w_i)$$）求解残差：\n\n$$\n\\hat{\\boldsymbol{\\beta}}_{\\text{WLS}} = (\\mathbf{X}^\\top \\mathbf{W} \\mathbf{X})^{-1} \\mathbf{X}^\\top \\mathbf{W} \\mathbf{f}, \\qquad \\mathbf{e} = \\mathbf{f} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}_{\\text{WLS}}\n$$\n\n将残差 $$\\mathbf{e}$$ 重新标准化即得剔除行业与市值偏置的纯选股得分。在 8 股双行业样本（市值 9–240 亿）中，原始 `ROE` 的 WLS 系数为科技 `+6.993`、银行 `+0.355`、对数市值 `+2.378`，取残差后风格 Beta 彻底归零。\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 二、多重共线性 VIF 诊断、施密特顺序缺陷与 Löwdin 对称正交\n\n把 $$M$$ 个中性化因子拼成矩阵 $$\\mathbf{F} \\in \\mathbb{R}^{N\\times M}$$，样本相关阵 $$\\mathbf{S} = \\frac{1}{N-1}\\mathbf{F}^\\top \\mathbf{F}$$。先做两项 **多重共线性 VIF 诊断**：① 方差膨胀因子 $$\\text{VIF}_j = \\frac{1}{1-R_j^2} = (\\mathbf{S}^{-1})_{jj}$$（`> 5` 警示冗余，`> 10` 严重共线）；② 由特征值 $$\\lambda_k$$ 算有效独立因子数 $$N_{\\text{eff}} = (\\sum \\lambda_k)^2 / \\sum \\lambda_k^2$$。\n\n去共线常对比两类正交化：\n- **施密特顺序正交缺陷**：强依赖列排列次序——排第一的因子独吞全部重叠信息，排后面的因子被迫沦为难解释残差；调换顺序输出面目全非。\n- **Löwdin 对称正交**：对 $$\\mathbf{S} = \\mathbf{U}\\mathbf{\\Lambda}\\mathbf{U}^\\top$$ 构造 $$\\mathbf{S}^{-1/2} = \\mathbf{U}\\mathbf{\\Lambda}^{-1/2}\\mathbf{U}^\\top$$：\n\n$$\n\\mathbf{F}_{\\text{sym}} = \\mathbf{F}\\,\\mathbf{S}^{-1/2} = \\mathbf{F}\\,\\mathbf{U}\\mathbf{\\Lambda}^{-1/2}\\mathbf{U}^\\top\n$$\n\n既满足 $$\\frac{1}{N-1}\\mathbf{F}_{\\text{sym}}^\\top\\mathbf{F}_{\\text{sym}} = \\mathbf{I}_M$$、完全**顺序无关**，更是所有正交阵中 **与原始因子矩阵改动最小**（保真度最高）的唯一解！\n\n在 8 股 3 因子（`ROE`、`ROIC`、`动量`）样本上，中性化后 $$\\rho(\\text{ROE},\\text{ROIC})=0.8417$$，`VIF=[3.80, 4.38, 1.32]`，$$N_{\\text{eff}}=\\mathbf{1.869}$$（3 因子仅含 1.87 份独立信息）。正交对照如下：\n\n| 正交化方案 | 与原 `ROE` 相关 | 与原 `ROIC` 相关 | 与原 `动量` 相关 | 总偏移 $$\\|\\mathbf{F}_{\\text{new}}-\\mathbf{F}\\|_F$$ | 顺序无关 |\n|---|---:|---:|---:|---:|---|\n| **施密特（`ROE → ROIC`）** | `1.0000` | **0.5400（畸变）** | `0.8692` | `2.8760` | 否 |\n| **施密特（`ROIC → ROE`）** | **0.5400（翻转）** | `1.0000` | `0.8692` | `2.8760` | 否 |\n| **Löwdin 对称正交** | **0.8749** | **0.8508** | **0.9768** | **2.0409（最小）** | **是** |\n\nLöwdin 将矩阵总偏移压降近 **30%**，双盈利因子均以 `0.85+` 高相关性保住经济学含义，实现 **纯粹 Alpha 暴露剥离**。此刻可同步打开**配套多因子优化交互实验室**，切换正交模式与 Ledoit-Wolf 收缩 + L1 换手缓冲直观验算。\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[skfolio 官方用户指南（组合优化、风险预算、HRP 与净化交叉验证）](https://skfolio.org/user_guide/index.html)\n\n## 三、可执行 Python / NumPy 实战：WLS 中性化与 Löwdin 对称正交\n\n```python\nimport numpy as np\n\ndef wls_neutralize(f, industries, caps):\n    uniq = np.unique(industries)\n    X_ind = np.column_stack([(industries == k).astype(float) for k in uniq])\n    X = np.column_stack([X_ind, np.log(caps)])  # 无截距列，杜绝哑变量陷阱\n    w_sqrt = np.sqrt(np.sqrt(caps))             # WLS 权重 sqrt(cap)\n    beta, *_ = np.linalg.lstsq(X * w_sqrt[:, None], f * w_sqrt, rcond=None)\n    res = f - X @ beta\n    return (res - res.mean()) / res.std(ddof=1)\n\ndef lowdin_orthogonalize(F):\n    S = (F.T @ F) / (F.shape[0] - 1)\n    eigvals, U = np.linalg.eigh(S)\n    if np.min(eigvals) < 1e-4:\n        raise ValueError(\"相关矩阵近奇异，请先合并或剔除高度冗余因子\")\n    F_sym = F @ ((U / np.sqrt(eigvals)) @ U.T)\n    vifs = np.diag(np.linalg.inv(S))\n    n_eff = (eigvals.sum() ** 2) / np.sum(eigvals ** 2)\n    return F_sym, vifs, n_eff\n\ncaps = np.array([120, 45, 18, 9, 240, 150, 60, 25], dtype=float)\ninds = np.array([0, 0, 0, 0, 1, 1, 1, 1])\nf_raw = [\n    np.array([18.5, 17.8, 10.5, 12.6, 13.8, 10.2, 12.8, 7.6]),\n    np.array([17.4, 15.0, 9.8,  12.9, 13.1, 10.9, 11.1, 7.4]),\n    np.array([15.0, 10.0, -5.0, 12.0, -4.0, 18.0, 6.0,  8.0]),\n]\nF = np.column_stack([wls_neutralize(v, inds, caps) for v in f_raw])\nF_sym, vifs, n_eff = lowdin_orthogonalize(F)\nprint(\"VIF:\", np.round(vifs, 2), \"N_eff:\", round(float(n_eff), 3))\nprint(\"Lowdin 保真相关:\", [round(float(np.corrcoef(F[:, j], F_sym[:, j])[0, 1]), 4) for j in range(3)])\nprint(\"Frobenius 偏移:\", round(float(np.linalg.norm(F_sym - F, \"fro\")), 4))\n# 预期输出: VIF: [3.8 4.38 1.32] N_eff: 1.869 | 相关: [0.8749, 0.8508, 0.9768] | 偏移: 2.0409\n```\n\n## 【可选深读】Löwdin 对称正交为何在 Frobenius 范数下改动最小（SVD 推导）\n\n令缩放矩阵 $$\\tilde{\\mathbf{F}} = \\frac{1}{\\sqrt{N-1}}\\mathbf{F}$$，在正交约束 $$\\mathbf{Z}^\\top \\mathbf{Z} = \\mathbf{I}_M$$ 下最小化 $$\\|\\mathbf{Z} - \\tilde{\\mathbf{F}}\\|_F^2$$：\n1. **展开范数**：$$\\|\\mathbf{Z} - \\tilde{\\mathbf{F}}\\|_F^2 = M + \\|\\tilde{\\mathbf{F}}\\|_F^2 - 2\\,\\text{tr}(\\mathbf{Z}^\\top \\tilde{\\mathbf{F}})$$，等价于最大化 $$\\text{tr}(\\mathbf{Z}^\\top \\tilde{\\mathbf{F}})$$。\n2. **瘦 SVD 代换**：设 $$\\tilde{\\mathbf{F}} = \\mathbf{P}\\mathbf{\\Sigma}\\mathbf{Q}^\\top$$（$$\\mathbf{P}^\\top\\mathbf{P}=\\mathbf{Q}^\\top\\mathbf{Q}=\\mathbf{I}_M$$，$$\\sigma_k > 0$$），由迹循环不变性：\n\n$$\n\\text{tr}(\\mathbf{Z}^\\top \\tilde{\\mathbf{F}}) = \\text{tr}\\big((\\mathbf{Q}^\\top \\mathbf{Z}^\\top \\mathbf{P})\\mathbf{\\Sigma}\\big) = \\sum_{k=1}^{M} \\sigma_k (\\mathbf{Q}^\\top \\mathbf{Z}^\\top \\mathbf{P})_{kk} \\le \\sum_{k=1}^{M} \\sigma_k\n$$\n\n3. **唯一极值**：因 $$\\mathbf{W} = \\mathbf{Q}^\\top \\mathbf{Z}^\\top \\mathbf{P}$$ 各列单位正交，$$W_{kk} \\le 1$$，全部取等当且仅当 $$\\mathbf{W} = \\mathbf{I}_M \\implies \\mathbf{Z}^* = \\mathbf{P}\\mathbf{Q}^\\top$$。\n4. **化回 Löwdin 闭式**：由 $$\\mathbf{S} = \\mathbf{Q}\\mathbf{\\Sigma}^2\\mathbf{Q}^\\top$$ 得 $$\\tilde{\\mathbf{F}}\\mathbf{S}^{-1/2} = \\mathbf{P}\\mathbf{\\Sigma}\\mathbf{Q}^\\top\\mathbf{Q}\\mathbf{\\Sigma}^{-1}\\mathbf{Q}^\\top = \\mathbf{P}\\mathbf{Q}^\\top = \\mathbf{Z}^*$$。证毕！\n\n## 边界反例：两类把中性化与正交用反的工程事故\n\n1. **过度中性化杀光目标 Alpha**：研究行业轮动或小盘溢价却套用行业市值中性化，会把目标信号归零；**只对你不想承担的风险因子做中性化**。\n2. **近奇异矩阵硬算 $$\\mathbf{S}^{-1/2}$$**：若两因子相关 `0.995`，$$\\lambda_{\\min}\\approx 0.005$$，乘 $$\\lambda_{\\min}^{-1/2}\\approx 14.1$$ 会把微小噪声放大 14 倍，须先去重并设 `eigvals > 1e-4` 门禁。\n\n## 使用时注意\n\n- 本节代码与配套交互实验室限定于离线研究仿真，不涉及实盘交易系统；落地持仓须衔接协方差收缩与换手惩罚（见配套实验室与下节）。\n\n参考权威来源：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[skfolio 官方用户指南（组合优化、风险预算、HRP 与净化交叉验证）](https://skfolio.org/user_guide/index.html)；[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "fama-french-data-lib",
-        "version": "977a03fa84a91d06ff7c16acb36475034967e2132aed6962812361263a5c0d88",
-        "title": "Kenneth R. French Data Library 经典学术因子基准库",
-        "author": "Dartmouth Tuck · Ken French",
-        "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1实证因子基准；全球学术与量化界公认的三因子/五因子与行业收益数据源。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-qfin-pm",
-        "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
-        "title": "arXiv q-fin.PM 组合管理与因子投资前沿论文流",
-        "author": "arXiv q-fin.PM",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1量化论文源；追踪多因子正交、组合优化、风险平价与过拟合检验。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
         "id": "mit-18s096-quant",
-        "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226",
+        "version": "c6f672a7d713ff988c47e9f31c5ec13c16e76e854415c598e5008dde1074fc77",
         "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
         "author": "MIT OpenCourseWare",
         "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S3顶级大学量化公开课；覆盖随机微积分、线性代数、时序建模与组合数学。",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对多元线性代数特征谱分解、奇异值分解 SVD、条件数与最小二乘回归数学基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "skfolio-docs",
+        "version": "df3c27e5ab5e357fceee453ca6ed1f9cd34235240ab97aa644826daf9682c04b",
+        "title": "skfolio 官方用户指南（组合优化、风险预算、HRP 与净化交叉验证）",
+        "author": "skfolio Developers",
+        "url": "https://skfolio.org/user_guide/index.html",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对因子暴露去共线后衔接 Ledoit-Wolf 协方差收缩与换手惩罚组合优化的工程实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cfa-research-foundation",
+        "version": "e248d5aee1f24b8b0fb46d70ccdeebdfdd5705872038316815dcdccd94c94ddb",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对行业与市值 WLS 中性化、风格暴露剥离及纯粹 Alpha 归因的机构投研规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某研究员开发了 4 个新基本面因子，每个单因子 IC 都在 0.05 左右，但彼此横截面相关系数高达 0.88。如果不做正交化或去冗余，直接把 4 个因子等权相加合成，同时已有 1 个动量因子，会发生什么？",
+    "question": "团队把 3 个两两相关系数高达 0.85 的盈利因子（ROE、ROIC、毛利率）直接与 1 个动量因子做 4 因子等权相加，最严重的隐蔽风险是？",
     "options": [
-      "有效独立信号数几乎没有增加，反而在合成得分中隐性给这组同质风格赋予了近 4 倍权重，造成严重风格偏科与集中回撤",
-      "4 个正相关因子叠加后，合成 ICIR 会自动提升至单因子的 2 倍（√4）",
-      "相关系数 0.88 说明四个因子互相印证，不需要做任何共线性处理"
+      "3 个高度相关的盈利因子互相印证，会让独立信息量自动扩大 3 倍。",
+      "3 个高度相关的盈利因子本质是同一信号的近似复印件，直接等权叠加会隐性赋予盈利风格近 3 倍超额权重，并挤压动量信号的有效话语权。",
+      "等权相加会让股票池市值自动缩小一半。"
     ],
-    "correctIndex": 0,
-    "explanation": "只有独立不相关信号叠加时信息比率才按 √K 提升；高度共线因子等权相加只会重复押注同一风险源（Multicollinearity），必须做行业市值中性化与正交/IC协方差加权。"
+    "correctIndex": 1,
+    "explanation": "高度共线因子（相关系数 0.85+、VIF 显著偏高）携带大量重叠信息。不做共线诊断与对称正交直接等权求和，相当于暗中把近 75% 的组合赌注押在单一盈利风格上，一旦盈利风格回撤就会引发超预期亏损。"
   },
   "concepts": [
-    "行业市值回归中性化",
-    "因子多重共线性",
-    "施密特顺序正交",
-    "对称正交 Löwdin"
+    "行业与市值中性化",
+    "多重共线性 VIF 诊断",
+    "施密特顺序正交缺陷",
+    "Löwdin 对称正交",
+    "纯粹 Alpha 暴露剥离"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:20:00.000Z",
+    "note": "已完成多因子研究第 2 节编审：含 WLS 行业市值中性化、VIF 与有效因子数诊断、8 股 3 因子施密特 vs Löwdin 对照手算表、Python/NumPy 实战代码、SVD 极分解最小改动可选深读卡、配套交互实验室衔接与 5 项星图概念锚点；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "fama-french-data-lib": "977a03fa84a91d06ff7c16acb36475034967e2132aed6962812361263a5c0d88",
-      "arxiv-qfin-pm": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
-      "mit-18s096-quant": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226"
+      "mit-18s096-quant": "c6f672a7d713ff988c47e9f31c5ec13c16e76e854415c598e5008dde1074fc77",
+      "skfolio-docs": "df3c27e5ab5e357fceee453ca6ed1f9cd34235240ab97aa644826daf9682c04b",
+      "cfa-research-foundation": "e248d5aee1f24b8b0fb46d70ccdeebdfdd5705872038316815dcdccd94c94ddb"
     },
     "sourceUrls": {
-      "fama-french-data-lib": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
-      "arxiv-qfin-pm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+      "skfolio-docs": "https://skfolio.org/user_guide/index.html",
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/"
     },
-    "contractHash": "406cfec99ff33f5f6b714f4716f4aec8ba3216b258f349feca893194d7f28ea5"
+    "contractHash": "7440cb592958170371bae85e1a157a5efc1d10ef0bc3d4848e76e463cf1c85f8"
   }
 }

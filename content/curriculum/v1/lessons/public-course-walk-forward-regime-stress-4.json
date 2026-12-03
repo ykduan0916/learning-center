@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-walk-forward-regime-stress-4",
+      "version": "3.0.0",
+      "title": "经济体制切片与块自助法压力测试：跨宏观周期归因与合成危机路径重采样",
+      "subtitle": "揪出“单边低利率牛市顺风伪装的全天候策略”：按增长、通胀、利率与波动率维度切分宏观体制归因，拆穿普通 i.i.d. 自助法严重低估尾部回撤的陷阱，落地平稳块自助法（Stationary Block Bootstrap）估算 95%/99% 最坏回撤门禁。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-walk-forward-regime-stress-4-goal-1",
+          "statement": "能按波动率高低、利率升降与趋势/震荡体制切分回测区间，揪出仅靠单边牛市或低利率顺风赚钱的伪全天候策略。",
+          "evidence": "完成多宏观体制归因切片诊断练习，拆解单一体制顺风掩盖高通胀加息脆弱性的机理。"
+        },
+        {
+          "id": "public-course-walk-forward-regime-stress-4-goal-2",
+          "statement": "能运用保留序列自相关与波动聚集特征的平稳块自助法（Stationary Block Bootstrap）生成千条合成路径，估算策略 95%/99% 最坏回撤分布。",
+          "evidence": "完成普通自助法与循环/平稳块自助法的最坏回撤分位数对照分析及块长选择边界判定。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-walk-forward-regime-stress-4-start-1",
+          "statement": "建议已完成本课前 3 节，理解最大回撤、波动聚集与过拟合门禁；具备基础概率抽样与分位数概念即可。",
+          "checkPrompt": "某量化策略存在强烈的波动率聚集（暴跌往往连续出现数周）。研究员为了估算未来 1 年的最坏回撤分布，把过去 3 年的 756 个日收益「按单天独立随机有放回抽样（i.i.d. Bootstrap）」生成 1000 条合成路径，测得 95% 最坏回撤为 -34.3%。相比保留连续暴跌块状结构的平稳块自助法，这种单天乱序抽样会高估还是低估真实最坏回撤？",
+          "ifUnknown": "先想一想把连续两周的暴跌拆散随机撒进一年里对连续回撤有什么影响，再看正文中的千条路径仿真对比表。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含宏观增长×通胀四象限与波动率体制切片、股债相关性翻转机理、i.i.d./循环/平稳块自助法原理、块长选择法则与纯 Python 块自助压测脚本。"
+      },
+      "materials": [
+        {
+          "id": "arch-garch-docs",
+          "version": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df"
+        },
+        {
+          "id": "gh-arch-releases",
+          "version": "d18511320b43e998981e46b6736d77f0e022a1b106d2e5021d551c97cc67f5c5"
+        },
+        {
+          "id": "man-institute-research",
+          "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-walk-forward-regime-stress-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某“多资产稳健增强策略”在 3 年（756 个交易日）全样本中录得正夏普 `+0.550`，团队宣称该策略穿越了周期、具备全天候配置价值。但风控组做了两项深度体检：\n1. **体制切片归因**：低波低利率牛市（380 天）夏普 `+3.037`、回撤 `-7.37%`；高波震荡修复（206 天）夏普 `+2.021`、回撤 `-12.86%`；**高通胀加息压力期（170 天）夏普暴跌至 `-2.046`、最大回撤高达 `-45.42%`**！\n2. **1000 条 1 年期合成路径重采样最坏回撤对比**：\n   - 普通单日 i.i.d. 自助法（$$b=1$$）：`P50 = -18.51%`，`P95 = -34.26%`，`P99 = -40.38%`；\n   - 循环块自助法（$$b=15$$）：`P50 = -20.78%`，`P95 = -39.50%`，`P99 = -49.58%`；\n   - 平稳块自助法（$$E[b]=15$$）：`P50 = -21.23%`，`P95 = -42.91%`，`P99 = -52.77%`。\n\n请完成风险审查报告：\n1. 基于 **宏观与波动率体制切片** 与 **高通胀与加息压力情景**，拆解为何不能被整体正夏普迷惑，说明高通胀快速加息如何颠覆传统股债负相关性并引爆该策略回撤；\n2. 基于 **时间序列块自助法 Block Bootstrap** 与 **平稳块长选择与自相关保留**，解释为何平稳块自助法的 `P99` 最坏回撤（`-52.77%`）比单日 i.i.d. 自助法（`-40.38%`）惨烈整整 `12.39` 个百分点，以及几何随机块长相比固定块长有何统计学优势；\n3. 若模拟盘组合硬风控红线为「95% 置信度年度最坏回撤不超过 `-25%`」，按 **最坏回撤分位数验收** 应如何处置该策略（给出降杠杆比例或组合对冲方案）。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "低利率十年里股债呈负相关，高通胀加息时贴现率同步飙升令股债双杀；i.i.d. 单日打散直接切碎了连续暴跌链条，而平稳块自助法把连续 15 天的危机波动聚集完整保留了下来！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **宏观体制伪装拆穿**：整体 `+0.550` 夏普完全是 380 天低波牛市顺风（`+3.037`）与 206 天修复期平均稀释后的假象；一旦切入 170 天高通胀加息情景，策略夏普翻负至 `-2.046` 且单段重挫 `-45.42%`，绝非「全天候」策略。其宏观机理在于低通胀期增长担忧主导市场、股债呈负相关（股票跌时债券涨形成天然缓冲）；但高通胀迫使央行激进加息时，无风险折现率飙升引发估值与久期双杀，股债相关性由负转正，传统风险平价或做空波动率叠加策略失去避风港。\n2. **平稳块自助法保留极端连跌机理**：金融危机具备显著的序列自相关与 GARCH 波动聚集，暴跌往往成群结队出现。普通 i.i.d. 自助法（$$b=1$$）把连续暴跌拆成孤立单天随机打散，人为抹掉了多周连跌路径，系统性低估 `P95/P99` 尾部回撤达 8–12 个百分点！平稳块自助法（Politis & Romano）以几何分布随机抽取平均长度 $$E[b]=15$$ 天的连续区块（配合环绕取模消除首尾降权），既保留了约三周的波动聚集与连跌惯性，又消除了固定块长在区块拼接缝处的非平稳周期伪影。\n3. **分位数验收处置方案**：在平稳块自助法下 `P95 = -42.91%` 远超 `-25%` 硬红线，**直接禁止按原仓位推进模拟盘**。整改路径：① **线性降风险定标**：至少将目标仓位/波动率缩放至原来的 $$25\\% / 42.91\\% \\approx \\mathbf{0.58\\text{ 倍}}$$ 并重跑千条块自助确认 `P95 <= -25%`；② **宏观异质对冲**：在组合层面引入具备通胀顺风与危机正凸性的跨资产趋势跟踪（CTA）或大宗商品动量模块，并加装波动率目标缩放机制，降低高通胀加息象限的尾部穿透风险。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-walk-forward-regime-stress-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-walk-forward-regime-stress-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某量化策略存在强烈的波动率聚集（暴跌往往连续出现数周）。研究员为了估算未来 1 年的最坏回撤分布，把过去 3 年的 756 个日收益「按单天独立随机有放回抽样（i.i.d. Bootstrap）」生成 1000 条合成路径，测得 95% 最坏回撤为 -34.3%。相比保留连续暴跌块状结构的平稳块自助法，这种单天乱序抽样会高估还是低估真实最坏回撤？",
+      "transfer": {
+        "id": "public-course-walk-forward-regime-stress-4-transfer",
+        "version": "3.0.0",
+        "prompt": "研究员学会了平稳块自助法，于是兴冲冲地对一份「2015–2021 年（7 年纯低利率低通胀平稳牛市）」的历史收益跑了 `StationaryBootstrap(block_size=15)` 生成 2000 条合成路径，算出 `P99` 最坏回撤只有 `-11.5%`，据此向投委会保证：「就算 99% 极端黑天鹅降临，我们最多也只亏 11.5%！」\n\n请指出这种结论的根本统计学边界：① 为什么即便换用了最严谨的平稳块自助法，它也**绝不可能**从一段从未发生过「高通胀加息股债双杀」的历史数据里凭空重采样出 2022 年级别的宏观危机？② 若手头策略只有近 5 年无大危机数据，应如何结合宏观体制情景注入（Stress Scenario Injection）补齐这一盲区？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的块自助法统计学边界诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "未知宏观危机压力测试补全方案",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **经验重采样的「样本支撑集边界」**：任何非参数自助法（包括平稳块自助法）本质上都是在**已观测历史样本的经验分布内部做拼接重组**，它只能把历史上发生过的坏区块重新排列或连续叠加，却无法凭空发明历史样本里从未出现过的全新体制（如 2015–2021 年从未出现过 40 年一遇的滞胀激进加息与股债相关性由 `-0.35` 翻正至 `+0.60`）。因此基于单一顺风牛市算出的 `P99 = -11.5%` 仅代表「假设未来永远停留在低利率旧体制下的条件尾部风险」，绝非无条件最坏上限！\n2. **情景注入补盲方案**：① **代理长周期回溯**：用底层暴露相近的宽基/因子长历史代理序列（如拉回 1970s 滞胀、2008 流动性危机、2022 加息周期）测算隐含宏观 Beta 冲击；② **条件块加权/情景注入**：在平稳块自助抽样时提高历史高波动/加息压力块的抽样概率（如将危机块权重翻倍），或人为注入「相关矩阵翻正 + 波动率翻倍」的假设压力情景，将结果与常规块自助分位数并列汇报，严守最坏回撤安全边际。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "宏观增长/通胀与波动率体制切片归因",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看跨越单一顺风期的整体平均夏普，忽视高通胀加息与高波动体制下的脆弱性。"
+            },
+            {
+              "level": 1,
+              "description": "能按牛熊切分回测，但未能阐明高通胀加息导致股债相关性翻转与策略失效的宏观传导机制。"
+            },
+            {
+              "level": 2,
+              "description": "系统构建波动率与增长/通胀多维体制切片，精准定位顺风依赖并给出异质宏观对冲与波动定标改造思路。"
+            }
+          ],
+          "remediation": "重读正文第 1 节宏观四象限切片归因表与高通胀股债相关性翻转分析。",
+          "goalIds": [
+            "public-course-walk-forward-regime-stress-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "平稳块自助法原理、块长选择与 95%/99% 最坏回撤门禁",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "用单日 i.i.d. 自助法评估金融回撤，或误将单一牛市样本的自助分位数当成全周期绝对保底上限。"
+            },
+            {
+              "level": 1,
+              "description": "理解块自助法可保留相关性，但说不清循环块与平稳几何随机块长的区别、块长权衡或样本支撑集局限。"
+            },
+            {
+              "level": 2,
+              "description": "精准对比 i.i.d./循环/平稳块自助法，掌握块长选择与 arch 工具对应，并能基于 P95/P99 回撤分位数制定仓位缩放与情景注入门禁。"
+            }
+          ],
+          "remediation": "复看正文第 2–4 节平稳块算法、块长权衡法则与 Python 千条路径压测输出。",
+          "goalIds": [
+            "public-course-walk-forward-regime-stress-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "宏观体制归因与块自助尾部压测采用分项量规自评，程序核验提交完整度；本课程严格聚焦量化风险模拟、压力测试与模拟盘验收，不构成实盘交易指导。"
+    },
+    "dataset": {
+      "id": "public-course-walk-forward-regime-stress-4-scenario",
+      "version": "3.0.0",
+      "title": "756 交易日三体制 GARCH 波动聚集序列与千条块自助压力测试数据",
+      "provenance": "依据 Kevin Sheppard《arch》官方文档（StationaryBootstrap / CircularBlockBootstrap / optimal_block_length）与 Man Institute 宏观通胀体制研究构造的教学合成数据。",
+      "purpose": "演示单边牛市顺风如何掩盖高通胀加息压力期的惨烈回撤，并定量验证平稳块自助法在估算 95%/99% 最坏回撤时对单日 i.i.d. 自助法的显著纠偏作用。",
+      "grain": "756 个日度收益观测（分属低波低利率牛市、高通胀加息压力、高波震荡修复三段体制）及 1000 条 252 日合成压力路径。",
+      "coverage": "覆盖宏观与波动率体制切片、股债相关性翻转、i.i.d. 自助法失效、循环块与平稳块自助法、平均块长选择与 P95/P99 最坏回撤验收门禁。",
+      "timeSemantics": "日度收益通过 GARCH 条件异方差与滞后自相关逐日生成，块自助法在保留局部时间顺序的前提下生成合成 1 年路径。",
+      "limitations": [
+        "块自助重采样受限于历史样本支撑集，若历史样本缺失某类宏观危机，须结合长周期代理或人为情景注入补盲。",
+        "所有压力测试脚本严格面向离线风控模拟与模拟盘准入核验，不涉及实盘交易执行。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 经济体制切片与块自助法压力测试：跨宏观周期归因与合成危机路径重采样\n\n一套融合「60/40 风险平价 + 温和卖权增强」的策略，在 2012–2021 年长达十年的低利率低通胀牛市里交出年化夏普 `1.35`、最大回撤仅 `-9.2%` 的惊艳成绩单。可 2022 年高通胀叠加激进加息一来，股债相关性从 `-0.35` 猛然翻正至 `+0.60`，策略一年重挫近 `-28%`！哪怕这套策略此前完美通过了净化交叉验证与 DSR/PBO 统计门禁，**统计门禁只能证明「你没有过拟合过去这十年的历史」，却绝不保证「未来宏观体制和过去十年一模一样」**。\n\n本节依据 Man Institute 跨宏观周期与通胀体制研究，结合计量库 `arch` 官方文档与发布特性，搭建进阶验证的最后一道防线：**宏观与波动率体制切片**、**高通胀与加息压力情景** 归因、**时间序列块自助法 Block Bootstrap**、**平稳块长选择与自相关保留** 及 **最坏回撤分位数验收**。\n\n## 学完能做什么\n\n- 按波动率高低、利率升降与增长/通胀四象限执行 **宏观与波动率体制切片**，揪出靠单一牛市或低利率顺风伪装的伪全天候策略。\n- 运用保留自相关与波动聚集的 **时间序列块自助法 Block Bootstrap**（平稳块与循环块）生成千条合成路径，完成 **最坏回撤分位数验收**。\n\n## 一、宏观与波动率体制切片：撕开「单边顺风伪全天候」面具\n\n把跨越多种经济周期的收益折叠成一个总夏普，极易掩盖策略的致命死穴。Man Institute 系统化归因框架建议至少沿三个正交维度切开样本外收益：**① 波动率体制**（低波平静 vs 高波恐慌，按实现波动率或隐含波动率分位划分）；**② 趋势/震荡体制**（单边趋势 vs 均值回归拉锯）；**③ 宏观增长 × 通胀四象限**（低通胀高增长的「金发姑娘」、再通胀复苏、通缩危机，以及最容易团灭多头组合的 **高通胀与加息压力情景** / 滞胀期）。\n\n为什么 **高通胀与加息压力情景** 是众多传统量化组合的试金石？在低通胀时代，市场主矛盾是「经济增长放缓」，股票下跌时央行降息托底推动债券大涨，股债呈显著负相关（$$\\rho \\approx -0.35$$），债券充当了免费危机保险；而当通胀失控迫使央行激进加息时，无风险折现率急升同时杀伤股票估值与长久期债券价格，**股债相关性骤然翻正（$$\\rho \\to +0.60$$）**，静态风险平价与做空波动率策略瞬间失去对冲保护，唯有跨资产趋势跟踪（CTA）与大宗商品动量等异质策略往往能在通胀趋势中提供正凸性缓冲。\n\n观察下方 756 个交易日合成面板的切片对照：全样本看似正夏普 `+0.550`，一旦切片立刻现出原形：\n\n| 宏观与波动率体制切片 | 交易日数 | 分段年化夏普 | 分段最大回撤 | 风险归因诊断 |\n|---|---:|---:|---:|---|\n| 低波低利率牛市 | `380` | **`+3.037`** | `-7.37%` | 长期顺风贡献全部账面光环 |\n| **高通胀加息压力情景** | `170` | **`-2.046`** | **`-45.42%`** | **真实死穴！波动聚集叠加连跌击穿防线** |\n| 高波震荡修复 | `206` | `+2.021` | `-12.86%` | 风险偏好修复带来反弹 |\n| **3 年全样本汇总** | `756` | `+0.550` | `-45.42%` | 均值掩盖了致命的体制非对称性 |\n\n依据：[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)\n\n## 二、时间序列块自助法 Block Bootstrap：为什么普通自助法会严重低估危机回撤\n\n历史只演过一遍：假设你在 3 年里观察到的历史最大回撤是 `-22%`，这只是所有可能演化路径中的一次随机实现——如果坏运气多连续堆叠两周，真实回撤会跌到多少？想估算最坏回撤的完整分布，自然会想到重采样（Bootstrap）。\n\n**绝对致命陷阱**：直接对日收益做 **普通单日独立有放回抽样（i.i.d. Bootstrap）**！金融收益具有强烈的 **序列自相关** 与 **GARCH 波动聚集（Volatility Clustering）**——暴跌日后面大概率紧跟另一个暴跌日。单日随机打散会把连续两周的崩盘切成碎片均匀撒到 252 个交易日里，彻底摧毁连跌链条，导致算出的 `95%` 和 `99%` 最坏回撤被严重低估 25%–40%！\n\n为此，计量经济学提出保留局部时间依赖结构的 **时间序列块自助法 Block Bootstrap**，其中 `arch` 库核心提供两种工业标准实现：\n\n1. **循环块自助法（Circular Block Bootstrap, CBB）**：将长度为 $$T$$ 的原序列首尾相接成环（索引对 $$T$$ 取模，消除普通移动块对序列首尾样本降权的边界偏差），反复随机抽起点 $$s \\in \\{0, \\dots, T-1\\}$$ 并连续截取固定长度 $$b$$ 的区块拼接至目标长度。\n2. **平稳块自助法（Stationary Block Bootstrap, Politis & Romano 1994）**：克服 CBB 固定块长在每 $$b$$ 天拼接缝产生非平稳周期伪影的缺陷，令每块长度服从均值为 $$E[L] = b$$ 的**几何分布**（换块概率 $$p = 1/b$$）。生成路径时每走一步：以概率 $$1 - 1/b$$ 顺序步进到下一天 $$(i+1) \\bmod T$$，以概率 $$1/b$$ 跳往全新的随机起点！数学上可严格证明这样拼出的合成序列保持**严格平稳性**。\n\n### 平稳块长选择与自相关保留\n\n平均块长 $$b$$ 的选取本质是**自相关保留与路径多样性的权衡**：\n- $$b = 1$$ 退化为 i.i.d. 自助法，完全摧毁波动聚集；\n- $$b \\to T$$ 几乎只是整段复制原历史，失去重采样新危机组合的能力。\n\n经验与理论准则（Politis–White 2004 / Patton–Politis–White 2009，对应 `arch.bootstrap.optimal_block_length`）表明，最优平均块长随样本量按 $$b \\propto T^{1/3}$$ 增长并随波动/收益自相关衰减速度自适应调整——对于 3–5 年日度金融序列，常见稳健区间为 **`10–25` 个交易日**（约 2–5 周，足以完整包住单次流动性冲击波段），且实务中应对 $$b \\in \\{10, 15, 25\\}$$ 做敏感性复核。\n\n依据：[arch 官方文档（GARCH / GJR-GARCH / HAR-RV 波动率与块自助法）](https://arch.readthedocs.io/en/latest/univariate/introduction.html)；[arch 官方版本发布流（GARCH / HAR-RV 波动率与重采样演进）](https://github.com/bashtage/arch/releases.atom)\n\n## 三、最坏回撤分位数验收与可执行 Python 压测套件\n\n用平稳块自助法生成 $$B = 1000$$ 条 1 年期（252 交易日）合成路径，提取最大回撤分布的 `P50`（中位）、`P95`（第 5% 最惨分位）与 `P99`（第 1% 极端尾部）作为 **最坏回撤分位数验收** 硬门禁：若模拟盘风控红线为年度最大回撤不超过 `-25%`，则要求平稳块自助法的 `P95` 不得击穿红线，且 `P99` 不得触发清盘线。\n\n```python\nimport math, random, statistics\n\ndef sr_ann(rets, ann=252):\n    s = statistics.stdev(rets)\n    return (statistics.mean(rets) / s) * math.sqrt(ann) if s > 1e-12 else 0.0\n\ndef max_dd(rets):\n    eq = peak = 1.0; mdd = 0.0\n    for r in rets:\n        eq *= (1.0 + r); peak = max(peak, eq)\n        mdd = min(mdd, (eq - peak) / peak)\n    return mdd\n\nrng = random.Random(14)\nrets, regs, vol, shock = [], [], 0.006, 0.0\nfor t in range(756):\n    if t < 380: reg, mu, a0, a1, b1, ar = \"低波低利率牛市\", 0.00065, 3.5e-6, 0.07, 0.86, 0.05\n    elif t < 550: reg, mu, a0, a1, b1, ar = \"高通胀加息压力\", -0.0014, 2.8e-5, 0.13, 0.78, 0.22\n    else: reg, mu, a0, a1, b1, ar = \"高波震荡修复\", 0.00038, 1.4e-5, 0.09, 0.83, 0.05\n    vol = math.sqrt(a0 + a1 * shock ** 2 + b1 * vol ** 2)\n    r = mu + ar * shock + rng.gauss(0.0, vol)\n    rets.append(r); regs.append(reg); shock = r - mu\n\nfor nm in (\"低波低利率牛市\", \"高通胀加息压力\", \"高波震荡修复\"):\n    sub = [r for r, g in zip(rets, regs) if g == nm]\n    print(f\"体制[{nm}]: 天数={len(sub):3d} | SR={sr_ann(sub):+.3f} | MDD={max_dd(sub)*100:6.2f}%\")\n\n# 1000 条 252 日重采样（生产工程可直接调用 arch.bootstrap.StationaryBootstrap(15, rets)）\nT, B, H = len(rets), 1000, 252\ndef s_iid(rl): return [rets[rl.randrange(T)] for _ in range(H)]\ndef s_cbb(rl, b=15):\n    o = []\n    while len(o) < H:\n        st = rl.randrange(T)\n        o.extend(rets[(st + k) % T] for k in range(min(b, H - len(o))))\n    return o\ndef s_sbb(rl, avg_b=15.0):\n    p, o, idx = 1.0 / avg_b, [], rl.randrange(T)\n    for _ in range(H):\n        o.append(rets[idx])\n        idx = rl.randrange(T) if rl.random() < p else (idx + 1) % T\n    return o\n\nfor fn, lb in ((s_iid, \"IID单日自助(b=1)\"), (s_cbb, \"循环块自助(b=15)\"), (s_sbb, \"平稳块自助(E[b]=15)\")):\n    rl = random.Random(99)\n    ms = sorted(max_dd(fn(rl)) for _ in range(B))\n    print(f\"{lb:18s} | P50={ms[500]*100:6.2f}% | P95最坏={ms[50]*100:6.2f}% | P99最坏={ms[10]*100:6.2f}%\")\n```\n\n运行脚本清晰揭示三种重采样的尾部鸿沟：普通单日 `IID` 测得 `P95 = -34.26% / P99 = -40.38%`；保留 15 日波动聚集的**循环块自助法**立刻加深至 `P95 = -39.50% / P99 = -49.58%`；而严格平稳的**平稳块自助法**更暴露出 `P95 = -42.91% / P99 = -52.77%` 的真实深渊——比单日自助法惨烈整整 **`12.39` 个百分点**！\n\n## 四、边界反例与常见误区\n\n1. **反例一：拿「从未出现过大危机的 5 年牛市」跑块自助法，误以为 P99 就是绝对安全底线**。块自助法只能在历史样本的支撑集内重新拼装区块，永远无法凭空变出历史样本中未曾出现过的宏观休克（例如用 2015–2021 年数据重采样绝不会自动长出 2022 年激进加息）。短历史策略必须补充长周期宏观代理回测与人为「相关矩阵翻正 + 波动翻倍」情景注入。\n2. **反例二：跨多策略组合压测时对各子策略分别独立抽块**。独立抽块会瞬间打碎策略间的同步危机相关性！多策略组合必须使用**同步日期索引抽块**（同一区块下标同时切取所有子策略的当日收益向量），完整保留尾部同步暴跌结构。\n\n## 使用时注意\n\n- 至此你已贯通「PIT 退市底座 → Purged K-Fold/CPCV 无泄漏切分 → DSR/PBO 统计门禁 → 宏观体制与块自助尾部压测」完整高级验证链条；通过全部门禁的候选才具备进入长期隔离模拟盘（Paper Trading）对账考核的资格。\n- 本节所有模型、压力情景与重采样代码严格限定于离线量化风险模拟与模拟盘准入核验，绝不构成实盘交易指南或投资收益承诺。\n\n参考权威来源：[arch 官方文档（GARCH / GJR-GARCH / HAR-RV 波动率与块自助法）](https://arch.readthedocs.io/en/latest/univariate/introduction.html)；[arch 官方版本发布流（GARCH / HAR-RV 波动率与重采样演进）](https://github.com/bashtage/arch/releases.atom)；[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)。\n\n教学案例为合成量化研究情境。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "arch-garch-docs",
+        "version": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df",
+        "title": "arch 官方文档（GARCH / GJR-GARCH / HAR-RV 波动率与块自助法）",
+        "author": "Kevin Sheppard · arch",
+        "url": "https://arch.readthedocs.io/en/latest/univariate/introduction.html",
+        "locator": "参见 arch 官方文档 Multiple Comparison / Bootstrap（StationaryBootstrap、CircularBlockBootstrap 与 optimal_block_length）章节",
+        "teachingUse": "提供波动聚集建模、平稳块与循环块自助法及最优平均块长选择的权威方法论与实现标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-arch-releases",
+        "version": "d18511320b43e998981e46b6736d77f0e022a1b106d2e5021d551c97cc67f5c5",
+        "title": "arch 官方版本发布流（GARCH / HAR-RV 波动率与重采样演进）",
+        "author": "Kevin Sheppard · arch",
+        "url": "https://github.com/bashtage/arch/releases.atom",
+        "locator": "参见 arch 官方版本发布流中波动率与时间序列重采样模块更新说明",
+        "teachingUse": "追踪主流 Python 计量与块自助重采样引擎的版本演进与数值稳定特性。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "man-institute-research",
+        "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+        "title": "Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）",
+        "author": "Man Group · Man Institute",
+        "url": "https://www.man.com/maninstitute",
+        "locator": "参见 Man Institute 宏观通胀体制、股债相关性翻转与跨周期策略归因专题",
+        "teachingUse": "提供高通胀加息情景下股债相关性结构变迁与全天候组合压力测试的顶级系统化研究依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某策略存在明显的波动率聚集（暴跌往往连续出现数周）。研究员用单日独立随机有放回抽样（i.i.d. Bootstrap）把过去 3 年日收益打散重组为 1000 条路径，估算 95%/99% 最坏回撤。相比平稳块自助法（Stationary Block Bootstrap），这种做法会带来什么系统性偏差？",
+    "options": [
+      "严重低估真实 95%/99% 最坏回撤，因为单日打散人为切碎了连续暴跌与波动聚集链条。",
+      "严重高估真实最坏回撤，因为单日随机抽样会让暴跌日自动聚拢在一起。",
+      "两者结果完全等价，因为样本日收益的均值和方差在打散前后没有变化。"
+    ],
+    "correctIndex": 0,
+    "explanation": "最大回撤高度依赖收益的时间先后顺序与连续连跌聚集。单日 i.i.d. 自助法虽保持了边际均值与方差，却彻底破坏了序列自相关和 GARCH 波动聚集，把成群出现的危机暴跌分散稀释到全年，从而系统性低估 95%/99% 极端回撤。必须采用保留连续区块的平稳块自助法。"
+  },
+  "concepts": [
+    "宏观与波动率体制切片",
+    "高通胀与加息压力情景",
+    "时间序列块自助法 Block Bootstrap",
+    "平稳块长选择与自相关保留",
+    "最坏回撤分位数验收"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成进阶量化验证第 4 节重构编审：覆盖宏观增长/通胀与波动率体制切片、高通胀股债相关性翻转、i.i.d./循环/平稳块自助法对比、块长选择权衡、P95/P99 最坏回撤门禁与纯 Python 千条路径压测脚本，5 项星图概念 100% 锚定；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "arch-garch-docs": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df",
+      "gh-arch-releases": "d18511320b43e998981e46b6736d77f0e022a1b106d2e5021d551c97cc67f5c5",
+      "man-institute-research": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55"
+    },
+    "sourceUrls": {
+      "arch-garch-docs": "https://arch.readthedocs.io/en/latest/univariate/introduction.html",
+      "gh-arch-releases": "https://github.com/bashtage/arch/releases.atom",
+      "man-institute-research": "https://www.man.com/maninstitute"
+    },
+    "contractHash": "cd5044eda7f154085a3b13e6ae0116552e80710804309b8709dcb93c8d4e3a4e"
+  }
+}

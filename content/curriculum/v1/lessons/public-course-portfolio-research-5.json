@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-portfolio-research-5",
+      "version": "3.0.0",
+      "title": "事后归因与组合诊断审计：Brinson 配置/选股拆解、Barra 风格因子归因与风格漂移",
+      "subtitle": "手算三行业 Brinson-Fachler 配置/选股/交互拆解与 Carino 多期几何归因链接，再用 Barra/Fama-French 多因子 OLS 审计揭穿号称「市场中性选股」却靠超配小盘高波盈利的隐性风格漂移。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-portfolio-research-5-goal-1",
+          "statement": "能手算单期 Brinson 配置效应、选股效应与交互效应，把组合跑赢或跑输基准的收益精确追责到行业权重偏离还是个股精选。",
+          "evidence": "精确完成单期 Brinson-Fachler 三效应加总核验与两期 Carino 对数几何链接，消除跨期加总残差。"
+        },
+        {
+          "id": "public-course-portfolio-research-5-goal-2",
+          "statement": "能用 Barra 风格因子回归做组合事后归因审计，识别“号称市场中性却靠偷偷超配小盘高波因子赚钱”的隐性风格漂移。",
+          "evidence": "运用 Barra/Fama-French 回归拆解组合收益中的市场、市值、估值因子贡献与特质 Alpha，输出风格漂移审计结论。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-portfolio-research-5-start-1",
+          "statement": "建议已完成本课前 4 节，理解组合权重、基准偏离与多因子风险模型的基本结构。",
+          "checkPrompt": "某主动组合仅覆盖科技、消费、金融三行业：基准总收益 $$R_B = 3.60\\%$$，消费行业基准收益为 $$3.00\\%$$（跑输大盘），组合将消费权重从基准 `40%` 低配至 `25%`。在 **Brinson-Fachler** 口径下，低配消费的配置效应 $$A_{\\text{消费}}$$ 符号与数值是？",
+          "ifUnknown": "先完成起点自测识破单纯看超额总收益的盲区，再按单期 Brinson → 多期 Carino → Barra 回归审计逐步拆解。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 50,
+        "basis": "含 Brinson-Fachler 手算、Carino 多期几何链接、Barra 风格漂移反例与纯 Python 审计脚本。"
+      },
+      "materials": [
+        {
+          "id": "cfa-research-foundation",
+          "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+        },
+        {
+          "id": "fama-french-data-lib",
+          "version": "7af77bfa273437ff61be155469044e076adfb257a2346dc8603d9edce95672d7"
+        },
+        {
+          "id": "qc-benchmark",
+          "version": "da610260e4c0a4ee1f6e462f0fb9400095eb663a3f32ff333d248d342ec8f29e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-portfolio-research-5-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某宣称「完全市场中性、纯基本面选股 Alpha」的量化研究基金过去 3 年（36 个月）录得亮眼的 **+11.38%** 年化收益。投委会在归因审计中用 Fama-French / Barra 三因子月度回归测得：市场因子暴露 $$\\hat{\\beta}_{\\text{MKT}} = 0.30$$（$$t = 11.6$$，贡献 `+3.53%`）、小盘因子暴露 $$\\hat{\\beta}_{\\text{SMB}} = 0.83$$（$$t = 17.3$$，贡献 `+7.60%`）、价值因子暴露 $$\\hat{\\beta}_{\\text{HML}} = -0.01$$（$$t = -0.3$$，贡献 `+0.04%`），年化截距项（特质 Alpha）仅 **`+0.22%`**（$$t = 0.17$$）。\n\n请撰写审计诊断结论：\n1. **收益来源追责**：量化拆解该基金 `+11.38%` 收益中因子 Beta 敞口与真实特质 Alpha 各自占比，并用 $$t$$ 检验判断其选股 Alpha 是否具有统计显著性；\n2. **风格漂移风险定性**：解释为何把小盘高波溢价包装成「市场中性 Alpha」会在小盘风格反转年份（如小盘股暴跌 20%）引发灾难性回撤；\n3. **多期几何链接核验**：若需跨季度向风控委员会汇报该组合的行业配置与选股贡献，为何不能直接把 12 个季度的单期 Brinson 数字简单相加，应如何采用 **Carino 对数链接** 保证严丝合缝？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "(3.53% + 7.60%) / 11.38% 高达 97.8%！截距 t = 0.17 远小于 1.96，与零噪声毫无区别。多期几何复利存在跨期乘积项，直接算术相加无法精确等于累计几何主动收益。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **收益来源追责**：该基金 `+11.38%` 年化收益中，高达 **+11.13%（占总收益 97.8%）** 来自未对冲的市场正向敞口（`+3.53%`，$$t=11.6$$ 极显著）与巨额小盘风格押注（`+7.60%`，$$t=17.3$$ 极显著）。剔除风格与大盘贡献后的 **特质收益与真实 Alpha 核验** 仅 `+0.22%`（$$t = 0.17 \\ll 1.96$$），统计学上完全无法拒绝「真实选股 Alpha 为零」的原假设。\n2. **风格漂移灾难预警**：该基金存在严重 **风格漂移 Style Drift 审计** 违规——名为市场中性，实则偷偷借了 `0.30` 市场 Beta 和 `0.83` 小盘杠杆。一旦小盘周期反转（例如 `SMB` 单季暴跌 `-15%`），该策略将凭空承受 $$0.83 \\times (-15\\%) = -12.45\\%$$ 的非预期重创，彻底击穿风控预期，且投资者为廉价小盘 Beta 支付了高昂主动费率。\n3. **多期 Carino 几何链接**：两期累计主动收益 $$\\prod_t(1+R_{P,t}) - \\prod_t(1+R_{B,t})$$ 含有跨期复利交叉项，绝不等于 $$\\sum_t(R_{P,t}-R_{B,t})$$。通过 **Carino 对数链接系数** $$k_t = \\frac{\\ln(1+R_{P,t}) - \\ln(1+R_{B,t})}{R_{P,t} - R_{B,t}}$$ 与总系数 $$k = \\frac{\\ln(1+R_P) - \\ln(1+R_B)}{R_P - R_B}$$，把各期单期效应按 $$k_t / k$$ 缩放后求和，既保持比例单调又精确平账到小数点后最后一位。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-portfolio-research-5-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-portfolio-research-5-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某主动组合仅覆盖科技、消费、金融三行业：基准总收益 $$R_B = 3.60\\%$$，消费行业基准收益为 $$3.00\\%$$（跑输大盘），组合将消费权重从基准 `40%` 低配至 `25%`。在 **Brinson-Fachler** 口径下，低配消费的配置效应 $$A_{\\text{消费}}$$ 符号与数值是？",
+      "transfer": {
+        "id": "public-course-portfolio-research-5-transfer",
+        "version": "3.0.0",
+        "prompt": "在一次月度归因复盘会上，某消费主题多头基金经理展示了亮眼的 Brinson 报表：「消费行业内部选股效应 `+180 bps`，全行业配置效应 `+20 bps`」。但独立风控用 **Barra 风格因子归因** 复核后，发现这 `+180 bps` 的「消费行业选股收益」里，有 `+155 bps` 来自该经理把持仓全部换成了消费板块内的小市值高动量股票。\n\n请解释为何 **Brinson 归因** 会把风格倾斜误记为「选股能力」，以及如何把 Brinson 与 Barra 协同使用搭建无死角的事后归因审计体系。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的量化推导与实证依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **Brinson 单维度视角的天然盲区**：标准 Brinson 模型只按「行业」单一维度切分组合与基准，同一行业内部所有偏离基准的行为——哪怕是把大盘蓝筹白酒全换成微盘高波概念股——都会被统统打包记入「行业内选股效应 $$S_i$$」。它看不见行业内部隐藏的市值、估值、波动率、动量等跨行业共同风格因子！\n2. **双层协同归因架构**：① **业务沟通层（Brinson + Carino）**：向决策者清晰解释行业权重偏离与行业内相对强弱，并用几何链接保证多期平账；② **深度审计层（Barra 收益+风险双归因）**：在横截面同时控制行业哑变量与全部风格暴露 $$\\Delta X$$，将主动收益拆成「行业因子 + 风格因子 + 特质 Alpha」，并同步核算主动方差 $$\\text{TE}^2 = \\Delta X^\\top F \\Delta X + w_A^\\top \\Delta w_A$$，唯有穿透风格暴露后依然稳定为正且 $$t$$ 值显著的特质收益，才配称为可复用的真实选股 Alpha。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Brinson-Fachler 单期拆解与 Carino 多期几何链接",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆配置效应与选股效应公式，或直接把多期单期主动收益算术相加而不考虑复利残差。"
+            },
+            {
+              "level": 1,
+              "description": "能正确计算单期三效应，但未阐明 Brinson-Fachler 相对 R_B 的意义或未掌握 Carino 对数缩放原理。"
+            },
+            {
+              "level": 2,
+              "description": "精准完成 Brinson-Fachler 三效应与 Carino 多期严丝合缝几何链接，清楚界定单维度归因盲区。"
+            }
+          ],
+          "remediation": "复算第 1 节三行业手算表与两期 Carino 算例，核对 A+S+I 精确等于主动总收益的会计恒等式。",
+          "goalIds": [
+            "public-course-portfolio-research-5-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Barra 风格归因与风格漂移审计诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看组合高收益率就认可选股能力，忽视隐性市场 Beta 与小盘风格敞口。"
+            },
+            {
+              "level": 1,
+              "description": "知道要做因子回归，但未结合系数 t 检验区分统计显著风格敞口与不可分辨的零 Alpha 噪声。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用 Barra/Fama-French 回归拆解收益与跟踪误差，精准识破隐性风格漂移并提出组合层纠偏方案。"
+            }
+          ],
+          "remediation": "运行第 3 节纯 Python Brinson + Carino + OLS 审计代码，核对 97.8% 收益来自 MKT+SMB 而特质 Alpha t=0.17 的完整结果。",
+          "goalIds": [
+            "public-course-portfolio-research-5-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化研究、风险仿真与模拟盘审计采用分项量规自评，程序检查提交完整度；教学算例仅用于方法论训练，不构成任何投资建议或实盘交易指令。"
+    },
+    "dataset": {
+      "id": "public-course-portfolio-research-5-scenario",
+      "version": "3.0.0",
+      "title": "三行业 Brinson-Fachler、两期 Carino 链接与 36 个月风格漂移 OLS 审计情境",
+      "provenance": "基于 CFA Institute 绩效归因研究体系、Kenneth R. French 因子库方法论与 QuantConnect 基准研究文档构造的教学合成审计情境。",
+      "purpose": "检验学习者对单期 Brinson 拆解、多期几何链接、Barra 风格因子归因与风格漂移审计的手算与编程诊断能力。",
+      "grain": "3 行业单期持仓表、2 期几何复利表与 36 个月基金/三因子收益时间序列。",
+      "coverage": "覆盖 Brinson-Fachler 配置/选股/交互、Carino 对数链接、Barra 收益与方差拆解、特质 Alpha t 检验与风格漂移排雷。",
+      "timeSemantics": "事后定期绩效复盘与历史月度归因审计，不依赖实盘接口。",
+      "limitations": [
+        "基于收益率的时间序列回归（RBSA）存在共线性与持仓滞后误差，机构深审宜结合每日真实持仓（HBSA）的 Barra 暴露矩阵交叉核验。",
+        "Brinson 归因假设期初买入持有且期内无大额现金流调仓，高频换手组合须按日频链接叠加交易成本残差项。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 事后归因与组合诊断审计：Brinson 配置/选股拆解、Barra 风格因子归因与风格漂移\n\n组合跑赢基准 `+12%` 时，千万别急着开香槟——这 12% 究竟来自货真价实的选股能力，还是无意间押对了某个暴涨行业，抑或是偷偷加了小盘高波杠杆赌赢了市场风格？如果没有客观的事后归因审计，团队就会在顺风期把运气当能力，等到风格切换时被一记重拳打回原形。本节完整构建量化组合的事后诊断体系：从 **Brinson 配置选股交互拆解** 与 **多期几何归因链接**，深入 **Barra 风格与行业因子归因**、**特质收益与真实 Alpha 核验** 及 **风格漂移 Style Drift 审计**。\n\n## 学完能做什么\n\n- 手算单期 Brinson 配置效应、选股效应与交互效应，把组合跑赢或跑输基准的收益精确追责到行业权重偏离还是个股精选。\n- 用 Barra 风格因子回归做组合事后归因审计，识别「号称市场中性却靠偷偷超配小盘高波因子赚钱」的隐性风格漂移。\n\n## 一、单期 Brinson-Fachler 配置/选股/交互精确手算\n\n设组合与基准在 $$M$$ 个行业上的权重和收益分别为 $$w_{P,i}, r_{P,i}$$ 与 $$w_{B,i}, r_{B,i}$$，总收益 $$R_P = \\sum w_{P,i}r_{P,i}$$、$$R_B = \\sum w_{B,i}r_{B,i}$$。**Brinson 配置选股交互拆解**（采用行业标准的 Brinson-Fachler 口径）将主动收益 $$R_A = R_P - R_B$$ 严丝合缝分解为三项：\n\n$$\nA_i = (w_{P,i} - w_{B,i})(r_{B,i} - R_B), \\qquad S_i = w_{B,i}(r_{P,i} - r_{B,i}), \\qquad I_i = (w_{P,i} - w_{B,i})(r_{P,i} - r_{B,i})\n$$\n\n其中配置效应 $$A_i$$ 以基准总收益 $$R_B$$ 为标尺——**超配强势板块或低配弱势板块均获正分**；选股效应 $$S_i$$ 衡量行业内选股超额收益；交互效应 $$I_i$$ 捕捉「超配了恰好最会选股的行业」带来的叠加红利，且恒满足 $$\\sum_i(A_i + S_i + I_i) = R_P - R_B$$。\n\n来看一个 3 行业手算账本（基准总收益 $$R_B = 3.60\\%$$，组合总收益 $$R_P = 4.875\\%$$，总主动收益 **`+127.5 bp`**）：\n\n| 行业 | $$w_P / w_B$$ | $$r_P / r_B$$ | 配置效应 $$A_i$$ | 选股效应 $$S_i$$ | 交互效应 $$I_i$$ | 行业合计 |\n|---|---:|---:|---:|---:|---:|---:|\n| 科技 | `45% / 30%` | `8.0% / 6.0%` | `+36.0 bp` | `+60.0 bp` | `+30.0 bp` | `+126.0 bp` |\n| 消费 | `25% / 40%` | `4.5% / 3.0%` | `+9.0 bp` | `+60.0 bp` | `-22.5 bp` | `+46.5 bp` |\n| 金融 | `30% / 30%` | `0.5% / 2.0%` | `0.0 bp` | `-45.0 bp` | `0.0 bp` | `-45.0 bp` |\n| **合计** | `100% / 100%` | `4.875% / 3.60%` | **`+45.0 bp`** | **`+75.0 bp`** | **`+7.5 bp`** | **`+127.5 bp`** |\n\n账本一目了然：低配跑输大盘的消费板块赚到 `+9.0 bp` 配置分，但因消费内选股出色（跑赢 `+150 bp`）反而少赚了 `-22.5 bp` 交互分；金融虽权重对齐基准，内部选股失误却白白丢掉 `-45.0 bp`。\n\n## 二、多期几何归因链接：为什么不能把各期 Brinson 直接相加\n\n把归因拉长到两期立刻会撞上复利残差：设第 1 期组合 `+5.0%` 跑赢基准 `+3.0%`（主动 `+200 bp` = 配置 `+80` + 选股 `+120`），第 2 期组合 `-2.0%` 跑赢基准 `-5.0%`（主动 `+300 bp` = 配置 `+100` + 选股 `+200`）。简单算术相加得 `+500.00 bp`，但真实两期几何累计收益却是：\n\n$$\nR_P = 1.05 \\times 0.98 - 1 = +2.900\\%, \\qquad R_B = 1.03 \\times 0.95 - 1 = -2.150\\% \\implies R_P - R_B = +505.00\\text{ bp}\n$$\n\n凭空多出的 `5.00 bp` 来自跨期复利乘积！**多期几何归因链接** 最经典的 **Carino 对数链接法** 通过对数变换将乘法转为严格加法：定义单期缩放因子 $$k_t$$ 与总期因子 $$k$$，将每期单期效应 $$e_t$$ 按 $$k_t / k$$ 调平：\n\n$$\nk_t = \\frac{\\ln(1 + R_{P,t}) - \\ln(1 + R_{B,t})}{R_{P,t} - R_{B,t}}, \\qquad k = \\frac{\\ln(1 + R_P) - \\ln(1 + R_B)}{R_P - R_B}, \\qquad e_{\\text{linked}} = \\sum_{t=1}^{T} \\frac{k_t}{k} e_t\n$$\n\n代入算得 $$k_1 = 0.9616, \\; k_2 = 1.0364, \\; k = 0.9965$$，调平后总配置效应 **`+181.20 bp`** + 总选股效应 **`+323.80 bp`** = **`+505.00 bp`**，一厘不差！\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)；[The Importance of Benchmarking](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)\n\n## 三、Barra 风格因子归因与风格漂移 Style Drift 审计\n\nBrinson 的致命局限是只看行业维度——如果经理在消费板块里把大盘蓝筹全换成微盘高波概念股，Brinson 会误夸他「选股能力超强」。**Barra 风格与行业因子归因** 在横截面同时剥离行业与市值、估值、动量、波动率、流动性等共同因子，实现收益与主动风险（跟踪误差平方）双拆解：\n\n$$\nr_A = (X_P - X_B)^\\top f + \\epsilon_A = \\sum_{k=1}^{K} \\Delta x_k f_k + \\text{Alpha}_{\\text{spec}}, \\qquad \\text{TE}^2 = \\Delta x^\\top F \\Delta x + w_A^\\top \\Delta w_A\n$$\n\n**特质收益与真实 Alpha 核验** 要求只有剥离所有因子敞口 $$\\Delta x_k f_k$$ 后剩余的 $$\\epsilon_A$$ 持续为正且 $$t$$ 检验显著，才算真正可复用的 Alpha。而 **风格漂移 Style Drift 审计** 专门猎杀「挂羊头卖狗肉」的策略：例如某基金宣称「市场中性选股」，实则暗地承受 `0.30` 市场 Beta 与 `0.83` 小盘因子暴露！\n\n依据：[Kenneth R. French Data Library 经典学术因子基准库](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)\n\n## 四、Python 审计实战：Brinson + Carino + Barra 风格漂移检出\n\n```python\nimport math, random, statistics as st\n\ndef inv(A):\n    n = len(A)\n    M = [r[:] + [float(i == j) for j in range(n)] for i, r in enumerate(A)]\n    for c in range(n):\n        p = max(range(c, n), key=lambda r: abs(M[r][c]))\n        M[c], M[p] = M[p], M[c]; d = M[c][c]; M[c] = [x / d for x in M[c]]\n        for r in range(n):\n            if r != c: f = M[r][c]; M[r] = [M[r][k] - f * M[c][k] for k in range(2 * n)]\n    return [row[n:] for row in M]\n\nsecs = [(\"科技\", 0.45, 0.30, 0.08, 0.06), (\"消费\", 0.25, 0.40, 0.045, 0.03), (\"金融\", 0.30, 0.30, 0.005, 0.02)]\nRP, RB = sum(wp * rp for _, wp, _, rp, _ in secs), sum(wb * rb for _, _, wb, _, rb in secs)\nA = sum((wp - wb) * (rb - RB) for _, wp, wb, _, rb in secs)\nS = sum(wb * (rp - rb) for _, _, wb, rp, rb in secs)\nI = sum((wp - wb) * (rp - rb) for _, wp, wb, rp, rb in secs)\nprint(f\"Brinson | Active={(RP-RB)*1e4:+.1f}bp = A({A*1e4:+.1f})+S({S*1e4:+.1f})+I({I*1e4:+.1f})\")\n\nkf = lambda rp, rb: (math.log(1 + rp) - math.log(1 + rb)) / (rp - rb)\nRP2, RB2 = 1.05 * 0.98 - 1, 1.03 * 0.95 - 1\nk1, k2, kt = kf(0.05, 0.03), kf(-0.02, -0.05), kf(RP2, RB2)\nprint(f\"Carino  | Active={(RP2-RB2)*1e4:+.2f}bp = A({((k1/kt)*80+(k2/kt)*100):+.2f})+S({((k1/kt)*120+(k2/kt)*200):+.2f})\")\n\nrng, T = random.Random(16), 36\nmkt = [rng.gauss(0.008, 0.038) for _ in range(T)]\nsmb = [rng.gauss(0.007, 0.026) for _ in range(T)]\nhml = [rng.gauss(0.001, 0.022) for _ in range(T)]\nrf = [0.0003 + 0.35 * mkt[t] + 0.75 * smb[t] - 0.15 * hml[t] + rng.gauss(0, 0.008) for t in range(T)]\nX = [[1.0, mkt[t], smb[t], hml[t]] for t in range(T)]\nXi = inv([[sum(X[t][i] * X[t][j] for t in range(T)) for j in range(4)] for i in range(4)])\nXy = [sum(X[t][i] * rf[t] for t in range(T)) for i in range(4)]\nb = [sum(Xi[i][j] * Xy[j] for j in range(4)) for i in range(4)]\ns2 = sum((rf[t] - sum(X[t][j] * b[j] for j in range(4))) ** 2 for t in range(T)) / (T - 4)\nts = [b[j] / math.sqrt(s2 * Xi[j][j]) for j in range(4)]\nprint(f\"Audit | Tot={st.mean(rf)*1200:+.2f}% MKT={b[1]*st.mean(mkt)*1200:+.2f}%(t={ts[1]:.1f}) \"\n      f\"SMB={b[2]*st.mean(smb)*1200:+.2f}%(t={ts[2]:.1f}) Alpha={b[0]*1200:+.2f}%(t={ts[0]:.2f})\")\n```\n\n| 拆解项 | 暴露 $$\\hat{\\beta}$$ | $$t$$ 值 | 年化贡献 | 占比 | 审计定性 |\n|---|---:|---:|---:|---:|---|\n| 市场 `MKT` | `0.30` | `11.6` | `+3.53%` | `31.0%` | 违背市场中性承诺 |\n| 小盘 `SMB` | **`0.83`** | **`17.3`** | **`+7.60%`** | **`66.8%`** | 隐性重仓小盘漂移 |\n| 价值 `HML` | `-0.01` | `-0.3` | `+0.04%` | `0.4%` | 无显著偏离 |\n| **特质 Alpha** | — | **`0.17`** | **`+0.22%`** | **`1.9%`** | **统计学等于零** |\n\n## 使用时注意\n\n- 仅凭收益率回归（RBSA）可能受共线性与调仓滞后影响，严肃审计应叠加每日真实持仓（HBSA）的横截面风格暴露监测；本节仅作量化绩效分析教学，不构成投资建议。\n\n参考权威来源：[CFA Institute Research and Policy Center](https://rpc.cfainstitute.org/)；[Kenneth R. French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)；[QuantConnect Benchmarking](https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/)。\n\n教学案例为合成量化研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "cfa-research-foundation",
+        "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "CFA 投研政策中心专题库，覆盖绩效归因、风格漂移审计、尾部风险计量与压力测试实务框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "fama-french-data-lib",
+        "version": "7af77bfa273437ff61be155469044e076adfb257a2346dc8603d9edce95672d7",
+        "title": "Kenneth R. French Data Library 经典学术因子基准库",
+        "author": "Dartmouth Tuck · Ken French",
+        "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Kenneth R. French 经典实证因子基准库，提供学术与量化界公认的市场、市值、估值与行业收益分解基准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-benchmark",
+        "version": "da610260e4c0a4ee1f6e462f0fb9400095eb663a3f32ff333d248d342ec8f29e",
+        "title": "The Importance of Benchmarking",
+        "author": "QuantConnect Research",
+        "url": "https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "量化基准构建与绩效对照研究文档，阐明主动收益、跟踪误差与公平基准核验口径。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某主动组合仅覆盖科技、消费、金融三行业：基准总收益 $$R_B = 3.60\\%$$，消费行业基准收益为 $$3.00\\%$$（跑输大盘），组合将消费权重从基准 `40%` 低配至 `25%`。在 **Brinson-Fachler** 口径下，低配消费的配置效应 $$A_{\\text{消费}}$$ 符号与数值是？",
+    "options": [
+      "正值 +9.0 bp —— 因为低配了跑输整体基准的弱势行业，Brinson-Fachler 给予正确择时正向记分。",
+      "负值 -45.0 bp —— 因为消费行业收益为正 +3.0%，任何低配都会扣分。",
+      "严格为 0 —— 配置效应只取决于行业权重是否等于 33.3% 等权。"
+    ],
+    "correctIndex": 0,
+    "explanation": "Brinson-Fachler 配置效应公式为 $$A_i = (w_{P,i} - w_{B,i})(r_{B,i} - R_B)$$。此处 $$(0.25 - 0.40) \\times (3.00\\% - 3.60\\%) = (-0.15) \\times (-0.60\\%) = +0.09\\% = +9.0\\text{ bp}$$！相比老式 BHB 直接乘以 $$r_{B,i}$$，Brinson-Fachler 精准奖励「超配强势板块、低配弱势板块」。"
+  },
+  "concepts": [
+    "Brinson 配置选股交互拆解",
+    "多期几何归因链接",
+    "Barra 风格与行业因子归因",
+    "特质收益与真实 Alpha 核验",
+    "风格漂移 Style Drift 审计"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成组合构建第 5 节编审：含三行业 Brinson-Fachler 手算、Carino 多期几何链接、Barra/Fama-French 36 月风格漂移 OLS 审计代码与 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "cfa-research-foundation": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+      "fama-french-data-lib": "7af77bfa273437ff61be155469044e076adfb257a2346dc8603d9edce95672d7",
+      "qc-benchmark": "da610260e4c0a4ee1f6e462f0fb9400095eb663a3f32ff333d248d342ec8f29e"
+    },
+    "sourceUrls": {
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/",
+      "fama-french-data-lib": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+      "qc-benchmark": "https://www.quantconnect.com/research/15925/the-importance-of-benchmarking/"
+    },
+    "contractHash": "9e759df5aa9e4115b84f5287a0ba41dcbdd77dc0441cae3a344ff179b2bbe397"
+  }
+}

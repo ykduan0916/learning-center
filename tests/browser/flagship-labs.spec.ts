@@ -127,10 +127,10 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   });
 
   await page.goto("/courses?domain=quantitative");
-  await expect(page.locator("body")).toContainText("因子研究进阶：横截面预处理、行业市值中性化与正交检验");
-  await expect(page.locator("body")).toContainText("回测压测进阶：清除幸存者偏差、滚动步进（Walk-Forward）与体制切换压力测试");
-  await expect(page.locator("body")).toContainText("市场微观结构与算法执行：限价订单簿、平方根冲击律与 Almgren-Chriss 最优拆单");
-  await expect(page.locator("body")).toContainText("机器学习量化：低信噪比金融特征工程、三障标签元标注与防泄漏可解释门禁");
+  await expect(page.locator("body")).toContainText("横截面多因子研究全链路：经济学直觉、中性化正交、检验与多因子合成");
+  await expect(page.locator("body")).toContainText("回测压测进阶：幸存者排雷、净化交叉验证、DSR/PBO 门禁与体制压力测试");
+  await expect(page.locator("body")).toContainText("市场微观结构与算法执行：限价订单簿、冲击模型、拆单算法与 TCA 事后审计");
+  await expect(page.locator("body")).toContainText("机器学习量化：低信噪比强正则、三障元标注与防泄漏可解释门禁");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/M2-21B-量化课程矩阵.png`,

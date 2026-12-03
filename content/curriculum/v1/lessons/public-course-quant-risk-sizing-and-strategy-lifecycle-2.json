@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2",
+      "version": "3.0.0",
+      "title": "组合级尾部风控与危机生存：VaR / Expected Shortfall、去杠杆踩踏与动态回撤熔断",
+      "subtitle": "内置 10 分钟 99% VaR 失灵速通卡：用双违约债反例拆穿 VaR 非次可加与尾部失明缺陷，对比 97.5% Expected Shortfall，量化 2007 量化地震式相关性趋 1 踩踏，并用 Python 落地波动率缩放加滞回恢复动态熔断引擎。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-goal-1",
+          "statement": "能通过对比 99% VaR 与 97.5% Expected Shortfall，识破只卡分位点却无视尾部深度的伪风控，量化极端踩踏下的真实资本损耗。",
+          "evidence": "对比参数 99% VaR、经验 99% VaR 与 97.5%/99% Expected Shortfall，量化肥尾体制下 VaR 对真实尾部损耗的低估倍数。"
+        },
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-goal-2",
+          "statement": "能设计带滞回恢复机制的动态回撤降仓与波动率熔断规则，平衡“防止致命爆仓”与“在谷底砍仓踏空反弹”的两难。",
+          "evidence": "设计带波动率缩放与滞回解锁的动态回撤熔断器，验证其在压低最大回撤的同时避免谷底永久踏空或高频抽鞭。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-start-1",
+          "statement": "建议已完成本课第 1 节，理解杠杆对波动与回撤的非线性放大；对 VaR 分位点概念不熟悉者，先展开正文首章「10 分钟速通卡」。",
+          "checkPrompt": "组合内有两只彼此完全独立的违约债券 A 和 B：每只债券各有 `0.8%` 的概率违约亏掉 `100` 单位，有 `99.2%` 概率无损。在 `99%` 置信度下，单看债券 A 和债券 B 的 99% VaR 均为 `0`，那么把 A 和 B 等权合并（各 1 份）后的组合 99% VaR 是多少？",
+          "ifUnknown": "先完成起点自测识破 VaR 尾部失明，再依次研读速通卡、相关性踩踏核算与滞回熔断 Python 仿真。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟 VaR 失灵速通卡、双债非次可加反例、5 策略相关性崩塌手算与 1000 日熔断仿真。"
+      },
+      "materials": [
+        {
+          "id": "arxiv-qfin-rm",
+          "version": "146e2f0688f6622a4ccd51d4526a251deb76e98a2ad92d4fd1cb70f6605699fb"
+        },
+        {
+          "id": "man-institute-research",
+          "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55"
+        },
+        {
+          "id": "cfa-research-foundation",
+          "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某多策略研究平台运行着 5 条看似互不相关的量化子策略（单策略年化波动率均为 $$10\\%$$，平稳期两两相关系数 $$\\rho = 0.05$$）。风控团队按平稳期相关性算得等权组合年化波动仅 $$4.90\\%$$，于是批准加上 **3 倍名义杠杆** 使其达到 `14.7%` 目标波动率，并仅设置「单日参数正态 99% VaR 不超过 3.0%」与「净值回撤触及 `-12%` 一键永久清仓」两道静态风控。\n\n请完成危机压测诊断与风控重构：\n1. **量化去杠杆踩踏风险**：模拟类似 2007 年 8 月量化地震的危机情景——全市场拥挤去杠杆导致 5 条策略相关系数骤飙至 $$\\rho = 0.80$$ 且单策略波动翻倍至 $$20\\%$$，精确手算 3 倍杠杆组合的真实年化波动率与方差膨胀倍数；\n2. **用 ES 替代参数 VaR**：解释为何正态 99% VaR 会严重低估肥尾危机损耗，并说明巴塞尔框架改用 **97.5% Expected Shortfall** 的两大数学优势；\n3. **重构滞回熔断机制**：指出「-12% 永久清仓」的致命缺陷，设计一套结合 **波动率缩放与动态回撤降仓** 及 **滞回解锁条件** 的组合熔断规则。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "等权 N 策略波动公式为 σ √[(1+(N-1)ρ)/N]！危机时 √[(1+3.2)/5] = √0.84 = 0.9165，乘 20% 再乘 3x 杠杆高达 55.0%，方差狂飙 14 倍！滞回解锁需同时满足波动率回落与影子净值修复，并重置回撤水线防止次日反复抽鞭。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **去杠杆踩踏量化**：平稳期组合波动 $$10\\%\\sqrt{(1+4\\times 0.05)/5} = 4.90\\%$$，3 倍杠杆后 `14.70%`。危机爆发时，拥挤共仓踩踏令相关系数跃升至 `0.80` 且单策略波动翻倍至 `20%`，真实组合波动骤飙至 $$3 \\times 20\\%\\sqrt{(1+4\\times 0.80)/5} = \\mathbf{54.99\\%}$$，组合**方差瞬间膨胀 14.0 倍**！原本号称温和的组合一周即可遭遇致命腰斩。\n2. **Expected Shortfall 两大优势**：① **看见尾部深度**：$$\\text{ES}_\\alpha = \\mathbb{E}[L \\mid L \\ge \\text{VaR}_\\alpha]$$ 核算突破分位门限后的全部极端平均损耗，彻底堵住「在 1% 门后藏匿 -40% 断崖」的漏洞；② **严格满足次可加性**（一致性风险度量），分散化永远不会抬高风险上限。\n3. **滞回熔断重构**：静态 `-12%` 永久清仓（或在固定 `-10%` 线上高频来回开关）会造成「谷底砍仓踏空随后数月反弹」或反复摩擦抽鞭。正确架构：① 日度 **波动率缩放** $$L_t = \\min(L_{\\max}, \\sigma_{\\text{tgt}}/\\hat{\\sigma}_t)$$ 在波动率抬升初期主动减杠杆；② **分级动态回撤降仓 + 滞回解锁**：当前波段回撤触及 `-10%` 时切入防御档（缩至基础仓位 `25%` 保留观察脉搏），**仅当 20 日实现波动回落至安全线以下（如 `< 18%`）且影子策略 20 日收益转正超 `+1.5%` 时才恢复正常档，同时将回撤触发锚点重置为解锁净值**，杜绝次日立即二次触发的抖动抽鞭。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "组合内有两只彼此完全独立的违约债券 A 和 B：每只债券各有 `0.8%` 的概率违约亏掉 `100` 单位，有 `99.2%` 概率无损。在 `99%` 置信度下，单看债券 A 和债券 B 的 99% VaR 均为 `0`，那么把 A 和 B 等权合并（各 1 份）后的组合 99% VaR 是多少？",
+      "transfer": {
+        "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某风控工程师在实现滞回回撤熔断时犯了一个极其隐蔽的编码 bug：当回撤触及 `-10%` 时切入防御模式；当市场企稳满足解锁条件后切换回正常模式，但代码里**忘记把回撤计算的水位基准从历史最高峰（Peak）切换为重启锚点（Anchor）**，此时净值距离历史高峰仍差 `-14%`。\n\n请追踪次日开盘后系统会发生什么行为异常，并说明为何必须区分「审计用全局最大回撤（Peak）」与「状态机触发用波段锚点（Anchor）」。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的量化推导与实证依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **高频抽鞭抖动（Chattering）异常**：解锁当天恢复正常模式后，次日系统重新检查 `dd_all >= 10%`，因为净值距历史最高峰仍有 `14%` 缺口，状态机立刻在第二天又被拍回防御模式！此后只要市场维持低波动缓慢修复，系统就会每天在「正常 ↔ 防御」之间疯狂来回翻面数十甚至上百次，产生海量无效换手与滑点失血。\n2. **双水线解耦规范**：必须把两套水线严格分离——① **历史峰值水线（Global Peak）** 专用于向风控与投资人诚实汇报全局最大回撤，永不人为清零掩盖亏损；② **波段触发锚点（Regime Anchor）** 专用于熔断状态机：仅在满足严格滞回解锁条件重新恢复正常档时，把触发锚点刷新为当下净值（并可配合最小冷静期），从而既防二次暴跌又彻底消除反复抽鞭。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "VaR 盲区剖析与 Expected Shortfall 尾部度量",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 99% VaR 误当成最坏可能亏损，不理解尾部截断盲区与非次可加缺陷。"
+            },
+            {
+              "level": 1,
+              "description": "知道 ES 比 VaR 考虑更极端损失，但无法举出非次可加反例或量化肥尾低估幅度。"
+            },
+            {
+              "level": 2,
+              "description": "清晰拆解 VaR 非次可加与尾部失明，精准对比 97.5% ES 与参数正态 VaR 并量化危机相关性方差爆炸。"
+            }
+          ],
+          "remediation": "回看「10 分钟速通卡」双违约债反例与第 2 节 5 策略 14 倍方差膨胀手算，核对 ES 定义与次可加性。",
+          "goalIds": [
+            "public-course-quant-risk-sizing-and-strategy-lifecycle-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "波动率缩放与带滞回恢复的动态熔断工程设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "采用单一硬止损永久清仓或固定阈值无滞回反复开关，忽视谷底踏空与抽鞭损耗。"
+            },
+            {
+              "level": 1,
+              "description": "加入了波动率缩放或回撤降仓，但遗漏滞回恢复双条件或未区分 Peak 与 Anchor 导致状态机抖动。"
+            },
+            {
+              "level": 2,
+              "description": "构建完整的波动率缩放 + 分级降仓 + 滞回解锁（含锚点重置）风控引擎，实现低回撤与高长期复利双赢。"
+            }
+          ],
+          "remediation": "运行第 3 节 1000 日纯 Python 仿真，比对 Raw 2.5x、Naive Stop 与 Hysteresis Breaker 的回撤、复利与切换次数。",
+          "goalIds": [
+            "public-course-quant-risk-sizing-and-strategy-lifecycle-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化研究、风险仿真与模拟盘审计采用分项量规自评，程序检查提交完整度；教学算例仅用于方法论训练，不构成任何投资建议或实盘交易指令。"
+    },
+    "dataset": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-2-scenario",
+      "version": "3.0.0",
+      "title": "1000 日双体制肥尾冲击 VaR/ES 度量与动态滞回熔断仿真情境",
+      "provenance": "基于 arXiv q-fin.RM 一致性风险度量文献、Man Institute 波动率缩放与危机相关性研究及 CFA 尾部压测框架构造的教学合成情境。",
+      "purpose": "检验学习者对 VaR 盲区、Expected Shortfall、去杠杆相关性崩塌与滞回回撤熔断的定量建模与代码落地能力。",
+      "grain": "1,000 个交易日（含两段危机聚集期）收益序列与三套风控状态机净值轨迹。",
+      "coverage": "覆盖双债非次可加反例、99% 参数/经验 VaR vs 97.5%/99% ES、5 策略相关性趋 1 核算与滞回熔断仿真。",
+      "timeSemantics": "离线多体制历史/蒙特卡洛风险压测仿真，不连接实盘交易系统。",
+      "limitations": [
+        "波动率缩放面对无预警的「隔夜跳空闪崩」（如瑞郎黑天鹅）存在 1 日滞后，须叠加单标的/组合静态名义杠杆封顶与尾部期权对冲思路。",
+        "熔断阈值与解锁窗口过度拟合单一历史危机易失效，须在多组压力路径上做稳健性敏感度检验。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 组合级尾部风控与危机生存：VaR / Expected Shortfall、去杠杆踩踏与动态回撤熔断\n\n单策略哪怕遵守半凯利，放到多策略组合里依然可能在黑天鹅来袭时一夜蒸发——因为真实金融危机从来不按正态钟形曲线出牌，原本互不相关的策略会在流动性枯竭瞬间「手拉手一起跳崖」。本节先用 10 分钟速通卡拆穿 **历史与参数 VaR 盲区**，转向一致性风险度量 **Expected Shortfall 条件尾部期望**，定量还原 **危机相关性趋 1 与去杠杆踩踏** 的方差核爆，并用 Python 落地 **波动率缩放与动态回撤降仓** 及 **风险预算熔断与恢复规则**。\n\n## 学完能做什么\n\n- 通过对比 99% VaR 与 97.5% Expected Shortfall，识破只卡分位点却无视尾部深度的伪风控，量化极端踩踏下的真实资本损耗。\n- 设计带滞回恢复机制的动态回撤降仓与波动率熔断规则，平衡「防止致命爆仓」与「在谷底砍仓踏空反弹」的两难。\n\n## 【10 分钟速通卡】为什么 99% VaR 常常在真正大崩盘时彻底失灵\n\n许多人把「日度 99% VaR = 3%」误读为「最多亏 3%」。其实它只回答了一个极其偷懒的问题：**排在最惨 1% 门前的门槛是多少？** 至于推开那扇门之后是 `-3.2%` 的小水洼，还是 `-40%` 的无底深渊，VaR 彻底睁眼瞎！这让风控漏洞百出：卖深度虚值期权平时 99.5% 时间小赚，99% VaR 漂亮得接近 0，可一旦击穿门槛当场爆仓。\n\n更荒诞的是，VaR 甚至违反「分散化降低风险」的金融常识（**非次可加性**）。设两只独立债券 A、B 各有 `0.8%` 概率违约亏 `100`。单看每只债券违约率 `0.8% < 1%`，故 $$\\text{VaR}_{99\\%}(A) = \\text{VaR}_{99\\%}(B) = 0$$。但合并持有 A+B 后，至少违约一只的概率跃升至 $$1 - 0.992^2 = 1.594\\% > 1\\%$$，于是 $$\\text{VaR}_{99\\%}(A+B) = \\mathbf{100} > 0 + 0$$——越分散 VaR 反而暴涨！正因这两大致命伤，巴塞尔协议已全面转向 **Expected Shortfall（ES / CVaR）**。\n\n## 一、Expected Shortfall 条件尾部期望与危机相关性踩踏\n\n将单期组合损失记为 $$L = -r_p$$，**历史与参数 VaR 盲区** 与 **Expected Shortfall 条件尾部期望** 的数学分水岭一眼可见：\n\n$$\n\\text{VaR}_\\alpha(L) = \\inf\\{x : P(L > x) \\le 1 - \\alpha\\}, \\qquad \\text{ES}_\\alpha(L) = \\mathbb{E}\\big[L \\mid L \\ge \\text{VaR}_\\alpha(L)\\big] = \\frac{1}{1-\\alpha}\\int_\\alpha^1 \\text{VaR}_u(L)\\,du\n$$\n\n在标准正态分布下，99% VaR（$$2.326\\sigma$$）与 97.5% ES（$$2.338\\sigma$$）几乎重合；可一旦进入肥尾现实世界，ES 对门后所有极端惨案取期望，既精准曝光尾部深度，又严格满足次可加性 $$\\text{ES}(A+B) \\le \\text{ES}(A) + \\text{ES}(B)$$。\n\n比肥尾更凶险的是 **危机相关性趋 1 与去杠杆踩踏**（2007 年 8 月量化地震的经典教训）：全市场多空基金持有高度重叠的因子仓位，一家遭遇赎回被迫抛售，立刻砸伤同类基金净值并触发全行业连环强平。手算一场 5 策略组合的方差核爆：设 5 条子策略平时波动均为 `10%`、相关系数 $$\\rho = 0.05$$，组合波动为 $$\\sigma_p = \\sigma \\sqrt{[1+(N-1)\\rho]/N}$$：\n\n| 市场体制 | 单策略波动 | 跨策略相关性 $$\\rho$$ | 无杠杆组合波动 $$\\sigma_p$$ | 3 倍名义杠杆波动 | 组合方差膨胀倍数 |\n|---|---:|---:|---:|---:|---:|\n| 平稳期 | `10.0%` | `0.05` | `4.90%` | `14.70%` | `1.0x` |\n| **危机踩踏期** | **`20.0%`** | **`0.80`** | **`18.33%`** | **`54.99%`** | **`14.0x`** |\n\n相关性从 `0.05` 飙升至 `0.80` 叠加波动率翻倍，瞬间令组合方差膨胀 **14 倍**！任何基于平稳期历史相关性的静态杠杆都会在危机首周被撕碎。\n\n依据：[arXiv q-fin.RM 金融风险计量与压力测试论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)\n\n## 二、波动率缩放与带滞回恢复的动态回撤熔断\n\n应对危机不能靠「跌破 -12% 永久清仓」的粗糙硬止损——那会把你永久锁死在现金里踏空后续牛市；也不能在单一阈值线上反复开关，否则会在震荡谷底被高频抽鞭磨损净值。Man Institute 与机构风控实践的黄金组合是双层防御：\n\n1. **波动率缩放与动态回撤降仓**：日度按近期 20 日实现波动率 $$\\hat{\\sigma}_t$$ 反向缩放杠杆 $$L_t = \\min(L_{\\max}, \\; \\sigma_{\\text{target}} / \\hat{\\sigma}_t)$$，一旦波动聚集抬头立刻自动卸杠杆，抢在巨幅回撤之前踩刹车。\n2. **风险预算熔断与恢复规则（Hysteresis 滞回机制）**：当前波段回撤触及 `-10%` 切入防御档（缩至基础杠杆 `25%`），**解锁采用更高门槛的双条件滞回**——仅当 20 日实现波动回落至 `< 18%` 且底层策略 20 日趋势转正超 `+1.5%` 时才恢复正常档，同时把**触发水线锚点重置为解锁净值**（绝不修改对外披露的历史最高峰值水线），彻底根治次日反复抽鞭！\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 三、Python 仿真：1000 日肥尾 VaR/ES 诊断与滞回熔断对照\n\n```python\nimport math, random, statistics as st\n\nrng = random.Random(7); T = 1000\nrets = [rng.gauss(-0.0085, 0.030) if (250 <= t < 310 or 650 <= t < 705)\n        else rng.gauss(0.00075, 0.0080) for t in range(T)]\n\nmu, sd = st.mean(rets), st.stdev(rets)\nlosses = sorted(-r for r in rets)\nprint(f\"参数正态99%VaR={-(mu-2.3263*sd)*100:.2f}% | 经验99%VaR={losses[990]*100:.2f}% \"\n      f\"| 经验97.5%ES={st.mean(losses[975:])*100:.2f}% | 经验99%ES={st.mean(losses[990:])*100:.2f}%\")\n\ndef run_engine(mode):\n    nav, pk, anc, mdd, state, sw = 1.0, 1.0, 1.0, 0.0, \"NORMAL\", 0\n    for t, r in enumerate(rets):\n        rv = st.stdev(rets[t - 20:t]) * (252 ** 0.5) if t >= 20 else 0.127\n        if mode == \"raw_2.5x\":\n            sc = 2.5\n        elif mode == \"naive_stop\":\n            if state == \"NORMAL\" and (1.0 - nav / pk) >= 0.12: state = \"OUT\"; sw += 1\n            sc = 0.0 if state == \"OUT\" else 2.5\n        else:\n            vs = min(2.5, 0.20 / max(rv, 0.08))\n            if state == \"NORMAL\" and (1.0 - nav / anc) >= 0.10: state = \"DEF\"; sw += 1\n            elif state == \"DEF\" and rv < 0.18 and sum(rets[max(0, t - 20):t]) > 0.015:\n                state = \"NORMAL\"; anc = nav; sw += 1\n            sc = 0.25 * vs if state == \"DEF\" else vs\n        nav *= max(1e-6, 1.0 + sc * r)\n        pk, anc = max(pk, nav), max(anc, nav)\n        mdd = max(mdd, 1.0 - nav / pk)\n    return nav, nav ** (252.0 / T) - 1.0, mdd, sw\n\nfor m in [\"raw_2.5x\", \"naive_stop\", \"hysteresis\"]:\n    nav, cagr, mdd, sw = run_engine(m)\n    print(f\"{m:10s} | final={nav:4.2f}x | CAGR={cagr*100:+6.2f}% | MaxDD={mdd*100:4.1f}% | switches={sw}\")\n```\n\n| 指标 / 风控引擎 | 参数 99% VaR / 终值 | 经验 99% ES / 年化 CAGR | 最大回撤 MaxDD | 状态切换次数 |\n|---|---:|---:|---:|---:|\n| 尾部风险诊断 | 正态 VaR **`3.05%`**（严重低估） | 97.5% ES `5.15%` / 99% ES **`6.43%`** | 真实尾部超正态 VaR 2.1 倍 | — |\n| 无风控 `raw_2.5x` | `0.28x` | `-27.33%` | **`93.6%`**（近乎清零） | `0` |\n| 硬止损 `naive_stop` | `0.93x` | `-1.70%` | `14.3%`（踏空全程反弹） | `1` |\n| **波动缩放+滞回熔断** | **`2.65x`** | **`+27.88%`** | **`19.0%`** | **`10`（年均 2.5 次）** |\n\n## 四、肥尾分布倍增对比与两类致命风控工程反例\n\n为何机构监管宁可放弃沿用二十年的 99% 参数正态 VaR、全面改用 97.5% Expected Shortfall？把同一套日波动 $$\\sigma$$ 套入正态分布与自由度 $$\\nu = 4$$ 的重尾 Student-$$t$$ 分布（标准差对齐为 1），极端尾部的残酷差距一目了然：正态分布下 99% VaR 为 $$2.33\\sigma$$、99% ES 为 $$2.67\\sigma$$（仅高 14%）；而在金融收益率更贴近的肥尾 $$t(4)$$ 分布下，99% ES 飙升至约 **$$3.68\\sigma$$**，在 2008 金融危机或 2020 流动性熔断式的混合冲击体制下，正如上方仿真所证，真实 99% ES（`6.43%`）甚至高达参数正态 VaR（`3.05%`）的 **2.1 倍**！\n\n落地动态风控引擎时，还要避开两处极具欺骗性的工程暗礁：\n1. **滞回解锁遗忘重置触发锚点（Chattering 抽鞭事故）**：当策略回撤触及 `-10%` 进入防御档、后续波动回落且趋势转正解锁恢复正常档时，若代码仍拿历史最高净值 `pk` 算触发回撤，次日只要净值距历史峰值仍差 `11%`，状态机就会立刻再度熔断，形成长达数月的「每日反复开关」抽鞭磨损！必须把对外审计用的**全局峰值水线**与状态机内部使用的**波段触发锚点**严格解耦。\n2. **过度依赖波动率缩放无视隔夜跳空**：20 日实现波动率天然滞后于突发黑天鹅（如突发央行政策逆转或地缘跳空），第一天清晨开盘即跳空 `-8%` 时波动率缩放来不及动作。必须叠加**静态名义杠杆封顶**与**全相关性趋 1 极端压力情景表**，确保最坏隔夜跳空后依然留有充足存活保证金。\n\n## 使用时注意\n\n- 波动率缩放无法预判无征兆的隔夜瞬时跳空闪崩，实务中必须与静态名义杠杆红线、跨资产压力测试共同布防；本节仅作量化风险仿真教学，不构成实盘交易指令。\n\n参考权威来源：[arXiv q-fin.RM](https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Man Institute Research](https://www.man.com/maninstitute)；[CFA Institute RPC](https://rpc.cfainstitute.org/)。\n\n教学案例为合成量化研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "arxiv-qfin-rm",
+        "version": "146e2f0688f6622a4ccd51d4526a251deb76e98a2ad92d4fd1cb70f6605699fb",
+        "title": "arXiv q-fin.RM 金融风险计量与压力测试论文流",
+        "author": "arXiv q-fin.RM",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "arXiv 金融风险计量学术论文库，覆盖 VaR 与 Expected Shortfall 一致性风险度量、极值尾部与压力测试研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "man-institute-research",
+        "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+        "title": "Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）",
+        "author": "Man Group · Man Institute",
+        "url": "https://www.man.com/maninstitute",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统化对冲基金投研文献库，深入剖析 CTA 波动率缩放、危机相关性飙升与动态回撤风控机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cfa-research-foundation",
+        "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "CFA 投研政策中心专题库，覆盖绩效归因、风格漂移审计、尾部风险计量与压力测试实务框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "组合内有两只彼此完全独立的违约债券 A 和 B：每只债券各有 `0.8%` 的概率违约亏掉 `100` 单位，有 `99.2%` 概率无损。在 `99%` 置信度下，单看债券 A 和债券 B 的 99% VaR 均为 `0`，那么把 A 和 B 等权合并（各 1 份）后的组合 99% VaR 是多少？",
+    "options": [
+      "100 —— 合并后至少一只违约的概率升至 1.59% > 1%，导致 VaR(A+B) = 100 > VaR(A)+VaR(B) = 0，彻底违反分散化次可加性！",
+      "依然严格为 0 —— 分散持有两只独立资产永远不会增加风险指标。",
+      "正好等于 50 —— 两只独立债券合并后尾部风险减半。"
+    ],
+    "correctIndex": 0,
+    "explanation": "单只债券违约率 `0.8% < 1%`，故 99% 分位点恰好落在无损区，$$\\text{VaR}_{99\\%}(A)=\\text{VaR}_{99\\%}(B)=0$$。合并后两只都不违约的概率为 $$0.992^2 = 98.406\\% < 99\\%$$，至少违约一只的概率达 `1.594% > 1%`，导致 $$\\text{VaR}_{99\\%}(A+B) = 100 > 0 + 0$$！这就是 VaR 不满足一致性风险度量（次可加性）的经典反例，而 Expected Shortfall 严格满足次可加性。"
+  },
+  "concepts": [
+    "历史与参数 VaR 盲区",
+    "Expected Shortfall 条件尾部期望",
+    "危机相关性趋 1 与去杠杆踩踏",
+    "波动率缩放与动态回撤降仓",
+    "风险预算熔断与恢复规则"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成仓位风控第 2 节编审：内置 10 分钟 99% VaR 失灵速通卡、双债非次可加反例、5 策略 14 倍方差踩踏手算、可执行 1000 日 VaR/ES 与滞回熔断 Python 代码及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "arxiv-qfin-rm": "146e2f0688f6622a4ccd51d4526a251deb76e98a2ad92d4fd1cb70f6605699fb",
+      "man-institute-research": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+      "cfa-research-foundation": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+    },
+    "sourceUrls": {
+      "arxiv-qfin-rm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10",
+      "man-institute-research": "https://www.man.com/maninstitute",
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/"
+    },
+    "contractHash": "b75cdf8ef9ca118d7d89cca65ba271c3315b484876735211156324e1b83fb94d"
+  }
+}

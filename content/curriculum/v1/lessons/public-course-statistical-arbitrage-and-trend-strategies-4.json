@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-4",
+      "version": "3.0.0",
+      "title": "跨资产 Carry 与期货期限结构策略：Contango / Backwardation 展期收益与拥挤崩溃",
+      "subtitle": "立足 AQR 与 Man Institute 跨资产 Carry 统一框架，拆解期货超额收益中的现货涨跌与展期收益，打通外汇利差、商品便利收益率与债券曲线骑乘，并量化负偏态拥挤崩盘与趋势对冲互补。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-4-goal-1",
+          "statement": "能将期货超额收益拆解为现货价格变动与展期收益（Roll Yield），在商品、外汇与利率曲线上统一量化跨资产 Carry 信号。",
+          "evidence": "完成升水/贴水展期收益精确拆解与债券曲线骑乘手算，统一构建四类跨资产 Carry 指标。"
+        },
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-4-goal-2",
+          "statement": "能识别 Carry 策略“平时平稳收息、危机暴跌吐回（负偏态）”的尾部结构，并通过与趋势策略组合对冲崩盘风险。",
+          "evidence": "完成高息货币/高收益信用拥挤踩踏拆解与 Carry+Trend 风险预算互补方案设计。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-4-start-1",
+          "statement": "建议已完成本课第 3 节跨资产波动率定标与 TSMOM 趋势策略，熟悉期货超额收益、偏度与最大回撤概念。",
+          "checkPrompt": "某原油期货追踪基金全年滚动买入近月合约，年末原油现货价格恰好与年初完全相同（均为 80 美元/桶），但全年期货曲线始终处于深度升水（Contango，远月高于近月）。该基金的净值表现最可能是？",
+          "ifUnknown": "先凭直觉判断展期换月是「高买低卖」还是「低买高卖」，再看正文展期收益拆解。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 Carry 一般定义、升水/贴水展期收益拆解手算、跨资产四维对照、负偏态崩盘剖析与纯 Python Carry+Trend 仿真。"
+      },
+      "materials": [
+        {
+          "id": "aqr-research-insights",
+          "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490"
+        },
+        {
+          "id": "man-institute-research",
+          "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "你正在为一个跨资产量化研究库构建统一的 Carry 因子信号，当前有三笔样本观测数据：\n1. **金属铜期货**：现货 $$S_t = 100$$，3 个月期货 $$F_t = 97.5$$；\n2. **天然气期货**：现货 $$S_t = 100$$，3 个月期货 $$F_t = 103.5$$；\n3. **10 年期国债**：10 年期到期收益率 $$y_{10} = 4.5\\%$$，9 年期收益率 $$y_9 = 4.3\\%$$，回购融资成本 $$r_f = 3.0\\%$$，9 年期修正久期 $$D_9 = 7.5$$。\n\n请完成如下核算与策略架构判断：\n1. 依据 **Carry 静态持有收益定义**，分别判定铜与天然气处于升水还是贴水，并手算三项资产的年化静态 Carry（债券须同时计入息差与骑乘收益 Roll-Down）；\n2. 用 **展期收益 Roll Yield 拆解** 解释：为何当天然气现货一年上涨 `+18%` 时，做多深度升水天然气期货依然可能全年亏损；\n3. 针对 **Carry 负偏态拥挤崩盘**，给出两项组合层防崩盘重构机制。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "商品 3 个月静态 Carry 为 (S-F)/F 再乘 4 年化；债券 Carry = (y_10 - r_f) - D_9 * (y_9 - y_10)。再回想 Carry 与 Trend 在平稳市与崩盘期的收益互补关系。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **跨资产年化 Carry 手算**：① **金属铜（贴水 Backwardation）**：$$F_t < S_t$$，3 个月静态 Carry 为 $$(100 - 97.5)/97.5 \\approx +2.56\\%$$，年化约 **+10.26%**（强做多信号）；② **天然气（升水 Contango）**：$$F_t > S_t$$，3 个月静态 Carry 为 $$(100 - 103.5)/103.5 \\approx -3.38\\%$$，年化约 **-13.53%**（做空信号）；③ **10 年期国债**：票息利差 $$4.5\\% - 3.0\\% = +1.50\\%$$，一年后变成 9 年期国债产生骑乘收益 $$-7.5 \\times (4.3\\% - 4.5\\%) = +1.50\\%$$，合计年化静态 Carry 为 **+3.00%**。\n2. **现货大涨却亏损的拆解**：期货对数超额收益等于 $$\\ln(S_{t+1}/S_t) + \\ln(S_t/F_t)$$。深度升水天然气每次换月都须卖低价近月、买高价远月，若全年累计负展期失血高达 `-25%`，即便现货上涨 `+18%`，总超额收益仍约为 `-7%`。\n3. **防拥挤崩盘重构**：① **与跨资产趋势策略（TSMOM）按波动率等权组合**：平稳市靠 Carry 收息弥补趋势震荡磨损，危机去杠杆踩踏时靠趋势快速翻空对冲 Carry 负偏态左尾；② **跨资产板块分散 + 拥挤度/波动率刹车**：禁止把 Carry 风险预算单一押注在高息外汇上，叠加 EWMA 波动率倒数定标与极端波动降仓护栏。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-statistical-arbitrage-and-trend-strategies-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某原油期货追踪基金全年滚动买入近月合约，年末原油现货价格恰好与年初完全相同（均为 80 美元/桶），但全年期货曲线始终处于深度升水（Contango，远月高于近月）。该基金的净值表现最可能是？",
+      "transfer": {
+        "id": "public-course-statistical-arbitrage-and-trend-strategies-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某量化团队在过去 5 年低波动环境中回测了一套「借低息货币买高息新兴货币」的外汇 Carry 策略，年化收益 `12%`、夏普高达 `1.8`、最大回撤仅 `5%`，便计划按 5 年历史波动率将杠杆放大至 3 倍以追求 `36%` 年化回报。\n\n请从 **Carry 负偏态拥挤崩盘** 的微观流动性机制剖析该 3 倍杠杆方案潜藏的爆仓风险，并给出基于偏度、尾部压力与趋势互补的组合修正方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "负偏态与拥挤踩踏机制分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "杠杆约束与对冲修正方案",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **3 倍杠杆爆仓根源**：① **平静期样本幸存偏差**：Carry 收益分布呈显著**左偏厚尾（负偏态）**——5 年平静窗口可能恰好没撞上全球流动性危机，历史波动率与 `5%` 回撤严重低估尾部真实风险；② **拥挤踩踏正反馈**：由于套息交易门槛低、策略高度趋同，一旦低息融资货币央行突发加息或全球风险偏好骤降，所有杠杆盘被迫同时平掉高息资产买回融资货币，引发流动性真空与单周 `-15%` 以上剧烈跳空，3 倍杠杆会直接在去杠杆踩踏中触发强平。\n2. **组合修正方案**：① 用**跨危机压力回撤与尾部 CVaR** 而非 5 年平静波动率定杠杆，严守单板块风险上限；② 横向扩展至商品期限结构、国债骑乘与股指股息四类低相关 Carry，避免外汇单腿拥挤；③ 引入 **50/50 波动率配比的 Carry + TSMOM 趋势组合**，借助趋势策略的正偏态危机 Alpha 对冲 Carry 的左尾失血。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Carry 一般定义、展期收益拆解与跨资产统一量化",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 Carry 窄化为仅指外汇利差，或分不清 Contango 与 Backwardation 对多头展期收益的正负方向。"
+            },
+            {
+              "level": 1,
+              "description": "能拆解商品升贴水展期收益，但遗漏债券曲线骑乘（Roll-Down）或外汇抛补利率平价联系。"
+            },
+            {
+              "level": 2,
+              "description": "精准运用「价格不变假设下的预期收益」定义，完整拆解现货与 Roll Yield 并统一量化商品、外汇、债券与股指 Carry。"
+            }
+          ],
+          "remediation": "重读第一节升贴水定价与第二节四类跨资产 Carry 统一对照表，核对债券骑乘手算步骤。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "负偏态拥挤崩盘识别与 Carry+Trend 风险互补",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅凭平静期高夏普盲目加杠杆，忽视左偏厚尾与融资货币踩踏机制。"
+            },
+            {
+              "level": 1,
+              "description": "知道 Carry 存在危机回撤，但未能阐明与趋势策略互补的统计结构（偏度与宏观周期错位）。"
+            },
+            {
+              "level": 2,
+              "description": "深刻剖析拥挤平仓正反馈导致的负偏态左尾，并设计出跨资产分散叠加 Carry+Trend 波动率配比的对冲架构。"
+            }
+          ],
+          "remediation": "复盘第三节拥挤踩踏机理与第四节 Python 对比输出中纯 Carry 与 50/50 组合的回撤及危机窗表现。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与跨资产研究设计采用分项量规自评，程序检查提交完整度；仅用于量化研究方法论训练，不构成实盘投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-4-scenario",
+      "version": "3.0.0",
+      "title": "跨资产期货展期收益拆解与 Carry + 趋势对冲仿真情境",
+      "provenance": "基于 Koijen-Moskowitz-Pedersen (AQR) 跨资产 Carry 研究、Man Institute 宏观策略报告及 MIT 18.S096 期货定价讲义构造的教学合成情境。",
+      "purpose": "检验学习者对静态 Carry 定义、Contango/Backwardation 展期收益拆解、跨资产统一量化及负偏态拥挤崩盘对冲的掌握度。",
+      "grain": "以四类跨资产期货日度现货/展期收益拆解序列、Carry 与 Trend 组合净值及压力窗口指标为分析单位。",
+      "coverage": "覆盖 Carry 一般定义、持有成本公式、Contango/Backwardation、Roll Yield 对数拆解、跨资产 Carry 与 Carry+Trend 对冲组合。",
+      "timeSemantics": "严格以 t-1 日观测到的期限结构 Carry 与趋势信号决定第 t 日波动率定标头寸，严禁未来函数。",
+      "limitations": [
+        "本单元严格限定于跨资产期限结构建模与历史仿真研究，不涉及实盘期货/外汇保证金账户接入或自动化下单。",
+        "实际商品换月还须考虑交割月流动性萎缩、不同交割库品质升贴水及季节性库存周期。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 跨资产 Carry 与期货期限结构策略：Contango / Backwardation 展期收益与拥挤崩溃\n\n原油现货年初 `80 美元/桶`、年末仍是 `80 美元/桶`，现货全年纹丝不动，可一只追踪原油期货的基金却亏掉了 `-14%`！原因何在？答案藏在期货期限结构与 **Carry** 之中。本节基于 Koijen、Moskowitz 与 Pedersen（AQR）的里程碑框架，阐明 **Carry 静态持有收益定义**，拆解 **期货升水 Contango 与贴水 Backwardation** 下的 **展期收益 Roll Yield 拆解**，统一量化 **跨资产外汇商品利率 Carry**，并用 Python 验证如何以趋势策略化解 **Carry 负偏态拥挤崩盘**。\n\n## 学完能做什么\n\n- 将期货超额收益拆解为现货变动与展期收益，按 **Carry 静态持有收益定义** 统一量化 **跨资产外汇商品利率 Carry**。\n- 识别 **Carry 负偏态拥挤崩盘** 的左尾结构，并用 Carry 与趋势策略的波动率互补组合压降崩盘回撤。\n\n## 一、Carry 静态持有收益定义与期货升贴水展期拆解\n\nAQR 研究给出跨资产通用的 **Carry 静态持有收益定义**：**假设现货价格与整条期限结构在持有期内完全不变，资产仅凭时间流逝所产生的预期超额收益**。期货理论定价由持有成本模型给出 $$F_{t,T} = S_t e^{(r + u - y)(T-t)}$$，其中 $$r$$ 为无风险利率、$$u$$ 为仓储保险费率、$$y$$ 为持有现货的**便利收益率（Convenience Yield）**。据此划分 **期货升水 Contango 与贴水 Backwardation**：\n\n- **升水 Contango（$$F_{t,T} > S_t$$）**：库存充裕、仓储成本高，远月合约贵于近月；多头到期向现货向下收敛，承受负展期失血。\n- **贴水 Backwardation（$$F_{t,T} < S_t$$）**：现货紧缺、便利收益率 $$y > r+u$$，远月便宜于近月；多头到期向现货向上收敛，白赚正展期收益。\n\n对持有近月期货至到期的对数超额收益作 **展期收益 Roll Yield 拆解**，恒等式一目了然：\n\n$$\n\\ln\\frac{S_{t+1}}{F_t} = \\underbrace{\\ln\\frac{S_{t+1}}{S_t}}_{\\text{现货价格变动}} + \\underbrace{\\ln\\frac{S_t}{F_t}}_{\\text{展期收益 Roll Yield (Carry)}}\n$$\n\n**手算对比**：假设两品种现货均保持 `100` 不变。紧缺贴水铜 3 个月期货 $$F_t = 97.5$$，到期涨回 `100` 赚取 `+2.56%`（年化 `+10.26%`）；过剩升水天然气 3 个月期货 $$F_t = 103.5$$，到期跌回 `100` 亏损 `-3.38%`（年化 `-13.53%`），全年连滚四季即便现货不跌也要失血约 `-12.9%`！\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)\n\n## 二、跨资产外汇商品利率 Carry 统一量化框架\n\n**跨资产外汇商品利率 Carry** 本质上是同一公式在不同资产上的投影：\n\n| 资产类别 | 静态 Carry 近似公式 | 经济来源与交易方向 | 典型手算样例 |\n|---|---|---|---|\n| **外汇 FX** | $$C_t \\approx r_{\\text{for}} - r_{\\text{dom}}$$ | 抛补利率平价下的远期贴水；多高息货币、空低息融资货币 | 高息 `6.5%` 对比融资 `1.0%` → `+5.5%` |\n| **商品期货** | $$C_t \\approx \\frac{F_{\\text{near}} - F_{\\text{far}}}{F_{\\text{far}}\\Delta T} \\approx y-u-r$$ | 现货短缺便利收益减去仓储融资；多贴水、空升水 | 铜贴水 `+10.3%`；气升水 `-13.5%` |\n| **利率国债** | $$C_t \\approx (y_T - r_f) - D_{T-1}(y_{T-1}-y_T)$$ | 期限息差 + **曲线骑乘 Roll-Down**（沿陡峭曲线下滑涨价） | $$y_{10}=4.5\\%, y_9=4.3\\%, r_f=3\\%, D_9=7.5 \\implies +3.0\\%$$ |\n| **股指期货** | $$C_t \\approx d - r_f$$ | 股息率减融资利率 | 股息 `3.8%` 减融资 `2.5%` → `+1.3%` |\n\n注意国债骑乘手算：票息利差 `4.5% - 3.0% = +1.50%`，叠加一年后 10 年债自然变成 9 年债、收益率顺曲线下降 `20 bps` 带来的资本利得 $$-7.5 \\times (-0.20\\%) = +1.50\\%$$，总静态 Carry 高达 `+3.00%`。\n\n依据：[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)\n\n## 三、Carry 负偏态拥挤崩盘与「Carry + 趋势」天然互补\n\n业界常把 Carry 戏称为「压路机前捡硬币」，核心隐患在于 **Carry 负偏态拥挤崩盘**：在低波动平稳期，套息策略胜率高、回撤极浅，迅速吸引大量同质化杠杆资金涌入（如借低息日元做多高息资产）；一旦突发加息或流动性危机，拥挤多头被迫在极短时间内同步平仓，形成流动性枯竭与暴跌跳空，使收益分布呈现**显著负偏态（左尾极肥）**——几年平稳攒下的利息可能在一两周内吐回大半。\n\n最优解药不是放弃 Carry，而是将其与第 3 节的 **TSMOM 趋势策略** 组合成双引擎：在横盘低波市，趋势策略承受 Whipsaw 磨损而 Carry 稳定收息供血；一旦宏观危机引爆拥挤踩踏，趋势信号及时翻空收割危机 Alpha，精准托住 Carry 的负偏态左尾！\n\n依据：[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)\n\n## 四、Python 实战：跨资产展期收益拆解与 Carry + 趋势对冲回测\n\n以下纯 Python 代码模拟 4 类跨资产期货 750 个交易日（含 `t=455..515` 拥挤踩踏去杠杆危机），先核验升水商品「现货大涨却亏损」的对数拆解，再对比纯 Carry、纯 Trend 与 50/50 组合的夏普、偏度与崩盘表现：\n\n```python\nimport math, random\n\ndef ewma(s, n):\n    a, o = 2/(n+1), [s[0]]\n    for x in s[1:]: o.append(a*x + (1-a)*o[-1])\n    return o\n\ndef ewma_vol(rs, n=60):\n    a, v, o = 2/(n+1), rs[0]**2, []\n    for r in rs: v = a*r*r + (1-a)*v; o.append(max(math.sqrt(v*252), 0.02))\n    return o\n\ndef stat(rs):\n    n = len(rs); mu = sum(rs)/n; sd = math.sqrt(sum((r-mu)**2 for r in rs)/(n-1))\n    sk = sum(((r-mu)/sd)**3 for r in rs)/n; eq = pk = 1.0; mdd = 0.0\n    for r in rs: eq *= 1+r; pk = max(pk, eq); mdd = min(mdd, eq/pk-1)\n    return mu*252, (mu*252)/(sd*math.sqrt(252)), sk, mdd\n\nrandom.seed(52)\ncarries, bvols = [0.055, 0.085, -0.095, 0.032], [0.09, 0.19, 0.23, 0.055]\nspot_r, roll_r, fut_r = [[] for _ in range(4)], [[] for _ in range(4)], [[] for _ in range(4)]\nfor t in range(750):\n    for i in range(4):\n        cd, vd = carries[i]/252, bvols[i]/math.sqrt(252)\n        if 455 <= t < 480: sr = random.gauss([-2e-3, -3e-3, 3.5e-3, 5e-4][i], vd)\n        elif 480 <= t < 484: sr = [-0.026, -0.036, 0.042, 0.004][i] + random.gauss(0, vd*0.6)\n        elif 484 <= t < 515: sr = random.gauss([-2.2e-3, -2.8e-3, 3.2e-3, 8e-4][i], vd*1.1)\n        else: sr = random.gauss(0, vd)\n        spot_r[i].append(sr); roll_r[i].append(cd); fut_r[i].append(sr+cd)\n\nprint(f\"升水商品拆解: Spot={sum(spot_r[2])*100:+.2f}% + Roll={sum(roll_r[2])*100:+.2f}% = Fut={sum(fut_r[2])*100:+.2f}%\")\nfpx = [[100.0] for _ in range(4)]\nfor i in range(4):\n    for r in fut_r[i]: fpx[i].append(fpx[i][-1]*math.exp(r))\nfpx = [p[1:] for p in fpx]; fvols = [ewma_vol(rs) for rs in fut_r]\ne10, e40 = [ewma(p, 10) for p in fpx], [ewma(p, 40) for p in fpx]\ncp, tp, bp = [], [], []\nfor t in range(80, 750):\n    rc = sum((1 if carries[i]>0 else -1)*(0.05/fvols[i][t-1])*fut_r[i][t] for i in range(4))\n    rt = sum((1 if e10[i][t-1]>e40[i][t-1] else -1)*(0.05/fvols[i][t-1])*fut_r[i][t] for i in range(4))\n    cp.append(rc); tp.append(rt); bp.append(0.5*rc+0.5*rt)\nfor tag, rs in [(\"纯Carry\", cp), (\"纯Trend\", tp), (\"50/50组合\", bp)]:\n    ar, sh, sk, mdd = stat(rs)\n    print(f\"{tag:7s}: Ret={ar*100:+.2f}%, Sharpe={sh:+.2f}, Skew={sk:+.2f}, MDD={mdd*100:.2f}%, Crash60d={sum(rs[375:435])*100:+.2f}%\")\n```\n\n运行精确输出验证全部直觉：`升水商品拆解: Spot=+23.48% + Roll=-28.27% = Fut=-4.79%`（现货涨近 24%，深度升水展期失血仍令多头倒亏近 5%！）；危机窗内 `纯Carry` 负偏态踩踏暴亏 `-18.18%`（MDD `-21.81%`、Sharpe `+0.55`），`纯Trend` 正偏态逆势盈利 `+13.40%`（Sharpe `+0.84`）；`50/50组合` 将夏普推高至 **`+0.97`**（超越任一单腿！）、最大回撤压低至 **`-8.55%`**、60 日崩盘窗仅微跌 `-2.39%` 且偏度修复至近似中性 `-0.06`。\n\n## 使用时注意\n\n- 本节严格限定于**跨资产期限结构建模与历史仿真研究**，不涉及实盘期货或外汇保证金下单执行。\n- 真实期货回测必须准确拼接换月复权价格、计入换月期买卖价差与远近月流动性差异，并严防以低波平静期夏普倒推过高杠杆。\n\n参考权威来源：[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)；[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "aqr-research-insights",
+        "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+        "title": "AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）",
+        "author": "AQR Capital Management",
+        "url": "https://www.aqr.com/Insights/Research",
+        "locator": "参见 Koijen-Moskowitz-Pedersen 跨资产 Carry 与因子拥挤研究",
+        "teachingUse": "用于核对跨资产 Carry 一般静态定义、外汇/商品/利率/股指统一构造口径及负偏态实证规律。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "man-institute-research",
+        "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+        "title": "Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）",
+        "author": "Man Group · Man Institute",
+        "url": "https://www.man.com/maninstitute",
+        "locator": "参见 Carry 与 Trend Following 宏观互补组合及尾部风控专题",
+        "teachingUse": "用于核对 Carry 拥挤踩踏的尾部风险结构及与趋势策略组合的对冲互补机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见期货持有成本无套利定价与收益率曲线讲义",
+        "teachingUse": "用于核对期货升水/贴水无套利定价、便利收益率与债券久期骑乘计算公式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某原油期货追踪基金全年滚动买入近月合约，年末原油现货价格恰好与年初完全相同（均为 80 美元/桶），但全年期货曲线始终处于深度升水（Contango，远月高于近月）。该基金的净值表现最可能是？",
+    "options": [
+      "出现显著亏损，因为每次换月都不得不卖出低价近月合约并买入更贵的远月合约，承受持续的负展期收益（Negative Roll Yield）。",
+      "净值几乎完全不变（收益为 0%），因为年末原油现货价格与年初相同。",
+      "出现显著盈利，因为远月合约价格更高意味着市场保证未来价格上涨。"
+    ],
+    "correctIndex": 0,
+    "explanation": "期货超额对数收益等于现货变动加上展期收益 ln(S_t / F_t)。在升水（Contango，F_t > S_t）结构下，展期收益恒为负值；即便现货全年涨跌幅为 0%，合约到期向现货收敛以及每次换月高买低卖仍会持续吞噬多头净值。"
+  },
+  "concepts": [
+    "Carry 静态持有收益定义",
+    "期货升水 Contango 与贴水 Backwardation",
+    "展期收益 Roll Yield 拆解",
+    "跨资产外汇商品利率 Carry",
+    "Carry 负偏态拥挤崩盘"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成跨资产 Carry 与期货期限结构策略单元编审：含升贴水展期拆解、跨资产四维统一框架、债券骑乘手算、纯 Python Carry+Trend 对冲仿真、KaTeX 双美元公式与 5 项星图概念锚点；尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T12:00:00.000Z",
+    "sourceHashes": {
+      "aqr-research-insights": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+      "man-institute-research": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+    },
+    "sourceUrls": {
+      "aqr-research-insights": "https://www.aqr.com/Insights/Research",
+      "man-institute-research": "https://www.man.com/maninstitute",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
+    },
+    "contractHash": "e7b0653ea7577dabc89c4755f43f350b33cc12e32ba3565ba72307a06b9082d7"
+  }
+}

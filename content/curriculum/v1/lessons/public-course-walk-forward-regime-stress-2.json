@@ -2,249 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-walk-forward-regime-stress-2",
-      "version": "2.0.0",
-      "title": "无泄漏时间切分：Walk-Forward 滚动步进、净化交叉验证（Purged K-Fold）与 Embargo 隔离带",
-      "subtitle": "对金融时间序列调用普通随机 K-Fold 交叉验证，相当于用周二和周四的价格去预测周三的收益——验证集分数飙到 99%，一上实盘立刻失血。",
+      "version": "3.0.0",
+      "title": "无泄漏时间切分：Walk-Forward 滚动步进、净化交叉验证（Purged K-Fold）与 Embargo",
+      "subtitle": "内置 10 分钟速通卡零门槛打通时间序列防穿越直觉，深入拆解多日持仓标签跨期重叠泄漏，手算 Purged K-Fold 净化剔除与 Embargo 隔离带精确下标，并对照单路径 Walk-Forward 与组合净化验证 CPCV。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-walk-forward-regime-stress-2-goal-1",
-          "statement": "能辨析标准 K-Fold 在重叠多日收益标签下的致命时间泄漏，并手写带净化（Purging）与隔离带（Embargo）的切分器。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能识别多日持仓标签在训练/测试边界重叠造成的隐蔽时间泄漏，并手算净化（Purging）与隔离带（Embargo）应剔除的精确样本下标。",
+          "evidence": "完成多日持仓标签边界 Purging 与 Embargo 精确下标手算及 Python 零重叠校验练习。"
         },
         {
           "id": "public-course-walk-forward-regime-stress-2-goal-2",
-          "statement": "能比较扩张窗口（Expanding）与固定长度滚动步进（Rolling Walk-Forward）在非平稳金融市场中的偏差-方差权衡。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能对比单路径 Walk-Forward 与组合净化交叉验证（CPCV）在评估回测路径分布与方差估计上的取舍。",
+          "evidence": "完成 CPCV 路径数量推导与 Walk-Forward / Purged K-Fold / CPCV 选型迁移分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-walk-forward-regime-stress-2-start-1",
-          "statement": "建议结合《回测压测进阶：清除幸存者偏差、滚动步进（Walk-Forward）与体制切换压力测试》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "预测未来 20 个交易日累计收益的模型，若按时间顺序把第 1–500 天作训练集、第 501–600 天作测试集，且第 495 天的训练样本标签覆盖了第 495–515 天的价格走势。即使严格按时间切分，为什么依然存在信息泄漏？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "建议已完成本课第 1 节并具备基本交叉验证常识；若对为何金融时间序列不能直接套用标准 K 折交叉验证尚有疑问，可直接展开正文首章「10 分钟速通卡」建立清晰直觉。",
+          "checkPrompt": "某日频策略预测“未来 5 个交易日累计收益”，研究员虽然关闭了随机打乱、严格按时间顺序做了 5 折交叉验证（第 1–80 天训练、第 81–100 天测试），却依然发生了隐蔽的未来信息泄漏。这 4 天泄漏具体发生在哪几个样本下标上？",
+          "ifUnknown": "先画一条时间轴看看第 77–80 天训练样本的“未来 5 日收益标签”跨到了哪一天，再展开正文首章速通卡与精确手算表核对。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
+        "min": 40,
+        "max": 55,
+        "basis": "含 10 分钟速通卡、锚定/滑动 Walk-Forward 对比、24 日样本 Purged K-Fold 与 Embargo 精确下标手算、CPCV 路径组合推导与可执行 Python 切分器。"
       },
       "materials": [
         {
+          "id": "skfolio-docs",
+          "version": "42c747b151b887e8bd0f202c6104fc59cf5a47a45dd05fb9d866adb6e17092ff"
+        },
+        {
+          "id": "gh-skfolio-releases",
+          "version": "eac05e2fd65b5b2d26383a997bc23b2c76f468524f0f4b3269f370b26ba6ccc4"
+        },
+        {
           "id": "forecast-accuracy",
-          "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1"
-        },
-        {
-          "id": "hyndman-fpp3",
-          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
-        },
-        {
-          "id": "qc-overfit",
-          "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20"
-        },
-        {
-          "id": "arxiv-qfin-pm",
-          "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
+          "version": "17a387b5ffa27bcdbe34a3c842135d94e7ae707cf34819eae4d2a9dbf0e42507"
         }
       ],
       "activities": [
         {
           "id": "public-course-walk-forward-regime-stress-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "你正在开发一个持有期 $$H = 10$$ 个交易日的股票打分模型，数据跨度共 1,000 个交易日（索引 `0..999`），特征包含 20 日移动均线与波动率。\n\n请设计严格的防泄漏验证切分方案：\n1. 若采用 **Purged K-Fold**（5 折），当第 3 折测试集为交易日 `[400, 599]` 时，写出必须从训练集中**净化剔除（Purge）**的左侧区间，以及测试集右侧需要额外设置的 **Embargo 隔离缓冲带**（例如取总样本 1% = 10 天）的精确索引范围；\n2. 对比 **扩张窗口 Walk-Forward**（始终从第 0 天开始训练）与 **固定滑动窗口 Walk-Forward**（只用最近 250 天训练）：市场结构发生剧烈变化（如从低利率牛市切换为加息熊市）时，两者各有什么利弊？\n3. 为什么「在全部 1,000 天上先跑完超参数网格搜索选出最佳参数，再报告 Walk-Forward 样本外曲线」依然是一种**隐蔽过拟合**？如何用嵌套验证（Nested Walk-Forward）根治？",
+          "instructions": "现有一段 $$T = 24$$ 个交易日（下标 `0` 至 `23`）的金融特征与标签面板，模型预测目标为「未来 3 日持有收益」，即第 $$i$$ 个样本的特征时刻为 $$t_{i,0} = i$$、标签结算终点为 $$t_{i,1} = \\min(23, i + 2)$$。在某一折交叉验证中，测试块选定为连续下标 `test = [10, 11, 12, 13]`，同时按特征滞后相关性要求在测试标签结束之后追加 `embargo = 2` 个交易日的隔离带。\n\n请完成精确下标手算与切分选型：\n1. 写出测试块 `[10, 11, 12, 13]` 全部标签所覆盖的真实时间跨度 $$[t_{\\text{test,min}}, t_{\\text{test,max}}]$$；\n2. 基于 **标签跨期重叠泄漏** 判定条件，精确列出左侧应执行 **Purged K-Fold 净化剔除** 的下标集合、右侧因与测试标签尾巴重叠应净化的下标集合、紧随其后应加设 **Embargo 隔离带缓冲** 的下标集合，以及最终保留的干净训练集下标；\n3. 若改用 **组合净化验证 CPCV** 将全年样本等分为 $$N = 6$$ 组、每次抽取 $$k = 2$$ 组作为测试集，计算一共产生多少次训练/测试切分、又能无重叠拼接出多少条完整的样本外净值路径，并对比单路径 **Walk-Forward 锚定与滑动窗** 说明 CPCV 的独特价值。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "左侧训练样本的标签区间是 `[i, i+10]`，只要 `i + 10 >= 400`（即 `i >= 390`）就踩进了测试集 `[400, 599]`！右侧测试集结束后 `600..609` 须设 Embargo！",
+              "text": "测试样本 13 的 3 日标签跨越到 13+2=15！所以测试块完整占用了 [10, 15]：左边 8、9 的标签分别到 10、11 会撞进 10；右边 14、15 本身落在 [10, 15] 内也要净化；再往后加 2 天 Embargo 是 16、17！",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 精确 Purged + Embargo 边界（测试集 `[400, 599]`）：\n   - **左侧 Purge**：样本 `i` 的标签跨度 `[i, i + 10]` 与 `[400, 599]` 重叠当且仅当 `i >= 390`，故必须剔除训练索引 `[390, 399]`（共 10 天）；\n   - **右侧 Embargo**：测试集末尾 `599` 的标签及序列自相关波及至 `609`，加上 1%（10 天）安全隔离缓冲，应剔除紧随测试集之后的训练索引 `[600, 619]`（至少覆盖 $$H + \\text{embargo}$$）；\n   - 最终干净训练集为 `[0, 389] ∪ [620, 999]`。\n2. 扩张 vs 滑动 Walk-Forward：扩张窗口样本量大、参数估计方差低，但体制切换后会被过时的旧时代规律拖慢适应速度；固定滑动窗口对新体制敏感、偏差小，但样本少导致方差飙升、容易追涨杀跌。实盘常用**指数衰减样本加权（EWMA Sample Weights）的扩张窗口**折中。\n3. 嵌套验证：如果用测试折成绩反复调参，测试折其实变成了训练集！必须采用 **Nested Walk-Forward**（内层训练/验证选超参，外层从未碰过的盲测窗口只跑 1 次记分）。",
+              "text": "1. **测试块标签真实跨度**：样本 `10` 标签覆盖 `[10, 12]`，样本 `13` 标签覆盖 `[13, 15]`，因此测试块并集时间跨度为 **`[10, 15]`**。\n2. **精确净化与隔离带下标**：按区间重叠条件 $$t_{i,0} \\le 15 \\text{ 且 } t_{i,1} \\ge 10$$：① **左侧净化剔除**：`i = 8`（区间 `[8, 10]`）与 `i = 9`（区间 `[9, 11]`）的标签终点闯入 `10`，故剔除 **`[8, 9]`**；② **右侧净化剔除**：`i = 14`（区间 `[14, 16]`）与 `i = 15`（区间 `[15, 17]`）的特征起点落在测试块标签尾巴 `[10, 15]` 内，故剔除 **`[14, 15]`**；③ **右侧 Embargo 隔离带**：在测试标签终点 `15` 之后追加 `2` 期缓冲，剔除 **`[16, 17]`**；④ **最终干净训练集**：**`[0, 1, 2, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23]`**（共 14 个样本，与测试块零时间重叠）。\n3. **CPCV 组合与路径核算**：切分总数为 $$\\binom{6}{2} = \\mathbf{15}$$ 次；每组在所有切分中作为测试集出现的次数即完整样本外路径数 $$\\varphi(6, 2) = \\frac{2}{6}\\binom{6}{2} = \\binom{5}{1} = \\mathbf{5}$$ 条。相较单路径 Walk-Forward 只能观测单一历史轨迹（估计方差极大且易受早期冷启动样本浪费影响），CPCV 通过生成多条完整样本外净值路径的**夏普分布**，能直接量化样本外绩效方差与过拟合敏感度。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-walk-forward-regime-stress-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-walk-forward-regime-stress-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "预测未来 20 个交易日累计收益的模型，若按时间顺序把第 1–500 天作训练集、第 501–600 天作测试集，且第 495 天的训练样本标签覆盖了第 495–515 天的价格走势。即使严格按时间切分，为什么依然存在信息泄漏？",
+      "version": "3.0.0",
+      "baselinePrompt": "某日频策略预测“未来 5 个交易日累计收益”，研究员虽然关闭了随机打乱、严格按时间顺序做了 5 折交叉验证（第 1–80 天训练、第 81–100 天测试），却依然发生了隐蔽的未来信息泄漏。这 4 天泄漏具体发生在哪几个样本下标上？",
       "transfer": {
         "id": "public-course-walk-forward-regime-stress-2-transfer",
-        "version": "2.0.0",
-        "prompt": "Marcos López de Prado 提出的 **Combinatorial Purged Cross-Validation（CPCV）** 相比单一历史路径 Walk-Forward 解决了什么核心痛点？为什么仅有一条真实历史路径容易让人误判策略稳健性？",
+        "version": "3.0.0",
+        "prompt": "某团队使用 `skfolio` 的 `CombinatorialPurgedCV`（$$N = 8$$ 组、$$k = 2$$ 测试组）评估一套多资产组合策略，跑出了 7 条漂亮的样本外路径并立刻欢呼“绝对无未来泄漏”。可复审代码时发现两个问题：① 策略输入特征包含「过去 20 日滚动波动率」，而团队把 `embargo_size` 设为了 `0`；② 策略本身依赖「过去 12 个月宏观通胀体制演进顺序」，而 CPCV 的某几折里用 2023–2024 年高利率数据训练了模型、再去测试 2019–2020 年低利率阶段。\n\n请指出这两处进阶边界漏洞：① 为什么即便标签无重叠（Purging 已做完），在 20 日滚动特征下把 `embargo_size = 0` 仍会在右边界泄露测试块信息？② CPCV 用“未来块训练、过去块测试”在哪些策略上合用，在哪些存在缓慢宏观结构漂移的策略上必须回退搭配 Walk-Forward？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的量化推导与实证依据",
+            "label": "你的时间切分与 CPCV 适用边界判断",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "统计假设与失效边界",
+            "label": "净化参数设定与方法搭配兜底",
             "type": "text"
           }
         ],
-        "reference": "传统 Walk-Forward 只在唯一一条历史时间轴上产出 1 条样本外净值曲线，统计检验力很弱（万一测试期恰好碰上一轮风格顺风车，烂策略也会看起来很稳）。CPCV 将时间切为 $N$ 组、每次选 $k$ 组作测试并严格执行 Purge + Embargo，组合成 $\\binom{N}{k}$ 条不同的历史拼装路径，直接产出**样本外夏普比率的完整经验分布**，从而精准计算回测过拟合概率（PBO）。",
+        "reference": "1. **Embargo 为零导致特征侧序列泄漏**：Purging 只切掉了标签区间重叠，但紧接测试块终点之后的第 1–20 个训练样本，其输入特征「过去 20 日滚动波动率」仍直接包含了测试块末尾的价格波动！在金融高自相关序列下，不设 `embargo_size`（通常取总样本 1%–2% 或覆盖关键滚动特征回看期），模型仍可借助右边界紧邻训练样本反推测试块末尾状态。\n2. **CPCV 的反时间序适用边界**：CPCV 非常适合检验**平稳或弱平稳横截面 Alpha、统计套利与风险平价组合优化**（这类任务重点评估样本外估计方差与参数过拟合概率，需要多路径分布）。但对于强依赖宏观单向演进、市场微结构不可逆变迁（如低利率转向高利率、交易制度永久改变）的策略，用未来体制训练去测过去仍可能隐含宏观体制外推假设。最佳工程实践是**双轨互补**：用 CPCV 测参数稳健性与过拟合分布，再辅以严格单向时间序的 **Walk-Forward** 与独立锁定未来盲测区确认时间外推有效性。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "Purge 与 Embargo 边界推导无误",
+          "label": "跨期标签重叠识别与 Purging / Embargo 精确下标手算",
           "anchors": [
             {
               "level": 0,
-              "description": "使用随机 shuffle K-Fold 或仅按起点切分无视多日标签重叠。"
+              "description": "以为关闭随机打乱就能杜绝泄漏，忽略多日标签跨期重叠与测试块右侧序列相关污染。"
             },
             {
               "level": 1,
-              "description": "知道要剔除左侧重叠，但漏算了右侧 Embargo 隔离带或索引边界算错 10 天。"
+              "description": "知道要在左边界净化重叠样本，但遗漏测试块标签尾巴向右侧延伸的重合区间或 Embargo 隔离带。"
             },
             {
               "level": 2,
-              "description": "准确给出左侧 `[390, 399]` 净化与右侧 Embargo 区间，并解释序列自相关传播机理。"
+              "description": "精准写出区间重叠不等式，准确手算左净化、右净化与 Embargo 剔除下标，并能解释滚动特征对 Embargo 宽度的约束。"
             }
           ],
-          "remediation": "运行本节 Python PurgedKFold 切分器，打印每折的训练/测试/隔离索引检查零交集。",
+          "remediation": "重读正文「10 分钟速通卡」及第 2 节 24 日样本精确下标手算表，运行 Python 切分脚本核对零重叠断言。",
           "goalIds": [
             "public-course-walk-forward-regime-stress-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "防止超参泄露与嵌套验证清晰",
+          "label": "Walk-Forward 与组合净化验证 CPCV 的路径分布权衡",
           "anchors": [
             {
               "level": 0,
-              "description": "用测试集曲线反复调参后仍宣称是样本外成绩。"
+              "description": "混淆 Walk-Forward、Purged K-Fold 与 CPCV，算不出 CPCV 的切分数与完整路径数。"
             },
             {
               "level": 1,
-              "description": "知道滚动窗口和扩张窗口区别，但未提出嵌套验证阻断超参泄漏。"
+              "description": "能算出组合数，但未能从样本外方差估计、路径分布与宏观单向演进假设角度对比 Walk-Forward 与 CPCV 的取舍。"
             },
             {
               "level": 2,
-              "description": "系统对比扩张/滑动权衡，并落实内层调参、外层一次性盲测的 Nested Walk-Forward。"
+              "description": "准确推导 CPCV 切分与路径数公式，清晰权衡单路径历史外推与多路径分布估方，并制定双轨互补验证流程。"
             }
           ],
-          "remediation": "复查正文第一、二节嵌套步进与 Purged CV 流程。",
+          "remediation": "复看正文第 1、3 节三范式对比表与 skfolio CombinatorialPurgedCV 参数说明。",
           "goalIds": [
             "public-course-walk-forward-regime-stress-2-goal-2"
           ]
         }
       ],
-      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
+      "judgment": "时间切分机制、精确下标推导与验证架构选型采用分项量规自评，程序核验提交完整度；本课程严格面向可复现量化研究与模拟盘验证，不构成实盘交易指导。"
     },
     "dataset": {
       "id": "public-course-walk-forward-regime-stress-2-scenario",
-      "version": "2.0.0",
-      "title": "本节量化建模与验证情境",
-      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
-      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
-      "grain": "单个量化研究或组合执行情境",
-      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
-      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
+      "version": "3.0.0",
+      "title": "24 交易日多日标签区间重叠与 CPCV(N=6, k=2) 净化切分推演场景",
+      "provenance": "依据 skfolio 官方 CombinatorialPurgedCV 指南、López de Prado 金融机器学习验证体系与 FPP3 Time Series Cross-Validation 构造的教学推演数据。",
+      "purpose": "手算并程序化验证多日持仓标签在训练/测试边界的 Purging 净化与 Embargo 隔离带精确下标，并演示 CPCV 组合路径生成。",
+      "grain": "24 个连续交易日观测事件（含起止时间戳 [t0, t1]）及 N=6 分组组合切分矩阵。",
+      "coverage": "覆盖随机 K 折失效机理、锚定与滑动 Walk-Forward、区间重叠净化、Embargo 缓冲带与 CPCV 组合路径数推导。",
+      "timeSemantics": "每个观测样本携带显式特征时点 t0 与标签结算终点 t1，严格禁止训练与测试区间产生任何交集。",
       "limitations": [
-        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
-        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
+        "若标签采用动态三屏障（Triple-Barrier）等变长止盈止损窗口，每个样本的 t1 长度不同，净化程序必须逐样本读取真实 t1 而非假设固定常数 H。",
+        "所有切分器仅用于离线量化模型验证与模拟盘前研究，不涉及实盘交易执行。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 无泄漏时间切分：Walk-Forward 滚动步进、净化交叉验证（Purged K-Fold）与 Embargo 隔离带\n\n金融时间序列不是独立同分布（i.i.d.）的掷骰子——相邻两天的特征高度自相关，多日收益标签彼此重叠。用机器学习教科书里的随机 `train_test_split` 切金融数据，等同于把明天的考题答案偷偷夹进今天的练习册。\n\n## 学完能做什么\n\n- 实现无泄漏的 **Walk-Forward 滚动步进**、**Purged K-Fold 净化切分** 与 **Embargo 隔离缓冲带**。\n- 彻底堵死 **标签重叠泄漏** 与超参数选择泄露两类隐蔽回测作弊。\n\n## 一、为什么多日标签会触发「标签重叠泄漏」\n\n假设策略在交易日 $$t$$ 发出预测，标签 $$y_t = (P_{t+H} - P_t)/P_t$$ 跨越未来 $$H=20$$ 个交易日。即便按时间顺序严格切分，只要训练样本的评价终点 $$t_{\\text{end}} = t + H$$ 跨过了测试集起点 $$t_{\\text{test,start}}$$，训练模型就已偷看了测试集前 $$H$$ 天的真实市场涨跌！\n\n更隐蔽的是测试集**紧后面**的训练样本（在 K-Fold 场景下）：因为波动率聚集和宏观趋势具有强序列相关性，紧跟在测试集后几天的样本走势与测试集高度同构。\n\n## 二、Walk-Forward 滚动步进 vs Purged K-Fold + Embargo\n\n1. **Walk-Forward 滚动步进（严格因果单向推进）**：\n   - 切分为多段滚动 `[训练窗口 -> 验证调参 -> 严格冻结的样本外测试段]`，每前进一步都在训练与测试之间留出长度 $$\\ge H$$ 的隔离空窗；\n   - **扩张窗口（Expanding）**：保留全部历史，方差低但对市场结构突变反应慢；\n   - **滑动窗口（Rolling）**：丢弃陈旧样本，适应快但估计方差大，易在短周期里追高杀低。\n2. **Purged K-Fold 净化切分 + Embargo 隔离缓冲带**（López de Prado, 2018）：\n   - **Purging（净化）**：剔除所有标签时间区间 $$[t_i^{\\text{start}}, t_i^{\\text{end}}]$$ 与测试集区间有任意交集的训练样本；\n   - **Embargo（隔离带）**：在每个测试折结束后，额外剔除紧随其后的 $$e$$ 个交易日（通常取总样本的 1%～2% 或 $$\\ge H$$）不进入训练集，切断序列自相关回流。\n\n## 三、Python 可复算：带 Purge 与 Embargo 的时序切分器\n\n```python\ndef purged_kfold_splits(n_samples: int, n_splits: int = 5, horizon: int = 10, embargo: int = 10):\n    fold_size = n_samples // n_splits\n    splits = []\n    for k in range(n_splits):\n        test_start = k * fold_size\n        test_end = n_samples if k == n_splits - 1 else (k + 1) * fold_size\n        # 左侧净化: 剔除 [test_start - horizon, test_start)\n        left_end = max(0, test_start - horizon)\n        # 右侧净化 + Embargo: 剔除 [test_end, test_end + horizon + embargo)\n        right_start = min(n_samples, test_end + horizon + embargo)\n        train_idx = list(range(0, left_end)) + list(range(right_start, n_samples))\n        test_idx = list(range(test_start, test_end))\n        splits.append((train_idx, test_idx))\n    return splits\n\nfor i, (tr, te) in enumerate(purged_kfold_splits(1000, n_splits=5, horizon=10, embargo=10), 1):\n    # 断言：训练样本末尾标签绝对不会触碰测试集起点\n    left_tr = [x for x in tr if x < te[0]]\n    right_tr = [x for x in tr if x > te[-1]]\n    assert not left_tr or left_tr[-1] + 10 < te[0]\n    gap_r = (right_tr[0] - te[-1]) if right_tr else None\n    print(f\"Fold {i}: test=[{te[0]}..{te[-1]}], train_size={len(tr)}, right_gap={gap_r}\")\n```\n\n## 四、反例：把样本外测试集当成调参裁判\n\n即使写对了 Walk-Forward，只要研究员反复调整特征、止损比例和正则系数并盯着同一份测试集净值曲线挑最好的一版，**样本外测试集就已经退化成了训练集**。唯一防线是 **三段隔离（Train / Validation / Locked Holdout）**，最终锁定盲测集全生命周期只允许打开验收 1 次！\n\n## 使用时注意\n\n- 做特征缩放、缺失值中位数、PCA 主成分拟合时，`fit()` 只能跑在每一折的 `train_idx` 上，绝不能提前在全量数据上 `fit`！\n\n参考权威来源：[Time series cross-validation](https://otexts.com/fpp3/tscv.html)；[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[arXiv q-fin.PM 组合管理与因子投资前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10)",
+    "lesson": "# 无泄漏时间切分：Walk-Forward 滚动步进、净化交叉验证（Purged K-Fold）与 Embargo\n\n许多量化团队早已学乖，不再对金融数据做随机打乱 K 折；他们关闭了 `shuffle=True`，按时间先后切出 5 折来做交叉验证。可模型预测「未来 5 日收益」的验证 AUC 还是莫名冲到了 `0.64`，一上模拟盘（Paper Trading）立刻掉回 `0.51`。罪魁祸首藏在每一折交界处那几根短短的 K 线上：**多日持仓标签天然跨越多个交易日，把训练集末尾与测试集开头死死粘在了一起**。\n\n本节依据开源组合工程库 `skfolio` 官方文档与发布特性及 *FPP3* 时间序列交叉验证规范，先用 10 分钟速通卡零门槛扫清时间序列防穿越障碍，再系统落地 **Walk-Forward 锚定与滑动窗**、**标签跨期重叠泄漏** 判定、**Purged K-Fold 净化剔除**、**Embargo 隔离带缓冲** 与 **组合净化验证 CPCV**。\n\n## 学完能做什么\n\n- 精准识别多日持仓导致的 **标签跨期重叠泄漏**，并手算 **Purged K-Fold 净化剔除** 与 **Embargo 隔离带缓冲** 应移除的样本下标。\n- 对比 **Walk-Forward 锚定与滑动窗** 与 **组合净化验证 CPCV** 在单路径外推与多路径分布方差估计上的取舍，写出可复现的 Python 净化切分器。\n\n## 【10 分钟速通卡】为什么金融时间序列不能随机打乱做 K 折交叉验证\n\n给猫狗照片做分类时，第 10 张照片是猫并不会影响第 11 张照片是狗，把数据集随机打乱做 5 折交叉验证完全公平。但金融行情像连绵不断的天气记录，**今天的价格与波动率里深深印着昨天和明天的影子**：\n\n1. **前后夹击偷看答案**：假如 3 月 15 日大盘暴跌被划进测试集，而 3 月 14 日和 3 月 16 日留在训练集，模型只需看一眼前后两天的恐慌指数与均线位置，就能把夹在中间的 3 月 15 日猜个八九不离十——这相当于拿着明天的天气预报去猜今天的暴雨。\n2. **多日标签自带「跨天胶水」**：如果你预测的是「未来 5 天涨跌」，那么周一的答案包含了周二到周五的收盘价，周二的答案包含了周三到下周一的收盘价，相邻样本共享 80% 相同行情，打乱切分等于把同一份考卷复印撕开、一半放训练一半放考试。\n3. **唯一出路**：既要按连续时间块切分，又必须在训练块与测试块的交界处拿手术刀切掉重叠标签（**Purging 净化**）并留出一段冷却隔离带（**Embargo**）。如果你已经熟悉这两条原则，可直接跳过本卡进入下面的精确推导。\n\n## 一、Walk-Forward 锚定与滑动窗：单路径验证的优势与盲区\n\n依据 *FPP3* 时间序列交叉验证（TSCV）框架，**Walk-Forward 锚定与滑动窗** 是量化研究最直观的因果步进范式：按严格时间先后切出测试期，每次只用过去数据训练或挑参，然后向前推进。\n\n- **锚定窗（Anchored / Expanding Walk-Forward）**：训练起点锚定在 $$t=1$$，训练终点随滚动推进不断扩张，样本量大、参数估计方差低，但体制剧变时历史包袱重。\n- **滑动窗（Sliding / Rolling Walk-Forward）**：维持固定训练窗长 $$W$$ 同步右移，主动遗忘陈旧宏观结构，但短窗易放大参数估计噪音。\n\n然而，无论锚定还是滑动，传统 Walk-Forward 都有两大统计学软肋：**① 早期大量历史数据无法用作样本外测试**（浪费样本）；**② 全程只产出「唯一一条」历史样本外路径**。仅凭这一条轨迹，你无法判断测出的夏普 `1.15` 究竟是真实均值，还是恰巧踩中了这一条历史路径的幸运尾部，导致过拟合检测极度缺乏统计把握。\n\n依据：[Time series cross-validation](https://otexts.com/fpp3/tscv.html)\n\n## 二、标签跨期重叠泄漏、Purged K-Fold 净化剔除与 Embargo 隔离带缓冲\n\n想在多折交叉验证中既充分利用全历史、又彻底杜绝信息穿越，必须给每个样本 $$i$$ 显式绑定起止事件区间 $$[t_{i,0}, t_{i,1}]$$（$$t_{i,0}$$ 为特征观测时刻，$$t_{i,1}$$ 为持仓收益或三屏障标签结算终点）。当测试折集合为 $$\\mathcal{T}$$ 时，任意训练样本 $$i$$ 与测试样本 $$j \\in \\mathcal{T}$$ 发生 **标签跨期重叠泄漏** 的充要条件是两区间存在交集：\n\n$$\n[t_{i,0}, t_{i,1}] \\cap [t_{j,0}, t_{j,1}] \\neq \\varnothing \\iff t_{i,0} \\le t_{j,1} \\;\\text{且}\\; t_{i,1} \\ge t_{j,0}\n$$\n\n据此在测试折两侧执行两步手术：\n1. **Purged K-Fold 净化剔除**：令测试折最早特征起点为 $$t_{\\text{test,min}} = \\min_{j \\in \\mathcal{T}} t_{j,0}$$、最晚标签终点为 $$t_{\\text{test,max}} = \\max_{j \\in \\mathcal{T}} t_{j,1}$$。凡满足 $$t_{i,0} \\le t_{\\text{test,max}}$$ 且 $$t_{i,1} \\ge t_{\\text{test,min}}$$ 的训练样本（包括左边界标签尾巴闯入测试区的样本，以及右边界起点落在测试标签尾巴里的样本），**全部从训练集剔除**。\n2. **Embargo 隔离带缓冲**：金融特征与收益存在强序列自相关，紧接测试区标签终点 $$t_{\\text{test,max}}$$ 之后的若干训练样本（如 $$t_{\\text{test,max}} < t_{i,0} \\le t_{\\text{test,max}} + e$$）仍携带测试区末尾状态。须在测试区右侧再额外切除长度为 $$e$$（通常取总样本 `1%–2%` 或覆盖特征滚动回看期）的隔离带。\n\n### 慢动作手算：$$T = 24$$ 日、3 日持有标签（$$t_{i,1} = i+2$$）、测试块 `[10..13]`、$$e = 2$$\n\n| 下标区段 | 样本事件区间 $$[t_{i,0}, t_{i,1}]$$ | 处置动作 | 精确原因 |\n|---|---|---|---| \n| `0..7` | `[0,2]` 至 `[7,9]` | **保留（左训练）** | 最晚终点 `9 < 10`，与测试块 `[10, 15]` 零交集 |\n| **`8, 9`** | `[8,10]`, `[9,11]` | **左侧 Purging 净化** | 标签终点 `10, 11` 闯入测试起点 `10` |\n| **`10..13`** | `[10,12]` 至 `[13,15]` | **测试集（Test）** | 测试并集覆盖真实时间跨度 **`[10, 15]`** |\n| **`14, 15`** | `[14,16]`, `[15,17]` | **右侧 Purging 净化** | 特征起点落在测试标签尾巴 `[14, 15]` 内 |\n| **`16, 17`** | `[16,18]`, `[17,19]` | **Embargo 隔离带** | 紧邻 $$t_{\\text{test,max}} = 15$$ 后 `2` 期自相关缓冲 |\n| `18..23` | `[18,20]` 至 `[23,23]` | **保留（右训练）** | 完全隔离，可安全用于训练 |\n\n最终干净训练集精确为 **`[0, 1, 2, 3, 4, 5, 6, 7, 18, 19, 20, 21, 22, 23]`**（14 个样本），彻底斩断双边信息渗透！\n\n## 三、组合净化验证 CPCV：从单一路径跃升到回测路径分布\n\n为解决单路径 Walk-Forward 方差过大的难题，López de Prado 提出并在 `skfolio` 中原生工程化的 **组合净化验证 CPCV**（`CombinatorialPurgedCV`）将整条时间轴按顺序等分为 $$N$$ 个连续大组，每次抽取 $$k$$ 组作测试集、其余 $$N-k$$ 组经 Purging 与 Embargo 净化后作训练集，遍历全部 $$\\binom{N}{k}$$ 种组合。每个时间组在全部切分中充当测试集的次数，恰好等于可无重叠拼接出的**完整样本外回测路径总数 $$\\varphi(N, k)$$**：\n\n$$\n\\text{切分总数} = \\binom{N}{k}, \\qquad \\varphi(N, k) = \\frac{k}{N}\\binom{N}{k} = \\binom{N - 1}{k - 1}\n$$\n\n例如取经典参数 $$N = 6, k = 2$$：一共执行 $$\\binom{6}{2} = \\mathbf{15}$$ 次净化训练/测试，能拼出 $$\\varphi(6, 2) = \\mathbf{5}$$ 条互异的完整历史样本外净值曲线！\n\n| 验证范式 | 样本外路径数 | 防跨期标签泄漏 | 估方能力 | 工程取舍与 `skfolio` 对应 |\n|---|---:|---|---|---|\n| **Walk-Forward** | `1` 条 | 需手动防边界重叠 | 弱（单路径高方差） | 严格单向因果，最贴近真实时间外推 |\n| **Purged K-Fold** | `1` 条拼接 | 强（Purging + Embargo） | 中等 | 比 Walk-Forward 更好利用全样本 |\n| **CPCV** | $$\\binom{N-1}{k-1}$$ 条 | 强（每边界双侧净化） | **极强（产出夏普分布）** | 对应 `skfolio.model_selection.CombinatorialPurgedCV(n_folds, n_test_folds, purged_size, embargo_size)` |\n\n依据：[skfolio 官方用户指南（组合优化、风险预算、HRP 与净化交叉验证）](https://skfolio.org/user_guide/index.html)；[skfolio 官方版本发布流（风险预算、HRP 与组合交叉验证演进）](https://github.com/skfolio/skfolio/releases.atom)\n\n## 四、可执行 Python 实战：Purged K-Fold + Embargo 与 CPCV 切分器\n\n```python\nimport itertools, math\n\ndef purged_embargo_split(intervals, test_idx, embargo=2):\n    test_set = set(test_idx)\n    t_min = min(intervals[j][0] for j in test_idx)\n    t_max = max(intervals[j][1] for j in test_idx)\n    purged_l, purged_r, embargoed, train = [], [], [], []\n    for i, (t0, t1) in enumerate(intervals):\n        if i in test_set:\n            continue\n        if t0 <= t_max and t1 >= t_min:\n            (purged_l if i < test_idx[0] else purged_r).append(i)\n        elif t_max < t0 <= t_max + embargo:\n            embargoed.append(i)\n        else:\n            train.append(i)\n    # 零重叠安全断言\n    for i in train:\n        t0, t1 = intervals[i]\n        assert not (t0 <= t_max and t1 >= t_min), f\"发现泄漏下标 {i}\"\n    return train, purged_l, purged_r, embargoed\n\nT, H, embargo = 24, 3, 2\nintervals = [(i, min(T - 1, i + H - 1)) for i in range(T)]\ntrain, pl, pr, emb = purged_embargo_split(intervals, [10, 11, 12, 13], embargo)\nprint(f\"左净化={pl} | 右净化={pr} | Embargo隔离={emb}\")\nprint(f\"干净训练集({len(train)}条)={train}\")\n\n# 演示 CPCV(N=6, k=2) 组合数与完整样本外路径数（生产工程可直接调用 skfolio CombinatorialPurgedCV）\nN, k = 6, 2\nsplits = list(itertools.combinations(range(N), k))\nprint(f\"CPCV(N={N}, k={k}): 切分总数={len(splits)} -> 完整样本外路径数={math.comb(N - 1, k - 1)}\")\n```\n\n## 五、边界反例与常见陷阱\n\n1. **反例一：动态持仓期限却写死固定 `purged_size`**。若采用三屏障止盈止损（有的交易 1 天平仓、有的持有 18 天），固定剔除 3 天会漏掉长持仓的跨期泄漏；净化器必须读取每条样本真实的 $$[t_{i,0}, t_{i,1}]$$ 区间。\n2. **反例二：只跑 CPCV 却不配单向 Walk-Forward**。CPCV 含「未来组训练、过去组测试」切分，适合平稳截面因子与方差估计；若策略受不可逆宏观体制或交易制度变迁主导，仍须叠加单向 Walk-Forward 与锁定未来盲测区复核。\n\n## 使用时注意\n\n- 无泄漏切分产出了干净的多条样本外路径；下一节将在此基础上引入严格统计过拟合门禁——Deflated Sharpe Ratio（DSR）与回测过拟合概率（PBO）。\n- 本节代码与验证范式严格服务于量化建模交叉验证与模拟盘前审计，不涉及任何实盘接口或自动化实盘交易。\n\n参考权威来源：[skfolio 官方用户指南（组合优化、风险预算、HRP 与净化交叉验证）](https://skfolio.org/user_guide/index.html)；[skfolio 官方版本发布流（风险预算、HRP 与组合交叉验证演进）](https://github.com/skfolio/skfolio/releases.atom)；[Time series cross-validation](https://otexts.com/fpp3/tscv.html)。\n\n教学案例为合成量化研究情境。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "skfolio-docs",
+        "version": "42c747b151b887e8bd0f202c6104fc59cf5a47a45dd05fb9d866adb6e17092ff",
+        "title": "skfolio 官方用户指南（组合优化、风险预算、HRP 与净化交叉验证）",
+        "author": "skfolio Developers",
+        "url": "https://skfolio.org/user_guide/index.html",
+        "locator": "参见 skfolio User Guide Model Selection 与 CombinatorialPurgedCV 章节",
+        "teachingUse": "提供 Purged K-Fold、Embargo 与组合净化交叉验证（CPCV）的标准接口设计与工程实现规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-skfolio-releases",
+        "version": "eac05e2fd65b5b2d26383a997bc23b2c76f468524f0f4b3269f370b26ba6ccc4",
+        "title": "skfolio 官方版本发布流（风险预算、HRP 与组合交叉验证演进）",
+        "author": "skfolio Developers",
+        "url": "https://github.com/skfolio/skfolio/releases.atom",
+        "locator": "参见 skfolio 版本发布说明中组合交叉验证与多路径评估演进",
+        "teachingUse": "追踪现代开源组合优化与净化交叉验证工具的迭代演进与接口边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
         "id": "forecast-accuracy",
-        "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1",
+        "version": "17a387b5ffa27bcdbe34a3c842135d94e7ae707cf34819eae4d2a9dbf0e42507",
         "title": "Time series cross-validation",
-        "author": "otexts.com",
+        "author": "OTexts · Rob Hyndman (FPP3)",
         "url": "https://otexts.com/fpp3/tscv.html",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "参见 FPP3 Time Series Cross-Validation 滚动原点与步长验证章节",
+        "teachingUse": "提供 Walk-Forward 锚定与滑动时间序列交叉验证的经典统计学框架。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "hyndman-fpp3",
-        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
-        "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
-        "author": "OTexts · Rob Hyndman",
-        "url": "https://otexts.com/fpp3/",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "qc-overfit",
-        "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
-        "title": "Research Guide",
-        "author": "quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-qfin-pm",
-        "version": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f",
-        "title": "arXiv q-fin.PM 组合管理与因子投资前沿论文流",
-        "author": "arXiv q-fin.PM",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1量化论文源；追踪多因子正交、组合优化、风险平价与过拟合检验。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "预测未来 20 个交易日累计收益的模型，若按时间顺序把第 1–500 天作训练集、第 501–600 天作测试集，且第 495 天的训练样本标签覆盖了第 495–515 天的价格走势。即使严格按时间切分，为什么依然存在信息泄漏？",
+    "question": "某日频策略预测“未来 5 个交易日累计收益”（样本 i 的标签依赖 i 至 i+4 共 5 天价格），按时间顺序切分第 1–80 天为训练集、第 81–100 天为测试集。如果不做 Purging 净化，训练集中有哪几个样本的标签已经提前闯进了测试集？",
     "options": [
-      "存在边界标签重叠泄漏：训练集末尾 19 天的标签横跨了切分点并窥见了测试集前期的未来走势，必须 Purge 剔除所有评估终点越过测试集起点的训练样本",
-      "只要训练样本起始日 495 早于测试起点 501，就绝对不会有信息泄漏",
-      "只要把训练集随机打乱再切分就能消除这个边界泄漏"
+      "没有泄漏，因为训练集最大下标 80 严格小于测试集最小下标 81。",
+      "第 77、78、79、80 天这 4 个训练样本，因为它们的 5 日持有标签终点分别落到了第 81、82、83、84 天，已提前窥见测试集价格。",
+      "只有第 80 天这 1 个样本存在重叠，剔除它即可完全消除泄漏。"
     ],
-    "correctIndex": 0,
-    "explanation": "金融多期标签（如未来 20 日收益或 Triple-Barrier 止盈止损标签）具有时间跨度 $$[t_{\\text{start}}, t_{\\text{end}}]$$。任何与测试区间有交集的训练样本都必须净化剔除（Purge），并在测试集结束后再加一段隔离缓冲带（Embargo）以阻断序列自相关泄漏！"
+    "correctIndex": 1,
+    "explanation": "预测未来 5 日收益时，样本 77 的标签跨度为 [77, 81]，样本 78 为 [78, 82]，样本 79 为 [79, 83]，样本 80 为 [80, 84]，全部与测试集起点 81 重叠！必须通过 Purging 将这 4 个样本从训练集剔除。"
   },
   "concepts": [
-    "Walk-Forward 滚动步进",
-    "Purged K-Fold 净化切分",
-    "Embargo 隔离缓冲带",
-    "标签重叠泄漏"
+    "Walk-Forward 锚定与滑动窗",
+    "标签跨期重叠泄漏",
+    "Purged K-Fold 净化剔除",
+    "Embargo 隔离带缓冲",
+    "组合净化验证 CPCV"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:20:00.000Z",
+    "note": "已完成进阶量化验证第 2 节重构编审：内置 10 分钟速通卡、覆盖 Walk-Forward 锚定与滑动窗、24 日样本 Purged K-Fold 与 Embargo 精确下标手算、CPCV 路径组合推导与可执行 Python 切分器，5 项星图概念 100% 锚定；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "forecast-accuracy": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1",
-      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
-      "qc-overfit": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
-      "arxiv-qfin-pm": "4b81ed06008ee62b91af43cd8bb4a44d0d452d08d56b60d53a45f80fd840d23f"
+      "skfolio-docs": "42c747b151b887e8bd0f202c6104fc59cf5a47a45dd05fb9d866adb6e17092ff",
+      "gh-skfolio-releases": "eac05e2fd65b5b2d26383a997bc23b2c76f468524f0f4b3269f370b26ba6ccc4",
+      "forecast-accuracy": "17a387b5ffa27bcdbe34a3c842135d94e7ae707cf34819eae4d2a9dbf0e42507"
     },
     "sourceUrls": {
-      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html",
-      "hyndman-fpp3": "https://otexts.com/fpp3/",
-      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
-      "arxiv-qfin-pm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=10"
+      "skfolio-docs": "https://skfolio.org/user_guide/index.html",
+      "gh-skfolio-releases": "https://github.com/skfolio/skfolio/releases.atom",
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html"
     },
-    "contractHash": "0be37eaa563e04d4eda546b962b650e8e156b0d1b8d31dcfe8959a74209e7d19"
+    "contractHash": "5b4b76548912160608f32f0caeae162638cecd0b68526baba5fe7b3820604210"
   }
 }

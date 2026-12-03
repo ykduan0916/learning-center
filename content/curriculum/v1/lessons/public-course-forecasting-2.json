@@ -2,232 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-forecasting-2",
-      "version": "2.0.0",
-      "title": "经典时序强基线：季节分解（STL）、ETS 指数平滑、ARIMA 与滚动原点评估（MASE）",
-      "subtitle": "Rob Hyndman 主持的多届 M-Competition 预测大赛一再证明：绝大多数花哨的深度学习时序模型，在严格滚动验证下甚至打不过季节朴素基线与 ETS/ARIMA 组合。",
+      "version": "3.0.0",
+      "title": "分解与状态空间平滑基线：STL 季节分解、ETS 指数平滑与滚动原点 MASE 评估",
+      "subtitle": "系统拆解 STL 稳健季节趋势分解、ETS 误差趋势季节状态空间族谱与阻尼趋势防发散机制，建立滚动原点交叉验证与尺度无关 MASE 评估，彻底避开 MAPE 零值爆炸与不对称偏置陷阱。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-forecasting-2-goal-1",
-          "statement": "能基于 ACF/PACF 与 AICc 准则识别 ARIMA(p,d,q) 与 ETS 状态空间模型，并先建立严格可比对的朴素/季节朴素基线。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能运用 STL 拆解商品/宏观/财报季数据的趋势、季节与异常残差，并用阻尼 ETS 指数平滑建立极难被击败的强统计基线。",
+          "evidence": "完成季度商品与财报场景的 STL 分解策略及阻尼 ETS 参数选型，保留数值推演与防泄漏边界。"
         },
         {
           "id": "public-course-forecasting-2-goal-2",
-          "statement": "能区分 MAPE 在近零值下的爆炸陷阱，改用尺度无关的 MASE 与滚动原点时间交叉验证客观评判预测精度。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能使用滚动原点评估与 MASE（相对朴素基线的尺度无关误差）规避 MAPE 零值爆炸，判断复杂模型是否真跑赢了随机游走。",
+          "evidence": "完成含零值序列的 MAPE 陷阱拆解与 MASE 核算，建立严格事前（Ex-ante）滚动原点评测流程。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-forecasting-2-start-1",
-          "statement": "建议结合《时间序列与波动率预测：平稳性检验、ARIMA/ETS 基线与 GARCH 条件异方差》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某电商需求预测项目上了一套复杂 Transformer 模型，报告称测试集 MAPE（平均绝对百分比误差）只有 18%。但你一查，同期的「季节朴素基线（直接用上周同一天销量当预测值）」MAPE 居然只有 15%。这说明了什么？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成本课第 1 节，理解时间序列平稳性、趋势漂移与对数方差稳定化变换。",
+          "checkPrompt": "某大宗商品需求预测团队用复杂神经网络替代经典模型，报告测试集 MAPE 为 `18%`，但复核发现同期的季节朴素基线（直接沿用去年同期值）MAPE 仅为 `15%`，且部分淡季观测值接近 0。这份验收报告暴露了哪两项关键问题？",
+          "ifUnknown": "先凭直觉写出你的怀疑点，再进入正文对照 MASE 标尺与阻尼 ETS 强基线逐项验证。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 STL 稳健分解机制、ETS 状态空间与阻尼趋势多步手算表、MAPE 陷阱对比及纯 Python 阻尼 Holt-Winters 滚动 MASE 评估器。"
       },
       "materials": [
         {
           "id": "hyndman-fpp3",
-          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
-        },
-        {
-          "id": "forecast-validation",
-          "version": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49"
+          "version": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914"
         },
         {
           "id": "forecast-accuracy",
-          "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1"
+          "version": "17a387b5ffa27bcdbe34a3c842135d94e7ae707cf34819eae4d2a9dbf0e42507"
+        },
+        {
+          "id": "forecast-validation",
+          "version": "eb3a7f9424189e40651aa22f8ef888d64bf888c66594acc7b8c8849cfa7933ac"
         }
       ],
       "activities": [
         {
           "id": "public-course-forecasting-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某周频商品销量在过去 5 周的真实值为 `[100, 120, 0, 5, 110]`，模型 A 预测 `[105, 115, 2, 10, 108]`，而一阶朴素基线（用上一期真实值预测本期）在最后 4 周（索引 1..4）的平均绝对误差 $$|y_t - y_{t-1}|$$ 为 `65.0`。\n\n请完成计算与选型判断：\n1. 为什么直接计算 **MAPE**（$$\\frac{1}{n}\\sum |y_t - \\hat{y}_t|/|y_t|$$）会在第 3 周（$$y_3=0$$）直接**除以零报错**，并在第 4 周（$$y_4=5, \\hat{y}_4=10$$）产生畸高的 100% 惩罚，从而诱导模型系统性**低估预测值**？\n2. 改算模型 A 在这 5 周的 **MAE** 与 **MASE**（以训练集朴素误差 `65.0` 缩放），判断模型 A 是否具备正预测技能；\n3. 说明面对「既有长期趋势、又有强年度乘法季节性（旺季波动振幅随基数放大）」的业务序列时，**ETS(M,A,M)** 或 **STL + ARIMA** 为何比纯加法模型更准确。",
+          "instructions": "某季度大宗商品消费与财报营收研究数据集含 5 期测试样本真实值 `[100, 120, 0, 5, 110]`，候选模型 A 预测 `[105, 115, 2, 10, 108]`；在对应训练样本上，朴素基线一步绝对误差均值 $$\\text{MAE}_{\\text{naive}} = 62.50$$。此外，团队拟用线性趋势模型预测未来 24 个季度的行业需求，当前水平 $$\\ell_T = 100$$，趋势斜率 $$b_T = +4.0$$。\n\n请完成核算与架构判断：\n1. 解释为什么直接采用 **MAPE**（$$\\frac{1}{n}\\sum |y_t - \\hat{y}_t| / |y_t|$$）评估上述 5 期样本会在第 3 期（$$y_3 = 0$$）直接崩溃，并在第 4 期（$$y_4 = 5$$）制造严重偏向低估的不对称惩罚；\n2. 改算模型 A 的 **MAE** 与 **MASE 尺度无关评估** 指标，判断模型 A 是否具备正预测技能；\n3. 分别计算无阻尼线性外推（$$\\phi = 1.0$$）与 **阻尼趋势防外推发散**（$$\\phi = 0.85$$）在第 4 期与第 24 期的预测值，并说明为何对于增长放缓的宏观/商品周期，**ETS 误差趋势季节状态空间** 通常优先启用阻尼趋势项 `Ad`。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "MASE = MAE / MAE_naive_in_sample。MAPE 对高估的惩罚无上限（可超过 1000%），对低估最多只罚 100%（预测为 0 时）！",
+              "text": "阻尼系数累计和公式为 $$\\sum_{j=1}^{h} \\phi^j = \\frac{\\phi(1 - \\phi^h)}{1 - \\phi}$$；当 $$\\phi = 0.85$$ 时，$$h = 4$$ 累计系数为 `2.709`，$$h = 24$$ 累计系数为 `5.552`，极限渐近上限为 `5.667`。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. MAPE 两大硬伤：① 遇到零销量直接分母为 0 无定义；② **严重非对称惩罚**：真实值为 5 时，高估到 15 罚 200%，但低估到 0 最多只罚 100%！因此以最小化 MAPE 训练的模型会系统性故意报低预测值。\n2. MAE 与 MASE 核算：\n   - 绝对误差 $$= [5, 5, 2, 5, 2]$$，故 $$\\text{MAE} = 19 / 5 = 3.8$$；\n   - $$\\text{MASE} = 3.8 / 65.0 = 0.058 \\ll 1.0$$，证明模型 A 相比朴素基线具备极强预测技能（且跨不同量纲 SKU 可直接横向汇总比较）。\n3. 乘法季节性优势：当业务体量增长 3 倍、双十一峰谷振幅也跟着放大 3 倍时，加法季节项会严重低估旺季峰值；采用 **ETS(M,A,M)**（乘法误差、加法趋势、乘法季节）或先对数据取对数再做 STL 分解 + ARIMA，能精准匹配随基数扩张的波动振幅。",
+              "text": "1. **MAPE 双重陷阱**：① 第 3 期真实值 $$y_3 = 0$$ 导致分母为零直接溢出 `Inf`；② **不对称偏置**：当 $$y_4 = 5$$ 时，高估到 `15` 误差达 `200%`（上不封顶），而低估到 `0` 最多只罚 `100%`，诱使模型系统性低估预测。\n2. **MAE 与 MASE 核算**：5 期绝对误差 `[5, 5, 2, 5, 2]`，$$\\text{MAE} = 19 / 5 = 3.80$$；除以训练集朴素标尺 `62.50` 得 $$\\text{MASE} = 3.80 / 62.50 = 0.061 \\ll 1.0$$，证明模型 A 显著跑赢朴素基线且跨量纲可比。\n3. **无阻尼 vs 阻尼外推**：无阻尼（$$\\phi = 1.0$$）在第 4、24 期分别为 `116.00` 与 `196.00`，斜率永不衰减极易高估见顶周期；阻尼（$$\\phi = 0.85$$）在第 4、24 期分别为 `110.83` 与 `122.21`（渐近上限 `122.67`），兼顾近端动量与远期收敛稳健性。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-forecasting-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-forecasting-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某电商需求预测项目上了一套复杂 Transformer 模型，报告称测试集 MAPE（平均绝对百分比误差）只有 18%。但你一查，同期的「季节朴素基线（直接用上周同一天销量当预测值）」MAPE 居然只有 15%。这说明了什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "某大宗商品需求预测团队用复杂神经网络替代经典模型，报告测试集 MAPE 为 `18%`，但复核发现同期的季节朴素基线（直接沿用去年同期值）MAPE 仅为 `15%`，且部分淡季观测值接近 0。这份验收报告暴露了哪两项关键问题？",
       "transfer": {
         "id": "public-course-forecasting-2-transfer",
-        "version": "2.0.0",
-        "prompt": "在滚动原点评估（Time Series Cross-Validation）中，你需要做 **未来 4 步（$h = 1, 2, 3, 4$）多步预测**。若模型需要一个外部协变量（如未来 4 周的促销折扣或利率），为什么在离线回测时直接把「历史真实的未来 4 周促销/宏观实际值」塞进预测函数会造成严重高估？",
+        "version": "3.0.0",
+        "prompt": "研究员为季度零售龙头营收搭建「STL 分解 + 阻尼 ETS」预测流程，在滚动原点回测中做了两项操作：① 先拿全样本 10 年历史数据跑一次 STL 分解提取全局季节项 $$S_t$$ 与趋势项 $$T_t$$，再按时间切分训练与测试集评估未来 4 个季度预测；② 在多步预测中加入了未来 4 个季度的真实全国 CPI 与真实气温作为外生特征。请指出这两项操作各自引入的泄漏类型，并给出严格合规的 **事前（Ex-ante）** 滚动验证修正方案。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的量化推导与实证依据",
+            "label": "你的泄漏诊断与事前滚动重构方案",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "统计假设与失效边界",
+            "label": "可控计划变量与不可控外生变量边界",
             "type": "text"
           }
         ],
-        "reference": "真实生产环境在 $t$ 时刻做 $t+4$ 预测时，**如果是可控计划变量**（如提前已拍板锁定、不可更改的排期促销折扣），可以使用已知未来计划值；**如果是未知外生随机变量**（如未来 4 周真实气温、宏观 CPI 或竞品价格），离线直接用历史真实未来值等于偷看答案（Ex-post 伪预测）！必须采用 **Ex-ante（事前）评估**：连同外生变量也用 $t$ 时刻可得的天气预报/市场一致预期替代，或改用只依赖 $t$ 时刻历史滞后信息的直接多步预测。",
+        "reference": "1. **两类严重前视泄漏**：① **全样本预处理泄漏**：STL 的 Loess 双边滑动窗口在估计 $$t$$ 期分量时用到了 $$t$$ 之后未来的观测，全样本分解再切分等于提前剧透测试集趋势与季节；② **事后（Ex-post）外生泄漏**：未来真实 CPI 与气温在时点 $$t$$ 尚未发生，直接代入会虚增精度。\n2. **合规事前（Ex-ante）重构方案**：在**滚动原点交叉验证**的每个原点 $$t$$ 上仅用 $$y_{1:t}$$ 重跑 STL 与阻尼 ETS；严格区分**可控排期计划变量**（如既定节假日日历）与**随机外生变量**（如宏观 CPI、天气），后者仅允许传入 $$t$$ 时刻可得的事前预期值或滞后项。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "MAPE 偏差诊断与 MASE 计算正确",
+          "label": "STL 稳健分解防异常值与阻尼 ETS 状态空间建模",
           "anchors": [
             {
               "level": 0,
-              "description": "继续用 MAPE 考核含零或低基数 SKU 的预测精度。"
+              "description": "混淆加法/乘法季节性，忽视异常值对趋势季节的污染，或认为线性外推在长步预测中同样安全。"
             },
             {
               "level": 1,
-              "description": "知道 MAPE 怕零值，但未点出其非对称低估偏置或算错 MASE。"
+              "description": "能描述 STL 与 ETS 基本结构，但未能手算阻尼趋势累计系数或说明外环稳健加权的作用。"
             },
             {
               "level": 2,
-              "description": "完整指出零值崩溃与不对称偏置，准确算出 MAE=3.8 / MASE=0.058 并解释跨品类可比性。"
+              "description": "完整阐明 STL 内外双环防异常值机制、ETS 状态空间分类与阻尼系数防发散推演，并严守滚动原点内部分解边界。"
             }
           ],
-          "remediation": "复查正文第一、二节 MASE 与 ETS 选型对照。",
+          "remediation": "复查正文第一、二节 STL 稳健机制与阻尼趋势 24 期发散对比表。",
           "goalIds": [
             "public-course-forecasting-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "Ex-ante 事前评估边界清晰",
+          "label": "滚动原点交叉验证与 MASE 替代 MAPE 决策",
           "anchors": [
             {
               "level": 0,
-              "description": "在离线回测中随意使用未来真实宏观/天气变量作特征。"
+              "description": "用随机 K 折验证时间序列，或继续在含零/低基数序列上用 MAPE 宣称模型有效。"
             },
             {
               "level": 1,
-              "description": "意识到外生变量问题，但未区分可控排期计划与不可控随机外生变量。"
+              "description": "知道 MAPE 遇零崩溃且需按时间切分，但未点出不对称低估偏置或漏掉事前（Ex-ante）外生变量约束。"
             },
             {
               "level": 2,
-              "description": "严格区分 Ex-ante 与 Ex-post 评测口径，杜绝未来外生信息泄漏。"
+              "description": "精准核算 MASE 并解释其跨量纲与相对随机游走技能含义，能设计无泄漏滚动原点与事前评估流水线。"
             }
           ],
-          "remediation": "复查 FPP3 第 5 章时间序列交叉验证规范。",
+          "remediation": "复查正文第三节 MAPE 陷阱剖析与第四节纯 Python 滚动原点 MASE 代码输出。",
           "goalIds": [
             "public-course-forecasting-2-goal-2"
           ]
         }
       ],
-      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
+      "judgment": "量化建模与预测评测采用分项量规自评，程序检查提交完整度；教学算例仅用于研究基线与评估方法论训练，不构成投资建议。"
     },
     "dataset": {
       "id": "public-course-forecasting-2-scenario",
-      "version": "2.0.0",
-      "title": "本节量化建模与验证情境",
-      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
-      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
-      "grain": "单个量化研究或组合执行情境",
-      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
-      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
+      "version": "3.0.0",
+      "title": "季度商品/财报季节序列的 STL/ETS 阻尼基线与滚动原点 MASE 评测情境",
+      "provenance": "依据 Rob J. Hyndman & George Athanasopoulos《Forecasting: Principles and Practice (FPP3)》第 3、5、8 章及时间序列交叉验证规范构造的教学合成情境。",
+      "purpose": "训练学习者拆解季节趋势结构、构建阻尼 ETS 强统计基线，并用严格滚动原点 MASE 审计模型是否真跑赢季节朴素基线。",
+      "grain": "以季度宏观/商品/财报序列的单个滚动预测原点及多步预测步长（$$h=1, 4$$）为分析单位。",
+      "coverage": "覆盖 STL 稳健 Loess 分解、ETS 18 类状态空间、阻尼趋势方程、滚动原点交叉验证、MAPE 陷阱与 MASE 评估。",
+      "timeSemantics": "严格因果时间顺序（训练窗仅含原点 $$t$$ 及以前观测，检验未来 $$t+h$$ 预测误差）。",
       "limitations": [
-        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
-        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
+        "STL 与 ETS 擅长刻画存在清晰趋势与周期的商品消费、电力负荷、宏观通胀及企业季报序列；对高流动性日频股票收益率（接近白噪声）不具备季节超额预测力。",
+        "滚动原点 MASE 衡量统计误差相对改善，并不能直接等价于扣费滑点后的模拟组合净收益。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 经典时序强基线：季节分解（STL）、ETS 指数平滑、ARIMA 与滚动原点评估（MASE）\n\n在预测领域，模型复杂度与真实预测精度之间绝不是线性正比。Rob Hyndman 在《Forecasting: Principles and Practice (FPP3)》中立下铁规：**凡是没打赢季节朴素基线和 ETS/ARIMA 强基线的复杂模型，一律不准上生产。**\n\n## 学完能做什么\n\n- 建立 **季节朴素基线**、**ETS 状态空间平滑** 与 **ARIMA 阶数诊断** 三层标准基线体系。\n- 用 **MASE 尺度无关误差** 替代有缺陷的 MAPE，执行严格的滚动原点（Rolling-Origin）多步预测评测。\n\n## 一、从 STL 分解到两大经典基石：ETS 与 ARIMA\n\n先把序列拆成 $$y_t = T_t + S_t + R_t$$（趋势 + 季节 + 残差，若振幅随水平放大则先取对数或用乘法分解）：\n\n1. **ETS 状态空间平滑（Error, Trend, Seasonal）**：\n   - 把指数平滑纳入严谨的概率状态空间框架，显式刻画水平 $$\\ell_t$$、阻尼趋势 $$b_t$$（Damped Trend 防止长步预测发散冲上天）与周期季节项 $$s_t$$；\n   - 极大似然估计参数并用 **AICc**（小样本校正赤池信息准则）自动选型，天然产出解析预测区间。\n2. **ARIMA 阶数诊断**（AutoRegressive Integrated Moving Average, $$\\text{ARIMA}(p,d,q)$$）：\n   - 先做 $$d$$ 阶差分达到平稳，再用自回归 $$p$$（看 PACF 截尾）与移动平均 $$q$$（看 ACF 截尾）拟合残差自相关结构：\n\n   $$\n   (1 - \\phi_1 B - \\dots - \\phi_p B^p)(1 - B)^d y_t = c + (1 + \\theta_1 B + \\dots + \\theta_q B^q)\\varepsilon_t\n   $$\n\n   - 重要提醒：**绝不能用不同差分阶数 $$d$$ 的 AICc 直接比较大小**（差分改变了似然函数对应的目标数据集合），必须先确定 $$d$$ 再比 $$(p,q)$$，或改用滚动样本外误差比较！\n\n## 二、为什么放弃 MAPE，改用 MASE 尺度无关误差\n\n- **MAPE 陷阱**：遇到 $$y_t = 0$$ 直接爆 `Inf`；且严重偏袒低估（猜 0 最多罚 100%，猜高了罚无上限）。\n- **MASE（Mean Absolute Scaled Error, Hyndman & Koehler 2006）**：用训练集**季节朴素基线**（$$m$$ 为季节周期，非季节取 $$m=1$$）的一步绝对误差作为标尺：\n\n$$\n\\text{MASE} = \\frac{\\text{mean}(|y_t - \\hat{y}_t|)}{\\frac{1}{T-m}\\sum_{i=m+1}^T |y_i - y_{i-m}|}\n$$\n\n解释极其直观：**$$\\text{MASE} < 1$$ 表示你打赢了季节朴素基线，$$\\text{MASE} > 1$$ 说明你的复杂模型反而不如直接抄上一周期的历史值！**\n\n## 三、Python 可复算：滚动原点评估（Holt 阻尼指数平滑 vs 季节朴素基线）\n\n```python\nimport numpy as np\n\ndef damped_holt_forecast(y: np.ndarray, h: int = 1, alpha: float = 0.4, beta: float = 0.1, phi: float = 0.9) -> float:\n    level = y[0]\n    trend = y[1] - y[0]\n    for val in y[1:]:\n        prev_level = level\n        level = alpha * val + (1 - alpha) * (level + phi * trend)\n        trend = beta * (level - prev_level) + (1 - beta) * phi * trend\n    phi_sum = sum(phi ** j for j in range(1, h + 1))\n    return float(level + phi_sum * trend)\n\nrng = np.random.default_rng(12)\nt = np.arange(80)\n# 含微弱阻尼趋势 + 噪声的序列\ny = 50 + 0.4 * t - 0.002 * (t ** 2) + rng.normal(0, 2.5, size=len(t))\n\nerrs_naive, errs_holt = [], []\nfor origin in range(40, len(y) - 1):\n    train = y[:origin]\n    actual = y[origin]\n    errs_naive.append(abs(actual - train[-1]))\n    errs_holt.append(abs(actual - damped_holt_forecast(train, h=1)))\n\nscale = np.mean(np.abs(np.diff(y[:40])))\nprint(f\"Naive 滚动 MAE={np.mean(errs_naive):.3f}, MASE={np.mean(errs_naive)/scale:.3f}\")\nprint(f\"Holt  滚动 MAE={np.mean(errs_holt):.3f}, MASE={np.mean(errs_holt)/scale:.3f}\")\n```\n\n## 使用时注意\n\n- 预测残差必须通过 **Ljung-Box 白噪声检验**——若残差里还残留显著自相关，说明模型尚未榨干可预测结构；若残差本身已接近白噪声，继续堆叠深层神经网络只会过拟合随机噪点。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[用时间顺序检验预测是否可靠](https://otexts.com/fpp3/toolbox.html)；[Time series cross-validation](https://otexts.com/fpp3/tscv.html)",
+    "lesson": "# 分解与状态空间平滑基线：STL 季节分解、ETS 指数平滑与滚动原点 MASE 评估\n\n在横跨数十万条真实经济与行业序列的 M3、M4 国际预测大赛中，Rob Hyndman 反复证实了一条让量化团队清醒的铁律：**绝大多数结构繁复的黑盒模型，在严格时间顺序评测下连季节朴素基线与阻尼指数平滑（ETS）都打不过**。面对冬季天然气消耗、零售财报第四季度旺季或宏观工业产出，在动用复杂算法之前，先建一套透明可复现的分解平滑强基线与无偏标尺，是防范无效复杂度的第一道防线。\n\n## 学完能做什么\n\n- 运用 **STL 稳健季节趋势分解** 拆解商品、宏观与财报季序列的趋势、季节与异常残差，并用 **ETS 误差趋势季节状态空间** 与阻尼趋势构建强统计基线。\n- 建立严格 **滚动原点交叉验证** 流程，用 **MASE 尺度无关评估** 规避 MAPE 零值爆炸与不对称偏置，客观验证复杂模型是否真跑赢了随机游走。\n\n## 一、STL 稳健季节趋势分解：拆解商品、宏观与财报季结构\n\n分析具备周期波动的金融基本面与宏观序列时，先将其拆分为趋势 $$T_t$$、季节 $$S_t$$ 与残差 $$R_t$$（振幅稳定用加法，振幅随基数等比例放大则先取自然对数转为乘法分解）：\n\n$$\ny_t = T_t + S_t + R_t, \\qquad \\ln y_t = T_t + S_t + R_t\n$$\n\n传统移动平均分解既无法适应缓慢演变的季节形态，又会在极端冲击（如异常寒潮、供应链停摆或一次性财报重述）来袭时把周围数季的 $$T_t$$ 与 $$S_t$$ 一起拉歪。Cleveland 等人（1990）提出、Hyndman《FPP3》第 3 章推崇的 **STL 稳健季节趋势分解** 通过「**内外双循环**」攻克该缺陷：\n\n- **内循环**：沿同季节子序列用局部加权回归（Loess）提取时变季节项 $$S_t$$，扣除后再对剩余部分平滑估计趋势 $$T_t$$；\n- **外循环（`robust=True`）**：按残差绝对值 $$|R_t|$$ 赋予双平方稳健权重，极端离群脉冲的权重压至近 `0`，将其牢牢隔离在 $$R_t$$ 中而不污染趋势与季节。\n\n调参核心在于季节窗 `seasonal`（$$\\ge 7$$ 的奇数，决定季节演变灵敏度）与趋势窗 `trend`。**最关键的防泄漏红线**：Loess 是双边平滑器，绝不能对包含测试集的全样本先跑 STL 再切分数据，必须在每个滚动原点 $$t$$ 上仅使用 $$y_{1:t}$$ 独立分解。\n\n## 二、ETS 误差趋势季节状态空间与阻尼趋势防外推发散\n\nHyndman 将指数平滑统一进严格的概率创新状态空间——**ETS 误差趋势季节状态空间**（FPP3 第 8 章），由三元组 $$(E, T, S)$$ 定义：误差 $$E \\in \\{A, M\\}$$、趋势 $$T \\in \\{N, A, A_d\\}$$、季节 $$S \\in \\{N, A, M\\}$$，剔除数值发散项后构成 18 类稳定模型，可通过极大似然与 AICc 自动选型并直接给出解析预测区间：\n\n| 模型记号 | 经典名称 | 典型适用场景 | 优势与边界 |\n|---|---|---|---|\n| `ETS(A,N,N)` | 简单指数平滑（SES） | 无趋势无季节短期水平漂移 | 仅 1 个平滑参数 $$\\alpha$$，极难过拟合 |\n| `ETS(A,A,N)` | Holt 线性趋势 | 短步长单调趋势 | 远期线性斜率永不衰减，极易发散 |\n| `ETS(A,Ad,N)` | 阻尼 Holt 趋势 | 增速可能换挡的宏观指标 | **阻尼参数 $$\\phi$$ 锁死远期发散** |\n| `ETS(A,Ad,A)` / `ETS(M,Ad,M)` | 阻尼 Holt-Winters | 商品消耗、季度财报营收 | 强统计基线；`M` 要求序列严格为正 |\n\n加法阻尼 Holt-Winters `ETS(A,Ad,A)`（周期 $$m$$）的 $$h$$ 步预测与状态递推方程为：\n\n$$\n\\hat{y}_{t+h \\mid t} = \\ell_t + \\left(\\sum_{j=1}^{h} \\phi^j\\right) b_t + s_{t+h-m(k+1)}\n$$\n\n$$\n\\ell_t = \\alpha(y_t - s_{t-m}) + (1-\\alpha)(\\ell_{t-1}+\\phi b_{t-1}), \\qquad b_t = \\beta^*(\\ell_t-\\ell_{t-1})+(1-\\beta^*)\\phi b_{t-1}\n$$\n\n$$\ns_t = \\gamma(y_t - \\ell_{t-1} - \\phi b_{t-1}) + (1-\\gamma) s_{t-m}\n$$\n\n**阻尼趋势防外推发散**（推荐 $$\\phi \\in [0.80, 0.98]$$）的价值一算便知。设 $$\\ell_T = 100, \\, b_T = +4.0$$，对比无阻尼（$$\\phi = 1.0$$）与阻尼（$$\\phi = 0.85$$）的 1 至 24 期外推：\n\n| 预测步长 $$h$$ | 无阻尼预测（$$\\phi=1.0$$） | 阻尼累计倍数 $$\\sum_{j=1}^h 0.85^j$$ | 阻尼预测（$$\\phi=0.85$$） | 差值 |\n|---:|---:|---:|---:|---:|\n| 1 | 104.00 | 0.850 | 103.40 | -0.60 |\n| 4 | 116.00 | 2.709 | 110.83 | -5.17 |\n| 12 | 148.00 | 4.861 | 119.44 | -28.56 |\n| 24 | **196.00** | 5.552 | **122.21** | **-73.79** |\n\n无阻尼趋势到第 24 期狂飙至 `196.00` 且永无止境；阻尼趋势则保留短期动量并平滑收敛至渐近天花板 $$100 + 4.0 \\times \\frac{0.85}{0.15} = 122.67$$，大幅降低周期见顶时的外推惨剧。\n\n## 三、滚动原点交叉验证与 MASE 尺度无关评估（避开 MAPE 陷阱）\n\n时间序列严禁使用随机 K 折交叉验证（会把未来观测混入训练集）。依据 FPP3 第 5.10 节，必须执行 **滚动原点交叉验证**：设定最小初始窗 $$T_0$$，让原点 $$t = T_0, \\dots, T - h$$ 顺时间逐期推进，每次**仅用 $$y_{1:t}$$** 拟合模型并评测 $$\\hat{y}_{t+h \\mid t}$$，同时**按预测步长 $$h$$ 分层汇报误差**。\n\n拿到样本外误差后，务必摒弃存在两大硬伤的百分比误差 **MAPE**：① **零值爆炸**——一旦淡季销量或宏观变动出现 $$y_t = 0$$，分母为零直接溢出 `Inf`；② **不对称低估偏置**——真实值为 `5` 时高估到 `15` 罚 `200%`，但低估到 `0` 最多只罚 `100%`，迫使优化器故意报低预测。Hyndman 与 Koehler（2006）提出的 **MASE 尺度无关评估** 用训练集内季节朴素基线的一步 MAE 作缩放分母（非季节取 $$m=1$$）：\n\n$$\nq_j = \\frac{e_j}{\\frac{1}{T - m} \\sum_{t=m+1}^{T} |y_t - y_{t-m}|}, \\qquad \\text{MASE} = \\text{mean}(|q_j|)\n$$\n\nMASE 免疫零值与负值、惩罚完全对称、可跨不同量级标的汇总，且语义直截了当：**$$\\text{MASE} < 1$$ 才代表真正跑赢了季节朴素/随机游走标尺**。\n\n## 四、Python 可执行验证：阻尼 Holt-Winters 与滚动原点 MASE 评估器\n\n```python\nimport random\n\ndef hw_add(y, m=4, h=1, a=0.35, b=0.12, g=0.25, phi=0.85):\n    lv = sum(y[:m]) / m; tr = (sum(y[m:2 * m]) / m - lv) / m\n    s = [y[i] - lv for i in range(m)]\n    for t in range(m, len(y)):\n        pl, pb, sp = lv, tr, s[t % m]\n        lv = a * (y[t] - sp) + (1.0 - a) * (pl + phi * pb)\n        tr = b * (lv - pl) + (1.0 - b) * phi * pb\n        s[t % m] = g * (y[t] - pl - phi * pb) + (1.0 - g) * sp\n    return lv + sum(phi ** j for j in range(1, h + 1)) * tr + s[(len(y) + h - 1) % m]\n\nrng, m, N, t0 = random.Random(42), 4, 60, 28\nseas = [-8.0, 2.0, -4.0, 10.0]\ny = [80.0 + 1.2 * min(t, 32) + 0.15 * max(0, t - 32) + seas[t % m] + rng.gauss(0, 2.2) for t in range(N)]\n\nfor h in (1, 4):\n    es, eu, ed, qs, qu, qd = [], [], [], [], [], []\n    for o in range(t0, N - h + 1):\n        tr, act = y[:o], y[o + h - 1]\n        sc = sum(abs(tr[i] - tr[i - m]) for i in range(m, o)) / (o - m)\n        preds = (tr[-(m - ((h - 1) % m))], hw_add(tr, m, h, phi=1.0), hw_add(tr, m, h, phi=0.85))\n        for el, ql, pr in zip((es, eu, ed), (qs, qu, qd), preds):\n            ae = abs(act - pr); el.append(ae); ql.append(ae / sc)\n    print(f\"h={h} | SNaive MAE={sum(es)/len(es):.2f} MASE={sum(qs)/len(qs):.3f} | Undamp MAE={sum(eu)/len(eu):.2f} MASE={sum(qu)/len(qu):.3f} | Damp(0.85) MAE={sum(ed)/len(ed):.2f} MASE={sum(qd)/len(qd):.3f}\")\n\nact_z, pred_a = [100, 120, 0, 5, 110], [105, 115, 2, 10, 108]\nmae_a = sum(abs(a - p) for a, p in zip(act_z, pred_a)) / 5\nsc_z = sum(abs(act_z[i] - act_z[i - 1]) for i in range(1, 5)) / 4\nmape_nz = sum(abs(a - p) / a for a, p in zip(act_z, pred_a) if a > 0) / 4 * 100\nprint(f\"含零值案: 完整MAPE=除零崩溃, 剔零MAPE={mape_nz:.1f}%, MAE={mae_a:.2f}, MASE={mae_a/sc_z:.3f}\")\n# 等价库接口: statsmodels.tsa.seasonal.STL(y, period=4, robust=True).fit() 与 ETSModel(..., damped_trend=True)\n```\n\n实测对比发人深省：当季度增速在第 32 期由 `1.2` 换挡至 `0.15` 后，在 $$h=4$$ 步长上**无阻尼 ETS（MAE `2.74`）竟然反输给了季节朴素基线（MAE `2.72`）**；而阻尼 ETS（$$\\phi=0.85$$）将 $$h=4$$ MAE 压至 **`2.17`**（MASE **`0.496`**），稳健夺冠。\n\n## 边界反例与使用时注意\n\n1. **全样本 STL 与事后外生变量泄漏**：先全历史分解再切分，或将未来真实宏观 CPI 塞入回测特征，都会制造虚假低 MASE，进入实时模拟跟踪（Paper Trading）立刻崩盘；所有预处理与外生输入必须严守事前（Ex-ante）口径。\n2. **高流动性日频股票收益率边界**：STL 与 ETS 专攻有明确季节/趋势的商品、宏观与财报序列；对接近白噪声的日频股票收益率并无季节超额收益，强套只会过拟合，须转入下一节的 ACF/PACF 与 ARIMA 严谨诊断。\n3. **研究边界**：任何复杂预测模型立项前都须先亮出「季节朴素 + 阻尼 ETS」的滚动原点 MASE 基线账本；统计平滑仅外推历史惯性，遇突发政策转向或供给冲击须叠加压力情景评估，不构成投资保证。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[Time series cross-validation](https://otexts.com/fpp3/tscv.html)；[用时间顺序检验预测是否可靠](https://otexts.com/fpp3/toolbox.html)。\n\n教学案例为合成量化研究情境。内容已按公开权威教材与验证规范核对，仅用于统计基线与回测评测训练，不构成投资建议或领域专家最终认证。",
     "materials": [
       {
         "id": "hyndman-fpp3",
-        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+        "version": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914",
         "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
         "author": "OTexts · Rob Hyndman",
         "url": "https://otexts.com/fpp3/",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
+        "locator": "第 3 章 STL 分解、第 5 章误差指标 MASE、第 8 章 ETS 状态空间与阻尼趋势",
+        "teachingUse": "作为 STL 稳健分解、ETS 状态空间分类体系与阻尼趋势方程的核心权威教材依据。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "forecast-validation",
-        "version": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49",
-        "title": "用时间顺序检验预测是否可靠",
-        "author": "otexts.com",
-        "url": "https://otexts.com/fpp3/toolbox.html",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "forecast-accuracy",
-        "version": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1",
+        "version": "17a387b5ffa27bcdbe34a3c842135d94e7ae707cf34819eae4d2a9dbf0e42507",
         "title": "Time series cross-validation",
-        "author": "otexts.com",
+        "author": "OTexts · Rob Hyndman (FPP3)",
         "url": "https://otexts.com/fpp3/tscv.html",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "第 5.10 节滚动原点（Stretching Window）多步预测交叉验证设计",
+        "teachingUse": "用于规范按时间因果顺序展开的滚动原点交叉验证与分步长误差汇总。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "forecast-validation",
+        "version": "eb3a7f9424189e40651aa22f8ef888d64bf888c66594acc7b8c8849cfa7933ac",
+        "title": "用时间顺序检验预测是否可靠",
+        "author": "Rob J. Hyndman & George Athanasopoulos (FPP3)",
+        "url": "https://otexts.com/fpp3/toolbox.html",
+        "locator": "第 5 章基线基准（Naive / Seasonal Naive）、MAPE 陷阱与 MASE 定义",
+        "teachingUse": "提供朴素基线基准对照体系、MAPE 不对称缺陷剖析及 MASE 尺度无关评估规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某电商需求预测项目上了一套复杂 Transformer 模型，报告称测试集 MAPE（平均绝对百分比误差）只有 18%。但你一查，同期的「季节朴素基线（直接用上周同一天销量当预测值）」MAPE 居然只有 15%。这说明了什么？",
+    "question": "某大宗商品需求预测项目上线了一套深度时序模型，测试集 MAPE 为 `18%`，但同期季节朴素基线（直接沿用去年同期值）的 MAPE 只有 `15%`，且淡季存在零销量日。以下判断最准确的是？",
     "options": [
-      "该复杂模型实际表现为负技能（MASE > 1，不如直接抄上周同日销量），必须立刻以季节朴素和 ETS/ARIMA 为基准重新评估特征与正则化",
-      "18% 的误差已经很小了，深度学习模型以后一定比朴素模型强，可以直接上线",
-      "应该把测试集里销量接近 0 的日子删掉，把 MAPE 压到 12% 就能通过验收"
+      "该复杂模型不仅未跑赢最简单的季节朴素基线（实际为负技能），而且在含零值场景下 MAPE 存在除零崩溃与低估偏置，应立即切换至滚动原点 MASE 并以阻尼 ETS 为基准重新验证",
+      "MAPE 低于 20% 就达到生产标准，深度模型长期一定强于朴素基线，可以直接上线",
+      "只需把淡季零销量日从测试集中删掉，把深度模型 MAPE 压低到 14% 即可验收通过"
     ],
     "correctIndex": 0,
-    "explanation": "Rob Hyndman（FPP3）强调：任何预测系统都必须先建 **Naive / Seasonal Naive / ETS** 基线并用 **MASE（Mean Absolute Scaled Error）** 衡量相对技能——`MASE < 1` 才说明你的模型真的比傻瓜基线提供了信息增量！"
+    "explanation": "Hyndman（FPP3）强调：任何复杂模型必须先在严格滚动原点下击败朴素/季节朴素与阻尼 ETS 强基线；且含零或低基数样本必须放弃会除零爆炸并偏向低估的 MAPE，改用尺度无关的 MASE（$$\\text{MASE} < 1$$ 才代表真正跑赢朴素标尺）。人为剔除零值样本属于严重评测作弊。"
   },
   "concepts": [
-    "季节朴素基线",
-    "ETS 状态空间平滑",
-    "ARIMA 阶数诊断",
-    "MASE 尺度无关误差"
+    "STL 稳健季节趋势分解",
+    "ETS 误差趋势季节状态空间",
+    "阻尼趋势防外推发散",
+    "滚动原点交叉验证",
+    "MASE 尺度无关评估"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:20:00.000Z",
+    "note": "已完成 STL 稳健分解、ETS 状态空间分类、阻尼趋势 24 期发散对比、滚动原点交叉验证、MAPE 陷阱与 MASE 推导及纯 Python 可执行脚本核验与星图概念锚定；保留权威来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
-      "forecast-validation": "23b58eb302debb4ec41710f3ffd98c51dc446ab89acaa8f9012ae1f37e4c8d49",
-      "forecast-accuracy": "91d8cb3d59cb902015e3ccf1110fe1d0063038dc9b66c680ae8d94be7933bfe1"
+      "hyndman-fpp3": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914",
+      "forecast-accuracy": "17a387b5ffa27bcdbe34a3c842135d94e7ae707cf34819eae4d2a9dbf0e42507",
+      "forecast-validation": "eb3a7f9424189e40651aa22f8ef888d64bf888c66594acc7b8c8849cfa7933ac"
     },
     "sourceUrls": {
       "hyndman-fpp3": "https://otexts.com/fpp3/",
-      "forecast-validation": "https://otexts.com/fpp3/toolbox.html",
-      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html"
+      "forecast-accuracy": "https://otexts.com/fpp3/tscv.html",
+      "forecast-validation": "https://otexts.com/fpp3/toolbox.html"
     },
-    "contractHash": "d4965b11a4f65c05b30c16ebecd972d31c27f60001c7215db4b45534c8e4a074"
+    "contractHash": "e79e3d9456b8a50790d3332d9bbe2f6e00d20d717521cab5a865f1aaf0dd4d30"
   }
 }

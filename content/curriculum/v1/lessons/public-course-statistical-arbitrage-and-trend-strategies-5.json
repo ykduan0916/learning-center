@@ -1,0 +1,251 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-5",
+      "version": "3.0.0",
+      "title": "量化波动率策略与衍生品结构性收益：VRP 波动率风险溢价、期限结构与 Delta 对冲损耗",
+      "subtitle": "内置 10 分钟零衍生品前修速通卡直觉打通 IV、Gamma、Theta 与 Delta 对冲，定量拆解波动率风险溢价（VRP）保险费机制与每日损益平衡，并用 Python 模拟离散再对冲损耗与跳空暴跌破产边界。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-5-goal-1",
+          "statement": "能零门槛理解隐含波动率、Gamma/Vega/Theta 关系与波动率风险溢价（IV 长期高于 RV 的保险费机制），并量化其结构性收益来源。",
+          "evidence": "完成 VRP 保险费机理、期限结构倒挂信号与平值跨式 Greeks 损益盈亏平衡点手算。"
+        },
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-5-goal-2",
+          "statement": "能用 Python 模拟离散周期 Delta 对冲下的真实损益方程（Gamma×已实现方差 vs Theta 时间衰减），识破裸卖波动率在跳空暴跌中的破产风险。",
+          "evidence": "完成日频与周频离散再对冲误差-成本权衡仿真及裸卖波跳空风控重构设计。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-5-start-1",
+          "statement": "无需衍生品定价前修！零基础可直接展开正文首章「10 分钟速通卡」通过保险直觉掌握 IV、Gamma、Theta 与 Delta 对冲。",
+          "checkPrompt": "某量化研究模拟卖出 30 天平值跨式期权并做每日 Delta 对冲，标的价格当日突然跳空暴跌 6%（远超日均隐含波动 1.39%）。为何「已经做了 Delta 中性对冲」依然会产生惨重亏损？",
+          "ifUnknown": "先凭直觉猜测 Delta 对冲只能挡住哪一阶变动，再展开「10 分钟速通卡」与 Gamma-Theta 损益平衡表核对答案。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 10 分钟零衍生品速通卡、VRP 与期限结构拆解、Gamma/Theta 手算表、纯 Python BS 与离散 Delta 对冲仿真及尾部风控边界。"
+      },
+      "materials": [
+        {
+          "id": "quantlib-docs",
+          "version": "7b802765dedf852c485216b3928fcdb95962b2ac32369940029df6d267f966f7"
+        },
+        {
+          "id": "gh-quantlib-releases",
+          "version": "77d11fc50458803f6a735b5c12b55dbb41e6b4edde213c888885a78583aeef04"
+        },
+        {
+          "id": "man-institute-research",
+          "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-5-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "研究团队正在历史回测平台验证一套 30 天平值跨式期权（卖 1 份 Call + 卖 1 份 Put，$$S = K = 100$$，无风险利率 $$r = 0$$）的 **波动率风险溢价 VRP** 策略。当前市场报价隐含波动率 $$\\text{IV} = 22\\%$$，测得平值跨式 $$\\Gamma = 0.1050$$，每日时间衰减 $$\\Theta = -0.1009$$（卖方每日收取 `+0.1009`）。\n\n请完成如下数学验算与研究设计：\n1. 依据 **Gamma 与 Theta 每日损益平衡** 方程，计算该卖波头寸每日的盈亏平衡波动幅度 $$|\\Delta S^*|$$；并手算以下两日的近似净损益：① 平静日 $$\\Delta S = +0.60$$；② 跳空暴跌日 $$\\Delta S = -6.00$$（算清 1 天暴跌会吞噬几天平静期收益）；\n2. 解释 **离散 Delta 对冲路径损耗** 中「日频再对冲 vs 周频再对冲」在路径方差与标的交易成本之间的核心权衡；\n3. 说明为何不能仅凭平静期高达 90% 的胜率就将裸卖波动率策略直接按历史波动率加杠杆，给出至少 3 条 **卖波尾部凸性风控边界**（严格限定研究与仿真框架）。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "盈亏平衡点满足 0.5 * Gamma * (Delta S)^2 = |Theta|，也等价于 S * IV / sqrt(252)。暴跌 -6.00 时平方项 36 会把负 Gamma 亏损急剧放大。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **每日盈亏平衡与双情景手算**：令 $$\\frac{1}{2}\\Gamma (\\Delta S^*)^2 = |\\Theta|$$，得 $$|\\Delta S^*| = \\sqrt{2 \\times 0.1009 / 0.1050} \\approx 1.386$$ 点（恰等于日隐含标准差 $$100 \\times 22\\% / \\sqrt{252} \\approx 1.386$$！）。① 平静日（$$\\Delta S = +0.60$$）：收 Theta `+0.1009`，付 Gamma 损失 $$0.5 \\times 0.1050 \\times 0.36 = 0.0189$$，净赚 **+0.0820**；② 暴跌日（$$\\Delta S = -6.00$$）：收 Theta `+0.1009`，付 Gamma 损失 $$0.5 \\times 0.1050 \\times 36 = 1.8900$$，净亏 **-1.7891**——单日跳空直接吃掉约 **22 个平静交易日** 的全部积累！\n2. **离散再对冲权衡**：理论上连续无摩擦对冲才精确实现 $$\\text{IV}^2 - \\text{RV}^2$$；现实中周频再对冲（5 天一次）能把标的调仓成本压低一半以上，却会让路径随机性急剧放大（路径标准差飙升且胜率下滑）；而过度高频再对冲（如每 5 分钟）虽压低路径误差，但买卖价差与冲击成本会彻底吞噬掉 2 至 4 个波动率点的 VRP 溢价。\n3. **卖波尾部凸性风控边界**：① 严禁裸卖无保护凸性，在研究模型中买入远虚值双翼（构建铁蝶式/铁鹰式）把极端跳空最大亏损物理封顶；② 必须对「现货 `-10%` 叠加隐含波动率飙升 `+25` 个点」的 **Gamma + Vega 双重共振**做压力测试并据此定仓，严禁按平静期 VaR 定杠杆；③ 加入 IV 期限结构门禁（当近月 IV 剧烈倒挂高于远月进入恐慌贴水时禁止机械卖近月波）。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-statistical-arbitrage-and-trend-strategies-5-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-5-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某量化研究模拟卖出 30 天平值跨式期权并做每日 Delta 对冲，标的价格当日突然跳空暴跌 6%（远超日均隐含波动 1.39%）。为何「已经做了 Delta 中性对冲」依然会产生惨重亏损？",
+      "transfer": {
+        "id": "public-course-statistical-arbitrage-and-trend-strategies-5-transfer",
+        "version": "3.0.0",
+        "prompt": "某衍生品研究报告在 2012—2017 年低波牛市区间回测了「裸卖近月宽跨式波动率策略」，月度胜率高达 `88%`、夏普 `2.4`、最大回撤仅 `6%`。研究员据此认为该策略属于「类固收低风险现金牛」，建议在仿真风控中按 6% 历史最大回撤配置 5 倍名义风险暴露。\n\n请结合 **隐含与已实现波动率之差** 在恐慌期的反转机制、**Vega 盯市爆仓** 与 **卖波尾部凸性风控边界**，彻底拆穿该「类固收」幻觉并给出严谨的量化研究改进方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "裸卖波动率「类固收幻觉」的数学拆解",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "衍生品研究与仿真风控改进边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **拆穿「类固收」幻觉**：① **负 Gamma 平方加速**：普通资产下跌呈线性亏损，裸卖波动率亏损按 $$(\\Delta S)^2$$ 平方级飙升，6% 历史最大回撤只是 5 年低波期未撞上跳空的样本幻觉；② **Vega 盯市穿仓**：危机爆发时不仅现货暴跌，市场恐慌还会把隐含波动率从 `15%` 瞬间拉爆至 `60%+`，负 Vega 令尚未到期的空头期权账面浮亏呈倍数放大，即便持有到期最终可能回本，也会在恐慌最高点因保证金耗尽而被迫强平出局（如 2018 年 Volmageddon 教训）。\n2. **量化研究改进方案**：① 将模拟标的由裸卖跨式改为**买入虚值保护翼的限定风险结构**，显式扣除保护翼成本后重新评估净 VRP 夏普；② 在历史压力回测中强制注入 2008、2018-02 与 2020-03 级别的隔夜跳空与 IV 暴涨联合情景，按极端压力损失上限而非平静期波动率定规模；③ 监控 IV 期限结构斜率与偏斜度（Skew），避开恐慌倒挂区盲目卖波，严守纯历史研究与仿真边界。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "零门槛 Greeks 直觉、VRP 保险费机制与期限结构/偏斜",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆隐含波动率与已实现波动率，或不清楚 Delta、Gamma、Theta、Vega 的物理含义。"
+            },
+            {
+              "level": 1,
+              "description": "理解 IV 长期高于 RV 的现象，但未解释机构买崩盘保险的经济机制与期限结构倒挂特征。"
+            },
+            {
+              "level": 2,
+              "description": "清晰用保险机制阐述 VRP 结构性来源、期限结构与波动率偏斜，准确手算每日 Gamma-Theta 盈亏平衡点。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」四项 Greeks 对照表与第一节 VRP 经济机制。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-5-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "离散 Delta 对冲路径损耗仿真与尾部凸性风控边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误以为 Delta 中性就能锁定无风险收益，忽视平方级负 Gamma、隔夜跳空与 Vega 盯市风险。"
+            },
+            {
+              "level": 1,
+              "description": "知道隔夜跳空危险，但未定量对比不同再对冲频率的误差-成本权衡或双翼封顶机制。"
+            },
+            {
+              "level": 2,
+              "description": "能推导并运行离散 Delta 对冲损益模拟，量化频率与摩擦权衡，并构建双翼保护、压力定仓与期限门禁风控边界。"
+            }
+          ],
+          "remediation": "核对第二节手算表、第三节 Python 仿真输出与第四节裸卖波尾部风控四原则。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-5-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与波动率建模采用分项量规自评，程序检查提交完整度；本单元严格限定于量化研究与历史仿真，绝不构成实盘衍生品交易指导。"
+    },
+    "dataset": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-5-scenario",
+      "version": "3.0.0",
+      "title": "Black-Scholes Greeks、VRP 离散 Delta 对冲路径损耗与跳空压力仿真情境",
+      "provenance": "基于 QuantLib 欧式解析定价引擎文档、Man Institute 波动率风险溢价研究及 MIT 18.S096 衍生品数学讲义构造的教学合成情境。",
+      "purpose": "检验学习者对隐含与已实现波动率差、Gamma/Theta 平衡方程、离散 Delta 对冲路径误差与裸卖波尾部风控边界的掌握度。",
+      "grain": "以 30 日平值跨式合约 Greeks、单条蒙特卡洛对冲路径损益及 200 路径统计分布为分析单位。",
+      "coverage": "覆盖 VRP 保险费机制、IV 期限结构与偏斜、Gamma-Theta 平衡、离散 Delta 对冲损耗、隔夜跳空与双翼保护封顶。",
+      "timeSemantics": "模拟离散交易日收盘按当时剩余期限与 Black-Scholes Delta 调整标的头寸，严格区分日内/隔夜跳空影响。",
+      "limitations": [
+        "本单元严格限定于衍生品数学建模与历史/蒙特卡洛仿真研究，绝不教授或接入任何实盘期权账户、券商 API 或自动实盘交易。",
+        "标准 Black-Scholes 假设常数波动率与连续路径；真实波动率研究还须考虑随机波动率（Heston）、跳跃扩散与买卖盘流动性缺口。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 量化波动率策略与衍生品结构性收益：VRP 波动率风险溢价、期限结构与 Delta 对冲损耗\n\n为什么房屋火灾保险的保费长期高于房子真正着火的期望损失？因为买方宁愿多付一点「安心溢价」换取灾难兜底。金融市场同理：机构长期超额买进股指崩盘保险，使得期权定价中的隐含波动率（IV）在约 80% 的平静月份高于随后的已实现波动率（RV），催生出著名的 **波动率风险溢价 VRP**。本节先用 10 分钟零前修速通卡打通核心 Greeks，再定量推导 **Gamma 与 Theta 每日损益平衡** 与 **离散 Delta 对冲路径损耗**，并用 Python 模拟识破 **卖波尾部凸性风控边界**。\n\n## 学完能做什么\n\n- 零门槛掌握 IV、Delta/Gamma/Vega/Theta 与 **波动率风险溢价 VRP**（**隐含与已实现波动率之差** 的保险费机制）。\n- 用 Python 模拟 **离散 Delta 对冲路径损耗**，拆解 **Gamma 与 Theta 每日损益平衡** 并划定 **卖波尾部凸性风控边界**。\n\n## 【10 分钟速通卡】零衍生品前修看懂隐含波动率、Gamma、Theta 与 Delta 对冲\n\n把一张期权看成一份「暴涨或暴跌险保单」，5 个高频词瞬间透明：\n\n| 核心概念 | 保险 / 物理直觉 | 买方（买保险） | 卖方（做保险公司） |\n|---|---|---|---|\n| **隐含波动率（IV）** | 市场给这份保单报出的「预期颠簸度价格标签」 | 买入时越低越划算 | 卖出时越高保费越厚 |\n| **Delta（$$\\Delta$$）** | 速度表：标的涨 1 元，期权值变多少（平值看涨约 `+0.5`） | 持有方向敞口 | 反向持有 $$-\\Delta$$ 标的即 **Delta 对冲**（剥离方向！） |\n| **Gamma（$$\\Gamma$$）** | 加速度：标的大动时 Delta 偏移有多快（凸性弯曲度） | **正 Gamma**：大涨大跌都加速赚钱 | **负 Gamma**：大幅单边波动按平方加速亏钱 |\n| **Theta（$$\\Theta$$）** | 保单的每日时间租金折旧 | 每天付租金（$$\\Theta < 0$$） | 每天收保费（$$-\\Theta > 0$$） |\n\n此外 **Vega（$$\\mathcal{V}$$）** 度量保单对 IV 本身跳涨的敏感度：市场恐慌时 IV 飙升，卖方即便标的不动也会先遭遇惨重负 Vega 账面浮亏。\n\n## 一、波动率风险溢价 VRP：隐含与已实现波动率之差与期限结构\n\n**波动率风险溢价 VRP** 定量表现为 **隐含与已实现波动率之差**：\n\n$$\n\\text{VRP}_t = \\text{IV}_t^2 - \\mathbb{E}_t\\left[\\text{RV}_{t, t+\\tau}^2\\right] > 0\n$$\n\n在欧美主流股指中，1 个月 IV 长期比随后 1 个月真实 RV 高出约 `2–4` 个波动率点。它并非「白捡的套利」，而是波动率卖方替市场承接**负凸性崩盘保险**所索取的风险报酬。观察衍生品曲面必须盯紧两个维度：① **IV 期限结构**：平静期远月 IV 高于近月（正向 Contango），恐慌暴跌时近月 IV 瞬间飙升高于远月（倒挂 Backwardation）；② **波动率偏斜（Skew）**：虚值看跌期权 IV 远高于同距离虚值看涨，直接映射市场对左尾崩盘的恐惧定价。\n\n依据：[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)\n\n## 二、Gamma 与 Theta 每日损益平衡与离散 Delta 对冲路径损耗\n\n将 Delta 对冲后的卖方期权组合做二阶泰勒展开（$$r \\approx 0$$ 且 IV 恒定时，Black-Scholes 偏微分方程恒满足 $$|\\Theta| = \\frac{1}{2}\\Gamma S^2 \\text{IV}^2$$），立得 **Gamma 与 Theta 每日损益平衡** 核心方程：\n\n$$\n\\Delta \\Pi_t^{\\text{short}} \\approx |\\Theta|\\,\\Delta t - \\frac{1}{2}\\Gamma (\\Delta S_t)^2 = \\frac{1}{2}\\Gamma S_t^2\\left(\\text{IV}^2 - \\text{RV}_t^2\\right)\\Delta t\n$$\n\n**平值跨式单日手算**（$$S=K=100$$，30 天到期，$$\\text{IV}=22\\%$$，$$\\Gamma=0.1050$$，日租金 $$|\\Theta|=0.1009$$，日隐含 1 倍标准差 $$|\\Delta S^*| = 100 \\times 22\\% / \\sqrt{252} = 1.386$$ 点）：\n\n| 情景 | 当日波动 $$\\Delta S$$ | 收入 Theta | 付出负 Gamma $$\\frac{1}{2}\\Gamma(\\Delta S)^2$$ | 单日近似净损益 |\n|---|---:|---:|---:|---:|\n| 平静日 | `+0.60` | `+0.1009` | `-0.0189` | `+0.0820`（稳步收息） |\n| 盈亏平衡日 | `±1.386` | `+0.1009` | `-0.1008` | `≈ 0.0000`（刚好打平） |\n| 隔夜跳空暴跌 | `-6.00` | `+0.1009` | `-1.8900` | **`-1.7891`（1 天吃掉 22 天盈利！）** |\n\n现实研究更须直面 **离散 Delta 对冲路径损耗**：连续无摩擦对冲只存在于教科书，真实仿真必须在再对冲频率上权衡——调仓太疏（如每周一次），路径随机方差（$$\\propto \\sqrt{\\Delta t}$$）剧烈膨胀，同一实现波动率下不同路径盈亏天差地别；调仓过密（如每 5 分钟），标的滑点与买卖价差会直接把 2 至 4 个点的 VRP 溢价磨成负数。\n\n依据：[QuantLib 开源定量金融库官方文档（衍生品定价、隐含波动率与 Greeks）](https://www.quantlib.org/docs.shtml)\n\n## 三、Python 实战：Black-Scholes Greeks 与离散 Delta 对冲路径损益模拟器\n\n下面纯 Python 代码实现解析 Black-Scholes 定价与 Greeks（生产级曲面标定参考 QuantLib），对 30 日平值跨式在 200 条蒙特卡洛路径上对比日频/周频对冲损耗，并注入第 10 日 `-8%` 隔夜跳空核验裸卖与买双翼封顶的生死差异：\n\n```python\nimport math, random\n\ndef ncdf(x): return 0.5*(1.0 + math.erf(x/math.sqrt(2.0)))\ndef npdf(x): return math.exp(-0.5*x*x) / math.sqrt(2.0*math.pi)\n\ndef bs_call(S, K, T, r, sig):  # 生产级曲面与期限结构可用 QuantLib AnalyticEuropeanEngine\n    if T <= 1e-9: return max(S-K, 0.0), (1.0 if S>K else 0.0), 0.0, 0.0\n    sqT = math.sqrt(T); d1 = (math.log(S/K)+(r+0.5*sig*sig)*T)/(sig*sqT); d2 = d1-sig*sqT\n    pdf = npdf(d1); p = S*ncdf(d1) - K*math.exp(-r*T)*ncdf(d2)\n    th = (-(S*pdf*sig)/(2*sqT) - r*K*math.exp(-r*T)*ncdf(d2)) / 252.0\n    return p, ncdf(d1), pdf/(S*sig*sqT), th\n\niv, dt = 0.22, 1.0/252.0\nc0, d0, g0, th0 = bs_call(100.0, 100.0, 30*dt, 0.0, iv)\nprint(f\"30d ATM跨式(IV=22%): Price={2*c0:.4f}, Gamma={2*g0:.4f}, DailyTheta={2*th0:.4f}\")\n\ndef sim(rv, he=1, gap_d=None, gap=-0.08, bps=2.0, seed=1):\n    rng = random.Random(seed); S, cash, stk = 100.0, 2*c0, 2*d0-1\n    tc = abs(stk)*S*bps/1e4; cash -= stk*S + tc\n    for d in range(1, 31):\n        S *= (1+gap) if d==gap_d else math.exp(-0.5*rv*rv*dt + rv*math.sqrt(dt)*rng.gauss(0,1))\n        if d < 30 and d % he == 0:\n            _, dc, _, _ = bs_call(S, 100.0, (30-d)*dt, 0.0, iv)\n            tr = (2*dc-1) - stk; fee = abs(tr)*S*bps/1e4\n            cash -= tr*S + fee; tc += fee; stk += tr\n    return cash + stk*S - abs(S-100.0) - abs(stk)*S*bps/1e4, tc\n\nfor tag, he in [(\"日频(1d)\", 1), (\"周频(5d)\", 5)]:\n    res = [sim(0.15, he, seed=1000+i) for i in range(200)]\n    ps, cs = [x[0] for x in res], [x[1] for x in res]\n    mu = sum(ps)/200; sd = math.sqrt(sum((x-mu)**2 for x in ps)/199)\n    print(f\"平静VRP {tag}: Mean={mu:+.3f}, Std={sd:.3f}, Cost={sum(cs)/200:.3f}, Win={sum(x>0 for x in ps)/2:.1f}%\")\n\ngp = [sim(0.15, 1, gap_d=10, gap=-0.08, seed=2000+i)[0] for i in range(200)]\ncw = bs_call(100.0, 105.0, 30*dt, 0.0, iv)[0]\npw = bs_call(100.0, 95.0, 30*dt, 0.0, iv)[0] - 5.0\nprint(f\"隔夜-8%跳空裸卖跨式: Mean={sum(gp)/200:+.3f}, Worst={min(gp):+.3f} | 买双翼最大亏损封顶={5-(2*c0-cw-pw):.3f}\")\n```\n\n实测精确输出震撼直观：平静期（`RV=15% < IV=22%`）下，日频对冲均赚 `+1.834`、胜率 `99.0%`、路径标准差 `0.869`、均成本 `0.057`；改周频后成本腰斩至 `0.022`，路径标准差却暴涨 72% 至 `1.498`、胜率跌至 `89.0%`。而仅仅注入一次第 10 日 `-8%` 隔夜跳空，日频 Delta 对冲的裸卖跨式瞬间崩盘为均亏 **`-2.381`**（最差 `-3.419`）——反观在 `K=95/105` 买入保护翼（成本 `2.323`），到期最大亏损被物理封顶在 `1.268`！\n\n## 四、边界反例与卖波尾部凸性风控边界\n\n2018 年「波动率末日（Volmageddon）」与 2020 年 3 月熔断反复证明：裸卖波动率不是「高胜率固收」，而是典型的**平方级负凸性 + Vega 盯市双击**——暴跌瞬间现货跳空与 IV 翻倍同步爆发，账面浮亏会在到期前就击穿保证金引发强平。量化研究必须严守四条 **卖波尾部凸性风控边界**：① 优先建模**买翼封顶的限定风险结构**（如铁蝶/铁鹰），绝不把裸卖凸性当稳健收益；② 按「现货 `-10%` 且 IV `+25` 点」的联合压力情景而非平静期 VaR 定规模；③ 结合 IV 期限结构过滤，恐慌倒挂期禁机械卖近月波；④ 显式计入宽买卖价差与离散再对冲摩擦。\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)\n\n## 使用时注意\n\n- **严格研究安全红线**：本节全部内容仅限衍生品数学定价、Greeks 敏感度分析与历史/蒙特卡洛仿真研究，**绝不涉及实盘期权账户、保证金实盘卖波或任何券商 API 自动下单**。\n- 真实波动率曲面建模还须突破 Black-Scholes 常波动率假设，结合 QuantLib 的局部/随机波动率引擎与跳空压力测试开展审慎研究。\n\n参考权威来源：[QuantLib 开源定量金融库官方文档（衍生品定价、隐含波动率与 Greeks）](https://www.quantlib.org/docs.shtml)；[QuantLib 官方版本发布流（衍生品定价与波动率曲面引擎演进）](https://github.com/lballabio/QuantLib/releases.atom)；[Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）](https://www.man.com/maninstitute)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "quantlib-docs",
+        "version": "7b802765dedf852c485216b3928fcdb95962b2ac32369940029df6d267f966f7",
+        "title": "QuantLib 开源定量金融库官方文档（衍生品定价、隐含波动率与 Greeks）",
+        "author": "QuantLib Project",
+        "url": "https://www.quantlib.org/docs.shtml",
+        "locator": "参见 Black-Scholes-Merton 过程、AnalyticEuropeanEngine 与波动率曲面文档",
+        "teachingUse": "用于核对欧式期权解析定价、隐含波动率求解、Greeks 敏感度及离散对冲建模公式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-quantlib-releases",
+        "version": "77d11fc50458803f6a735b5c12b55dbb41e6b4edde213c888885a78583aeef04",
+        "title": "QuantLib 官方版本发布流（衍生品定价与波动率曲面引擎演进）",
+        "author": "QuantLib Project",
+        "url": "https://github.com/lballabio/QuantLib/releases.atom",
+        "locator": "参见最新定价引擎、局部/随机波动率校准与数值稳定更新说明",
+        "teachingUse": "用于追踪开源定量金融引擎在波动率曲面、利率期限结构与数值定价上的最新演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "man-institute-research",
+        "version": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+        "title": "Man Institute Quantitative Research（CTA 趋势、波动率溢价、金融 ML 与尾部风控）",
+        "author": "Man Group · Man Institute",
+        "url": "https://www.man.com/maninstitute",
+        "locator": "参见波动率风险溢价（VRP）、期限结构与卖波尾部风控专题",
+        "teachingUse": "用于核对波动率风险溢价的经济成因、期限结构倒挂特征与裸卖波动率尾部破产边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见 Black-Scholes 偏微分方程、Delta-Gamma 展开与随机波动率讲义",
+        "teachingUse": "用于核对 Delta 对冲二阶泰勒展开、Gamma-Theta 平衡恒等式及离散对冲误差理论。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某量化研究模拟卖出 30 天平值跨式期权并做每日 Delta 对冲，标的价格当日突然跳空暴跌 6%（远超日均隐含波动 1.39%）。为何「已经做了 Delta 中性对冲」依然会产生惨重亏损？",
+    "options": [
+      "Delta 对冲只能抵消极小幅度的一阶线性变动；面对 6% 大幅跳空，卖方的负 Gamma 造成按 (ΔS)^2 平方级放大的二阶亏损，同时隐含波动率飙升还会叠加负 Vega 盯市浮亏。",
+      "因为平值跨式期权的 Delta 永远等于 1，无法通过标的资产进行任何对冲。",
+      "因为只要标的价格下跌，期权卖方就会停止收取 Theta 时间衰减。"
+    ],
+    "correctIndex": 0,
+    "explanation": "Delta 中性仅在价格微小连续变化时近似成立。大幅跳空期间来不及连续调仓，卖方暴露在平方级负 Gamma 亏损 -0.5 * Gamma * (ΔS)^2 之下；单日 -6% 跳空损失可轻松吞噬逾 20 个平静交易日的 Theta 收入，叠加恐慌期 IV 飙升导致的负 Vega 冲击，极易触发尾部穿仓。"
+  },
+  "concepts": [
+    "波动率风险溢价 VRP",
+    "隐含与已实现波动率之差",
+    "Gamma 与 Theta 每日损益平衡",
+    "离散 Delta 对冲路径损耗",
+    "卖波尾部凸性风控边界"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成量化波动率策略与衍生品结构性收益单元编审：内置 10 分钟零前修 Greeks 速通卡、Gamma/Theta 手算表、纯 Python BS 与离散 Delta 对冲仿真、KaTeX 双美元公式与 5 项星图概念锚点；严守纯量化研究仿真边界，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T12:00:00.000Z",
+    "sourceHashes": {
+      "quantlib-docs": "7b802765dedf852c485216b3928fcdb95962b2ac32369940029df6d267f966f7",
+      "gh-quantlib-releases": "77d11fc50458803f6a735b5c12b55dbb41e6b4edde213c888885a78583aeef04",
+      "man-institute-research": "e917c32161826969ea2fbd26f6623d9d81e1646f9c40147c54600d806469eb55",
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+    },
+    "sourceUrls": {
+      "quantlib-docs": "https://www.quantlib.org/docs.shtml",
+      "gh-quantlib-releases": "https://github.com/lballabio/QuantLib/releases.atom",
+      "man-institute-research": "https://www.man.com/maninstitute",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
+    },
+    "contractHash": "0b4dd42665ecefbe5274646008ac4b23b65106f56ab5f3bfd4fa383c1de9fbaa"
+  }
+}

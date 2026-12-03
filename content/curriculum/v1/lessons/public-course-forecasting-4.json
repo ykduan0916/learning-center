@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-forecasting-4",
+      "version": "3.0.0",
+      "title": "波动率聚集与高频预测：GARCH(1,1)、非对称杠杆效应（GJR-GARCH）与 HAR-RV",
+      "subtitle": "内置 10 分钟波动率聚集与杠杆效应速通卡，手算 GARCH(1,1) 与 GJR-GARCH 在 ±4% 冲击下的方差递推与半衰期，拆解学生 t 厚尾似然，并用纯 Python 对比日频 GJR 与高频三尺度 HAR-RV 在盘中 V 型闪崩下的预测差距。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-forecasting-4-goal-1",
+          "statement": "能手算 GARCH(1,1) 与 GJR-GARCH 一步条件方差更新，阐明持续性 α+β 趋近 1 的长期方差均值回归速度与暴跌放大波动的非对称机制。",
+          "evidence": "完成 ±4% 冲击下的 GARCH(1,1) 与 GJR-GARCH 一步方差、年化波动率与半衰期手算并核对杠杆效应增量。"
+        },
+        {
+          "id": "public-course-forecasting-4-goal-2",
+          "statement": "能用日/周/月三尺度已实现方差构建异质自回归模型（HAR-RV），对比高频已实现波动率与日频 GARCH 的预测精度及仓位定标价值。",
+          "evidence": "完成三尺度 HAR-RV 回归构建与盘中 V 型巨震反例剖析，阐明其在风险预算与目标波动率仓位定标中的边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-forecasting-4-start-1",
+          "statement": "已完成第 3 节，理解日频股票收益率一阶矩接近白噪声而平方残差存在聚集的特性；对波动率聚集与杠杆效应不熟悉者，可直接展开正文首章「10 分钟速通卡」建立直觉。",
+          "checkPrompt": "某宽基股指在风平浪静数周后某天突发暴跌 `-4.0%`，第二天市场最可能呈现出哪一种统计规律？如果今天改为盘中先暴跌 `-4.5%` 又迅速 V 型反弹最终收涨 `+0.09%`，只看收盘价的日频 GARCH 会发生什么盲区？",
+          "ifUnknown": "先凭直觉写出你的判断，再展开「10 分钟速通卡」与 HAR-RV 盘中闪崩实验逐层破案。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 10 分钟波动率直觉速通卡（可折叠）、GARCH/GJR 递推手算、学生 t 厚尾分位对比、HAR-RV 异质三尺度建模及纯 Python 实证对比脚本。"
+      },
+      "materials": [
+        {
+          "id": "arch-garch-docs",
+          "version": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df"
+        },
+        {
+          "id": "gh-arch-releases",
+          "version": "d18511320b43e998981e46b6736d77f0e022a1b106d2e5021d551c97cc67f5c5"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-forecasting-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某权益指数日对数收益率（均值为 0）分别拟合出对称 **GARCH(1,1)** 参数（$$\\omega = 2 \\times 10^{-6}, \\, \\alpha = 0.08, \\, \\beta = 0.90$$）与非对称 **GJR-GARCH(1,1,1)** 参数（$$\\omega = 2 \\times 10^{-6}, \\, \\alpha = 0.04, \\, \\gamma = 0.10, \\, \\beta = 0.89$$）。设昨日条件方差处于长期均衡 $$\\sigma_t^2 = 1.0 \\times 10^{-4}$$（日波动率 `1.00%`）。\n\n请完成手算与风控建模分析：\n1. 验证两个模型的稳态持续性系数（GARCH 看 $$\\alpha + \\beta$$，GJR 看 $$\\alpha + 0.5\\gamma + \\beta$$），算出共同的长期无条件日方差 $$V_L$$、长期年化波动率 $$\\sqrt{252 V_L}$$ 及冲击半衰期 $$H_{1/2} = \\ln(0.5) / \\ln(0.98)$$；\n2. 当今天分别发生 **暴涨** `+4.0%` 与 **暴跌** `-4.0%` 时，手算 GARCH(1,1) 与 GJR-GARCH 的明日条件方差 $$\\sigma_{t+1}^2$$ 及对应年化波动率，解释两者在下跌时为何拉开逾 8 个百分点的年化预测差；\n3. 说明为何常将似然残差从正态升级为 **学生 t 厚尾似然估计**（如 $$\\nu = 5$$），以及为何在具备 5 分钟日内数据时 **高频已实现波动率 HAR-RV** 往往在 QLIKE 损失上大幅击败日频 GJR-GARCH。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "注意 $$(0.04)^2 = (-0.04)^2 = 0.0016$$；GJR-GARCH 在暴跌时触发示性函数 $$\\mathbb{I}(r_t < 0) = 1$$，冲击权重从 `0.04` 跃升至 `0.14`。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **持续性、稳态方差与半衰期**：对称 GARCH $$\\alpha + \\beta = 0.98 < 1$$，GJR 有效持续性 $$\\alpha + 0.5\\gamma + \\beta = 0.98 < 1$$；共同长期日方差 $$V_L = 2\\times 10^{-6}/0.02 = 10^{-4}$$（日波 `1.00%`，年化 `15.87%`）；半衰期 $$\\ln(0.5)/\\ln(0.98) \\approx 34.3$$ 个交易日。\n2. **±4.0% 一步递推**（$$r_t^2 = 0.0016$$）：GARCH(1,1) 涨跌对称均得 `0.000220`（日波 `1.483%`，年化 `23.55%`）；GJR 暴涨得 `0.000155`（年化 `19.76%`），暴跌得 `0.000315`（日波 `1.775%`，年化 `28.17%`），暴跌比暴涨高出 **+8.41 个百分点**。\n3. **学生 t 与 HAR-RV 价值**：学生 t 似然降低离群值扭曲并正确刻画深左尾（标准化 $$t(5)$$ 1% 分位 `-2.606`、0.1% 分位 `-4.565`，远宽于正态 `-2.326` 与 `-3.090`）；HAR-RV 用 5 分钟日内已实现方差结合日/周/月三尺度 OLS 回归，能立刻捕捉收盘平盘的盘中 V 型巨震且避免非线性 MLE 不稳定。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-forecasting-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-forecasting-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某宽基股指在风平浪静数周后某天突发暴跌 `-4.0%`，第二天市场最可能呈现出哪一种统计规律？如果今天改为盘中先暴跌 `-4.5%` 又迅速 V 型反弹最终收涨 `+0.09%`，只看收盘价的日频 GARCH 会发生什么盲区？",
+      "transfer": {
+        "id": "public-course-forecasting-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某量化风控研究小组拿到逐笔（Tick 级，平均每 1 秒 1 笔）高频成交数据，研究员兴奋地把每天 23,400 条 1 秒收益率直接平方求和算出超高频已实现方差 $$RV_t$$，打算喂进 HAR-RV 给模拟组合做目标波动率定标（$$w_t = \\min(w_{\\max}, \\sigma_{\\text{target}} / \\hat{\\sigma}_{t+1})$$）。结果发现算出来的年化波动率高得离谱（动辄翻倍），而且隔夜大幅跳空开盘那天日内 RV 却异常平静。请指出这两大高频 RV 工程陷阱的根源与标准修复做法。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你对微结构噪声与隔夜跳空缺口的分析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "采样频率折中与目标波动率定标边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **两大高频 RV 陷阱**：① **买卖价差回弹（Bid-Ask Bounce）微结构噪声**：1 秒级成交价在买卖一档来回跳动制造强烈负自相关，直接平方求和会累加数万次观测噪声，导致波动率签名图在超高频严重上翘爆炸；② **遗漏隔夜跳空风险**：仅累加盘中收益平方漏掉了盘后财报或外盘触发的隔夜跳空 $$r_{t,\\text{overnight}}^2$$。\n2. **标准修复与定标边界**：采用 **5 分钟采样**（或核/双尺度 RV 估计器）平衡微结构噪声，并将隔夜收益平方加回全天总方差（或分项建模）；在模拟回测与 Paper Trading 中，目标波动率缩放须配合最大杠杆硬顶 $$w_{\\max}$$ 与换手缓冲带，防止对短期噪声过度调仓。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "GARCH(1,1) 持续性、GJR 杠杆效应手算与学生 t 厚尾机制",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把波动率当静态常数，混淆 α+β < 1 平稳条件，或无法区分对称 GARCH 与 GJR 负冲击非对称项。"
+            },
+            {
+              "level": 1,
+              "description": "能算对一步 GARCH 方差，但漏算长期均衡方差、冲击半衰期或误解学生 t 分布的极端尾部特征。"
+            },
+            {
+              "level": 2,
+              "description": "精确手算 GARCH/GJR 递推、长期方差与半衰期，清晰解释杠杆效应与学生 t 似然稳健估计作用。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」及第一、二节递推手算与学生 t 分位对照表。",
+          "goalIds": [
+            "public-course-forecasting-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "HAR-RV 三尺度异质自回归构建与高频工程边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不清楚已实现方差定义与日/周/月三尺度回归含义，或忽视日频 GARCH 在盘中 V 型反转时的盲区。"
+            },
+            {
+              "level": 1,
+              "description": "能写出 HAR-RV 回归方程，但未说明 5 分钟采样规避微结构噪声或遗漏隔夜跳空收益。"
+            },
+            {
+              "level": 2,
+              "description": "熟练构建三尺度 HAR-RV 并用 QLIKE 对比日频 GJR，准确把控微结构噪声、隔夜缺口与目标波动率仓位定标边界。"
+            }
+          ],
+          "remediation": "复查正文第三节 HAR-RV 对比表与第四节 Day 300 盘中 V 型闪崩 Python 实证结果。",
+          "goalIds": [
+            "public-course-forecasting-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "波动率建模与风控仿真采用分项量规自评，程序检查提交完整度；教学算例仅用于量化风控与仓位定标研究训练，不构成投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-forecasting-4-scenario",
+      "version": "3.0.0",
+      "title": "420 交易日 5 分钟高频已实现方差与 GARCH/GJR/HAR-RV 对比情境",
+      "provenance": "依据 Kevin Sheppard《arch》官方文档（Univariate Volatility / GJR-GARCH / HARX）、arch 里程碑发布文档与 MIT 18.S096 公开课讲义构建的教学合成情境。",
+      "purpose": "训练学习者从 ARCH-LM 诊断出发，掌握 GARCH(1,1)、GJR-GARCH、学生 t 厚尾似然与高频三尺度 HAR-RV 的建模与 QLIKE 评测闭环。",
+      "grain": "以每日 78 根 5 分钟日内收益率序列、日收盘收益与次日真实已实现方差为分析单位。",
+      "coverage": "覆盖 ARCH-LM 检验、GARCH(1,1) 递推、持续性与半衰期、GJR-GARCH 杠杆效应、学生 t 似然与 HAR-RV 滚动预测。",
+      "timeSemantics": "前 220 天拟合 HAR-RV 参数、后 200 天严格样本外评估 QLIKE 与 RMSE（第 300 天植入盘中 V 型闪崩压力情景）。",
+      "limitations": [
+        "本情境模拟连续日内交易时段，真实跨日风险评估必须把隔夜跳空方差纳入全天总已实现方差或单独建模。",
+        "波动率预测仅用于风险度量与研究仓位缩放，不能预测未来价格涨跌方向，也无法消除突发性流动性枯竭跳空损失。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 波动率聚集与高频预测：GARCH(1,1)、非对称杠杆效应（GJR-GARCH）与 HAR-RV\n\n预测明日涨跌（一阶矩）接近抛硬币，但预测「**明日震荡多剧烈**」（二阶矩条件方差）却是金融市场持续性最高的信号之一，直接支撑风控压力测试与动态仓位定标。先打开速通卡建立直觉，再系统掌握 GARCH、GJR-GARCH、学生 t 似然与高频 HAR-RV。\n\n## 学完能做什么\n\n- 手算 **GARCH(1,1) 条件方差递推** 与 **杠杆效应与 GJR-GARCH** 一步更新，阐明 $$\\alpha+\\beta \\to 1$$ 半衰期与 **学生 t 厚尾似然估计** 的价值。\n- 构建日/周/月三尺度 **高频已实现波动率 HAR-RV**，在样本外 QLIKE 下对比其与日频 GARCH 的精度与仓位定标优势。\n\n## 【10 分钟速通卡】为什么市场暴跌后总跟着一连串大震荡（波动率聚集与杠杆效应直觉）\n\n市场像地震带：主震后不会立刻平静，而是爆发数周余震——大震荡扎堆大震荡，平静日扎堆平静日（Mandelbrot 1963）。即便明日涨跌难测，只要今天刚经历 4% 级巨震，明日波动幅度大概率维持高位。\n\n更关键的是好坏消息的**杠杆效应**：同为 4% 振幅，暴跌 `-4%` 引发的后续震荡远高于暴涨 `+4%`。根源在于：① 暴跌压缩权益市值、被动抬升企业财务杠杆；② 下跌触发追保止损与风控降杠杆抛压，砸穿流动性，令后续震荡滚雪球式放大。\n\n## 一、波动率聚集与 ARCH 效应及 GARCH(1,1) 条件方差递推\n\n先用 Engle（1982）**ARCH-LM 检验** 确认 **波动率聚集与 ARCH 效应**：将 $$e_t^2$$ 对前 $$q$$ 阶滞后回归得 $$\\text{LM} = T \\cdot R^2 \\sim \\chi^2(q)$$。若 $$e_t$$ 像白噪声而 $$e_t^2$$ 强烈拒绝，即存在条件异方差。Bollerslev（1986）提出 **GARCH(1,1) 条件方差递推**：\n\n$$\nr_t = \\mu + \\varepsilon_t, \\qquad \\varepsilon_t = \\sigma_t z_t, \\qquad \\sigma_t^2 = \\omega + \\alpha \\varepsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2\n$$\n\n需满足 $$\\omega > 0, \\, \\alpha \\ge 0, \\, \\beta \\ge 0$$ 及平稳条件 **$$\\alpha + \\beta < 1$$**，立得长期方差与冲击半衰期：\n\n$$\nV_L = \\frac{\\omega}{1 - \\alpha - \\beta}, \\qquad \\mathbb{E}_t[\\sigma_{t+h}^2] = V_L + (\\alpha + \\beta)^{h-1}(\\sigma_{t+1}^2 - V_L), \\qquad H_{1/2} = \\frac{\\ln 0.5}{\\ln(\\alpha + \\beta)}\n$$\n\n当 $$\\omega = 2\\times 10^{-6}, \\, \\alpha = 0.08, \\, \\beta = 0.90$$ 时，持续性 `0.98`，稳态日方差 $$V_L = 10^{-4}$$（日波 `1.00%`，年化 `15.87%`），半衰期长达 **34.3 个交易日**。\n\n## 二、杠杆效应与 GJR-GARCH 及学生 t 厚尾似然估计\n\n`arch` 核心非对称模型 **杠杆效应与 GJR-GARCH** 加入负冲击示性项（平稳条件 $$\\alpha + \\frac{1}{2}\\gamma + \\beta < 1$$）：\n\n$$\n\\sigma_t^2 = \\omega + \\big(\\alpha + \\gamma \\, \\mathbb{I}(\\varepsilon_{t-1} < 0)\\big)\\varepsilon_{t-1}^2 + \\beta \\sigma_{t-1}^2\n$$\n\n对比同持续性 `0.98` 的 GARCH（`0.08, 0.90`）与 GJR（`0.04, 0.10, 0.89`）在稳态 `1.00%` 遭遇 `±4.0%` 冲击：\n\n| 冲击情景 | 对称 GARCH 方差 / 年化波 | GJR 次日方差 | GJR 日波 / 年化波 | 非对称差 |\n|---|---|---|---|---|\n| 暴涨 `+4.0%` | `0.000220` / `23.55%` | `0.000155` | `1.245%` / `19.76%` | 基准 |\n| 暴跌 `-4.0%` | `0.000220` / `23.55%` | **`0.000315`** | **`1.775%` / `28.17%`** | **`+8.41%` 年化** |\n\n标准化残差 $$z_t$$ 仍具尖峰厚尾，故 `arch` 标配 **学生 t 厚尾似然估计**（`dist='t'`，典型 $$\\nu \\approx 5\\text{--}8$$）：降低离群值对 MLE 拉偏并修正深左尾——标准化 $$t(5)$$ 的 5% 分位 `-1.561` 因尖峰略窄于正态 `-1.645`，但在深尾急剧外扩：**1% 分位 `-2.606`**（正态 `-2.326`），**0.1% 分位 `-4.565`**（正态仅 `-3.090`）。\n\n## 三、高频已实现波动率 HAR-RV 与日频 GARCH 对比\n\n日频 GARCH 只看收盘 $$r_t^2$$：盘中暴跌 `-4.5%` 后 V 型拉回 `+0.09%` 时，$$r_t^2 \\approx 0$$ 让日频模型失明。用 5 分钟日内收益率算 $$RV_t^{(d)} = \\sum_{j=1}^M r_{t,j}^2$$，Corsi（2009）提出 **高频已实现波动率 HAR-RV**（日/5 日周/22 日月三尺度 OLS，对应 `arch` 的 `HARX`）：\n\n$$\nRV_{t+1}^{(d)} = c + \\beta_d RV_t^{(d)} + \\beta_w RV_t^{(w)} + \\beta_m RV_t^{(m)} + u_{t+1}\n$$\n\nHAR-RV 兼得盘中巨震敏捷感知与 OLS 闭式稳健性，在 Patton 波动率损失 **QLIKE**（$$v/\\hat{v} - \\ln(v/\\hat{v}) - 1$$）下大幅胜出，优化目标波动率仓位定标（$$w_t = \\min(w_{\\max}, \\sigma_{\\text{target}} / \\hat{\\sigma}_{t+1})$$）。\n\n## 四、Python 可执行验证：GARCH/GJR 与 HAR-RV 盘中闪崩对比\n\n```python\nimport math, random\n\ndef ols(X, y):\n    n, k = len(X), len(X[0])\n    M = [[sum(X[t][i]*X[t][j] for t in range(n)) for j in range(k)]+[sum(X[t][i]*y[t] for t in range(n))] for i in range(k)]\n    for c in range(k):\n        p = max(range(c, k), key=lambda r: abs(M[r][c])); M[c], M[p] = M[p], M[c]\n        for r in range(c+1, k):\n            f = M[r][c]/M[c][c]\n            for j in range(c, k+1): M[r][j] -= f*M[c][j]\n    b = [0.0]*k\n    for i in range(k-1, -1, -1): b[i] = (M[i][k]-sum(M[i][j]*b[j] for j in range(i+1, k)))/M[i][i]\n    return b, sum((y[t]-sum(X[t][j]*b[j] for j in range(k)))**2 for t in range(n))\n\nfor tag, r in [(\"暴涨+4%\", 0.04), (\"暴跌-4%\", -0.04)]:\n    vg = 2e-6+0.08*r*r+0.9e-4; vj = 2e-6+(0.04+(0.1 if r<0 else 0.0))*r*r+0.89e-4\n    print(f\"{tag} | GARCH={math.sqrt(vg)*100:.3f}%({math.sqrt(vg*252)*100:.2f}%) | GJR={math.sqrt(vj)*100:.3f}%({math.sqrt(vj*252)*100:.2f}%)\")\n\nrng, D, M = random.Random(404), 420, 78; dr, drv, vt = [], [], 1e-4\nfor d in range(D):\n    bars = [rng.gauss(0.0, math.sqrt(vt/M)) for _ in range(M)]\n    if d == 300:\n        for j in range(10): bars[j] = -0.0045\n        for j in range(10, 20): bars[j] = +0.0044\n    r_d, rv_d = sum(bars), sum(x*x for x in bars); dr.append(r_d); drv.append(rv_d)\n    rw, rm = sum(drv[max(0, d-4):d+1])/min(5, d+1), sum(drv[max(0, d-21):d+1])/min(22, d+1)\n    vt = 4e-6+0.32*rv_d+(0.14 if r_d<0 else 0.0)*r_d*r_d+0.30*rw+0.22*rm\n\nr2 = [x*x for x in dr]; ylm = r2[5:]\n_, rss = ols([[1.0]+[r2[t-j] for j in range(1, 6)] for t in range(5, D)], ylm)\nmy = sum(ylm)/len(ylm); lm = len(ylm)*(1.0-rss/sum((v-my)**2 for v in ylm))\ngjr = [1e-4]\nfor d in range(1, D): gjr.append(2e-6+(0.04+(0.10 if dr[d-1]<0 else 0.0))*dr[d-1]**2+0.89*gjr[-1])\nhx = lambda t: [1.0, drv[t-1], sum(drv[t-5:t])/5.0, sum(drv[t-22:t])/22.0]\nbh, _ = ols([hx(t) for t in range(22, 220)], [drv[t] for t in range(22, 220)])\noos_t, oos_g = drv[220:], gjr[220:]\noos_h = [max(1e-7, sum(a*b for a, b in zip(bh, hx(t)))) for t in range(220, D)]\nql = lambda a, p: sum(x/y-math.log(x/y)-1.0 for x, y in zip(a, p))/len(a)\nprint(f\"ARCH-LM(5)={lm:.2f} | QLIKE: GJR={ql(oos_t, oos_g):.4f} vs HAR={ql(oos_t, oos_h):.4f}\")\nprint(f\"Day300: 收盘={dr[300]*100:+.2f}%, RV={math.sqrt(drv[300])*100:.2f}% | 次日: GJR={math.sqrt(gjr[301])*100:.2f}% vs HAR={math.sqrt(oos_h[81])*100:.2f}%\")\n# 等价接口: arch.arch_model(r*100, vol='Garch', p=1, o=1, q=1, dist='t').fit() 与 HARX(rv, lags=[1,5,22]).fit()\n```\n\n实测：ARCH-LM(5) 达 `37.69`（$$p = 4.35 \\times 10^{-7}$$）；200 天样本外 **HAR-RV 将 QLIKE 砍半**（`0.0468` vs GJR `0.1109`）；第 300 天盘中闪崩收盘 `+0.09%`（RV `2.06%`），次日 GJR 仍停 `0.61%` 而 HAR-RV 跳升 **`1.27%`**。\n\n## 边界反例与使用时注意\n\n1. **1 秒高频噪声与隔夜缺口**：逐笔平方求和会被买卖价差微结构噪声放大（经典改用 5 分钟采样），并须补回隔夜跳空方差 $$r_{t,\\text{overnight}}^2$$。\n2. **后顾盲区与研究边界**：GARCH/HAR-RV 无法提前感知财报或议息前夕已被期权隐含波动率定价的事件跳空；仅用于离线风控仿真与 Paper Trading 仓位定标，不构成低波加杠杆保证。\n\n参考权威来源：[arch 官方文档（GARCH / GJR-GARCH / HAR-RV 波动率与块自助法）](https://arch.readthedocs.io/en/latest/univariate/introduction.html)；[arch 官方版本发布流（GARCH / HAR-RV 波动率与重采样演进）](https://github.com/bashtage/arch/releases.atom)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)。\n\n教学案例为合成量化研究情境。内容已按公开权威开源文档与高校讲义核对，仅用于风险建模与研究仿真训练，不构成投资建议或领域专家最终认证。",
+    "materials": [
+      {
+        "id": "arch-garch-docs",
+        "version": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df",
+        "title": "arch 官方文档（GARCH / GJR-GARCH / HAR-RV 波动率与块自助法）",
+        "author": "Kevin Sheppard · arch",
+        "url": "https://arch.readthedocs.io/en/latest/univariate/introduction.html",
+        "locator": "Univariate Volatility Models（GARCH、GJR-GARCH、Student-t 似然与 HARX 文档）",
+        "teachingUse": "提供 GARCH(1,1)、非对称 GJR-GARCH、学生 t 分布似然及 HAR-RV 模型的标准公式与接口口径。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-arch-releases",
+        "version": "d18511320b43e998981e46b6736d77f0e022a1b106d2e5021d551c97cc67f5c5",
+        "title": "arch 官方版本发布流（GARCH / HAR-RV 波动率与重采样演进）",
+        "author": "Kevin Sheppard · arch",
+        "url": "https://github.com/bashtage/arch/releases.atom",
+        "locator": "版本演进记录（条件异方差估计器、HARX 与时间序列重采样特性更新）",
+        "teachingUse": "用于核对开源波动率引擎最新版本特性与数值估计稳健性演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "Volatility Modeling、Stylized Facts 与已实现波动率讲义",
+        "teachingUse": "支撑金融收益率厚尾特征、波动率聚集与目标波动率风控定标的理论依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某权益指数当日突发暴跌 `-4.0%` 后，第二天及未来数周最符合实证金融规律的现象是？",
+    "options": [
+      "涨跌方向依然极难预测，但次日及未来数周的条件波动幅度大概率维持高位，且暴跌引发的后续波动增幅通常显著高于同等幅度的暴涨（波动率聚集与杠杆效应）",
+      "由于均值回归定理，第二天几乎必然暴力反弹 `+4.0%` 回到下跌前价格",
+      "日频波动率是恒定常数，只要采用正态分布假设，昨天的暴跌对明天的风险区间没有影响"
+    ],
+    "correctIndex": 0,
+    "explanation": "波动率聚集（ARCH/GARCH 持续性 $$\\alpha + \\beta \\approx 0.96\\text{--}0.99$$）与非对称杠杆效应（GJR-GARCH 中 $$\\gamma > 0$$）是权益市场最坚实的统计特征：一阶矩方向难以预测，但二阶矩波动率在暴跌后会骤升并需数十个交易日缓慢回归长期均值。"
+  },
+  "concepts": [
+    "波动率聚集与 ARCH 效应",
+    "GARCH(1,1) 条件方差递推",
+    "杠杆效应与 GJR-GARCH",
+    "学生 t 厚尾似然估计",
+    "高频已实现波动率 HAR-RV"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成波动率聚集速通卡、ARCH-LM 检验、GARCH/GJR ±4% 手算与半衰期、学生 t 尾部分位核验、三尺度 HAR-RV 盘中 V 型闪崩对照脚本及星图概念锚定；保留权威来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "arch-garch-docs": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df",
+      "gh-arch-releases": "d18511320b43e998981e46b6736d77f0e022a1b106d2e5021d551c97cc67f5c5",
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+    },
+    "sourceUrls": {
+      "arch-garch-docs": "https://arch.readthedocs.io/en/latest/univariate/introduction.html",
+      "gh-arch-releases": "https://github.com/bashtage/arch/releases.atom",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
+    },
+    "contractHash": "7d588762f37efde1655a153bb40d42305ced0cc89f2c538d987c0b88bd849ebb"
+  }
+}

@@ -2,249 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-forecasting-3",
-      "version": "2.0.0",
-      "title": "波动率聚集与概率预测：GARCH(1,1) 条件异方差、杠杆效应（GJR-GARCH）与区间覆盖校准",
-      "subtitle": "预测明天涨还是跌接近抛硬币，但预测明天「有多剧烈波动」却高度准确。掌握 GARCH 波动率建模与分位数/区间覆盖率校准，把预测直接变成动态仓位与风控。",
+      "version": "3.0.0",
+      "title": "自回归移动平均建模：ACF/PACF 诊断、ARIMA(p,d,q) 识别与 Ljung-Box 白噪声检验",
+      "subtitle": "打通 Box-Jenkins 经典建模闭环：用 ACF/PACF 截尾与拖尾形态初筛 AR(p)/MA(q) 阶数，严守同 d 下 AICc 选型与 Ljung-Box 残差自由度校正，并诚实直面日频股票收益率白噪声的均值外推边界。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-forecasting-3-goal-1",
-          "statement": "能写出并手算 GARCH(1,1) 条件方差递推方程、无条件长期方差与稳定性条件（α + β < 1），解释为何波动率具有强均值回归特性。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能通过 ACF/PACF 截尾与拖尾形态初步识别 AR(p)/MA(q) 结构，并用 AICc 与滚动样本外误差选定稳健阶数。",
+          "evidence": "完成 AR(2) 价差与 MA(1) 结构的 ACF/PACF 形态诊断、AICc 选阶及滚动样本外核验。"
         },
         {
           "id": "public-course-forecasting-3-goal-2",
-          "statement": "能识别股市下跌引发更高波动的不对称杠杆效应（GJR-GARCH），并用覆盖率检验与 Pinball Loss 评估概率区间而非只看点预测。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能用 Ljung-Box 检验排查残差滞后自相关，同时诚实识别日频股票收益率接近白噪声时 ARIMA 均值外推的失效边界。",
+          "evidence": "完成残差 Ljung-Box 自由度校正检验，并解释日频权益收益率低信噪比下 ARIMA 退化为随机游走的数学原因。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-forecasting-3-start-1",
-          "statement": "建议结合《时间序列与波动率预测：平稳性检验、ARIMA/ETS 基线与 GARCH 条件异方差》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "股市大跌 4% 之后，第二天最可能发生什么统计规律？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "已完成本课前两节，掌握 ADF/KPSS 差分阶数确定方法与滚动原点误差评测规范。",
+          "checkPrompt": "研究员对某大盘指数过去 400 个交易日的对数收益率拟合了 `ARIMA(4,0,4)`，发现样本内残差方差略低于 `ARIMA(0,0,0)`，但滚动样本外预测曲线几乎恒等于一条靠近 0 的水平线且 MAE 反而更差。最合理的统计学解释是？",
+          "ifUnknown": "先写下你对日频收益率信噪比与过拟合的直觉判断，再进入正文对照 ACF/PACF、AICc 与白噪声边界逐一印证。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 ACF/PACF 指纹矩阵、Box-Jenkins 与 AICc 准则、Ljung-Box 检验、日频收益白噪声反例及纯 Python 完整诊断脚本。"
       },
       "materials": [
         {
-          "id": "mit-18s096-quant",
-          "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226"
-        },
-        {
-          "id": "arxiv-qfin-st",
-          "version": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042"
-        },
-        {
-          "id": "arxiv-qfin-rm",
-          "version": "18f74a97413f0d363c3101b523973122977218d14d42beb5bb362ad537769445"
-        },
-        {
           "id": "hyndman-fpp3",
-          "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
+          "version": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914"
+        },
+        {
+          "id": "statsmodels-tsa",
+          "version": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
         }
       ],
       "activities": [
         {
           "id": "public-course-forecasting-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某指数日对数收益率拟合出 **GARCH(1,1)** 参数为：$$\\omega = 2 \\times 10^{-6}$$，$$\\alpha = 0.09$$，$$\\beta = 0.89$$。昨日预测条件方差为 $$\\sigma_t^2 = 0.0001$$（对应日波动率 1.0%），今天突发黑天鹅，指数暴跌 $$r_t = -4.0\\%$$（即 $$-0.04$$）。\n\n请完成递推计算与风控推断：\n1. 计算该 GARCH(1,1) 过程的 **持续性系数** $$\\alpha + \\beta$$ 及 **长期无条件稳态日方差** $$V_L = \\frac{\\omega}{1 - \\alpha - \\beta}$$（换算成年化长期波动率 $$\\sqrt{252 V_L}$$）；\n2. 计算暴跌后 **明天的条件方差 $$\\sigma_{t+1}^2$$ 与预测日波动率 $$\\sigma_{t+1}$$**，并推算这场冲击衰减一半需要多少个交易日（波动率半衰期 $$\\frac{\\ln 0.5}{\\ln(\\alpha+\\beta)}$$）；\n3. 如果改用 **GJR-GARCH**（对负收益额外加不对称系数 $$\\gamma \\cdot \\mathbb{I}(r_t < 0) r_t^2$$，设 $$\\gamma = 0.08$$），为什么今天暴跌 -4% 后明天的预测波动率会比暴涨 +4% 高出一大截？",
+          "instructions": "你在量化研究中对一条 400 期的平稳信用利差变化序列 $$y_t$$ 做诊断（95% 白噪声置信带为 $$\\pm 1.96/\\sqrt{400} = \\pm 0.098$$），观察到：\n- 样本 **ACF**（滞后 1—5 阶）：`[0.501, 0.106, -0.035, -0.017, -0.027]`；\n- 样本 **PACF**（滞后 1—5 阶）：`[0.501, -0.195, -0.002, 0.036, -0.054]`；\n- 拟合不同阶数模型的结果如下：\n  - `AR(1)`：$$\\text{AICc} = 865.29$$，残差 Ljung-Box $$Q^*(10) = 22.94$$（$$p = 0.0063$$），样本外 MAE `0.8171`；\n  - `AR(2)`：$$\\text{AICc} = 855.00$$，残差 Ljung-Box $$Q^*(10) = 8.69$$（$$p = 0.3687$$），样本外 MAE `0.7985`；\n  - `AR(3)`：$$\\text{AICc} = 856.84$$，残差 Ljung-Box $$Q^*(10) = 8.65$$（$$p = 0.2786$$），样本外 MAE `0.8008`。\n\n请完成诊断与选型判断：\n1. 根据 **ACF 自相关与 PACF 偏自相关** 的截尾与拖尾形态，说明为何该序列初步指向 `AR(2)` 而非 `MA(1)` 或 `AR(1)`；\n2. 结合 **AICc 信息准则模型选择** 与 **Ljung-Box 残差白噪声检验**（注意自由度 $$h - p$$ 校正），论证为何最终锁定 `AR(2)` 而淘汰 `AR(1)` 与 `AR(3)`；\n3. 同事试图比较 `ARIMA(2,0,0)` 与 `ARIMA(2,1,0)` 的 AICc 数值大小来决定是否做一阶差分，请指出该做法的数学谬误并给出正确定阶顺序。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "$$\\sigma_{t+1}^2 = \\omega + \\alpha r_t^2 + \\beta \\sigma_t^2$$。注意 $$r_t^2 = (-0.04)^2 = 0.0016$$！",
+              "text": "PACF 在滞后 2 阶（`-0.195`）仍显著越过 `±0.098` 置信带，但滞后 3 阶起归零截尾；AICc 跨不同差分阶数 $$d$$ 对应的观测数据集合不同，绝不可横向比大小。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 持续性与长期均衡波动率：\n   - 持续性 $$\\alpha + \\beta = 0.09 + 0.89 = 0.98 < 1$$（平稳且高度持续）；\n   - 长期无条件日方差 $$V_L = \\frac{2 \\times 10^{-6}}{1 - 0.98} = 0.0001$$（长期日波动率 `1.00%`，年化长期波动率 $$= 0.01 \\times \\sqrt{252} = 15.87\\%$$）。\n2. 暴跌次日预测与半衰期：\n   - $$\\sigma_{t+1}^2 = 2\\times 10^{-6} + 0.09 \\times 0.0016 + 0.89 \\times 0.0001 = 0.000002 + 0.000144 + 0.000089 = 0.000235$$；\n   - 预测次日波动率 $$\\sigma_{t+1} = \\sqrt{0.000235} = 1.533\\%$$（年化骤升至 `24.3%`！）；\n   - 冲击半衰期 $$= \\frac{\\ln 0.5}{\\ln 0.98} \\approx 34.3$$ 个交易日（约一个半月才会消退一半！）。\n3. 不对称杠杆效应（GJR-GARCH）：暴跌 -4% 触发负冲击项 $$+0.08 \\times 0.0016 = +0.000128$$，次日方差再飙升至 `0.000363`（日波 `1.905%`）。经济学根源在于下跌推高企业财务杠杆比率并引发止损/追保抛售踩踏，故坏消息对未来波动的冲击远大于同等幅度的好消息。",
+              "text": "1. **ACF/PACF 指纹识别**：样本 ACF 逐步衰减呈**拖尾**形态；而 PACF 在滞后 1 阶（`0.501`）与 2 阶（`-0.195`）均显著超出 $$\\pm 0.098$$ 置信带，从第 3 阶起（`-0.002`）陡然落入带内呈 **2 阶截尾**——精准对应 `AR(2)`（`MA(1)` 则应为 ACF 1 阶截尾且 PACF 拖尾）。\n2. **AICc 与 Ljung-Box 联合定阶**：① `AR(1)` 的 $$Q^*(10) = 22.94$$（自由度 `9`，$$p = 0.0063 < 0.05$$），残差留有显著自相关，欠拟合；② `AR(2)` 的 AICc 最低（`855.00`）、$$Q^*(10) = 8.69$$（自由度 `8`，$$p = 0.3687 > 0.05$$）且样本外 MAE 最低（`0.7985`）；③ `AR(3)` 增参后 AICc 回升至 `856.84`、样本外 MAE 退化，属过拟合。\n3. **跨 $$d$$ 不可比 AICc**：差分把似然目标从 $$y_t$$ 变为 $$\\Delta y_t$$ 且样本量变化，$$\\ln L$$ 不在同一概率空间不可比。正确顺序是先用 ADF/KPSS 锁定 $$d$$，再在同 $$d$$ 下以 AICc 选 $$(p,q)$$，跨 $$d$$ 必须用滚动样本外误差评判。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-forecasting-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-forecasting-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "股市大跌 4% 之后，第二天最可能发生什么统计规律？",
+      "version": "3.0.0",
+      "baselinePrompt": "研究员对某大盘指数过去 400 个交易日的对数收益率拟合了 `ARIMA(4,0,4)`，发现样本内残差方差略低于 `ARIMA(0,0,0)`，但滚动样本外预测曲线几乎恒等于一条靠近 0 的水平线且 MAE 反而更差。最合理的统计学解释是？",
       "transfer": {
         "id": "public-course-forecasting-3-transfer",
-        "version": "2.0.0",
-        "prompt": "你的概率预测系统每天输出「次日收益 95% 置信区间」。过去 200 天实测，有 10 天真实收益跌出区间外（总突破率正好 5%），但仔细一看，这 10 次突破有 8 次全扎堆发生在同一场两周的金融危机里！为什么单看总覆盖率 95% 通过还不够？",
+        "version": "3.0.0",
+        "prompt": "你在研究某宽基股指的日对数收益率 $$r_t$$ 时，运行 Ljung-Box 检验发现：对原始收益率 $$r_t$$ 跑 $$Q^*(10)$$ 得到 $$p = 0.70$$（完全通过白噪声检验），但对收益率平方 $$r_t^2$$ 跑 $$Q^*(10)$$ 却得到 $$Q^* = 68.4, \\, p < 10^{-10}$$（强烈拒绝白噪声）。请问这两个看似矛盾的检验结果各自说明了什么？此时你应该继续把 ARIMA 阶数加到 `(5,0,5)` 吗？下一步正确的建模方向是什么？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的量化推导与实证依据",
+            "label": "你对一阶矩与二阶矩检验反差的统计解读",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "统计假设与失效边界",
+            "label": "均值模型边界与下一步建模路径",
             "type": "text"
           }
         ],
-        "reference": "Christoffersen（1998）区间检验明确区分两项指标：① **无条件覆盖率（Unconditional Coverage）**：总突破率是否接近 5%；② **突破独立性（Independence）**：突破事件是否随机分散，而不是连续扎堆爆发！10 次突破有 8 次扎堆在两周内，说明模型对波动率聚集响应严重迟钝（例如用了静态历史方差而非 GARCH/波动率过滤），在最需要风控的危机两周连续失守，极易导致实盘爆仓。必须引入条件异方差动态伸缩区间并用 **Pinball Loss / CRPS** 联合校准。",
+        "reference": "1. **一阶矩 vs 二阶矩反差解读**：对 $$r_t$$ 通过 Ljung-Box（$$p = 0.70$$）表明收益率**线性条件均值**几乎无滞后自相关（接近鞅差分白噪声）；而对 $$r_t^2$$ 强烈拒绝（$$p < 10^{-10}$$）说明收益率虽然**线性不相关**，却绝非独立同分布——其 **条件方差（二阶矩）** 存在极强的滞后聚集与持续性（ARCH/GARCH 效应）。\n2. **下一步建模方向**：绝不该继续堆高 ARIMA 阶数去过拟合一阶矩噪声；应保持极简均值方程（常数或零均值），立刻转向 **条件异方差波动率模型（GARCH / GJR-GARCH / HAR-RV）** 服务动态风控与仓位定标。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "GARCH(1,1) 递推、长期方差与半衰期精确",
+          "label": "ACF/PACF 形态识别、ARIMA 阶数与 AICc 选型规范",
           "anchors": [
             {
               "level": 0,
-              "description": "认为波动率是静态常数或把 α+β ≥ 1 当平稳过程。"
+              "description": "混淆 ACF 与 PACF 截尾/拖尾对应关系，或直接跨不同差分阶数 d 比较 AICc 大小。"
             },
             {
               "level": 1,
-              "description": "算对次日条件方差，但未算出长期均衡波动率或半衰期。"
+              "description": "能背出 AR 看 PACF、MA 看 ACF，但说不清偏自相关剔除中间滞后含义或漏掉 AICc 小样本惩罚项。"
             },
             {
               "level": 2,
-              "description": "精确算出 1.533% 次日波动、15.87% 年化稳态波动、34.3 天半衰期与 GJR 杠杆效应增量。"
+              "description": "准确结合 ACF/PACF 指纹、同 d 约束下的 AICc 与滚动样本外误差锁定稳健 ARIMA 阶数。"
             }
           ],
-          "remediation": "运行本节 Python GARCH(1,1) vs GJR-GARCH 仿真，核对每一步数值。",
+          "remediation": "重读正文第一、二节截尾拖尾对照表与跨 d 不可比 AICc 的似然边界说明。",
           "goalIds": [
             "public-course-forecasting-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "区间覆盖独立性与概率评分认知到位",
+          "label": "Ljung-Box 残差审计与日频收益率白噪声诚实边界",
           "anchors": [
             {
               "level": 0,
-              "description": "只要点预测 RMSE 低或总突破率 5% 就宣称概率风控合格。"
+              "description": "忽略残差自相关检验，或迷信高阶 ARIMA 可以持续预测日频股票涨跌方向。"
             },
             {
               "level": 1,
-              "description": "知道需要检查区间覆盖，但忽略危机期突破扎堆的致命危害。"
+              "description": "会跑 Ljung-Box 检验，但漏掉自由度减 p+q 校正，或未区分一阶矩白噪声与二阶矩平方残差聚集。"
             },
             {
               "level": 2,
-              "description": "清楚拆解无条件覆盖率 + 突破独立性检验，并说明 Pinball Loss 校准机制。"
+              "description": "熟练执行带自由度校正的 Ljung-Box 审计（兼顾 e_t 与 e_t²），并清晰界定日频收益率低信噪比下均值预测的失效边界。"
             }
           ],
-          "remediation": "复查正文第三节概率区间覆盖校准与 Christoffersen 原则。",
+          "remediation": "复查正文第三、四节 Ljung-Box 公式、日频收益率信噪比核算与第五节对比脚本输出。",
           "goalIds": [
             "public-course-forecasting-3-goal-2"
           ]
         }
       ],
-      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
+      "judgment": "量化时序建模与诊断采用分项量规自评，程序检查提交完整度；教学算例仅用于统计识别与边界认知训练，不构成投资建议。"
     },
     "dataset": {
       "id": "public-course-forecasting-3-scenario",
-      "version": "2.0.0",
-      "title": "本节量化建模与验证情境",
-      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
-      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
-      "grain": "单个量化研究或组合执行情境",
-      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
-      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
+      "version": "3.0.0",
+      "title": "AR(2) 平稳利差识别 vs 日频股票收益率白噪声边界对照情境",
+      "provenance": "依据 Hyndman《FPP3》第 9 章、Statsmodels TSA 官方文档与 MIT 18.S096 金融数学公开课构造的教学合成对照情境。",
+      "purpose": "检验学习者通过 ACF/PACF、AICc 与 Ljung-Box 识别真实自回归结构，同时诚实拒绝高阶 ARIMA 过拟合低信噪比股票收益率的能力。",
+      "grain": "以 400 期平稳时序样本、滞后 1—10 阶自相关函数与 100 期样本外滚动一步预测为分析单位。",
+      "coverage": "覆盖 ACF/PACF 计算、AR/MA/ARIMA 方程、AICc 选型、Ljung-Box 自由度校正检验及弱式有效市场白噪声边界。",
+      "timeSemantics": "前 300 期估计参数、后 100 期样本外严格前向验证（离线研究口径，不涉及实盘接口）。",
       "limitations": [
-        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
-        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
+        "真实市场中 AR 与 MA 项经常混合出现，ACF/PACF 仅用于缩小候选集，最终必须依赖同 d 下 AICc 与滚动样本外误差确认。",
+        "Ljung-Box 对原始残差通过检验仅说明线性均值结构已抽干，不能排除非线性条件异方差（波动率聚集）或尾部厚尾风险。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 波动率聚集与概率预测：GARCH(1,1) 条件异方差、杠杆效应（GJR-GARCH）与区间覆盖校准\n\n金融市场最核心的实证反差是：**一阶矩（明天涨跌方向）信噪比极低，但二阶矩（明天波动率有多大）却具有极强的自相关与可预测性**。真正决定实盘生死与资金曲线平滑度的，往往不是押对涨跌，而是精准预判风险水位。\n\n## 学完能做什么\n\n- 掌握 **波动率聚集效应**、**GARCH(1,1) 持续性** 方程与 **GJR-GARCH 杠杆效应** 推导。\n- 运用 **预测区间覆盖率校准** 与分位数 Pinball Loss 评估完整预测分布，避免被单一均方误差蒙蔽。\n\n## 一、GARCH(1,1) 持续性与条件方差方程\n\nEngle（1982）与 Bollerslev（1986）提出的 **GARCH(1,1)** 用昨日条件方差 $$\\sigma_t^2$$ 与最新收益冲击 $$r_t^2$$ 实时更新明日条件方差：\n\n$$\n\\sigma_{t+1}^2 = \\omega + \\alpha r_t^2 + \\beta \\sigma_t^2, \\qquad (\\omega > 0,\\; \\alpha \\ge 0,\\; \\beta \\ge 0)\n$$\n\n- **平稳与均值回归条件**：必须满足 **$$\\alpha + \\beta < 1$$**。长期无条件稳态方差为 $$V_L = \\frac{\\omega}{1 - \\alpha - \\beta}$$；冲击半衰期 $$H_{1/2} = \\frac{\\ln 0.5}{\\ln(\\alpha + \\beta)}$$。\n- 实际股指日频数据通常呈现 $$\\alpha \\approx 0.05\\text{–}0.12$$、$$\\beta \\approx 0.85\\text{–}0.93$$、$$\\alpha+\\beta \\approx 0.96\\text{–}0.99$$——这就是显著的 **波动率聚集效应（Volatility Clustering）**。\n\n## 二、GJR-GARCH 杠杆效应：坏消息比好消息更震荡\n\n标准 GARCH 只看 $$r_t^2$$，把暴涨 +4% 和暴跌 -4% 一视同仁。但在权益市场中，下跌造成的恐慌、去杠杆与保证金踩踏会让后续波动显著高于同等幅度的上涨。**GJR-GARCH** 引入示性函数 $$\\mathbb{I}(r_t < 0)$$：\n\n$$\n\\sigma_{t+1}^2 = \\omega + (\\alpha + \\gamma \\cdot \\mathbb{I}(r_t < 0)) r_t^2 + \\beta \\sigma_t^2\n$$\n\n当 $$\\gamma > 0$$ 时，负收益冲击对次日方差的敏感度为 $$\\alpha + \\gamma$$，精准刻画权益市场的不对称尾部放大。\n\n## 三、Python 可复算：GARCH(1,1) 与 GJR-GARCH 动态条件波动率及区间校准\n\n```python\nimport math\nimport numpy as np\n\ndef run_garch_filter(rets: np.ndarray, omega=2e-6, alpha=0.09, beta=0.89, gamma=0.0):\n    v_long = omega / max(1e-6, 1.0 - alpha - 0.5 * gamma - beta)\n    sig2 = np.empty(len(rets))\n    sig2[0] = v_long\n    for t in range(1, len(rets)):\n        neg = 1.0 if rets[t - 1] < 0 else 0.0\n        sig2[t] = omega + (alpha + gamma * neg) * (rets[t - 1] ** 2) + beta * sig2[t - 1]\n    return np.sqrt(sig2)\n\ndef pinball_loss(y: np.ndarray, q_hat: np.ndarray, tau: float) -> float:\n    diff = y - q_hat\n    return float(np.mean(np.maximum(tau * diff, (tau - 1.0) * diff)))\n\n# 演示单日 -4% 冲击后 GARCH vs GJR-GARCH 次日波动对比\nrets = np.array([0.002, -0.04, 0.005, -0.01])\nvol_std = run_garch_filter(rets, gamma=0.0)\nvol_gjr = run_garch_filter(rets, gamma=0.08)\nprint(f\"暴跌-4% 次日预测日波: GARCH={vol_std[2]*100:.3f}% vs GJR-GARCH={vol_gjr[2]*100:.3f}%\")\n# 冲击半衰期\nprint(f\"GARCH(0.09,0.89) 冲击半衰期: {math.log(0.5)/math.log(0.98):.1f} 个交易日\")\n```\n\n## 四、预测区间覆盖率校准与 Pinball Loss\n\n评估波动率与风险预测时，不能只看点预测误差，必须做两步 **预测区间覆盖率校准**：\n1. **分位数 Pinball Loss**（$$\\tau = 0.05$$ 或 $$0.01$$ 尾部）：$$L_\\tau(y, \\hat{q}) = \\max(\\tau(y-\\hat{q}), (\\tau-1)(y-\\hat{q}))$$，严格激励模型报出真实条件分位数；\n2. **覆盖率 + 独立性双检**：95% 区间样本外突破率须接近 5%，且**绝不能连续扎堆突破**（连续突破说明模型对波动率抬升响应过慢，须改用 Student-t 肥尾残差或接入高频已实现波动率 Realized Volatility）。\n\n## 使用时注意\n\n- GARCH 仅反映已实现日收益路径，若遭遇盘中突发跳空（如财报/央行决议），日频 GARCH 存在 1 天滞后；实盘常结合期权隐含波动率（VIX / IV）做前瞻融合。\n\n参考权威来源：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[arXiv q-fin.ST 统计金融与实证规律论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10)；[arXiv q-fin.RM 金融风险计量与压力测试论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10)；[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)",
+    "lesson": "# 自回归移动平均建模：ACF/PACF 诊断、ARIMA(p,d,q) 识别与 Ljung-Box 白噪声检验\n\n上节 ETS 聚焦趋势与季节平滑外推，而 **ARIMA** 聚焦「**序列内部滞后自相关结构**」。量化研究常见两类翻车：面对有真实均值回归记忆的利率利差或宏观指标，乱拍阶数漏掉有效结构；面对高流动性日频股票收益率，又硬套 `ARIMA(5,1,5)` 过拟合噪声，使样本外预测坍缩为近乎零的水平直线。本节依据 Hyndman《FPP3》第 9 章、Statsmodels TSA 与 MIT 18.S096 建立 Box-Jenkins 诊断与诚实边界闭环。\n\n## 学完能做什么\n\n- 依据 **ACF 自相关与 PACF 偏自相关** 的截尾与拖尾形态初筛 **AR/MA/ARIMA 阶数识别**，并在固定 $$d$$ 下结合 **AICc 信息准则模型选择** 与样本外误差选阶。\n- 执行自由度校正的 **Ljung-Box 残差白噪声检验**，并诚实划定日频股票收益率下的 **均值预测低信噪比边界**。\n\n## 一、ACF 自相关与 PACF 偏自相关指纹\n\n剖析弱平稳序列 $$\\{y_t\\}$$ 内部记忆靠 **ACF 自相关与 PACF 偏自相关**：**ACF**（$$\\rho_k = \\text{Cov}(y_t, y_{t-k}) / \\text{Var}(y_t)$$）度量总线性相关；**PACF**（$$\\phi_{kk}$$）度量剔除中间滞后 $$y_{t-1}, \\dots, y_{t-k+1}$$ 后的净直接相关。白噪声 95% 显著带为 $$\\pm 1.96/\\sqrt{T}$$（$$T=400$$ 时为 `±0.098`）。\n\n两例手算看透原理：① `AR(1)`（$$y_t = 0.7 y_{t-1} + \\varepsilon_t$$）的 ACF 指数**拖尾**（`0.700, 0.490, 0.343`），而控住 $$y_{t-1}$$ 后 $$y_{t-2}$$ 无直接作用，PACF 在 1 阶后**截尾**；② `MA(1)`（$$y_t = \\varepsilon_t + 0.6 \\varepsilon_{t-1}$$）仅共享相邻冲击，ACF 在 1 阶处 $$\\rho_1 = 0.6/1.36 \\approx 0.441$$、2 阶起**截尾**，而 PACF 交替**拖尾**。\n\n| 模型族 | ACF 形态 | PACF 形态 | 典型金融对应场景 |\n|---|---|---|---|\n| 纯自回归 $$\\text{AR}(p)$$ | 指数/阻尼**拖尾** | $$p$$ 阶后**截尾** | 利率利差、协整均值回归价差 |\n| 纯移动平均 $$\\text{MA}(q)$$ | $$q$$ 阶后**截尾** | 指数/交替**拖尾** | 买卖价差回弹、短期库存冲击 |\n| 混合 $$\\text{ARMA}(p,q)$$ | 拖尾 | 拖尾 | 宏观与微结构混合（靠 AICc 精筛） |\n| 白噪声 $$\\text{ARIMA}(0,0,0)$$ | 全落带内 | 全落带内 | 高流动性大盘日对数收益率 |\n\n## 二、AR/MA/ARIMA 阶数识别与 AICc 信息准则模型选择\n\n引入滞后算子 $$B$$（$$B y_t = y_{t-1}$$），**AR/MA/ARIMA 阶数识别** 方程为：\n\n$$\n(1 - \\phi_1 B - \\dots - \\phi_p B^p)(1 - B)^d y_t = c + (1 + \\theta_1 B + \\dots + \\theta_q B^q)\\varepsilon_t\n$$\n\n注意常数项 $$c$$ 与 $$d$$ 的联动：$$d=0$$ 设非零均值，$$d=1$$ 且 $$c \\neq 0$$ 引入线性漂移，$$d \\ge 2$$ 通常设 $$c=0$$ 防抛物线发散。在候选 $$(p,q)$$ 间采用 **AICc 信息准则模型选择**（越小越优，$$k$$ 计入截距、$$p+q$$ 与 $$\\sigma^2$$）：\n\n$$\n\\text{AIC} = -2\\ln L + 2k, \\qquad \\text{AICc} = \\text{AIC} + \\frac{2k(k + 1)}{T - k - 1}\n$$\n\n**红线警告**：**严禁跨不同差分阶数 $$d$$ 直接比较 AICc**！差分改变目标数据与样本量，似然空间不同。须先用 ADF/KPSS 定 $$d$$，再在同 $$d$$ 下用 AICc 选 $$(p,q)$$；跨 $$d$$ 只能靠滚动样本外误差评判。\n\n## 三、Ljung-Box 残差白噪声检验与均值预测低信噪比边界\n\n拟合后须跑 **Ljung-Box 残差白噪声检验**（取 $$h = \\min(10, T/5)$$，卡方自由度**务必扣除已估参数 $$K = p + q$$**，否则 $$p$$ 值虚高）：\n\n$$\nQ^*(h) = T(T + 2)\\sum_{k=1}^{h} \\frac{\\hat{r}_k^2}{T - k} \\sim \\chi^2(h - K)\n$$\n\n并且必须**对 $$e_t$$ 与 $$e_t^2$$ 各检一次**：$$e_t$$ 通过白噪声但 $$e_t^2$$ 强烈拒绝，即揭示第 4 节条件波动率聚集。依据 MIT 18.S096，高流动性日频股票收益率近似鞅差分（$$\\mathbb{E}[r_{t+1}\\mid\\mathcal{F}_t] \\approx \\mu$$），触及 **均值预测低信噪比边界**：年化收益 `8%`（日均 `0.032%`）配年化波动 `20%`（日波 `1.26%`），单日信噪比仅 `0.025`，真实微弱自相关彻底淹没在 `±0.123`（252 日）置信带内，AICc 自动选出 `ARIMA(0,1,0)`——**多步收益预测坍缩近 0，价格预测成水平直线**。ARIMA 真正擅长利差、协整价差与宏观指标。\n\n## 四、Python 可执行验证：ACF/PACF、AR(p) AICc 与 Ljung-Box 对照\n\n```python\nimport math, random\n\ndef ols_ar(y, p, st=5):\n    X = [[1.0] + [y[t - j] for j in range(1, p + 1)] for t in range(st, len(y))]; yt = y[st:]\n    k, n = p + 1, len(yt)\n    M = [[sum(X[t][i] * X[t][j] for t in range(n)) for j in range(k)] + [sum(X[t][i] * yt[t] for t in range(n))] for i in range(k)]\n    for c in range(k):\n        piv = max(range(c, k), key=lambda r: abs(M[r][c])); M[c], M[piv] = M[piv], M[c]\n        for r in range(c + 1, k):\n            f = M[r][c] / M[c][c]\n            for j in range(c, k + 1): M[r][j] -= f * M[c][j]\n    b = [0.0] * k\n    for i in range(k - 1, -1, -1): b[i] = (M[i][k] - sum(M[i][j] * b[j] for j in range(i + 1, k))) / M[i][i]\n    res = [yt[t] - sum(X[t][j] * b[j] for j in range(k)) for t in range(n)]\n    ll = -0.5 * n * (math.log(2 * math.pi * sum(e*e for e in res) / n) + 1.0); kp = p + 2\n    return b, res, -2 * ll + 2 * kp + 2 * kp * (kp + 1) / (n - kp - 1)\n\ndef acf(y, L):\n    n, m = len(y), sum(y) / len(y); yc = [v - m for v in y]; d = sum(v * v for v in yc)\n    return [sum(yc[t] * yc[t - k] for t in range(k, n)) / d for k in range(1, L + 1)]\n\ndef pacf(y, L):\n    r = [1.0] + acf(y, L); ph = [[0.0] * (L + 1) for _ in range(L + 1)]; out = []\n    for k in range(1, L + 1):\n        ph[k][k] = (r[k] - sum(ph[k-1][j]*r[k-j] for j in range(1, k))) / (1.0 - sum(ph[k-1][j]*r[j] for j in range(1, k)))\n        for j in range(1, k): ph[k][j] = ph[k-1][j] - ph[k][k] * ph[k-1][k-j]\n        out.append(ph[k][k])\n    return out\n\ndef chi2_p(q, df):  # Wilson-Hilferty 卡方上尾近似\n    z = ((q / df) ** (1 / 3) - (1 - 2 / (9 * df))) / math.sqrt(2 / (9 * df))\n    return 0.5 * math.erfc(z / math.sqrt(2))\n\nrng, T = random.Random(303), 400\nar2 = [0.0, 0.0]\nfor _ in range(T - 2): ar2.append(0.65 * ar2[-1] - 0.25 * ar2[-2] + rng.gauss(0, 1.0))\neq_r = [0.0003 + rng.gauss(0, 0.0125) for _ in range(T)]\nfor tag, s, sc in [(\"AR(2)利差\", ar2, 1.0), (\"日频股指收益\", eq_r, 100.0)]:\n    print(tag, \"ACF:\", [round(v, 3) for v in acf(s, 5)], \"PACF:\", [round(v, 3) for v in pacf(s, 5)])\n    for p in (0, 1, 2, 3):\n        b, res, aicc = ols_ar(s[:300], p); r = acf(res, 10); n = len(res)\n        q = n * (n + 2) * sum(r[k - 1] ** 2 / (n - k) for k in range(1, 11))\n        oos = sum(abs(s[t] - (b[0] + sum(b[j] * s[t - j] for j in range(1, p + 1)))) for t in range(300, T)) / 100\n        print(f\"  AR({p}): AICc={aicc:8.2f} LB={q:5.2f}(p={chi2_p(q, max(1, 10-p)):.4f}) OOS_MAE={oos*sc:.4f}\")\n# 等价库接口: statsmodels.tsa.arima.model.ARIMA(y, order=(p,d,q)).fit() 与 acorr_ljungbox(res, lags=[10], model_df=p+q)\n```\n\n结果对照鲜明：**AR(2) 利差** PACF 在 2 阶（`-0.195`）截尾，AICc 在 `AR(2)` 最低（`855.00`），Ljung-Box 从 `AR(1)` 拒绝（`p=0.0065`）转为 `AR(2)` 通过（`p=0.3686`），样本外 MAE 最低（`0.7985`）；而 **日频股指收益** 前 5 阶全落 `±0.098` 内，AICc 首选 `AR(0)`（`-1718.20`），加阶至 `AR(3)` 反令样本外 MAE 从 `0.9881%` 恶化至 `1.0071%`。\n\n## 边界反例与使用时注意\n\n1. **样本内拟合度背书高阶 ARIMA**：对白噪声堆叠参数必然压低样本内残差却放大估计方差，使滚动样本外劣于零均值基线。\n2. **一阶矩白噪声掩盖二阶矩聚集**：当日频收益通过 $$e_t$$ 检验时，务必补测 $$e_t^2$$ 并及时转向下一节高信噪比 **条件波动率**（GARCH 与 HAR-RV），绝不强行调参压榨日频方向。\n\n参考权威来源：[Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材](https://otexts.com/fpp3/)；[Statsmodels 时间序列分析（TSA）：平稳检验、ARIMA、VAR 与协整官方文档](https://www.statsmodels.org/stable/tsa.html)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)。\n\n教学案例为合成量化研究情境。内容已按公开权威教材与开源计量文档核对，仅用于统计识别与研究方法论训练，不构成投资建议或领域专家最终认证。",
     "materials": [
       {
-        "id": "mit-18s096-quant",
-        "version": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226",
-        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
-        "author": "MIT OpenCourseWare",
-        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S3顶级大学量化公开课；覆盖随机微积分、线性代数、时序建模与组合数学。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-qfin-st",
-        "version": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042",
-        "title": "arXiv q-fin.ST 统计金融与实证规律论文流",
-        "author": "arXiv q-fin.ST",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1量化论文源；追踪厚尾分布、波动率聚类、体制转换与实证回测统计。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-qfin-rm",
-        "version": "18f74a97413f0d363c3101b523973122977218d14d42beb5bb362ad537769445",
-        "title": "arXiv q-fin.RM 金融风险计量与压力测试论文流",
-        "author": "arXiv q-fin.RM",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1风控论文源；追踪VaR/ES尾部风险、相关性崩塌与极端情景压测。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
         "id": "hyndman-fpp3",
-        "version": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9",
+        "version": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914",
         "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
         "author": "OTexts · Rob Hyndman",
         "url": "https://otexts.com/fpp3/",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S3时间序列预测圣经；覆盖ARIMA、ETS、分层预测与滚动交叉验证。",
+        "locator": "第 9 章 ARIMA models（ACF/PACF、常数项与 d 联动、AICc 跨 d 不可比与 Ljung-Box）",
+        "teachingUse": "提供 Box-Jenkins 识别规范、AICc 选型边界及残差端口白噪声检验标准。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "statsmodels-tsa",
+        "version": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812",
+        "title": "Statsmodels 时间序列分析（TSA）：平稳检验、ARIMA、VAR 与协整官方文档",
+        "author": "Statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/tsa.html",
+        "locator": "tsa.arima.model.ARIMA、acf/pacf 与 acorr_ljungbox(model_df) 接口文档",
+        "teachingUse": "用于核对 ARIMA 参数估计口径、偏自相关实现与 Ljung-Box 自由度扣减规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "Linear Time Series Analysis 与弱式有效市场鞅差分收益率边界讲义",
+        "teachingUse": "支撑高流动性资产日频收益率低信噪比与均值外推失效边界的严谨阐释。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "股市大跌 4% 之后，第二天最可能发生什么统计规律？",
+    "question": "研究员对大盘指数 400 个交易日的对数收益率拟合 `ARIMA(4,0,4)`，样本内残差方差略微下降，但滚动样本外预测却几乎坍缩为接近 0 的水平线且 MAE 变差。最根本的原因是？",
     "options": [
-      "方向涨跌依然极难预测，但次日及未来数周的「波动幅度（$$|r_t|$$ 或 $$r_t^2$$）」大概率显著维持在高位——即显著的波动率聚集效应",
-      "第二天必然暴力反弹 4% 回到原点",
-      "资产收益率波动率是长期恒定常数，昨天的暴跌对明天波动没有任何信息量"
+      "高流动性日频股票收益率接近鞅差分白噪声，信噪比极低且滞后自相关落入置信带内；高阶 ARIMA 只是在过拟合历史噪声，样本外自然输给极简常数均值/随机游走基线",
+      "是因为阶数不够高，只要升级到 `ARIMA(12,0,12)` 就能精准预测次日大盘涨跌",
+      "因为没有对原始价格取二阶差分，只要令 $$d = 2$$ 就能消除白噪声"
     ],
     "correctIndex": 0,
-    "explanation": "实证金融最坚实的规律之一（Stylized Facts）：收益率 $$r_t$$ 自相关几乎为 0，但 $$r_t^2$$ 和 $$|r_t|$$ 在滞后数十天内都呈高度正自相关！这就是 Engle 诺奖 GARCH 模型与现代动态目标波动率仓位管理（Vol Targeting）的根基。"
+    "explanation": "日频股指收益率的日信噪比极低（约 0.02—0.03），各阶 ACF/PACF 通常落在 $$\\pm 1.96/\\sqrt{T}$$ 置信带内，AICc 与滚动验证往往首选极简 `AR(0)`（价格呈随机游走）。强行堆高 ARIMA 阶数会放大估计方差，造成样本外误差恶化；而盲目提高 $$d$$ 更会触发过度差分。"
   },
   "concepts": [
-    "波动率聚集效应",
-    "GARCH(1,1) 持续性",
-    "GJR-GARCH 杠杆效应",
-    "预测区间覆盖率校准"
+    "ACF 自相关与 PACF 偏自相关",
+    "AR/MA/ARIMA 阶数识别",
+    "AICc 信息准则模型选择",
+    "Ljung-Box 残差白噪声检验",
+    "均值预测低信噪比边界"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:20:00.000Z",
+    "note": "已完成 ACF/PACF 截尾拖尾指纹、ARIMA 阶数与 AICc 同 d 选型规范、Ljung-Box 自由度校正检验、日频收益率白噪声边界及纯 Python 对照脚本核验与星图概念锚定；保留权威来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "mit-18s096-quant": "6632e2ceeaaa220b1307437fcbcaf3c67663b729bab49e9e471a778f0bef0226",
-      "arxiv-qfin-st": "a015376ddf6caa850bda45f718dc5001d6eeae2e4ca9740031d4887c553ba042",
-      "arxiv-qfin-rm": "18f74a97413f0d363c3101b523973122977218d14d42beb5bb362ad537769445",
-      "hyndman-fpp3": "fe030bbd57f845296e4b68a1871eb51a2e947559a56431c4ee330755947b8dc9"
+      "hyndman-fpp3": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914",
+      "statsmodels-tsa": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812",
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
     },
     "sourceUrls": {
-      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
-      "arxiv-qfin-st": "https://export.arxiv.org/api/query?search_query=cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "arxiv-qfin-rm": "https://export.arxiv.org/api/query?search_query=cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "hyndman-fpp3": "https://otexts.com/fpp3/"
+      "hyndman-fpp3": "https://otexts.com/fpp3/",
+      "statsmodels-tsa": "https://www.statsmodels.org/stable/tsa.html",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
     },
-    "contractHash": "22606b8700e56ce4d8c75aa836a03b07409711c401dee4437c4c20644f44e2bc"
+    "contractHash": "b6228e746502b56f189a7bec9c3955b3296b95c000d904f9d83a52ba38497fb5"
   }
 }

@@ -1,0 +1,251 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-portfolio-research-4",
+      "version": "3.0.0",
+      "title": "真实约束凸组合优化：CVXPY 落地 L1 换手惩罚、风格/流动性红线与 Boyd 多期换手优化",
+      "subtitle": "内置 Boyd KKT 无交易缓冲区深读卡：用 CVXPY 规范凸规划（DCP）落地 L1 换手惩罚、行业市值中性与 ADV 流动性红线，并对比近视单期与 Stephen Boyd 多期凸优化在快慢信号协同调仓中如何狂砍七成无效换手。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-portfolio-research-4-goal-1",
+          "statement": "能用 CVXPY 写出包含预期 Alpha、二次风险惩罚、L1 交易成本、中性化红线与换手上限的凸组合优化模型，并解释无交易缓冲区直觉。",
+          "evidence": "写出符合 DCP 规范的 CVXPY 约束组合优化代码，通过纯 Python 近端 L1 求解器定量验证无交易缓冲区对净效用的拯救。"
+        },
+        {
+          "id": "public-course-portfolio-research-4-goal-2",
+          "statement": "能基于 Stephen Boyd 多期凸优化框架，说明如何把不同衰减半衰期的快慢信号按未来多期轨迹协同调仓以大幅压低无效换手。",
+          "evidence": "对比单期近视与 Boyd 多期模型在快慢衰减混合信号上的换手与净收益，阐明滚动时域 MPC 的协同调仓机理。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-portfolio-research-4-start-1",
+          "statement": "建议已完成本课前 3 节，熟悉二次风险惩罚与基本约束条件；对次梯度与 KKT 最优性条件不熟悉者，正文「可选深读」卡片提供了直观的几何拆解。",
+          "checkPrompt": "某股票组合优化器在目标函数中加入了线性交易成本惩罚项 $$-\\kappa \\|w - w_0\\|_1$$（单边成本 $$\\kappa = 12\\text{ bps}$$）。当前持有股票 S2 的权重为 `15%`，当日新算出的边际风险调整 Alpha 仅比均衡门槛高出 `+5 bps`。在严格求解凸优化后，优化器对股票 S2 会采取什么动作？",
+          "ifUnknown": "先完成起点自测直面交易成本反噬，再结合 CVXPY 规范语法、无交易缓冲区仿真与 Boyd 多期对比逐层吃透。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 DCP 规则、CVXPY 完整约束模板、KKT 无交易缓冲区深读卡、可执行纯 Python L1 与 Boyd 多期仿真。"
+      },
+      "materials": [
+        {
+          "id": "boyd-convex-trading",
+          "version": "cebb997b4fc4ca31c43da43f4649329f82ec7cb49f198f8284c46c41462eb7f9"
+        },
+        {
+          "id": "cvxpy-docs",
+          "version": "8f5e97efaf922383bd1f8c62f331bb2f5f7215477d30238a41c180eb288586fc"
+        },
+        {
+          "id": "gh-cvxpy-releases",
+          "version": "7a5f3244df485311ff2ee46cbf4a70bf0addcdcbfb10bffcd4db974bd2975582"
+        },
+        {
+          "id": "scipy-optimize-docs",
+          "version": "ae83a2bc403a253dbf6d2377d1de02294785734a05deee8dc44d7daec3eb41ea"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-portfolio-research-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某研究型多头增强组合（规模 `5,000 万美元`）含 6 只成分股，当前持仓 $$w_0 = [20\\%, 15\\%, 15\\%, 20\\%, 15\\%, 15\\%]^\\top$$，单边摩擦成本 $$\\kappa = 12\\text{ bps}$$；团队同时拥有 1 日半衰期反转快信号与 17 日半衰期基本面慢信号。\n\n请完成三步架构设计：\n1. **DCP 建模与红线落地**：写出包含二次风险、**L1 换手惩罚与无交易缓冲区**、**行业市值风格中性约束**（风格偏离 $$\\le 0.05$$）以及 **流动性与个股集中度红线**（单票 $$\\le 30\\%$$、单日交易额 $$\\le 5\\% \\cdot \\text{ADV}_i$$）的凸优化模型，核验其符合 **规范凸规划 DCP 建模**；\n2. **L1 vs L2 换手惩罚**：对比 $$-\\kappa \\|w - w_0\\|_1$$ 与 $$-\\kappa \\|w - w_0\\|_2^2$$ 在微小噪声 Alpha 下的调仓行为差异；\n3. **快慢信号协同调仓**：对比单期近视（$$H = 1$$）与 **Boyd 多期交易成本协同优化**（$$H = 5$$）在快慢混合信号上的换手与净效用差异。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "L2 惩罚在零点导数为 0 会引发碎单刷手；只有 L1 的次微分尖角才能锁定零交易死区。快信号若不看未来衰减，单期优化器会被双边成本两头收割。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **完整 DCP 模型**：最大化 $$\\alpha^\\top w - \\frac{\\gamma}{2} w^\\top \\Sigma w - \\kappa \\|w - w_0\\|_1 - \\sum_i c_i |w_i - w_{0,i}|^{3/2}$$，约束含预算 $$\\mathbf{1}^\\top w = 1, \\; 0 \\le w \\le 0.30$$、行业中性 $$B_{\\text{sec}}^\\top(w-w_b)=0$$、风格红线 $$\\|B_{\\text{sty}}^\\top(w-w_b)\\|_\\infty \\le 0.05$$、流动性红线 $$|w_i-w_{0,i}|V_{\\text{nav}} \\le 0.05\\text{ADV}_i$$。目标为「仿射 − 凸二次 − 凸 L1 − 凸 3/2 幂」（严格凹），约束全凸，100% 满足 DCP。\n2. **L1 vs L2 差异**：L2 在 $$w=w_0$$ 导数为 0，1 bps 噪声也会诱发全员碎单；L1 在原点拥有幅宽 $$2\\kappa$$ 的斜率跳变，形成严格零交易的无交易缓冲区。\n3. **Boyd 多期协同**：单期近视（$$H=1$$）误以为 1 日快信号可长期持有而激进建仓，次日反转又被迫付第二笔成本割肉；Boyd 多期（$$H=5$$）把未来 5 期衰减路径与摩擦成本联合求解，主动压抑不值双边票价的快信号冲动并平滑滑入慢信号，用四分之一换手斩获逾三倍净效用。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-portfolio-research-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-portfolio-research-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某股票组合优化器在目标函数中加入了线性交易成本惩罚项 $$-\\kappa \\|w - w_0\\|_1$$（单边成本 $$\\kappa = 12\\text{ bps}$$）。当前持有股票 S2 的权重为 `15%`，当日新算出的边际风险调整 Alpha 仅比均衡门槛高出 `+5 bps`。在严格求解凸优化后，优化器对股票 S2 会采取什么动作？",
+      "transfer": {
+        "id": "public-course-portfolio-research-4-transfer",
+        "version": "3.0.0",
+        "prompt": "需求要求研究组合严格「最多持有 30 只股票」（基数约束 $$\\|w\\|_0 \\le 30$$），并直接写进 CVXPY 连续凸优化器快速滚动回测。\n\n请从 DCP 凸集定义剖析为何 $$\\|w\\|_0 \\le 30$$ 会破坏凸性，并给出两种兼顾速度与稀疏性的工程合法替代方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的量化推导与实证依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **破坏凸性**：$$\\|w\\|_0$$ 非凸非连续——两套各持 30 只不同股票的合法组合，其均值 0.5 加权可含 60 只股票而跌出可行域！强行精确求解须引入二元整数变量变为混合整数二次规划（MIQP），规模扩大后耗时指数级爆炸。\n2. **合法替代**：① **L1 凸松弛 + 二阶段精修（Two-Stage Polish）**：先用 $$\\lambda\\|w\\|_1$$ 凸松弛快速求解，截断微小碎仓选出 Top-30 子集后再做一次无基数约束的精确凸优化；② **低频小池限流 MIQP**：仅在月频小池（$$N \\le 100$$）且设严格超时与 `MIPGap` 时用作离线基线核验。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "DCP 凸组合约束建模与 L1 无交易缓冲区机理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "忽略交易成本或误用非凸基数约束直接写进连续凸规划，无法解释无交易缓冲区成因。"
+            },
+            {
+              "level": 1,
+              "description": "写出了带约束优化问题，但未说清 L1 与 L2 换手惩罚的本质区别或遗漏流动性 ADV 约束。"
+            },
+            {
+              "level": 2,
+              "description": "严格遵循 DCP 规范落地全套风格中性与流动性红线，从次梯度清晰解释 L1 死区如何拦截无效噪声调仓。"
+            }
+          ],
+          "remediation": "重读第 1 节 DCP 核查清单与「可选深读」的 KKT 次梯度条件，再对照纯 Python L1 求解器中 S2/S3/S6 被精准冻结的结果。",
+          "goalIds": [
+            "public-course-portfolio-research-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Boyd 多期协同优化与快慢信号衰减调度",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把不同半衰期的快慢信号直接等权相加丢入单期优化，忽略往返摩擦成本反噬。"
+            },
+            {
+              "level": 1,
+              "description": "理解多期优化能降换手，但未阐明滚动时域 MPC 只执行首期以及快慢衰减权重如何错峰调度。"
+            },
+            {
+              "level": 2,
+              "description": "清晰掌握 Stephen Boyd 多期凸规划框架，量化解释 H=5 如何以 1/4 换手获得逾 3 倍净效用。"
+            }
+          ],
+          "remediation": "复跑第 2 节纯 Python 12 日快慢信号仿真代码，比对 H=1 与 H=5 的逐日仓位轨迹与成本账本。",
+          "goalIds": [
+            "public-course-portfolio-research-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化研究与组合建模采用分项量规自评，程序检查提交完整度；教学算例仅用于方法论训练，不构成任何投资建议或实盘交易指令。"
+    },
+    "dataset": {
+      "id": "public-course-portfolio-research-4-scenario",
+      "version": "3.0.0",
+      "title": "6 股 L1 无交易缓冲区求解与 12 日快慢信号 Boyd 多期 MPC 对照情境",
+      "provenance": "基于 Stephen Boyd《Multi-Period Trading via Convex Optimization》、CVXPY 官方 DCP 文档与 SciPy 优化手册构造的教学合成情境。",
+      "purpose": "检验学习者对规范凸规划建模、L1 换手死区、风格流动性红线与多期快慢信号协同调仓的数学理解与编码能力。",
+      "grain": "6 只成分股单期调仓截面 + 单资产 12 交易日快慢双信号多期滚动轨迹。",
+      "coverage": "覆盖 DCP 语法校验、CVXPY 完整代码模板、ADMM/软阈值 L1 求解器、KKT 无交易条件与 H=1 vs H=5 多期仿真。",
+      "timeSemantics": "离线滚动回测调仓时点，严格限定于研究仿真与算法教学。",
+      "limitations": [
+        "多期优化依赖对未来 Alpha 半衰期的合理先验估计，若快信号衰减设定严重失真会削弱前瞻优势。",
+        "3/2 次方市场冲击系数须结合微观结构成交数据单独校准。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 真实约束凸组合优化：CVXPY 落地 L1 换手惩罚、风格/流动性红线与 Boyd 多期换手优化\n\n无约束理论权重默认调仓免费且流动性无限，回测极易被摩擦成本反噬。机构级组合构建须将 Alpha、风险、交易成本与合规红线统一装入 **规范凸规划 DCP 建模** 引擎。本节依据 Stephen Boyd 原著与 `CVXPY` 文档，落地 **L1 换手惩罚与无交易缓冲区**、**行业市值风格中性约束**、**流动性与个股集中度红线** 及 **Boyd 多期交易成本协同优化**。\n\n## 学完能做什么\n\n- 用 `CVXPY` 写出包含预期 Alpha、二次风险惩罚、L1 交易成本、中性化红线与换手上限的凸组合优化模型，并解释无交易缓冲区直觉。\n- 基于 Stephen Boyd 多期凸优化框架，说明如何把不同衰减半衰期的快慢信号按未来多期轨迹协同调仓以大幅压低无效换手。\n\n## 一、规范凸规划 DCP 建模与 CVXPY 约束落地\n\nBoyd 将单期带摩擦组合写成严格凹最大化（佣金/价差为 L1，平方根冲击乘成交额为 $$3/2$$ 次方凸项）：\n\n$$\n\\max_{w} \\; \\alpha^\\top w - \\frac{\\gamma}{2} w^\\top \\Sigma w - \\kappa_{\\text{tc}} \\|w - w_0\\|_1 - \\sum_{i=1}^{N} c_i |w_i - w_{0,i}|^{3/2}\n$$\n\n| 约束类别 | 数学表达 | 防雷目标 | DCP 凸性 |\n|---|---|---|---|\n| 预算与集中度 | $$\\mathbf{1}^\\top w=1, \\; 0 \\le w_i \\le w_{\\max}$$ | 锁定资金与个股上限 | 仿射+盒约束 |\n| **行业市值风格中性约束** | $$B_{\\text{sec}}^\\top(w-w_b)=0, \\; \\|B_{\\text{sty}}^\\top(w-w_b)\\|_\\infty \\le \\epsilon$$ | 剥离意外行业/小盘漂移 | 仿射+无穷范数 |\n| **流动性与个股集中度红线** | $$|w_i-w_{0,i}|V_{\\text{nav}} \\le 0.05 \\cdot \\text{ADV}_i$$ | 防止击穿个股日均成交 | 绝对值凸约束 |\n| 换手硬上限 | $$\\frac{1}{2}\\|w-w_0\\|_1 \\le \\tau_{\\max}$$ | 限制单日换仓冲击 | L1 范数约束 |\n\n```python\nimport cvxpy as cp\n\ndef build_dcp_portfolio(alpha, Sigma, w0, w_b, B_sty, B_sec, adv_cap, gamma=5.0, tc=0.0012):\n    w = cp.Variable(len(alpha)); u = w - w0\n    obj = (alpha @ w - 0.5 * gamma * cp.quad_form(w, cp.psd_wrap(Sigma))\n           - tc * cp.norm1(u) - 0.015 * cp.sum(cp.power(cp.abs(u), 1.5)))\n    cons = [cp.sum(w) == 1.0, w >= 0.0, w <= 0.08, B_sec.T @ (w - w_b) == 0.0,\n            cp.norm_inf(B_sty.T @ (w - w_b)) <= 0.05, cp.abs(u) <= adv_cap, 0.5 * cp.norm1(u) <= 0.15]\n    prob = cp.Problem(cp.Maximize(obj), cons); assert prob.is_dcp(); return prob, w\n```\n\n依据：[CVXPY 官方教程与规范凸规划（DCP）文档](https://www.cvxpy.org/tutorial/index.html)；[CVXPY 官方版本发布流（凸规划求解器与组合优化特性演进）](https://github.com/cvxpy/cvxpy/releases.atom)\n\n## 【可选深读】Stephen Boyd 多期交易成本凸优化的 KKT 无交易缓冲区条件\n\n记股票 $$i$$ 在当前仓位 $$w_0$$ 处的净边际风险调整梯度为 $$g_i(w_0) = \\alpha_i - \\gamma(\\Sigma w_0)_i - \\lambda - (B\\nu)_i$$。因绝对值 $$|w_i - w_{0,i}|$$ 在尖角处次微分覆盖 $$[-1, +1]$$，由 KKT 条件 $$0 \\in \\partial_{w_i}\\mathcal{L}(w^*)$$ 得：\n\n$$\n|g_i(w_0)| \\le \\kappa_{\\text{tc}} \\iff w_i^* = w_{0,i} \\quad \\text{（严格零交易！）}\n$$\n\n区间 $$[-\\kappa_{\\text{tc}}, +\\kappa_{\\text{tc}}]$$ 即 **L1 换手惩罚与无交易缓冲区**，拦截微弱噪声并克服 L2 惩罚零点斜率为 0 的碎单弊端。将其向未来 $$H$$ 期展开即得 **Boyd 多期交易成本协同优化**（滚动时域 MPC，仅落地首期 $$w_t^*$$）：\n\n$$\n\\max_{w_t,\\dots,w_{t+H-1}} \\sum_{h=0}^{H-1} \\left(\\hat{\\alpha}_{t+h\\mid t}^\\top w_{t+h} - \\frac{\\gamma}{2} w_{t+h}^\\top \\hat{\\Sigma}_{t+h\\mid t} w_{t+h} - \\kappa_{\\text{tc}}\\|w_{t+h}-w_{t+h-1}\\|_1\\right)\n$$\n\n因今日持仓被昨日买入与明日卖出成本夹紧，多期模型提前看穿 1 日快信号毛利不够付双边票价，自动压抑短命冲动而平滑建仓慢信号。\n\n依据：[Multi-Period Trading via Convex Optimization (Stephen Boyd et al.)](https://web.stanford.edu/~boyd/papers/cvx_portfolio.html)\n\n## 二、纯 Python 实证：近端 L1 死区 + Boyd 12 日快慢信号多期对照\n\n```python\nmv = lambda A, x: [sum(A[i][j] * x[j] for j in range(len(x))) for i in range(len(A))]\n\ndef proj(v):\n    a, b = min(v) - 1.3, max(v) + 1.0\n    for _ in range(50):\n        m = 0.5 * (a + b)\n        if sum(max(0.0, min(0.3, x - m)) for x in v) > 1.0: a = m\n        else: b = m\n    return [max(0.0, min(0.3, x - 0.5 * (a + b))) for x in v]\n\ndef solve_l1(w0, al, C, tc=0.0012, rho=0.05):\n    n, w, z, u, thr = len(w0), w0[:], w0[:], [0.0] * len(w0), tc / rho\n    for _ in range(900):\n        for _ in range(20):\n            Cw = mv(C, w)\n            w = proj([w[i] - 5.0 * (5.0 * Cw[i] - al[i] + rho * (w[i] - z[i] + u[i])) for i in range(n)])\n        for i in range(n):\n            d = w[i] + u[i] - w0[i]\n            z[i] = w0[i] + (d - thr if d > thr else (d + thr if d < -thr else 0.0)); u[i] += w[i] - z[i]\n    return z\n\nw0 = [0.20, 0.15, 0.15, 0.20, 0.15, 0.15]\nal = [0.0018, 0.0004, -0.0003, 0.0016, -0.0015, 0.0001]\nbe, vo = [1.1, 0.9, 1.0, 1.15, 0.95, 0.9], [0.020, 0.018, 0.019, 0.021, 0.022, 0.017]\nC = [[1e-4 * be[i] * be[j] + (vo[i] ** 2 if i == j else 0.0) for j in range(6)] for i in range(6)]\nfor tag, tc in [(\"No-TC\", 0.0), (\"L1-TC\", 0.0012)]:\n    w = solve_l1(w0, al, C, tc=tc)\n    g = sum(al[i] * w[i] for i in range(6)); r = 2.5 * sum(w[i] * mv(C, w)[i] for i in range(6))\n    t = 0.5 * sum(abs(w[i] - w0[i]) for i in range(6))\n    print(tag, f\"turn={t*100:.2f}% net={(g-r-0.0024*t)*1e4:+.2f}bp frozen={[f'S{i+1}' for i in range(6) if abs(w[i]-w0[i])<1e-4]}\")\n\ncr, tm, sh, fa, f0 = 0.0040, 0.0016, {0: 0.0035, 4: -0.0035, 8: 0.0035}, [], 0.0\nfor t in range(12): f0 = 0.30 * f0 + sh.get(t, 0.0); fa.append(f0)\nsl = [0.0014 * (0.96 ** t) for t in range(12)]\nfor H in [1, 5]:\n    xs, gs, rs, cs = [0.0], 0.0, 0.0, 0.0\n    for t in range(12):\n        av = [fa[t] * (0.30 ** h) + sl[t] * (0.96 ** h) for h in range(H)]; x = [xs[-1]] * H\n        for _ in range(250):\n            for h in range(H):\n                xm = xs[-1] if h == 0 else x[h - 1]\n                if h == H - 1:\n                    x[h] = min([xm, (av[h] - tm) / cr, (av[h] + tm) / cr], key=lambda v: 0.5 * cr * v * v - av[h] * v + tm * abs(v - xm))\n                else:\n                    xp = x[h + 1]\n                    x[h] = min([xm, xp, (av[h] - 2 * tm) / cr, av[h] / cr, (av[h] + 2 * tm) / cr],\n                               key=lambda v: 0.5 * cr * v * v - av[h] * v + tm * abs(v - xm) + tm * abs(xp - v))\n        gs += (fa[t] + sl[t]) * x[0]; rs += 0.5 * cr * x[0] ** 2; cs += tm * abs(x[0] - xs[-1]); xs.append(x[0])\n    print(f\"H={H} turn={sum(abs(xs[i]-xs[i-1]) for i in range(1,13)):.2f} net={(gs-rs-cs)*1e4:+.1f}bp\")\n```\n\n| 模式 | 持仓与换手 | 毛 Alpha | 风险罚项 | 交易成本 | 扣费净效用 |\n|---|---|---:|---:|---:|---:|\n| 单期 No-TC | 全员调仓，换手 `33.65%` | `+11.46 bp` | `5.33 bp` | `8.08 bp` | **`-1.94 bp`（反亏）** |\n| **单期 L1 死区** | **S2/S3/S6 冻结**，换手 `15.00%` | `+9.70 bp` | `4.83 bp` | `3.60 bp` | **`+1.27 bp`（转正）** |\n| 快慢单期（$$H=1$$） | 追涨杀跌，12 日换手 `2.79` | `+145.7 bp` | `92.3 bp` | `44.6 bp` | `+8.8 bp` |\n| **Boyd 多期（$$H=5$$）** | 压抑短命冲动，换手 **`0.71`（-74.6%）** | `+70.4 bp` | `26.9 bp` | `11.4 bp` | **`+32.2 bp`（3.66 倍！）** |\n\n## 三、工程排雷：无解（Infeasible）与量纲错配\n\n1. **硬软约束分级**：停牌锁定叠加密集硬红线易致 `Infeasible`；仅把预算、非负与停牌设硬约束，风格与换手超限改用高权 L1 松弛变量兜底。\n2. **量纲统一**：Alpha、风险与单次交易成本须统一时间尺度。\n\n依据：[SciPy Optimization 官方参考手册（数值优化与约束求解）](https://docs.scipy.org/doc/scipy/reference/optimize.html)\n\n## 使用时注意\n\n- 本节求解器严格限定于研究级组合建模与离线成本仿真，不连接真实交易系统；大规模池用因子阵 $$B\\Omega B^\\top+\\Delta$$ 时宜引入 $$f=B^\\top w$$ 提速百倍。\n\n参考权威来源：[Stephen Boyd 凸交易原著](https://web.stanford.edu/~boyd/papers/cvx_portfolio.html)；[CVXPY 文档](https://www.cvxpy.org/tutorial/index.html)；[CVXPY 发布流](https://github.com/cvxpy/cvxpy/releases.atom)；[SciPy Optimize](https://docs.scipy.org/doc/scipy/reference/optimize.html)。\n\n教学案例为合成量化研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "boyd-convex-trading",
+        "version": "cebb997b4fc4ca31c43da43f4649329f82ec7cb49f198f8284c46c41462eb7f9",
+        "title": "Multi-Period Trading via Convex Optimization (Stephen Boyd et al.)",
+        "author": "Stanford University · Stephen Boyd",
+        "url": "https://web.stanford.edu/~boyd/papers/cvx_portfolio.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "斯坦福大学 Stephen Boyd 等凸组合优化经典原著，奠定带交易成本、持有成本与风险约束的单期及多期凸优化理论框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cvxpy-docs",
+        "version": "8f5e97efaf922383bd1f8c62f331bb2f5f7215477d30238a41c180eb288586fc",
+        "title": "CVXPY 官方教程与规范凸规划（DCP）文档",
+        "author": "CVXPY Developers",
+        "url": "https://www.cvxpy.org/tutorial/index.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "CVXPY 官方规范凸规划（DCP）文档，用于编写二次风险项、L1 换手惩罚、风格中性与流动性约束的凸组合求解器。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-cvxpy-releases",
+        "version": "7a5f3244df485311ff2ee46cbf4a70bf0addcdcbfb10bffcd4db974bd2975582",
+        "title": "CVXPY 官方版本发布流（凸规划求解器与组合优化特性演进）",
+        "author": "CVXPY Developers",
+        "url": "https://github.com/cvxpy/cvxpy/releases.atom",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "CVXPY 凸优化引擎版本发布记录，追踪二次锥求解器集成与组合建模语法演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "scipy-optimize-docs",
+        "version": "ae83a2bc403a253dbf6d2377d1de02294785734a05deee8dc44d7daec3eb41ea",
+        "title": "SciPy Optimization 官方参考手册（数值优化与约束求解）",
+        "author": "SciPy Community",
+        "url": "https://docs.scipy.org/doc/scipy/reference/optimize.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "SciPy 数值优化官方手册，支撑带约束二次规划、SLSQP/L-BFGS 风险预算求解与投影梯度数值核验。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某股票组合优化器在目标函数中加入了线性交易成本惩罚项 $$-\\kappa \\|w - w_0\\|_1$$（单边成本 $$\\kappa = 12\\text{ bps}$$）。当前持有股票 S2 的权重为 `15%`，当日新算出的边际风险调整 Alpha 仅比均衡门槛高出 `+5 bps`。在严格求解凸优化后，优化器对股票 S2 会采取什么动作？",
+    "options": [
+      "精确保持权重 15.00% 纹丝不动（交易量为严格 0）—— 因为边际收益 +5 bps 落在 ±12 bps 的无交易缓冲区内，调仓得不偿失。",
+      "小幅加仓约 0.5% 至 15.5%，因为只要预期 Alpha 为正就应当顺着梯度方向微调。",
+      "直接把股票 S2 全部清仓卖出，因为它的 Alpha 低于交易成本。"
+    ],
+    "correctIndex": 0,
+    "explanation": "L1 范数 $$|w_i - w_{0,i}|$$ 在 $$w_i = w_{0,i}$$ 处存在尖角，次微分覆盖 $$[-1, +1]$$。只要净边际效用梯度绝对值不超过单边成本 $$12\\text{ bps}$$，0 交易就严格满足 KKT 最优条件，股票自动锁定在无交易缓冲区内。"
+  },
+  "concepts": [
+    "规范凸规划 DCP 建模",
+    "L1 换手惩罚与无交易缓冲区",
+    "行业市值风格中性约束",
+    "流动性与个股集中度红线",
+    "Boyd 多期交易成本协同优化"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成组合构建第 4 节编审：内置 Boyd KKT 无交易缓冲区可选深读卡、CVXPY 完整 DCP 代码、可执行纯 Python ADMM L1 与 12 日快慢信号 Boyd 多期仿真、硬软约束排雷及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "boyd-convex-trading": "cebb997b4fc4ca31c43da43f4649329f82ec7cb49f198f8284c46c41462eb7f9",
+      "cvxpy-docs": "8f5e97efaf922383bd1f8c62f331bb2f5f7215477d30238a41c180eb288586fc",
+      "gh-cvxpy-releases": "7a5f3244df485311ff2ee46cbf4a70bf0addcdcbfb10bffcd4db974bd2975582",
+      "scipy-optimize-docs": "ae83a2bc403a253dbf6d2377d1de02294785734a05deee8dc44d7daec3eb41ea"
+    },
+    "sourceUrls": {
+      "boyd-convex-trading": "https://web.stanford.edu/~boyd/papers/cvx_portfolio.html",
+      "cvxpy-docs": "https://www.cvxpy.org/tutorial/index.html",
+      "gh-cvxpy-releases": "https://github.com/cvxpy/cvxpy/releases.atom",
+      "scipy-optimize-docs": "https://docs.scipy.org/doc/scipy/reference/optimize.html"
+    },
+    "contractHash": "5193c74260bc41138f1297060a64f3b0aed8aa5b84a3dedaf53f8c1091c233bf"
+  }
+}

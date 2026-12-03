@@ -1,0 +1,251 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3",
+      "version": "3.0.0",
+      "title": "策略全生命周期治理与六环收官：模拟盘对账、Alpha 衰减与拥挤度监测及策略退役回流",
+      "subtitle": "严格立足 Paper Trading 模拟盘研究闭环：拆解模拟盘与理想回测逐日四层对账账本，以 Page 下行 CUSUM 客观检出拥挤与 Alpha 衰减并触发降权/退役门禁，最终以六环端到端总装案例产出策略退役备忘录回流至新一轮研究假设。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-goal-1",
+          "statement": "能用 Paper Trading 模拟盘与同期理想回测做逐日持仓、滑点与 Barra 收益对账，定位执行偏差、数据断流还是真实 Alpha 失效。",
+          "evidence": "建立 Paper Trading 模拟盘与理想回测的逐日持仓、模拟滑点、费率与 Barra 归因四层对账表，剥离工程故障与真实 Alpha 失效。"
+        },
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-goal-2",
+          "statement": "能结合 CUSUM 累计退化检验与拥挤度信号制定客观策略退役标准，并通过一条完整 6 环端到端案例产出可复盘的策略退役备忘录反哺下一轮研究。",
+          "evidence": "编程落地带最佳松弛量 k 的 Page 下行 CUSUM 衰减检验器，并完成六环端到端策略退役备忘录与下一轮假设回流。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-start-1",
+          "statement": "本节为量化研究六环体系收官课，建议已完成量化验证、组合构建及本课前两节，熟悉 DSR/PBO、CVXPY、Barra 归因与分数凯利风控。",
+          "checkPrompt": "某多因子策略进入 Paper Trading 模拟盘第 45 天，理想回测当日收益 `+17.6 bp`，模拟盘仅录得 `-1.3 bp`（缺口 `-18.9 bp`）。逐日对账查出其中 `-18.0 bp` 来自财报快照延迟 1 天导致的两只股票持仓偏差，`-1.0 bp` 为正常模拟滑点。此时最正确的治理动作是？",
+          "ifUnknown": "先完成起点自测辨析模拟盘异常归因原则，再依次吃透四层对账、CUSUM 统计检出与六环端到端退役备忘录。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含模拟盘四层对账、拥挤度监控、Page CUSUM 推导与纯 Python 检出器、六环端到端总装退役案例。"
+      },
+      "materials": [
+        {
+          "id": "gh-lean-quantconnect",
+          "version": "0253b01e8c74fac2c1285b971cc8a698de59e395bf9cbfa09485d46de9a89665"
+        },
+        {
+          "id": "aqr-research-insights",
+          "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490"
+        },
+        {
+          "id": "qc-overfit",
+          "version": "f8d742737922df6c5fb219adda017e59f17bd512850f01f30460f772126fc4d7"
+        },
+        {
+          "id": "openalex-quant-alpha-execution",
+          "version": "0cee4898d86932f44faa426f40eb260d97d73e9318c2b134abde666eca18d21f"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "策略 `QR-MQR-04`（中盘质量-反转多因子研究策略）完成样本外验证后进入 Paper Trading 模拟盘追踪。预期日均健康收益 $$\\mu_0 = +7\\text{ bp}$$、日波动 $$\\sigma_0 = 40\\text{ bp}$$；设计监控目标为迅速捕获策略退化至 $$\\mu_1 = -5\\text{ bp}$$（偏移量 $$\\delta = (7 - (-5))/40 = 0.30\\sigma$$），采用 Page 下行 CUSUM 统计量 $$C_t = \\max\\big(0, \\, C_{t-1} + (\\mu_0 - r_t^{\\text{clean}})/\\sigma_0 - k\\big)$$。\n\n请完成三步全生命周期治理设计：\n1. **标定 CUSUM 最优松弛量 $$k$$ 与双级门禁**：依据统计过程控制理论计算检出 $$0.30\\sigma$$ 退化的最优松弛参数 $$k = \\delta/2$$，解释为何把 $$k$$ 设成 `0.45` 会导致策略死透都无法报警、设成 `0.00` 又会频发误报，并设定黄灯降权（$$h_{\\text{warn}}$$）与红灯退役（$$h_{\\text{retire}}$$）两级处置动作；\n2. **联动拥挤度诊断**：除了收益下行，需同步监测哪两项 **策略拥挤度与 Alpha 衰减** 先行指标，以确认退化来自结构性拥挤而非短暂风格逆风；\n3. **六环退役备忘录回流**：如果模拟盘在第 136 天触发红灯退役且对账排除了所有数据/模拟滑点故障，请写清退役备忘录必须回流给下一轮 **环 1（数据与假设）** 的三项核心可复盘结论。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "最优松弛量 k = δ/2 = 0.15！若 k > δ（如 0.45 > 0.30），即使 Alpha 彻底死亡，每日期望漂移 δ - k 仍为负数，CUSUM 被压回 0 彻底失明。拥挤度可看 Top 十分位股估值差压缩、组内两两相关性上升与信号半衰期缩短。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **CUSUM 参数标定与双级门禁**：检出 $$\\delta = 0.30\\sigma$$ 退化的 Page 最优松弛量为 $$k = \\delta / 2 = \\mathbf{0.15}$$。健康期日均期望漂移为 $$-0.15 < 0$$（统计量反复被钳位回 0，抑制误报）；一旦进入退化期，日均期望漂移翻正为 $$+0.15 > 0$$ 稳步累积触发报警。若误设 $$k = 0.45 > 0.30$$，退化期期望漂移仍为负值（$$-0.15$$），报警器彻底失明；若设 $$k = 0$$，健康期随机游走极易频发假警报。门禁设为：黄灯 $$h_{\\text{warn}} = 5.0$$ 自动将模拟风险预算减半至 `50%` 并启动归因与拥挤度深审；红灯 $$h_{\\text{retire}} = 8.5$$ 且确认零工程故障时执行客观退役。\n2. **拥挤度先行指标**：① **信号半衰期缩短与滚动 60 日 Rank IC 滑坡**（反转信号 2 日内即被抢跑耗尽）；② **多头组内部两两收益相关性飙升与多空估值/换手利差压缩**（表明大量同类量化资金扎堆相同因子组合）。\n3. **退役备忘录回流环 1**：必须客观记录：① **失败边界与拥挤根因**（5 日短期反转在中盘池流动性收紧期遭抢跑衰减）；② **幸存验证教训**（回测环 3 虽通过 DSR/PBO，但未对因子半衰期缩短做前瞻敏感性压测）；③ **下一轮可证伪新假设**（保留有效质量因子底座，将易拥挤的 5 日短期量价反转替换为低拥挤的财报盈利修正事件信号，延长持仓周期后重回环 1 严格按 PIT 口径立项）。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某多因子策略进入 Paper Trading 模拟盘第 45 天，理想回测当日收益 `+17.6 bp`，模拟盘仅录得 `-1.3 bp`（缺口 `-18.9 bp`）。逐日对账查出其中 `-18.0 bp` 来自财报快照延迟 1 天导致的两只股票持仓偏差，`-1.0 bp` 为正常模拟滑点。此时最正确的治理动作是？",
+      "transfer": {
+        "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某研究团队发现一条老牌价值因子策略在模拟盘里连续 6 个月跑输基准，黄灯 CUSUM 已经亮起。但他们查阅 Barra 归因与 AQR 因子估值差仪表盘后，发现两点截然不同的证据：① 全市场价值因子本身正处于极端风格逆风期（高估值泡沫扩大，价值组合与成长组合的市净率折价反而拉大到了历史 95% 分位，拥挤度极低）；② 策略在价值风格中性化后的特质选股 IC 依然保持稳定为正。\n\n此时团队应该立刻按红灯退役永久删除该策略，还是采取更精细的治理动作？请给出带定量判断依据的决策框架。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的量化推导与实证依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **区分「短暂风格逆风」与「永久性 Alpha 死亡」**：盲目只看单条净值曲线一刀切退役，恰恰容易倒在经典风险溢价因子大反转的前夜！本情境给出两条关键反证：① 价值折价处于历史 95% 分位且拥挤度极低，说明策略并未被市场套利抹平，反而处于预期收益极具吸引力的「逆风蓄能期」；② 剥离价值风格后的特质选股 IC 保持稳定，证明策略内部 Alpha 信号逻辑完好无损。\n2. **精细化分级处置**：① 触发黄灯门禁时，严格执行**风控降权（如缩至 50% 预算）**控制组合短期回撤，但**暂不永久退役**；② 把 CUSUM 监测拆成双轨——对「因子风格溢价」结合估值折价分位与拥挤度周期评估，对「风格中性化后的特质残差收益」单独跑下行 CUSUM；只有当特质残差持续退化或因子估值折价被彻底抹平（拥挤套利殆尽）时，才正式走红灯退役与备忘录归档流程。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "模拟盘逐日四层对账与工程/Alpha 异常隔离",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把模拟盘与回测的收益差直接当成策略失效，不做持仓、滑点、费率与因子归因拆解。"
+            },
+            {
+              "level": 1,
+              "description": "知道要对比回测与模拟盘，但未细化四层对账科目或未隔离单日数据管道故障对统计检验的污染。"
+            },
+            {
+              "level": 2,
+              "description": "建立严谨的 Paper Trading 四层逐日对账表，精准剥离数据/滑点工程问题与真实 Alpha 衰减。"
+            }
+          ],
+          "remediation": "回看第 1 节四层对账账本与第 3 节 Day 45 工程故障隔离代码，核对先排 Bug 再检定 Alpha 的顺序纪律。",
+          "goalIds": [
+            "public-course-quant-risk-sizing-and-strategy-lifecycle-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "CUSUM 退化检验、拥挤度诊断与六环退役回流闭环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅凭主观感觉或 20 日均线决定策略下线，不理解 CUSUM 松弛参数 k 的设定依据与六环回流价值。"
+            },
+            {
+              "level": 1,
+              "description": "写出 CUSUM 迭代式，但未说明 k = δ/2 原理、缺少拥挤度佐证或未串联六环退役备忘录。"
+            },
+            {
+              "level": 2,
+              "description": "精准标定 CUSUM 最佳松弛量与双级门禁，结合拥挤度指标完成六环端到端退役备忘录并反哺环 1 新假设。"
+            }
+          ],
+          "remediation": "运行第 3 节 200 日纯 Python 对账与 CUSUM 检出脚本，再通读第 4 节 QR-MQR-04 六环端到端退役备忘录总装案例。",
+          "goalIds": [
+            "public-course-quant-risk-sizing-and-strategy-lifecycle-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化研究、风险仿真与模拟盘审计采用分项量规自评，程序检查提交完整度；教学算例仅用于方法论训练，不构成任何投资建议或实盘交易指令。"
+    },
+    "dataset": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-3-scenario",
+      "version": "3.0.0",
+      "title": "200 日 Paper Trading 模拟盘逐日对账、CUSUM 退化检出与六环退役备忘录情境",
+      "provenance": "基于 QuantConnect LEAN 模拟盘与回测引擎架构、AQR 策略拥挤度实证文献、QuantConnect 防过拟合指南与 OpenAlex 量化执行高引研究构造的教学合成情境。",
+      "purpose": "检验学习者对模拟盘对账、Alpha 衰减统计检出、策略降权退役门禁及六环投研闭环回流的端到端系统治理能力。",
+      "grain": "200 个交易日模拟盘 vs 理想回测逐日对账日志 + 1 份完整六环端到端策略退役备忘录。",
+      "coverage": "覆盖四层逐日对账、Day 45 数据延迟故障隔离、Page 下行 CUSUM、策略拥挤度诊断与六环闭环总装收官。",
+      "timeSemantics": "纯 Paper Trading 模拟盘离线仿真与治理复盘，绝不接入任何券商或真实资金系统。",
+      "limitations": [
+        "Paper Trading 模拟盘虽还原了行情延迟与模拟盘口滑点，但仍无法完全反映大资金真实市场冲击与极端流动性枯竭，严禁据此外推为实盘保证。",
+        "CUSUM 统计量假定平稳期残差近似独立同分布，若存在强自相关或波动率聚集，须先用近期实现波动率标准化并结合拥挤度人工复审。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 策略全生命周期治理与六环收官：模拟盘对账、Alpha 衰减与拥挤度监测及策略退役回流\n\n回测跑出高夏普、通过 DSR 与凸组合优化考验，绝不是量化研究的终点——所有量化信号都有生命周期，都会在市场演化与同类资金涌入下走向拥挤和衰亡。如何判断一条策略在 **Paper Trading（模拟盘）** 中变差是因为数据管道出了 Bug、模拟滑点低估，还是底层 Alpha 真的死了？又如何建立客观、冷血且可复盘的退出纪律？本节严格立足**模拟盘仿真与研究闭环**（绝不涉及券商实盘接入），串联 **模拟盘与回测逐项对账**、**策略拥挤度与 Alpha 衰减**、**CUSUM 绩效退化统计检出**、**策略降权与退役止损门禁**，并以一条完整的 **六环投研退役备忘录回流** 案例为整个量化工程体系收官。\n\n## 学完能做什么\n\n- 用 Paper Trading 模拟盘与同期理想回测做逐日持仓、滑点与 Barra 收益对账，定位执行偏差、数据断流还是真实 Alpha 失效。\n- 结合 CUSUM 累计退化检验与拥挤度信号制定客观策略退役标准，并通过一条完整 6 环端到端案例产出可复盘的策略退役备忘录反哺下一轮研究。\n\n## 一、模拟盘与回测逐项对账：先排工程故障，再判 Alpha 死活\n\n在 QuantConnect LEAN 等事件驱动模拟盘框架中，策略进入 Paper Trading 后的第一铁律是每日收盘自动生成 **模拟盘与回测逐项对账** 账本，将收益缺口 $$\\Delta r_t = r_t^{\\text{paper}} - r_t^{\\text{bt}}$$ 强制拆进四个互不重叠的桶里：\n\n| 对账桶 | 核验内容 | 典型根因示例 | 处置责任归属 |\n|---|---|---|---|\n| ① 持仓与池漂移 | 模拟持仓权重 vs 回测目标权重 diff | PIT 财报延迟、除权拆股漏同步、停牌误下单 | 工程/数据团队立刻修复（**非 Alpha 失效**） |\n| ② 模拟撮合滑点 | 模拟成交价 vs 到达中间价价差 | 盘口深度薄、撤单率高、流动性模型低估 | 反馈优化环 5 微观结构 TCA 参数 |\n| ③ 费率与借券误差 | 模拟佣金、印花税与融券利息 | 券源费率跳升或换手超预算 | 收紧环 4 CVXPY 换手/L1 惩罚系数 |\n| ④ Barra 风格与残差 | 剥离 ①–③ 后的风格因子与特质收益 | 风格逆风 vs 真实 **策略拥挤度与 Alpha 衰减** | 移交 CUSUM 统计检定与投研复审 |\n\n例如第 45 天理想回测收益 `+17.6 bp`、模拟盘仅 `-1.3 bp`（总缺口 `-18.9 bp`），对账一眼定位 `-18.0 bp` 源于财报快照延迟 1 天、`-1.0 bp` 为正常模拟滑点——必须先将这 `-18.0 bp` 工程故障从统计序列剥离并修复数据脚本，绝不能错杀无辜策略！\n\n依据：[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)；[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 二、策略拥挤度监测与 Page 下行 CUSUM 退化统计检出\n\n排除工程误差后，真正杀死 Alpha 的头号杀手是 **策略拥挤度与 Alpha 衰减**（AQR 实证指出：当同类资金扎堆相同因子时，多头组合内部两两收益相关性异常升高、多空估值差压缩、信号半衰期急剧缩短）。相比动辄失真的 20 日滚动均值，工业级监控采用 **CUSUM 绩效退化统计检出**（Page 单边下行累积和检验）：\n\n$$\nC_t = \\max\\left(0, \\; C_{t-1} + \\frac{\\mu_0 - r_t^{\\text{clean}}}{\\sigma_0} - k\\right), \\qquad k^* = \\frac{\\delta}{2} = \\frac{\\mu_0 - \\mu_1}{2\\sigma_0}\n$$\n\n其中 $$\\mu_0, \\sigma_0$$ 是经样本外折扣后的预期日均收益与日波动，$$k^* = \\delta / 2$$ 为最优松弛量（例如欲快速检出均值从 `+7 bp` 退化至 `-5 bp`、$$\\sigma_0 = 40\\text{ bp}$$ 即 $$\\delta = 0.30\\sigma$$，最优松弛量精确为 $$k^* = 0.15$$）。健康期内每次迭代期望漂移为 $$-0.15 < 0$$，统计量反复被压回 0、抑制误报；一旦 Alpha 结构性死亡，期望漂移立刻翻正为 $$+0.15 > 0$$ 稳步攀升，触发双级 **策略降权与退役止损门禁**：\n- **黄灯降权（$$C_t \\ge h_{\\text{warn}} = 5.0$$）**：自动把模拟风险预算砍半至 `50%`，强制启动 Barra 归因与拥挤度深审；\n- **红灯退役（$$C_t \\ge h_{\\text{retire}} = 8.5$$）**：对账确认零工程缺陷且拥挤度证实结构退化后，客观执行退役冻结并归档复盘。\n\n依据：[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)；[OpenAlex 高引学术流 · 组合优化、订单簿微观结构、统计套利与最优执行演进](https://api.openalex.org/works?filter=title.search:%22portfolio+optimization%22|%22limit+order+book%22|%22factor+investing%22|%22statistical+arbitrage%22|%22optimal+execution%22|%22algorithmic+trading%22|%22implied+volatility%22,cited_by_count:%3E15,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、Python 实战：200 日模拟盘逐日对账 + CUSUM 退化检出器\n\n```python\nimport random, statistics as st\n\nrng = random.Random(13)\nmu0, sig0, k, h_warn, h_retire = 0.0007, 0.0040, 0.15, 5.0, 8.5\ncusum, max_h, warn_d, ret_d = 0.0, 0.0, None, None\nh1, h2 = [], []\n\nfor d in range(1, 201):\n    true_a = 0.0007 if d <= 100 else -0.0005  # 第 101 天起结构性 Alpha 衰减\n    bt_r = true_a + rng.gauss(0.0, sig0)\n    slip = -abs(rng.gauss(0.00008, 0.00002))\n    drift = -0.0018 if d == 45 else rng.gauss(0.0, 0.00001)  # 第 45 天 PIT 数据延迟故障\n    paper_r = bt_r + slip + drift\n    (h1 if d <= 100 else h2).append(paper_r)\n    if d == 45:\n        print(f\"Day45 对账隔离 | BT={bt_r*1e4:+.1f}bp Paper={paper_r*1e4:+.1f}bp \"\n              f\"数据Bug={drift*1e4:+.1f}bp 模拟滑点={slip*1e4:+.1f}bp\")\n    clean_r = paper_r - drift if abs(drift) > 0.0003 else paper_r\n    cusum = max(0.0, cusum + (mu0 - clean_r) / sig0 - k)\n    if d <= 100: max_h = max(max_h, cusum)\n    if warn_d is None and cusum >= h_warn: warn_d = d\n    if ret_d is None and cusum >= h_retire: ret_d = d\n\nprint(f\"健康期(1-100d) 均收益={st.mean(h1)*1e4:+.2f}bp/d | 最大CUSUM={max_h:.2f} (0误报)\")\nprint(f\"衰减期(101-200d) 均收益={st.mean(h2)*1e4:+.2f}bp/d | 黄灯降权=Day {warn_d} | 红灯退役=Day {ret_d} | 终值={cusum:.2f}\")\n```\n\n实测输出严丝合缝：健康期 100 天最大 CUSUM 仅 `4.30 < 5.0`（**0 次误报**），第 45 天 `-18.0 bp` 数据故障被对账模块精准隔离；第 101 天 Alpha 死亡后，仅 **20 天（Day 120）** 便亮起黄灯降权、**36 天（Day 136）** 触发红灯退役（终值冲至 `33.28`），果断止血！\n\n## 四、六环总装收官：`QR-MQR-04` 端到端策略退役备忘录回流\n\n真正的量化工程不是单向流水线，而是首尾相接的螺旋闭环。以下为模拟研究策略 **`QR-MQR-04`（中盘质量-反转多因子）** 的完整 **六环投研退役备忘录回流** 走查：\n\n| 量化闭环 | 关键工程动作与留痕证据 | 退役复盘暴露的真实教训 |\n|---|---|---|\n| **环 1 数据与 PIT** | 全市场含退市股池 + 财报公布日 PIT 对齐，日频快照校验 | Day 45 发现偶发 1 日财报入库延迟，对账补齐自动断路校验 |\n| **环 2 信号与正交** | 截面缩尾质量因子 + 5 日反转，对市值与行业做正交化 | 质量底座长期稳健，但 5 日短期反转对同类资金极度敏感 |\n| **环 3 稳健验证** | Purged K-Fold 防泄漏 + 24 轮试错核得 DSR `0.86`、PBO `0.14` | 历史检验未对「信号半衰期缩短 50%」做前瞻拥挤压测 |\n| **环 4 组合与归因** | Ledoit-Wolf 收缩 + CVXPY L1 换手缓冲 + Barra 风格中性 | Barra 归因证实风格零漂移，亏损 100% 来自反转特质项衰退 |\n| **环 5 微观与 TCA** | 平方根冲击 + 模拟盘口滑点预算 `14 bp` 双边 | 模拟滑点贴合预算（误差 `< 1 bp`），排除了执行失真嫌疑 |\n| **环 6 仓位与退役** | 半凯利定仓 + 滞回熔断 → Day 120 黄灯降权 → **Day 136 红灯退役** | **回流环 1 新假设**：剔除拥挤 5 日反转，改为盈利修正事件信号 + 延长持仓周期重新立项 |\n\n## 五、防误杀准则：区分「风格逆风」与「结构性 Alpha 死亡」\n\n自动化 CUSUM 退役门禁绝不是闭眼拍死策略的断头台。实战中最容易踩的坑，是把价值、动量等经典风险溢价因子的**周期性风格逆风**误杀在黎明前夜！在执行红灯退役前，投研委员会必须逐项核对三道交叉证据：\n1. **剥离风格后的特质残差 CUSUM**：若总收益因市场风格逆风触发黄灯，但剥离 Barra 风格暴露后的特质选股 IC 依然稳健为正、且 AQR 风格的因子估值折价反而拉宽到历史 90% 以上分位（低拥挤高赔率），应执行**黄灯降权控回撤但保留火种**，切忌永久删除。\n2. **拥挤度与半衰期铁证**：反之，若像 `QR-MQR-04` 这样 Barra 归因证实风格零漂移、模拟滑点正常、同时反转信号的衰减半衰期从 5 天坍缩至不足 1.5 天且多头池内股票两两相关性飙升，便说明该边缘已被市场彻底套利抹平，必须果断按红灯退役。\n3. **退役备忘录四项必存资产**：每次策略退役须同步归档「不可变代码与数据快照哈希、200 日模拟盘四层对账表、CUSUM 触发与拥挤度证据图、以及可供环 1 直接立项验证的下一代可证伪研究假设」，把每一笔沉没研究成本转化为团队可复用的知识资产。\n\n## 使用时注意\n\n- 本节全部模拟盘对账、CUSUM 监控与策略退役流程严格限定于 **Paper Trading 离线/模拟研究环境**，绝不指导接入任何真实资金或券商交易接口；退役策略须完整封存代码、数据快照与备忘录，杜绝团队未来重复踩坑。\n\n参考权威来源：[QuantConnect LEAN 发布流](https://github.com/QuantConnect/Lean/releases.atom)；[AQR Research Insights](https://www.aqr.com/Insights/Research)；[QuantConnect Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[OpenAlex 量化高引文献流](https://api.openalex.org/works?filter=title.search:%22portfolio+optimization%22|%22limit+order+book%22|%22factor+investing%22|%22statistical+arbitrage%22|%22optimal+execution%22|%22algorithmic+trading%22|%22implied+volatility%22,cited_by_count:%3E15,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成量化研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "gh-lean-quantconnect",
+        "version": "0253b01e8c74fac2c1285b971cc8a698de59e395bf9cbfa09485d46de9a89665",
+        "title": "QuantConnect LEAN 开源量化回测与实盘引擎发布流",
+        "author": "QuantConnect LEAN",
+        "url": "https://github.com/QuantConnect/Lean/releases.atom",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "QuantConnect LEAN 开源回测与模拟盘引擎发布记录，追踪事件驱动撮合、滑点仿真与模拟盘对账架构。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "aqr-research-insights",
+        "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+        "title": "AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）",
+        "author": "AQR Capital Management",
+        "url": "https://www.aqr.com/Insights/Research",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "顶级系统化买方实证投研文献库，权威覆盖因子拥挤度监测、策略衰减与多策略组合治理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-overfit",
+        "version": "f8d742737922df6c5fb219adda017e59f17bd512850f01f30460f772126fc4d7",
+        "title": "Research Guide",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "量化研究防过拟合与稳健验证指南，规范样本外追踪、多重检验折扣与策略退化审计纪律。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-quant-alpha-execution",
+        "version": "0cee4898d86932f44faa426f40eb260d97d73e9318c2b134abde666eca18d21f",
+        "title": "OpenAlex 高引学术流 · 组合优化、订单簿微观结构、统计套利与最优执行演进",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22portfolio+optimization%22|%22limit+order+book%22|%22factor+investing%22|%22statistical+arbitrage%22|%22optimal+execution%22|%22algorithmic+trading%22|%22implied+volatility%22,cited_by_count:%3E15,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 高引量化金融学术文献流，聚焦组合优化、因子投资、最优执行与策略拥挤度前沿实证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某多因子策略进入 Paper Trading 模拟盘第 45 天，理想回测当日收益 `+17.6 bp`，模拟盘仅录得 `-1.3 bp`（缺口 `-18.9 bp`）。逐日对账查出其中 `-18.0 bp` 来自财报快照延迟 1 天导致的两只股票持仓偏差，`-1.0 bp` 为正常模拟滑点。此时最正确的治理动作是？",
+    "options": [
+      "将这 -18.0 bp 精准归类为数据管道工程故障并先修复 PIT 快照延迟，把该日工程异常从 Alpha CUSUM 统计序列中剥离，绝不草率触发策略退役。",
+      "因为模拟盘大幅跑输回测 18.9 bp，立刻宣布该策略 Alpha 彻底失效并永久下线退役。",
+      "手动修改理想回测代码故意把所有历史数据也延迟 1 天，让两者曲线看起来严丝合缝。"
+    ],
+    "correctIndex": 0,
+    "explanation": "模拟盘监控的第一纪律是「**先对账排工程 Bug，再检定 Alpha 衰减**」。把数据断流或撮合脚本错误误判为 Alpha 死亡会错杀优质策略；把工程缺陷掩盖成回测一致则更危险。正确做法是在对账账本隔离工程异常并立刻修复上游数据管道，同时让纯净收益序列继续接受 CUSUM 检验。"
+  },
+  "concepts": [
+    "模拟盘与回测逐项对账",
+    "策略拥挤度与 Alpha 衰减",
+    "CUSUM 绩效退化统计检出",
+    "策略降权与退役止损门禁",
+    "六环投研退役备忘录回流"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成仓位风控第 3 节（六环收官）编审：严格限定 Paper Trading 模拟盘对账与退役闭环，含四层对账表、Page 最优松弛 CUSUM 代码与 200 日仿真、QR-MQR-04 六环端到端退役备忘录及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "gh-lean-quantconnect": "0253b01e8c74fac2c1285b971cc8a698de59e395bf9cbfa09485d46de9a89665",
+      "aqr-research-insights": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+      "qc-overfit": "f8d742737922df6c5fb219adda017e59f17bd512850f01f30460f772126fc4d7",
+      "openalex-quant-alpha-execution": "0cee4898d86932f44faa426f40eb260d97d73e9318c2b134abde666eca18d21f"
+    },
+    "sourceUrls": {
+      "gh-lean-quantconnect": "https://github.com/QuantConnect/Lean/releases.atom",
+      "aqr-research-insights": "https://www.aqr.com/Insights/Research",
+      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+      "openalex-quant-alpha-execution": "https://api.openalex.org/works?filter=title.search:%22portfolio+optimization%22|%22limit+order+book%22|%22factor+investing%22|%22statistical+arbitrage%22|%22optimal+execution%22|%22algorithmic+trading%22|%22implied+volatility%22,cited_by_count:%3E15,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "f6e415aaa98e7243371807d5ee784fcb52155cb489c512a6dc7660db3e0fd734"
+  }
+}

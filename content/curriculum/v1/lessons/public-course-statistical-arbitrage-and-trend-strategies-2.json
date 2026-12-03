@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-2",
+      "version": "3.0.0",
+      "title": "动态对冲比与在线状态空间：Kalman Filter 卡尔曼滤波追踪时变 β 与噪声协方差标定",
+      "subtitle": "内置 10 分钟导航直觉速通卡与稳态 Riccati / 极大似然可选深读，完整推导线性高斯状态空间与 Kalman 预测-更新两步递推，手算卡尔曼增益，并量化 Q/R 标定失衡引发的滞后与新息塌陷。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-2-goal-1",
+          "statement": "能直觉化并手算线性高斯 Kalman Filter 的状态预测、新息残差、卡尔曼增益与后验协方差更新，解释其如何优于固定窗口 OLS。",
+          "evidence": "完成两日标量 Kalman 递推手算并与 60 日滚动 OLS 窗口悬崖伪影做结构化对比。"
+        },
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-2-goal-2",
+          "statement": "能正确设置过程噪声 Q 与观测噪声 R 避免过度拟合当前噪音或追踪滞后，利用标准化新息构建自适应配对信号。",
+          "evidence": "完成 Q/R 失调引发新息塌陷与 Kalman Smoother 未来函数排雷，给出训练集 MLE 标定方案。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-2-start-1",
+          "statement": "建议已完成本课第 1 节协整配对，理解静态 OLS 对冲比与 Z-Score；对状态空间不熟者可直接展开首章「10 分钟速通卡」。",
+          "checkPrompt": "在用 Kalman Filter 在线追踪配对策略的时变对冲比时，研究员把过程噪声协方差 Q 调得比观测噪声 R 大出 10 倍。回测中会出现哪种典型异常？",
+          "ifUnknown": "先凭直觉判断 Q 过大对滤波器「信任谁」的影响，再看正文速通卡与 Q/R 三组实测对照。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 10 分钟导航速通卡、两日 Kalman 递推手算、Q/R 灵敏度 Python 仿真与稳态 Riccati / MLE 可选深读。"
+      },
+      "materials": [
+        {
+          "id": "statsmodels-statespace",
+          "version": "5939ad88bde9113639ed2110692740e0a78f3c2e343fc9c0dc9586185b1396fd"
+        },
+        {
+          "id": "nyu-quant-econ",
+          "version": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "你正在把一对能源期货配对的 60 日滚动 OLS 对冲比升级为 **线性高斯状态空间模型**（截距固定为 0，仅追踪标量时变斜率 $$\\beta_t$$）。已知第 0 日后验 $$\\hat{\\beta}_{0|0} = 1.20$$，协方差 $$P_{0|0} = 0.04$$，过程噪声 $$Q = 0.0025$$，观测噪声 $$R = 0.09$$。第 1 日收盘观测到 $$x_1 = 2.0, \\, y_1 = 2.90$$。\n\n请完成如下推演与诊断：\n1. 手算 **Kalman 预测与更新两步递推** 的 5 个关键值：先验方差 $$P_{1|0}$$、预测新息 $$e_1$$、新息方差 $$S_1$$、卡尔曼增益 $$K_1$$、更新后 $$\\hat{\\beta}_{1|1}$$ 与标准化新息 $$z_1 = e_1/\\sqrt{S_1}$$；\n2. 解释为何在线 Kalman 递推能消除 60 日滚动 OLS 的「窗口悬崖」假信号；\n3. 团队另一名成员为了把拟合残差压得极小，手动把 $$Q$$ 调大 200 倍，结果回测几乎不再触发 $$|z_t| \\ge 2.0$$ 交易信号——请用 **过程噪声 Q 与观测噪声 R 标定** 原理解释该现象并给出正确标定流程。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "按顺序代公式：P_pred = P + Q -> e = y - beta*x -> S = x^2*P_pred + R -> K = P_pred*x/S -> beta_new = beta + K*e。再思考 Q 过大时 K 逼近 1/x 会如何吞噬可交易价差。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **两步递推手算**：① 预测：$$\\hat{\\beta}_{1|0} = 1.20$$，$$P_{1|0} = 0.04 + 0.0025 = 0.0425$$；② 新息与方差：$$e_1 = 2.90 - 1.20 \\times 2.0 = +0.50$$，$$S_1 = 2.0^2 \\times 0.0425 + 0.09 = 0.2600$$；③ 卡尔曼增益：$$K_1 = 0.0425 \\times 2.0 / 0.2600 \\approx 0.3269$$；④ 状态与协方差更新：$$\\hat{\\beta}_{1|1} = 1.20 + 0.3269 \\times 0.50 \\approx 1.3635$$，$$P_{1|1} = (1 - 0.3269 \\times 2.0) \\times 0.0425 \\approx 0.0147$$；⑤ 标准化新息：$$z_1 = 0.50 / \\sqrt{0.2600} \\approx +0.9806$$。\n2. **优于滚动 OLS 的机制**：60 日滚动 OLS 对窗口内所有旧样本赋等权 `1/60`，60 天前的单日极端异动一旦滚出窗口，$$\\hat{\\beta}_t$$ 会在当天无基本面变化时剧烈跳变（「窗口悬崖」），触发虚假信号；Kalman Filter 以指数衰减权重在线吸收新息，记忆平滑且 $$O(1)$$ 更新，且新息方差 $$S_t$$ 会随参数不确定性自动放大以抑制高噪音假信号。\n3. **新息塌陷与正确标定**：把 $$Q$$ 调大 200 倍会令信噪比 $$Q/R$$ 失衡、增益暴增，滤波器误把每一次可套利的短期偏离当成真实 $$\\beta_t$$ 变动并瞬间吸收掉，导致 $$S_t$$ 虚高、标准化新息 $$z_t$$ 标准差塌缩至远小于 1（交易信号消失）。正确做法是仅在样本内训练集通过极大似然预测误差分解（`statsmodels-statespace`）联合估计 $$(Q, R)$$，并核验样本外标准化新息 $$z_t$$ 方差是否接近 1 且无显著自相关。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-statistical-arbitrage-and-trend-strategies-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在用 Kalman Filter 在线追踪配对策略的时变对冲比时，研究员把过程噪声协方差 Q 调得比观测噪声 R 大出 10 倍。回测中会出现哪种典型异常？",
+      "transfer": {
+        "id": "public-course-statistical-arbitrage-and-trend-strategies-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某实习生在写完 Kalman 动态配对回测脚本后，调用了开源库中的 `kalman_smoother()`（Rauch-Tung-Striebel 后向平滑器）获取整段历史更平滑的对冲比 $$\\hat{\\beta}_{t|T}$$，回测夏普比率瞬间从 `1.1` 飙升至 `3.4`；上线模拟盘后策略却迅速亏损。与此同时，其中一只股票出现单日跳空暴跌 18% 的极端财报异常，导致次日 $$\\hat{\\beta}_t$$ 剧烈偏移。\n\n请诊断上述两个工程事故的数学根源，并设计一套可落地的在线滤波防坑规范。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "未来函数与非高斯跳空根源诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "在线滤波防坑规范与边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **两大事故根源**：① **Kalman Smoother 未来函数泄漏**：前向滤波估计的是仅依赖截至当日信息的 $$\\hat{\\theta}_{t|t}$$，而 RTS 平滑器 $$\\hat{\\theta}_{t|T}$$ 动用了 $$t+1 \\dots T$$ 的未来观测值反推当日对冲比，相当于提前偷看了后续漂移方向，造成虚假 `3.4` 夏普；② **高斯观测假设被跳空打破**：标准 Kalman 假设观测噪声 $$\\varepsilon_t \\sim \\mathcal{N}(0, R)$$，对异常大残差呈线性敏感，单日 `-18%` 财报跳空会让增益把极端冲击直接污染进状态 $$\\hat{\\beta}_t$$。\n2. **在线滤波防坑规范**：① 回测与模拟盘严禁使用 Smoother，必须严格使用前向一步预测 $$\\hat{\\theta}_{t|t-1}$$ 生成当日信号，并用 $$t$$ 日收盘观测更新后才供 $$t+1$$ 日使用；② 对标准化新息加入稳健门控（如 Huber 截断或 $$|z_t| > 5$$ 时冻结本次状态更新并触发人工/断层审查），避免异常跳空污染 $$\\hat{\\beta}_t$$；③ 叠加累计对冲比漂移上限与硬止损，防止滤波器在真正的基本面结构断层中一路「温水煮青蛙」地把 $$\\beta_t$$ 追到失真区间。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Kalman 两步递推手算与状态空间建模优势",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆预测步与更新步，无法手算新息方差、卡尔曼增益或说明滚动 OLS 的窗口悬崖缺陷。"
+            },
+            {
+              "level": 1,
+              "description": "能写出递推公式但计算出错，或未能从权重衰减与新息方差自适应角度对比滚动 OLS。"
+            },
+            {
+              "level": 2,
+              "description": "完整准确手算先验预测、新息、卡尔曼增益与后验协方差，清晰阐述无窗口悬崖与在线自适应优势。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第一节两日手算验算表，逐项核对 5 步递推。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Q/R 信噪比标定、标准化新息信号与防未来函数边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "随意设定 Q/R 并在全样本调参，或误用 Kalman Smoother 导致严重未来函数泄漏。"
+            },
+            {
+              "level": 1,
+              "description": "理解 Q 过大会过拟合噪音、过小会滞后，但缺少 MLE 标定思路或跳空异常门控设计。"
+            },
+            {
+              "level": 2,
+              "description": "熟练把握 Q/R 信噪比对增益与新息塌陷的影响，采用训练集 MLE 标定并落实前向滤波与跳空门控规范。"
+            }
+          ],
+          "remediation": "复盘第二节 Q/R 三档对比表、可选深读的预测误差分解似然及第四节两大工程反例。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与滤波建模采用分项量规自评，程序检查提交完整度；仅用于量化研究方法论训练，不构成实盘投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-2-scenario",
+      "version": "3.0.0",
+      "title": "时变对冲比 Kalman Filter 在线追踪与 Q/R 标定研究情境",
+      "provenance": "基于 Statsmodels 状态空间官方文档、QuantEcon 线性高斯滤波教材及 MIT 18.S096 量化金融讲义构造的教学合成情境。",
+      "purpose": "检验学习者对状态空间建模、Kalman 预测/更新手算、Q/R 协方差标定、标准化新息信号与防未来函数规范的掌握度。",
+      "grain": "以单日配对观测、状态向量后验分布、标准化新息序列及滤波误差统计为分析单位。",
+      "coverage": "覆盖线性高斯状态空间、两步递推、卡尔曼增益、滚动 OLS 对比、Q/R 标定、稳态 Riccati 与 MLE 预测误差分解。",
+      "timeSemantics": "严格遵循前向在线递推：第 t 日交易信号仅使用 t-1 日后验生成的一步预测新息，严禁回溯平滑。",
+      "limitations": [
+        "本单元严格限定于状态空间统计建模与历史回测研究，不涉及实盘券商接口或自动下单执行。",
+        "线性高斯假定在极端财报跳空或流动性枯竭期会失效，实际研究需配合稳健截断与结构断层硬止损。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 动态对冲比与在线状态空间：Kalman Filter 卡尔曼滤波追踪时变 β 与噪声协方差标定\n\n静态协整把对冲比 $$\\beta$$ 锁死为常数，可现实中两资产的均衡比例往往随基本面温和漂移；改用 60 日滚动 OLS，又会在 60 天前一根极值 K 线滚出窗口当天引发 $$\\hat{\\beta}_t$$ 暴跳（「窗口悬崖」），触发虚假建仓！本节先用导航直觉打通 **Kalman 预测与更新两步递推**，再手算 **卡尔曼增益信号噪声权衡**、完成 **过程噪声 Q 与观测噪声 R 标定**，并用 Python 实现 **时变对冲比在线追踪**。\n\n## 学完能做什么\n\n- 手算 **线性高斯状态空间模型** 中 **Kalman 预测与更新两步递推**，说明其如何消除滚动 OLS 窗口悬崖。\n- 完成 **过程噪声 Q 与观测噪声 R 标定**，避开追踪滞后与新息塌陷，以标准化新息构建自适应配对信号。\n\n## 【10 分钟速通卡】Kalman Filter 如何像导航一样边走边修正动态对冲比\n\n想象隧道出口导航：里程表凭惯性**预测**你在 100 米（带先验误差），手机 GPS 却**观测**你在 112 米（带飘移噪音），差值 `+12` 米叫**新息（Innovation）**。系统算出 0 到 1 间的信任权重——**卡尔曼增益**：车刚拐弯且 GPS 极稳时增益偏大、快速靠拢观测；匀速直行且 GPS 飘移严重时增益偏小、仅微调位置。把位置换成隐藏对冲比 $$\\beta_t$$，就是 **卡尔曼增益信号噪声权衡** 与 **时变对冲比在线追踪** 的全部直觉：无固定窗口、按指数衰减记忆 `O(1)` 边走边修。\n\n## 一、线性高斯状态空间模型与两步递推手算\n\n用 **线性高斯状态空间模型** 描述 $$\\boldsymbol{\\theta}_t = [\\alpha_t, \\beta_t]^\\top$$（$$\\mathbf{H}_t = [1, x_t]$$）：\n\n$$\ny_t = \\mathbf{H}_t \\boldsymbol{\\theta}_t + \\varepsilon_t \\; (\\varepsilon_t \\sim \\mathcal{N}(0, R)), \\qquad \\boldsymbol{\\theta}_t = \\boldsymbol{\\theta}_{t-1} + \\mathbf{w}_t \\; (\\mathbf{w}_t \\sim \\mathcal{N}(\\mathbf{0}, \\mathbf{Q}))\n$$\n\n**Kalman 预测与更新两步递推** 核心 5 式：\n\n$$\n\\begin{aligned}\n\\hat{\\boldsymbol{\\theta}}_{t|t-1} &= \\hat{\\boldsymbol{\\theta}}_{t-1|t-1}, \\quad \\mathbf{P}_{t|t-1} = \\mathbf{P}_{t-1|t-1} + \\mathbf{Q}, \\quad e_t = y_t - \\mathbf{H}_t \\hat{\\boldsymbol{\\theta}}_{t|t-1} \\\\\nS_t &= \\mathbf{H}_t \\mathbf{P}_{t|t-1} \\mathbf{H}_t^\\top + R, \\quad \\mathbf{K}_t = \\mathbf{P}_{t|t-1} \\mathbf{H}_t^\\top S_t^{-1} \\\\\n\\hat{\\boldsymbol{\\theta}}_{t|t} &= \\hat{\\boldsymbol{\\theta}}_{t|t-1} + \\mathbf{K}_t e_t, \\quad \\mathbf{P}_{t|t} = (\\mathbf{I} - \\mathbf{K}_t \\mathbf{H}_t)\\mathbf{P}_{t|t-1}\n\\end{aligned}\n$$\n\n**两日标量手算**（$$\\alpha=0, \\hat{\\beta}_0=1.20, P_0=0.04, Q=0.0025, R=0.09$$）：\n\n| 交易日 | 观测 $$(x_t, y_t)$$ | $$P_{t|t-1}$$ | 新息 $$e_t$$ | $$S_t$$ | 增益 $$K_t$$ | $$\\hat{\\beta}_{t|t}$$ | $$P_{t|t}$$ | 标准化 $$z_t$$ |\n|---|---|---:|---:|---:|---:|---:|---:|---:|\n| 第 1 日 | `(2.0, 2.90)` | `0.0425` | `+0.5000` | `0.2600` | `0.3269` | `1.3635` | `0.0147` | `+0.9806` |\n| 第 2 日 | `(2.2, 3.05)` | `0.0172` | `+0.0504` | `0.1733` | `0.2185` | `1.3745` | `0.0089` | `+0.1210` |\n\n对比滚动 OLS（旧点等权移出产生窗口悬崖），Kalman 记忆平滑，且标准化新息 $$z_t = e_t / \\sqrt{S_t}$$ 会在不确定性增大时自动展宽 $$S_t$$ 压制假信号。\n\n依据：[Statsmodels 状态空间模型与 Kalman Filter 官方文档](https://www.statsmodels.org/stable/statespace.html)\n\n## 二、过程噪声 Q 与观测噪声 R 标定：滞后 vs 新息塌陷\n\n滤波行为由信噪比 $$\\delta = Q / R$$ 主宰。**过程噪声 Q 与观测噪声 R 标定** 失衡会产生两种极端故障：\n\n| 标定档位 | $$Q / R$$ 量级 | 回测后果 | $$\\text{std}(z_t)$$ 体检 |\n|---|---|---|---|\n| **Q 过小（顽固滞后）** | $$\\ll 10^{-5}$$ | $$K_t \\to 0$$，退化为静态 OLS 追不上漂移 | 远大于 `1.0`（残差堆积误报） |\n| **Q/R 平衡（健康）** | $$10^{-3}\\sim 10^{-2}$$ | 紧贴温和漂移并保留可套利偏离 | 贴近 `1.0`（近似白噪声） |\n| **Q 过大（追逐噪音）** | $$\\gg 10^{-1}$$ | 把套利价差误吞进 $$\\beta_t$$ | 远小于 `1.0`（**新息塌陷**，无信号！） |\n\n因此应以标准化新息 $$|z_t|\\ge 2.0$$ 构建交易带，并以「样本外 $$\\text{std}(z_t)\\approx 1.0$$ 且无显著自相关」检验标定健康度。\n\n依据：[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)\n\n## 三、Python 实战：在线 Kalman Filter 动态对冲比追踪与 Q/R 对比\n\n下面纯 Python 代码让真实 $$\\beta_t$$ 在第 80 至 180 日从 `1.20` 漂移至 `1.65`，对比 60 日滚动 OLS 与三档 Q/R 表现：\n\n```python\nimport math, random\n\ndef ols_b(x, y):\n    mx, my = sum(x)/len(x), sum(y)/len(y)\n    return sum((a-mx)*(b-my) for a, b in zip(x, y)) / sum((a-mx)**2 for a in x)\n\ndef kalman(xs, ys, q_a, q_b, R):  # 生产环境可用 statsmodels.tsa.statespace.MLEModel\n    th, P = [0.0, 1.2], [[0.05, 0.0], [0.0, 0.05]]\n    betas, zs = [], []\n    for x, y in zip(xs, ys):\n        Pp = [[P[0][0]+q_a, P[0][1]], [P[1][0], P[1][1]+q_b]]\n        e = y - (th[0] + th[1]*x)\n        S = Pp[0][0] + 2*x*Pp[0][1] + x*x*Pp[1][1] + R\n        k0, k1 = (Pp[0][0]+x*Pp[0][1])/S, (Pp[1][0]+x*Pp[1][1])/S\n        th = [th[0]+k0*e, th[1]+k1*e]\n        P = [[(1-k0)*Pp[0][0]-k0*x*Pp[1][0], (1-k0)*Pp[0][1]-k0*x*Pp[1][1]],\n             [-k1*Pp[0][0]+(1-k1*x)*Pp[1][0], -k1*Pp[0][1]+(1-k1*x)*Pp[1][1]]]\n        betas.append(th[1]); zs.append(e / math.sqrt(S))\n    return betas, zs\n\nrandom.seed(21)\nxs, ys, tb, xv = [], [], [], 2.0\nfor t in range(260):\n    xv += random.gauss(0, 0.15)\n    bt = 1.20 if t<80 else (1.65 if t>=180 else 1.20+0.45*(t-80)/100)\n    xs.append(xv); ys.append(0.50+bt*xv+random.gauss(0, 0.08)); tb.append(bt)\n\nrol = [ols_b(xs[t-60:t], ys[t-60:t]) for t in range(60, 260)]\nprint(f\"Rolling-60d OLS: RMSE={math.sqrt(sum((a-b)**2 for a,b in zip(rol,tb[60:]))/200):.4f}, end={rol[-1]:.3f}\")\nfor tag, qb in [(\"Under-Q\", 1e-7), (\"Balanced\", 2e-4), (\"Over-Q\", 5e-2)]:\n    bs, zs = kalman(xs, ys, 1e-6, qb, 0.0064)\n    rmse = math.sqrt(sum((a-b)**2 for a, b in zip(bs[60:], tb[60:]))/200)\n    zm = sum(zs[60:])/200; zsd = math.sqrt(sum((z-zm)**2 for z in zs[60:])/199)\n    print(f\"Kalman {tag:8s}: RMSE={rmse:.4f}, end={bs[-1]:.3f}, std(z)={zsd:.3f}\")\n```\n\n实测输出：`Rolling-60d OLS: RMSE=0.2722`；`Kalman Balanced: RMSE=0.0232, end=1.681, std(z)=0.857`（精度提升逾 11 倍！）；`Under-Q` 滞后致 `std(z)=2.872`；`Over-Q` 触发新息塌陷 `std(z)=0.153`。\n\n## 【可选深读】线性高斯状态空间稳态 Riccati 方程与极大似然预测误差分解\n\n当 $$H_t \\equiv 1$$ 趋于稳态时，先验方差满足离散代数 **Riccati 方程** $$P_\\infty^2 - Q P_\\infty - Q R = 0$$，其正根与稳态增益仅取决于信噪比 $$Q/R$$（如 $$Q=0.0025, R=0.09 \\implies P_\\infty=0.0163, K_\\infty=0.1534$$）：\n\n$$\nP_\\infty = \\frac{Q + \\sqrt{Q^2 + 4QR}}{2}, \\qquad K_\\infty = \\frac{P_\\infty}{P_\\infty + R}\n$$\n\n生产中 `statsmodels.tsa.statespace` 通过 **极大似然预测误差分解**（PED）仅在训练集最大化精确对数似然以自动标定 $$(\\mathbf{Q}, R)$$：\n\n$$\n\\ell(\\mathbf{Q}, R) = -\\frac{1}{2}\\sum_{t=1}^{T}\\left(\\ln(2\\pi) + \\ln S_t + \\frac{e_t^2}{S_t}\\right)\n$$\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)\n\n## 四、边界反例与工程防坑\n\n1. **禁用 Kalman Smoother 防未来函数**：回测必须严格用前向一步预测 $$\\hat{\\boldsymbol{\\theta}}_{t|t-1}$$ 生成信号；RTS 平滑器 $$\\hat{\\boldsymbol{\\theta}}_{t|T}$$ 偷看未来价格会让夏普虚高 3 倍而模拟盘惨败。\n2. **跳空污染与结构断层护栏**：单日财报暴雷会打破高斯假设污染 $$\\hat{\\beta}_t$$；须对 $$|z_t|>5$$ 实施 Huber 截断或更新门控，并加对冲比累计漂移上限与硬止损。\n\n## 使用时注意\n\n- 本节严格限定于**状态空间动态建模与历史仿真研究**，不涉及实盘券商接口或自动下单；$$(Q, R)$$ 必须严守「样本内 MLE 拟合、样本外冻结验证」纪律。\n\n参考权威来源：[Statsmodels 状态空间模型与 Kalman Filter 官方文档](https://www.statsmodels.org/stable/statespace.html)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)；[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "statsmodels-statespace",
+        "version": "5939ad88bde9113639ed2110692740e0a78f3c2e343fc9c0dc9586185b1396fd",
+        "title": "Statsmodels 状态空间模型与 Kalman Filter 官方文档",
+        "author": "Statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/statespace.html",
+        "locator": "参见状态空间递推、预测误差分解极大似然与 MLEModel 文档",
+        "teachingUse": "用于核对线性高斯状态空间方程、Kalman 滤波与平滑的区别及噪声协方差极大似然估计。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyu-quant-econ",
+        "version": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4",
+        "title": "QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）",
+        "author": "QuantEcon · Thomas Sargent & John Stachurski",
+        "url": "https://python.quantecon.org/intro.html",
+        "locator": "参见 A First Look at the Kalman Filter 章节",
+        "teachingUse": "用于核对卡尔曼增益信噪比权衡、离散代数 Riccati 稳态方程与贝叶斯高斯更新推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见随机线性系统与时间序列参数估计讲义",
+        "teachingUse": "用于核对时变参数估计、矩阵协方差更新与金融时间序列滤波边界条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在用 Kalman Filter 在线追踪配对策略的时变对冲比时，研究员把过程噪声协方差 Q 调得比观测噪声 R 大出 10 倍。回测中会出现哪种典型异常？",
+    "options": [
+      "卡尔曼增益过度放大，滤波器把每一次本可交易的短期价差偏离都错当成真实 β 变化并吸收掉，导致对冲比剧烈抖动与标准化新息塌陷。",
+      "卡尔曼增益趋近于 0，对冲比完全僵死不动并退化为静态 OLS。",
+      "滤波器会自动切换为未来函数平滑模式并消除全部交易滑点。"
+    ],
+    "correctIndex": 0,
+    "explanation": "过程噪声 Q 反映我们对隐藏状态 β 每日变动幅度的先验设定。当 Q 远大于观测噪声 R 时，滤波器过度怀疑旧状态、过度轻信当日观测，增益暴增导致 β 追逐短期噪音，新息残差反而塌陷，吞噬掉可交易的均值回归信号。"
+  },
+  "concepts": [
+    "线性高斯状态空间模型",
+    "Kalman 预测与更新两步递推",
+    "卡尔曼增益信号噪声权衡",
+    "时变对冲比在线追踪",
+    "过程噪声 Q 与观测噪声 R 标定"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成动态对冲比与 Kalman Filter 状态空间单元编审：内置 10 分钟导航速通卡与 Riccati/MLE 可选深读双折叠卡、两日手算表、纯 Python 2D 滤波仿真、KaTeX 双美元公式与 5 项星图概念锚点；尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T12:00:00.000Z",
+    "sourceHashes": {
+      "statsmodels-statespace": "5939ad88bde9113639ed2110692740e0a78f3c2e343fc9c0dc9586185b1396fd",
+      "nyu-quant-econ": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4",
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+    },
+    "sourceUrls": {
+      "statsmodels-statespace": "https://www.statsmodels.org/stable/statespace.html",
+      "nyu-quant-econ": "https://python.quantecon.org/intro.html",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/"
+    },
+    "contractHash": "5b3e667f557267a612291719e16d2d0826eb387fd42a622e3edbababd73803c9"
+  }
+}

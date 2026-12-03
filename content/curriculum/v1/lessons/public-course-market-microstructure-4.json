@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-market-microstructure-4",
+      "version": "2.0.0",
+      "title": "交易成本事后审计（TCA）：Implementation Shortfall 完整分解与纸面到实盘落差诊断",
+      "subtitle": "建立以决策到达价为锚的交易成本事后审计（TCA）体系，精确推导 Perold Implementation Shortfall 四项完全分解，揭穿「跑赢当日 VWAP」基准操纵谬误，并将实证滑点参数反哺回测校准闭环。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-market-microstructure-4-goal-1",
+          "statement": "能以决策到达价（Arrival Price）为锚，将总执行落差（Implementation Shortfall）精确分解为显性费税、延迟成本、市场冲击与未成交机会成本。",
+          "evidence": "完成一笔 100,000 股部分成交母单的 Perold IS 四项精确分解与纸面-实盘收益差零误差对账。"
+        },
+        {
+          "id": "public-course-market-microstructure-4-goal-2",
+          "statement": "能识破只盯“跑赢当日 VWAP”却因拖延执行错失主升浪的考核谬误，用 TCA 审计账本反哺回测滑点参数校准。",
+          "evidence": "用数值对照账本揭穿拖延执行刷出「跑赢 VWAP」却摧毁八成利润的谬误，并用最小二乘回归将 TCA 日志反哺回测滑点标定。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-market-microstructure-4-start-1",
+          "statement": "建议已完成本课前 3 节，熟悉限价订单簿价差、平方根冲击律与 TWAP/VWAP/POV/IS 四类执行算法。",
+          "checkPrompt": "某量化策略在股价 100.00 时发出强烈看多买入信号，当天股价单边涨至收盘 103.00（当日全市场 VWAP 为 101.80）。执行小组为「跑赢当日 VWAP」死守 101.50 以下挂单，全天仅成交 30%（均价 101.40，看似跑赢 VWAP 近 40 bps），剩余 70% 全部踏空。关于此次执行的评价，哪项最准确？",
+          "ifUnknown": "先作答起点自测辨识「跑赢 VWAP」考核为何可能伤害真实净值，再掌握 Perold IS 完整恒等式与回测反哺闭环。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 30,
+        "max": 45,
+        "basis": "含 Perold IS 四项恒等式证明、100,000 股完整对账表、Beat-VWAP 基准操纵对照实验与 Python 审计及滑点标定代码。"
+      },
+      "materials": [
+        {
+          "id": "bis-market-micro",
+          "version": "64e22e4ac5cf31e1392967c37f2fe8fed699d5d8b065aa3b13bdcbd2b6e4185a"
+        },
+        {
+          "id": "qc-slippage",
+          "version": "2aacf3a06be8b0dc7cf9958c5958875a70fe86e481e06ce6c27a106fda7c30c0"
+        },
+        {
+          "id": "qc-fees",
+          "version": "6306543bee5f9f1a1628f84874f4e5a08dd1651624acd3279efb974dfee35b44"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-market-microstructure-4-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某模拟盘策略于 `09:35` 决策买入 $$Q_{\\text{target}} = 100,000$$ 股，决策价 $$P_d = 50.00$$ USD；经审批打包延迟 7 分钟后抵达市场，到达价 $$P_0 = 50.08$$ USD。窗口内三笔共成交 `80,000` 股（`30k@50.15`、`30k@50.25`、`20k@50.40`），显性费税 `3,200` USD；余 `20,000` 股未成交，收盘价 $$P_{\\text{end}} = 50.90$$ USD。\n\n请完成 **交易成本事后审计 TCA**：\n1. 计算加权成交均价 $$\\bar{P}_{\\text{exec}}$$、纸面收益、真实收益与以名义本金 `5,000,000` USD 为分母的 **Implementation Shortfall 总落差**（bps）；\n2. 将总落差精确拆解为显性费税、**延迟成本与执行滑点分解**（延迟 + 执行滑点）以及 **未成交机会成本核算**，验证四项之和零误差等于总落差；\n3. 定位最大损耗责任环节，并说明如何将 90 天累计 TCA 日志反哺回量化回测的滑点与费率模型。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算均价 `50.25` USD；注意 Delay 和 Execution 乘以成交率 `0.80`，Opportunity 乘以未成交率 `0.20` 且锚定决策价 `50.00`（非 `50.08`），四项加总必分毫不差等于 `82.40 bps`！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **总对账**：加权均价 $$\\bar{P}_{\\text{exec}} = 50.25$$ USD；纸面收益 `90,000` USD，真实收益 `48,800` USD，总落差 `41,200` USD = **`82.40 bps`**。\n2. **四项精确分解**：显性费税 `3,200 / 5,000,000 = 6.40 bps`；延迟成本 `0.80 × (50.08 - 50.00)/50.00 = 12.80 bps`（`6,400` USD）；执行滑点 `0.80 × (50.25 - 50.08)/50.00 = 27.20 bps`（`13,600` USD）；未成交机会成本 `0.20 × (50.90 - 50.00)/50.00 = 36.00 bps`（`18,000` USD）。四项相加 $$6.40 + 12.80 + 27.20 + 36.00 = 82.40\\text{ bps}$$，对账误差严格为 `0`。\n3. **诊断与反哺**：最大损耗是占 `43.7%` 的未成交踏空成本（限价帽过紧），其次是冲击（`27.20 bps`）与 7 分钟审批延迟（`12.80 bps`）。应聚合 90 天模拟盘 TCA 账单校验阶梯费率，对剥离大盘指数后的实测滑点按 $$\\sigma\\sqrt{Q/V}$$ 做无截距回归标定 $$\\hat{Y}$$ 写回回测滑点模型，并同步纳入实测延迟与未成交率。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-market-microstructure-4-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-market-microstructure-4-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "某量化策略在股价 100.00 时发出强烈看多买入信号，当天股价单边涨至收盘 103.00（当日全市场 VWAP 为 101.80）。执行小组为「跑赢当日 VWAP」死守 101.50 以下挂单，全天仅成交 30%（均价 101.40，看似跑赢 VWAP 近 40 bps），剩余 70% 全部踏空。关于此次执行的评价，哪项最准确？",
+      "transfer": {
+        "id": "public-course-market-microstructure-4-transfer",
+        "version": "2.0.0",
+        "prompt": "某团队跑完 60 天模拟盘后，负责人只挑出 1 笔买入期间恰好遇到大盘闪崩 1.5%、导致实测执行滑点显示 `-95 bps` 的单子，宣称「我们的拆单算法能倒赚滑点，可以把回测滑点参数下调到 0 bps」。\n\n请从 TCA 的行情噪声性质与大盘 Beta 剥离反驳该推论，并设计统计稳健的回测滑点校准流程。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的量化推导与工程依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **反驳单笔负滑点**：单笔执行期价格变动叠加了「单向市场冲击（10–40 bps）」与「随机大盘波动噪声（日内标准差可达 100–200 bps）」。`-95 bps` 只是买入期间大盘恰好下跌的随机运气，剥离大盘 Beta 漂移后真实自身冲击仍为正值；把随机运气当免费负滑点清零回测成本会系统性制造虚假高夏普。\n2. **稳健校准闭环**：① 聚合数百笔母单按流动性与 $$Q/V$$ 分层池化抵消随机噪声；② 用同期指数收益剥离大盘 Beta 漂移（Index-Adjusted IS）；③ 结合成交后 30 分钟 Markout 拆清临时与永久冲击；④ 将回归估计的 $$\\hat{Y}$$ 叠加单侧置信上界写回回测引擎。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Perold IS 四项精确分解与零误差对账",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "遗漏未成交机会成本或混淆延迟与执行滑点，导致四项无法还原收益差。"
+            },
+            {
+              "level": 1,
+              "description": "写出四项名称并大致计算，但机会成本误锚到达价而非决策价导致残差不为零。"
+            },
+            {
+              "level": 2,
+              "description": "精准算出显性 6.40、延迟 12.80、滑点 27.20、机会成本 36.00 bps，实现 82.40 bps 零误差严格对账。"
+            }
+          ],
+          "remediation": "重读正文第一节 Perold 恒等式推导与 100,000 股完整四项对账表。",
+          "goalIds": [
+            "public-course-market-microstructure-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "识别 Beat-VWAP 基准操纵并构建 TCA 反哺回测闭环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把跑赢当日 VWAP 或单笔负滑点当作执行优秀的充分证据。"
+            },
+            {
+              "level": 1,
+              "description": "指出拖延执行刷 VWAP 会产生踏空，但未构建大样本回归标定与指数剥离的反哺回测流程。"
+            },
+            {
+              "level": 2,
+              "description": "清晰量化 A/B 组基准操纵反差，并设计出分层池化、指数剥离与保守回归参数写回回测的完整 TCA 闭环。"
+            }
+          ],
+          "remediation": "重读正文第二节 Beat-VWAP 操纵账本与第三节 Python 滑点回归标定脚本。",
+          "goalIds": [
+            "public-course-market-microstructure-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化研究与建模验证采用分项量规自评，程序检查提交完整度；教学算例仅用于量化方法论训练与模拟盘校准，不构成投资建议，亦不替代专业认证。"
+    },
+    "dataset": {
+      "id": "public-course-market-microstructure-4-scenario",
+      "version": "2.0.0",
+      "title": "Perold Implementation Shortfall 完整对账、Beat-VWAP 基准操纵与滑点回归标定情境",
+      "provenance": "基于 André Perold（1988）Implementation Shortfall 经典框架、BIS 微观结构报告及 QuantConnect 滑点与手续费文档构建的教学情境。",
+      "purpose": "训练学习者精确拆解纸面回测与模拟盘净值落差、识破基准操纵幻觉，并用实证 TCA 数据校准回测滑点与费率模型。",
+      "grain": "单笔 100,000 股部分成交母单、两组对比执行方案与 6 组分层冲击回归观测样本。",
+      "coverage": "覆盖显性费税、延迟成本、执行滑点、未成交机会成本、Markout/Beta 剥离、Beat-VWAP 操纵与回测滑点反哺。",
+      "timeSemantics": "事后审计与离线参数标定研究，不依赖任何实盘券商接口。",
+      "limitations": [
+        "实证 TCA 必须配合大样本分层池化与大盘指数剥离，单笔交易的 IS 读数受随机日内波动主导。",
+        "本节 Python 审计脚本仅用于量化研究与模拟盘对账闭环，不构成投资建议。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 交易成本事后审计（TCA）：Implementation Shortfall 完整分解与纸面到实盘落差诊断\n\n月底复盘会上，交易小组宣称：「本月买单均价平均**跑赢当日全市场 VWAP 达 `+39.3 bps`**！」可基金经理核对净值却大跌眼镜：相比纸面回测信号组合，真实模拟组合这个月足足少赚了 **250 多个基点**！\n\n账面「跑赢基准」而净值巨额缩水，消失的收益藏在哪里？这正是量化闭环压轴环节——**交易成本事后审计 TCA** 要回答的核心问题。本节精确推导 André Perold 的 **Implementation Shortfall 总落差** 四项恒等式，补充事后 Markout 与大盘 Beta 剥离，彻底揭穿「跑赢当日 VWAP」的 **基准操纵与归因闭环** 陷阱，并用回归校准将 TCA 日志反哺回测滑点模型。\n\n## 学完能做什么\n\n- 以决策价与到达价为锚，精确完成 **Implementation Shortfall 总落差** 的显性费税、**延迟成本与执行滑点分解** 与 **未成交机会成本核算**，实现零误差对账。\n- 识破只盯「跑赢当日 VWAP」却拖延踏空的考核谬误，搭建从 **交易成本事后审计 TCA** 反哺回测滑点与费率模型的 **基准操纵与归因闭环**。\n\n## 一、Perold Implementation Shortfall 四项恒等式与 Markout 拆解\n\n严谨成本审计必须记录四个严格有序的价格锚点（方向买入 $$s = +1$$、卖出 $$s = -1$$，目标股数 $$Q_{\\text{target}}$$，已成交 $$Q_{\\text{fill}}$$，未成交 $$Q_{\\text{unfill}} = Q_{\\text{target}} - Q_{\\text{fill}}$$）：① **决策价 $$P_d$$**（模型发出信号瞬间中间价）；② **到达价 $$P_0$$**（经审批打包抵达执行引擎时中间价）；③ **加权成交均价 $$\\bar{P}_{\\text{exec}}$$**；④ **期末评估价 $$P_{\\text{end}}$$**（窗口结束参考价）。\n\n纸面零摩擦收益 $$\\text{Paper PnL} = s Q_{\\text{target}}(P_{\\text{end}} - P_d)$$ 与真实收益 $$\\text{Actual PnL} = s Q_{\\text{fill}}(P_{\\text{end}} - \\bar{P}_{\\text{exec}}) - F_{\\text{explicit}}$$ 之差除以决策名义本金 $$Q_{\\text{target}}P_d$$，经代数插项严格导出 **Implementation Shortfall 总落差** 零残差恒等式：\n\n$$\n\\text{IS}_{\\text{total}} = \\underbrace{\\frac{F_{\\text{explicit}}}{Q_{\\text{target}} P_d}}_{\\text{(1) 显性费税}} + \\underbrace{\\frac{Q_{\\text{fill}}}{Q_{\\text{target}}} \\cdot \\frac{s(P_0 - P_d)}{P_d}}_{\\text{(2) 延迟成本 Delay}} + \\underbrace{\\frac{Q_{\\text{fill}}}{Q_{\\text{target}}} \\cdot \\frac{s(\\bar{P}_{\\text{exec}} - P_0)}{P_d}}_{\\text{(3) 执行滑点 / 市场冲击}} + \\underbrace{\\frac{Q_{\\text{unfill}}}{Q_{\\text{target}}} \\cdot \\frac{s(P_{\\text{end}} - P_d)}{P_d}}_{\\text{(4) 未成交机会成本}}\n$$\n\n**核心易错点**：第④项未成交机会成本锚定的是**决策价 $$P_d$$**（非 $$P_0$$），四项之和才严格等于纸面与实盘收益差！若再记录执行后 30 分钟的事后价格 $$P_{\\text{post}}$$ 与同期指数收益 $$r_{\\text{mkt}}$$，还可做 **Markout 临时/永久拆解** 与 **大盘 Beta 剥离**：\n\n$$\n\\frac{s(\\bar{P}_{\\text{exec}} - P_0)}{P_d} = \\underbrace{\\frac{s(P_{\\text{post}} - P_0)}{P_d}}_{\\text{永久冲击/漂移}} + \\underbrace{\\frac{s(\\bar{P}_{\\text{exec}} - P_{\\text{post}})}{P_d}}_{\\text{临时冲击/回吐}}, \\qquad \\text{Slip}_{\\text{adj}} = \\text{Slip}_{\\text{raw}} - s\\beta_i r_{\\text{mkt}}\n$$\n\n例如大盘同步下跌 `-40 bps` 时买入 $$\\beta = 1.0$$ 股票，账面看似「赚 `-12 bps` 滑点」，剥离大盘后真实自身冲击竟高达 **`-12 - (-40) = +28 bps`**！\n\n看一笔 **100,000 股买单完整对账**：`09:35` 决策价 $$P_d = 50.00$$ USD（名义本金 `500 万` USD），延迟 7 分钟后到达价 $$P_0 = 50.08$$ USD，三笔成交 `80,000` 股（`30k@50.15`、`30k@50.25`、`20k@50.40`，均价 `50.25` USD），显性费税 `3,200` USD；`20,000` 股未成交，收盘 $$P_{\\text{end}} = 50.90$$ USD：\n\n| TCA 审计分项 | 精确算式 | 损耗（USD） | 基点（bps） | 占比 | 责任归因 |\n|---|---|---:|---:|---:|---|\n| ① 显性费税 | `3,200` | `3,200` | **`6.40 bps`** | `7.8%` | 费率与税费 |\n| ② 延迟成本 Delay | `80,000 × (50.08 - 50.00)` | `6,400` | **`12.80 bps`** | `15.5%` | 信号与审批时滞 |\n| ③ 执行滑点 / 冲击 | `80,000 × (50.25 - 50.08)` | `13,600` | **`27.20 bps`** | `33.0%` | 拆单与盘口冲击 |\n| ④ 未成交机会成本 | `20,000 × (50.90 - 50.00)` | `18,000` | **`36.00 bps`** | **`43.7%`** | 限价帽过紧踏空 |\n| **IS 四项总计** | **严格恒等于 Paper - Actual** | **`41,200`** | **`82.40 bps`** | `100%` | **误差 `0.0000 bps`** |\n\n纸面赚 `90,000` USD、实盘赚 `48,800` USD，差额分毫不差等于 `41,200` USD（`82.40 bps`），其中最大黑洞竟是占 `43.7%` 的未成交踏空成本！\n\n依据：[BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure](https://www.bis.org/publ/mktc01.htm)\n\n## 二、揭穿「跑赢当日 VWAP」操纵陷阱与回测反哺闭环\n\n设开盘 $$P_d = P_0 = 100.00$$ USD 看多买 `100,000` 股（费率 `2 bps`），全天单边涨收 `103.00` USD，当日全市场 `VWAP = 101.80` USD：\n\n| 执行方案 | 成交量与均价 | 账面跑赢 VWAP | 执行滑点 | 未成交机会成本 | **总 IS 落差** | **真实净盈（USD）** |\n|---|---|---:|---:|---:|---:|---:|\n| **A 组（IS 加速）** | `100,000 @ 100.60` | `+117.88 bps` | `60.00 bps` | **`0.00 bps`** | **`62.01 bps`** | **`+237,988`** |\n| **B 组（刷 VWAP）** | `30,000 @ 101.40` | **`+39.29 bps`** | `42.00 bps` | **`210.00 bps`** | **`252.61 bps`** | **`+47,392`** |\n\nB 组死守 `101.50` 下方被动挂单，在仅成交的 `30%` 上刷出「跑赢 VWAP `+39.29 bps`」的漂亮报表，却因 `70%` 踏空主升浪狂亏 **`210.00 bps`** 机会成本，真实利润不到 A 组的五分之一！此外大单尾盘拉升还会把全市场 VWAP 一起拉高造成**自污染**。\n\n真正的量化闭环必须用 **TCA 反哺回测参数校准**：把模拟盘 90 天费率账单回填手续费模型，并将剔除大盘 Beta 后的数百笔实测滑点对平方根因子 $$x_i = \\sigma_i\\sqrt{Q_i/V_i}$$ 做无截距回归标定：\n\n$$\n\\hat{Y} = \\frac{\\sum_{i=1}^{M} x_i \\cdot \\text{Slip}_i}{\\sum_{i=1}^{M} x_i^2}\n$$\n\n将 $$\\hat{Y}$$ 叠加保守上界写回回测滑点模型，并同步纳入实测延迟与未成交率，形成可验证的归因闭环。\n\n依据：[成交滑点建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n依据：[交易手续费建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 三、Python 实战：Perold IS 全量分解审计器与滑点校准\n\n以下零依赖 Python 3 审计器复现四项精确对账、Beat-VWAP 反差及平方根系数 $$\\hat{Y}$$ 标定：\n\n```python\nimport math\n\ndef audit_is(side, qt, pd, p0, fills, pend, fee):\n    qf = sum(q for q, _ in fills); qu = qt - qf\n    ap = sum(q * p for q, p in fills) / qf if qf else p0\n    notional = qt * pd\n    paper = side * qt * (pend - pd); actual = side * qf * (pend - ap) - fee\n    exp = fee / notional * 1e4\n    dly = (qf / qt) * side * (p0 - pd) / pd * 1e4\n    exc = (qf / qt) * side * (ap - p0) / pd * 1e4\n    opp = (qu / qt) * side * (pend - pd) / pd * 1e4\n    tot = (paper - actual) / notional * 1e4\n    return ap, exp, dly, exc, opp, tot, abs(tot - (exp + dly + exc + opp)), actual\n\nap, exp, dly, exc, opp, tot, err, act = audit_is(+1, 100_000, 50.0, 50.08, [(30_000, 50.15), (30_000, 50.25), (20_000, 50.40)], 50.90, 3200.0)\nprint(f\"[主账单] 均价={ap:.2f} | 显性={exp:.2f}+延迟={dly:.2f}+滑点={exc:.2f}+机会={opp:.2f}=总IS {tot:.2f}bps (误差={err:.1e})\")\n\nfor nm, fls in [(\"A组(IS)\", [(100_000, 100.60)]), (\"B组(刷VWAP)\", [(30_000, 101.40)])]:\n    fee = sum(q * p for q, p in fls) * 0.0002\n    r = audit_is(+1, 100_000, 100.0, 100.0, fls, 103.0, fee)\n    print(f\"[{nm}] 跑赢VWAP={(101.80 - r[0])/101.80*1e4:+6.2f}bps | 总IS={r[5]:6.2f}bps (机会={r[4]:5.1f}) | 净盈={r[7]:,.0f} USD\")\n\nobs = [(180, 0.01, 13.8), (220, 0.02, 23.1), (160, 0.04, 24.5), (250, 0.05, 42.0), (200, 0.09, 46.2), (190, 0.16, 57.4)]\nxs = [s * math.sqrt(qv) for s, qv, _ in obs]\nprint(f\"[滑点反哺] 回归标定 Y_hat = {sum(x * y for x, (_, _, y) in zip(xs, obs)) / sum(x * x for x in xs):.4f}\")\n```\n\n实机校验：主账单精确对账 `82.40 bps`（误差 `0.0e+00`），B 组跑赢 VWAP `+39.29 bps` 却背负 `252.61 bps` 总 IS、净盈仅 `47,392` USD，回归标定 `Y_hat = 0.7581`。\n\n## 边界反例与使用注意\n\n1. **只记到达价 $$P_0$$ 不记决策价 $$P_d$$**：会彻底掩盖审批与管道延迟成本，必须在信号生成瞬间落盘 $$P_d$$。\n2. **凭单笔负滑点下调回测成本**：单笔 IS 被日内行情噪音主导，须大样本分层池化并剥离指数 Beta。\n\n## 使用时注意\n\n- 本节仅服务于回测对账、模拟盘摩擦归因与滑点标定，不涉及实盘接口或投资建议；小盘股与高波动期须单独分层标定。\n\n参考权威来源：[BIS 市场微观结构报告](https://www.bis.org/publ/mktc01.htm)；[QuantConnect 滑点建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[QuantConnect 手续费建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)。\n\n教学案例为合成量化研究情境。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "bis-market-micro",
+        "version": "64e22e4ac5cf31e1392967c37f2fe8fed699d5d8b065aa3b13bdcbd2b6e4185a",
+        "title": "BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure",
+        "author": "Bank for International Settlements (BIS)",
+        "url": "https://www.bis.org/publ/mktc01.htm",
+        "locator": "参见正文对应章节末尾「依据」链接与文末权威参考来源",
+        "teachingUse": "国际清算银行市场委员会微观结构权威报告；用于核对电子限价订单簿、流动性脆弱性、算法拆单执行与交易成本审计方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-slippage",
+        "version": "2aacf3a06be8b0dc7cf9958c5958875a70fe86e481e06ce6c27a106fda7c30c0",
+        "title": "成交滑点建模",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+        "locator": "参见正文对应章节末尾「依据」链接与文末权威参考来源",
+        "teachingUse": "QuantConnect 官方现实建模文档（滑点篇）；用于核对成交滑点模型接口与回测现实化参数校准方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-fees",
+        "version": "6306543bee5f9f1a1628f84874f4e5a08dd1651624acd3279efb974dfee35b44",
+        "title": "交易手续费建模",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
+        "locator": "参见正文对应章节末尾「依据」链接与文末权威参考来源",
+        "teachingUse": "QuantConnect 官方现实建模文档（手续费篇）；用于核对显性佣金、交易所规费与税费成本建模口径。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某量化策略在股价 100.00 时发出强烈看多买入信号，当天股价单边涨至收盘 103.00（当日全市场 VWAP 为 101.80）。执行小组为「跑赢当日 VWAP」死守 101.50 以下挂单，全天仅成交 30%（均价 101.40，看似跑赢 VWAP 近 40 bps），剩余 70% 全部踏空。关于此次执行的评价，哪项最准确？",
+    "options": [
+      "这是典型的基准操纵陷阱：虽然已成交部分账面跑赢 VWAP，但 70% 未成交仓位在单边上涨中造成 210 bps 未成交机会成本，总 Implementation Shortfall 超过 250 bps",
+      "这是一次非常优秀的执行，因为成交均价 101.40 显著低于当日全市场 VWAP 101.80",
+      "未成交的 70% 股份既未花钱买入也未支付手续费，在交易成本事后审计中应当记为 0 成本"
+    ],
+    "correctIndex": 0,
+    "explanation": "只按已成交股份对比当日 VWAP 极易诱发拖延操纵：死守低价虽然能刷出好看的 VWAP 相对分，却错失 70% 仓位 3% 的主升浪！以决策到达价 100.00 为锚的 Perold Implementation Shortfall 审计会完整计入 210 bps 未成交机会成本，瞬间暴露 252.6 bps 的真实巨额落差。"
+  },
+  "concepts": [
+    "交易成本事后审计 TCA",
+    "Implementation Shortfall 总落差",
+    "延迟成本与执行滑点分解",
+    "未成交机会成本核算",
+    "基准操纵与归因闭环"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 Perold Implementation Shortfall 四项恒等式证明、100,000 股零误差对账表、Beat-VWAP 操纵对照、回测滑点反哺回归与纯 Python 审计器编审，全部数值经实机运行核对；保留权威出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "bis-market-micro": "64e22e4ac5cf31e1392967c37f2fe8fed699d5d8b065aa3b13bdcbd2b6e4185a",
+      "qc-slippage": "2aacf3a06be8b0dc7cf9958c5958875a70fe86e481e06ce6c27a106fda7c30c0",
+      "qc-fees": "6306543bee5f9f1a1628f84874f4e5a08dd1651624acd3279efb974dfee35b44"
+    },
+    "sourceUrls": {
+      "bis-market-micro": "https://www.bis.org/publ/mktc01.htm",
+      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
+      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts"
+    },
+    "contractHash": "40182ee9df01e40c32d8bad19dc21f97107f7ee8e7b70ef3c6947af9df91f814"
+  }
+}

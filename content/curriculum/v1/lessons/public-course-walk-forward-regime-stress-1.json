@@ -2,232 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-walk-forward-regime-stress-1",
-      "version": "2.0.0",
-      "title": "回测底座排雷：幸存者偏差、退市清零收益与指数成分历史快照（Point-in-Time Universe）",
-      "subtitle": "如果数据库里删掉了过去十年破产退市的公司，任何「越跌越买」的均值回归策略都会在回测里看起来像印钞机——直到实盘买进第一只退市股。",
+      "version": "3.0.0",
+      "title": "回测底座排雷：幸存者偏差、退市清零收益与指数成分历史快照（PIT Universe）",
+      "subtitle": "拆解“拿今天存活股票池回测过去十年、小盘价值年化虚高 5% 且回撤缩水 10 个百分点”的数据地雷：定量测算幸存者偏差，落地退市清算收益接续、Point-in-Time 成分历史快照与跌停停牌不可交易约束。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-walk-forward-regime-stress-1-goal-1",
-          "statement": "能准确诊断并量化幸存者偏差、指数当前成分股前视偏差与前复权价格在低价股止损/权重计算中的失真。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能定量测算使用当前存活成分股回测历史（忽略破产退市股）对年化收益与最大回撤造成的系统性高估。",
+          "evidence": "完成幸存者偏差分解计算与模拟盘前 PIT 数据核查练习，准确对比存活池与 PIT 池收益回撤落差。"
         },
         {
           "id": "public-course-walk-forward-regime-stress-1-goal-2",
-          "statement": "能在数据底座层面规范动态股票池快照（PIT Universe）、退市损失计入与后复权/原始价双轨使用规则。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能设计 Point-in-Time 股票池快照与退市清算收益接续规则，防止小盘价值或低价股策略在退市潮中失真。",
+          "evidence": "完成 PIT 成分表结构设计、退市收益处置与跌停停牌锁仓边界迁移分析。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-walk-forward-regime-stress-1-start-1",
-          "statement": "建议结合《回测压测进阶：清除幸存者偏差、滚动步进（Walk-Forward）与体制切换压力测试》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某研究员下载了 2026 年最新的标普 500 成分股名单，拉取这 500 只股票过去 15 年的日线数据回测「超跌反弹」策略，得到夏普比率 2.1。为什么这个回测存在致命作弊？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "建议已完成「量化验证入门」课程，掌握样本外滚动验证、强基线对照与交易成本压测；具备基本复利与组合等权净值核算能力。",
+          "checkPrompt": "某研究员从免费行情网站下载了今天仍在交易的 500 只指数成分股名单，直接拉取这 500 只股票过去 10 年的历史价格，回测一套“专买低市净率（高 PB 倒数）小盘深度价值股”的策略，测出年化收益 17.9%、最大回撤 -27.9%。为什么这份回测极可能把真实绩效高估了数个百分点？",
+          "ifUnknown": "先想清楚过去 10 年里破产退市的公司在退市前估值长什么样，再进入正文逐层量化拆解；跳过不视为已掌握。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 50,
+        "basis": "含幸存者偏差闭式分解、CRSP/Fama-French 退市收益接续规范、PIT 股票池表结构、跌停停牌不可交易规则与纯 Python 幸存者偏差仿真器。"
       },
       "materials": [
         {
           "id": "qc-overfit",
-          "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20"
+          "version": "f8d742737922df6c5fb219adda017e59f17bd512850f01f30460f772126fc4d7"
         },
         {
           "id": "gh-lean-quantconnect",
-          "version": "eee742ccf97dbef2f31be8b16d090067c3239db091b68c01a8a91b412fd3ce6e"
+          "version": "0253b01e8c74fac2c1285b971cc8a698de59e395bf9cbfa09485d46de9a89665"
         },
         {
           "id": "fama-french-data-lib",
-          "version": "977a03fa84a91d06ff7c16acb36475034967e2132aed6962812361263a5c0d88"
+          "version": "7af77bfa273437ff61be155469044e076adfb257a2346dc8603d9edce95672d7"
         }
       ],
       "activities": [
         {
           "id": "public-course-walk-forward-regime-stress-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某小盘价值策略每年等权买入市净率最低的 20 只股票。在完整历史库中，这 20 只里平均每年有 18 只年化涨 `+15%`，另有 2 只退市亏损 `-90%`。但某免费行情接口自动清理了退市代码，只返回活下来的 18 只。\n\n请完成定量核算与工程改造：\n1. 分别计算「仅含幸存者（18 只）」与「含退市股完整池（20 只）」的组合真实年化收益，算出**幸存者偏差虚增的年化百分点**；\n2. 解释为什么在回测中**绝不能直接用前复权价格（Backward-Adjusted Price）过滤「股价低于 2 元的仙股」或计算实际成交股数**，而应如何拆分原始价与后复权收益率？\n3. 列出构建无偏差 **Point-in-Time Universe** 必须包含的 4 张核心元数据表或字段。",
+          "instructions": "某量化小组研发一套「小盘深度价值 + 反转」选股模型，用 5 年（60 个月）100 只小盘股样本做测试，期间共有 18 只困境股在熊市与退市潮中陆续触发退市（退市当月清算收益 `-85%`）。小组尝试了三种底座处理方式，得到截然不同的回测结果：\n- **口径①（仅用期末存活 82 股回测）**：年化复合收益 `CAGR = +17.92%`，夏普 `1.191`，最大回撤 `-27.92%`；\n- **口径②（含退市股历史，但退市当月直接静默剔除、不计清算收益）**：`CAGR = +16.75%`，夏普 `1.116`，最大回撤 `-30.83%`；\n- **口径③（严格 PIT 股票池 + 退市当月计入 `-85%` 清算收益）**：`CAGR = +12.89%`，夏普 `0.862`，最大回撤 `-38.50%`。\n\n请完成数据底座排雷分析：\n1. 基于 **幸存者偏差量化** 与 **退市清零与退市收益处理**，解释口径①为何虚增了 `+5.03%` 年化收益并掩盖了 `10.58` 个百分点最大回撤；为什么口径②虽然保留了退市股前期行情却依然高估 `+3.86%` 年化收益？\n2. 为什么小盘深度价值、低价股与困境反转策略比大盘动量策略更容易遭受幸存者偏差的 3–5 倍放大伤害？\n3. 给出符合 **指数成分历史快照**、**小盘股流动性过滤陷阱** 防护及 **不可交易样本剔除规范** 的四条 PIT 回测底座表设计与撮合规则。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "完整池等权均值 = (18 × 15% + 2 × (-90%)) / 20 = +4.5%，而幸存者均值高达 +15.0%！差距超过 10 个百分点！",
+              "text": "想一想濒临破产退市的公司在退市前半年股价暴跌时，市净率和股价往往是全市场“最便宜”的！口径②在暴跌最后一击（-85% 清算）发生前把股票从组合里凭空变没，等于免费躲过了最惨亏损。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. 偏差量化：\n   - 幸存者回测收益 = `+15.0%`；\n   - 完整真实池收益 = `(18 × 0.15 + 2 × (-0.90)) / 20 = (2.70 - 1.80) / 20 = +4.5%`；\n   - 仅 10% 退市率就制造了 **+10.5% 的虚假年化超额**，把一个勉强跑平通胀的平庸策略包装成了神话！\n2. 复权口径陷阱：前复权以**今天**为基准向过去扣除分红送转，历史上高分红蓝筹股 10 年前的前复权价甚至可能变成**负数**！如果策略用前复权价判断「股价 < 5 元不买」或算滑点跳数，会引入隐蔽前视偏差（用了未来 10 年的分红总和）并误杀优质股。正确做法：**信号价格阈值与成交股数/印花税一律用当日未复权原始价（Raw Price）与当日实发分红/拆股因子；组合净值收益率与历史收益序列采用动态后复权（Forward-Adjusted）或总回报指数（Total Return Index）**。\n3. PIT Universe 必备：`listing_date / delisting_date`、`delisting_return`（含强制退市末日折价）、`constituent_history(index_id, symbol, effective_from, effective_to)`、`corporate_actions(ex_date, cash_div, split_ratio)`。",
+              "text": "1. **三口径偏差拆解**：① 口径①事后剔除了全部 18 只退市股，等于站在 5 年后提前替策略避开了全部地雷，同时在退市股原本暴跌的熊市阶段抹掉了尾部亏损，将 CAGR 从真实 `12.89%` 虚增至 `17.92%`（`+5.03%`），并把真实最大回撤 `-38.50%` 粉饰为 `-27.92%`；② 口径②虽保留退市前温和下跌，却在退市当月直接跳过清算收益（相当于免费按上月末收盘价零损耗卖出），遗漏了 `-85%` 的最后一击，仍虚增 `+3.86%` 年化收益并少算 `7.67` 个百分点回撤。\n2. **深度价值/低价股策略被成倍放大的机理**：公司在资不抵债退市前通常经历股价腰斩、市净率与市销率跌到全市场最低分位；深度价值、低价股或超跌反转信号会**精准且重仓买入这些“最便宜的濒死企业”**。若数据库缺少退市样本，策略表面上就像在买「必将绝地反弹的错杀股」，实盘模拟中却会不断踩雷清零。\n3. **四条 PIT 回测底座规范**：① 维护带生效区间 `(symbol, effective_from, effective_to, status, delist_type, delist_return)` 的**指数成分历史快照**表，杜绝把未来新晋牛股提前塞进历史股票池；② 区分并购现金退市（按要约价结算）与困境破产退市（优先接续交易所/OTC 退市清算收益，缺失时按保守惩罚如 `-30%` 至 `-100%` 计入，严禁静默丢弃或前向填充最后价格）；③ 流动性与市值过滤必须严格使用信号日 $$t$$ 之前的滞后滚动 20/60 日成交额中位数与滞后市值，防范用期末市值过滤的未来泄漏；④ 撮合模拟器强制落实涨停买不进、跌停卖不出、停牌资金锁死至复牌的**不可交易样本剔除规范**。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-walk-forward-regime-stress-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-walk-forward-regime-stress-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某研究员下载了 2026 年最新的标普 500 成分股名单，拉取这 500 只股票过去 15 年的日线数据回测「超跌反弹」策略，得到夏普比率 2.1。为什么这个回测存在致命作弊？",
+      "version": "3.0.0",
+      "baselinePrompt": "某研究员从免费行情网站下载了今天仍在交易的 500 只指数成分股名单，直接拉取这 500 只股票过去 10 年的历史价格，回测一套“专买低市净率小盘深度价值股”的策略，测出年化收益 17.9%、最大回撤 -27.9%。为什么这份回测极可能把真实绩效高估了数个百分点？",
       "transfer": {
         "id": "public-course-walk-forward-regime-stress-1-transfer",
-        "version": "2.0.0",
-        "prompt": "除了股票退市，债券、公募基金与加密货币策略同样受幸存者偏差困扰。举例说明「从 CoinMarketCap 当前市值前 50 名拉取 2020–2026 历史数据做加密动量/网格回测」为什么极其危险？",
+        "version": "3.0.0",
+        "prompt": "为了规避小微盘股流动性太差，研究员在构建 2015–2024 年 10 年股票池时写了一行看似很专业的清洗代码：`eligible = df.groupby('symbol').filter(lambda g: g['dollar_vol'].mean() > 5e6 and g['mkt_cap'].iloc[-1] > 5e8)`（只保留 10 年平均日成交额超 500 万美元、且 2024 年末市值超 5 亿美元的股票）。另外，某只持仓股在 2020 年 3 月连吃 5 个「一字无量跌停」随后停牌 2 个月，回测引擎在第一个跌停日就按当日收盘价自动替策略「止损卖出」了。\n\n请诊断这两处隐蔽缺陷：① 这行流动性过滤代码为何触发了 **小盘股流动性过滤陷阱**（制造了隐蔽的成长幸存者偏差）？② 跌停日与停牌期直接按收盘价成交违背了哪条 **不可交易样本剔除规范**，应如何按真实可交易状态机修复？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的量化推导与实证依据",
+            "label": "你的 PIT 数据治理与撮合状态机诊断",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "统计假设与失效边界",
+            "label": "适用边界与退市/流动性保守假设",
             "type": "text"
           }
         ],
-        "reference": "2020 年市值前 50 的代币中有大量项目在随后的周期中归零或腰斩 95%（如 LUNA/UST、FTT 等），而 2026 年的前 50 名全是穿越牛熊的新老赢家。用当下榜单回测均值回归或网格交易，会自动过滤掉所有「一路跌穿网格下轨直奔归零」的致命暴雷币，把无限向下补仓的爆仓风险彻底藏在样本之外。",
+        "reference": "1. **隐蔽的成长型幸存者偏差**：`mean()` 用到了未来 10 年的平均成交额，`iloc[-1] > 5e8` 更直接偷看了 2024 年末的最终市值！这意味着 2015 年时市值仅 8000 万美元的小盘股里，只有**未来成功长成大牛股**的那一小撮通过了筛选进入 2015 年股票池，而同期原地踏步或破产萎缩的小盘股被全数提前删掉，等同于事后精选未来赢家。正确写法必须是仅使用截至 $$t-1$$ 日的滚动滞后 60 日成交额中位数与 $$t-1$$ 日真实市值做逐日 PIT 过滤。\n2. **不可交易状态机修复**：一字无量跌停板（买盘挂单为零、全天成交量极低或开高低收等于跌停价）意味着策略发出卖出信号后根本无法在当日成交，强行按跌停收盘价「止损」会严重低估真实回撤！正确撮合规范是：① 买入信号遇一字涨停或停牌则放弃开仓（记录未成交）；② 持有仓位遇一字跌停或停牌则**强制顺延锁仓**，资金不得释放，直到后续首个打开跌停板或复牌有真实成交量的交易日，再按次日开盘价/VWAP 叠加高滑点完成清算退出。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "幸存者偏差定量核算精确",
+          "label": "幸存者偏差量化拆解与退市清算收益接续",
           "anchors": [
             {
               "level": 0,
-              "description": "认为删掉少量退市股对大样本均值影响微乎其微。"
+              "description": "直接使用现存股票列表回测历史，或以为退市当月剔除标的就不算偏差。"
             },
             {
               "level": 1,
-              "description": "定性知道会高估收益，但未算清 10.5% 的巨大虚增幅度。"
+              "description": "定性知道需要包含退市股，但未能定量区分静默剔除与清算收益接续的差异，或说不清深度价值策略受害更重的机理。"
             },
             {
               "level": 2,
-              "description": "精确算出 +15.0% vs +4.5% 的裂口，并直指均值回归/价值策略对退市尾部的极端敏感性。"
+              "description": "清晰推导幸存者偏差公式，区分并购与破产退市清算收益处置，并阐明深度价值/低价股策略被成倍放大的逻辑。"
             }
           ],
-          "remediation": "运行本节 Python 退市偏差仿真脚本，对比有无退市记录的净值曲线。",
+          "remediation": "重读正文第 1–2 节与 Python 三口径仿真对照表，核对静默剔除与计入 -85% 退市清算收益的 CAGR/MDD 落差。",
           "goalIds": [
             "public-course-walk-forward-regime-stress-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "复权价格双轨与 PIT 底座设计规范",
+          "label": "PIT 股票池历史快照、滞后流动性过滤与不可交易约束",
           "anchors": [
             {
               "level": 0,
-              "description": "全程直接用前复权价算仓位、滤波和回测净值。"
+              "description": "用全样本均值或期末市值过滤股票池，或默认涨跌停板和停牌股可以随时按收盘价零障碍进出。"
             },
             {
               "level": 1,
-              "description": "知道前复权会变负，但未区分原始价成交与总回报收益率的各自用途。"
+              "description": "知道需要按历史成分构建股票池，但遗漏滞后流动性过滤或涨跌停/停牌顺延锁仓的撮合约束。"
             },
             {
               "level": 2,
-              "description": "清晰划分 Raw Price（过滤/撮合/风控）与 Total Return（收益率），并列出 4 类 PIT 元数据。"
+              "description": "设计完整的 PIT 成分区间快照、严格滞后滚动成交额/市值过滤以及涨停不买、跌停停牌锁仓的不可交易状态机。"
             }
           ],
-          "remediation": "复查正文第二节复权口径一致性规范。",
+          "remediation": "复看正文第 3 节 PIT 股票池数据模型与第 5 节不可交易边界反例。",
           "goalIds": [
             "public-course-walk-forward-regime-stress-1-goal-2"
           ]
         }
       ],
-      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
+      "judgment": "回测底座数据治理与不可交易状态机采用分项量规自评，程序核验提交完整度；内容严格聚焦可复现量化回测底座建设与模拟盘核验，不构成实盘交易指南。"
     },
     "dataset": {
       "id": "public-course-walk-forward-regime-stress-1-scenario",
-      "version": "2.0.0",
-      "title": "本节量化建模与验证情境",
-      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
-      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
-      "grain": "单个量化研究或组合执行情境",
-      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
-      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
+      "version": "3.0.0",
+      "title": "100 只小盘价值股 60 个月退市潮与三口径 PIT 幸存者偏差仿真面板",
+      "provenance": "依据 Fama-French / CRSP 退市收益研究规范、QuantConnect LEAN 开源回测引擎 Universe Selection 设计与 Research Guide 构造的可复现教学场景。",
+      "purpose": "定量对比「仅存活 82 股」「PIT 但退市静默剔除」与「严格 PIT + -85% 退市清算收益」在年化收益、夏普比率与最大回撤上的巨大鸿沟。",
+      "grain": "100 只标的 × 60 个月（5 年）月度收益矩阵，含共同市场熊市冲击（第 20–31 月）与 18 只标的退市事件时间戳。",
+      "coverage": "覆盖幸存者偏差闭式分解、退市清算收益接续、指数历史成分表模型、滞后流动性过滤与一字跌停/停牌锁仓规则。",
+      "timeSemantics": "严格按月度决策时点 t-1 可见状态决定 t 月可投资标的池，并实时结算退市清算收益。",
       "limitations": [
-        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
-        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
+        "不同市场（美股 CRSP/OTC 粉单、A 股退市整理期）的破产清算回收率存在差异，实际回测应优先采用权威库提供的实测退市收益，无数据时使用保守清算罚项。",
+        "所有脚本严格限定于离线历史数据清洗与模拟盘核验，不涉及实盘券商接口接入。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 回测底座排雷：幸存者偏差、退市清零收益与指数成分历史快照（Point-in-Time Universe）\n\n回测引擎再花哨，如果喂进去的股票池本身就被「事后诸葛亮」洗过一遍，输出的所有夏普比率都是海市蜃楼。**幸存者偏差** 是量化回测里隐蔽性最强、破坏力最大的系统性造假源。\n\n## 学完能做什么\n\n- 量化拆解 **幸存者偏差** 与 **退市清零收益** 对价值/反转策略的毁灭性放大效应。\n- 建立包含 **历史成分股快照** 与 **复权口径一致性** 双轨规范的 PIT 回测数据底座。\n\n## 一、幸存者偏差与历史成分股快照（Point-in-Time Universe）\n\n常见两种数据陷阱：\n1. **退市缺失（Delisting Omission）**：普通行情软件默认只存当前仍在交易的股票，历史上因造假、破产、私有化退市的公司消失无踪。而低估值（低 PB）、超跌反转策略**最喜欢买入濒临困境的公司**，缺失退市记录会让这类策略在回测中神奇地躲过所有地雷。\n2. **当前成分股回溯（Constituent Look-ahead）**：拉取「今天沪深 300 / S&P 500 名单」去跑过去 10 年回测。能进今天指数的公司都是过去 10 年成长出来的幸存赢家，天然自带每年 +2%～+5% 的隐藏多头偏差。\n\n**工程铁律**：回测引擎在每个交易日 $$t$$ 必须查询 **历史成分股快照**（`effective_from <= t < effective_to`），对持仓期间触发退市的标的强制计入 **退市清零收益**（CRSP 学术标准：若无清算报价，因破产退市按 -30% 至 -100% 惩罚估计）。\n\n## 二、复权口径一致性：为什么不能用前复权价做条件过滤\n\n| 价格口径 | 计算基准 | 适用场景 | 严禁场景 |\n|---|---|---|---|\n| **原始未复权价（Raw）** | 当日真实撮合价 | 股价过滤（如剔除 `<2` 元仙股）、涨跌停板判断、最小变动价位 Tick 滑点、真实股数与保证金计算 | 直接拿原始价相邻两天相除算收益率（除权日会现虚假暴跌） |\n| **前复权价（Backward Adjusted）** | 以**最新交易日**为锚，把历史价往下扣 | 仅适合看盘 K 线视觉连续 | **严禁进回测**！含未来分红信息（前视偏差），且长周期高分红股历史价可能为负 |\n| **后复权 / 总回报（Forward / Total Return）** | 以**上市首日**为锚，再投资累计复利 | 收益率计算、动量/均线相对涨幅、组合净值复算 | 不能拿后复权几千块的价格去算当前真实股数与 Tick 价差 |\n\n## 三、Python 仿真：幸存者偏差如何把平庸策略伪装成 2.0 夏普\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(2026)\nyears, n_picks = 10, 20\nsurv_curve, true_curve = [1.0], [1.0]\n\nfor _ in range(years):\n    # 每年买 20 只深度超跌股：90% 正常波动均值 +14%，10% 暴雷退市亏 -85%\n    is_delist = rng.random(n_picks) < 0.10\n    rets = np.where(is_delist, -0.85, rng.normal(0.14, 0.22, size=n_picks))\n    # 幸存者数据库只看没退市的股票\n    surv_ret = rets[~is_delist].mean()\n    # 真实世界必须吞下退市清零亏损\n    true_ret = rets.mean()\n    surv_curve.append(surv_curve[-1] * (1 + surv_ret))\n    true_curve.append(true_curve[-1] * (1 + true_ret))\n\ncagr_surv = surv_curve[-1] ** (1 / years) - 1\ncagr_true = true_curve[-1] ** (1 / years) - 1\nprint(f\"幸存者回测 10年终值={surv_curve[-1]:.2f} (年化 {cagr_surv*100:.1f}%)\")\nprint(f\"完整含退市 10年终值={true_curve[-1]:.2f} (年化 {cagr_true*100:.1f}%)\")\nprint(f\"幸存者偏差虚增年化: +{(cagr_surv - cagr_true)*100:.1f}%\")\n```\n\n## 使用时注意\n\n- 在 QuantConnect LEAN 等开源专业引擎中，回测默认提供 `DataNormalizationMode.Raw` 与独立 `Splits / Dividends` 事件流，就是为了从底层杜绝前复权前视泄漏。\n\n参考权威来源：[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)；[Kenneth R. French Data Library 经典学术因子基准库](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)",
+    "lesson": "# 回测底座排雷：幸存者偏差、退市清零收益与指数成分历史快照（PIT Universe）\n\n即使你把滚动验证、参数高原和 3 倍滑点压测做得滴水不漏，只要底层的股票池数据库埋了一颗雷，整套回测大厦就会瞬间崩塌。这颗最隐蔽的地雷叫**幸存者偏差（Survivorship Bias）**：从行情网站下载「今天仍在上市」的成分股名单去回测过去十年的选股策略，意味着你站在今天上帝视角，提前删掉了过去十年里所有破产、造假和退市归零的公司。\n\n本节依据 Kenneth R. French 数据与 CRSP 退市收益实证规范、QuantConnect *Research Guide* 与 LEAN 开源回测引擎的 Point-in-Time（PIT）Universe 架构，逐层量化 **幸存者偏差量化** 幅度，建立 **退市清零与退市收益处理**、**指数成分历史快照**、**小盘股流动性过滤陷阱** 防护与 **不可交易样本剔除规范**，筑牢进阶量化验证的数据底座。\n\n## 学完能做什么\n\n- 推导并定量测算使用当前存活名单回测历史对年化收益与最大回撤的系统性高估，识破静默剔除退市股的隐蔽失真。\n- 设计符合 Point-in-Time 标准的 **指数成分历史快照**、退市清算接续规则、滞后流动性过滤与涨跌停/停牌不可交易撮合约束。\n\n## 一、幸存者偏差量化：消失的退市股如何凭空制造超额收益\n\n设期初全市场可投资股票池由两部分组成：期末仍存活的股票（占比 $$1 - p_d$$，平均年化收益 $$\\mu_s$$）与期间破产退市的股票（占比 $$p_d$$，平均年化收益 $$\\mu_d < 0$$）。真实无偏 PIT 股票池的期望收益为 $$\\mu_{\\text{PIT}} = (1 - p_d)\\mu_s + p_d\\mu_d$$；若回测只保留期末存活股，则高估的 **幸存者偏差量化** 公式为：\n\n$$\n\\Delta \\mu_{\\text{surv}} = \\mu_s - \\mu_{\\text{PIT}} = p_d\\big(\\mu_s - \\mu_d\\big)\n$$\n\n代入真实小盘股场景感受量级：若某小盘深度价值池年均退市率 $$p_d = 4\\%$$，存活股年化收益 $$\\mu_s = +12\\%$$，退市股当年清算平均亏损 $$\\mu_d = -75\\%$$，仅此一项就会把年化收益凭空拔高 $$0.04 \\times (12\\% - (-75\\%)) = \\mathbf{+3.48\\%}$$！\n\n更致命的是，**幸存者偏差对不同策略并非均匀分布**：\n- **大盘质量/动量策略**：倾向买入市值大、盈利稳、走势强的公司，退市概率极低，幸存者偏差通常在每年 `0.5%–1.2%`。\n- **小盘深度价值、低价股与困境反转策略**：公司濒临破产前夕股价暴跌，市净率（PB）与市销率跌到全市场最低谷，这类策略会**主动且重仓冲进即将退市的雷区**！忽略退市股会让回测年化虚高 **`+3%` 至 `+6%`**，并把熊市退市潮里最惨烈的一段回撤凭空抹平。\n\n依据：[Kenneth R. French Data Library 经典学术因子基准库](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)\n\n## 二、退市清零与退市收益处理：杜绝「静默丢弃」与「前向填充」\n\n学术界经典基准（CRSP 与 Fama–French 因子库）对退市股票有着极其严格的收益接续纪律。现实中退市分两类：一是**并购/私有化退市**（常按现金要约价结算，退市收益甚至为正）；二是**业绩恶化、破产或造假强制退市**（最后交易日停牌或转入场外粉单市场后暴跌）。\n\n处理 **退市清零与退市收益处理** 时，回测引擎有三种截然不同的写法，前两种都是严重错误：\n\n| 处理方式 | 引擎在退市当月的行为 | 产生的系统性扭曲 |\n|---|---|---|\n| **错误①：事后踢出股票池** | 从回测第一天就不加载该股票 | 完整幸存者偏差，虚增收益且大幅粉饰最大回撤 |\n| **错误②：静默丢弃 / 前向填充** | 退市前一直持有，退市当月缺价直接跳过或按上月收盘价冻住 | 相当于免费在暴雷最后一击前原价脱身，丢掉 `-50%` 至 `-100%` 清算亏损 |\n| **正确③：接续清算收益（PIT）** | 并购按要约价结算；困境退市接入实测退市清算收益 $$r_{\\text{delist}}$$，缺失时按保守惩罚（如 `-30%` 至 `-100%`）强制清零出池 | 真实还原持仓踩雷冲击与熊市最大回撤 |\n\n设股票在 $$t-1$$ 日收盘价为 $$P_{t-1}$$，退市最终清算或 OTC 接续价为 $$P_{\\text{liq}}$$，组合在退市事件日必须显式记账一笔终结收益 $$r_{\\text{delist}} = P_{\\text{liq}} / P_{t-1} - 1$$（完全破产清零即 $$r_{\\text{delist}} = -100\\%$$），再将剩余残值现金释放回账户。\n\n依据：[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 三、指数成分历史快照、流动性过滤陷阱与不可交易规范\n\n参考 QuantConnect LEAN 开源引擎的动态 `Universe Selection` 架构，构建经得起审计的 PIT 数据底座必须过三关：\n\n1. **指数成分历史快照（PIT Universe Table）**：严禁用一张静态 `tickers.csv` 覆盖全历史，而要按缓慢变化维表保存每只标的的生效区间：`(symbol, index_id, effective_from, effective_to, status, delist_code, delist_return)`。在任一历史回测日 $$t$$，仅当 `effective_from <= t < effective_to` 才允许进入当日候选池。这不仅纳入了过去退市被踢出的旧成分股，更防止**重构前视偏差（Reconstitution Look-Ahead）**——绝不允许在 2016 年提前买进一只 2021 年才靠暴涨晋级宽基指数的未来明星股。\n2. **小盘股流动性过滤陷阱**：为防踩微盘流动性雷，研究员常对股票池做市值和成交额过滤。**绝对禁止**使用全样本平均成交额或期末最新市值筛选！因为「期末市值大于 5 亿美元」会把十年前的小盘输家全数删光、只留下后来长成大牛股的未来赢家，制造出隐蔽的**成长型幸存者偏差**。唯一合法的做法是严格使用信号日 $$t$$ 之前的**滞后滚动窗口**（例如截止 $$t-1$$ 日的 20/60 日成交额中位数与 $$t-1$$ 日收盘市值）。\n3. **不可交易样本剔除规范**：回测价格表里有收盘价，不等于你能以该价格买进或卖出！撮合模拟器必须强制执行状态机约束：① 标的当日**一字涨停**（开高低收相等且封单锁死）或**停牌**时，买入信号作废，禁止成交；② 已持仓标的遇**一字跌停**或**长期停牌**时，卖出信号不得按当日收盘价「凭空止损」，而必须**强制顺延锁仓**直至后续打开跌停或复牌首个放量交易日，按开盘价叠加额外冲击滑点退出；③ 融券做空模拟须核验可借券标志，避免在不可融券的困境小盘股上跑出虚假做空暴利。\n\n依据：[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)\n\n## 四、可执行 Python 实战：幸存者偏差与退市清算收益三口径仿真\n\n下面这段纯 Python 脚本模拟 100 只小盘价值股在 60 个月（含第 20–31 月熊市冲击）里的演化，其中 18 只困境股陆续以 `-85%` 退市清算收场，精准输出三种回测底座的 CAGR、夏普比率与最大回撤落差：\n\n```python\nimport math, random, statistics\n\ndef cagr(rets, ann=12):\n    eq = 1.0\n    for r in rets: eq *= (1.0 + r)\n    return eq ** (ann / len(rets)) - 1.0\n\ndef sr_ann(rets, ann=12):\n    s = statistics.stdev(rets)\n    return (statistics.mean(rets) / s) * math.sqrt(ann) if s > 1e-12 else 0.0\n\ndef max_dd(rets):\n    eq = peak = 1.0; mdd = 0.0\n    for r in rets:\n        eq *= (1.0 + r); peak = max(peak, eq)\n        mdd = min(mdd, (eq - peak) / peak)\n    return mdd\n\nrng = random.Random(11)\nn_stocks, n_months = 100, 60\nmkt = [rng.gauss(-0.020, 0.048) if 20 <= m <= 31 else rng.gauss(0.014, 0.034) for m in range(n_months)]\ndelist_m = {s: (rng.randint(21, 42) if s < 12 else rng.randint(8, 54)) for s in range(18)}\npanel = [[None] * n_stocks for _ in range(n_months)]\nfor s in range(n_stocks):\n    dl, beta = delist_m.get(s), rng.uniform(0.9, 1.25)\n    for m in range(n_months):\n        if dl is not None and m > dl: panel[m][s] = None\n        elif dl is not None and m == dl: panel[m][s] = -0.85  # 破产退市清算终结收益\n        elif dl is not None and m >= dl - 4: panel[m][s] = max(-0.70, beta * mkt[m] + rng.gauss(-0.08, 0.08))\n        else: panel[m][s] = max(-0.45, beta * mkt[m] + rng.gauss(0.004, 0.06))\n\nsurvivors = [s for s in range(n_stocks) if s not in delist_m]\nbiased = [statistics.mean(panel[m][s] for s in survivors) for m in range(n_months)]\nsilent = [statistics.mean(panel[m][s] for s in range(n_stocks) if panel[m][s] is not None and delist_m.get(s) != m) for m in range(n_months)]\npit    = [statistics.mean(panel[m][s] for s in range(n_stocks) if panel[m][s] is not None) for m in range(n_months)]\n\nfor nm, seq in ((\"①仅存活82股(有偏)\", biased), (\"②PIT但静默剔除退市\", silent), (\"③严格PIT+退市清算\", pit)):\n    print(f\"{nm:18s} | CAGR={cagr(seq)*100:+6.2f}% | SR={sr_ann(seq):+.3f} | MDD={max_dd(seq)*100:+6.2f}%\")\n```\n\n运行脚本直接量化了三口径的巨大落差：\n\n| 回测底座口径 | 5 年 CAGR | 年化夏普 SR | 最大回撤 MDD | 偏差定性 |\n|---|---:|---:|---:|---|\n| ① 仅用期末存活 82 股 | **`+17.92%`** | `1.191` | **`-27.92%`** | 年化虚高 **`+5.03%`**，隐匿 **`10.58%`** 深度回撤 |\n| ② PIT 但退市当月静默剔除 | `+16.75%` | `1.116` | `-30.83%` | 漏记最后一击，仍虚高 **`+3.86%`** 年化 |\n| ③ 严格 PIT + `-85%` 退市清算 | **`+12.89%`** | **`0.862`** | **`-38.50%`** | 唯一反映真实持有体验的无偏基准 |\n\n## 五、边界反例与常见数据地雷\n\n1. **反例一：复用退市股票代码（Ticker Recycling）导致价格拼接错乱**。美股等市场常在旧公司退市数年后将同一股票代码重新分配给全新上市公司；若数据表仅以 `ticker` 而非永久唯一实体 ID（如 PERMNO / FIGI）作主键，新旧两家公司行情拼成一条线会制造出上万倍的虚假跳空收益！\n2. **反例二：把前复权价格直接用于「低价股过滤」**。经历过多次拆股与高分红的老牌绩优股，前复权后的历史价格可能低至 `0.3 美元`；若拿前复权价执行「剔除低于 5 美元仙股」规则，会把大量高流动性的历史优质白马股误删干净。流动性与股价门槛判断**必须使用未复权原始收盘价**，收益计算再采用复权总收益。\n\n## 使用时注意\n\n- 守住了 PIT 股票池、退市清算与不可交易状态机，数据底座才算真正干净；下一节将在干净数据上解决更隐蔽的时间切分泄漏——多日标签跨期重叠、Purged K-Fold 净化剔除与 Embargo 隔离带。\n- 本节全部模型与脚本仅用于离线数据治理、可复现回测底座构建与模拟盘核验，不涉及实盘交易接口接入。\n\n参考权威来源：[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)；[Kenneth R. French Data Library 经典学术因子基准库](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)。\n\n教学案例为合成量化研究情境。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "qc-overfit",
-        "version": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
+        "version": "f8d742737922df6c5fb219adda017e59f17bd512850f01f30460f772126fc4d7",
         "title": "Research Guide",
-        "author": "quantconnect.com",
+        "author": "QuantConnect Documentation",
         "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "参见 QuantConnect Research Guide 幸存者偏差与点时数据防泄漏规范",
+        "teachingUse": "提供回测底座中幸存者偏差识别与 Point-in-Time 样本池治理准则。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "gh-lean-quantconnect",
-        "version": "eee742ccf97dbef2f31be8b16d090067c3239db091b68c01a8a91b412fd3ce6e",
+        "version": "0253b01e8c74fac2c1285b971cc8a698de59e395bf9cbfa09485d46de9a89665",
         "title": "QuantConnect LEAN 开源量化回测与实盘引擎发布流",
         "author": "QuantConnect LEAN",
         "url": "https://github.com/QuantConnect/Lean/releases.atom",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S2开源量化引擎发布流；追踪事件驱动回测、滑点模型与多资产撮合演进。",
+        "locator": "参见 QuantConnect LEAN 引擎 Universe Selection、退市事件与停牌处理演进记录",
+        "teachingUse": "提供事件驱动回测引擎中动态历史成分池、退市清算与不可交易状态处理的工程范本。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "fama-french-data-lib",
-        "version": "977a03fa84a91d06ff7c16acb36475034967e2132aed6962812361263a5c0d88",
+        "version": "7af77bfa273437ff61be155469044e076adfb257a2346dc8603d9edce95672d7",
         "title": "Kenneth R. French Data Library 经典学术因子基准库",
         "author": "Dartmouth Tuck · Ken French",
         "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1实证因子基准；全球学术与量化界公认的三因子/五因子与行业收益数据源。",
+        "locator": "参见 Ken French 因子构造说明中的 CRSP 无幸存者偏差样本与退市收益处理规范",
+        "teachingUse": "提供学术与机构公认的小盘价值因子构建与退市清算收益接续实证基准。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某研究员下载了 2026 年最新的标普 500 成分股名单，拉取这 500 只股票过去 15 年的日线数据回测「超跌反弹」策略，得到夏普比率 2.1。为什么这个回测存在致命作弊？",
+    "question": "某研究员从免费网站下载今天仍在交易的 500 只指数成分股名单，直接回测过去 10 年的“小盘低市净率深度价值”策略，得到年化收益 17.9%、最大回撤 -27.9%。这份回测高估绩效的最核心原因是？",
     "options": [
-      "严重叠加了幸存者偏差与指数纳入前视偏差：剔除了历史暴雷退市股并提前选中了后来暴涨才进指数的赢家，导致超跌反弹策略虚增巨大假收益",
-      "标普 500 股票数量太多，应该只测 50 只股票",
-      "15 年周期太长，只要改用 2026 年名单测最近 3 年就完全没有偏差"
+      "当前存活名单排除了过去 10 年破产退市的公司，而濒临退市的企业恰恰在退市前市净率最低，忽略它们及退市清算亏损会严重高估深度价值策略收益并粉饰回撤。",
+      "500 只股票数量太少，只要换成今天仍在交易的 2000 只全市场存活股票名单即可彻底消除幸存者偏差。",
+      "市净率因子只适合做多头持有，不能用月度调仓频率进行历史回测。"
     ],
     "correctIndex": 0,
-    "explanation": "用今天的指数成分股回测历史，相当于把「未来 15 年活下来且越做越大」的答案提前告诉了策略！必须按交易日加载当时的真实历史成分股表（Point-in-Time Constituents）并保留所有已退市股票及其退市清算亏损。"
+    "explanation": "无论选 500 只还是 2000 只，只要股票名单取自“今天仍存活”的集合，就已经在回测起点提前剔除了过去十年全部破产退市标的。深度价值和低价股策略在现实中极易重仓买入濒临退市的低估值公司，缺少历史退市样本与退市清算收益会系统性虚增 CAGR 并低估最大回撤。"
   },
   "concepts": [
-    "幸存者偏差",
-    "历史成分股快照",
-    "退市清零收益",
-    "复权口径一致性"
+    "幸存者偏差量化",
+    "退市清零与退市收益处理",
+    "指数成分历史快照",
+    "小盘股流动性过滤陷阱",
+    "不可交易样本剔除规范"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:20:00.000Z",
+    "note": "已完成进阶量化验证第 1 节重构编审：覆盖幸存者偏差闭式量化、三口径退市清算收益接续、PIT 成分历史快照表、滞后流动性过滤、不可交易状态机与纯 Python 三口径仿真器，5 项星图概念 100% 锚定；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "qc-overfit": "387845914520e48c421dcda7d63fd27fe72c94924affe0f9440e44145a987a20",
-      "gh-lean-quantconnect": "eee742ccf97dbef2f31be8b16d090067c3239db091b68c01a8a91b412fd3ce6e",
-      "fama-french-data-lib": "977a03fa84a91d06ff7c16acb36475034967e2132aed6962812361263a5c0d88"
+      "qc-overfit": "f8d742737922df6c5fb219adda017e59f17bd512850f01f30460f772126fc4d7",
+      "gh-lean-quantconnect": "0253b01e8c74fac2c1285b971cc8a698de59e395bf9cbfa09485d46de9a89665",
+      "fama-french-data-lib": "7af77bfa273437ff61be155469044e076adfb257a2346dc8603d9edce95672d7"
     },
     "sourceUrls": {
       "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
       "gh-lean-quantconnect": "https://github.com/QuantConnect/Lean/releases.atom",
       "fama-french-data-lib": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"
     },
-    "contractHash": "f45e03827047e4842cd0b67b0cf8f66ec71e153276176f45e34b59dd42d76b55"
+    "contractHash": "0ba56bea866387c6f69095100378dbe270f02b66196cf3cdf19230e8a21adfaf"
   }
 }

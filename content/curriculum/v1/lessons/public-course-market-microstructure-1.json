@@ -3,48 +3,48 @@
     "unit": {
       "id": "public-course-market-microstructure-1",
       "version": "2.0.0",
-      "title": "限价订单簿（LOB）解剖：价格-时间优先、订单流不平衡（OFI）与逆向选择成本",
-      "subtitle": "在盘口挂被动限价买单看似省了半个买卖价差，但为什么统计上「被动单一旦立刻成交，接下来几秒价格大概率继续下跌」？这就是微观结构里的逆向选择陷阱。",
+      "title": "限价订单簿（LOB）解剖：价格-时间优先、订单流不平衡（OFI）、微观价格与逆向选择",
+      "subtitle": "解剖中央限价订单簿的价格-时间优先队列、买卖价差与多档深度，手算连续快照的订单流不平衡（OFI）与成交量加权微观价格，并量化被动限价单在知情毒性流下的逆向选择与未成交机会成本。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威量化研究与顶校教材深度精编",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-market-microstructure-1-goal-1",
-          "statement": "能清晰拆解限价订单簿（LOB）的价格-时间优先撮合队列、中间价与微价格（Microprice），并计算订单流不平衡（OFI）。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能剖析限价单（提供流动性）与市价单（消耗流动性）的盘口队列演变，手算订单流不平衡（OFI）与盘口微观价格（Microprice）。",
+          "evidence": "完成一档与三档盘口扫单成本、微观价格及连续 5 个快照 OFI 的手算核验，并用 Python 复现一致输出。"
         },
         {
           "id": "public-course-market-microstructure-1-goal-2",
-          "statement": "能用 Glosten-Milgrom 逆向选择模型解释买卖价差来源，并识别回测中假设「限价单触价即 100% 成交」的致命偏差。",
-          "evidence": "完成本节场景练习与迁移变式，保留推导过程与口径边界。"
+          "statement": "能解释知情交易者制造的逆向选择成本（挂限价单容易在行情单边不利时被优先吃单），评估被动挂单的未成交机会成本。",
+          "evidence": "能以 Glosten-Milgrom 贝叶斯价差与不对称成交概率账本，诊断回测中限价单触价即成交的收益虚高来源。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-market-microstructure-1-start-1",
-          "statement": "建议结合《市场微观结构与算法执行：限价订单簿、平方根冲击律与 Almgren-Chriss 最优拆单》先修脉络阅读，或先独立作答起点自测题。",
-          "checkPrompt": "某高频回测引擎把限价买单成交规则写成：「只要下一根 1 分钟 K 线的最低价 `Low <= 挂单价`，就算 100% 按挂单价买进」。为什么这个规则在实盘中会产生严重虚高收益？",
-          "ifUnknown": "先尝试起点自测定位薄弱点，再带着问题进入本节精讲与实战练习。"
+          "statement": "建议已完成量化研究基础课程，理解基点（bps）收益换算、条件期望与基本回测成本概念；无需高频硬件或实盘接口基础。",
+          "checkPrompt": "某量化研究回测将限价买单的成交规则设为「只要下一根 1 分钟 K 线的最低价 Low 小于等于挂单价，就按挂单价 100% 买入」。该规则在复盘历史行情与模拟盘核对时产生严重虚高收益的最核心微观原因是？",
+          "ifUnknown": "先凭直觉完成起点自测暴露回测假设盲区，再按盘口队列、OFI 手算与逆向选择三步逐层建立微观直觉。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
+        "min": 30,
         "max": 45,
-        "basis": "按数学推导、Python 算例复算与反例排雷练习估算。"
+        "basis": "含盘口队列微观推演、5 快照 OFI 与 Microprice 手算表、逆向选择概率账本与可执行 Python 撮合仿真。"
       },
       "materials": [
         {
+          "id": "bis-market-micro",
+          "version": "64e22e4ac5cf31e1392967c37f2fe8fed699d5d8b065aa3b13bdcbd2b6e4185a"
+        },
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+        },
+        {
           "id": "arxiv-qfin-tr",
-          "version": "e4bf69f186024693bc59898e986140db9c93cc0a1a63cd91c47a4a850d6d2362"
-        },
-        {
-          "id": "qc-slippage",
-          "version": "85ea9d5f230e8434d5f3ab7c5ea1a8079b493fc77caabd8d2858c29b86a1327b"
-        },
-        {
-          "id": "gh-lean-quantconnect",
-          "version": "eee742ccf97dbef2f31be8b16d090067c3239db091b68c01a8a91b412fd3ce6e"
+          "version": "4e9dcc779102713c77d94f2393b59abcf3a0550414213b94f7ab14016ffa6cfb"
         }
       ],
       "activities": [
@@ -52,16 +52,16 @@
           "id": "public-course-market-microstructure-1-practice",
           "version": "2.0.0",
           "type": "scenario-judgment",
-          "instructions": "某股票当前一档盘口：买一价 $$P_b = 10.00$$（挂单量 $$V_b = 4,000$$ 股），卖一价 $$P_a = 10.02$$（挂单量 $$V_a = 1,000$$ 股）。\n\n请完成微观定价与逆向选择分析：\n1. 分别计算该时刻的 **简单中间价（Midprice）** 与挂单量不对称加权的 **微价格（Microprice）** $$P_{\\text{micro}} = \\frac{V_b P_a + V_a P_b}{V_b + V_a}$$，解释为什么买盘堆积 `4,000` 股而卖盘只剩 `1,000` 股时，真实短期公允价偏向卖一价而非简单中点；\n2. 运用 **Glosten-Milgrom 模型**说明做市商报出的买卖价差（Bid-Ask Spread）主要由哪三项成本构成？当公司突发重大内幕消息泄密、知情交易者（Informed Traders）比例飙升时，盘口价差和深度会如何变化？\n3. 比较 **主动市价吃单（Taker）** 与 **被动限价挂单（Maker）** 在「抢占短期高衰减 Alpha 信号」与「执行低衰减长期调仓」两种场景下的最优选择。",
+          "instructions": "某流动性股票在 $$t_0$$ 时刻的一档盘口为：买一价 $$P_b = 10.00$$（挂单量 $$V_b = 4,000$$ 股），卖一价 $$P_a = 10.02$$（挂单量 $$V_a = 1,000$$ 股）。下一时刻 $$t_1$$ 变为买一 `10.00 × 5,200` 股、卖一 `10.02 × 300` 股；时刻 $$t_2$$ 卖一被吃穿后，盘口跃升至买一 `10.01 × 2,000` 股、卖一 `10.03 × 1,500` 股。\n\n请完成以下微观结构诊断：\n1. 分别计算 $$t_0$$ 的简单中间价 $$P_{\\text{mid}}$$、盘口失衡度 $$I$$ 与 **成交量加权微观价格** $$P_{\\text{micro}}$$，说明为什么买一厚度达到卖一 4 倍时，公允瞬时价偏向卖一而非中点；\n2. 运用 Cont-Kukanov-Stoikov 公式，手算 $$t_0 \\to t_1$$ 与 $$t_1 \\to t_2$$ 两步的 **订单流不平衡 OFI**（分别写明 $$\\Delta W^b$$ 与 $$\\Delta W^a$$）；\n3. 结合 **逆向选择毒性订单流** 与未成交机会成本，比较「强短期衰减信号」与「慢速基本面调仓」两种研究场景下被动挂单与主动吃单的建模取舍。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "微价格把**对手方挂单量占比**作为权重——买一越厚（$$V_b$$ 大），说明卖一极易被扫光、价格上移概率越大，所以 $$P_{\\text{micro}}$$ 越贴近 $$P_a$$！",
+              "text": "核对两点最易写反的符号：① 微价格把对手盘挂单量当作权重，买一越厚越接近卖一价；② OFI 卖侧贡献在卖价上移（$$P_1^a > P_0^a$$）时等于 $$-V_0^a$$，做减法 $$\\Delta W^b - \\Delta W^a$$ 时负负得正反映强劲买压。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. Midprice vs Microprice：\n   - 简单中间价 $$P_{\\text{mid}} = (10.00 + 10.02)/2 = 10.010$$；\n   - 微价格 $$P_{\\text{micro}} = \\frac{4000 \\times 10.02 + 1000 \\times 10.00}{5000} = 10.016$$（明显偏向卖一 10.02，反映买压失衡 $$I = \\frac{4000-1000}{5000} = +0.60$$ 预示下一跳大概率上移！）。\n2. 买卖价差三分解：① **订单处理与交易所清算成本**；② **做市商库存风险成本**（持有净多/空头寸暴露于价格波动）；③ **逆向选择成本（Adverse Selection）**（做市商必然亏钱给掌握私有信息的知情交易者，必须靠拉宽价差从非知情流动性交易者身上赚回来）。当知情者比例骤升（如财报发布前夕），做市商会瞬间**拉宽价差并撤走盘口深度**以防被收割。\n3. Taker vs Maker 决策：若 Alpha 信号衰减极快（几秒内就会涨走），死等被动 Maker 会因踏空损失远超半个价差的 Alpha，必须主动跨价差吃单（Taker）；若是基本面慢变量调仓，优先用被动挂单 + 队列位置监控降低价差与冲击损耗。",
+              "text": "1. **微观价格计算**：简单中间价 $$P_{\\text{mid}} = (10.00 + 10.02) / 2 = 10.0100$$；盘口失衡度 $$I = (4000 - 1000) / 5000 = +0.600$$；成交量加权微观价格 $$P_{\\text{micro}} = (4000 \\times 10.02 + 1000 \\times 10.00) / 5000 = 10.0160$$。买一厚达 4,000 股提供强支撑，而卖一仅剩 1,000 股极易被扫空上跳，故真实公允价贴近卖一。\n2. **两步 OFI 手算**：$$t_0 \\to t_1$$ 买卖价不变，$$\\Delta W_1^b = 5200 - 4000 = +1200$$、$$\\Delta W_1^a = 300 - 1000 = -700$$，故 $$\\text{OFI}_1 = 1200 - (-700) = +1900$$；$$t_1 \\to t_2$$ 买卖价双双上移，$$\\Delta W_2^b = +2000$$、$$\\Delta W_2^a = -300$$，故 $$\\text{OFI}_2 = 2000 - (-300) = +2300$$。\n3. **Maker 与 Taker 建模取舍**：强短期衰减信号若死等被动限价买单，在信号兑现拉升时排在队尾踏空、反而在知情卖盘砸盘时 100% 吃满亏损，因此应评估跨价差主动吃单；慢速基本面调仓短期漂移弱，可优先用被动挂单降低价差与冲击，并在回测中严守严格穿透与排队折扣规则。",
               "kind": "reference"
             }
           ],
@@ -75,15 +75,15 @@
     "assessment": {
       "id": "public-course-market-microstructure-1-rubric",
       "version": "2.0.0",
-      "baselinePrompt": "某高频回测引擎把限价买单成交规则写成：「只要下一根 1 分钟 K 线的最低价 `Low <= 挂单价`，就算 100% 按挂单价买进」。为什么这个规则在实盘中会产生严重虚高收益？",
+      "baselinePrompt": "某量化研究回测将限价买单的成交规则设为「只要下一根 1 分钟 K 线的最低价 Low 小于等于挂单价，就按挂单价 100% 买入」。该规则在复盘历史行情与模拟盘核对时产生严重虚高收益的最核心微观原因是？",
       "transfer": {
         "id": "public-course-market-microstructure-1-transfer",
         "version": "2.0.0",
-        "prompt": "在订单簿高频研究里，Cont, Kukanov & Stoikov（2014）证明 **订单流不平衡（Order Flow Imbalance, OFI）** 在短时间窗口内与价格变动呈高度线性关系。为什么单看「某一瞬间的静态买卖一档挂单量」远不如追踪「挂单新增、撤单与主动成交的动态变化 OFI」可靠？",
+        "prompt": "某研究团队发现：单看某一瞬间的静态一档挂单失衡度 $$I = (V_b - V_a)/(V_b + V_a)$$ 预测未来 5 秒收益时，模拟盘里频繁踩进「买一挂满 50,000 股大单，结果 200 毫秒后瞬间撤走、价格反手大跌」的假信号陷阱。\n\n请从订单簿动态机制解释：为什么静态盘口深度极易被虚假幌骗单（Spoofing）扭曲，而结合连续快照的 **订单流不平衡 OFI** 与撤单成交比能够更稳健地识别真实资金推力？同时给出该指标在低流动性股票与跨 tick 跳价下的失效边界。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的量化推导与实证依据",
+            "label": "你的量化推导与工程依据",
             "type": "text"
           },
           {
@@ -92,142 +92,143 @@
             "type": "text"
           }
         ],
-        "reference": "静态快照极易被虚假幌骗单（Spoofing / Layering，只挂不成交、价格一靠近立刻撤单）误导，且无法分辨盘口变厚是因为「新买单涌入」还是「价格下移撞上了旧冰山买单」。OFI 精确累加每个时间片内买一抬升/增厚与卖一下压/变薄的净增量（$e_n = \\Delta W_n^b - \\Delta W_n^a$），直接捕捉真实资金对盘口施加的净物理推力，其对短周期价格变动的解释度 $R^2$ 远超静态快照。",
+        "reference": "1. **静态快照失真原因**：静态快照只记录某一毫秒的挂单存量，无法区分真实承接买盘与只挂不成交的幌骗虚盘，也无法分辨盘口增厚是新资金涌入还是价格下移撞上陈旧挂单。\n2. **动态 OFI 与撤单监控改进**：OFI 累加相邻快照的净增减量；一旦 50,000 股幌骗买单在下一毫秒撤走，买侧贡献立刻记为 $$-50,000$$，前后正负 OFI 迅速互相抵消，再配合高撤单/成交比过滤即可识破虚盘。\n3. **失效边界**：线性价格响应 $$\\Delta P \\approx \\beta \\cdot \\text{OFI}$$ 在冷门薄盘口或重大消息断层跳价时高度非线性；且一档 OFI 无法观测隐藏冰山单与暗池成交，不可当作确定性预测保证。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "Microprice 计算与方向直觉精准",
+          "label": "微价格方向直觉与连续快照 OFI 手算准确性",
           "anchors": [
             {
               "level": 0,
-              "description": "把微价格权重写反（算成 10.004），违背买压越大价格越偏上的物理逻辑。"
+              "description": "把微观价格权重写反，或算错卖一上移/下移时 OFI 的正负号逻辑。"
             },
             {
               "level": 1,
-              "description": "算对 10.016，但未能说清买卖价差三分解中的逆向选择核心。"
+              "description": "算对微观价格与价位不变时的 OFI，但跨档跳价分支出现符号遗漏。"
             },
             {
               "level": 2,
-              "description": "精准算出 10.016 与 +0.60 失衡度，透彻解析 Glosten-Milgrom 逆向选择与回测不对称成交偏差。"
+              "description": "精准算出微观价格 10.0160 与两步 OFI（+1900、+2300），清晰讲透买厚卖薄的物理推力。"
             }
           ],
-          "remediation": "复查正文第一节 Microprice 公式与 Python OFI 算例。",
+          "remediation": "重读正文第二节 5 快照 OFI 分段公式与手算对照表，逐行核对 3 种价位跳变情形。",
           "goalIds": [
             "public-course-market-microstructure-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "Maker vs Taker 执行与 OFI 机制清晰",
+          "label": "逆向选择毒性流机制与回测限价单偏差诊断",
           "anchors": [
             {
               "level": 0,
-              "description": "认为被动挂限价单永远比市价吃单省钱。"
+              "description": "认为挂限价买单一定比市价单省钱，忽视排队踏空与逆向选择风险。"
             },
             {
               "level": 1,
-              "description": "知道被动单会踏空，但未与信号衰减速度及 OFI 动态追踪挂钩。"
+              "description": "理解被动挂单可能踏空或接飞刀，但未能结合价差三分解与信号衰减速度分析。"
             },
             {
               "level": 2,
-              "description": "完整匹配信号半衰期与吃挂单策略，并清楚分辨静态盘口快照与动态 OFI。"
+              "description": "清晰联动 Glosten-Milgrom 贝叶斯价差、有效/实现价差分解，并能针对幌骗单与回测触价偏差给出边界防护。"
             }
           ],
-          "remediation": "复查正文第二、三节逆向选择与 OFI 代码。",
+          "remediation": "重读正文第三节逆向选择账本与第四节 Python 仿真输出，核对天真回测与队列成交的收益落差。",
           "goalIds": [
             "public-course-market-microstructure-1-goal-2"
           ]
         }
       ],
-      "judgment": "量化建模与回测验证采用分项量规自评，程序检查提交完整度；教学算例与开源因子仅供方法论学习，不构成任何实盘交易建议。"
+      "judgment": "量化研究与建模验证采用分项量规自评，程序检查提交完整度；教学算例仅用于量化方法论训练与模拟盘校准，不构成投资建议，亦不替代专业认证。"
     },
     "dataset": {
       "id": "public-course-market-microstructure-1-scenario",
       "version": "2.0.0",
-      "title": "本节量化建模与验证情境",
-      "provenance": "基于公开学术金融模型、Fama-French 基准与量化工程方法论构造的教学合成情境。",
-      "purpose": "检验统计假设、无泄漏验证、交易成本核算与反例排雷能力",
-      "grain": "单个量化研究或组合执行情境",
-      "coverage": "聚焦本节目标对应的核心数学公式与实盘工程陷阱",
-      "timeSemantics": "教学合成时点，无实盘行情或券商接口依赖",
+      "title": "中央限价订单簿三档扫单、5 快照 OFI 与被动挂单逆向选择教学仿真场景",
+      "provenance": "基于国际清算银行市场微观结构报告、MIT 18.S096 金融数学讲义与 Cont-Kukanov-Stoikov / Glosten-Milgrom 经典模型构建的教学合成数据。",
+      "purpose": "训练学习者手算盘口深度扫单均价、成交量加权微观价格、连续快照 OFI，并量化回测中限价单不对称成交带来的收益虚高。",
+      "grain": "单笔三档市价扫单、5 个连续盘口一档快照及 200 次信号样本的被动挂单成交统计。",
+      "coverage": "覆盖价格-时间优先、买卖价差与多档深度、Microprice、OFI 动态推演、Glosten-Milgrom 逆向选择与回测边界反例。",
+      "timeSemantics": "毫秒级教学合成盘口快照与统计期望推演，不依赖任何实盘行情源或券商接口。",
       "limitations": [
-        "教学合成算例仅用于量化研究方法论训练，不构成任何投资建议或实盘收益承诺。",
-        "真实策略部署须独立完成历史全市场 PIT 数据核查与实盘滑点审计。"
+        "不同交易所对冰山单、隐藏单、集合竞价与改单降序规则存在差异，研究建模须以目标市场公开规则文档为准。",
+        "教学算例与 Python 仿真仅用于微观结构机理研究与回测现实化校准，不构成任何实盘交易建议。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 限价订单簿（LOB）解剖：价格-时间优先、订单流不平衡（OFI）与逆向选择成本\n\n大多数中低频研究员把市场当成一根根平滑的日 K 线，直到实盘下单才发现：**交易所底层根本没有“收盘价”这个物体，只有一张毫秒级跳动的双向竞价排队列表——限价订单簿 LOB**。\n\n## 学完能做什么\n\n- 掌握 **限价订单簿 LOB** 的价格-时间优先队列、微价格与 **订单流不平衡 OFI** 计算。\n- 理解 **买卖价差三分解** 与 **逆向选择成本**，彻底修复回测中失真的限价单成交假设。\n\n## 一、限价订单簿 LOB 与微价格（Microprice）\n\n现代电子交易所（纳斯达克、上交所、CME、币安等）普遍采用 **中央限价订单簿（Central Limit Order Book, CLOB）** 与 **价格优先、时间优先** 撮合原则：\n- **被动挂单（Limit / Maker）**：按指定价格入队等待，提供流动性，赚取半个价差，但承受**踏空风险**与**逆向选择风险**；\n- **主动吃单（Market / Taker）**：立刻击穿对手盘队列成交，保证速度，但即时支付半个价差并引发市场冲击。\n\n当买一挂单量 $$V_b$$ 远大于卖一挂单量 $$V_a$$ 时，公允瞬时价格并不在简单中点 $$P_{\\text{mid}} = \\frac{P_b + P_a}{2}$$，而应偏向薄弱的卖一侧——即 **微价格（Microprice）**：\n\n$$\nP_{\\text{micro}} = \\frac{V_b}{V_b + V_a} P_a + \\frac{V_a}{V_b + V_a} P_b\n$$\n\n## 二、买卖价差三分解与逆向选择成本（Glosten-Milgrom）\n\n为什么高流动性蓝筹股价差只有 1 个 Tick，而冷门股或财报夜价差骤然拉宽十倍？微观结构理论给出 **买卖价差三分解**：\n1. **订单处理成本**（券商、交易所清算与底层硬件延迟成本）；\n2. **库存持有成本**（做市商被迫临时囤货承受的波动率风险）；\n3. **逆向选择成本（Adverse Selection）**：市场上混杂着掌握私有或更快信息的知情交易者。做市商的被动挂单永远处于「信息劣势」——当有人主动砸穿你的买单时，往往说明资产真实价值已经跌穿了你的报价！\n\n## 三、订单流不平衡 OFI 计算（Python）\n\nCont, Kukanov & Stoikov（2014）定义的单步 **订单流不平衡 OFI** 捕捉买一/卖一队列动态净推力：\n\n```python\ndef compute_ofi(snapshots: list[tuple[float, float, float, float]]) -> list[float]:\n    # 每个快照为 (bid_p, bid_q, ask_p, ask_q)\n    ofi = []\n    for i in range(1, len(snapshots)):\n        bp0, bq0, ap0, aq0 = snapshots[i - 1]\n        bp1, bq1, ap1, aq1 = snapshots[i]\n        # 买侧净贡献\n        if bp1 > bp0:\n            db = bq1\n        elif bp1 == bp0:\n            db = bq1 - bq0\n        else:\n            db = -bq0\n        # 卖侧净贡献\n        if ap1 > ap0:\n            da = -aq0\n        elif ap1 == ap0:\n            da = aq1 - aq0\n        else:\n            da = aq1\n        ofi.append(round(db - da, 2))\n    return ofi\n\nsnaps = [\n    (10.00, 4000, 10.02, 1000),\n    (10.00, 5200, 10.02, 300),   # 买一增厚1200 + 卖一被吃700 => 强买压 OFI=+1900\n    (10.01, 2000, 10.03, 1500),  # 盘口上移一跳\n]\nprint(\"动态 OFI 序列:\", compute_ofi(snaps))\n```\n\n## 使用时注意\n\n- 回测限价策略时，严禁使用 `Low <= limit_price` 即假设全额成交；至少应要求价格**严格穿透**（`Low < limit_price`）并对部分成交做队列保守折扣。\n\n参考权威来源：[arXiv q-fin.TR 交易与市场微观结构前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.TR&sortBy=submittedDate&sortOrder=descending&max_results=10)；[成交滑点建模](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)",
+    "lesson": "# 限价订单簿（LOB）解剖：价格-时间优先、订单流不平衡（OFI）、微观价格与逆向选择\n\n很多量化研究者把日线策略下沉到分钟级时，常在回测中写下「只要下一根 1 分钟 K 线最低价触及买一价，就按挂单价 100% 买入」，纸面年化冲到 **28%**；可一放进逐笔重放或模拟盘（Paper Trading）核对，净值立刻掉头亏损。\n\n根源在于：**交易所底层没有抽象的「K 线收盘价」，真实存在的是一张毫秒级跳动的双向排队账本——中央限价订单簿。** 本节拆解 **限价订单簿与撮合优先**、**买卖价差与盘口深度**，手算 **成交量加权微观价格** 与连续快照 **订单流不平衡 OFI**，再揭开 **逆向选择毒性订单流** 如何吞噬被动挂单收益。\n\n## 学完能做什么\n\n- 剖析限价单与市价单的盘口队列演变，手算多档扫单成本、**订单流不平衡 OFI** 与 **成交量加权微观价格**。\n- 解释知情交易者制造的 **逆向选择毒性订单流**，量化被动挂单的未成交机会成本并修复失真的回测成交规则。\n\n## 一、限价订单簿与撮合优先：价格-时间队列、Maker 与 Taker\n\n现代电子交易所普遍采用中央限价订单簿（CLOB），核心铁律是 **限价订单簿与撮合优先** 中的 **价格优先、时间优先**：买盘按出价从高到低排列，卖盘按要价从低到高排列；同价位委托严格按抵达时间戳先来先服务（FIFO）。注意一项关键工程细节：在多数 CLOB 引擎下，**减量**改单保留原队列位置，但**增量**或改价会立刻丧失队首优先级并退回队尾！\n\n看一次慢动作队列推演：买一价 `10.00` USD 依次排着三笔买单——A 挂 `1,500` 股（`09:30:00.010`）、B 挂 `2,500` 股（`09:30:00.045`）、你的策略挂 `1,000` 股（`09:30:00.120`）。此时一笔 `3,200` 股主动市价卖单砸入盘口：A 成交 `1,500` 股、B 成交 `1,700` 股，排在队尾的你成交 **`0` 股**，但分钟 K 线依然记下 `Low = 10.00`。\n\n盘口订单按流动性角色分为两大阵营：**被动限价单（Maker）** 挂入队列提供流动性、名义赚取半个价差，但承受排队踏空与逆向选择风险；**主动市价单或跨价单（Taker）** 立即击穿对手盘确保成交，但直接支付价差并扫穿多档深度。\n\n衡量流动性必须同时看 **买卖价差与盘口深度**：报价价差 $$S = P_a - P_b$$、相对价差 $$s = S / P_{\\text{mid}}$$，以及卖一至卖三档的挂单厚度。设当前买一 `10.00` USD，一笔 `5,000` 股主动市价买单扫穿三档卖盘：\n\n| 卖盘档位 | 挂单价（USD） | 盘口量 | 本笔吃单 | 分档成交额（USD） | 相对中间价 `10.0100` 偏离 |\n|---|---:|---:|---:|---:|---:|\n| 卖一 Ask 1 | `10.02` | `1,000` | `1,000` | `10,020` | `+9.99 bps` |\n| 卖二 Ask 2 | `10.03` | `2,200` | `2,200` | `22,066` | `+19.98 bps` |\n| 卖三 Ask 3 | `10.04` | `3,000` | `1,800` | `18,072` | `+29.97 bps` |\n| **合计 / 均价** | **`10.0316`** | `6,200` | **`5,000`** | **`50,158`** | **有效半价差 `+21.58 bps`** |\n\n报价半价差仅 `9.99 bps`，但因卖一仅厚 `1,000` 股，扫穿三档后加权均价升至 **`10.0316`** USD，**有效半价差飙升至 `21.58 bps`**（报价半价差的 **2.16 倍**），仅扣一档半价差的回测已严重低估真实摩擦。\n\n依据：[BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure](https://www.bis.org/publ/mktc01.htm)\n\n## 二、成交量加权微观价格与订单流不平衡 OFI\n\n简单中间价 $$P_{\\text{mid}} = (P_b + P_a)/2$$ 忽略了买卖队列的不对称压力。当买一 $$P_b = 10.00$$ 堆积 $$V_b = 4,000$$ 股、卖一 $$P_a = 10.02$$ 仅剩 $$V_a = 1,000$$ 股时，卖一极易被扫空上移，因此瞬时公允价偏向薄弱的卖一侧，即 **成交量加权微观价格**：\n\n$$\nP_{\\text{micro}} = \\frac{V_b P_a + V_a P_b}{V_b + V_a} = P_{\\text{mid}} + \\frac{P_a - P_b}{2} \\cdot I, \\qquad I = \\frac{V_b - V_a}{V_b + V_a}\n$$\n\n**切忌写反权重**：乘在卖一价 $$P_a$$ 上的是**买一量** $$V_b$$！代入得失衡度 $$I = +0.600$$、$$P_{\\text{micro}} = 10.0160$$ USD。\n\n为捕捉相邻快照 $$n-1 \\to n$$ 间新增挂单、吃单与撤单的动态净推力，Cont-Kukanov-Stoikov（2014）定义 **订单流不平衡 OFI**：\n\n$$\n\\Delta W_n^b = \\mathbb{I}_{\\{P_n^b \\ge P_{n-1}^b\\}} V_n^b - \\mathbb{I}_{\\{P_n^b \\le P_{n-1}^b\\}} V_{n-1}^b, \\qquad \\Delta W_n^a = \\mathbb{I}_{\\{P_n^a \\le P_{n-1}^a\\}} V_n^a - \\mathbb{I}_{\\{P_n^a \\ge P_{n-1}^a\\}} V_{n-1}^a\n$$\n\n$$\n\\text{OFI}_n = \\Delta W_n^b - \\Delta W_n^a\n$$\n\n展开即三分支规则：买价上移记 $$+V_n^b$$、不变记 $$V_n^b - V_{n-1}^b$$、下移记 $$-V_{n-1}^b$$；卖价下移记 $$+V_n^a$$、不变记 $$V_n^a - V_{n-1}^a$$、上移记 $$-V_{n-1}^a$$。短窗口内价格变动近似线性响应 $$\\Delta P_k \\approx \\beta \\cdot \\text{OFI}_k + \\varepsilon_k$$。下表逐行手算 5 个连续快照：\n\n| 快照 | 买一 $$P_b \\times V_b$$ | 卖一 $$P_a \\times V_a$$ | $$P_{\\text{mid}}$$ | $$P_{\\text{micro}}$$ | $$I$$ | $$\\Delta W^b$$ | $$\\Delta W^a$$ | $$\\text{OFI}_n$$ |\n|---|---|---|---:|---:|---:|---:|---:|---:|\n| `t0` | `10.00 × 4000` | `10.02 × 1000` | `10.0100` | `10.0160` | `+0.600` | — | — | — |\n| `t1` | `10.00 × 5200` | `10.02 × 300` | `10.0100` | `10.0189` | `+0.891` | `+1200` | `-700` | **`+1900`** |\n| `t2` | `10.01 × 2000` | `10.03 × 1500` | `10.0200` | `10.0214` | `+0.143` | `+2000` | `-300` | **`+2300`** |\n| `t3` | `10.01 × 1200` | `10.02 × 2400` | `10.0150` | `10.0133` | `-0.333` | `-800` | `+2400` | **`-3200`** |\n| `t4` | `10.00 × 3500` | `10.02 × 2800` | `10.0100` | `10.0111` | `+0.111` | `-1200` | `+400` | **`-1600`** |\n\n细看 `t4`：静态失衡度 $$I = +0.111$$ 貌似买盘略厚，但动态 $$\\text{OFI}_4 = -1600$$ 精准抓出了刚发生的买一砸穿抛压！\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)\n\n## 三、逆向选择毒性订单流与被动挂单机会成本\n\n做市商报价价差由三部分构成：① 订单处理与清算成本；② 库存持有波动风险；③ **逆向选择毒性订单流** 成本（Glosten-Milgrom 1985）。设资产真实价值以各 50% 概率取 $$V_H = 10.20$$ 或 $$V_L = 9.80$$ USD，知情交易者占比 $$\\alpha = 0.25$$，做市商依主动单方向做贝叶斯更新：\n\n$$\nP_a = \\frac{1+\\alpha}{2}V_H + \\frac{1-\\alpha}{2}V_L = 10.05, \\qquad P_b = \\frac{1-\\alpha}{2}V_H + \\frac{1+\\alpha}{2}V_L = 9.95, \\qquad S = \\alpha(V_H - V_L) = 0.10\n$$\n\n一旦财报前夕知情比例 $$\\alpha$$ 翻倍，即便零手续费，做市商也必须立刻拉宽价差、撤薄深度。事后审计中，有效半价差可精确拆为**实现半价差**与**逆向选择冲击**：\n\n$$\ns_i(P_{\\text{exec}} - P_{\\text{mid},t}) = s_i(P_{\\text{exec}} - P_{\\text{mid},t+\\Delta t}) + s_i(P_{\\text{mid},t+\\Delta t} - P_{\\text{mid},t})\n$$\n\n回到回测翻车账本：设策略发 `200` 次买入信号，其中 `100` 次反弹好单（涨 `+25 bps`）、`100` 次知情抛压毒单（跌 `-20 bps`）。天真回测（`Low <= limit` 全成交）均盈 **`+2.50 bps`**；但真实队列下，好单刚碰买一就弹走仅 `20%` 成交（`20` 笔，另 `80` 笔踏空），毒单砸穿买一 `100%` 成交（`100` 笔）：\n\n$$\n\\mathbb{E}[\\text{PnL} \\mid \\text{Filled}] = \\frac{20 \\times (+25) + 100 \\times (-20)}{120} = -12.50\\text{ bps}\n$$\n\n不仅成交单均亏 `-12.50 bps`，`80` 笔踏空好单还造成平均 **`10.00 bps/信号`** 的未成交机会成本。被动挂单绝非免费省价差，而是在价差节省与逆向选择、踏空成本间精密权衡。\n\n依据：[arXiv q-fin.TR 交易与市场微观结构前沿论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.TR&sortBy=submittedDate&sortOrder=descending&max_results=10)\n\n## 四、Python 实战：LOB 扫单、OFI 与逆向选择引擎\n\n```python\nasks = [(10.02, 1000), (10.03, 2200), (10.04, 3000)]\nbid_p, qty, rem, cost = 10.00, 5000, 5000, 0.0\nmid0 = (bid_p + asks[0][0]) / 2.0\nfor p, sz in asks:\n    t = min(rem, sz); cost += p * t; rem -= t\nvwap = cost / (qty - rem)\nprint(f\"VWAP={vwap:.4f} | 报价半差={(asks[0][0]-mid0)/mid0*1e4:.2f}bps | 有效半差={(vwap-mid0)/mid0*1e4:.2f}bps\")\n\nsnaps = [\n    (\"t0\", 10.00, 4000, 10.02, 1000), (\"t1\", 10.00, 5200, 10.02, 300),\n    (\"t2\", 10.01, 2000, 10.03, 1500), (\"t3\", 10.01, 1200, 10.02, 2400),\n    (\"t4\", 10.00, 3500, 10.02, 2800),\n]\nfor i, (ts, bp, bq, ap, aq) in enumerate(snaps):\n    mp = (bq * ap + aq * bp) / (bq + aq)\n    if i == 0:\n        print(f\"{ts}: micro={mp:.4f} | OFI=N/A\")\n    else:\n        _, bp0, bq0, ap0, aq0 = snaps[i - 1]\n        db = (bq if bp >= bp0 else 0) - (bq0 if bp <= bp0 else 0)\n        da = (aq if ap <= ap0 else 0) - (aq0 if ap >= ap0 else 0)\n        print(f\"{ts}: micro={mp:.4f} | dWb={db:+d} dWa={da:+d} | OFI={db-da:+d}\")\n\nprint(f\"天真={(100*25-100*20)/200:+.2f}bps | 队列={(20*25-100*20)/120:+.2f}bps | 踏空={80*25/200:.2f}bps\")\n```\n\n## 边界反例与使用注意\n\n1. **静态虚盘幌骗（Spoofing）**：单一静态失衡度 $$I$$ 易被只挂不成交虚盘诱导，须结合动态 OFI 与撤单成交比过滤。\n2. **K 线触价回测偏差**：严禁用 `Low <= limit_price` 假定全成交，研究底线是严格穿透（`Low < limit_price`）并在模拟盘审计成交后价格漂移（Markout）。\n\n## 使用时注意\n\n- 本节仅用于微观结构建模、回测现实化与模拟盘审计，不涉及实盘接口或投资建议；不同交易所的 Tick 与隐藏单规则须按公开文档核对。\n\n参考权威来源：[BIS 市场微观结构报告](https://www.bis.org/publ/mktc01.htm)；[MIT 18.S096 量化金融数学](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[arXiv q-fin.TR 微观结构论文流](https://export.arxiv.org/api/query?search_query=cat:q-fin.TR&sortBy=submittedDate&sortOrder=descending&max_results=10)。\n\n教学案例为合成量化研究情境。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
+        "id": "bis-market-micro",
+        "version": "64e22e4ac5cf31e1392967c37f2fe8fed699d5d8b065aa3b13bdcbd2b6e4185a",
+        "title": "BIS Markets Committee: Electronic Trading in Fixed Income & Market Microstructure",
+        "author": "Bank for International Settlements (BIS)",
+        "url": "https://www.bis.org/publ/mktc01.htm",
+        "locator": "参见正文对应章节末尾「依据」链接与文末权威参考来源",
+        "teachingUse": "国际清算银行市场委员会微观结构权威报告；用于核对电子限价订单簿、流动性脆弱性、算法拆单执行与交易成本审计方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见正文对应章节末尾「依据」链接与文末权威参考来源",
+        "teachingUse": "麻省理工学院量化金融数学公开课；用于核对随机过程、市场冲击建模、变分最优控制与量化执行数学框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
         "id": "arxiv-qfin-tr",
-        "version": "e4bf69f186024693bc59898e986140db9c93cc0a1a63cd91c47a4a850d6d2362",
+        "version": "4e9dcc779102713c77d94f2393b59abcf3a0550414213b94f7ab14016ffa6cfb",
         "title": "arXiv q-fin.TR 交易与市场微观结构前沿论文流",
         "author": "arXiv q-fin.TR",
         "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.TR&sortBy=submittedDate&sortOrder=descending&max_results=10",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S1量化论文源；追踪限价订单簿、市场冲击、最优执行与做市模型。",
+        "locator": "参见正文对应章节末尾「依据」链接与文末权威参考来源",
+        "teachingUse": "arXiv 交易与市场微观结构前沿论文库；用于核对限价订单簿队列动力学、订单流不平衡与逆向选择模型。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "qc-slippage",
-        "version": "85ea9d5f230e8434d5f3ab7c5ea1a8079b493fc77caabd8d2858c29b86a1327b",
-        "title": "成交滑点建模",
-        "author": "quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "公开资料分析与原创教学草稿；发布前核对引用及内容使用条件。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "gh-lean-quantconnect",
-        "version": "eee742ccf97dbef2f31be8b16d090067c3239db091b68c01a8a91b412fd3ce6e",
-        "title": "QuantConnect LEAN 开源量化回测与实盘引擎发布流",
-        "author": "QuantConnect LEAN",
-        "url": "https://github.com/QuantConnect/Lean/releases.atom",
-        "locator": "参见公开权威量化基准/开源引擎/顶校教材对应章节",
-        "teachingUse": "D73一级核心领域S2开源量化引擎发布流；追踪事件驱动回测、滑点模型与多资产撮合演进。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某高频回测引擎把限价买单成交规则写成：「只要下一根 1 分钟 K 线的最低价 `Low <= 挂单价`，就算 100% 按挂单价买进」。为什么这个规则在实盘中会产生严重虚高收益？",
+    "question": "某量化研究回测将限价买单的成交规则设为「只要下一根 1 分钟 K 线的最低价 Low 小于等于挂单价，就按挂单价 100% 买入」。该规则在复盘历史行情与模拟盘核对时产生严重虚高收益的最核心微观原因是？",
     "options": [
-      "忽略了队列位置（触及未跌穿时往往排不上队漏失上涨机会），且低估了价格砸穿挂单时的逆向选择亏损——回测里只挑便宜买进却全逃过踏空",
-      "只要 K 线最低价等于挂单价，交易所就会把队列里所有挂单全部成交",
-      "限价单绝对不会有滑点，因此该假设是完全保守的"
+      "忽略了价格-时间队列排队位置与逆向选择不对称成交：价格触价立刻反弹时队尾单根本排不到成交（错失好单），价格单边砸穿挂单价时却 100% 吃满下跌毒单",
+      "交易所撮合引擎会在 K 线最低价触及买一价时自动按时间倒序优先成交量化策略的新增限价单",
+      "限价单属于被动提供流动性，在任何波动行情下都不存在有效价差损耗与未成交机会成本"
     ],
     "correctIndex": 0,
-    "explanation": "限价单面临「不对称成交（Adverse Selection / Fill Bias）」：行情立刻反弹时你排在队列后半段根本买不到（错失盈利单），行情暴跌砸穿盘口时你 100% 接满飞刀（吃满亏损单）！严格回测必须用 `Low < limit_price` 才算成交或建立真实队列消耗模型。"
+    "explanation": "在价格-时间优先的限价订单簿中，触及买一价（Low == limit_price）仅代表队首部分挂单可能成交，排在队尾的新挂单大概率踏空反弹盈利单；而当知情卖盘砸穿买一价（Low < limit_price）时，被动买单却会 100% 成交并立刻承受后续下跌的逆向选择亏损。"
   },
   "concepts": [
-    "限价订单簿 LOB",
-    "买卖价差三分解",
-    "逆向选择成本",
-    "订单流不平衡 OFI"
+    "限价订单簿与撮合优先",
+    "买卖价差与盘口深度",
+    "订单流不平衡 OFI",
+    "成交量加权微观价格",
+    "逆向选择毒性订单流"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-21B 权威量化公开来源核验、公式与 Python 算例校验、练习量规与迁移任务编审；不构成投资建议，未替代独立领域专家认证。",
-    "reviewedAt": "2026-11-28T02:20:00.000Z",
+    "note": "已完成限价订单簿、Microprice、OFI 连续快照手算、Glosten-Milgrom 逆向选择账本与纯 Python 撮合仿真编审，全部数值经实机运行核对；保留公开权威出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "arxiv-qfin-tr": "e4bf69f186024693bc59898e986140db9c93cc0a1a63cd91c47a4a850d6d2362",
-      "qc-slippage": "85ea9d5f230e8434d5f3ab7c5ea1a8079b493fc77caabd8d2858c29b86a1327b",
-      "gh-lean-quantconnect": "eee742ccf97dbef2f31be8b16d090067c3239db091b68c01a8a91b412fd3ce6e"
+      "bis-market-micro": "64e22e4ac5cf31e1392967c37f2fe8fed699d5d8b065aa3b13bdcbd2b6e4185a",
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+      "arxiv-qfin-tr": "4e9dcc779102713c77d94f2393b59abcf3a0550414213b94f7ab14016ffa6cfb"
     },
     "sourceUrls": {
-      "arxiv-qfin-tr": "https://export.arxiv.org/api/query?search_query=cat:q-fin.TR&sortBy=submittedDate&sortOrder=descending&max_results=10",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-      "gh-lean-quantconnect": "https://github.com/QuantConnect/Lean/releases.atom"
+      "bis-market-micro": "https://www.bis.org/publ/mktc01.htm",
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+      "arxiv-qfin-tr": "https://export.arxiv.org/api/query?search_query=cat:q-fin.TR&sortBy=submittedDate&sortOrder=descending&max_results=10"
     },
-    "contractHash": "6785a4d40feace64a1c13e88fee0c959c901254b4e6d79925065887e98f59ed7"
+    "contractHash": "174988b503afc39e9f87961f546baed8d3f397120ff74d3a29d7143eb7852a26"
   }
 }

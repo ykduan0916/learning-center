@@ -2,244 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-quant-foundations-3",
-      "version": "2.0.0",
-      "title": "回测成本核算：手续费与滑点的可复做判断",
-      "subtitle": "解决回测中如何把手续费与滑点变成可检查的成本假设，并用合成订单推演判断结论是否稳健。",
+      "version": "3.0.0",
+      "title": "从零搭最小可信回测引擎：向量化 shift(1) 与事件驱动撮合状态机",
+      "subtitle": "划清向量化高速筛选与事件驱动精确撮合的工程边界，严锁收盘信号到次日开盘/VWAP 成交时间线，在纯 Python 最小状态机中落地涨跌停锁死、停牌冻结与 ADV 参与率上限，现场拆穿 +15.69% 反转成 -6.00% 的纸面幻觉。",
       "domain": "量化与预测",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
       "goals": [
         {
           "id": "public-course-quant-foundations-3-goal-1",
-          "statement": "能区分手续费与滑点在回测中的不同作用，并解释它们为何会改变收益与回撤结论。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能辨析向量化回测（高速筛选）与事件驱动状态机（精确撮合与资金占用）的边界，严格用收盘信号→次日开盘/VWAP 成交阻断未来函数。",
+          "evidence": "完成信号生成、持仓移位 shift(1) 与次日撮合时间轴审计，定位并修复同日收盘既算信号又成交的未来函数漏洞。"
         },
         {
           "id": "public-course-quant-foundations-3-goal-2",
-          "statement": "能根据订单价格、数量、成交量和收费规则计算即时成本，并判断模型假设何时会失效。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "能在回测撮合器中实现涨跌停板锁死、停牌不可交易与单日成交量参与率（ADV）限额约束，拦截纸面虚假成交。",
+          "evidence": "编写并运行含涨跌停、停牌与 10% ADV 限额的最小事件驱动状态机，核算受限前后的净值剪刀差。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-quant-foundations-3-start-1",
-          "statement": "已理解收益、回撤与比较基准的基本含义",
-          "checkPrompt": "某回测记录了一笔买单的基准价、成交价和数量，却没有记录手续费，也没有说明成交价相对基准价的偏差来自哪里。要判断这笔回测的成本假设是否合理，至少还需要补充什么？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
-        },
-        {
-          "id": "public-course-quant-foundations-3-start-2",
-          "statement": "已理解信息时点与样本构造，能区分回测中可见信息与未来信息",
-          "checkPrompt": "某回测记录了一笔买单的基准价、成交价和数量，却没有记录手续费，也没有说明成交价相对基准价的偏差来自哪里。要判断这笔回测的成本假设是否合理，至少还需要补充什么？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
-        },
-        {
-          "id": "public-course-quant-foundations-3-start-3",
-          "statement": "能读写包含价格、数量、成交量的简单订单表",
-          "checkPrompt": "某回测记录了一笔买单的基准价、成交价和数量，却没有记录手续费，也没有说明成交价相对基准价的偏差来自哪里。要判断这笔回测的成本假设是否合理，至少还需要补充什么？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "建议已完成本课前 2 节，掌握收益复利与 PIT/双轨复权数据规范；了解基础 Python 循环与字典状态更新即可流畅阅读本节回测引擎代码。",
+          "checkPrompt": "研究员写了一行向量化回测代码 `strat_ret = (close > ma20).astype(int) * close.pct_change()`，跑出惊人的年化 +45% 收益。这行代码漏掉了哪一步最致命的时序约束？",
+          "ifUnknown": "先对照当日收盘价何时可知做出判断，再看正文第 1 节信号到成交时间线图解。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 35,
+        "max": 55,
+        "basis": "含向量化 vs 事件驱动架构对比、信号到成交时间线、6 日极端微结构手算账本、纯 Python 最小撮合引擎与挂单/资金占用排雷。"
       },
       "materials": [
         {
-          "id": "qc-fees",
-          "version": "1d33576e9552e750b85bd10b3bccd3693902960fcf37eb680a54fbf067d77098"
-        },
-        {
-          "id": "qc-slippage",
-          "version": "a8fb698d0ef96e29e18774227b4676646262a49546c3f386d7da4e76ed2b4877"
+          "id": "gh-lean-quantconnect",
+          "version": "1e33d15b5ba540d2a6ea341c8c60024c1916faaa49d8ec48d867b86d3c06f77e"
         },
         {
           "id": "qc-overfit",
-          "version": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e"
+          "version": "69a988f22b89c22ea4eb458629935556b7161ab805f651c3e213b504a7c8e428"
+        },
+        {
+          "id": "qc-metrics",
+          "version": "6db13cb4c5ed427c2fdb8f39514178c000367000b67e1c91c9bd442eebd59e26"
         }
       ],
       "activities": [
         {
           "id": "public-course-quant-foundations-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "给定一笔合成买单和两套成本模型，计算即时总成本，判断哪套假设更高；再用同一策略在零成本、A+C、B+D三组假设下的净收益率与持有期回撤做比较，说明成本假设何时会改变比较结论，并给出至少两个会改变判断的条件。\n\n基准价80，上一分钟成交量400000，买入10000股。手续费模型A：固定5美元/单；手续费模型B：max(2, 0.0005×订单价值)。滑点模型C：每股0.01；滑点模型D：价格×0.03×min(1, 数量/成交量)。订单价值按基准价计算。另设：初始资金1000000；买入后价格最低跌到76，随后以基准价84全部卖出，卖出侧沿用同一套成本模型，卖出前一分钟成交量也为400000股；最大回撤从买入前1000000元初始净值开始计算；比较基准要求净收益率不低于3.9%。",
+          "instructions": "你接手审核一款「涨停板突破 + 小盘高换手」日频选股策略，原代码仅用 10 行向量化矩阵乘法跑出年化 +38%、夏普 2.4。代码检查发现三条隐患：① 在 `T` 日收盘根据 `close[T]` 涨停生成买入信号后，直接用 `signal.shift(1) * ret_close_to_close` 算收益；② 未过滤 `T+1` 日一字涨停或停牌标的；③ 策略计划管理 2 亿元资金，单只候选小盘股日均成交额仅 1,500 万元，却按目标权重一次性满仓买入 800 万元。\n\n请完成可信回测引擎整改设计：\n1. 解释为何即便写了 `shift(1)`，对「收盘触发涨停信号 → 次日开盘跳空买进」的场景用 `close_to_close` 仍会造成严重的隔夜跳空归因失真，正确的 **信号到成交时间线** 与收益拆解应如何写？\n2. 针对单只日均成交额 1,500 万元的小盘股，若设定 **成交量参与率 ADV 上限** 为 5%，单日最多能买进多少金额？800 万元目标仓位至少要拆几天，未成交部分在事件驱动状态机中应如何处理？\n3. 列出事件驱动撮合引擎在 `MarketEvent → SignalEvent → OrderEvent → FillEvent → PortfolioUpdate` 五步循环中，必须检查的 4 条订单拒单/挂起硬规则。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先算订单价值，再分别算费用和滑点总额；不要把固定费用与按比例费用混成一个百分比。做收益与回撤比较时，买入和卖出两侧都要计成本，回撤以“买入建仓后的组合净值”为起点。",
+              "text": "先区分隔夜收益 (Open_{T+1}/Close_T - 1) 与日内收益 (Close_{T+1}/Open_{T+1} - 1)——你根本吃不到触发信号那一晚的隔夜跳空！再算 1500万 × 5% = 75万/天，需要近 11 个交易日才能建仓完毕。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "订单基准价值为80×10000=800000。买入侧 A+C：固定费5，滑点0.01×10000=100，合计105。B+D：费用 max(2,0.0005×800000)=400；数量占成交量比例10000/400000=0.025，每股滑点80×0.03×0.025=0.06，滑点总额600，合计1000。\n\n买入后现金分别为199895与199000，净值分别为999895与999000。价格降至76时，净值分别为959895与959000。以买入前1000000为峰值，最大回撤分别为(1000000−959895)/1000000=4.0105%与(1000000−959000)/1000000=4.10%；零成本为4.00%。计算回撤时不能把已经扣除建仓成本的净值重新当成起点，漏掉最初损失。\n\n卖出基准价为84，数量与成交量不变。A+C仍为5+100=105；B+D费用改为0.0005×840000=420，每股滑点84×0.03×0.025=0.063，总滑点630，卖出成本1050。期末净值：A+C为199895+840000−105=1039790，净收益率3.979%；B+D为199000+840000−1050=1037950，净收益率3.795%；零成本为4.00%。3.9%门槛下，A+C通过、B+D不通过。\n\n若只研究拆单的数学敏感性，把买单分成100笔100股，且假定每笔都使用同一个400000股成交量：A费用500、滑点100，合计600；B每笔费用4，共400；D每股滑点0.0006，100笔滑点总额6，合计406。这里成本排序反转，但这不证明真实拆单能避开市场冲击：多笔订单可能竞争同一流动性，逐单套模型会低估总冲击。订单大小、成交量窗口、最低费用及执行安排都应重新核验。",
+              "text": "1. **收盘信号到次日成交的隔夜跳空陷阱**：`T` 日收盘后才能确认信号 $$s_T$$，最早只能在 `T+1` 日开盘（或 `T+1` 日前 30 分钟 VWAP）撮合成交。向量化写成 `s_T * (Close_{T+1}/Close_T - 1)` 偷偷吃进了从 `Close_T` 到 `Open_{T+1}` 的**隔夜跳空涨幅**！尤其是涨停突破股，次日经常高开 +6% 甚至一字涨停。正确时间线必须用 `T+1` 日开盘或 VWAP 成交价建仓，首日真实持有收益仅为 $$\\frac{\\text{Close}_{T+1}}{\\text{Open}_{T+1}} - 1$$。\n2. **ADV 上限与拆单现实约束**：日均成交额 1,500 万元 × 5% 参与率上限 = **单日最多成交 75 万元**。想买 800 万元至少需要 $$\\lceil 800 / 75 \\rceil = 11$$ 个交易日才能建完仓！在此期间股价早已远离原始突破点。事件驱动状态机中，当日按 75 万元触发部分成交（Partial Fill）并扣减现金，剩余未成交额必须根据信号有效期选择「次日重新评估取消（Day Order）」或「挂入待执行队列继续受次日涨跌停/ADV 检查」，严禁无视流动性瞬间满仓。\n3. **事件驱动撮合器四条硬规则**：① **停牌冻结**：`is_suspended == True` 或 `volume == 0` 一律拒单/挂起；② **涨跌停锁死**：开盘或全天封死涨停禁止买入（买单排队难成交），封死跌停禁止卖出（卖单无法止损）；③ **ADV 参与率裁剪**：单日成交量不得超过当日实际成交量的 5%–10%；④ **资金与 T+N 交收约束**：买单受可用现金与最小交易单位（如 100 股）限制，卖单受当前可卖持仓（若适用 T+1 交收则当日新买不可当日卖）限制。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-quant-foundations-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-quant-foundations-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某回测记录了一笔买单的基准价、成交价和数量，却没有记录手续费，也没有说明成交价相对基准价的偏差来自哪里。要判断这笔回测的成本假设是否合理，至少还需要补充什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "研究员写了一行向量化回测代码 `strat_ret = (close > ma20).astype(int) * close.pct_change()`，跑出惊人的年化 +45% 收益。这行代码漏掉了哪一步最致命的时序约束？",
       "transfer": {
         "id": "public-course-quant-foundations-3-transfer",
-        "version": "2.0.0",
-        "prompt": "换成卖出场景：计算卖出成交价、手续费、滑点金额和相对基准的净回收差额；再按全天成交量口径重算滑点，说明两种口径为何给出不同判断。\n\n合成小盘股，基准价25，上一分钟成交量8000股，同一天全天成交量1000000股，卖出2000股。手续费模型=max(1, 0.001×订单价值)，订单价值按基准价计；滑点模型=价格×0.05×min(1, 数量/成交量)。分别用上一分钟成交量和全天成交量计算。",
+        "version": "3.0.0",
+        "prompt": "某团队开发了一套双轨研究流程：先用向量化脚本快速筛出 200 个候选因子，再把 Top 5 送入事件驱动回测引擎做精细复核。结果发现 1 号候选策略在向量化脚本里年化 +22%，在事件驱动引擎里却变成 -4%，且两者**连交易成本都还没加（设为 0）**。\n\n在零手续费、零滑点前提下，请列出至少 4 类仅靠「向量化 → 事件驱动引擎切换」就会导致 +22% 暴跌至 -4% 的结构性原因，并设计一份自动化的「双引擎对账排查清单」。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的引擎差异归因分析",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "双引擎逐笔对账排查清单",
             "type": "text"
           }
         ],
-        "reference": "订单价值 $$25\\times2000=50000$$；费用 $$\\max(1,0.001\\times50000)=\\max(1,50)=50$$。上一分钟口径：比例 $$2000/8000=0.25$$，滑点每股 $$25\\times0.05\\times0.25=0.3125$$，卖出成交价 $$25-0.3125=24.6875$$；滑点总额 $$0.3125\\times2000=625$$；净回收 $$2000\\times24.6875-50=49325$$，相对基准50000少675。全天口径：比例 $$2000/1000000=0.002$$，滑点每股 $$25\\times0.05\\times0.002=0.0025$$，滑点总额5，费用仍50，净回收约49945，相对基准少55。两种口径差620，说明成交量选择会大幅改变回测成本；必须让成交量口径与模型假设、订单执行窗口一致。若订单在收盘前分批执行，也不能把全天成交量全部算作该订单可竞争的量。\n\n提示：卖出时滑点从基准价中减去；先算比例，再乘价格得到每股滑点，最后乘数量。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "1. **零费率下双引擎剧烈背离的四大结构根因**：① **成交价与隔夜跳空差异**：向量化用 `Close_T → Close_{T+1}` 吃进了不可得的隔夜收益，事件驱动改用 `Open_{T+1}` 或 `VWAP_{T+1}` 成交后跳空红利消失；② **涨跌停与停牌锁死**：高动量或反转信号高度集中在极端波动股，事件驱动拦截了涨停买单与跌停止损卖单，导致错失大涨又硬吃连板跌停；③ **现金占用与仓位不可无限分割**：向量化隐含「每日免费精确再平衡、永不缺现金、允许买 0.37 股」，事件驱动强制按整手下单、受卖出资金回笼与持仓锁死制约（如某停牌股占住 15% 资金导致新信号没钱买）；④ **ADV 参与率与部分成交滞后**：小盘股受日成交量 5%–10% 上限裁剪，建仓滞后数日错过了短周期信号半衰期。\n2. **双引擎自动化对账清单**：按「单变量剥离法」从事件驱动向向量化逐项关闭开关复核：① 先将事件驱动设为「收盘价成交 + 无限流动性 + 允许碎股 + 无涨跌停」，验证净值曲线与向量化 `shift(1)` 误差 `< 1e-6`（排代码 Bug）；② 再依次单独打开 `Open/VWAP 撮合`、`涨跌停/停牌拦截`、`ADV 限额`、`现金与整手约束`，量化每一项开关扣掉多少年化收益，精准定位策略脆弱环节。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "区分手续费与滑点，并解释它们如何改变收益与回撤",
+          "label": "向量化 shift(1) 边界与信号到成交时间线阻断",
           "anchors": [
             {
               "level": 0,
-              "description": "把两者混成一个成本比例；说不出手续费扣现金、滑点改成交价，也不会用不同成本假设比较同一策略的收益与回撤。"
+              "description": "混淆信号生成时刻与成交时刻，或误以为加上 shift(1) 就彻底解决了隔夜跳空与成交价问题。"
             },
             {
               "level": 1,
-              "description": "能说出定义，但解释不全：未说明买卖方向、滑点可正可负或零手续费只是模型假设；或只算出总成本，没有回到净收益率与回撤。"
+              "description": "知道必须对信号做滞后移位，但未清晰区分向量化筛选与事件驱动资金/订单状态管理的适用边界。"
             },
             {
               "level": 2,
-              "description": "能分别写出现金流与成交价公式，说明买卖方向、正负滑点和模型假设，并用零/低/高成本三组假设算出同一策略的净收益率与回撤，指出结论在哪个门槛下翻转。"
+              "description": "精准拆解收盘信号→次日开盘/VWAP 成交时间线，清晰界定两类引擎的协同定位与逐项对账方法。"
             }
           ],
-          "remediation": "回到第一节，用一笔买入和一笔卖出各写出现金流并标出滑点方向；再用练习中零成本、A+C、B+D三组假设重算净收益率与回撤，指出3.9%门槛下哪一组不通过。",
+          "remediation": "重读第 1 节双架构对照表与信号→仓位→成交时间轴，核对隔夜收益与日内收益的拆分公式。",
           "goalIds": [
             "public-course-quant-foundations-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "计算成本并判断模型边界",
+          "label": "事件驱动状态机与涨跌停/停牌/ADV 硬约束实现",
           "anchors": [
             {
               "level": 0,
-              "description": "会套公式但算错中间量；或只比较数字大小，不说明模型适用条件。"
+              "description": "回测撮合器假设任意价格、任意数量均可瞬间成交，忽视涨跌停、停牌与成交量上限。"
             },
             {
               "level": 1,
-              "description": "计算基本正确，但只给结论，未检查最低收费、成交量口径或订单拆分对结论的影响。"
+              "description": "能口头提及流动性或涨跌停限制，但未落实到部分成交、资金占用与延迟平仓的状态机逻辑。"
             },
             {
               "level": 2,
-              "description": "能完整算出费用、滑点、成交价和净现金流，并指出至少两个会使结论反转或失真的条件。"
+              "description": "能完整实现五步事件驱动循环，在代码与账本中精确处理涨跌停拒单、停牌冻结与 ADV 裁剪。"
             }
           ],
-          "remediation": "用练习中的A+C与B+D重算，并列出最低收费、成交量口径、订单拆分三项检查。",
+          "remediation": "复盘第 2 节 6 日微结构手算表与第 3 节纯 Python 状态机代码，逐日追踪现金、持股与净值变化。",
           "goalIds": [
             "public-course-quant-foundations-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "开放判断与引擎架构评审采用分项量规自评，程序核验提交完整度；不以单次提交替代独立专业认证。"
     },
     "dataset": {
       "id": "public-course-quant-foundations-3-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "6 日极端微结构行情与最小事件驱动撮合引擎合成情境",
+      "provenance": "基于 QuantConnect LEAN 事件驱动撮合模型、Research Guide 与绩效审计规范构建的教学合成行情队列。",
+      "purpose": "检验学习者对向量化 shift(1)、收盘到次日开盘成交时间线及涨跌停/停牌/ADV 硬约束的工程掌控力。",
+      "grain": "以单个交易日 Bar 事件、单笔订单请求与每日账户现金/持仓快照为分析单位。",
+      "coverage": "覆盖向量化回测边界、五步事件驱动状态机、隔夜跳空归因、涨跌停锁死、停牌冻结与 10% ADV 上限。",
+      "timeSemantics": "严格按时间递增推送市场 Bar，T 日收盘后生成信号，最早在 T+1 日开盘竞价撮合执行。",
       "limitations": [
-        "只讨论手续费与滑点对单笔回测现金流和成交价的影响，不覆盖完整撮合、市场冲击、借贷成本和组合约束。",
-        "示例中的费率、最低收费和滑点公式都是合成设定，不能直接当作某家券商的真实收费。",
-        "手续费估计以订单和证券当前值为基础，实际成交价或数量变化时可能不同；需要用自己的成交数据或供应商规则复核。"
+        "最小教学引擎省略了盘口逐笔排队优先级与手续费滑点（将于下一节独立建模），生产研究须叠加密集摩擦模型。",
+        "涨跌停判定幅度因板块与市场而异（如 5%/10%/20% 或无涨跌停熔断机制），须按标的属性动态读取。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 回测成本核算：手续费与滑点的可复做判断\n\n解决回测中如何把手续费与滑点变成可检查的成本假设，并用合成订单推演判断结论是否稳健。\n\n## 学完能做什么\n\n- 能区分手续费与滑点在回测中的不同作用，并解释它们为何会改变收益与回撤结论。\n- 能根据订单价格、数量、成交量和收费规则计算即时成本，并判断模型假设何时会失效。\n\n## 先分清两笔成本：手续费与滑点\n\n回测中的成本要拆成两个独立通道。手续费是订单成交后从现金中扣除的显性费用；回测若不扣，净收益会被系统性高估。滑点是“期望成交价”与“实际成交价”的差异：买入时成交价高于基准价会多付现金，卖出时成交价低于基准价会少收现金；价格也可能朝有利方向移动，此时滑点对交易者有利。\n\n为了不在买卖两个方向上把符号弄反，统一用一个带符号的“不利滑点幅度” $$s$$ 来记录：买入时 $$p_f=p_{\\text{ref}}+s$$，卖出时 $$p_f=p_{\\text{ref}}-s$$。$$s>0$$ 表示成交价比基准差（不利），$$s<0$$ 表示成交价比基准好（有利），两个式子都成立。用基准价 $$p_{\\text{ref}}$$、成交价 $$p_f$$、数量 $$q$$、手续费 $$c$$，买入的即时现金流出是 $$q p_f+c$$，卖出的净回收是 $$q p_f-c$$；买卖两侧的滑点金额都是 $$q|s|$$，是“多付”还是“少收”由上式中 $$s$$ 的符号和买卖方向决定。因此，手续费改变“现金余额”，滑点改变“成交价”，两者不能用一个笼统的成本比例替代。\n\n手续费可以按固定金额、按订单价值比例或设置最低收费；零手续费是一种特殊模型，空头利息收入等场景还可能把费用记为负值，但这些都需要明确写出假设，而不是默认成立。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Set Models / 结构块 6](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Zero Transaction Fees / 结构块 28](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Negative Transaction Fees / 结构块 31](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 手续费估计：先构造订单，再按规则算，不提交\n\n估计手续费时，不要先在回测里直接减一个拍脑袋的常数，而是尽量走“构造订单但不提交”的路径：取得证券对象，按价格和数量创建订单请求，把请求转换成订单对象，再把订单与证券一起交给该证券的费用模型，读取返回的费用金额。这样得到的是模型估计值，计算时使用的是当前订单和证券信息；真实收费仍可能因成交价或成交量不同而变化，所以不能把估计值当成券商最终账单。\n\n一个可复做的检查是：先算订单价值 $$V=q p$$，再算模型费用 $$c$$；若策略只打算在费用占订单价值不超过阈值 $$\\tau$$ 时下单，就判断 $$c \\le \\tau V$$。例如合成设定：价格50，每周积累100，数量 $$q=\\lfloor 100/50\\rfloor=2$$，订单价值100；费用模型为 $$c=\\max(1,0.0002V)$$，则 $$c=1$$，阈值取0.1%时允许费用为0.1，因 $$1>0.1$$ 不下单。积累到10周，资金1000，数量20，订单价值1000，费用仍为 $$\\max(1,0.2)=1$$，阈值变为1，刚好允许。\n\n这里的关键不是记住某个数字，而是理解最低收费会让小额、频繁订单的费用占比很高。费用规则必须与订单规模和下单频率一起检查。\n\n依据：[Estimate Fees / 结构块 22](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 23](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Buy When Fees Are Low / 结构块 39](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 滑点估计：把订单规模与可成交量放在同一尺度\n\n滑点模型的输出应当能换算成“每股价格偏移”或“总金额偏移”。常见写法有两类。第一类按订单规模的对数缩放，例如合成公式 $$s_{\\text{share}}=p\\cdot 0.0001\\cdot \\log_{10}(2|q|)$$；订单越大，单位滑点增长得越来越慢，但不能外推到任意大订单。第二类按订单量占成交量的比例缩放并设上限，例如 $$s_{\\text{share}}=p\\cdot 0.02\\cdot \\min(1,|q|/V_{\\text{bar}})$$。\n\n当价格100、上一分钟成交量200000、买入6000股时，比例0.03，未触及上限，滑点每股 $$100\\cdot0.02\\cdot0.03=0.06$$；买入成交价100.06。若数量300000，比例1.5，被上限压到1，滑点每股2.00，成交价102.00。表格可把中间量列清楚：\n\n| 订单量/成交量 | 进入min的比例 | 滑点/股（价格100） |\n|---:|---:|---:|\n| 0.01 | 0.01 | 0.02 |\n| 0.03 | 0.03 | 0.06 |\n| 1.50 | 1.00 | 2.00 |\n\n方向也要固定：买入在基准价上加滑点，卖出在基准价上减滑点；若市场朝有利方向移动，模型也可能给出负滑点，但比例上限模型通常只描述不利方向。成交量口径必须与模型假设一致；用上一分钟成交量、全天成交量或缺失成交量，会得到截然不同的成本。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Trading Engine / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Brokerage Connection / 结构块 10](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Market Dynamics / 结构块 12](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 1: Logarithmic Scaling / 结构块 33](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 36](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 把成本放回回测：校准、对照与失效边界\n\n把成本放回回测时，应按同一顺序记录四件事：基准价、模型滑点、成交价、手续费。每次下单前用订单和证券估计费用；成交时用滑点模型调整成交价；成交后把两者分别写入流水，便于检查是价格偏移还是费用扣减造成差异。接着做敏感性对照：同一策略分别在零成本、低成本和较高成本三组假设下重跑，观察收益、回撤和比较基准的相对关系是否改变。若结论只在零手续费、零滑点下成立，说明它依赖未计入的成本，不能直接外推。\n\n边界也要写清：手续费估计基于当前订单与证券值，真实收费可能依赖最终成交价或数量；滑点受交易引擎延迟、券商连接、市场波动和订单规模影响，模型只是近似；融券可借数量与借券成本需要单独检查，手续费或滑点模型不能替代它们。最后，任何单一参数都要用可观察的成交记录或明确的费用规则校准；校准不了时，应缩小结论，而不是把模型输出当成精确真相。\n\n依据：[Estimate Fees / 结构块 23](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Trading Engine / 结构块 8](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Brokerage Connection / 结构块 10](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Market Dynamics / 结构块 12](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Set Models / 结构块 15](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)；[Short Availability / 结构块 789](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Short Availability / 结构块 790](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 合成推演：一笔6000股买单的费用与滑点\n\n合成场景：基准价100，上一分钟成交量200000，买入6000股；手续费按基准价p计取，模型 $$c=\\max(1,0.0002 q p)$$，滑点模型 $$s=p\\cdot0.02\\cdot\\min(1,q/V)$$。\n\n先算订单金额 $M=100\\times6000=600000$$，费用 $$c=\\max(1,0.0002\\times600000)=\\max(1,120)=120$$。数量占成交量比例 $$6000/200000=0.03$$，滑点每股 $$s=100\\times0.02\\times0.03=0.06$$，买入成交价100.06。买入现金流出为 $$6000\\times100.06+120=600480$$，相对基准价直接成交的600000，多出480。\n\n若同一笔随后以对称滑点卖出，卖出价约99.94，卖出侧还会再产生约360的滑点金额和120的手续费，往返净损失960.00。这个推演说明：手续费和滑点都要分别进入现金流；只把成交价写成100或只扣一笔固定费用，都会漏掉另一部分。\n\n依据：[Estimate Fees / 结构块 23](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Buy When Fees Are Low / 结构块 39](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Volume Ratio Capped Slippage Model / 结构块 36](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts)\n\n## 把零成本回测当成保守估计\n\n合成策略有100次往返，每次订单价值100、毛利0.80，总毛利80。若回测把手续费和滑点都设为0，账面盈利80。换成固定1美元/单、每往返两单的费用模型，100次往返共200单，费用为200；再加每股0.01、每次1股的滑点，每次往返两单合计0.02，100次往返合计2。总成本约202，净结果为约-122。于是“零成本下盈利”不等于“保守”；对频繁小单，最低收费可能把结论翻负。\n\n反过来，若真实规则确实是零手续费、订单很大且流动性充足，套用固定1美元/单也可能高估成本。错误不在于选了某个模型，而在于没有核对订单规模、收费规则和成交量口径是否匹配，也没有用敏感性对照展示结论对成本假设的依赖。\n\n依据：[Introduction / 结构块 4](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Estimate Fees / 结构块 25](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 1: Fixed Fees / 结构块 35](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)；[Example 2: Buy When Fees Are Low / 结构块 39](https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts)\n\n## 使用时注意\n\n- 只讨论手续费与滑点对单笔回测现金流和成交价的影响，不覆盖完整撮合、市场冲击、借贷成本和组合约束。\n- 示例中的费率、最低收费和滑点公式都是合成设定，不能直接当作某家券商的真实收费。\n- 手续费估计以订单和证券当前值为基础，实际成交价或数量变化时可能不同；需要用自己的成交数据或供应商规则复核。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 从零搭最小可信回测引擎：向量化 shift(1) 与事件驱动撮合状态机\n\n5 行向量化矩阵乘法就能拉出 45 度角冲天的回测净值曲线，可把同一套逻辑放进严谨的事件驱动撮合器，连手续费都还没扣，原本 **+15.69%** 的漂亮行情竟在一周内瞬间反转成 **-6.00%**！这不是玄学，而是数学乘法与真实订单状态机之间的鸿沟。本节带你划清 **向量化回测 shift(1)** 与 **事件驱动回测状态机** 的边界，亲手写出防穿越、带涨跌停/停牌/ADV 约束的最小可信引擎。\n\n## 学完能做什么\n\n- 能辨析向量化回测（高速筛选）与事件驱动状态机（精确撮合与资金占用）的边界，严格用收盘信号→次日开盘/VWAP 成交阻断未来函数。\n- 能在回测撮合器中实现涨跌停板锁死、停牌不可交易与单日成交量参与率（ADV）限额约束，拦截纸面虚假成交。\n\n## 一、向量化回测 shift(1) vs 事件驱动回测状态机\n\n成熟量化管线通常采用两级引擎协同，而非二选一：\n\n| 对比维度 | 向量化回测（Vectorized） | 事件驱动回测状态机（Event-Driven） |\n|---|---|---|\n| **底层抽象** | 整张历史矩阵一次性切片相乘 | 按时间推进：`Market → Signal → Order → Fill → Portfolio` |\n| **核心优势** | 毫秒级初筛数百个候选因子 | 精确建模现金占用、整手、挂单、涨跌停与部分成交 |\n| **最大风险** | 易隐蔽泄露未来信息；默认无限流动性 | 开发调试复杂度更高，运行速度较慢 |\n| **工程定位** | 第一阶段：快速筛选信号直觉 | 第二阶段：立项前可信复核与模拟盘对账 |\n\n在 **向量化回测 shift(1)** 中，最致命的错误是把当日收盘信号直接乘当日收益（偷看 $$C_t$$ 去赚 $$C_{t-1}\\to C_t$$）：\n\n$$\nR_t^{\\text{leaky}} = s_t \\cdot \\frac{C_t - C_{t-1}}{C_{t-1}} \\quad \\Longrightarrow \\quad R_t^{\\text{vec}} = s_{t-1} \\cdot \\frac{C_t - C_{t-1}}{C_{t-1}}\n$$\n\n但即便写了 `shift(1)`，仍藏着第二层隐蔽坑：**信号到成交时间线**。若你在 $$t-1$$ 日收盘后才算出买入信号 $$s_{t-1}=1$$，最早只能在 $$t$$ 日开盘 $$O_t$$（或开盘后半小时 $$\\text{VWAP}_t$$）成交。将收盘到收盘收益拆为隔夜跳空与首日日内两段：\n\n$$\n1 + \\frac{C_t - C_{t-1}}{C_{t-1}} = \\underbrace{\\frac{O_t}{C_{t-1}}}_{\\text{overnight gap}} \\times \\underbrace{\\frac{C_t}{O_t}}_{\\text{intraday hold}}\n$$\n\n收盘信号根本吃不到 $$O_t / C_{t-1}$$ 的隔夜跳空！若标的高开或一字涨停，向量化 `shift(1)` 会把买不到的跳空涨幅白算进收益。只有切到 **事件驱动回测状态机**（如 QuantConnect LEAN 内核），才能彻底解耦信号与成交。\n\n依据：[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)；[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)\n\n## 二、慢动作手算：三大微结构硬约束如何把 +15.69% 撕成 -6.00%\n\n可信撮合器至少必须硬编码 **涨跌停与停牌可成交约束** 与 **成交量参与率 ADV 上限**（单日最多成交当日市场量的 5%–10%）：① 涨停封板拒买（$$O_t \\ge 1.10\\,C_{t-1}$$）；② 跌停封板拒卖（$$O_t \\le 0.90\\,C_{t-1}$$）；③ 停牌冻结（`suspended=True` 或成交量为 0 一律锁死）；④ ADV 裁剪（$$Q_{\\max} = \\lfloor \\gamma V_t \\rfloor$$，本例取 $$\\gamma=10\\%$$）。\n\n把 100,000 元本金放进 6 个交易日行情，对比无约束向量化 `shift(1)` 与受限事件驱动开盘撮合：\n\n| 日期 | 开/收盘 | 昨收与成交量 | 昨信号 | 事件驱动撮合动作 | 持股 / 现金 | 期末净值 |\n|---|---:|---|---:|---|---:|---:|\n| `D1` | `10.00 / 10.20` | 昨收 `10.00`, 量 `10万` | `0` | 观望（收盘发买入 `1`） | `0股 / 100,000` | `100,000` |\n| `D2` | `11.22 / 11.22` | 昨收 `10.20`, 一字涨停 | `1` | **涨停封板拦截！买不进** | `0股 / 100,000` | `100,000` |\n| `D3` | `11.40 / 11.80` | 昨收 `11.22`, 量 `5万` | `1` | ADV 10% 仅买 **5,000 股 @ 11.40**（收盘发卖 `0`） | `5,000股 / 43,000` | `102,000` |\n| `D4` | `11.80 / 11.80` | 昨收 `11.80`, **停牌** | `0` | **停牌锁死！卖不出** | `5,000股 / 43,000` | `102,000` |\n| `D5` | `10.62 / 10.62` | 昨收 `11.80`, 一字跌停 | `0` | **复牌跌停拦截！卖不出** | `5,000股 / 43,000` | `96,100` |\n| `D6` | `10.20 / 10.00` | 昨收 `10.62`, 量 `8万` | `0` | 开板卖出 **5,000 股 @ 10.20** | `0股 / 94,000` | **94,000** |\n\n惊人剪刀差：无约束向量化 `shift(1)` 在 `D2` 吃满 +10% 涨停、在 `D4` 停牌前全身而退，净值高达 **115,686.27 元（+15.69%）**；受限事件驱动仅靠四条微结构规则，在零费率下就把纸面暴利撕成了 **94,000.00 元（-6.00%）**，落差高达 **21.69 个百分点**！\n\n## 三、可执行 Python 实战：最小可信事件驱动回测状态机\n\n```python\ndef run_comparison(bars, init_cash=100000.0, adv_cap=0.10, limit_pct=0.10):\n    vec_nav, prev_sig = init_cash, 0\n    for b in bars:\n        vec_nav *= 1.0 + prev_sig * (b[\"close\"] / b[\"prev_close\"] - 1.0)\n        prev_sig = b[\"signal\"]\n\n    cash, shares, pending_target, ledger = init_cash, 0, 0, []\n    for b in bars:\n        lim_up = b[\"open\"] >= round(b[\"prev_close\"] * (1 + limit_pct), 2) - 1e-9\n        lim_dn = b[\"open\"] <= round(b[\"prev_close\"] * (1 - limit_pct), 2) + 1e-9\n        action = \"HOLD\"\n        if b[\"suspended\"] or b[\"vol\"] <= 0:\n            if (pending_target == 1 and shares == 0) or (pending_target == 0 and shares > 0):\n                action = \"BLOCKED_SUSPENDED\"\n        else:\n            max_qty = int(b[\"vol\"] * adv_cap)\n            if pending_target == 1 and shares == 0:\n                if lim_up:\n                    action = \"BLOCKED_LIMIT_UP\"\n                else:\n                    qty = min(int(cash // b[\"open\"]), max_qty)\n                    cash -= qty * b[\"open\"]\n                    shares += qty\n                    action = f\"BUY {qty}@{b['open']:.2f}\"\n            elif pending_target == 0 and shares > 0:\n                if lim_dn:\n                    action = \"BLOCKED_LIMIT_DOWN\"\n                else:\n                    qty = min(shares, max_qty)\n                    cash += qty * b[\"open\"]\n                    shares -= qty\n                    action = f\"SELL {qty}@{b['open']:.2f}\"\n        nav = cash + shares * b[\"close\"]\n        ledger.append((b[\"date\"], action, shares, round(nav, 2)))\n        pending_target = b[\"signal\"]  # 必须放在撮合与收盘估值之后！\n    return round(vec_nav, 2), round(cash + shares * bars[-1][\"close\"], 2), ledger\n\nbars = [\n    {\"date\": \"D1\", \"open\": 10.00, \"close\": 10.20, \"prev_close\": 10.00, \"vol\": 100000, \"suspended\": False, \"signal\": 1},\n    {\"date\": \"D2\", \"open\": 11.22, \"close\": 11.22, \"prev_close\": 10.20, \"vol\": 20000,  \"suspended\": False, \"signal\": 1},\n    {\"date\": \"D3\", \"open\": 11.40, \"close\": 11.80, \"prev_close\": 11.22, \"vol\": 50000,  \"suspended\": False, \"signal\": 0},\n    {\"date\": \"D4\", \"open\": 11.80, \"close\": 11.80, \"prev_close\": 11.80, \"vol\": 0,      \"suspended\": True,  \"signal\": 0},\n    {\"date\": \"D5\", \"open\": 10.62, \"close\": 10.62, \"prev_close\": 11.80, \"vol\": 15000,  \"suspended\": False, \"signal\": 0},\n    {\"date\": \"D6\", \"open\": 10.20, \"close\": 10.00, \"prev_close\": 10.62, \"vol\": 80000,  \"suspended\": False, \"signal\": 0},\n]\nvec_end, evt_end, log = run_comparison(bars)\nprint(f\"Vectorized={vec_end} ({(vec_end/1e5-1)*100:+.2f}%) | EventDriven={evt_end} ({(evt_end/1e5-1)*100:+.2f}%)\")\nfor row in log:\n    print(row)\n```\n\n## 四、边界反例：回测撮合器仍易漏掉的两类隐性失真\n\n1. **日线 OHLC 止盈止损的「上帝视角顺序」**：日线 K 线同时穿过止盈 +8% 与止损 -4% 时，无法获知日内先涨还是先跌；若默认先止盈会严重虚增收益。防线：同根 K 线双触发一律按保守先止损结算，或下钻分钟级 Bar 核验。\n2. **买单先于卖单结算造出的「免费杠杆」**：多股轮动时若先买新股再卖旧股，旧股跌停/停牌卖不掉会让账户现金偷偷变负，相当于白开免息透支。防线：引擎必须坚持**先卖后买**，严格以卖单实际成交回笼的可用现金作为买单上限。\n\n依据：[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)\n\n## 使用时注意\n\n- 本节最小事件驱动状态机严格限定于离线历史回测与模拟盘对账，不涉及券商柜台接口或实盘自动化下单。\n- 本节引擎尚未扣除佣金、印花税、买卖价差与冲击滑点——下一节我们将把完整交易摩擦账本装配进撮合器。\n\n参考权威来源：[QuantConnect LEAN 开源量化回测与实盘引擎发布流](https://github.com/QuantConnect/Lean/releases.atom)；[Research Guide](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide)；[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "qc-fees",
-        "version": "1d33576e9552e750b85bd10b3bccd3693902960fcf37eb680a54fbf067d77098",
-        "title": "Key Concepts - QuantConnect.com",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "gh-lean-quantconnect",
+        "version": "1e33d15b5ba540d2a6ea341c8c60024c1916faaa49d8ec48d867b86d3c06f77e",
+        "title": "QuantConnect LEAN 开源量化回测与实盘引擎发布流",
+        "author": "QuantConnect LEAN",
+        "url": "https://github.com/QuantConnect/Lean/releases.atom",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对事件驱动回测引擎循环架构、撮合模型（Fill Model）与流动性参与约束设计。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
-      },
-      {
-        "id": "qc-slippage",
-        "version": "a8fb698d0ef96e29e18774227b4676646262a49546c3f386d7da4e76ed2b4877",
-        "title": "Key Concepts - QuantConnect.com",
-        "author": "www.quantconnect.com",
-        "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
-        "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "qc-overfit",
-        "version": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e",
-        "title": "Research Guide - QuantConnect.com",
-        "author": "www.quantconnect.com",
+        "version": "69a988f22b89c22ea4eb458629935556b7161ab805f651c3e213b504a7c8e428",
+        "title": "Research Guide",
+        "author": "QuantConnect Documentation",
         "url": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对量化回测前视偏差排查、信号到成交延迟及离线研究与模拟盘一致性方法。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-metrics",
+        "version": "6db13cb4c5ed427c2fdb8f39514178c000367000b67e1c91c9bd442eebd59e26",
+        "title": "Drawdown and performance objectives",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives",
+        "locator": "参见文末「使用时注意」参考权威来源与对应官方章节",
+        "teachingUse": "核对受限撮合前后净值曲线、回撤及绩效对比评估口径。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某回测买入1000股，基准价50元，成交价按50.05元计入，另收手续费3元。关于这笔交易的成本，哪项判断最准确？",
+    "question": "研究员写了一行向量化回测代码 `strat_ret = (close > ma20).astype(int) * close.pct_change()`，跑出惊人的年化 +45% 收益。这行代码漏掉了哪一步最致命的时序约束？",
     "options": [
-      "滑点成本为50元，手续费为3元；两者都应进入回测，且滑点模型只是近似。",
-      "滑点成本为3元，手续费为50元；因为手续费按成交价差计算。",
-      "滑点可能为负，所以这笔交易不应记录滑点成本，只记录手续费即可。"
+      "没有把均线窗口改成指数移动平均 EMA。",
+      "漏掉了仓位滞后移位 shift(1) 与次日开盘/VWAP 成交延迟：当日收盘价 close 尚未形成前根本不知道是否站上均线，直接乘当日涨跌幅构成了严重的未来函数。",
+      "收益率应该用对数收益率而非算术百分比变化。"
     ],
-    "correctIndex": 0,
-    "explanation": "成交价高于基准价，滑点为(50.05-50)×1000=50元；手续费是另外扣除的3元。两项影响路径不同，一个改成交价，一个扣现金，都要在回测中体现，而且模型估计可能与真实成交不同。选项B把两者对调；选项C把“滑点可能为负”误当成“可以不记录”，但这笔交易的成交价已经高于基准价，存在正的滑点成本。"
+    "correctIndex": 1,
+    "explanation": "当日收盘后才能计算出 close > ma20 的信号，此时当日涨幅 close.pct_change() 早已发生。不加 shift(1) 直接相乘等于用盘后答案去买盘前股票，必然造出虚假高收益；严格回测更应落实收盘信号→次日开盘或 VWAP 成交时间线。"
   },
   "concepts": [
-    "手续费",
-    "滑点",
-    "成交价"
+    "向量化回测 shift(1)",
+    "事件驱动回测状态机",
+    "信号到成交时间线",
+    "涨跌停与停牌可成交约束",
+    "成交量参与率 ADV 上限"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.528Z",
+    "note": "已完成量化研究基础第 3 节编审：含向量化 vs 事件驱动架构对比、收盘到次日开盘时间线拆解、6 日微结构手算账本（+15.69% 反转至 -6.00%）、可执行纯 Python 最小撮合状态机及 5 项星图概念锚点；保留来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
     "sourceHashes": {
-      "qc-fees": "1d33576e9552e750b85bd10b3bccd3693902960fcf37eb680a54fbf067d77098",
-      "qc-slippage": "a8fb698d0ef96e29e18774227b4676646262a49546c3f386d7da4e76ed2b4877",
-      "qc-overfit": "3fcfb87a0a00d76ef28f284e78086c4812bbce4183cb7bacfbab1c8fad30f87e"
+      "gh-lean-quantconnect": "1e33d15b5ba540d2a6ea341c8c60024c1916faaa49d8ec48d867b86d3c06f77e",
+      "qc-overfit": "69a988f22b89c22ea4eb458629935556b7161ab805f651c3e213b504a7c8e428",
+      "qc-metrics": "6db13cb4c5ed427c2fdb8f39514178c000367000b67e1c91c9bd442eebd59e26"
     },
     "sourceUrls": {
-      "qc-fees": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/transaction-fees/key-concepts",
-      "qc-slippage": "https://www.quantconnect.com/docs/v2/writing-algorithms/reality-modeling/slippage/key-concepts",
-      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide"
+      "gh-lean-quantconnect": "https://github.com/QuantConnect/Lean/releases.atom",
+      "qc-overfit": "https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/research-guide",
+      "qc-metrics": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives"
     },
-    "contractHash": "667d6d0f58b1630ba62ded694ef0bb42037b4810d1b7ade416b1101d027d270b"
+    "contractHash": "9b9ecc547d3cfb7543fa8dc88a76eef3f90203c0773f2ecf39ec0617b2264a0b"
   }
 }

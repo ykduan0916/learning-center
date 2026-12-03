@@ -202,8 +202,8 @@ test("课程起点诊断保存、独立原答及首页接续，同主题之外�
   await expect(
     page.getByRole("radio", { name: "深入强化", exact: true }),
   ).toBeChecked();
-  await expect(page.locator(".course-diagnostic fieldset")).toHaveCount(5);
-  await expect(page.getByText("本次安排 6 节", { exact: true })).toBeVisible();
+  await expect(page.locator(".course-diagnostic fieldset")).toHaveCount(6);
+  await expect(page.getByText("本次安排 7 节", { exact: true })).toBeVisible();
   await page.goto("/explore/knowledge-modeling");
   await page.getByRole("radio", { name: "进入应用", exact: true }).check();
   const pack = JSON.parse(

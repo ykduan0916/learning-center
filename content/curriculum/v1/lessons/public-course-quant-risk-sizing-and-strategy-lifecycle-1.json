@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1",
+      "version": "3.0.0",
+      "title": "仓位几何与杠杆红线：Kelly 准则、分数凯利（Fractional Kelly）、波动率拖拽与破产概率",
+      "subtitle": "内置 10 分钟波动率拖拽速通卡：从伊藤引理严格推导连续复利增长率与 Kelly 最优杠杆，剖析半凯利用 25% 方差换取 75% 增速的帕累托奇迹，并以 500 路径蒙特卡洛仿真揭示参数估计误差下的过度杠杆破产悬崖。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-goal-1",
+          "statement": "能推导连续复利几何增长率 g = μ - σ²/2，手算正期望策略加过头杠杆后反致长期归零的临界点。",
+          "evidence": "严格推导连续复利增长率 g(f) = r_f + f(μ-r_f) - 0.5 f²σ²，精确标定 f* 最优杠杆与 2f* 归零悬崖。"
+        },
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-goal-2",
+          "statement": "能结合均值与方差参数估计误差，用半凯利/四分之一凯利把大幅缩水回撤的风险换取仅小幅牺牲的长期复利增速。",
+          "evidence": "量化对比四分之一/半凯利/全凯利在参数高估 2 倍时的复利增速与 50% 回撤破产概率差异。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-start-1",
+          "statement": "建议已完成量化验证与组合构建课程，了解年化收益率、波动率与夏普比率；对复利与算术均值差异不熟悉者，先展开正文首章「10 分钟速通卡」。",
+          "checkPrompt": "某策略回测年化超额收益 $$\\hat{\\mu} - r_f = 12\\%$$、年化波动率 $$\\hat{\\sigma} = 20\\%$$（夏普 `0.60`），由此算得理论满凯利杠杆 $$\\hat{f}^* = 0.12 / 0.20^2 = 3.0\\times$$。如果未来真实样本外超额收益打对折（仅 `6%`，波动仍 `20%`），坚持按满凯利 `3.0x` 运行与改用半凯利 `1.5x` 运行相比，结果是？",
+          "ifUnknown": "先完成起点自测直面高胜率加杠杆归零的悖论，再依次吃透速通卡、凯利抛物线与蒙特卡洛仿真。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 50,
+        "basis": "含 10 分钟波动率拖拽速通卡、连续 Kelly 推导、分数凯利误差容错与 500 路径 Python 仿真。"
+      },
+      "materials": [
+        {
+          "id": "mit-18s096-quant",
+          "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052"
+        },
+        {
+          "id": "nyu-quant-econ",
+          "version": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4"
+        },
+        {
+          "id": "qc-metrics",
+          "version": "fdfa11f8590fd884d1e2cf90b67dd8e966c622b8925ef5dd0d416140cd567f1e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某研究策略的历史表现如下：无风险利率 $$r_f = 2\\%$$，策略年化超额期望收益 $$\\mu - r_f = 12\\%$$，年化波动率 $$\\sigma = 20\\%$$（夏普比率 `0.60`）。\n\n请完成三步仓位几何核算与风控决策：\n1. **计算最优与临界红线**：基于 **几何复利增长率最大化** 公式 $$g(f) = r_f + f(\\mu - r_f) - \\frac{1}{2} f^2 \\sigma^2$$，精确算出 **Kelly 最优杠杆公式** 对应的 $$f^*$$、最大几何增速 $$g(f^*)$$ 以及超额复利跌回 0 的过度杠杆临界点 $$2f^*$$；\n2. **半凯利帕累托权衡**：计算采用半凯利（$$c = 0.5, \\; f = 1.5\\times$$）与四分之一凯利（$$c = 0.25, \\; f = 0.75\\times$$）分别保留了多少比例的最大超额复利增速，以及各自将组合方差压缩到了满凯利的几分之几；\n3. **估计误差与破产防护**：结合连续扩散过程下的腰斩概率公式 $$P(\\text{DD} \\ge D) = (1 - D)^{2/c - 1}$$，比较满凯利（$$c=1$$）与半凯利（$$c=0.5$$）一生触及 **50% 回撤** 的理论概率，并说明为何量化研究通常将仓位上限锁在半凯利或以下。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "f* = 0.12 / 0.04 = 3.0x；c 倍凯利的超额增速占比为 2c - c²，方差占比为 c²！代入 c=0.5 得增速 75%、方差 25%，触及 50% 回撤概率从 0.5^1 = 50% 骤降至 0.5^3 = 12.5%。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **最优杠杆与归零红线**：$$f^* = \\frac{0.12}{0.20^2} = \\mathbf{3.00\\times}$$，最大复利增速 $$g(f^*) = 2\\% + \\frac{1}{2}(0.60)^2 = \\mathbf{20.0\\%}$$。双倍临界点为 $$2f^* = \\mathbf{6.00\\times}$$，此时 $$g(6.0) = 2\\% + 72\\% - 72\\% = 2\\%$$（超额增速归零）；一旦超过 `6.0x`（如 `7.5x`），$$g(7.5) = -20.5\\%$$，必然走向长期破产。\n2. **分数凯利权衡**：超额增速保留比例为 $$2c - c^2$$、方差比例为 $$c^2$$。**半凯利**（$$c=0.5, f=1.5\\times$$）保留了 **75.0%** 的最大超额增速（$$g = 15.5\\%$$），却仅承受 **25.0%** 的方差（年化波动腰斩至 `30%`）；**四分之一凯利**（$$c=0.25, f=0.75\\times$$）保留 **43.75%** 超额增速（$$g = 9.87\\%$$），方差狂压至 **6.25%**（年化波动仅 `15%`）。\n3. **估计误差与腰斩概率**：按 $$P(\\text{DD} \\ge 50\\%) = 0.5^{2/c - 1}$$，满凯利（$$c=1$$）在无限时间下触及腰斩的概率高达 **50.0%**，而半凯利（$$c=0.5$$）骤降四倍至 **12.5%**（四分之一凯利更低至 $$0.5^7 \\approx 0.78\\%$$）。更关键的是，真实均值估计误差往往高达 ±50%，半凯利提供天然安全缓冲，即便样本外夏普腰斩也不会误闯 $$> 2f_{\\text{true}}^*$$ 的毁灭区。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某策略回测年化超额收益 $$\\hat{\\mu} - r_f = 12\\%$$、年化波动率 $$\\hat{\\sigma} = 20\\%$$（夏普 `0.60`），由此算得理论满凯利杠杆 $$\\hat{f}^* = 0.12 / 0.20^2 = 3.0\\times$$。如果未来真实样本外超额收益打对折（仅 `6%`，波动仍 `20%`），坚持按满凯利 `3.0x` 运行与改用半凯利 `1.5x` 运行相比，结果是？",
+      "transfer": {
+        "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-transfer",
+        "version": "3.0.0",
+        "prompt": "一位交易员拿来一个历史胜率极高（92% 胜率，平时每次小赚 `+1%`，8% 概率遭遇肥尾大亏 `-10%`）的期权卖方仿真策略。他直接用历史均值与样本方差套用连续高斯 **Kelly 最优杠杆公式** $$f^* = \\mu / \\sigma^2$$ 算出了一个极高的建议杠杆倍数。\n\n请指出把高斯连续 Kelly 公式照搬到「高胜率、左偏肥尾、离散跳空」策略上潜藏哪两大致命数学破产漏洞，并给出正确求解思路。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的量化推导与实证依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **左偏跳空破坏连续扩散假设**：连续公式 $$g(f) = r_f + f(\\mu-r_f) - \\frac{1}{2}f^2\\sigma^2$$ 源自二阶泰勒展开，严格依赖连续小步布朗运动（高阶偏度、峰度项为 0）。面对 `8%` 概率瞬时暴跌 `-10%` 的离散跳空，只要杠杆 $$f \\ge 10\\times$$，单次跳空就会令 $$1 + f(-0.10) \\le 0$$——账户在一秒内直接爆仓归零（$$\\ln(0) = -\\infty$$），而高斯二阶近似对此毫无察觉！\n2. **高阶左偏惩罚项被遗漏**：将 $$\\ln(1 + f R)$$ 做更高阶展开，负偏度（三次项 $$+\\frac{1}{3}f^3 \\mathbb{E}[R^3] < 0$$）与肥尾超额峰度（四次项 $$-\\frac{1}{4}f^4 \\mathbb{E}[R^4] < 0$$）都在剧烈向下拽低真实复利增长率。\n3. **正确求解思路**：绝不用 $$\\mu/\\sigma^2$$ 近似，必须直接数值最大化离散/重尾期望对数效用 $$\\max_f \\mathbb{E}[\\ln(1 + f R)]$$（严格满足支撑集边界 $$1 + f R_{\\min} > 0$$ 防止单步爆仓），再叠加上限截断、分数凯利（通常 $$\\le 0.25\\sim 0.50$$）及极端压力情景测试。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "几何复利增长率推导与波动率拖拽临界点",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误用算术期望收益决定杠杆，认为只要正期望就能无限放大杠杆提速。"
+            },
+            {
+              "level": 1,
+              "description": "知道高杠杆有风险，但未准确写出 -0.5 f²σ² 拖拽项或算错 f* 与 2f* 归零边界。"
+            },
+            {
+              "level": 2,
+              "description": "严谨推导几何复利增长抛物线，清晰揭示高胜率策略超过 2f* 后如何必然走向长期归零。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」的 60% 胜率硬币算例与第 1 节凯利抛物线表，验算 f = 2f* 时超额增长率为 0。",
+          "goalIds": [
+            "public-course-quant-risk-sizing-and-strategy-lifecycle-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "分数凯利估计误差保护与肥尾破产边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "照搬满凯利或高斯公式给重尾策略配仓，忽视均值估计误差与离散跳空爆仓漏洞。"
+            },
+            {
+              "level": 1,
+              "description": "知道半凯利更稳健，但未量化 75% 增速 vs 25% 方差权衡或未指出左偏肥尾对二阶近似的破坏。"
+            },
+            {
+              "level": 2,
+              "description": "精确运用分数凯利容错法则与腰斩概率公式，识别左偏跳空边界并改用精确期望对数效用与分数折减。"
+            }
+          ],
+          "remediation": "运行第 3 节 500 路径 Python 蒙特卡洛代码，对比真实均值腰斩时 EstHalf 与 EstFull 的中位复利与 50% 回撤概率。",
+          "goalIds": [
+            "public-course-quant-risk-sizing-and-strategy-lifecycle-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化研究、风险仿真与模拟盘审计采用分项量规自评，程序检查提交完整度；教学算例仅用于方法论训练，不构成任何投资建议或实盘交易指令。"
+    },
+    "dataset": {
+      "id": "public-course-quant-risk-sizing-and-strategy-lifecycle-1-scenario",
+      "version": "3.0.0",
+      "title": "连续 Kelly 抛物线与 500 路径分数凯利蒙特卡洛财富仿真情境",
+      "provenance": "基于 MIT 18.S096 随机微积分与复利增长推导、QuantEcon 动态财富规划教材与 QuantConnect 回撤指标文档构造的教学合成仿真情境。",
+      "purpose": "检验学习者对波动率拖拽、Kelly 最优杠杆、分数凯利估计误差容错与破产回撤概率的数学推导与仿真验证能力。",
+      "grain": "500 条独立 5 年期（1,260 交易日）蒙特卡洛财富轨迹与各杠杆档位统计分位。",
+      "coverage": "覆盖离散硬币拖拽直觉、伊藤引理连续复利公式、分数凯利增速/方差比、参数高估容错实验与左偏肥尾边界。",
+      "timeSemantics": "离线 5 年蒙特卡洛随机路径仿真，不涉及实盘交易执行。",
+      "limitations": [
+        "连续高斯 Kelly 公式仅适用于近似对称、无极端跳空缺口的日频组合收益；卖权或高杠杆合约须改用精确离散对数效用优化。",
+        "实际多策略组合还须考虑相关性飙升与保证金追加（Margin Call）强制平仓约束，不能仅按单策略凯利独立加总。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 仓位几何与杠杆红线：Kelly 准则、分数凯利（Fractional Kelly）、波动率拖拽与破产概率\n\n量化界最痛心的悲剧，莫过于研究员辛辛苦苦挖出一个真实有效的正期望策略，却因为盲目加了过头杠杆而在震荡中提前爆仓出局。决定你长期财富终点的，从来不是单期算术平均收益率，而是复利累乘的**几何增长率**。本节用 10 分钟速通卡直击波动率拖拽的残酷真相，严格推导 **几何复利增长率最大化** 与 **Kelly 最优杠杆公式**，揭示 **分数凯利估计误差保护** 的帕累托优势，并用 500 路径蒙特卡洛仿真量化 **过度杠杆破产概率**。\n\n## 学完能做什么\n\n- 推导连续复利几何增长率 $$g = \\mu - \\sigma^2/2$$，手算正期望策略加过头杠杆后反致长期归零的临界点。\n- 结合均值与方差参数估计误差，用半凯利/四分之一凯利把大幅缩水回撤的风险换取仅小幅牺牲的长期复利增速。\n\n## 【10 分钟速通卡】高胜率策略为什么加了 3 倍杠杆反而会长期归零（波动率拖拽直觉）\n\n先看一笔算术期望极诱人的游戏：每次下注有 **60% 胜率** 赚 `+20%`、**40% 败率** 亏 `-20%`。算术平均每轮净赚 $$0.6 \\times 20\\% - 0.4 \\times 20\\% = \\mathbf{+4.0\\%}$$！可如果你把全部资金持续滚雪球复利玩 50 轮，结果完全取决于杠杆倍数 $$L$$ 下的单轮几何复利因子 $$(1 + 0.2L)^{0.6}(1 - 0.2L)^{0.4}$$：\n\n| 杠杆倍数 | 赢 / 输幅度 | 算术均值/轮 | 几何复利/轮 | 连续滚动 50 轮后财富倍率 | 长期结局 |\n|---|---|---:|---:|---:|---|\n| `1x` 基准 | `+20% / -20%` | `+4.0%` | **`+2.03%`** | **`2.74x`** | 稳健翻倍复利 |\n| `2x` 加倍 | `+40% / -40%` | `+8.0%` | **`-0.24%`** | `0.89x` | 胜率 60% 却开始缩水！ |\n| **`3x` 重仓** | `+60% / -60%` | `+12.0%` | **`-8.10%`** | **`0.015x`（亏掉 98.5%）** | **必然归零破产！** |\n\n为什么算术期望飙升到每轮 `+12%`，钱包却 50 轮就几乎清零？因为**亏钱与赚钱极度不对称**——跌 `60%` 后剩下 `0.40`，接下来哪怕大涨 `60%`，$$0.40 \\times 1.60 = 0.64$$，依然巨亏 `36%`！杠杆把收益线性放大 $$L$$ 倍的同时，把吞噬本金的方差拖累按平方 $$L^2$$ 疯狂放大，这就是 **波动率拖拽数学本质**。\n\n## 一、连续复利增长率与 Kelly 最优杠杆公式\n\n设资产遵循几何布朗运动，以杠杆倍数 $$f$$ 投资超额收益为 $$\\mu - r_f$$、波动率为 $$\\sigma$$ 的策略，财富动态为 $$dW_t/W_t = [r_f + f(\\mu - r_f)]dt + f\\sigma dB_t$$。对 $$\\ln W_t$$ 应用伊藤引理，立得 **几何复利增长率最大化** 的核心目标函数：\n\n$$\ng(f) = \\frac{1}{T}\\mathbb{E}\\left[\\ln \\frac{W_T}{W_0}\\right] = r_f + f(\\mu - r_f) - \\frac{1}{2} f^2 \\sigma^2\n$$\n\n那项 $$-\\frac{1}{2} f^2 \\sigma^2$$ 正是精确刻画 **波动率拖拽数学本质** 的二次罚项！对开口向下的抛物线 $$g(f)$$ 求导令 $$g'(f) = 0$$，即得 **Kelly 最优杠杆公式** 与最高复利增速：\n\n$$\nf^* = \\frac{\\mu - r_f}{\\sigma^2} = \\frac{\\text{SR}}{\\sigma}, \\qquad g(f^*) = r_f + \\frac{1}{2}\\text{SR}^2, \\qquad g(2f^*) = r_f\n$$\n\n抛物线揭示了三条铁律：① **收益按 $$f$$ 增长、拖拽按 $$f^2$$ 飙升**；② **双倍凯利 $$2f^*$$ 是零增长悬崖**——超过 $$2f^*$$ 后长期几何复利低于无风险利率乃至跌为负值，诱发 **过度杠杆破产概率**；③ 在峰顶 $$f^*$$ 附近曲线极其平缓，向左退半步几乎不损增速却能腰斩波动！\n\n依据：[MIT 18.S096: Topics in Mathematics with Applications in Finance](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)\n\n## 二、分数凯利估计误差保护：25% 方差换取 75% 最高增速\n\n将杠杆设为满凯利的 $$c$$ 倍（$$f = c \\cdot f^*$$），代入抛物线立得超额复利占比 $$2c - c^2$$、组合方差占比 $$c^2$$，且连续扩散下生命周期触及回撤 $$D$$ 的概率满足 $$P(\\text{DD} \\ge D) = (1 - D)^{2/c - 1}$$。以经典策略 $$r_f=2\\%, \\; \\mu-r_f=12\\%, \\; \\sigma=20\\%$$（$$f^*=3.0\\times$$）为例：\n\n| 档位 $$c$$ | 杠杆 $$f$$ | 理论复利 $$g(f)$$ | 超额增速占比 | 方差占比 | 理论年化波动 | 终身腰斩概率 $$P(\\text{DD}\\ge 50\\%)$$ |\n|---|---:|---:|---:|---:|---:|---:|\n| `0.25x` 四分之一 | `0.75x` | `+9.87%` | `43.8%` | `6.25%` | `15.0%` | **`0.78%`** |\n| **`0.50x` 半凯利** | **`1.50x`** | **`+15.50%`** | **`75.0%`** | **`25.0%`** | **`30.0%`** | **`12.5%`** |\n| `1.00x` 满凯利 | `3.00x` | `+20.00%` | `100.0%` | `100.0%` | `60.0%` | **`50.0%`** |\n| `2.00x` 双倍悬崖 | `6.00x` | `+2.00%` | `0.0%` | `400.0%` | `120.0%` | `100.0%` |\n| `2.50x` 毁灭区 | `7.50x` | **`-20.50%`** | `-125.0%` | `625.0%` | `150.0%` | `100.0%` |\n\n**分数凯利估计误差保护** 更是机构生存的护身符：真实量化回测的均值 $$\\hat{\\mu}$$ 极易被过拟合高估一倍。如果样本外真实超额收益仅 `6%`（真实 $$f_{\\text{true}}^* = 1.5\\times$$），坚持按高估参数跑「满凯利 `3.0x`」恰好一头撞上真实 `2f*` 零增长悬崖，而「半凯利 `1.5x`」反而精准命中真实复利峰值！\n\n依据：[Drawdown and performance objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)\n\n## 三、Python 蒙特卡洛仿真：500 条 5 年财富路径实证\n\n```python\nimport math, random, statistics as st\n\ndef sim_kelly(true_mu_ex, sig, rf, f_map, paths=500, yrs=5, seed=101):\n    rng, steps, dt = random.Random(seed), yrs * 252, 1.0 / 252.0\n    z_mat = [[rng.gauss(0.0, 1.0) for _ in range(steps)] for _ in range(paths)]\n    print(f\"=== 真实超额收益={true_mu_ex*100:.0f}% ({paths}路径 x {yrs}年) ===\")\n    for tag, f in f_map:\n        finals, mdds, half_cnt = [], [], 0\n        for p in range(paths):\n            w, pk, mdd = 1.0, 1.0, 0.0\n            for z in z_mat[p]:\n                w *= max(1e-6, 1.0 + (rf + f * true_mu_ex) * dt + f * sig * (dt ** 0.5) * z)\n                if w > pk: pk = w\n                dd = 1.0 - w / pk\n                if dd > mdd: mdd = dd\n            finals.append(w); mdds.append(mdd); half_cnt += int(mdd >= 0.50)\n        mw = st.median(finals)\n        print(f\"{tag:12s} f={f:4.2f}x | medW={mw:5.2f}x CAGR={(mw**(1/yrs)-1)*100:+6.2f}% \"\n              f\"| avgMDD={st.mean(mdds)*100:4.1f}% P(>=50%)={half_cnt/paths*100:5.1f}%\")\n\nsim_kelly(0.12, 0.20, 0.02, [(\"0.25x Kelly\", 0.75), (\"0.50x Half\", 1.50),\n                              (\"1.00x Full\", 3.00), (\"2.50x Ruin\", 7.50)])\nsim_kelly(0.06, 0.20, 0.02, [(\"Est Half\", 1.50), (\"Est Full\", 3.00)])\n```\n\n| 情景与档位 | 5 年中位财富 | 中位年化 CAGR | 平均最大回撤 | 5 年内腰斩概率 $$P(\\text{MDD}\\ge 50\\%)$$ |\n|---|---:|---:|---:|---:|\n| 无误差：`0.50x` 半凯利 | `2.14x` | `+16.46%` | `43.0%` | **`27.4%`** |\n| 无误差：`1.00x` 满凯利 | `2.68x` | `+21.79%` | `69.9%` | **`94.8%`** |\n| 无误差：`2.50x` 过度杠杆 | **`0.33x`** | **`-19.82%`** | **`97.1%`** | **`100.0%`** |\n| 均值高估 2 倍：**估半凯利 `1.5x`** | **`1.37x`** | **`+6.44%`** | `49.0%` | **`44.0%`** |\n| 均值高估 2 倍：估满凯利 `3.0x` | `1.09x` | `+1.72%` | **`76.2%`** | **`98.4%`** |\n\n## 四、多资产凯利矩阵推广与左偏肥尾破产反例\n\n把单策略凯利推广到 $$N$$ 条相关策略构成的投资组合，最优杠杆向量恰好与无约束均值-方差切点向量形式同构：\n\n$$\n\\mathbf{f}^* = \\Sigma^{-1}(\\boldsymbol{\\mu} - r_f \\mathbf{1}), \\qquad g(\\mathbf{f}^*) = r_f + \\frac{1}{2}(\\boldsymbol{\\mu} - r_f \\mathbf{1})^\\top \\Sigma^{-1}(\\boldsymbol{\\mu} - r_f \\mathbf{1})\n$$\n\n这瞬间把仓位几何与组合构建课程严密接轨：一旦 $$\\Sigma$$ 存在高维病态或 $$\\boldsymbol{\\mu}$$ 存在估计误差，多资产满凯利立刻退化成剧烈的误差放大器！实务中必须先对 $$\\Sigma$$ 施加 **Ledoit-Wolf 收缩**、对 $$\\boldsymbol{\\mu}$$ 施加样本外 DSR 折扣，再统一乘以分数凯利安全系数（$$0.25\\sim 0.50$$）。\n\n同时务必警惕**左偏肥尾跳空反例**（如 92% 胜率小赚 `+1%`、8% 概率瞬时暴跌 `-10%` 的模拟卖权策略）：连续凯利公式依赖二阶泰勒展开，完全看不见负偏度三次项与肥尾四次项；一旦杠杆 $$f \\ge 10\\times$$，单次跳空就会令 $$1 + f(-0.10) \\le 0$$ 直接瞬时归零！面对任何非对称重尾分布，绝不能照搬 $$\\mu/\\sigma^2$$，必须直接数值最大化精确期望对数效用 $$\\max_f \\mathbb{E}[\\ln(1 + fR)]$$ 并严守无破产支撑边界 $$1 + fR_{\\min} > 0$$。\n\n## 使用时注意\n\n- 连续公式假设对称高斯无跳空；对于左偏肥尾（如卖权）策略须直接数值优化离散 $$\\mathbb{E}[\\ln(1+fR)]$$ 且严守 $$1+fR_{\\min}>0$$，并将实务仓位普遍封顶在 `0.25x–0.50x` 分数凯利。本节仅用于仓位数学仿真教学，不构成实盘杠杆交易指令。\n\n参考权威来源：[MIT 18.S096](https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/)；[QuantEcon Python 公开教材](https://python.quantecon.org/intro.html)；[QuantConnect Performance Objectives](https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives)。\n\n教学案例为合成量化研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-18s096-quant",
+        "version": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+        "title": "MIT 18.S096: Topics in Mathematics with Applications in Finance",
+        "author": "MIT OpenCourseWare",
+        "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院量化金融数学公开课，覆盖几何复利增长、随机微积分伊藤引理与凯利最优仓位推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyu-quant-econ",
+        "version": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4",
+        "title": "QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）",
+        "author": "QuantEcon · Thomas Sargent & John Stachurski",
+        "url": "https://python.quantecon.org/intro.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "QuantEcon Python 量化经济与随机过程权威公开教材，涵盖复利财富路径、动态配置与蒙特卡洛仿真。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "qc-metrics",
+        "version": "fdfa11f8590fd884d1e2cf90b67dd8e966c622b8925ef5dd0d416140cd567f1e",
+        "title": "Drawdown and performance objectives",
+        "author": "QuantConnect Documentation",
+        "url": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "量化绩效与回撤目标函数官方文档，定义最大回撤、夏普比率与风险调整收益核验指标。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某策略回测年化超额收益 $$\\hat{\\mu} - r_f = 12\\%$$、年化波动率 $$\\hat{\\sigma} = 20\\%$$（夏普 `0.60`），由此算得理论满凯利杠杆 $$\\hat{f}^* = 0.12 / 0.20^2 = 3.0\\times$$。如果未来真实样本外超额收益打对折（仅 `6%`，波动仍 `20%`），坚持按满凯利 `3.0x` 运行与改用半凯利 `1.5x` 运行相比，结果是？",
+    "options": [
+      "满凯利 3.0x 恰好撞上真实策略的 2f* 零增长悬崖（超额复利归零且承受 60% 剧烈波动），而半凯利 1.5x 反而精准落在真实最优满凯利点上！",
+      "满凯利 3.0x 依然比半凯利 1.5x 长期复利更高，只是短期波动大一点。",
+      "只要策略真实超额收益大于 0（+6%），加 3 倍杠杆长期几何复利必然跑赢无风险利率。"
+    ],
+    "correctIndex": 0,
+    "explanation": "当真实超额收益仅 `6%`、波动 `20%` 时，真实凯利最优杠杆降至 $$f_{\\text{true}}^* = 0.06 / 0.04 = 1.5\\times$$，其双倍零增长悬崖恰好在 $$2 f_{\\text{true}}^* = 3.0\\times$$！因此按高估参数运行「满凯利 3.0x」不仅把全部超额复利拖拽归零，还承受 60% 年化波动与近乎必然的腰斩回撤；而保守的「半凯利 1.5x」恰巧命中真实最优复利峰值！"
+  },
+  "concepts": [
+    "几何复利增长率最大化",
+    "Kelly 最优杠杆公式",
+    "波动率拖拽数学本质",
+    "分数凯利估计误差保护",
+    "过度杠杆破产概率"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成仓位风控第 1 节编审：内置 10 分钟波动率拖拽速通卡、连续 Kelly 抛物线与分数凯利容错表、可执行 500 路径纯 Python 蒙特卡洛仿真与 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "mit-18s096-quant": "93046e1b41022b1c9e272a38ef268c76f16b8a891d7ec24e6d92d5f7e3797052",
+      "nyu-quant-econ": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4",
+      "qc-metrics": "fdfa11f8590fd884d1e2cf90b67dd8e966c622b8925ef5dd0d416140cd567f1e"
+    },
+    "sourceUrls": {
+      "mit-18s096-quant": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+      "nyu-quant-econ": "https://python.quantecon.org/intro.html",
+      "qc-metrics": "https://www.quantconnect.com/docs/v2/cloud-platform/optimization/objectives"
+    },
+    "contractHash": "4abfe4d133496e0b4011c056d1e0ecd01b21b0ce4be3211d69d24785bb6c7e44"
+  }
+}

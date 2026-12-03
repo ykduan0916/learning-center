@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-forecasting-5",
+      "version": "3.0.0",
+      "title": "多变量时序与概率预测校准：VAR 向量自回归、Granger 预测边界与 Pinball Loss 评估",
+      "subtitle": "把预测从单变量点估计升维至多变量动态系统与完整分布校准：构建平稳 VAR(p) 与 Cholesky 脉冲响应敏感性检验，严守 Granger 非因果边界，并用 Pinball Loss、Winkler 评分与 80%/95% 区间覆盖率打败正态尾部低估。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-forecasting-5-goal-1",
+          "statement": "能构建平稳多变量 VAR 模型并解释脉冲响应（IRF），严格划清 Granger 预测相关性与真实结构因果干预的界线。",
+          "evidence": "完成双变量平稳 VAR(1) 特征根检查、Cholesky 排序反转对比及共同混杂因子 Granger 反例剖析。"
+        },
+        {
+          "id": "public-course-forecasting-5-goal-2",
+          "statement": "能用 Pinball Loss（弹球损失）与样本外 80%/95% 区间覆盖率检验审计概率预测的校准度，防止正态假设严重低估金融尾部风险。",
+          "evidence": "完成静态正态区间与动态 GARCH-FHS 经验分位区间的 Pinball Loss、Winkler 评分及覆盖独立性审计。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-forecasting-5-start-1",
+          "statement": "已完成本课前 4 节，掌握 ADF/KPSS 平稳性检验、ARIMA 滞后结构与 GARCH 条件异方差建模。",
+          "checkPrompt": "研究员对两个平稳金融指标运行 Granger 检验，得到 $$F = 731.5, \\, p < 10^{-100}$$，于是直接向投研委员会汇报「指标 A 因果驱动指标 B，干预 A 必将改变 B」；同时另一团队报告某静态正态 95% 风险区间在 500 天里恰好覆盖 95% 样本，却把全部 25 次突破中的 18 次集中在同一场两周暴跌里。这两份汇报各自踩中了哪条致命红线？",
+          "ifUnknown": "先记录你对“Granger 因果误读”与“危机期扎堆突破”的质疑，再进入正文对照理论与脚本验证。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含平稳 VAR(p) 参数账本、Cholesky 排序敏感性、Granger 混杂反例、Pinball Loss 与区间覆盖率校准推导及纯 Python 全流程审计脚本。"
+      },
+      "materials": [
+        {
+          "id": "statsmodels-tsa",
+          "version": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812"
+        },
+        {
+          "id": "hyndman-fpp3",
+          "version": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914"
+        },
+        {
+          "id": "arch-garch-docs",
+          "version": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-forecasting-5-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "你正在审核两份多变量预测与风控概率校准报告：\n- **报告甲（多变量传导）**：对利率变动 $$X_t$$ 与信用利差变动 $$Y_t$$ 建立双变量平稳 `VAR(1)`，残差同期相关系数高达 $$\\rho_{12} = 0.665$$。采用 Cholesky 排序 `[X, Y]` 时，1 倍标准差 $$X$$ 冲击对 $$Y$$ 的当期脉冲响应为 `+0.658`、第 1 期为 `+0.704`；把排序翻转为 `[Y, X]` 后，当期响应变成 `0.000`、第 1 期骤降至 `+0.377`。同时 Granger 检验显示 $$X \\to Y$$ 极显著（$$F = 61.78, \\, p < 10^{-14}$$）。\n- **报告乙（概率区间审计）**：某厚尾资产在 500 天样本外测试中，静态正态 95% 区间（$$\\tau = 0.025, 0.975$$）实测覆盖率仅 `92.2%`，左尾 Pinball Loss 为 `9.94 bp`，Winkler 评分 `696.7 bp`；改用动态 GARCH 滤波叠加经验残差分位（FHS）后，覆盖率回到 `95.8%`，左尾 Pinball Loss 降至 `8.59 bp`，Winkler 评分降至 `587.6 bp`。\n\n请完成专业评审：\n1. 解释为何在残差同期相关性高达 `0.665` 时，Cholesky 排序一换 **脉冲响应函数 IRF** 就发生剧变，以及报告甲能否单凭 $$F = 61.78$$ 宣称“$$X$$ 在结构因果上驱动了 $$Y$$”；\n2. 写出 $$\\tau = 0.025$$ 时的 **分位数 Pinball Loss** 公式，算清跌破下界时的罚分权重是未击穿时的多少倍，并解释静态正态区间为何在厚尾聚集市场里系统性低估左尾风险；\n3. 指出 **预测区间覆盖率校准** 除了检查样本外总覆盖率接近 80% 或 95% 外，还必须核验哪一项关键统计特性？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "在 $$\\tau = 0.025$$ 处，发生左尾击穿（$$y < \\hat{q}_{0.025}$$）时权重为 $$1 - \\tau = 0.975$$，未击穿时权重仅 $$\\tau = 0.025$$，罚分相差 39 倍。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **IRF 排序敏感性与 Granger 非因果边界**：正交化 IRF 通过下三角矩阵 $$\\mathbf{P}$$ 把同期相关性全部归给首位变量，当 $$\\rho_{12} = 0.665$$ 很大时，交换 `[X, Y]` 与 `[Y, X]` 会彻底改写当期归因，须做排序敏感性检查并由经济结构先验（SVAR）识别。Granger $$F = 61.78$$ 仅证明滞后线性增量预测力，共同混杂冲击或前瞻预期定价都可在零结构因果下制造极显著 F 值。\n2. **Pinball Loss 与正态失灵**：$$L_{0.025}(y, \\hat{q}) = \\max(0.025(y - \\hat{q}), \\, -0.975(y - \\hat{q}))$$，击穿罚权 `0.975` 是未击穿 `0.025` 的 **39 倍**，严格激励诚实分位估计。静态正态忽略厚尾与波动率聚集，故 95% 覆盖率塌陷至 `92.2%`，左尾 Pinball 与 Winkler 评分均明显劣于 GARCH-FHS。\n3. **突破独立性检验（Christoffersen）**：除总覆盖率接近 80%/95% 外，还须核查突破是否时间独立而非危机期连续扎堆爆发。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-forecasting-5-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-forecasting-5-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "研究员对两个平稳金融指标运行 Granger 检验，得到 $$F = 731.5, \\, p < 10^{-100}$$，于是直接向投研委员会汇报「指标 A 因果驱动指标 B，干预 A 必将改变 B」；同时另一团队报告某静态正态 95% 风险区间在 500 天里恰好覆盖 95% 样本，却把全部 25 次突破中的 18 次集中在同一场两周暴跌里。这两份汇报各自踩中了哪条致命红线？",
+      "transfer": {
+        "id": "public-course-forecasting-5-transfer",
+        "version": "3.0.0",
+        "prompt": "某宏观研究团队打算将 8 个月度宏观与资产收益率指标（样本量仅 120 个月）同时塞进一个 6 阶无约束 `VAR(6)` 模型中，并宣称「包含变量越多、滞后越长，脉冲响应越完整」。请先精确算出该 `VAR(6)` 均值方程总共需要估计多少个自由参数，再说明样本量 120 期下强行估计会发生什么灾难，并给出至少两条可落地的降维或正则化改进方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的参数维度核算与过拟合风险诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "降维、阶数选择与正则化改进边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **参数爆炸核算**：$$K = 8, \\, p = 6$$ 的无约束 `VAR(6)` 单方程需估 $$1 + 8 \\times 6 = 49$$ 个参数，8 个方程共 **392 个均值参数**（外加协方差矩阵 36 个参数，总计 428 个）。有效观测仅 $$120 - 6 = 114$$ 期，单方程拿 114 样本估 49 自由参数导致自由度枯竭，脉冲响应置信带宽到失去信息量且样本外严重过拟合。\n2. **改进方案**：① 精简至 2—4 个核心变量并以 BIC 选低阶（$$p = 1\\text{--}2$$）；② 采用贝叶斯 VAR（Minnesota 先验）或岭/Lasso 收缩高阶交叉滞后系数；③ 因子增强 VAR（FAVAR），先主成分提取 2—3 个公共宏观因子再建低维 VAR，并经滚动样本外 Pinball/MASE 核验。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "平稳 VAR 建模、Cholesky 排序边界与 Granger 非因果界线",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "对非平稳价格直接跑 VAR/Granger，或把 Granger 显著误当成真实结构因果干预结论。"
+            },
+            {
+              "level": 1,
+              "description": "知道 VAR 需平稳并提到 Granger 不等于因果，但遗漏参数平方爆炸、特征根稳定条件或 Cholesky 排序翻转检验。"
+            },
+            {
+              "level": 2,
+              "description": "精准把控 VAR 平稳特征根与参数账本，用排序敏感性揭示 Cholesky 局限，并用混杂因子与预期定价划清 Granger 非因果边界。"
+            }
+          ],
+          "remediation": "重读正文第一至三节 VAR 参数账本、Cholesky 排序翻转对比与 Fast/Slow 共同冲击反例。",
+          "goalIds": [
+            "public-course-forecasting-5-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Pinball Loss、Winkler 评分与概率区间覆盖独立性审计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看点预测 RMSE 或仅看静态正态平均覆盖率，忽视尾部非对称风险与危机期扎堆突破。"
+            },
+            {
+              "level": 1,
+              "description": "能写出 Pinball Loss 公式或核对 80%/95% 覆盖率，但未联系严格恰当评分性质或漏掉突破独立性检验。"
+            },
+            {
+              "level": 2,
+              "description": "熟练结合 Pinball Loss、Winkler 评分、无条件覆盖率与突破独立性全面审计概率预测，有效识别并修正正态尾部低估。"
+            }
+          ],
+          "remediation": "复查正文第四节 Pinball Loss 公式与第五节静态正态 vs GARCH-FHS 区间校准脚本输出。",
+          "goalIds": [
+            "public-course-forecasting-5-goal-2"
+          ]
+        }
+      ],
+      "judgment": "多变量时序与概率校准采用分项量规自评，程序检查提交完整度；教学算例仅用于统计建模与风控仿真研究，不构成投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-forecasting-5-scenario",
+      "version": "3.0.0",
+      "title": "双变量平稳 VAR(1) 排序敏感性、混杂 Granger 反例与厚尾概率区间校准情境",
+      "provenance": "依据 Statsmodels TSA（VAR / Granger）文档、Hyndman《FPP3》第 5.9 节（Distributional Forecast Accuracy）与 `arch` 重采样校准规范构造的教学合成情境。",
+      "purpose": "训练学习者构建平稳多变量系统、识破后此谬误型 Granger 伪因果，并建立 Pinball Loss 与区间覆盖率双检的概率校准闭环。",
+      "grain": "以 400 期双变量系统序列与 500 期厚尾聚集样本外日收益率分位预测为分析单位。",
+      "coverage": "覆盖 VAR(p) 方程与特征根稳定条件、Cholesky 正交化 IRF、Granger F 检验与混杂反例、Pinball Loss、Winkler 评分及 80%/95% 覆盖率校准。",
+      "timeSemantics": "前 500 期拟合分布与 GARCH 参数、后 500 期因果样本外验证覆盖率与尾部评分（纯离线研究仿真口径）。",
+      "limitations": [
+        "无约束 VAR 在变量维度超过 4—5 个时面临严重维度灾难，须切换至正则化收缩或因子降维框架。",
+        "即使 80%/95% 区间在历史样本外通过覆盖率与 Pinball 审计，面对前所未有的结构性黑天鹅体制切换仍需辅以极端情景压力测试。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 多变量时序与概率预测校准：VAR 向量自回归、Granger 预测边界与 Pinball Loss 评估\n\n资本市场由利率、利差与波动率联动构成，风控真正需要的是**经得起尾部检验的概率区间**而非孤立点预测。本节一面构建平稳多变量系统并划清时间先后与结构因果界线，一面依据 Hyndman《FPP3》第 5.9 节审计概率校准度。\n\n## 学完能做什么\n\n- 构建平稳 **VAR 向量自回归系统** 并评估 **脉冲响应函数 IRF** 的 Cholesky 排序敏感性，严守 **Granger 预测检验非因果边界**。\n- 运用 **分位数 Pinball Loss**、Winkler 评分与样本外 80%/95% **预测区间覆盖率校准**，修复正态尾部低估。\n\n## 一、VAR 向量自回归系统与滞后约束\n\n面对 $$K$$ 个平稳序列 $$\\mathbf{y}_t$$，**VAR 向量自回归系统**（Statsmodels `VAR`、FPP3 第 12.2 节）写为：\n\n$$\n\\mathbf{y}_t = \\mathbf{c} + \\mathbf{A}_1 \\mathbf{y}_{t-1} + \\dots + \\mathbf{A}_p \\mathbf{y}_{t-p} + \\mathbf{u}_t, \\qquad \\mathbf{u}_t \\sim (\\mathbf{0}, \\mathbf{\\Sigma}_u)\n$$\n\n三底线：① **全分量平稳**（先做 ADF/KPSS；$$I(1)$$ 协整改用 VECM）；② **伴随矩阵稳定**（`VAR(1)` 谱半径 $$\\max_i|\\lambda_i|<1$$）；③ **防参数爆炸**——均值参数 $$K(Kp+1)$$ 在 $$K=5, p=4$$ 时达 **105 个**，须用 BIC 选低阶并控变量在 2—4 个内。\n\n## 二、脉冲响应函数 IRF 与 Granger 预测检验非因果边界\n\n对同期相关残差做 Cholesky 分解 $$\\mathbf{\\Sigma}_u = \\mathbf{P}\\mathbf{P}^\\top$$ 得正交 **脉冲响应函数 IRF**（$$\\mathbf{\\Theta}_s = \\mathbf{\\Phi}_s \\mathbf{P}$$），隐含「**首位当期影响后者、反向为零**」。当同期相关达 `0.665` 时调换列名即改写轨迹：\n\n| 排序 | $$s=0$$ | $$s=1$$ | $$s=2$$ | $$s=3$$ | $$s=4$$ | 同期假设 |\n|---|---:|---:|---:|---:|---:|---|\n| `[X, Y]` | **+0.658** | **+0.704** | +0.477 | +0.277 | +0.148 | $$X$$ 当期驱动 $$Y$$ |\n| `[Y, X]` | **0.000** | **+0.377** | +0.319 | +0.202 | +0.113 | $$X$$ 当期零影响 |\n\n残差相关 $$|\\rho|>0.2$$ 须做排序翻转审计。同框架 **Granger 检验** 用 $$F = \\frac{(RSS_R-RSS_U)/p}{RSS_U/(T_{\\text{eff}}-2p-1)}$$ 检滞后增量预测力。须死守 **Granger 预测检验非因果边界**（后此谬误）：① **共同混杂与时滞**——未观测冲击 $$Z_t$$ 先反映在高流动性 `Fast`、滞后 1 期反映在 `Slow`，在**零结构因果**下仍跑出 **`F = 731.52`**；② **预期定价**——股市先跌预测 GDP 放缓，是预期倒置时间而非跌市制造衰退。\n\n## 三、分位数 Pinball Loss 与预测区间覆盖率校准\n\n点误差 RMSE 对尾部破防失明。FPP3 第 5.9 节采用 **分位数 Pinball Loss** 与 **Winkler 区间评分**：\n\n$$\nL_\\tau(y, \\hat{q}_\\tau) = \\max\\big(\\tau(y - \\hat{q}_\\tau),\\; (\\tau - 1)(y - \\hat{q}_\\tau)\\big), \\qquad W_\\alpha(l, u, y) = (u - l) + \\frac{2}{\\alpha}(l - y)\\mathbb{I}(y < l) + \\frac{2}{\\alpha}(y - u)\\mathbb{I}(y > u)\n$$\n\n作为严格恰当评分规则，Pinball Loss 在 $$\\tau=0.025$$ 处给击穿下界施以 `0.975` 重罚（未击穿 `0.025` 的 **39 倍**），激励诚实分位。**预测区间覆盖率校准** 须双检：① **80%/95% 覆盖率** 贴近名义值；② **突破独立性**（防危机扎堆突破）。GARCH 滤波叠加经验残差分位（FHS / 块自助法）即可修复正态尾部低估。\n\n## 四、Python 可执行验证：VAR(1)、Granger 与 Pinball Loss 校准\n\n```python\nimport math, random\n\ndef ols(X, y):\n    n, k = len(X), len(X[0])\n    M = [[sum(X[t][i]*X[t][j] for t in range(n)) for j in range(k)]+[sum(X[t][i]*y[t] for t in range(n))] for i in range(k)]\n    for c in range(k):\n        p = max(range(c, k), key=lambda r: abs(M[r][c])); M[c], M[p] = M[p], M[c]\n        for r in range(c+1, k):\n            f = M[r][c]/M[c][c]\n            for j in range(c, k+1): M[r][j] -= f*M[c][j]\n    b = [0.0]*k\n    for i in range(k-1, -1, -1): b[i] = (M[i][k]-sum(M[i][j]*b[j] for j in range(i+1, k)))/M[i][i]\n    e = [y[t]-sum(X[t][j]*b[j] for j in range(k)) for t in range(n)]\n    return b, e, sum(v*v for v in e)\n\nrng, T, rho = random.Random(505), 400, 0.65; X, Y = [0.0], [0.0]\nfor _ in range(T-1):\n    z1, z2 = rng.gauss(0, 1), rng.gauss(0, 1); xp, yp = X[-1], Y[-1]\n    X.append(0.5*xp+z1); Y.append(0.45*xp+0.35*yp+rho*z1+math.sqrt(1-rho*rho)*z2)\nZ = [[1.0, X[t-1], Y[t-1]] for t in range(1, T)]\nbX, uX, _ = ols(Z, X[1:]); bY, uY, r_uy = ols(Z, Y[1:]); A1 = [[bX[1], bX[2]], [bY[1], bY[2]]]\ntr, det = A1[0][0]+A1[1][1], A1[0][0]*A1[1][1]-A1[0][1]*A1[1][0]\nrad = math.sqrt(det) if tr*tr < 4*det else max(abs((tr+math.sqrt(tr*tr-4*det))/2), abs((tr-math.sqrt(tr*tr-4*det))/2))\ns11, s22, s12 = sum(e*e for e in uX)/(T-4), sum(e*e for e in uY)/(T-4), sum(a*b for a, b in zip(uX, uY))/(T-4)\nP1 = [[math.sqrt(s11), 0.0], [s12/math.sqrt(s11), math.sqrt(s22-s12*s12/s11)]]\nP2 = [[math.sqrt(s11-s12*s12/s22), s12/math.sqrt(s22)], [0.0, math.sqrt(s22)]]\nmm = lambda A, B: [[A[i][0]*B[0][j]+A[i][1]*B[1][j] for j in range(2)] for i in range(2)]\nPh, i1, i2 = [[1.0, 0.0], [0.0, 1.0]], [], []\nfor _ in range(5): i1.append(round(mm(Ph, P1)[1][0], 3)); i2.append(round(mm(Ph, P2)[1][0], 3)); Ph = mm(Ph, A1)\n_, _, r_ry = ols([[1.0, Y[t-1]] for t in range(1, T)], Y[1:])\nprint(f\"VAR(1) rad={rad:.3f} corr={s12/math.sqrt(s11*s22):.3f} F={(r_ry-r_uy)/(r_uy/(T-4)):.2f} | IRF:{i1} vs {i2}\")\n\nrc = random.Random(509); Zc = [rc.gauss(0, 1) for _ in range(T+1)]\nFs = [0.8*Zc[t]+0.4*rc.gauss(0, 1) for t in range(1, T+1)]; Ss = [0.8*Zc[t-1]+0.4*rc.gauss(0, 1) for t in range(1, T+1)]\n_, _, rs = ols([[1.0, Ss[t-1]] for t in range(1, T)], Ss[1:]); _, _, us = ols([[1.0, Ss[t-1], Fs[t-1]] for t in range(1, T)], Ss[1:])\nprint(f\"混杂假象 Fast->Slow: F={(rs-us)/(us/(T-4)):.2f}\")\n\nrp, rets, sg = random.Random(515), [], 0.01\nfor _ in range(1000):\n    r = sg*(rp.gauss(0, 1)/math.sqrt(sum(rp.gauss(0, 1)**2 for _ in range(4))/4))*math.sqrt(0.5)\n    rets.append(r); sg = math.sqrt(2e-6+0.1*r*r+0.88*sg*sg)\ntr_r, te_r = rets[:500], rets[500:]; mu = sum(tr_r)/500; sd = math.sqrt(sum((x-mu)**2 for x in tr_r)/499)\nv = [sd*sd]\nfor r in rets[:-1]: v.append(2e-6+0.1*r*r+0.88*v[-1])\nzs = sorted(tr_r[t]/math.sqrt(v[t]) for t in range(500)); vte = v[500:]\npb = lambda qs, t: sum(max(t*(y-q), (t-1)*(y-q)) for y, q in zip(te_r, qs))/500*1e4\nwk = lambda ls, us, a: sum((u-l)+(2/a)*(max(0, l-y)+max(0, y-u)) for y, l, u in zip(te_r, ls, us))/500*1e4\nfor tag, a, zn, tl, th in [(\"80%\", 0.2, 1.2816, 0.1, 0.9), (\"95%\", 0.05, 1.96, 0.025, 0.975)]:\n    lg, ug = [mu-zn*sd]*500, [mu+zn*sd]*500; lf, uf = [math.sqrt(x)*zs[int(tl*499)] for x in vte], [math.sqrt(x)*zs[int(th*499)] for x in vte]\n    print(f\"{tag} | 正态:{sum(l<=y<=u for y,l,u in zip(te_r,lg,ug))/5:.1f}% PB={pb(lg,tl):.2f} WK={wk(lg,ug,a):.1f} | FHS:{sum(l<=y<=u for y,l,u in zip(te_r,lf,uf))/5:.1f}% PB={pb(lf,tl):.2f} WK={wk(lf,uf,a):.1f}\")\n# 等价: statsmodels VAR/grangercausalitytests、arch CircularBlockBootstrap\n```\n\n实证：500 天厚尾样本外中，**静态正态 95% 覆盖率塌陷至 `92.2%`**（Pinball `9.94 bp`、Winkler `696.7 bp`）；**GARCH-FHS** 将 80%/95% 覆盖率校准至 **`80.0%` / `95.8%`**，Pinball 降至 `8.59 bp`，Winkler 降 15.7%（`587.6 bp`）。\n\n## 边界反例与使用时注意\n\n1. **高维 VAR 过拟合**：百余期塞入上百参数令 IRF 失效，须压维或用 BVAR/FAVAR。\n2. **扎堆突破与研究闭环**：总覆盖达标但突破扎堆危机期仍属失格。本课完整走通「平稳排雷 → STL/ETS 与 MASE → ARIMA → GARCH/HAR-RV → VAR 与概率校准」闭环，仅用于离线研究与 Paper Trading 风险监控，不构成收益保证。\n\n参考权威来源：[Statsmodels TSA 官方文档](https://www.statsmodels.org/stable/tsa.html)；[Hyndman FPP3 开源教材](https://otexts.com/fpp3/)；[arch 波动率与重采样官方文档](https://arch.readthedocs.io/en/latest/univariate/introduction.html)。\n\n教学案例为合成量化研究情境。内容已按公开权威开源文档与经典教材核对，仅用于统计预测与风险校准训练，不构成投资建议或领域专家最终认证。",
+    "materials": [
+      {
+        "id": "statsmodels-tsa",
+        "version": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812",
+        "title": "Statsmodels 时间序列分析（TSA）：平稳检验、ARIMA、VAR 与协整官方文档",
+        "author": "Statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/tsa.html",
+        "locator": "tsa.vector_ar.var_model.VAR、IRF 正交分解与 grangercausalitytests 文档",
+        "teachingUse": "提供平稳多变量 VAR 估计、伴随特征根稳定性、Cholesky 脉冲响应与 Granger F 检验标准规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "hyndman-fpp3",
+        "version": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914",
+        "title": "Forecasting: Principles and Practice (FPP3, Rob Hyndman) 权威开源教材",
+        "author": "OTexts · Rob Hyndman",
+        "url": "https://otexts.com/fpp3/",
+        "locator": "第 5.9 节 Evaluating distributional forecast accuracy（Pinball Loss / Winkler）与第 12.2 节 VAR",
+        "teachingUse": "作为分位数 Pinball Loss、Winkler 区间评分与概率预测校准评估的核心权威依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "arch-garch-docs",
+        "version": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df",
+        "title": "arch 官方文档（GARCH / GJR-GARCH / HAR-RV 波动率与块自助法）",
+        "author": "Kevin Sheppard · arch",
+        "url": "https://arch.readthedocs.io/en/latest/univariate/introduction.html",
+        "locator": "波动率过滤历史模拟（FHS）与时间序列块自助法（CircularBlockBootstrap）文档",
+        "teachingUse": "支撑结合条件异方差与非参数重采样构造稳健概率预测区间的工程方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "对两个平稳金融时间序列运行 Granger 检验得到极显著结果（$$F = 731.5, \\, p < 10^{-100}$$），最严谨的统计学结论应当是？",
+    "options": [
+      "仅能说明前者的历史滞后项包含能改善后者线性预测的增量信息，绝不能直接推导出真实结构因果关系（共同混杂因子或市场预期提前定价均可制造极显著 Granger 检验）",
+      "已经严格证明前者在经济学因果上驱动后者，只要人为干预前者就必定能定向改变后者",
+      "只要把样本换成原始非平稳价格再测一次，若依然显著即可确认为真实因果"
+    ],
+    "correctIndex": 0,
+    "explanation": "Granger 检验检验的是「滞后增量线性预测力」而非结构因果干预。未观测的共同宏观冲击通过不同资产的信息发现时滞（快资产先反应、慢资产滞后反应），或投资者前瞻预期提前定价，都会在零结构因果下产生极高的 Granger $$F$$ 值；而拿非平稳价格做检验更会叠加伪回归污染。"
+  },
+  "concepts": [
+    "VAR 向量自回归系统",
+    "Granger 预测检验非因果边界",
+    "脉冲响应函数 IRF",
+    "分位数 Pinball Loss",
+    "预测区间覆盖率校准"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成平稳 VAR(p) 谱半径与参数账本、Cholesky 排序敏感性、共同混杂因子 Granger 反例、Pinball Loss/Winkler 评分与 80%/95% 区间覆盖率纯 Python 审计脚本及星图概念锚定；保留权威来源出处，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T03:00:00.000Z",
+    "sourceHashes": {
+      "statsmodels-tsa": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812",
+      "hyndman-fpp3": "15b4e82f89afe3e9ac250c3d60b33dbdea1be2ed97ff673a9e03582665051914",
+      "arch-garch-docs": "a3492a06451edcb59e248526340836bd81cd6ddcef6af81d73e7eef0b80406df"
+    },
+    "sourceUrls": {
+      "statsmodels-tsa": "https://www.statsmodels.org/stable/tsa.html",
+      "hyndman-fpp3": "https://otexts.com/fpp3/",
+      "arch-garch-docs": "https://arch.readthedocs.io/en/latest/univariate/introduction.html"
+    },
+    "contractHash": "8ad6148fc9a770304b9ec244b9b7601cab2ed3617304ea477ca1cc8a53a7890d"
+  }
+}

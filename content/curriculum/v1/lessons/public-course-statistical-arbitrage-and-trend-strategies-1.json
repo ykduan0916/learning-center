@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-1",
+      "version": "3.0.0",
+      "title": "协整检验与 O-U 均值回归配对：Engle-Granger / Johansen、半衰期与“假协整”断层",
+      "subtitle": "内置 10 分钟速通卡用「醉汉与牵绳小狗」划清相关性与协整界线，推演 Engle-Granger 与 Johansen 多变量协整检验、由离散 AR(1) 估计 O-U 半衰期与交易成本底线，并筑牢基本面断层硬止损防线。",
+      "domain": "量化与预测",
+      "status": "internal-draft",
+      "author": "学习中心 D80 一手权威来源与量化闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-1-goal-1",
+          "statement": "能通过高相关却持续发散的反例划清相关性与协整的界线，并用 Engle-Granger 与 Johansen 检验构造平稳价差组合。",
+          "evidence": "完成高相关发散配对排雷与三资产篮子协整选型方案，明确临界值与回归方向对称性依据。"
+        },
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-1-goal-2",
+          "statement": "能由离散 AR(1) 残差回归估计 Ornstein-Uhlenbeck 均值回归半衰期，合理设定 Z-Score 进出场带与基本面断层硬止损。",
+          "evidence": "完成候选配对半衰期手算、交易成本覆盖核验与结构断层止损迁移设计。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-1-start-1",
+          "statement": "建议已完成量化基础与时间序列先修，了解普通最小二乘（OLS）与平稳性概念；若对随机游走与协整直觉不熟，可直接展开正文首章「10 分钟速通卡」。",
+          "checkPrompt": "研究员筛出两只同行业股票，过去一年日收益率相关系数高达 0.96，于是当两股对数价差偏离均值 2 倍标准差时入场做空价差等待收敛。该做法最致命的统计漏洞是什么？",
+          "ifUnknown": "先凭直觉作答暴露盲区，再展开「10 分钟速通卡」核对高相关却单边发散的 5 日手算反例。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟协整直觉速通卡、Engle-Granger 与 Johansen 对比、O-U 半衰期手算表、纯 Python 配对仿真与断层止损边界。"
+      },
+      "materials": [
+        {
+          "id": "statsmodels-tsa",
+          "version": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812"
+        },
+        {
+          "id": "nyu-quant-econ",
+          "version": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4"
+        },
+        {
+          "id": "aqr-research-insights",
+          "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-statistical-arbitrage-and-trend-strategies-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "研究团队正在为一个跨品种配对回测库筛选候选组合，当前有三组 250 日样本内数据：\n- **候选 1**：两只同板块区域银行股，日收益率相关系数 $$r = 0.95$$，Engle-Granger 残差检验 $$t = -2.18$$（5% MacKinnon 临界值 $$-3.34$$）；\n- **候选 2**：两只冶炼龙头股，$$t = -4.15$$，残差离散 AR(1) 系数 $$\\hat{\\phi} = 0.995$$，价差标准差 $$\\sigma_S = 0.018$$；\n- **候选 3**：原油、汽油与取暖油三品种裂解价差篮子，双边互换因变量时 OLS 对冲比差异大，三资产联合残差 $$\\hat{\\phi} = 0.91$$，$$\\sigma_S = 0.022$$，双边往返摩擦 18 bps。\n\n请完成如下研究判断：\n1. 判定三个候选的取舍，给出 **相关性与协整本质区别**、临界值及 **O-U 均值回归半衰期** 计算；\n2. 说明候选 3 为何改用 **Johansen 多变量协整** 而非 **Engle-Granger 两步协整**；\n3. 为候选 3 给出基于半衰期的 Z-Score 窗口、成本底线核算与 **结构断层假协整止损** 规则。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算候选 2 与候选 3 的半衰期 -ln(2)/ln(phi)，再核对候选 1 的 MacKinnon 临界值 -3.34，最后检验进出场价差波幅是否覆盖双边 18 bps 往返成本。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **三组筛查**：① 剔除候选 1：高相关 $$0.95$$ 仅反映短期同向涨跌，但 $$t = -2.18 > -3.34$$ 无法拒绝单位根，存在发散风险；② 剔除候选 2：半衰期 $$t_{1/2} = -\\ln(2)/\\ln(0.995) \\approx 138.3$$ 天，资金占用逾半年且断层风险高；③ 保留候选 3：半衰期 $$t_{1/2} = -\\ln(2)/\\ln(0.91) \\approx 7.35$$ 天，落入 5 至 30 天黄金区间。\n2. **选用 Johansen 多变量协整**：Engle-Granger 仅适于双变量且存在方向不对称；候选 3 为三资产篮子，Johansen 通过 VECM 矩阵 $$\\boldsymbol{\\Pi}$$ 特征值分解与迹检验/最大特征值检验直接确定协整秩 $$r$$ 且顺序对称。\n3. **交易带与硬止损**：滚动窗取 $$2\\sim 3\\,t_{1/2}$$（约 15 至 22 天）；$$|Z|\\ge 2.0$$ 进场、$$|Z|\\le 0.3$$ 出场可捕获远高于 18 bps 摩擦的毛价差；同时配置价格硬止损（$$|Z|\\ge 4.0$$）、时间止损（超 $$3\\,t_{1/2}$$ 未回归即离场）及样本外滚动 ADF 复检。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-statistical-arbitrage-and-trend-strategies-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "研究员筛出两只同行业股票，过去一年日收益率相关系数高达 0.96，于是当两股对数价差偏离均值 2 倍标准差时入场做空价差等待收敛。该做法最致命的统计漏洞是什么？",
+      "transfer": {
+        "id": "public-course-statistical-arbitrage-and-trend-strategies-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某模拟盘配对策略对传统燃油车企与新能源车企做对数价差配对。历史三年样本内协整检验 $$p = 0.004$$，半衰期 11 天。运行至第 4 个月，新能源车企发布突破性自研电池技术且销量翻倍，价差迅速突破 $$Z = +2.0$$、$$+3.2$$、$$+4.8$$。团队有人提议在 $$Z = +3.5$$ 处加倍补仓拉低均价。\n\n请从统计学与经济机制双视角反驳该提议，并给出 **结构断层假协整止损** 与多重检验排雷的重构方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的统计与经济机制判断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "风控边界与样本外检验底线",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **反驳加倍补仓**：① 统计上，O-U 均值回归依赖平稳关系 $$y_t - \\beta x_t \\sim I(0)$$ 持续成立；技术代差引爆盈利估值永久分化后，价差已退化为带漂移随机游走 $$I(1)$$，历史均值不再是引力中心；② 风险上，越亏越补会把有限风险的均值回归变成无限风险的逆势重仓。\n2. **风控重构方案**：① 强制执行价格硬止损（$$|Z|\\ge 4.0$$ 平仓）与时间硬止损（超 $$2.5\\sim 3\\,t_{1/2}$$ 未收敛离场）；② 样本外滚动复检残差 ADF 统计量，退化即移出观察池进入冷静期；③ 优先锚定具硬经济套利约束的标的（产业链/ETF/双地上市），剔除并购与技术突变窗口，并将单对风险上限锁在总预算 2% 至 5% 内。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "相关性与协整辨析及 Engle-Granger / Johansen 选型",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "将高收益率相关性等同于协整，或忽视 MacKinnon 临界值与回归顺序不对称性。"
+            },
+            {
+              "level": 1,
+              "description": "区分了相关性与协整，但未能清晰比较 Engle-Granger 与 Johansen 在多资产篮子中的差异。"
+            },
+            {
+              "level": 2,
+              "description": "能用反例划清相关性与协整界线，并按资产维度与对称性正确选用 Engle-Granger 或 Johansen 检验。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」的 5 日发散反例与第一节两种协整检验对比表。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "O-U 半衰期估算、成本底线与结构断层止损设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "随意设定滚动窗口与阈值，忽略交易成本底线或主张极端偏离时加仓摊平。"
+            },
+            {
+              "level": 1,
+              "description": "会算半衰期公式，但未将其与窗口、成本覆盖及双重硬止损联动。"
+            },
+            {
+              "level": 2,
+              "description": "准确推导并手算 O-U 半衰期，核算波幅与成本底线，并建立防假协整断层的多层止损门禁。"
+            }
+          ],
+          "remediation": "核对第二节半衰期手算表与第四节结构断层反例，补齐价格与时间双重硬止损。",
+          "goalIds": [
+            "public-course-statistical-arbitrage-and-trend-strategies-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "开放判断与策略研究设计采用分项量规自评，程序检查提交完整度；仅用于量化研究方法论训练，不构成实盘投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-statistical-arbitrage-and-trend-strategies-1-scenario",
+      "version": "3.0.0",
+      "title": "多品种配对协整筛查、O-U 半衰期估算与断层止损研究情境",
+      "provenance": "基于 Statsmodels TSA 协整检验文档、QuantEcon 随机过程教材及 AQR 统计套利研究框架构造的教学合成情境。",
+      "purpose": "检验学习者对相关性与协整差异、Engle-Granger/Johansen 检验、O-U 半衰期估算、成本底线与断层止损的建模掌握度。",
+      "grain": "以单日对数价格序列、候选配对样本内外检验指标及单次配对进出场记录为分析单位。",
+      "coverage": "覆盖随机游走与平稳价差、Engle-Granger 两步法、Johansen VECM 检验、O-U 半衰期公式、Z-Score 交易带与结构断层硬止损。",
+      "timeSemantics": "严格区分样本内参数估计窗口与样本外滚动验证窗口，所有信号仅使用截至前一日收盘的历史信息。",
+      "limitations": [
+        "本单元严格限定于统计套利数学建模与历史仿真研究，不涉及实盘券商接口、融券借贷协议或自动化实盘下单。",
+        "实际跨股配对研究还须计入融券利率、停牌流动性与除权复权一致性等现实摩擦。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 协整检验与 O-U 均值回归配对：Engle-Granger / Johansen、半衰期与“假协整”断层\n\n研究员筛出两只日收益率相关性高达 `0.95` 的同行业股票，在价差偏离 2 倍标准差时做空价差等待回归，结果三月内价差单边拉开、回测回撤击穿 `30%`。为何高相关绝不保证价差回头？本节先用速通卡厘清 **相关性与协整本质区别**，再推演 **Engle-Granger 两步协整** 与 **Johansen 多变量协整**，手算 **O-U 均值回归半衰期** 与成本底线，并通过 Python 仿真筑牢 **结构断层假协整止损** 防线。\n\n## 学完能做什么\n\n- 用高相关发散反例划清 **相关性与协整本质区别**，并用 **Engle-Granger 两步协整** 与 **Johansen 多变量协整** 构造平稳价差。\n- 由离散 AR(1) 估计 **O-U 均值回归半衰期**，设定 Z-Score 进出场带、成本底线与 **结构断层假协整止损**。\n\n## 【10 分钟速通卡】高相关性为什么不等于协整？“醉汉与牵绳小狗”直觉模型\n\n单只资产对数价格近似随机游走 $$I(1)$$（方差无限扩散）。收益率相关系数只度量「今天迈步方向是否一致」；即便步调 `99%` 同步，只要一方每步多走半厘米，距离就会无限拉大。真正适合配对的是「醉汉与牵绳小狗」：各自随机游走（$$I(1)$$），但牵狗绳把价差 $$S_t = y_t - \\alpha - \\beta x_t$$ 束缚在有限带宽内平稳摆动（$$I(0)$$）。这就是 **相关性与协整本质区别**——前者看短期收益同向，后者看长期价格均衡牵引。\n\n看 5 日反例：X 为 `100, 102, 101, 104, 103, 106`，Y 为 `100, 104, 105, 110, 111, 116`。验算日收益率相关系数高达 $$r = 0.9975$$，价差 $$Y_t - X_t$$ 却从 `0` 单调发散至 `2, 4, 6, 8, 10`，迷信高相关做空价差必将持续失血。\n\n## 一、Engle-Granger 两步协整与 Johansen 多变量协整\n\n**Engle-Granger 两步协整** 面向双 $$I(1)$$ 资产：先对对数价格做水平 OLS 回归 $$y_t = \\alpha + \\beta x_t + \\varepsilon_t$$，再对残差 $$\\hat{\\varepsilon}_t$$ 做增广 Dickey-Fuller 检验：\n\n$$\n\\Delta \\hat{\\varepsilon}_t = \\lambda \\hat{\\varepsilon}_{t-1} + \\sum_{j=1}^{p} \\gamma_j \\Delta \\hat{\\varepsilon}_{t-j} + u_t\n$$\n\n**关键避坑**：绝不能套用常规 ADF 5% 临界值 `-2.86`！因第一步 OLS 已样本内压缩残差方差，必须使用更严格的 **MacKinnon 协整临界值**（双变量含截距 5% 约 `-3.34`，对应 `statsmodels.tsa.stattools.coint`）。两步法还存在**方向不对称**（$$y$$ 对 $$x$$ 与 $$x$$ 对 $$y$$ 斜率互不为倒数），且无法处理三资产以上篮子。\n\n面对 $$K \\ge 2$$ 维对数价格向量 $$\\mathbf{P}_t$$，**Johansen 多变量协整** 采用向量误差修正模型（VECM）：\n\n$$\n\\Delta \\mathbf{P}_t = \\boldsymbol{\\Pi} \\mathbf{P}_{t-1} + \\sum_{i=1}^{p-1} \\boldsymbol{\\Gamma}_i \\Delta \\mathbf{P}_{t-i} + \\boldsymbol{\\epsilon}_t\n$$\n\n矩阵 $$\\boldsymbol{\\Pi} = \\boldsymbol{\\alpha}\\boldsymbol{\\beta}^\\top$$ 的秩 $$r$$ 即独立平稳组合数；通过特征值分解计算**迹统计量（Trace）**与**最大特征值统计量（Max-Eigenvalue）**（`coint_johansen`），顺序对称，可直接构造原油-汽油-取暖油三资产篮子。\n\n| 维度 | Engle-Granger 两步协整 | Johansen 多变量协整 |\n|---|---|---|\n| 维度与对称性 | 仅 $$K=2$$，依赖因变量顺序 | 任意 $$K\\ge 2$$，完全对称 |\n| 检验与组合数 | MacKinnon 残差 ADF，至多 1 条 | Trace / Max-Eig，最多 $$K-1$$ 条 |\n\n依据：[Statsmodels 时间序列分析（TSA）：平稳检验、ARIMA、VAR 与协整官方文档](https://www.statsmodels.org/stable/tsa.html)\n\n## 二、O-U 均值回归半衰期与 Z-Score 交易带手算\n\n平稳价差 $$S_t$$ 遵循 O-U 过程 $$dS_t = \\theta(\\mu - S_t)\\,dt + \\sigma\\,dW_t$$，按日离散化等价于 AR(1) 回归 $$S_t = c + \\phi S_{t-1} + u_t$$（$$\\phi = e^{-\\theta}$$，$$\\lambda = \\phi - 1 < 0$$）。偏离衰减一半的时间即 **O-U 均值回归半衰期**：\n\n$$\nt_{1/2} = \\frac{\\ln 2}{\\theta} = -\\frac{\\ln 2}{\\ln \\phi} \\approx -\\frac{\\ln 2}{\\lambda}\n$$\n\n| 候选 | 离散 $$\\hat{\\phi}$$ | 精确半衰期 $$-\\ln 2/\\ln\\hat{\\phi}$$ | 策略可行性判断 |\n|---|---:|---:|---|\n| 配对 A | `0.850` | `4.27 天` | 回归极快，须严核换手滑点 |\n| 配对 B | `0.960` | `16.98 天` | 5 至 30 天经典黄金配对区间 |\n| 配对 C | `0.996` | `172.94 天` | 资金占用逾半年，断层风险过高 |\n| 配对 D | `1.002` | 无定义（发散） | 爆炸非平稳，立即剔除 |\n\n据此设 $$Z_t = (S_t - \\hat{\\mu}_t(W))/\\hat{\\sigma}_t(W)$$：窗口取 $$W \\in [1.5\\,t_{1/2}, 3\\,t_{1/2}]$$，$$|Z|\\ge 1.8\\sim 2.0$$ 建仓、$$|Z|\\le 0.2\\sim 0.5$$ 平仓。建仓前必过**成本底线**：双腿往返摩擦 $$C_{\\text{rt}}$$ 须满足 $$(Z_{\\text{in}} - Z_{\\text{out}})\\sigma_S / (1 + |\\beta|) > 2.5\\,C_{\\text{rt}}$$。如 $$\\beta=1.2$$、$$C_{\\text{rt}}=15\\text{ bps}$$：$$\\sigma_S=200\\text{ bps}$$ 时毛收益 `164 bps` 轻松覆盖；若 $$\\sigma_S=20\\text{ bps}$$ 毛收益仅 `16.4 bps`，滑点即吃干全部利润。\n\n依据：[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)\n\n## 三、Python 实战：协整检验、O-U 半衰期与配对回测仿真\n\n以下纯 Python 代码对照「高相关发散反例」与「真实 O-U 协整正例」，前 250 日估计、后 250 日严格样本外仿真（双边 15 bps 成本与 `|Z|>=4` 硬止损）：\n\n```python\nimport math, random\n\ndef ols(x, y):\n    mx, my = sum(x)/len(x), sum(y)/len(y)\n    b = sum((a-mx)*(c-my) for a, c in zip(x, y)) / sum((a-mx)**2 for a in x)\n    return my - b*mx, b\n\ndef df_t(s):  # 生产环境请用 statsmodels.tsa.stattools.coint / coint_johansen\n    x, y = s[:-1], [s[i]-s[i-1] for i in range(1, len(s))]\n    c, lam = ols(x, y)\n    s2 = sum((yi-c-lam*xi)**2 for xi, yi in zip(x, y)) / (len(x)-2)\n    mx = sum(x)/len(x)\n    return lam, lam / math.sqrt(s2 / sum((xi-mx)**2 for xi in x))\n\nrandom.seed(11)\nrx1, ry1, lx1, ly1 = [], [], [4.6], [4.6]\nlx2, ly2, st = [4.6], [4.6], [0.0]\nfor _ in range(500):\n    f = random.gauss(0, 0.015)\n    rx, ry = f+random.gauss(0, 0.0025), f+random.gauss(0.0008, 0.0025)\n    rx1.append(rx); ry1.append(ry); lx1.append(lx1[-1]+rx); ly1.append(ly1[-1]+ry)\n    xn = lx2[-1]+random.gauss(0.0003, 0.022); sn = 0.88*st[-1]+random.gauss(0, 0.016)\n    lx2.append(xn); st.append(sn); ly2.append(1.20*xn+sn-0.20*4.6)\n\na1, b1 = ols(lx1[:250], ly1[:250])\n_, t1 = df_t([y-a1-b1*x for x, y in zip(lx1[:250], ly1[:250])])\na2, b2 = ols(lx2[:250], ly2[:250])\nsp2 = [y-a2-b2*x for x, y in zip(lx2, ly2)]\nlam2, t2 = df_t(sp2[:250])\nhl = -math.log(2) / math.log(1+lam2); win = max(12, round(3*hl))\npos, tr, gross, net = 0, 0, 0.0, 0.0\nfor t in range(250, 500):\n    h = sp2[t-win:t]; mu = sum(h)/win\n    sd = math.sqrt(sum((v-mu)**2 for v in h)/(win-1))\n    z = (sp2[t]-mu) / max(sd, 1e-8)\n    np = -1 if pos==0 and z>=1.8 else (1 if pos==0 and z<=-1.8 else (0 if pos and (abs(z)<=0.2 or abs(z)>=4.0) else pos))\n    if np != pos: tr += 1; net -= abs(np-pos)*0.00075\n    pos = np; step = pos*(sp2[t+1]-sp2[t])/(1+abs(b2)); gross += step; net += step\nmx, my = sum(rx1[:250])/250, sum(ry1[:250])/250\nr1 = sum((a-mx)*(b-my) for a, b in zip(rx1[:250], ry1[:250])) / math.sqrt(sum((a-mx)**2 for a in rx1[:250])*sum((b-my)**2 for b in ry1[:250]))\nprint(f\"发散反例: corr={r1:.4f}, DF_t={t1:.2f}\")\nprint(f\"协整正例: beta={b2:.3f}, phi={1+lam2:.4f}, DF_t={t2:.2f}, half_life={hl:.2f}d\")\nprint(f\"样本外(win={win}d): 调仓={tr}, 毛收益={gross*100:+.2f}%, 净收益={net*100:+.2f}%\")\n```\n\n实测输出：`发散反例: corr=0.9713, DF_t=-0.18`（高相关却未过 `-3.34` 门槛）；`协整正例: beta=1.186, phi=0.8771, DF_t=-4.02, half_life=5.29d`；`样本外(win=16d): 调仓=20, 毛收益=+12.84%, 净收益=+11.34%`。\n\n## 四、边界反例与结构断层假协整止损\n\n统计套利致命翻车多源于「假协整断层」：并购重组、技术代差或财务违约可一夜扯断牵狗绳；在 $$Z=-3,-4,-5$$ 越亏越补会把均值回归变成逆势重仓。同时 500 只股票穷举 $$\\binom{500}{2}=124{,}750$$ 对，5% 水平仅随机假阳性就超 6,200 对。须落地三道 **结构断层假协整止损** 门禁：① **价格与时间双硬止损**（$$|Z|\\ge 4.0$$ 平仓、超 $$2.5\\sim 3\\,t_{1/2}$$ 未收敛撤离）；② **经济锚点优先 + 样本外滚动复检 ADF**；③ **单对风险预算封顶 `2%–5%`** 并剔除财报并购窗。\n\n依据：[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)\n\n## 使用时注意\n\n- 本节严格限定于**统计套利数学建模与历史仿真研究**，绝不涉及实盘券商接口、融券执行或自动实盘下单；下一节将用 Kalman Filter 解决温和漂移的时变对冲比追踪。\n\n参考权威来源：[Statsmodels 时间序列分析（TSA）：平稳检验、ARIMA、VAR 与协整官方文档](https://www.statsmodels.org/stable/tsa.html)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)；[AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）](https://www.aqr.com/Insights/Research)。\n\n教学案例为合成量化研究情境。内容已按公开标准与权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "statsmodels-tsa",
+        "version": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812",
+        "title": "Statsmodels 时间序列分析（TSA）：平稳检验、ARIMA、VAR 与协整官方文档",
+        "author": "Statsmodels Developers",
+        "url": "https://www.statsmodels.org/stable/tsa.html",
+        "locator": "参见正文章节出处与 `coint` / `coint_johansen` 统计量文档",
+        "teachingUse": "用于核对平稳性检验、Engle-Granger MacKinnon 临界值与 Johansen 多变量协整 VECM 统计定义。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyu-quant-econ",
+        "version": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4",
+        "title": "QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）",
+        "author": "QuantEcon · Thomas Sargent & John Stachurski",
+        "url": "https://python.quantecon.org/intro.html",
+        "locator": "参见 AR(1) 线性随机过程与平稳性章节",
+        "teachingUse": "用于核对一阶自回归过程、Ornstein-Uhlenbeck 均值回归半衰期推导与平稳性条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "aqr-research-insights",
+        "version": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490",
+        "title": "AQR Capital Management Research Insights（因子投资、趋势动量、Carry 与拥挤度）",
+        "author": "AQR Capital Management",
+        "url": "https://www.aqr.com/Insights/Research",
+        "locator": "参见相对价值、均值回归与交易摩擦研究专题",
+        "teachingUse": "用于核对统计套利交易成本底线、多重检验假阳性排雷与相对价值组合分散化机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "研究员筛出两只同行业股票，过去一年日收益率相关系数高达 0.96，于是当两股对数价差偏离均值 2 倍标准差时入场做空价差等待收敛。该做法最致命的统计漏洞是什么？",
+    "options": [
+      "高日收益相关性只代表短期涨跌方向同步，并不保证两只股票的长期价格价差平稳有界；若存在持续漂移差，价差仍会单边无限发散。",
+      "日收益率相关系数必须严格等于 1.00 才允许执行配对交易，0.96 的门槛偏低。",
+      "做配对交易时应当只用收益率做回归构造价差，绝对不能使用对数价格水平。"
+    ],
+    "correctIndex": 0,
+    "explanation": "相关性度量短期收益率的线性同步程度，而协整检验长期价格水平的线性组合是否平稳（I(0)）。两只股票即便日收益率相关系数高达 0.99，只要每天存在微小的稳定漂移差，价差依然会单调扩大而永不回归。"
+  },
+  "concepts": [
+    "相关性与协整本质区别",
+    "Engle-Granger 两步协整",
+    "Johansen 多变量协整",
+    "O-U 均值回归半衰期",
+    "结构断层假协整止损"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成协整检验与 O-U 均值回归配对单元编审：内置 10 分钟速通卡、Engle-Granger/Johansen 对比、O-U 半衰期手算表、纯 Python 仿真、KaTeX 双美元公式与 5 项星图概念锚点；严格限定研究仿真边界，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T12:00:00.000Z",
+    "sourceHashes": {
+      "statsmodels-tsa": "cd00f59e0a71c296bd314f0c54ede6fbd0a4dd4e969aab70102728c6fcc19812",
+      "nyu-quant-econ": "57d48b03aa8d892a5530c0b590e4811d48960705e9d97a2e60a1d3a1f75d0ac4",
+      "aqr-research-insights": "588ff0cb5d752cf1059504b1d9a869a94b62bedbec626531a427486ca02e7490"
+    },
+    "sourceUrls": {
+      "statsmodels-tsa": "https://www.statsmodels.org/stable/tsa.html",
+      "nyu-quant-econ": "https://python.quantecon.org/intro.html",
+      "aqr-research-insights": "https://www.aqr.com/Insights/Research"
+    },
+    "contractHash": "962524a2476b1333ede5cdc32a889a9415968606af34bd50a7d1a48ca5ef0cf1"
+  }
+}
