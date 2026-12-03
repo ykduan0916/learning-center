@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-product-experiments-4",
+      "version": "3.0.0",
+      "title": "量化可用性基准测试：完成率、耗时几何均值、SUS 评分与迭代决策",
+      "subtitle": "打通量化可用性基准测试闭环：严谨辨析任务成功率 Wilson 区间、右偏耗时几何均值与 SUS 奇偶翻转计分；内置「二项发现率与对数空间置信区间校准」可选深读卡及纯 Python 改版验收脚本。",
+      "domain": "产品与用户研究",
+      "status": "internal-draft",
+      "author": "学习中心 D86 一手权威来源与产品证据闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-product-experiments-4-goal-1",
+          "statement": "正确用几何均值汇总严重右偏的任务完成时间、按奇偶翻转规则精准计算 SUS 0–100 得分，并以置信区间比较改版前后真实进步。",
+          "evidence": "能够区分严格与部分任务成功口径、用几何均值与对数空间置信区间正确汇总右偏耗时、按奇偶翻转准确计算 SUS 得分并结合全球 68 分基准分级。"
+        },
+        {
+          "id": "public-course-product-experiments-4-goal-2",
+          "statement": "用纯 Python 计算 10 题 SUS 量表得分、任务成功率 Wilson 置信区间与右偏耗时的几何均值 vs 算术均值偏差。",
+          "evidence": "能够运行纯 Python 脚本输出 10 题 SUS 得分、任务成功率 Wilson 95% 置信区间与几何/算术耗时偏差，并据此作出上线、迭代或回滚决策。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-product-experiments-4-start-1",
+          "statement": "建议已完成前三节可用性研究基础并了解基础均值、中位数与置信区间概念；对小样本比例区间与对数正态校准有兴趣者，可展开正文中的「可选深读」卡片。",
+          "checkPrompt": "某改版测试共 8 名用户完成任务，耗时（秒）为 `[46, 54, 61, 68, 76, 92, 134, 345]`。其中最后 1 人因误入死角多耗了 4 分钟。若要向管理层汇报“典型用户完成该任务耗时”，为何直接报算术均值 `109.5` 秒会严重误导决策？",
+          "ifUnknown": "先通过起点自测检验右偏数据误用算术均值的直觉盲区，再依次学习任务成功率口径、几何均值与 SUS 计分规则，最后复跑纯 Python 脚本。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含成功率 Wilson 区间、右偏耗时几何均值、SUS 奇偶翻转计分、二项与对数区间校准可选深读卡及纯 Python 改版验收实战。"
+      },
+      "materials": [
+        {
+          "id": "nng-usability-metrics",
+          "version": "bb53ff786bf5fe397fcf9952d4818c534a06e96110936efc79fba68f4d6edb03"
+        },
+        {
+          "id": "research-usability",
+          "version": "fa909e434720bf0abb2ff73d1c3a11577c86039d998c88efb44d8fc9da4ada16"
+        },
+        {
+          "id": "openalex-product-ux",
+          "version": "99917cd8f92b76ac9e2a06bf067a44ca62e7ad3aa24dd5a375256d8dc71b21c6"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-product-experiments-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某 SaaS 报销系统完成了界面改版（`v2` 对比 `v1`），每版各测 `10` 名典型用户，核心任务为“提交一笔含住宿与高铁票的差旅报销”。原始采集结果如下：\n- **`v1` 旧版**：`6` 人独立无误完成、`2` 人经主持人单次最小提示完成（部分成功权重 `0.5`）、`2` 人中途放弃；`8` 名完成者耗时（秒）为 `[46, 54, 61, 68, 76, 92, 134, 345]`；10 人 SUS 均值 `43.0`。\n- **`v2` 改版**：`9` 人独立无误完成、`1` 人经单次提示完成、`0` 人放弃；`10` 名完成者耗时（秒）为 `[31, 35, 39, 43, 46, 49, 53, 58, 66, 92]`；其中受访者 U1 的 10 道 SUS 原始打分（1–5 分）为 `[4, 2, 5, 2, 4, 2, 4, 1, 5, 2]`。\n\n请完成三步量化可用性评估：\n1. 运用 **任务成功率与部分成功口径** ，分别算出两版的严格二元成功率与加权成功率，并说明为何汇报时绝不能只展示“加权成功率”而隐藏严格成功率与 Wilson 置信区间；\n2. 运用 **右偏任务耗时几何均值汇总** 与 **系统可用性量表 SUS 计算与分级** ，手算受访者 U1 的精确 SUS 得分，并解释为何 `v1` 算术均值 `109.5s` 相比几何均值 `87.2s` 产生了 `25.6%` 的严重高估；\n3. 依据 **从可用性证据到迭代回滚决策** ，综合成功率区间、耗时改善与 SUS 分级给出放行判定，并写明 `n = 10` 样本下的统计边界。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "SUS 奇数题（第 1/3/5/7/9 题）算 x - 1，偶数题（第 2/4/6/8/10 题）算 5 - x，10 题求和再乘 2.5；右偏耗时用几何均值抗住 345s 极端长尾；检查两版置信区间重叠程度再下结论。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **双口径成功率与区间披露**：`v1` 严格成功率 `6/10 = 60.0%`（Wilson 95% CI `[31.3%, 83.2%]`），加权成功率 `(6 + 2×0.5)/10 = 70.0%`；`v2` 严格成功率 `9/10 = 90.0%`（Wilson 95% CI `[59.6%, 98.2%]`），加权成功率 `95.0%`。若只报加权口径会人为粉饰“需要提示才能走通”的阻断缺陷，隐藏 Wilson 区间则会让决策者误以为 `10` 人测出的 `90%` 就是精确全量总体值。\n2. **SUS 手算与右偏耗时偏差**：U1 奇数题贡献 `(4-1)+(5-1)+(4-1)+(4-1)+(5-1) = 3+4+3+3+4 = 17`，偶数题贡献 `(5-2)+(5-2)+(5-2)+(5-1)+(5-2) = 3+3+3+4+3 = 16`，总计 `(17 + 16) × 2.5 = 82.5` 分（属于 `A` 级，远超全球基准 `68`）。`v1` 因包含 `345s` 极端右尾，算术均值被拉高至 `109.5s`，比更能代表典型用户中心趋势的几何均值 `87.2s` 高估 `25.6%`；而 `v2` 几何均值降至 `48.8s`（95% CI `[38.8s, 61.3s]`）。\n3. **决策与统计边界**：`v2` 在完成率、几何耗时（区间明显下移）与 SUS（`43.0 F → 81.2 A`）三线全面大幅占优且零放弃，建议进入灰度放行；但因每组仅 `10` 人，严格成功率的 Wilson 区间仍有部分重叠，正式全量前应保留线上核心漏斗与报错埋点监控，若大盘异常则立即触发回滚。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-product-experiments-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-product-experiments-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某改版测试共 8 名用户完成任务，耗时（秒）为 `[46, 54, 61, 68, 76, 92, 134, 345]`。其中最后 1 人因误入死角多耗了 4 分钟。若要向管理层汇报“典型用户完成该任务耗时”，为何直接报算术均值 `109.5` 秒会严重误导决策？",
+      "transfer": {
+        "id": "public-course-product-experiments-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某金融理财 App 推出“极简一键定投”改版，测完 `24` 名老用户后拿到一组耐人寻味的分裂数据：\n- 主观满意度 **SUS 均值** 从旧版的 `66.0`（`C` 级）升至新版的 `79.5`（`A-` 级），受访者普遍称赞“画面高级清爽”；\n- 但客观行为指标亮起黄红灯：严格任务成功率从 `87.5%` 跌至 `70.8%`（多名用户误把“确认开启自动扣款”当成“先看试算收益”而误提交），且成功用户的几何平均耗时从 `41.0s` 拉长到 `58.5s`（95% CI 与旧版完全不重叠）。\n\n请运用 **任务成功率与部分成功口径** 、 **系统可用性量表 SUS 计算与分级** 与 **从可用性证据到迭代回滚决策** 作出诊断：\n1. 解释为何会出现“SUS 主观评分大涨但客观成功率下跌、耗时变慢”的典型 **感知—行为背离** 现象；\n2. 面对高 SUS 与低成功率的冲突，你的发版决策应是“上线”“局部迭代复测”还是“直接回滚”？写出具体判据与下一轮验证动作。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "感知—行为背离归因与量化指标权重",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "迭代/回滚门禁判据与金融防错红线",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **感知—行为背离机理**：视觉焕新与留白极简往往在短期内触发“美学—可用性效应”，推高用户的主观好感（SUS 从 `66.0` 升至 `79.5`）；但过度精简文案与隐藏关键状态导致操作标签含糊，反而使真实任务耗时拉长 `42.7%` 且诱发误开通自动扣款，这在严格二元成功率下直接暴露为 `16.7` 个百分点的实质退化。\n2. **决策判定（HOLD / ROLLBACK 优先止损）**：在涉及资金自动扣款的金融场景中，**客观任务准确率与防错底线权重远高于视觉主观好感**。新版严格成功率下跌且几何耗时显著恶化（置信区间不重叠），叠加误扣款严重合规隐患，绝不可全量上线！应维持旧版在线运行（或对已放量灰度立刻回滚），保留新版受好评的视觉层级，把模糊按钮文案拆明为“查看收益试算”与“授权自动扣款”并补齐二次确认，待下一轮 `20+` 人基准复测使严格成功率回到 `>= 90%` 且几何耗时不劣于旧版后再推进发布。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "成功率双口径、几何均值与 SUS 精准核算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把经提示完成混作严格成功，用算术均值汇报严重右偏耗时，或把 SUS 得分当成“百分制通过率”且漏做偶数题反向计分。"
+            },
+            {
+              "level": 1,
+              "description": "会套用 SUS 或几何均值公式，但未配对 Wilson 置信区间或未能解释 68 分跨行业基准与曲线分级含义。"
+            },
+            {
+              "level": 2,
+              "description": "精准核算严格与加权成功率、Wilson 95% 区间、右偏耗时几何均值（及对数空间 CI）与 SUS 奇偶翻转得分及等级。"
+            }
+          ],
+          "remediation": "重读第 1、2 节公式与分级表，手算一遍 U1 的 10 题 SUS 奇偶翻转，并复跑第 3 节纯 Python 验收脚本核对偏差。",
+          "goalIds": [
+            "public-course-product-experiments-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "置信区间比较与从证据到迭代回滚决策",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅凭单点平均值拍板上线，忽视区间宽度、样本量限制或主观 SUS 与客观行为指标之间的冲突。"
+            },
+            {
+              "level": 1,
+              "description": "知道看置信区间与多指标综合判断，但面对感知—行为背离或小样本区间重叠时缺乏明确门禁策略。"
+            },
+            {
+              "level": 2,
+              "description": "能将成功率、几何耗时、SUS 与严重度阻断纳入四象限发版门禁，在感知—行为冲突或区间未收敛时果断选择迭代或回滚。"
+            }
+          ],
+          "remediation": "展开「可选深读」复习 Wilson 与对数 t 区间机制，再对照第 4 节四象限发版门禁复盘高 SUS 低成功率案例。",
+          "goalIds": [
+            "public-course-product-experiments-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "量化可用性基准评估与发版决策采用分项量规自评，程序核查作答完整度；文中 `n = 10` 算例用于教学演示公式与代码机制，正式跨版本统计比较宜保证充足样本量并结合线上护栏监控。"
+    },
+    "dataset": {
+      "id": "public-course-product-experiments-4-scenario",
+      "version": "3.0.0",
+      "title": "报销系统 v1/v2 改版量化可用性基准测试合成队列（n=10/组）",
+      "provenance": "依据 Nielsen Norman Group 定量可用性指标体系、John Brooke (1996) SUS 量表及 Sauro & Lewis 统计校准方法构造的教学算例。",
+      "purpose": "演示任务完成率 Wilson 区间、右偏耗时几何均值 vs 算术均值偏差、SUS 奇偶翻转计分及跨版本发版决策。",
+      "grain": "v1 旧版与 v2 改版各 10 名参与者的任务完成状态、完成耗时（秒）及 10 题 5 点李克特 SUS 原始答卷。",
+      "coverage": "覆盖严格/加权成功率、Wilson 95% CI、算术/中位/几何耗时、对数空间 95% CI 与 SUS 曲线分级。",
+      "timeSemantics": "两版本对照基准测试横截面数据，假设受访者组间独立且任务条件一致。",
+      "limitations": [
+        "n = 10 属于紧凑教学队列，严格成功率区间较宽；工业界跨版本回归对比建议每组 20–40 人以收窄置信区间。",
+        "仅完成任务者计入耗时统计（截尾未完成者须另行结合完成率共同解读，避免幸存者偏差）。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 量化可用性基准测试：完成率、耗时几何均值、SUS 评分与迭代决策\n\n团队耗时两个月改版，汇报称“旧版均耗时 `109.5` 秒、新版降到 `51.2` 秒”——掀开底表却发现旧版只因混进 `1` 名卡死 `345` 秒的极端样本，且每组仅测 `10` 人！脱离置信区间、错用算术均值汇总右偏时间、把“经提示完成”当完全成功，是量化可用性三大暗雷。本节贯通 **任务成功率与部分成功口径** 、 **右偏任务耗时几何均值汇总** 、 **系统可用性量表 SUS 计算与分级** 与 **从可用性证据到迭代回滚决策** ，用纯 Python 跑通改版验收引擎。\n\n## 学完能做什么\n\n- 正确用几何均值汇总严重右偏的任务完成时间、按奇偶翻转规则精准计算 SUS 0–100 得分，并以置信区间比较改版前后真实进步。\n- 用纯 Python 计算 10 题 SUS 量表得分、任务成功率 Wilson 置信区间与右偏耗时的几何均值 vs 算术均值偏差。\n\n## 一、任务成功率与部分成功口径、右偏耗时几何均值\n\n跨版本基准测试须先锁死两项客观行为口径：\n1. **任务成功率与部分成功口径**：**严格二元口径** 仅将独立且无误完成记 `1`，放弃、错提或经提示均记 `0`；**加权部分成功口径** 事先约定权重（如独立 `1.0`、单次最小提示或绕行 `0.5`、放弃 `0.0`）。**两套口径必须并列披露**，且中小样本一律用 **Wilson 得分 95% 区间** 取代易越界的 Wald 近似。\n2. **右偏任务耗时几何均值汇总**：任务时间存在正下界却无上界，天然呈强烈右偏（近似对数正态）。单个卡顿长尾会把算术均值拽高 `25%` 以上；中小样本（$$n < 25$$）须对完成者耗时改用**几何均值 $$G$$**（对数变换求均再指数还原），兼顾稳健性与统计效率：\n\n$$\nG = \\exp\\!\\left(\\frac{1}{n}\\sum_{i=1}^{n}\\ln t_i\\right)\n$$\n\n依据：[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)；[Using moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)\n\n## 二、系统可用性量表 SUS 计算与分级：奇偶翻转与 68 分红线\n\nJohn Brooke（1996）**系统可用性量表 SUS 计算与分级** 含 `10` 道 `1–5` 分李克特题：奇数题正向陈述、偶数题反向陈述以防“全勾 5 分”默许偏误。按奇偶翻转后乘 `2.5` 映射到 `0–100`（记原始分 $$x_i \\in \\{1..5\\}$$）：\n\n$$\n\\begin{aligned}\n\\text{SUS} &= 2.5 \\sum_{i \\in \\{1,3,5,7,9\\}} (x_i - 1) \\\\\n&\\quad + 2.5 \\sum_{j \\in \\{2,4,6,8,10\\}} (5 - x_j)\n\\end{aligned}\n$$\n\n**切忌把 SUS 误当百分制通过率！** 跨行业全球均值是 **`68` 分**（Sauro-Lewis `C` 级）：`>= 80.8` 才入 `A` 级口碑推荐带、`74.1–80.7` 为 `B` 级、`65.0–74.0` 为 `C` 级、`51.7–64.9` 为 `D` 级、`< 51.7` 属 `F` 级亟待大修。\n\n依据：[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 三、纯 Python 实战：SUS、Wilson 区间与几何耗时改版验收\n\n下方零依赖 Python 3 脚本对比报销系统 `v1` 旧版与 `v2` 改版（每组 `n = 10`，10 题 SUS 答卷以 10 位紧凑数字串编码）：\n\n```python\nimport math\n\ndef sus(row):\n    return sum((int(c) - 1) if i % 2 == 0 else (5 - int(c)) for i, c in enumerate(row)) * 2.5\n\ndef wilson(k, n, z=1.96):\n    p, d = k / n, 1.0 + z * z / n\n    c = (p + z * z / (2.0 * n)) / d\n    h = (z / d) * math.sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n)\n    return p, max(0.0, c - h), min(1.0, c + h)\n\ndef tstats(ts, tc):\n    n, a = len(ts), sum(ts) / len(ts)\n    st = sorted(ts)\n    med = st[n // 2] if n % 2 else 0.5 * (st[n // 2 - 1] + st[n // 2])\n    ys = [math.log(x) for x in ts]\n    my = sum(ys) / n\n    se = math.sqrt(sum((v - my) ** 2 for v in ys) / (n - 1)) / math.sqrt(n)\n    return a, med, math.exp(my), math.exp(my - tc * se), math.exp(my + tc * se)\n\ndef grade(s):\n    for cut, g in [(84.1,\"A+\"),(80.8,\"A\"),(78.9,\"A-\"),(74.1,\"B\"),(65.0,\"C\"),(51.7,\"D\")]:\n        if s >= cut: return g\n    return \"F\"\n\nv1_t = [46, 54, 61, 68, 76, 92, 134, 345]\nv2_t = [31, 35, 39, 43, 46, 49, 53, 58, 66, 92]\nv1_s = [\"3324333423\",\"2433343334\",\"3333333333\",\"4233334333\",\"2424243424\",\n        \"3334333333\",\"3423332433\",\"2334233324\",\"4333333343\",\"3424343423\"]\nv2_s = [\"4252424152\",\"5241525242\",\"4242424242\",\"5152415152\",\"4242524241\",\n        \"4242425242\",\"5242424252\",\"4142424242\",\"5252514242\",\"4242424142\"]\n\nfor tag, ok, pt, n, ts, tc, sr in [\n    (\"v1\", 6, 2, 10, v1_t, 2.365, v1_s), (\"v2\", 9, 1, 10, v2_t, 2.262, v2_s)\n]:\n    p, lo, hi = wilson(ok, n)\n    a, m, gm, glo, ghi = tstats(ts, tc)\n    ms = sum(sus(r) for r in sr) / len(sr)\n    print(f\"{tag} | 严格={p*100:.1f}%[{lo*100:.1f}%,{hi*100:.1f}%] 加权={(ok+0.5*pt)/n*100:.1f}%\")\n    print(f\"   | 算术={a:.1f}s 中位={m:.1f}s 几何={gm:.1f}s[{glo:.1f}s,{ghi:.1f}s] 高估={(a/gm-1)*100:.1f}%\")\n    print(f\"   | SUS={ms:.1f} ({grade(ms)}, 较基准68差{ms-68:+.1f})\")\n```\n\n精确对照如下：\n\n| 指标 | `v1` 旧版（$$n=10$$） | `v2` 改版（$$n=10$$） | 核心解读 |\n|---|---:|---:|---|\n| **严格 / 加权成功率** | `60.0%` / `70.0%` | **`90.0%` / `95.0%`** | Wilson 区间 `[31.3%, 83.2%]` 抬至 `[59.6%, 98.2%]` |\n| **算术平均耗时** | `109.5s`（高估 `25.6%`） | `51.2s`（高估 `4.9%`） | `v1` 受 `345s` 长尾拉偏，不可单报 |\n| **几何耗时（95% CI）** | `87.2s` `[50.8s, 149.7s]` | **`48.8s` `[38.8s, 61.3s]`** | 典型耗时压缩 `44.0%`，尾部大幅收敛 |\n| **SUS 均分与等级** | `43.0`（`F` 级，`-25.0`） | **`81.2`（`A` 级，`+13.2`）** | 跨过 `68` 基准跃入 `A` 级优良带 |\n\n依据：[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 【可选深读】二项发现率边界与右偏任务耗时几何均值置信区间校准\n\n小样本统计推断须做三项校准：① **Wilson 得分区间** 替代会算出越界值或零宽度的 Wald 近似：\n\n$$\n\\begin{aligned}\nd &= 1 + z^2/n,\\quad c = (\\hat{p} + z^2/(2n))/d \\\\\nh &= (z/d)\\sqrt{\\hat{p}(1-\\hat{p})/n + z^2/(4n^2)} \\\\\n\\text{CI}_{\\text{W}} &= [\\,c - h,\\; c + h\\,]\n\\end{aligned}\n$$\n\n② **对数空间 $$t$$ 区间校准右偏耗时**：对 $$y_i = \\ln t_i$$ 按自由度 $$n - 1$$ 求对数均值 $$\\bar{y}$$ 与标准差 $$s_y$$ 再取指数还原，天然得到非对称且严格为正的合法区间：\n\n$$\n\\begin{aligned}\n\\Delta &= t_{0.975,\\,n-1} \\cdot s_y / \\sqrt{n} \\\\\n\\text{CI}_{95\\%}(G) &= \\exp(\\bar{y} \\pm \\Delta)\n\\end{aligned}\n$$\n\n③ **二项发现率异质偏误校准**：各缺陷真实发生率 $$L_j$$ 呈异质分布时，小样本先露头的多为高频缺陷，直接代回 $$1-(1-\\bar{L})^n$$ 会高估整体覆盖率，学界常用 Good-Turing 折减防范对“5 人零报错”的盲目乐观。\n\n依据：[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 四、从可用性证据到迭代回滚决策：四象限发版门禁\n\n落地 **从可用性证据到迭代回滚决策** 须严守四象限门禁：① 效率与成功率改善且 SUS 达标（`>= 68`）-> **`SHIP` 灰度放行**并挂线上护栏；② SUS 上升但严格成功率下跌或耗时显著变慢 -> **`HOLD / ROLLBACK`**（识破美学掩盖摩擦的感知—行为背离）；③ 效率提升但 SUS 停在 `D/F` -> **`ITERATE`** 排查信任与文案焦虑；④ 区间大幅重叠 -> **`EXTEND_TEST`** 扩样至每组 `20–40` 人。此外，**几何耗时必须永远与严格成功率成对报告**，防范“只剩极快高手完成”造成的截尾幸存者偏差。\n\n依据：[Using moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)\n\n## 使用时注意\n\n- 本节 `n = 10` 队列旨在紧凑演示公式与代码；正式跨版本回归对比建议每组 `20–40` 人并匹配被试间或配对显著性检验。\n- SUS 反映整体主观可用性，不能替代核心任务成功率审计、防错走查与无障碍合规验收。\n\n参考权威来源：[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)；[Using moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)；[OpenAlex 人机交互、可用性、无障碍与在线可控实验高引学术流（近两年高引）](https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例与仿真队列均为量化可用性合成情境，仅用于统计口径与迭代决策训练，正式上线放行须结合足量样本与线上护栏数据综合研判。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nng-usability-metrics",
+        "version": "bb53ff786bf5fe397fcf9952d4818c534a06e96110936efc79fba68f4d6edb03",
+        "title": "Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系",
+        "author": "Nielsen Norman Group",
+        "url": "https://www.nngroup.com/articles/usability-metrics/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "尼尔森诺曼集团定量可用性度量指标体系，规范任务成功率、完成耗时、错误率与 SUS 主观量表的统计标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "research-usability",
+        "version": "fa909e434720bf0abb2ff73d1c3a11577c86039d998c88efb44d8fc9da4ada16",
+        "title": "Using moderated usability testing",
+        "author": "UK Government Digital Service",
+        "url": "https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "英国政府数字服务有主持可用性测试指南，明确完成状态分级与行为观察记录口径。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-product-ux",
+        "version": "99917cd8f92b76ac9e2a06bf067a44ca62e7ad3aa24dd5a375256d8dc71b21c6",
+        "title": "OpenAlex 人机交互、可用性、无障碍与在线可控实验高引学术流（近两年高引）",
+        "author": "OpenAlex High-Signal HCI & Product",
+        "url": "https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 人机交互与可用性高引学术流，提供小样本置信区间校准、右偏耗时估计与量化基准实证支撑。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某改版测试共 8 名用户完成任务，耗时（秒）为 `[46, 54, 61, 68, 76, 92, 134, 345]`。其中最后 1 人因误入死角多耗了 4 分钟。若要向管理层汇报“典型用户完成该任务耗时”，为何直接报算术均值 `109.5` 秒会严重误导决策？",
+    "options": [
+      "任务耗时具有正下界与长右尾特征，单个 `345` 秒极端值会把算术均值拽偏 `25.6%`；中小样本下应改用几何均值（`87.2` 秒）并附对数空间置信区间及任务成功率。",
+      "只要把 `345` 秒那位用户的记录直接悄悄删除，用剩下 7 人算术均值汇报即可，无需在报告里提及有人卡顿或记录成功率。",
+      "算术均值比几何均值更保守、数字更大，因此在任何可用性对比报告里都应该只报算术均值，绝不需要对数变换或中位数。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 A 准确指出了右偏耗时数据的统计特性：长尾极端值会剧烈扭曲算术均值，而几何均值（对数变换求均再还原）能以更高统计效率稳健估计典型中心趋势，同时配合对数空间置信区间与任务成功率避免幸存者偏差。选项 B 随意删数据构成造假；选项 C 会让偶然单个离群值左右重大改版决策。"
+  },
+  "concepts": [
+    "任务成功率与部分成功口径",
+    "右偏任务耗时几何均值汇总",
+    "系统可用性量表 SUS 计算与分级",
+    "从可用性证据到迭代回滚决策"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成量化可用性基准测试新编：内置二项发现率与对数空间置信区间校准可选深读卡、纯 Python SUS/Wilson/几何耗时改版验收脚本、四象限发版回滚门禁及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T17:20:00.000Z",
+    "sourceHashes": {
+      "nng-usability-metrics": "bb53ff786bf5fe397fcf9952d4818c534a06e96110936efc79fba68f4d6edb03",
+      "research-usability": "fa909e434720bf0abb2ff73d1c3a11577c86039d998c88efb44d8fc9da4ada16",
+      "openalex-product-ux": "99917cd8f92b76ac9e2a06bf067a44ca62e7ad3aa24dd5a375256d8dc71b21c6"
+    },
+    "sourceUrls": {
+      "nng-usability-metrics": "https://www.nngroup.com/articles/usability-metrics/",
+      "research-usability": "https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing",
+      "openalex-product-ux": "https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "e5a3f8421d81d4575997d85b80c0b013e6da4ab6124a0e7b01ae5b79673f698c"
+  }
+}

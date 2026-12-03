@@ -2,231 +2,215 @@
   "snapshot": {
     "unit": {
       "id": "public-course-product-analytics-2",
-      "version": "2.0.0",
-      "title": "行为分析实操：埋点契约、SQL 严格漏斗与辛普森悖论陷阱",
-      "subtitle": "同一张转化漏斗，产品经理算出来是 28%，数据工程师算出来是 19%——全因「没按事件 ID 去重」「没卡顺序时间窗」和「把新老用户混进同一分母」！",
+      "version": "3.0.0",
+      "title": "行为分析实操：事件埋点契约、严格顺序漏斗与辛普森悖论排雷",
+      "subtitle": "从前后端统一事件埋点契约与去重主键入手，精讲任意顺序、有序与严格相邻 24 小时漏斗口径差异、行为路径分群归因及辛普森悖论；内置「各渠道全涨、大盘为何反跌」10 分钟速通卡与纯 Python 漏斗及悖论复现脚本。",
       "domain": "产品与用户研究",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威产品策略与用户研究深度精编",
+      "author": "学习中心 D86 一手权威来源与产品证据闭环深度精编",
       "goals": [
         {
           "id": "public-course-product-analytics-2-goal-1",
-          "statement": "能设计规范的埋点事件 Schema（含去重 event_id、统一 user_id/session_id 与服务端权威事件边界），消除客户端弱网重发脏数据。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "制定前后端统一的事件埋点契约（命名规范、去重事件 ID、用户主体对齐），识别宽松漏斗虚高与新老客流量占比漂移造成的辛普森悖论。",
+          "evidence": "能够起草包含命名规范、event_id 去重主键与主体合并规则的埋点契约，准确区分三种漏斗模式并识别渠道权重漂移导致的辛普森悖论。"
         },
         {
           "id": "public-course-product-analytics-2-goal-2",
-          "statement": "能编写带「去重 + 严格时间先后顺序 + 转化窗口约束」的 SQL 漏斗查询，并识破跨渠道/设备混杂引发的辛普森悖论。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 在合成事件流上实现去重+严格顺序+24h 时间窗漏斗计算器，并复现“各端转化全涨、大盘汇总却跌”的辛普森悖论。",
+          "evidence": "能够运行并扩展纯 Python 去重顺序 24h 漏斗计算器与辛普森悖论复现器，精准解释每一档转化率水分来源与固定权重标准化值。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-product-analytics-2-start-1",
-          "statement": "建议结合《产品数据与实验：指标树护栏、漏斗归因与在线产品 A/B 实验》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "某 App 改版后，整体支付转化率从旧版 `10.0%` 升至新版 `11.5%`；但拆开端一看：iOS 端转化率从 `20%` 跌到 `18%`，安卓端转化率也从 `5%` 跌到 `4%`！两端全在下跌，为什么合在一起看反而上涨了？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议先完成第 1 节掌握北极星指标与输入杠杆树概念；想快速破除“大盘跌了就是改版失败”的直觉盲区，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某产品改版结算页后，安卓端转化率从 12% 涨至 14%，iOS 端转化率从 28% 涨至 30%，但两周汇总的大盘总转化率却从 21.6% 跌至 17.2%。最可能的原因是什么？",
+          "ifUnknown": "先完成起点自测暴露大盘加权错觉，再依次读完辛普森悖论 10 分钟速通卡、埋点契约规范与 Python 漏斗仿真。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含辛普森悖论 10 分钟速通卡、事件埋点 Schema 契约设计、三种漏斗步序与归因口径对照及纯 Python 漏斗引擎实战。"
       },
       "materials": [
         {
-          "id": "govuk-measuring-success",
-          "version": "e37ae65fb7598c778f1de6e3f9452a89e83a7f86f945973702ec5fad70f7b3ed"
+          "id": "posthog-product-analytics",
+          "version": "f87eb30656273d7681b1c2b4c4a52e8917a5dcb51c317b6ae2c3004b758b4a8d"
         },
         {
-          "id": "research-planning",
-          "version": "81f0d7e39999f2e451d5c6e270c29cc59a88d4ae1388be48a6762a4d22ead7ac"
-        },
-        {
-          "id": "arxiv-stat-ap",
-          "version": "b8424e9f3bd0445a829dd5387fa247c08a69ee3b729343f462bd32ba3142edd9"
+          "id": "gh-posthog-releases",
+          "version": "d9c3ac97aa194ca16fa465d782e64cd04dc5da8be0031964ad98602c401d1c2d"
         }
       ],
       "activities": [
         {
           "id": "public-course-product-analytics-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某知识产品发布了新的「课程详情页」改版，周报展示了改版前后的总体转化数据：\n- 改版前：自然搜索老访客 `2,000` 人（转化率 `25%`）+ 信息流买量新访客 `8,000` 人（转化率 `5%`）；\n- 改版后：自然搜索老访客 `5,000` 人（转化率 `22%`）+ 信息流买量新访客 `5,000` 人（转化率 `4%`）。\n\n1. 分别计算改版前后的**总体加权转化率**，指出只看总表会得出什么错得离谱的结论，并揭示其背后的辛普森悖论机制；\n2. 工程师在写「浏览课程 → 开始练习 → 提交作答」漏斗 SQL 时，直接写了 `COUNT(DISTINCT CASE WHEN event='submit' THEN user_id END) / COUNT(DISTINCT CASE WHEN event='view' THEN user_id END)`，请揪出这条快捷 SQL 潜藏的 **3 处严重口径漏洞**！",
+          "instructions": "一款跨端笔记应用近期升级了会员购买页，分析师提交的周报暴露出三处异常线索：\n- **线索 1**：前端日志显示昨日共有 `1,200` 条 `checkout_paid` 事件，但后端支付系统实际入账仅 `980` 笔，抽样发现大量同一用户在 1 秒内连续上报了 2 条属性完全相同的支付事件，且缺乏唯一事件 ID；\n- **线索 2**：产品看板默认采用“任意顺序、无时间窗”漏斗统计 `view_pricing -> start_trial -> checkout_paid`，汇报转化率高达 `68%`，但实际上不少用户是先被自动扣费续订、次日才点进价格页核对套餐；\n- **线索 3**：改版后老用户转化率从 `18%` 升至 `20%`，新用户转化率从 `5%` 升至 `6%`，但恰逢大促期间新用户流量占比从 `30%` 激增至 `75%`，导致大盘总转化率下滑。\n\n请完成三步排雷诊断：\n1. 基于 **事件埋点 Schema 与去重主键**，给出修复线索 1 虚高 220 笔记录的前后端埋点整改清单；\n2. 基于 **严格顺序漏斗与转化时间窗**，说明线索 2 应切换为何种漏斗模式与时间窗设置，并解释为何不应一律套用严格相邻模式；\n3. 运用 **新老用户混杂与辛普森悖论**，手算改版前后的大盘直汇转化率，并按改版前结构（`70%` 老客 / `30%` 新客）算出固定权重标准化转化率。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "改版前总转化 = (500 + 400)/10000 = 9.0%；改版后总转化 = (1100 + 200)/10000 = 13.0%（表面大涨 +4%！其实自然与买量两类人群转化双双下跌！）。快捷 SQL 漏了：步骤时间先后顺序、24h 转化窗口约束、以及可能未经历 view 直接从收藏进 submit 的跨步分子！",
+              "text": "先用后端权威回调事件替换前端付费计数并强制引入 event_id 幂等去重；再分别用加权平均公式算出改版前（70%/30%）、改版后（25%/75%）及标准化口径的三个百分比。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **辛普森悖论算例拆解**：\n   - 改版前总体转化 $$= (2000\\times 25\\% + 8000\\times 5\\%) / 10000 = (500 + 400) / 10000 = \\mathbf{9.0\\%}$$；\n   - 改版后总体转化 $$= (5000\\times 22\\% + 5000\\times 4\\%) / 10000 = (1100 + 200) / 10000 = \\mathbf{13.0\\%}$$！\n   - 表面看整体转化率飙升了 **+4.0 个百分点（相对增 44%）**，但拆开看自然访客（25%→22%）与买量新客（5%→4%）**全部都在恶化**！上涨纯属市场部砍掉低质买量、高质自然流量权重从 20% 跳升至 50% 制造的辛普森悖论幻觉——新版详情页实际上是负向劣化，必须回滚！\n2. **快捷 SQL 的 3 处漏斗漏洞**：① **无严格先后顺序**（用户先提交昨天的旧草稿、后浏览新课页也被算进正向转化）；② **无转化时间窗口约束**（1 月浏览、12 月偶然提交也被错误归因到同一次漏斗）；③ **非同一用户集合交集**（部分用户直接从书签直达练习提交，根本不在分母 `view` 集合里，分子超出分母逻辑范围）！",
+              "text": "1. **埋点契约整改**：依据 **事件埋点 Schema 与去重主键**，必须将 `checkout_paid` 改为后端支付成功回调权威上报（避免前端弱网重复提交与广告拦截丢数），同时为全部埋点强制增加全局唯一 `event_id`（UUID）做入库幂等去重，并在登录态绑定 `identify` 打通匿名与登录主体。\n2. **漏斗口径重设**：应将线索 2 切换为 **有序漏斗 + 独立用户主体 + 合理转化时间窗（如 24h 或 7d）**，立即剔除“先续费后看价格页”的倒序干扰；但不宜盲目强制严格相邻模式，因为理性购买者在看价格页与下单之间常会浏览权益说明或客服帮助页，强行严格相邻会错杀真实转化。\n3. **辛普森悖论手算**：改版前大盘 $$0.70 \\times 18\\% + 0.30 \\times 5\\% = 14.1\\%$$；改版后大盘 $$0.25 \\times 20\\% + 0.75 \\times 6\\% = 9.5\\%$$（表面跌 `-4.6 pp`）；按改版前 `70% / 30%` 固定权重重算标准化转化率为 $$0.70 \\times 20\\% + 0.30 \\times 6\\% = 15.8\\%$$，证明新版会员页实际净提升 **`+1.7 pp`**，大盘下跌纯属大促低意向新客激增造成的权重漂移。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-product-analytics-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-product-analytics-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某 App 改版后，整体支付转化率从旧版 `10.0%` 升至新版 `11.5%`；但拆开端一看：iOS 端转化率从 `20%` 跌到 `18%`，安卓端转化率也从 `5%` 跌到 `4%`！两端全在下跌，为什么合在一起看反而上涨了？",
+      "version": "3.0.0",
+      "baselinePrompt": "某产品改版结算页后，安卓端转化率从 12% 涨至 14%，iOS 端转化率从 28% 涨至 30%，但两周汇总的大盘总转化率却从 21.6% 跌至 17.2%。最可能的原因是什么？",
       "transfer": {
         "id": "public-course-product-analytics-2-transfer",
-        "version": "2.0.0",
-        "prompt": "为什么很多互联网公司用前端 JavaScript SDK 统计的「支付成功订单数」，永远比后端财务数据库里的真实支付笔数少 8%–15%，而且在 Safari 和隐私插件用户中缺失尤为严重？应如何定责？",
+        "version": "3.0.0",
+        "prompt": "一家面向跨境买家的在线工具平台同时运营 Web 网页端与移动端 App。市场团队在一次跨端增长复盘中抛出两项冲突发现：\n- **发现 A**：市场归因表按“首次触达 30 天归因”把一笔来自搜索广告的用户算作搜索引擎功劳，而产品漏斗表按“24 小时有序漏斗”只看到了用户在邮件召回后 2 小时内的登录与付款，两边汇报的渠道贡献总和超出实际总付费人数 `42%`；\n- **发现 B**：某用户在 Web 端未登录浏览定价页，随后扫码下载 App 登录并完成付费，产品漏斗把 Web 匿名访问算作流失，把 App 登录直接算作“跳过定价页转化”。\n\n请运用 **事件埋点 Schema 与去重主键** 及 **行为路径分群与归因口径对齐** 完成迁移方案：\n1. 诊断发现 A 与发现 B 各自错在哪个数据链路环节；\n2. 提出跨端身份打通（Identity Resolution）与归因口径对齐的可执行治理规范。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "归因冲突与跨端断链根因诊断",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "身份打通规范与工程边界考量",
             "type": "text"
           }
         ],
-        "reference": "前端浏览器上报受三大不可控损耗影响：① 隐私浏览器（Safari ITP / Firefox）与 AdBlocker 拦截第三方分析域名；② 支付回调跳转太快，页面关闭瞬间异步 HTTP 埋点请求被浏览器直接取消；③ 弱网断连丢包。架构铁律：**核心状态变更与交易转化事件一律由后端业务服务在数据库事务提交后直接写入权威事件流**，前端埋点仅用于补充页面曝光、滚动、悬浮等纯界面交互行为！",
+        "reference": "1. **根因诊断**：发现 A 源于市场与产品两套报表采用了不兼容的归因模型（30 天首次触达 vs 24 小时末次行为窗口）且缺乏统一订单主键去重，导致同一笔付费被多渠道重复认领，总贡献溢出 `42%`；发现 B 源于跨端 **用户主体断链**——Web 端匿名 `anonymous_id` 与 App 端登录后的权威 `user_id` 未建立映射关联，致使单人完整路径裂成两段残缺行为。\n2. **治理规范**：第一，建立跨端身份解析表，扫码或登录瞬间携带临时跨端令牌调用 `identify / alias`，将 Web 匿名会话与登录 `user_id` 合并到同一实体图谱（同时遵守隐私同意前置规则，未获授权不跨站追踪）；第二，在全公司口径字典中约定唯一权威付费订单表，区分“多触点辅助归因视图”与“唯一归属财务核对视图”，并在每张看板强制标注归因窗口与模型名称。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确算出 9.0% vs 13.0% 辛普森悖论并揪出快捷 SQL 三大漏洞",
+          "label": "事件埋点契约、主体对齐与三种漏斗步序口径辨析",
           "anchors": [
             {
               "level": 0,
-              "description": "认为整体从 9% 涨到 13% 证明改版大获成功。"
+              "description": "忽视去重主键与前后端权威端分工，或把任意顺序无窗漏斗当成真实转化率直接汇报。"
             },
             {
               "level": 1,
-              "description": "算对辛普森悖论，但 SQL 漏斗只指出 1 处漏洞。"
+              "description": "知道要加事件 ID 去重和限制先后顺序，但混淆有序漏斗与严格相邻漏斗的适用场景，未明确时间窗与主体口径。"
             },
             {
               "level": 2,
-              "description": "精准算出 9.0%→13.0% 反转假象并准确列出顺序、时间窗与分子越界三大 SQL 漏洞。"
+              "description": "能制定完整的事件埋点 Schema 与跨端主体合并契约，精准选用有序/严格相邻及转化时间窗并对齐归因口径。"
             }
           ],
-          "remediation": "对照正文严格漏斗 SQL 核对 `t1 < t2 <= t1 + 24h` 关联约束。",
+          "remediation": "重读第 1、2 节埋点契约对照表与三种漏斗语义对比，检查常见脏数据如何逐层抬高转化水分。",
           "goalIds": [
             "public-course-product-analytics-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "清晰划定前端交互埋点与后端权威业务事件的职责边界",
+          "label": "辛普森悖论机制识别、固定权重标准化与 Python 漏斗实现",
           "anchors": [
             {
               "level": 0,
-              "description": "主张只靠前端 JS 埋点统计全部交易与核心转化。"
+              "description": "看见大盘转化率下跌就直接判定改版失败，未能按渠道或新老客切片排查流量权重漂移。"
             },
             {
               "level": 1,
-              "description": "提到前端会丢包，但未指出 AdBlocker 拦截与跳页中断机理及后端事务落库原则。"
+              "description": "能识别辛普森悖论现象，但未能用固定基期权重重算标准化转化率，或未能编写代码处理去重与时间窗边界。"
             },
             {
               "level": 2,
-              "description": "精准解释三大前端损耗根源，确立核心转化后端权威写入 + 前端交互补充的工程规范。"
+              "description": "熟练实现去重+顺序+24h 时间窗 Python 漏斗计算器，准确复现辛普森悖论并用固定权重还原真实净提升。"
             }
           ],
-          "remediation": "复查正文第一节埋点 Schema 与服务端边界说明。",
+          "remediation": "展开「10 分钟速通卡」手算加权均值与固定权重公式，复跑第 3 节 Python 脚本逐条跟踪 u1–u8 的判定路径。",
           "goalIds": [
             "public-course-product-analytics-2-goal-2"
           ]
         }
       ],
-      "judgment": "产品与用户研究练习采用分项量规自评；教学案例旨在训练循证决策与反例排雷方法，实际决策须结合真实用户行为与业务约束。"
+      "judgment": "本节采用行为分析与数据口径排雷分项量规自评，程序仅核查提交完整度；教学事件流与渠道样本均为合成数据，用于分析引擎逻辑与统计直觉训练。"
     },
     "dataset": {
       "id": "public-course-product-analytics-2-scenario",
-      "version": "2.0.0",
-      "title": "本节产品策略、用户研究与交付实验情境",
-      "provenance": "基于 UK GOV.UK Service Manual、W3C WCAG 2.2、Nielsen Norman Group、USWDS 与现代互联网产品实践构造的教学合成情境。",
-      "purpose": "检验 JTBD 需求界定、可用性无障碍审计、留存与策略排序、埋点指标树与安全灰度交付能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "SaaS 转化事件流（含脏数据）与双渠道辛普森悖论合成数据集",
+      "provenance": "依据 PostHog 产品分析文档事件模型、漏斗步序定义与经典统计悖论结构编写的教学合成样本。",
+      "purpose": "训练学习者编写去重、有序与严格相邻 24h 漏斗计算逻辑，并定量剥离渠道结构漂移造成的辛普森悖论。",
+      "grain": "23 条原始埋点事件记录（覆盖 8 名用户的重试、倒序、超时与中途查帮助场景）及改版前后 2 个获客渠道的转化汇总。",
+      "coverage": "覆盖 event_id 幂等去重、四种漏斗口径水分拆解、大盘直汇均值塌陷与固定权重标准化校准。",
+      "timeSemantics": "事件流采用相对小时时间戳（0h–30h）演示 24 小时转化窗口；渠道对比覆盖改版前后两周截面。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "真实生产事件流需处理乱序到达的离线补报、多会话切分与大规模分布式窗口聚合。",
+        "固定权重标准化只校正可观测分层变量，未观测混杂仍需通过随机化实验隔离。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 行为分析实操：埋点契约、SQL 严格漏斗与辛普森悖论陷阱\n\n垃圾埋点喂出垃圾结论。数据产品分析 70% 的返工，都来自上线前没签好**埋点契约**，以及写漏斗 SQL 时偷懒直接 `COUNT(DISTINCT)` 跨步硬除。\n\n## 学完能做什么\n\n- 制定防重防漏的 **事件埋点 Schema 与去重主键**。\n- 亲手写出 **严格顺序漏斗与转化时间窗** SQL，彻底免疫 **新老用户混杂与辛普森悖论** 与误读 **特征相关性与行为路径分群**。\n\n## 一、事件埋点 Schema 与服务端权威边界\n\n- **规范命名**：统一采用 `object_action`（如 `lesson_viewed`, `practice_submitted`, `payment_succeeded`），强类型固定属性字典；\n- **防重复主键**：移动端弱网重试常把同一笔点击连发 3 次！每条埋点必须由客户端生成全局唯一 `event_id`（UUID）+ 精确 `event_ts`，数仓按 `event_id` 幂等去重；\n- **客户端 vs 服务端边界**：涉及**交易、注册、作业提交、核心权限变更**的权威事实事件，一律以**后端数据库/服务端事件为准**，绝不拿易被浏览器拦截器（AdBlocker）挡掉 15% 的前端埋点当财务或核心转化口径！\n\n> **核心概念核对**：「事件埋点 Schema 与去重主键」、「特征相关性与行为路径分群」。\n\n## 二、严格顺序漏斗与时间窗（SQL 完整可运行写法）\n\n直接把「本周进入支付页人数」除以「本周浏览商品人数」是**伪漏斗**——老客户可能没逛商品页直接从历史订单去支付，导致漏斗转化率甚至冒出 `112%`！真正的 **严格顺序漏斗与转化时间窗** 必须约束：`t_step1 < t_step2 <= t_step1 + INTERVAL '24 hours'`！\n\n```sql\n-- 严格顺序 + 24小时转化时间窗 + 去重 SQL 漏斗（PostgreSQL / DuckDB 通用）\nWITH dedup AS (\n  SELECT DISTINCT ON (event_id)\n    user_id, event_name, event_ts, platform\n  FROM app_events\n  WHERE event_ts >= DATE '2026-11-01' AND event_ts < DATE '2026-11-15'\n  ORDER BY event_id, event_ts\n),\nstep1 AS (\n  SELECT user_id, platform, MIN(event_ts) AS t1\n  FROM dedup WHERE event_name = 'course_viewed'\n  GROUP BY user_id, platform\n),\nstep2 AS (\n  SELECT s1.user_id, s1.platform, MIN(e.event_ts) AS t2\n  FROM step1 s1\n  JOIN dedup e ON e.user_id = s1.user_id\n   AND e.event_name = 'lab_started'\n   AND e.event_ts > s1.t1\n   AND e.event_ts <= s1.t1 + INTERVAL '24 hours'\n  GROUP BY s1.user_id, s1.platform\n),\nstep3 AS (\n  SELECT s2.user_id, s2.platform, MIN(e.event_ts) AS t3\n  FROM step2 s2\n  JOIN dedup e ON e.user_id = s2.user_id\n   AND e.event_name = 'practice_submitted'\n   AND e.event_ts > s2.t2\n   AND e.event_ts <= s2.t2 + INTERVAL '24 hours'\n  GROUP BY s2.user_id, s2.platform\n)\nSELECT\n  s1.platform,\n  COUNT(s1.user_id) AS n_view,\n  COUNT(s2.user_id) AS n_lab,\n  COUNT(s3.user_id) AS n_submit,\n  ROUND(100.0 * COUNT(s3.user_id) / NULLIF(COUNT(s1.user_id), 0), 2) AS end_to_end_pct\nFROM step1 s1\nLEFT JOIN step2 s2 ON s1.user_id = s2.user_id AND s1.platform = s2.platform\nLEFT JOIN step3 s3 ON s2.user_id = s3.user_id AND s2.platform = s3.platform\nGROUP BY s1.platform;\n```\n\n> **核心概念核对**：「新老用户混杂与辛普森悖论」。\n\n## 使用时注意\n\n- **未登录匿名态到登录态的身份拼接（ID Stitching）**：用户先以 `anonymous_id` 浏览落地页，注册登录后才有 `user_id`。漏斗表必须提前做好 `anonymous_id → user_id` 归因映射，否则“落地页 → 注册成功”一步会因为 ID 断链而统计崩坏！\n\n参考权威来源：[UK GOV.UK Service Manual: Measuring Success 产品北极星与反指标设计](https://www.gov.uk/service-manual/measuring-success)；[Plan user research](https://www.gov.uk/service-manual/user-research/plan-user-research-for-your-service)；[arXiv stat.AP 应用统计学与实证研究方法论文流](https://export.arxiv.org/api/query?search_query=cat:stat.AP&sortBy=submittedDate&sortOrder=descending&max_results=5)",
+    "lesson": "# 行为分析实操：事件埋点契约、严格顺序漏斗与辛普森悖论排雷\n\n周会现场一度气氛凝重：新版定价页上线一周，大盘付费转化率从 `16.8%` 腰斩至 `8.4%`！就在团队准备连夜回滚时，分析师按渠道切分一看，全场哑然——自然高意向转化率从 `20.0%` 涨至 `22.0%`，信息流拉新转化率也从 `4.0%` 涨至 `5.0%`，两条线全都在涨！同一份报表里，弱网重试导致的重复埋点与宽松倒序漏斗还把转化水分吹肿了数十个百分点。本节依据 PostHog 产品分析文档与版本实践，系统夯实 **事件埋点 Schema 与去重主键**、**严格顺序漏斗与转化时间窗**、**新老用户混杂与辛普森悖论** 及 **行为路径分群与归因口径对齐** 四道基本功。\n\n## 学完能做什么\n\n- 制定前后端统一的事件埋点契约（命名规范、去重事件 ID、用户主体对齐），识别宽松漏斗虚高与新老客流量占比漂移造成的辛普森悖论。\n- 用纯 Python 在合成事件流上实现去重+严格顺序+24h 时间窗漏斗计算器，并复现“各端转化全涨、大盘汇总却跌”的辛普森悖论。\n\n## 【10 分钟速通卡】辛普森悖论直觉：为什么每个渠道转化都在涨，大盘合起来反而在跌\n\n大盘指标会骗人，头号元凶常是 **新老用户混杂与辛普森悖论**（Simpson's Paradox）。数学上，总转化率 $$R_{\\text{total}}$$ 是各分层转化率 $$r_k$$ 按流量占比 $$w_k$$ 算出的加权平均：\n\n$$\n\\begin{aligned}\nR_{\\text{total}} &= \\sum_{k=1}^{K} w_k \\, r_k \\\\\n\\sum_{k=1}^{K} w_k &= 1\n\\end{aligned}\n$$\n\n改版前，自然高意向客 `4,000` 人（占比 `80%`，转化 `20.0%`）与信息流新客 `1,000` 人（占比 `20%`，转化 `4.0%`）汇总得 `16.8%`。改版后，自然客 `2,000` 人转化升至 `22.0%`（`+2.0 pp`）；市场部同步猛投拉新引入 `8,000` 名低意向新客（占比冲到 `80%`），其转化也升至 `5.0%`（`+1.0 pp`）。\n\n虽然每个分层全在改善，低基数新客权重骤增 `60 pp` 直接把大盘均值拉塌至 `8.4%`（`-8.4 pp`）！按改版前 `80% / 20%` 固定结构重算 **结构标准化转化率**：\n\n$$\nR_{\\text{adj}} = 0.80 \\times 22.0\\% + 0.20 \\times 5.0\\% = 18.6\\%\n$$\n\n剥离流量结构漂移后，改版实则带来 `+1.8 pp` 净提升。**铁律：大盘异动先切新老客、渠道与端型，查权重漂移永远先于拍板回滚。**\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)\n\n## 一、事件埋点 Schema 与去重主键：把脏数据挡在入库之前\n\n漏斗算得再巧，底层埋点脏了照样南辕北辙。结合 PostHog 事件实践，前后端研发须在立项阶段冻结 **事件埋点 Schema 与去重主键** 契约：\n\n| 契约维度 | 工程规范 | 缺失引发的典型数据事故 |\n|---|---|---|\n| **事件命名规范** | 统一 `snake_case` 对象加动词（如 `pricing_viewed`） | iOS 报 `ClickPay`、Web 报 `pay_tap`，漏算半数流量 |\n| **去重主键 `event_id`** | 每次动作生成唯一 UUID，入库幂等去重 | 弱网重试发 2–3 遍，事件级转化虚高翻倍 |\n| **用户主体对齐** | 匿名 `anonymous_id` 在登录瞬间 `identify` 合并 `user_id` | 游客看价与登录付费裂成两人，漏斗腰斩 |\n| **时间戳与时区** | 统一 UTC 毫秒时间戳，校对端上时钟漂移 | 客户端时钟错位致事件倒序，顺序判定失灵 |\n| **权威上报端** | 交互走前端；注册、扣款强制走后端权威回调 | 广告拦截或关页丢数，付费转化漏记 15% |\n\n每条事件另须携带 `schema_version`、`channel`、`is_new_user` 与 `platform`，并将埋点契约纳入代码库版本评审，自动拦截字段缺失。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[PostHog 开源产品分析、漏斗与会话回放平台 GitHub 大版本发布流](https://api.github.com/repos/PostHog/posthog/releases?per_page=8)\n\n## 二、严格顺序漏斗与转化时间窗，及行为路径分群与归因口径对齐\n\n同一份干净日志，步序设置不同会算出相差一倍的转化率。PostHog 将 **严格顺序漏斗与转化时间窗** 细分为三档：\n\n- **任意顺序（Any Order）**：只要查询期内发生过全部事件即算转化，会把“先自动续费、次日才看定价页”的倒序用户算进分子，水分最大。\n- **有序漏斗（Ordered）**：要求 $$t_1 \\le t_2 \\le t_3$$ 且总耗时落在 **转化时间窗**内（如 $$t_3 - t_1 \\le 24\\text{ h}$$），允许中途查阅帮助文档后返回付费，是 SaaS 转化分析的默认主力口径。\n- **严格相邻漏斗（Strict Order）**：要求相邻步骤间不得穿插任何其他追踪事件，专用于排查支付弹窗或向导流程是否被分心跳转，若误用于长决策链路则会错杀理性买家。\n\n落地 **行为路径分群与归因口径对齐** 还须统一三项表头约定：① 区分独立用户数（Unique Users）与事件次数（Event Count）；② 市场与产品对齐首次触达 vs 末次触达归因窗口，杜绝多渠道重复认领同一订单；③ 留存同期群严格按“首次激活日”固定分桶，严禁混池计算。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[PostHog 开源产品分析、漏斗与会话回放平台 GitHub 大版本发布流](https://api.github.com/repos/PostHog/posthog/releases?per_page=8)\n\n## 三、纯 Python 实战：去重 + 严格 24h 漏斗引擎与辛普森悖论复现\n\n下方零依赖纯 Python 3 脚本对含重试、倒序、超 24h 及中途查帮助的 23 条事件流执行 `event_id` 去重与四种漏斗计算，并复现辛普森悖论：\n\n```python\nraw = [\n    (\"e01\",\"u1\",\"view\",0), (\"e02\",\"u1\",\"trial\",2), (\"e02\",\"u1\",\"trial\",2), (\"e03\",\"u1\",\"paid\",6),\n    (\"e04\",\"u2\",\"paid\",1), (\"e05\",\"u2\",\"view\",3), (\"e06\",\"u2\",\"trial\",5),\n    (\"e07\",\"u3\",\"view\",0), (\"e08\",\"u3\",\"trial\",4), (\"e09\",\"u3\",\"paid\",30),\n    (\"e10\",\"u4\",\"view\",1), (\"e11\",\"u4\",\"help\",2), (\"e12\",\"u4\",\"trial\",3), (\"e13\",\"u4\",\"paid\",8),\n    (\"e14\",\"u5\",\"view\",0), (\"e15\",\"u5\",\"trial\",1), (\"e16\",\"u5\",\"paid\",4),\n    (\"e17\",\"u6\",\"view\",0), (\"e18\",\"u6\",\"trial\",5), (\"e19\",\"u7\",\"view\",2),\n    (\"e20\",\"u8\",\"view\",1), (\"e21\",\"u8\",\"trial\",2), (\"e22\",\"u8\",\"paid\",10),\n]\nS, seen, dedup = [\"view\", \"trial\", \"paid\"], set(), []\nfor e in raw:\n    if e[0] not in seen: seen.add(e[0]); dedup.append(e)\nby_u = {}\nfor _, u, n, t in sorted(dedup, key=lambda x: x[3]): by_u.setdefault(u, []).append((n, t))\n\ndef funnel(mode, win=None):\n    c = [0, 0, 0]\n    for seq in by_u.values():\n        if mode == \"any\":\n            ns = {n for n, _ in seq}\n            if S[0] in ns: c[0] += 1; c[1] += S[1] in ns; c[2] += (S[1] in ns and S[2] in ns)\n        elif mode == \"ord\":\n            t0 = next((t for n, t in seq if n == S[0]), None)\n            if t0 is None: continue\n            c[0] += 1\n            t1 = next((t for n, t in seq if n == S[1] and t >= t0 and (not win or t - t0 <= win)), None)\n            if t1 is None: continue\n            c[1] += 1\n            if any(n == S[2] and t >= t1 and (not win or t - t0 <= win) for n, t in seq): c[2] += 1\n        else:\n            i0 = next((i for i, (n, _) in enumerate(seq) if n == S[0]), None)\n            if i0 is None: continue\n            t0 = seq[i0][1]; c[0] += 1\n            if i0+1 < len(seq) and seq[i0+1][0] == S[1] and seq[i0+1][1]-t0 <= win:\n                c[1] += 1\n                if i0+2 < len(seq) and seq[i0+2][0] == S[2] and seq[i0+2][1]-t0 <= win: c[2] += 1\n    return c\n\nprint(f\"原始={len(raw)}条 -> 去重后={len(dedup)}条\")\nfor lb, m, w in [(\"任意顺序(无窗)\",\"any\",None),(\"有序(无窗)\",\"ord\",None),\n                 (\"有序(24h)\",\"ord\",24),(\"严格相邻(24h)\",\"strict\",24)]:\n    c = funnel(m, w)\n    print(f\"  {lb} | 曝光={c[0]}->试用={c[1]}->付费={c[2]} | 总转化={c[2]/c[0]:.1%}\")\n\nw1, w2 = {\"自然高意向\":(800,4000),\"信息流拉新\":(40,1000)}, {\"自然高意向\":(440,2000),\"信息流拉新\":(400,8000)}\nadj = sum((w1[k][1]/5000) * (w2[k][0]/w2[k][1]) for k in w1)\nfor k in w1:\n    r1, r2 = w1[k][0]/w1[k][1], w2[k][0]/w2[k][1]\n    print(f\"  {k}: {r1:.1%}->{r2:.1%} ({(r2-r1)*100:+.1f}pp)\")\nprint(f\"  大盘直汇: {840/5000:.1%}->{840/10000:.1%} (-8.4pp) | 标准化={adj:.1%}\")\n```\n\n四种口径输出清楚呈现每一层水分如何被挤干：\n\n| 漏斗口径 | 曝光 | 试用 | 付费 | 总转化率 | 被精准拦截的失真样本 |\n|---|---|---|---|---|---|\n| 任意顺序（无窗） | `8` | `7` | `6` | **`75.0%`** | 未拦截异常，虚高翻倍 |\n| 有序漏斗（无窗） | `8` | `7` | `5` | `62.5%` | 拦截倒序付费用户 `u2` |\n| 有序漏斗（24h） | `8` | `7` | `4` | **`50.0%`** | 进一步拦截 30h 超时用户 `u3` |\n| 严格相邻（24h） | `8` | `6` | `3` | `37.5%` | 额外剔除中途查帮助用户 `u4` |\n\n脚本同时滤除重复重试 `e02`，并复现自然高意向 `20.0% -> 22.0%`、信息流拉新 `4.0% -> 5.0%`、大盘直汇 `16.8% -> 8.4%` 而固定权重标准化实为 `18.6%`（`+1.8 pp`）。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[PostHog 开源产品分析、漏斗与会话回放平台 GitHub 大版本发布流](https://api.github.com/repos/PostHog/posthog/releases?per_page=8)\n\n## 四、行为分析周会评审四条必查清单\n\n1. **漏斗必标口径三元组**：汇报转化率须写清主体（人/次）、步序（有序/严格相邻）与转化时间窗。\n2. **交易事件双端核对**：每周比对埋点付费与订单库实付；偏差超 `3%` 优先查拦截、SDK 与幂等去重。\n3. **异动周必查流量构成**：大盘波动超 `5%` 即刻切新老客、渠道与端型，用固定权重剥离结构漂移。\n4. **先查埋点日志再做业务归因**：先排除事件改名或 `identify` 断链，再讨论产品改版成败。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)\n\n## 使用时注意\n\n- 本节事件流与渠道汇总为教学合成样本，用于剖析漏斗水分与辛普森悖论；生产环境还须处理跨设备登录、离线延迟补报与时区切换。\n- 严格相邻漏斗并非永远优于有序漏斗，若产品鼓励决策前查文档，应以有序漏斗为主；固定权重标准化仅校正可观测分层，严格因果识别仍依赖 A/B 随机实验。\n\n参考权威来源：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[PostHog 开源产品分析、漏斗与会话回放平台 GitHub 大版本发布流](https://api.github.com/repos/PostHog/posthog/releases?per_page=8)。\n\n本节案例为教学合成情境，用于训练事件埋点契约设计、漏斗口径校准与辛普森悖论排查能力，不替代生产环境的端到端埋点验证与因果实验结论。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "govuk-measuring-success",
-        "version": "e37ae65fb7598c778f1de6e3f9452a89e83a7f86f945973702ec5fad70f7b3ed",
-        "title": "UK GOV.UK Service Manual: Measuring Success 产品北极星与反指标设计",
-        "author": "UK Government Digital Service",
-        "url": "https://www.gov.uk/service-manual/measuring-success",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S2产品度量官方指南；支撑任务完成率、留存漏斗与防虚荣指标陷阱。",
+        "id": "posthog-product-analytics",
+        "version": "f87eb30656273d7681b1c2b4c4a52e8917a5dcb51c317b6ae2c3004b758b4a8d",
+        "title": "PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析",
+        "author": "PostHog",
+        "url": "https://posthog.com/docs/product-analytics",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "PostHog 官方产品分析文档，系统阐述事件埋点 Schema、去重口径、顺序与严格漏斗、留存同期群及路径分群。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
-        "id": "research-planning",
-        "version": "81f0d7e39999f2e451d5c6e270c29cc59a88d4ae1388be48a6762a4d22ead7ac",
-        "title": "Plan user research",
-        "author": "gov.uk",
-        "url": "https://www.gov.uk/service-manual/user-research/plan-user-research-for-your-service",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "id": "gh-posthog-releases",
+        "version": "d9c3ac97aa194ca16fa465d782e64cd04dc5da8be0031964ad98602c401d1c2d",
+        "title": "PostHog 开源产品分析、漏斗与会话回放平台 GitHub 大版本发布流",
+        "author": "PostHog",
+        "url": "https://api.github.com/repos/PostHog/posthog/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "PostHog 开源产品分析与漏斗平台版本发布记录，追踪事件分析、漏斗口径与行为洞察工程演进。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "arxiv-stat-ap",
-        "version": "b8424e9f3bd0445a829dd5387fa247c08a69ee3b729343f462bd32ba3142edd9",
-        "title": "arXiv stat.AP 应用统计学与实证研究方法论文流",
-        "author": "arXiv stat.AP",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:stat.AP&sortBy=submittedDate&sortOrder=descending&max_results=5",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1高频学术论文流；追踪应用统计、层级贝叶斯与实验设计新方法。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某 App 改版后，整体支付转化率从旧版 `10.0%` 升至新版 `11.5%`；但拆开端一看：iOS 端转化率从 `20%` 跌到 `18%`，安卓端转化率也从 `5%` 跌到 `4%`！两端全在下跌，为什么合在一起看反而上涨了？",
+    "question": "某产品改版结算页后，安卓端转化率从 12% 涨至 14%，iOS 端转化率从 28% 涨至 30%，但两周汇总的大盘总转化率却从 21.6% 跌至 17.2%。最可能的原因是什么？",
     "options": [
-      "撞上了经典「辛普森悖论（Simpson's Paradox）」：新版测试期流量结构发生了剧变（高转化的 iOS 流量占比从 33% 猛增到了 54%），结构权重偏移掩盖了各端转化率双双恶化的真相",
-      "SQL 语句一定写错了，数学上不可能出现每个分组都下降但总体上升",
-      "这说明新版对跨端双机用户特别友好"
+      "发生了辛普森悖论：改版后低转化基数的安卓端流量占比大幅上升（例如从 40% 增至 80%），权重漂移压低了大盘加权均值。",
+      "报表加总代码一定出现了算术溢出：只要每个子分组转化率都上涨，数学上大盘汇总转化率绝不可能下跌。",
+      "说明改版实际上对安卓与 iOS 用户都产生了负效果，只是分端统计时出现了四舍五入误差。"
     ],
     "correctIndex": 0,
-    "explanation": "这就是 **新老用户混杂与辛普森悖论** 的视觉震撼！核对算术：旧版（iOS 占 1/3，安卓占 2/3）总体 $$= \\frac{1}{3}(20\\%) + \\frac{2}{3}(5\\%) = \\mathbf{10.0\\%}$$；新版（iOS 占 54%，安卓占 46%）总体 $$= 0.54(18\\%) + 0.46(4\\%) = \\mathbf{11.56\\%}$$！**看任何转化或留存对比前，必须先按核心结构维度（新老客、端类型、获客渠道）做分层核查！**"
+    "explanation": "总转化率是各端转化率的流量加权平均。当安卓端（基数 12%→14%）流量占比从 40% 扩大到 80% 时，改版前大盘为 0.4×12%+0.6×28%=21.6%，改版后变为 0.8×14%+0.2×30%=17.2%，呈现出双端齐涨而大盘反跌的经典辛普森悖论。"
   },
   "concepts": [
     "事件埋点 Schema 与去重主键",
     "严格顺序漏斗与转化时间窗",
     "新老用户混杂与辛普森悖论",
-    "特征相关性与行为路径分群"
+    "行为路径分群与归因口径对齐"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 产品与用户研究权威来源（GOV.UK Service Manual/W3C WCAG 2.2/Nielsen Norman Group/USWDS/Martin Fowler/NIST）核验、SQL/Python 算例与量规编审；未替代特定企业内部业务实证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "完成产品度量与在线实验第 2 节重构编审：内置辛普森悖论 10 分钟速通卡、前后端埋点契约与去重规范、纯 Python 24h 严格漏斗引擎与悖论复现器及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T17:25:00.000Z",
     "sourceHashes": {
-      "govuk-measuring-success": "e37ae65fb7598c778f1de6e3f9452a89e83a7f86f945973702ec5fad70f7b3ed",
-      "research-planning": "81f0d7e39999f2e451d5c6e270c29cc59a88d4ae1388be48a6762a4d22ead7ac",
-      "arxiv-stat-ap": "b8424e9f3bd0445a829dd5387fa247c08a69ee3b729343f462bd32ba3142edd9"
+      "posthog-product-analytics": "f87eb30656273d7681b1c2b4c4a52e8917a5dcb51c317b6ae2c3004b758b4a8d",
+      "gh-posthog-releases": "d9c3ac97aa194ca16fa465d782e64cd04dc5da8be0031964ad98602c401d1c2d"
     },
     "sourceUrls": {
-      "govuk-measuring-success": "https://www.gov.uk/service-manual/measuring-success",
-      "research-planning": "https://www.gov.uk/service-manual/user-research/plan-user-research-for-your-service",
-      "arxiv-stat-ap": "https://export.arxiv.org/api/query?search_query=cat:stat.AP&sortBy=submittedDate&sortOrder=descending&max_results=5"
+      "posthog-product-analytics": "https://posthog.com/docs/product-analytics",
+      "gh-posthog-releases": "https://api.github.com/repos/PostHog/posthog/releases?per_page=8"
     },
-    "contractHash": "cdfcc1c75fc4e9a2e4113ccb7b42806c1aca2ad22a3880f78bbc8cb59d9be0ad"
+    "contractHash": "33bfb4fb02a5c04a75920e81f6723f324a4af1a93b1dbf28b80982e5eabcbd49"
   }
 }

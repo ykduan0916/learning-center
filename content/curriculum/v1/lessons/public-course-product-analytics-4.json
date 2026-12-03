@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-product-analytics-4",
+      "version": "3.0.0",
+      "title": "规模化实验治理：正交分层、护栏一票否决与长期 Holdout 复核",
+      "subtitle": "面向多团队高并发迭代的规模化实验治理指南：精通互斥域与 SHA-256 哈希盐正交分层、SRM 零号门禁与护栏一票否决自动化回滚、季度长期 Holdout 净增益复核以及组织实验复盘库建设。",
+      "domain": "产品与用户研究",
+      "status": "internal-draft",
+      "author": "学习中心 D86 一手权威来源与产品证据闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-product-analytics-4-goal-1",
+          "statement": "划分互斥层与正交层支撑数十个产品团队并行实验，落地护栏自动一票否决机制并用季度 Holdout 组检验累计叠加上线的真实净增量。",
+          "evidence": "能够正确划分互斥层与正交层隔离冲突，制定 SRM + 护栏一票否决放量流程，并能设计季度 Holdout 组评估累计净增量与折损根因。"
+        },
+        {
+          "id": "public-course-product-analytics-4-goal-2",
+          "statement": "用纯 Python 实现确定性哈希盐正交分桶验证器与多指标实验放量/回滚决策矩阵。",
+          "evidence": "能够运行并扩展纯 Python SHA-256 哈希盐正交分桶验证器与多指标放量/回滚决策矩阵，准确识别复用盐混杂与护栏否决场景。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-product-analytics-4-start-1",
+          "statement": "建议先完成第 1 至第 3 节，熟悉北极星与护栏指标、事件漏斗口径、样本量计算及 SRM 卡方自检。",
+          "checkPrompt": "某产品团队在同一个季度内通过 6 个独立 A/B 实验，每个实验短期 14 天 OEC 均显著提升 1.2%–2.4%（纸面累加 +9.6%）。但季度末核对 5% 长期 Holdout 对照组时，90 天留存净增益仅为 +3.8%。下列哪项解读最符合规模化实验治理规律？",
+          "ifUnknown": "先完成起点自测建立短期累加与长期净增益落差直觉，再依次学习正交分层、护栏否决门禁、Holdout 复核与实验文化建设。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含互斥域与正交哈希盐分层原理、三级自动化护栏门禁、长期 Holdout 兑现比拆解、纯 Python 验证实战及组织复盘文化建设。"
+      },
+      "materials": [
+        {
+          "id": "kohavi-trustworthy-exp",
+          "version": "86288dd986a9ee21dc7e6da903810c3b435ebaeebbd89a4bb2d16f1f62ecc6df"
+        },
+        {
+          "id": "growthbook-stats-docs",
+          "version": "0c22bc97c5d65a4d8203438d96cec7f663495d7c754d1600efb6ed8e0cd83109"
+        },
+        {
+          "id": "gh-growthbook-releases",
+          "version": "36229ce90b1c1cb047f6f32ae6a4dfd6343a322befb66e8d4b47cf29dd5154f5"
+        },
+        {
+          "id": "openalex-product-ux",
+          "version": "99917cd8f92b76ac9e2a06bf067a44ca62e7ad3aa24dd5a375256d8dc71b21c6"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-product-analytics-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "一家月活 500 万的内容电商平台下月计划并行上线四项实验：\n- **实验 1（首页推荐排序算法升级）**；\n- **实验 2（首页信息流卡片视觉改版与大按钮）**；\n- **实验 3（商品详情页运费险文案优化）**；\n- **实验 4（结账页默认支付方式重排）**。\n\n研发负责人图省事，提议四项实验统一用 `hash(user_id) % 100` 直接分桶；与此同时，实验 2 试跑 7 天后点击率大涨 `+4.2%`（$$p = 0.001$$），但首页渲染 P95 延迟增加 `+95 ms`（红线 `+50 ms`）、低端机崩溃率上升 `+0.12%`（红线 `+0.05%`）。\n\n请完成三步规模化治理评审：\n1. 运用 **正交实验分层与交互冲突隔离**，重新规划实验 1 至实验 4 的互斥层与正交层拓扑，并指出统一用 `hash(user_id) % 100` 会引发什么灾难；\n2. 依据 **护栏指标一票否决回滚机制**，对实验 2 下达明确处置指令，并说明为何不能以“点击率大涨先上线再慢慢优化性能”为由豁免；\n3. 结合 **短期实验效应与长期 Holdout 留存** 与 **组织实验文化与决策复盘库**，设计该平台季度 Holdout 方案及实验 2 回滚后的复盘沉淀动作。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先识别哪两个实验都在改首页核心曝光与交互槽位（应互斥），哪两个与首页相互独立（可正交各配独立哈希盐）；再严格按护栏红线对实验 2 执行否决。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **分层拓扑与盐值修正**：实验 1（首页排序）与实验 2（首页卡片大按钮）作用于同一首屏决策区域且高度交互耦合，应划入 **同一互斥层（Layer_Home）** 互斥分流（如各占 50% 流量）；实验 3（商详页）与实验 4（结账页）与首页模块解耦，可分别独立配置为 **正交层 Layer_Detail 与 Layer_Checkout**，并为三层分别设置独立哈希盐（如 `salt_home`、`salt_detail`、`salt_checkout`）。若共用无盐 `hash(user_id) % 100`，三层实验组将完全重叠绑定，发生严重混杂，事后无法归因。\n2. **护栏一票否决**：实验 2 同时击穿 P95 延迟（`+95 ms > +50 ms`）与崩溃率（`+0.12% > +0.05%`）两条硬护栏，必须立即执行 **`VETO_ROLLBACK`**。低端机崩溃不仅伤害留存与口碑，还会造成曝光与下游埋点缺失（诱发隐蔽 SRM），且历史经验表明“先上线后还性能债”几乎都会被新需求挤占，必须先修复渲染性能再重启实验。\n3. **Holdout 与复盘库**：划出 `3%–5%` 全局滚动季度 Holdout 池（豁免安全与合规修复）定期校验叠加净留存；将实验 2 的假设卡、性能瓶颈堆栈、点击率涨幅与回滚依据写入 **决策复盘库** 并正向肯定工程与分析团队及时止损，为下一版轻量化卡片改版提供基线坐标。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-product-analytics-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-product-analytics-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某产品团队在同一个季度内通过 6 个独立 A/B 实验，每个实验短期 14 天 OEC 均显著提升 1.2%–2.4%（纸面累加 +9.6%）。但季度末核对 5% 长期 Holdout 对照组时，90 天留存净增益仅为 +3.8%。下列哪项解读最符合规模化实验治理规律？",
+      "transfer": {
+        "id": "public-course-product-analytics-4-transfer",
+        "version": "3.0.0",
+        "prompt": "一家 SaaS 企业去年建成了自研 A/B 实验平台，规定产品经理晋升考核与“年度显著正向实验个数”强挂钩。一年后，CTO 复盘发现三个诡异现象：\n- ① 团队热衷把大改版拆成十几个微小文案实验，且对统计中性（$$p = 0.35$$）但方向略正的改动也习惯性“顺手全量上线”；\n- ② 某个增长团队将长期 Holdout 留白池关闭了，理由是“让 5% 用户看不到新功能会损失营收”；\n- ③ 三个季度内，两个不同事业部先后重复做了几乎一模一样的“结账页强制绑定手机”实验，两次都触发退订护栏回滚。\n\n请运用 **护栏指标一票否决回滚机制**、**短期实验效应与长期 Holdout 留存** 及 **组织实验文化与决策复盘库** 提出系统性组织治理改革方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "三大组织病灶的制度根因剖析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "考核重构、Holdout 规范与复盘库落地路径",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **制度根因剖析**：把晋升与“正向实验个数”硬挂钩，直接制造了组织级 Goodhart 扭曲——团队刷微小改动凑绿灯、把中性实验硬推上线堆积大量代码债与页面臃肿；关闭长期 Holdout 让管理层失去校验短期赢家诅咒与内部蚕食的标尺；缺乏可检索的实验复盘库则导致跨事业部重复踩坑、白白伤害两批用户。\n2. **系统治理改革方案**：第一，**重构考核口径**——改为以季度长期 Holdout 校验后的真实净业务增量与“高质量证伪/护栏止损案例”双重激励，同时将中性实验默认设为 `NO_SHIP_ARCHIVE` 控制代码债；第二，**确立滚动季度 Holdout 规范**——固定保留 `3%–5%` 全局留白池、每季度同步刷新一次（豁免安全与合规更新），把维护与机会成本控制在极低区间换取全局真值校准；第三，**上线强制实验注册与复盘库**——实验发版前必须在库中检索历史相似关键词与历史回滚记录，结项时自动归档假设卡、SRM/护栏快照与定性回访洞察，让每次失败假设成为全公司的复利资产。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "互斥与正交分层架构、护栏一票否决与 Holdout 治理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆互斥层与正交层，或允许击穿性能/崩溃护栏的实验带病上线，或直接把短期实验涨幅简单相加当年度净增量。"
+            },
+            {
+              "level": 1,
+              "description": "知道要分正交层和设 Holdout，但说不清独立哈希盐的作用，或无法阐释短期累加高于长期 Holdout 的四大机制。"
+            },
+            {
+              "level": 2,
+              "description": "能科学规划互斥域与独立盐正交层、落地 SRM + 护栏一票否决三级门禁，并能合理设计季度 Holdout 校验真实长期净增量。"
+            }
+          ],
+          "remediation": "重读第 1、2 节互斥/正交拓扑与长期 Holdout 折损四根因，梳理三级放量闸门的先后顺序。",
+          "goalIds": [
+            "public-course-product-analytics-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Python SHA-256 正交验证、决策矩阵实现与组织复盘文化",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "无法识别复用哈希盐导致的混杂漏洞，或忽视中性实验的代码债与组织考核扭曲。"
+            },
+            {
+              "level": 1,
+              "description": "能运行脚本输出分桶与决策结果，但未将卡方独立性检验与组织复盘库、去责备文化建立闭环联系。"
+            },
+            {
+              "level": 2,
+              "description": "熟练实现 SHA-256 哈希盐正交验证器与多指标放量/回滚决策矩阵，并能设计防扭曲的组织实验文化与决策复盘库。"
+            }
+          ],
+          "remediation": "复跑第 3 节 Python 脚本对比双盐与单盐卡方输出，重读第 4 节实验文化与定量/定性双轮闭环。",
+          "goalIds": [
+            "public-course-product-analytics-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "本节采用规模化实验架构与组织治理分项量规自评，程序仅核查提交完整度；教学脚本与决策用例为合成演示情境，旨在训练工程化分层验证与多指标门禁思维。"
+    },
+    "dataset": {
+      "id": "public-course-product-analytics-4-scenario",
+      "version": "3.0.0",
+      "title": "SHA-256 正交分桶检验、多指标门禁矩阵与季度 Holdout 合成情境",
+      "provenance": "依据 Ron Kohavi 规模化在线实验架构、GrowthBook 统计与特性开关治理实践及近两年高被引实验文献编写的教学合成情境。",
+      "purpose": "训练学习者验证跨层哈希盐正交独立性、落地 SRM 与护栏一票否决决策引擎，并定量核算长期 Holdout 留存兑现比。",
+      "grain": "20,000 名合成用户的跨层哈希分桶检验、4 个典型在线实验的多指标门禁记录及 6 项上线特性的 90 天 Holdout 聚合对照。",
+      "coverage": "覆盖独立双盐 vs 误复用单盐 2x2 独立性检验、四档自动化放量/回滚判定及短期纸面累加与长期留存净增益折损比。",
+      "timeSemantics": "静态哈希分桶截面结合 14 天短期实验与 90 天季度 Holdout 纵深复核对比。",
+      "limitations": [
+        "正交性卡方检验验证的是流量分配统计独立，并不能自动检测两层改版在业务逻辑上的真实协同或拮抗交互效应。",
+        "实际多指标放量矩阵通常还需纳入置信区间宽度、多重比较校正与渐进灰度分阶段观察。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 规模化实验治理：正交分层、护栏一票否决与长期 Holdout 复核\n\n当团队从每季跑 2 个实验扩至十几个小组并行跑 60 个实验时，单点检验很快失灵：搜索组与结账组若共用同一哈希种子，两个实验组就会绑死重合；视频自动播放把点击率拉高 `+3.1%`，却偷偷拖慢 145 ms 并拉爆崩溃率；年底把 6 个“大胜”实验短期涨幅纸面加总高达 `+9.6%`，公司 90 天留存净增量却只有 `+3.8%`！本节综合 Ron Kohavi 规模化实验体系、GrowthBook 特性开关演进与近两年高被引在线实验研究，落地 **正交实验分层与交互冲突隔离**、**护栏指标一票否决回滚机制**、**短期实验效应与长期 Holdout 留存** 与 **组织实验文化与决策复盘库**。\n\n## 学完能做什么\n\n- 划分互斥层与正交层支撑数十个产品团队并行实验，落地护栏自动一票否决机制并用季度 Holdout 组检验累计叠加上线的真实净增量。\n- 用纯 Python 实现确定性哈希盐正交分桶验证器与多指标实验放量/回滚决策矩阵。\n\n## 一、正交实验分层与交互冲突隔离：多团队并行不撞车\n\n20 万日活若被 20 个团队互相排他平分，每个实验永远攒不够样本。现代实验架构以 **正交实验分层与交互冲突隔离** 破解吞吐瓶颈：\n\n- **同一层互斥（Mutually Exclusive Layer）**：改动同一页面槽位、竞争同一优惠预算或存在强耦合的实验，必须划入同一层互斥切分流量，彻底杜绝交互冲突。\n- **跨层正交复用（Orthogonal Layers）**：语义独立的模块（如“搜索排序层”与“结账 UI 层”）各享 100% 流量，关键是为每层绑定 **独立哈希盐（Per-Layer Salt）** 做确定性重新散列：\n\n$$\nb_{\\ell}(u) = \\text{SHA256}(\\text{salt}_{\\ell} \\,\\Vert\\, u) \\bmod M\n$$\n\n只要 $$\\text{salt}_1 \\neq \\text{salt}_2$$，雪崩效应保证两层联合分桶 `(A,A)`、`(A,B)`、`(B,A)`、`(B,B)` 各均占 `25%`，任一层对照与实验组均无偏承接另一层变动。反之，若 **误复用同一哈希盐**，两层实验组 100% 绑死、`(A,B)` 与 `(B,A)` 归零，酿成无法解耦的混杂事故。\n\n依据：[Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）](https://experimentguide.com/)；[GrowthBook Statistics Engine Docs: 频率/贝叶斯 A/B、CUPED 与 SRM 检测文档](https://docs.growthbook.io/statistics/overview)\n\n## 二、护栏指标一票否决回滚机制与短期实验效应与长期 Holdout 留存\n\n高速并行必须把 **护栏指标一票否决回滚机制** 焊进特性开关（Feature Flag）放量流水线，设置三道自动化闸门：① **零号 SRM 门禁**（$$p < 0.001$$ 立即熔断停判）；② **一号硬护栏门禁**（P95 延迟 $$\\le +50\\text{ ms}$$、崩溃 $$\\le +0.05\\%$$、退订 $$\\le +0.20\\%$$，触碰任一红线无条件秒级回滚，哪怕 OEC 显著大涨也不豁免）；③ **二号 OEC 与代码债门禁**（仅护栏全绿且 OEC 显著正向方渐进放量，中性实验默认 `NO_SHIP_ARCHIVE` 拒背代码债）。\n\n即便单次实验全部规范，规模化组织仍常遇 **短期实验效应与长期 Holdout 留存** 的剪刀差：季度 6 项短期实验纸面累加 `+9.6%`，但保留 `5%` 用户冻结在旧版的 **长期 Holdout（全局留白对照池）** 90 天实测净留存往往仅 `+3.8%`（兑现比 `0.40`）。根因有四：**赢家诅咒**（偏上随机波峰更易过显著门槛）、**新奇效应衰减**、**跨入口内部蚕食** 与 **多改动边际递减**。因 Holdout 伴随双分支维护与机会成本，通常限定 `2%–5%` 流量按季度滚动刷新，且安全与合规补丁须豁免直推。\n\n依据：[Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）](https://experimentguide.com/)；[GrowthBook 开源产品实验与特性开关平台 GitHub 大版本发布流](https://api.github.com/repos/growthbook/growthbook/releases?per_page=8)；[OpenAlex 人机交互、可用性、无障碍与在线可控实验高引学术流（近两年高引）](https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、纯 Python 实战：SHA-256 哈希盐正交验证器与多指标放量决策矩阵\n\n下方零依赖纯 Python 3 脚本验证双盐 vs 复用盐正交性，运行四项实验的自动化放量/回滚矩阵，并核对季度 5% Holdout 兑现比：\n\n```python\nimport hashlib, math\nfrom collections import Counter\n\ndef bucket(uid, salt):\n    h = hashlib.sha256(f\"{salt}:{uid}\".encode()).digest()\n    return \"B\" if (int.from_bytes(h[:4], \"big\") % 10000) >= 5000 else \"A\"\n\ndef check_ortho(lb, s1, s2, n=20000):\n    c = Counter((bucket(f\"u_{i:05d}\", s1), bucket(f\"u_{i:05d}\", s2)) for i in range(n))\n    a, b, d1, d2 = c[(\"A\",\"A\")], c[(\"A\",\"B\")], c[(\"B\",\"A\")], c[(\"B\",\"B\")]\n    chi2 = n * (a*d2 - b*d1)**2 / ((a+b)*(d1+d2)*(a+d1)*(b+d2))\n    p = math.erfc(math.sqrt(chi2 / 2))\n    print(f\"  {lb} | AA={a} AB={b} BA={d1} BB={d2} | chi2={chi2:.3f} | p={p:.4f} | {'ORTHOGONAL_OK' if p>=0.05 else 'CONFOUNDED_REJECT'}\")\n\ncheck_ortho(\"独立双盐正交层\", \"layer_rank_v1\", \"layer_pay_v1\")\ncheck_ortho(\"误复用同一哈希盐\", \"shared_salt_v1\", \"shared_salt_v1\")\n\nexps = [\n    (\"EXP-01 搜索语义重排\", 0.412, +0.024, 0.0020, +18, +0.0000, -0.0002),\n    (\"EXP-02 视频自动播放\", 0.620, +0.031, 0.0004, +145, +0.0018, +0.0045),\n    (\"EXP-03 结账一键加购\", 0.00008, +0.042, 0.0001, +8, +0.0001, +0.0000),\n    (\"EXP-04 配色微调实验\", 0.530, +0.003, 0.4100, +2, +0.0000, +0.0000),\n]\nfor name, srm_p, lift, pval, lat, crash, unsub in exps:\n    if srm_p < 0.001: dec, note = \"HALT_SRM\", f\"SRM熔断(p={srm_p:.5f})\"\n    else:\n        br = ([f\"延迟+{lat}ms\"] if lat>50 else []) + ([f\"崩溃+{crash:.2%}\"] if crash>0.0005 else []) + ([f\"退订+{unsub:.2%}\"] if unsub>0.002 else [])\n        if br: dec, note = \"VETO_ROLLBACK\", \"护栏否决:\" + \";\".join(br)\n        elif lift > 0 and pval < 0.05: dec, note = \"SHIP_100%\", f\"OEC{lift:+.1%}(p={pval:.4f})护栏全绿\"\n        else: dec, note = \"NO_SHIP_ARCHIVE\", f\"不显著(p={pval:.3f})避代码债\"\n    print(f\"  {name} | {dec} | {note}\")\n\nshort, holdout = [0.024, 0.018, 0.015, 0.014, 0.013, 0.012], 0.038\nprint(f\"季度5% Holdout: 短期累加={sum(short):.1%} vs 90天实测={holdout:.1%} | 兑现比={holdout/sum(short):.2f}\")\n```\n\n脚本输出完整呈现分桶校验与四档治理门禁结论：\n\n| 检验/实验对象 | 关键统计与护栏读数 | 自动门禁判定 | 治理动作 |\n|---|---|---|---|\n| 独立双盐正交层 | `AA=5030 AB=5089 BA=4889 BB=4992`（$$p = 0.7453$$） | **`ORTHOGONAL_OK`** | 四象限独立，安全并行 |\n| 误复用同一哈希盐 | `AB=0 BA=0`（$$\\chi^2 = 20000.0, p = 0.0000$$） | **`CONFOUNDED_REJECT`** | 两层混杂，禁止上线 |\n| `EXP-01` 搜索语义重排 | OEC `+2.4%`（$$p = 0.0020$$），护栏全绿 | **`SHIP_100%`** | 灰度放量并入 Holdout |\n| `EXP-02` 视频自动播放 | OEC `+3.1%`，延迟 `+145 ms`、崩溃 `+0.18%`、退订 `+0.45%` | **`VETO_ROLLBACK`** | 三重护栏一票否决 |\n| `EXP-03` 结账一键加购 | SRM $$p = 0.00008 < 0.001$$ | **`HALT_SRM`** | 数据失真熔断不看涨幅 |\n| `EXP-04` 配色微调实验 | OEC `+0.3%`（$$p = 0.410$$），护栏全绿 | **`NO_SHIP_ARCHIVE`** | 中性归档拒背代码债 |\n\n依据：[GrowthBook Statistics Engine Docs: 频率/贝叶斯 A/B、CUPED 与 SRM 检测文档](https://docs.growthbook.io/statistics/overview)；[GrowthBook 开源产品实验与特性开关平台 GitHub 大版本发布流](https://api.github.com/repos/growthbook/growthbook/releases?per_page=8)\n\n## 四、组织实验文化与决策复盘库：把失败假设沉淀成复利\n\n工具与算法只能防止算错账，真正决定长期竞争力的，是 **组织实验文化与决策复盘库**。Ron Kohavi 汇总微软、必应、爱彼迎与领英的多年公开数据指出：成熟产品中仅约 `10%–30%` 的创意能产出显著正向净增益，绝大多数看似精妙的方案实际中性甚至为负。若考核只奖励“做出绿灯数字”，团队必然滑向偷看早停、挑子集报喜或拆分无意义微改动凑数。\n\n高成熟度实验组织坚持三项制度习惯：① **去责备奖励证伪**——用一周灰度拦下拖慢 145 ms 且拉高崩溃率的方案，其价值不亚于跑出正向赢家；② **强制沉淀可检索复盘库**——无论 `SHIP`、`VETO_ROLLBACK` 还是 `NO_SHIP_ARCHIVE`，均留存假设卡、哈希盐值、SRM 与护栏快照及核心洞察，新实验立项前须检索历史避免跨组重复踩坑；③ **定量实验回连定性研究**——在线实验精确定量指标变化了多少（What），却不解释用户为何皱眉离开（Why）；遇连续中性或负向结果时主动回连用户访谈与可用性观察重塑假设，才能完成从“看报表”到“证据驱动创新”的闭环跃升。\n\n依据：[Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）](https://experimentguide.com/)；[OpenAlex 人机交互、可用性、无障碍与在线可控实验高引学术流（近两年高引）](https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 使用时注意\n\n- 正交分层依赖两层业务无强交互假设；若意外出现协同或拮抗交互，须做交叉项检验并迁入同一互斥层。\n- 长期 Holdout 不可屏蔽安全与隐私合规修复；生产平台还须配套多重检验校正、分流审计日志与紧急熔断开关（Kill Switch）。\n\n参考权威来源：[Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）](https://experimentguide.com/)；[GrowthBook Statistics Engine Docs: 频率/贝叶斯 A/B、CUPED 与 SRM 检测文档](https://docs.growthbook.io/statistics/overview)；[GrowthBook 开源产品实验与特性开关平台 GitHub 大版本发布流](https://api.github.com/repos/growthbook/growthbook/releases?per_page=8)；[OpenAlex 人机交互、可用性、无障碍与在线可控实验高引学术流（近两年高引）](https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n本节架构与仿真案例为教学合成情境，用于训练规模化实验分层治理、护栏一票否决与长期留存复核方法，不替代具体企业的生产实验平台架构评审。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "kohavi-trustworthy-exp",
+        "version": "86288dd986a9ee21dc7e6da903810c3b435ebaeebbd89a4bb2d16f1f62ecc6df",
+        "title": "Trustworthy Online Controlled Experiments（Kohavi 在线 A/B 实验权威伴随指南）",
+        "author": "Ron Kohavi / Diane Tang / Ya Xu",
+        "url": "https://experimentguide.com/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Ron Kohavi 等人编写的在线可控实验权威指南，覆盖 OEC 指标、SRM 审计、新奇效应、正交分层与长期 Holdout 治理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "growthbook-stats-docs",
+        "version": "0c22bc97c5d65a4d8203438d96cec7f663495d7c754d1600efb6ed8e0cd83109",
+        "title": "GrowthBook Statistics Engine Docs: 频率/贝叶斯 A/B、CUPED 与 SRM 检测文档",
+        "author": "GrowthBook",
+        "url": "https://docs.growthbook.io/statistics/overview",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "GrowthBook 官方统计引擎文档，涵盖频率/贝叶斯 A/B 检验、序贯检验、CUPED 方差缩减与 SRM 护栏告警实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-growthbook-releases",
+        "version": "36229ce90b1c1cb047f6f32ae6a4dfd6343a322befb66e8d4b47cf29dd5154f5",
+        "title": "GrowthBook 开源产品实验与特性开关平台 GitHub 大版本发布流",
+        "author": "GrowthBook",
+        "url": "https://api.github.com/repos/growthbook/growthbook/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "GrowthBook 开源特性开关与实验平台版本发布记录，追踪灰度放量、护栏自动监控与正交分层工程能力演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-product-ux",
+        "version": "99917cd8f92b76ac9e2a06bf067a44ca62e7ad3aa24dd5a375256d8dc71b21c6",
+        "title": "OpenAlex 人机交互、可用性、无障碍与在线可控实验高引学术流（近两年高引）",
+        "author": "OpenAlex High-Signal HCI & Product",
+        "url": "https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "近两年高被引人机交互、可用性与在线可控实验学术索引流，支撑规模化实验治理、长期效应复核与研究复盘实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某产品团队在同一个季度内通过 6 个独立 A/B 实验，每个实验短期 14 天 OEC 均显著提升 1.2%–2.4%（纸面累加 +9.6%）。但季度末核对 5% 长期 Holdout 对照组时，90 天留存净增益仅为 +3.8%。下列哪项解读最符合规模化实验治理规律？",
+    "options": [
+      "这是常见且正常的折损现象：赢家诅咒、新奇效应衰减、跨功能内部蚕食与多改动边际递减会让真实长期净增量显著低于短期涨幅的简单相加，长期 Holdout 正是用于校准真实收益的标尺。",
+      "说明这 6 个实验的统计代码必然全部写错了：如果每个单次实验都通过了 p < 0.05，90 天后的累计留存增幅在数学上一定大于或等于 9.6%。",
+      "应当立刻关闭 5% 长期 Holdout 对照组并继续按纸面 +9.6% 汇报年度业绩，因为 Holdout 本身会拉低整体增长数字。"
+    ],
+    "correctIndex": 0,
+    "explanation": "短期显著实验的简单相加几乎必然高估长期累计净增量：一方面只有随机上偏的实验更容易过线（赢家诅咒），另一方面新奇效应会衰减且多个入口改版常存在流量互相蚕食。季度滚动长期 Holdout 的核心价值正是揭露这种折损、校准组织级 OEC 与真实长期留存的关系。"
+  },
+  "concepts": [
+    "正交实验分层与交互冲突隔离",
+    "护栏指标一票否决回滚机制",
+    "短期实验效应与长期 Holdout 留存",
+    "组织实验文化与决策复盘库"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "完成产品度量与在线实验第 4 节全新编写编审：覆盖互斥/正交哈希盐分层、护栏一票否决门禁、季度 Holdout 留存复核、组织复盘文化及纯 Python SHA-256 正交验证与多指标决策脚本。",
+    "reviewedAt": "2026-12-03T17:25:00.000Z",
+    "sourceHashes": {
+      "kohavi-trustworthy-exp": "86288dd986a9ee21dc7e6da903810c3b435ebaeebbd89a4bb2d16f1f62ecc6df",
+      "growthbook-stats-docs": "0c22bc97c5d65a4d8203438d96cec7f663495d7c754d1600efb6ed8e0cd83109",
+      "gh-growthbook-releases": "36229ce90b1c1cb047f6f32ae6a4dfd6343a322befb66e8d4b47cf29dd5154f5",
+      "openalex-product-ux": "99917cd8f92b76ac9e2a06bf067a44ca62e7ad3aa24dd5a375256d8dc71b21c6"
+    },
+    "sourceUrls": {
+      "kohavi-trustworthy-exp": "https://experimentguide.com/",
+      "growthbook-stats-docs": "https://docs.growthbook.io/statistics/overview",
+      "gh-growthbook-releases": "https://api.github.com/repos/growthbook/growthbook/releases?per_page=8",
+      "openalex-product-ux": "https://api.openalex.org/works?filter=title.search:%22usability%22|%22user+experience%22|%22product+discovery%22|%22A/B+testing%22|%22controlled+experiments%22|%22accessibility%22|%22design+system%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "dd20ec32b22c5fd245aeb545842f202f76b7ec3eb61beed5b9ef961e4a45818a"
+  }
+}

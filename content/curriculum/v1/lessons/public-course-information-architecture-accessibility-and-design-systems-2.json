@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-information-architecture-accessibility-and-design-systems-2",
+      "version": "3.0.0",
+      "title": "WCAG 2.2 无障碍与 WAI-ARIA 交互底线：对比度、焦点流与辅助技术",
+      "subtitle": "内置「WCAG 4.5:1 对比度与键盘焦点陷阱：无障碍如何同时拯救普通用户」10 分钟速通卡：深剖 WCAG 2.2 POUR 原则、sRGB 相对亮度公式与 WAI-ARIA 焦点闭环；配纯 Python 亮暗双主题 WCAG 2.2 对比度批量校验器。",
+      "domain": "产品与用户研究",
+      "status": "internal-draft",
+      "author": "学习中心 D86 一手权威来源与产品证据闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-information-architecture-accessibility-and-design-systems-2-goal-1",
+          "statement": "掌握 WCAG 2.2 AA/AAA 相对亮度对比度公式（正文 4.5:1、大字与控件 3:1）、24×24 CSS px 点击目标下限及 WAI-ARIA 弹窗焦点陷阱规范。",
+          "evidence": "能够系统运用 WCAG 2.2 POUR 四大原则、正文 4.5:1 与大字/控件 3:1 对比度阈值、24×24 CSS px 目标尺寸下限及 WAI-ARIA 弹窗焦点陷阱规范开展无障碍验收。"
+        },
+        {
+          "id": "public-course-information-architecture-accessibility-and-design-systems-2-goal-2",
+          "statement": "用纯 Python 精确实现 W3C sRGB 线性化相对亮度与 WCAG 2.2 对比度计算器，批量校验亮暗双主题配色表。",
+          "evidence": "能够运行并扩展纯 Python W3C sRGB 线性化相对亮度与对比度计算器，批量审计亮暗双主题配色表并修正不合格色值。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-information-architecture-accessibility-and-design-systems-2-start-1",
+          "statement": "无需专门无障碍工程背景，了解基础十六进制颜色码与日常网页表单/弹窗交互即可入门；想先弄懂为何无障碍绝非“只给极少数人做公益”，可直接展开「10 分钟速通卡」。",
+          "checkPrompt": "某设计团队为了追求“高级极简灰”质感，将亮色模式下的说明文字设为 `#94A3B8`（白底 `#FFFFFF`），并把主按钮设为常见亮蓝 `#3B82F6` 配白色正常字号文字；同时在全局 CSS 中写了 `*:focus { outline: none; }` 去除蓝色焦点框。这三处改动触碰了哪几条 WCAG 2.2 AA 红线？",
+          "ifUnknown": "先完成起点自测识别三大高频无障碍事故，再展开「10 分钟速通卡」掌握路缘效应、sRGB 对比度公式与键盘焦点底线。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 WCAG 对比度与焦点陷阱 10 分钟速通卡、POUR 四原则与 WCAG 2.2 新增条款、纯 Python sRGB 对比度校验器及 WAI-ARIA 键盘流规范。"
+      },
+      "materials": [
+        {
+          "id": "w3c-wcag22",
+          "version": "39d543cd2cf065eb72d66f7c13c928a7f5a483df72b4c47b2f013c3d996ee91b"
+        },
+        {
+          "id": "w3c-wai-aria-apg",
+          "version": "d1081e6420639cbf928357568afdacb825b45fc8cd42f612479f8ceafa2158d8"
+        },
+        {
+          "id": "w3c-wai-usability",
+          "version": "1c7d60476115822e62af6fd98f6ec605411bcbaf47b85bd0a0d19f74bf68d3fa"
+        },
+        {
+          "id": "govuk-accessibility",
+          "version": "7d9fb52ca37171e67fbc846a5cf45d51311b9310dcd8d2bfcc00e09cc0ee1531"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-information-architecture-accessibility-and-design-systems-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某跨境 SaaS 产品准备拓展欧洲与北美企业客户，上线前无障碍预审发现三项典型设计/前端实现：\n- **界面项 1**：表单辅助提示文字采用 `#94A3B8`（铺在 `#FFFFFF` 白底上，字号 `14px` 常规字重），主提交按钮背景 `#3B82F6` 配 `#FFFFFF` 常规字号白字；\n- **界面项 2**：移动端工具栏的“收藏”“分享”“删除”三个纯图标按钮点击热区均为 `16 × 16 CSS px` 且紧密相挨，间距仅 `2px`；\n- **界面项 3**：点击“删除账户”弹出的确认对话框用 `<div>` 模拟而非原生 `<dialog>`，打开后焦点留在底层页面，用户按 `Tab` 键会滚到底层背景链接上，按 `Esc` 键毫无反应，且页面 CSS 全局设置了 `outline: none`。\n\n请完成三步 WCAG 2.2 AA 验收与整改方案：\n1. 运用 **相对亮度与 4.5:1 文本对比度公式** 与 **WCAG 2.2 感知操作理解健壮原则** ，判定界面项 1 与 2 各自违背哪条成功标准，并给出通过 AA 级的替换配色（如 `#475569` / `#1D4ED8`）与最小点击目标整改尺寸；\n2. 运用 **WAI-ARIA 键盘导航与焦点可见性** ，开出界面项 3 弹窗的四条硬整改契约（语义角色、焦点闭环陷阱、`Esc` 退出与关闭回还焦点、高对比焦点环）；\n3. 结合 **无障碍即通用可用性与法律底线** ，从商业合规与普通用户高频场景两个维度向管理层说明为何必须在发版前修完而非拖进后期积压。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "核对 WCAG 2.2 四条精准红线：SC 1.4.3 文本对比度 >= 4.5:1、SC 2.5.8 点击目标 >= 24×24 CSS px、SC 2.4.7/2.4.11 焦点可见不被遮挡、WAI-ARIA Dialog APG 焦点闭环；注意不能用鼠标体验替代纯键盘走查。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **对比度与目标尺寸整改**：界面项 1 违背 **可感知原则 SC 1.4.3（最低对比度 AA `4.5:1`）**——`#94A3B8` 在白底对比度仅 `2.56:1`、`#FFFFFF` 在 `#3B82F6` 仅 `3.68:1`，双双不达标；将次要正文加深至 `#475569`（`7.58:1` 达 AAA）、主按钮蓝加深至 `#1D4ED8`（`6.70:1` 达 AA）即可兼顾美观与合规。界面项 2 违背 WCAG 2.2 新增的 **可操作原则 SC 2.5.8（最小目标尺寸 AA）**，必须将点击热区扩至至少 `24 × 24 CSS px`（移动端更推荐 `44 × 44 CSS px`）或保证相邻热区中心距满足安全间距例外。\n2. **弹窗 WAI-ARIA 键盘契约**：① 优先改用原生 `<dialog>` 或显式声明 `role=\"dialog\"`、`aria-modal=\"true\"` 与 `aria-labelledby`；② 打开瞬间将键盘焦点移入弹窗内首项可交互控件，并将 `Tab / Shift+Tab` 循环锁在弹窗内部形成合法 **焦点陷阱（Focus Trap）**，绝不漏回底层页面；③ 支持按 `Esc` 键关闭，关闭瞬间把焦点精准回还至触发该弹窗的原按钮；④ 严禁全局 `outline: none`，改用 `:focus-visible` 提供 `>= 3:1` 对比度的清晰焦点外框。\n3. **合规与商业价值**：欧盟《欧洲无障碍法案》（EAA 2025）、美国 ADA 诉讼风险及英国公共采购门槛均将 WCAG 2.2 AA 设为市场准入硬红线，带病出海面临禁售与集体诉讼；同时，高对比度、清晰键盘流与充足热区直接拯救强光下看手机、单手地铁操作、老花眼及重度键盘效率用户，是显著拉升全盘转化与留存的通用可用性底座。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-information-architecture-accessibility-and-design-systems-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-information-architecture-accessibility-and-design-systems-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某设计团队为了追求“高级极简灰”质感，将亮色模式下的说明文字设为 `#94A3B8`（白底 `#FFFFFF`），并把主按钮设为常见亮蓝 `#3B82F6` 配白色正常字号文字；同时在全局 CSS 中写了 `*:focus { outline: none; }` 去除蓝色焦点框。这三处改动触碰了哪几条 WCAG 2.2 AA 红线？",
+      "transfer": {
+        "id": "public-course-information-architecture-accessibility-and-design-systems-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某在线视频课程与文档协作平台计划上线“深色护眼模式”与“拖拽排序任务看板”，测试前夜产品与前端给出两项方案：\n- 方案 A（深色模式）：背景 `#0F172A`，正文文字 `#E2E8F0`，键盘焦点高光环 `#38BDF8`，但把全部图标按钮的禁用/次要提示文字设为 `#334155`，并只用红/绿圆点颜色区分任务“阻塞”与“已完成”状态，不配文字或不同形状图标；\n- 方案 B（拖拽看板）：仅监听鼠标 `mousedown / drag` 事件调整任务卡片列位置，未提供键盘方向键或按钮菜单的“移动到某列”替代路径。\n\n请运用 **WCAG 2.2 感知操作理解健壮原则** 、 **相对亮度与 4.5:1 文本对比度公式** 与 **WAI-ARIA 键盘导航与焦点可见性** 进行迁移审计：\n1. 逐项评估方案 A 的配色对比度与“仅靠颜色传递状态”触碰了哪两条可感知原则红线，并给出最小成本修复方案；\n2. 指出方案 B 违背了 WCAG 2.2 哪条新增可操作成功标准，以及如何设计既服务运动障碍/纯键盘用户、又让触控板普通用户受益的单点替代交互。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "WCAG 2.2 双方案合规审计与交互重构",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "自动化扫描局限与辅助技术真机验证边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **方案 A 审计与修复**：深色模式正文 `#E2E8F0/#0F172A`（`14.48:1` AAA）与焦点环 `#38BDF8/#0F172A`（`8.33:1` UI PASS）均高度合规，但次要提示 `#334155` 在 `#0F172A` 上对比度极低（不足 `2.0:1`，严重违背 SC 1.4.3，须提亮至如 `#94A3B8` 等达 `>= 4.5:1` 的色阶）；更隐蔽的违规是**仅靠红/绿圆点传递状态**，直接违背 **SC 1.4.1（颜色的使用）**——全球约 `8%` 男性存在红绿色觉异常，在黑白打印或护眼滤镜下亦完全无法辨认，必须叠加明确状态文本（“阻塞/已完成”）或不同形状图标（叉号 vs 对勾）。\n2. **方案 B 审计与验证边界**：纯鼠标拖拽无替代操作直接违背 WCAG 2.2 新增的 **SC 2.5.7（拖动动作，Dragging Movements, AA）** 与 **SC 2.1.1（键盘可操作）**。低成本优雅解法是在每张卡片的操作菜单（或焦点展开工具条）提供“左移/右移/移动到列”单点按钮与键盘快捷键，同时解放手部震颤用户、屏幕阅读器用户与笔记本触控板用户。最后务必谨记：**自动化扫描工具（如 axe/Lighthouse）最多只能揪出约 `30%–50%` 的无障碍缺陷**（测不出焦点顺序是否合理、弹窗是否真锁焦点或读屏文案是否通顺），发布前必须叠加纯键盘 `Tab` 全链路走查与真实屏幕阅读器测试。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "WCAG 2.2 POUR 原则、sRGB 对比度公式与新条款验收",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "凭肉眼主观觉得“看得清”判定配色合格，忽视 4.5:1/3:1 对比度、仅用颜色传信息或 WCAG 2.2 最小点击目标与拖拽替代要求。"
+            },
+            {
+              "level": 1,
+              "description": "记得 4.5:1 对比度数字，但混淆正文、大字与 UI 控件阈值，或不了解 sRGB 非线性伽马校正与 WCAG 2.2 新增核心条款。"
+            },
+            {
+              "level": 2,
+              "description": "准确掌握 POUR 四原则、sRGB 线性化相对亮度与对比度计算，并熟练检验 AA/AAA 对比度、24×24 px 目标尺寸及非颜色双通道编码。"
+            }
+          ],
+          "remediation": "重读第 1、2 节公式与阈值表，复跑第 3 节纯 Python sRGB 对比度计算器对比 `#3B82F6` 与 `#1D4ED8` 等经典反例。",
+          "goalIds": [
+            "public-course-information-architecture-accessibility-and-design-systems-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "WAI-ARIA 键盘焦点流闭环与无障碍通用价值认知",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为无障碍只服务极少数视障用户可无限拖延，习惯写 `outline: none` 清焦点框，或盲目在 `<div>` 上堆砌错误 ARIA 属性。"
+            },
+            {
+              "level": 1,
+              "description": "知道键盘可用和弹窗需要焦点管理，但遗漏关闭后焦点回还触发元素、焦点不被粘性顶栏遮挡或自动化扫描覆盖局限。"
+            },
+            {
+              "level": 2,
+              "description": "严守“原生语义 HTML 优先”、弹窗焦点闭环陷阱、`:focus-visible` 高对比焦点环与合规法律底线，并能用路缘效应阐明全员收益。"
+            }
+          ],
+          "remediation": "展开「10 分钟速通卡」与第 4 节 WAI-ARIA 四条底线清单，实操用纯 `Tab / Shift+Tab / Esc` 走查一次弹窗闭环。",
+          "goalIds": [
+            "public-course-information-architecture-accessibility-and-design-systems-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "无障碍审计与整改方案采用分项量规自评，程序核查作答完整度；W3C 技术规范与各国法定合规时限存在法域差异，重要跨境商业发布前须结合目标市场无障碍法规与真机辅助技术复核。"
+    },
+    "dataset": {
+      "id": "public-course-information-architecture-accessibility-and-design-systems-2-scenario",
+      "version": "3.0.0",
+      "title": "亮暗双主题 8 组 Design Token 配色 WCAG 2.2 AA/AAA 批量审计表",
+      "provenance": "依据 W3C WCAG 2.2 国际推荐规范 sRGB 相对亮度定义、WAI-ARIA APG 规范与 UK GOV.UK 无障碍手册构造的工程审计算例。",
+      "purpose": "精确演示 sRGB 非线性线性化转换、相对亮度与对比度公式，暴露高频时尚配色暗雷并验证亮暗双主题合规色板。",
+      "grain": "8 组覆盖正文（normal）、大号标题（large）与非文本 UI 控件/焦点环（ui）的亮暗双主题前景色/背景色对。",
+      "coverage": "覆盖 AA（4.5:1 / 3.0:1）与 AAA（7.0:1 / 4.5:1 / N/A）全口径判定。",
+      "timeSemantics": "静态设计系统色板准入审查，遵循 W3C WCAG 2.2（2023 年正式推荐标准）sRGB 阈值 `0.04045`。",
+      "limitations": [
+        "WCAG 2.x 相对亮度算法是现行全球法定合规基准，但在深色背景极高亮度场景下的感知均匀性与下一代实验算法（APCA）存在细微差异，现行验收仍须以 WCAG 2.2 为准。",
+        "对比度合规仅解决可感知维度的一部分，必须与键盘焦点、语义结构和辅助技术测试共同构成完整无障碍验收。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# WCAG 2.2 无障碍与 WAI-ARIA 交互底线：对比度、焦点流与辅助技术\n\n在产品评审会里，只要有人提出“浅灰字对比度不达标”或“弹窗缺键盘焦点管理”，总会被一句“我们没有盲人用户”轻易挡回。这种傲慢正让企业付出双重代价：在欧美市场撞上强制合规红线与集体诉讼，同时把强光刷屏的通勤族、单手抱娃的父母、戴老花镜的长辈与重度键盘党一起挡在门外。本节先借速通卡破除“无障碍只是公益”的迷思，再系统拆解 **WCAG 2.2 感知操作理解健壮原则** 、 **相对亮度与 4.5:1 文本对比度公式** 、 **WAI-ARIA 键盘导航与焦点可见性** 与 **无障碍即通用可用性与法律底线** ，并用纯 Python 实现 W3C 官方 sRGB 对比度校验器批量体检亮暗色板。\n\n## 学完能做什么\n\n- 掌握 WCAG 2.2 AA/AAA 相对亮度对比度公式（正文 4.5:1、大字与控件 3:1）、24×24 CSS px 点击目标下限及 WAI-ARIA 弹窗焦点陷阱规范。\n- 用纯 Python 精确实现 W3C sRGB 线性化相对亮度与 WCAG 2.2 对比度计算器，批量校验亮暗双主题配色表。\n\n## 【10 分钟速通卡】WCAG 4.5:1 对比度与键盘焦点陷阱：无障碍如何同时拯救普通用户\n\n城市规划里的 **“路缘切口效应”** 说明：最初专为轮椅设计的斜坡，受益最多的反而是推婴儿车、拉行李箱和骑行的普通人。数字无障碍硬标准遵循相同杠杆：\n\n| 无障碍红线 | 保护的永久残障群体 | 同时拯救的普通用户高频场景 |\n|---|---|---|\n| **对比度 `>= 4.5:1`** | 低视力、色觉异常、白内障 | 烈日户外看手机、劣质投影仪、熬夜眼疲劳 |\n| **键盘流与清晰焦点环** | 视障读屏、手部运动障碍 | 财务/研发 `Tab` 键极速录单、鼠标没电应急 |\n| **弹窗焦点陷阱与 `Esc`** | 读屏盲操防迷失到底层 | 不想频繁找右上角小叉号的高效桌面用户 |\n| **点击热区 `>= 24×24 px`** | 手部震颤、精细动作受限 | 颠簸地铁单手大拇指操作、冬天戴触屏手套 |\n| **字幕与图文双通道状态** | 听障、红绿色盲 | 地铁静音刷课、办公不敢外放、黑白打印合同 |\n\n每个人一生中都会经历情境性或临时性障碍。守住 **无障碍即通用可用性与法律底线** ，是用最严谨的工程标准一次性抬高全体用户的操作容错率与转化率！\n\n依据：[W3C WAI: Accessibility, Usability, and Inclusion 关系与设计原则](https://www.w3.org/WAI/fundamentals/accessibility-usability-inclusion/)；[UK GOV.UK Service Manual: 数字服务无障碍与包容性设计实务](https://www.gov.uk/service-manual/helping-people-to-use-your-service/making-your-service-accessible-an-introduction)\n\n## 一、WCAG 2.2 感知操作理解健壮原则与新增条款\n\nW3C 国际标准确立 **WCAG 2.2 感知操作理解健壮原则** （POUR），分 `A`、`AA`（全球通行法定与商业红线）与 `AAA` 三级：\n- **P 可感知**：补全图片语义 `alt`；**绝不单靠颜色传递状态（SC 1.4.1）**；正文对比度 `>= 4.5:1`（SC 1.4.3），大字与 UI 控件/焦点环 `>= 3.0:1`（SC 1.4.11）。\n- **O 可操作**：全功能纯键盘可达（SC 2.1.1）、焦点可见（SC 2.4.7）；**WCAG 2.2 新增三条关键 AA 条款**——**SC 2.4.11 焦点不被粘性页头/弹窗遮挡**、**SC 2.5.7 拖拽操作须提供单点替代**、**SC 2.5.8 点击目标至少 `24 × 24 CSS px`**。\n- **U 可理解**：报错定位到字段并给修复建议；新增 **SC 3.3.7 免重复输入** 与 **SC 3.3.8 无障碍认证**（严禁封禁密码管理器粘贴）。\n- **R 健壮性**：输出标准语义 HTML 与合法 ARIA 状态，稳定兼容 NVDA、VoiceOver、JAWS 等辅助技术。\n\n依据：[W3C WCAG 2.2 Web 内容无障碍国际标准规范](https://www.w3.org/TR/WCAG22/)\n\n## 二、相对亮度与 4.5:1 文本对比度公式（W3C 精确推导）\n\n人眼对绿光最敏感、蓝光最弱，且显示器 sRGB 经过非线性伽马压缩，绝不能拿 RGB 直接相减。W3C 定义 **相对亮度与 4.5:1 文本对比度公式** ：先将归一化通道 $$c \\in [0, 1]$$ 按 WCAG 2.2 精确拐点 `0.04045` 线性化为物理光强 $$R, G, B$$：\n\n$$\nC_{\\text{lin}} = \\begin{cases}\nc / 12.92, & c \\le 0.04045 \\\\\n\\left(\\dfrac{c + 0.055}{1.055}\\right)^{2.4}, & c > 0.04045\n\\end{cases}\n$$\n\n再以加权相对亮度 $$L \\in [0, 1]$$（令较亮色为 $$L_1$$、较暗色为 $$L_2$$）计算对比度 $$CR \\in [1, 21]$$：\n\n$$\n\\begin{aligned}\nL &= 0.2126 R + 0.7152 G + 0.0722 B \\\\\nCR &= \\frac{L_1 + 0.05}{L_2 + 0.05}\n\\end{aligned}\n$$\n\n**阈值红线**：普通文本（`< 24px` 常规或 `< 18.66px` 粗体）AA **`>= 4.5:1`** / AAA `>= 7.0:1`；大号文本 AA **`>= 3.0:1`** / AAA `>= 4.5:1`；非文本 UI 控件边框与焦点环 AA **`>= 3.0:1`**。\n\n依据：[W3C WCAG 2.2 Web 内容无障碍国际标准规范](https://www.w3.org/TR/WCAG22/)\n\n## 三、纯 Python 实战：WCAG 2.2 sRGB 对比度批量校验器\n\n下方零依赖 Python 3 脚本严格实现 W3C sRGB 线性化与相对亮度算法，批量审计亮暗双主题 `8` 组高频配色（含最易翻车的浅灰字与亮蓝按钮反例）：\n\n```python\ndef rel_lum(hex_c):\n    rgb = [int(hex_c.lstrip(\"#\")[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]\n    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]\n    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]\n\ndef contrast(c1, c2):\n    l1, l2 = sorted([rel_lum(c1), rel_lum(c2)], reverse=True)\n    return (l1 + 0.05) / (l2 + 0.05)\n\npairs = [\n    (\"亮色-时尚浅灰正文(反例)\", \"#94A3B8\", \"#FFFFFF\", \"normal\"),\n    (\"亮色-合规次要文本\", \"#475569\", \"#FFFFFF\", \"normal\"),\n    (\"亮色-默认蓝按钮白字(反例)\", \"#FFFFFF\", \"#3B82F6\", \"normal\"),\n    (\"亮色-加固主按钮白字\", \"#FFFFFF\", \"#1D4ED8\", \"normal\"),\n    (\"亮色-大号标题橙字(24px)\", \"#EA580C\", \"#FFFFFF\", \"large\"),\n    (\"亮色-合规输入框边框\", \"#64748B\", \"#FFFFFF\", \"ui\"),\n    (\"暗色-正文文本\", \"#E2E8F0\", \"#0F172A\", \"normal\"),\n    (\"暗色-键盘焦点高光环\", \"#38BDF8\", \"#0F172A\", \"ui\"),\n]\n\nfor label, fg, bg, kind in pairs:\n    cr = contrast(fg, bg)\n    aa = \"PASS\" if cr >= (4.5 if kind == \"normal\" else 3.0) else \"FAIL\"\n    aaa = \"N/A\" if kind == \"ui\" else (\"PASS\" if cr >= (7.0 if kind == \"normal\" else 4.5) else \"FAIL\")\n    print(f\"{label:<16} | {fg}/{bg} | {kind:<6} | CR={cr:5.2f}:1 | AA={aa:<4} | AAA={aaa}\")\n```\n\n审计输出清晰暴露两处业内高频翻车配色：\n\n| 配色角色 | 前景 / 背景 | 类型 | 对比度 | AA 门禁 | AAA |\n|---|---|---|---:|---|---|\n| **亮色-浅灰正文（反例）** | `#94A3B8` / `#FFFFFF` | `normal` | **`2.56:1`** | **`FAIL`** | `FAIL` |\n| **亮色-合规次要文本** | `#475569` / `#FFFFFF` | `normal` | **`7.58:1`** | **`PASS`** | `PASS` |\n| **亮色-亮蓝按钮白字（反例）** | `#FFFFFF` / `#3B82F6` | `normal` | **`3.68:1`** | **`FAIL`** | `FAIL` |\n| **亮色-加固主按钮白字** | `#FFFFFF` / `#1D4ED8` | `normal` | **`6.70:1`** | **`PASS`** | `FAIL` |\n| **亮色-大号标题橙字（24px）** | `#EA580C` / `#FFFFFF` | `large` | `3.56:1` | **`PASS`** | `FAIL` |\n| **亮色-合规输入框边框** | `#64748B` / `#FFFFFF` | `ui` | `4.76:1` | **`PASS`** | `N/A` |\n| **暗色-正文文本** | `#E2E8F0` / `#0F172A` | `normal` | **`14.48:1`** | **`PASS`** | `PASS` |\n| **暗色-键盘焦点高光环** | `#38BDF8` / `#0F172A` | `ui` | **`8.33:1`** | **`PASS`** | `N/A` |\n\n紧盯第三行：看似鲜艳的 `#3B82F6` 配白色按钮字实际对比度仅 **`3.68:1`**，直接击穿 `4.5:1` 红线；调深至 `#1D4ED8` 立刻跃升至 **`6.70:1`** 稳过 AA 门禁。\n\n依据：[W3C WCAG 2.2 Web 内容无障碍国际标准规范](https://www.w3.org/TR/WCAG22/)\n\n## 四、WAI-ARIA 键盘导航与焦点可见性、法律底线与排雷\n\n配色过关后须死守 **WAI-ARIA 键盘导航与焦点可见性** 四条工程底线（遵循 APG 第一原则“原生语义 HTML 优先于手写 ARIA”，绝不用 `<div>` 绑点击造假按钮）：\n1. **禁用全局 `outline: none`**：改用 `:focus-visible` 为键盘导航呈现 `>= 3.0:1` 对比度且清晰不被遮挡的焦点外框。\n2. **模态弹窗合法焦点闭环（Focus Trap）**：打开即把焦点移入内部首控件，`Tab / Shift+Tab` 严格锁在弹窗内部不漏到底层，按 `Esc` 立即关闭并将焦点**回还至原触发按钮**。\n3. **动态变更用 `aria-live=\"polite\"` 播报**：异步报错与保存成功须主动通知读屏，避免提交后一片死寂。\n4. **守住法律底线且不迷信自动扫描**：欧盟 EAA 2025、美国 ADA 与英国 PSBAR 均以 WCAG 2.2 AA 为硬红线；自动化扫描仅捕获 `30%–50%` 缺陷，发版前必须拔掉鼠标做纯 `Tab` 全链路走查并联合真机辅助技术复测。\n\n依据：[W3C WAI-ARIA Authoring Practices Guide (APG) 无障碍交互组件规范](https://www.w3.org/WAI/ARIA/apg/)；[UK GOV.UK Service Manual: 数字服务无障碍与包容性设计实务](https://www.gov.uk/service-manual/helping-people-to-use-your-service/making-your-service-accessible-an-introduction)\n\n## 使用时注意\n\n- 暗色模式极端纯白配纯黑（`21:1`）可能引发散光用户晕眩，采用 `#E2E8F0` 配 `#0F172A`（`14.48:1`）往往兼具 AAA 合规与阅读舒适度。\n- 各司法辖区对数字无障碍的法定范围与豁免存在差异，跨境商用合规声明须经专业无障碍审计复核。\n\n参考权威来源：[W3C WCAG 2.2 Web 内容无障碍国际标准规范](https://www.w3.org/TR/WCAG22/)；[W3C WAI-ARIA Authoring Practices Guide (APG) 无障碍交互组件规范](https://www.w3.org/WAI/ARIA/apg/)；[W3C WAI: Accessibility, Usability, and Inclusion 关系与设计原则](https://www.w3.org/WAI/fundamentals/accessibility-usability-inclusion/)；[UK GOV.UK Service Manual: 数字服务无障碍与包容性设计实务](https://www.gov.uk/service-manual/helping-people-to-use-your-service/making-your-service-accessible-an-introduction)。\n\n教学案例与配色表均为无障碍工程合成情境，仅用于 WCAG 2.2 规范与交互验收训练，正式法域合规认证须结合第三方审计与真机辅助技术测试完成。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "w3c-wcag22",
+        "version": "39d543cd2cf065eb72d66f7c13c928a7f5a483df72b4c47b2f013c3d996ee91b",
+        "title": "W3C WCAG 2.2 Web 内容无障碍国际标准规范",
+        "author": "W3C",
+        "url": "https://www.w3.org/TR/WCAG22/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "W3C WCAG 2.2 Web 内容无障碍国际推荐标准，确立 POUR 原则、sRGB 线性化相对亮度对比度公式与 2.2 新增焦点/目标尺寸条款。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "w3c-wai-aria-apg",
+        "version": "d1081e6420639cbf928357568afdacb825b45fc8cd42f612479f8ceafa2158d8",
+        "title": "W3C WAI-ARIA Authoring Practices Guide (APG) 无障碍交互组件规范",
+        "author": "W3C WAI",
+        "url": "https://www.w3.org/WAI/ARIA/apg/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "W3C WAI-ARIA 交互组件编写实践指南，规范弹窗焦点陷阱、Tab 序、Esc 退出与“原生 HTML 优先于手写 ARIA”原则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "w3c-wai-usability",
+        "version": "1c7d60476115822e62af6fd98f6ec605411bcbaf47b85bd0a0d19f74bf68d3fa",
+        "title": "W3C WAI: Accessibility, Usability, and Inclusion 关系与设计原则",
+        "author": "W3C WAI",
+        "url": "https://www.w3.org/WAI/fundamentals/accessibility-usability-inclusion/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "W3C WAI 无障碍、可用性与包容性关系指南，阐明三者协同边界与通用可用性外溢价值。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "govuk-accessibility",
+        "version": "7d9fb52ca37171e67fbc846a5cf45d51311b9310dcd8d2bfcc00e09cc0ee1531",
+        "title": "UK GOV.UK Service Manual: 数字服务无障碍与包容性设计实务",
+        "author": "UK Government Digital Service",
+        "url": "https://www.gov.uk/service-manual/helping-people-to-use-your-service/making-your-service-accessible-an-introduction",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "英国政府数字服务无障碍实务手册，提供残障与辅助技术用户测试规范及公共数字服务合规底线。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某设计团队为了追求“高级极简灰”质感，将亮色模式下的说明文字设为 `#94A3B8`（白底 `#FFFFFF`），并把主按钮设为常见亮蓝 `#3B82F6` 配白色正常字号文字；同时在全局 CSS 中写了 `*:focus { outline: none; }` 去除蓝色焦点框。这三处改动触碰了哪几条 WCAG 2.2 AA 红线？",
+    "options": [
+      "全部触碰 WCAG 2.2 AA 红线：`#94A3B8/#FFFFFF`（`2.56:1`）与 `#FFFFFF/#3B82F6`（`3.68:1`）均低于正文 `4.5:1` 最低对比度（SC 1.4.3），而 `outline: none` 直接破坏焦点可见性（SC 2.4.7），应加深色值并改用 `:focus-visible`。",
+      "只有浅灰字违背标准；蓝底白字属于鲜艳彩色按钮，视觉醒目就自动通过对比度验收，且去掉焦点框能让界面更整洁。",
+      "只要页面支持鼠标悬停变色，就完全无需关心文字对比度或键盘焦点框，因为绝大多数用户使用鼠标。"
+    ],
+    "correctIndex": 0,
+    "explanation": "选项 A 精确对应 WCAG 2.2 AA 核心成功标准：按 W3C sRGB 线性化相对亮度计算，两项配色均未达普通文本 4.5:1 门槛（应调整为如 #475569 与 #1D4ED8）；全局清空 outline 则令纯键盘与辅助技术用户彻底失去位置指示。选项 B 误把“鲜艳”等同于高亮度对比；选项 C 违背可操作性与通用无障碍底线。"
+  },
+  "concepts": [
+    "WCAG 2.2 感知操作理解健壮原则",
+    "相对亮度与 4.5:1 文本对比度公式",
+    "WAI-ARIA 键盘导航与焦点可见性",
+    "无障碍即通用可用性与法律底线"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 WCAG 2.2 无障碍与 WAI-ARIA 交互底线新编：内置对比度与焦点陷阱 10 分钟速通卡、POUR 四原则与 2.2 新增条款、纯 Python W3C sRGB 对比度批量校验器、WAI-ARIA 焦点闭环契约及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T17:30:00.000Z",
+    "sourceHashes": {
+      "w3c-wcag22": "39d543cd2cf065eb72d66f7c13c928a7f5a483df72b4c47b2f013c3d996ee91b",
+      "w3c-wai-aria-apg": "d1081e6420639cbf928357568afdacb825b45fc8cd42f612479f8ceafa2158d8",
+      "w3c-wai-usability": "1c7d60476115822e62af6fd98f6ec605411bcbaf47b85bd0a0d19f74bf68d3fa",
+      "govuk-accessibility": "7d9fb52ca37171e67fbc846a5cf45d51311b9310dcd8d2bfcc00e09cc0ee1531"
+    },
+    "sourceUrls": {
+      "w3c-wcag22": "https://www.w3.org/TR/WCAG22/",
+      "w3c-wai-aria-apg": "https://www.w3.org/WAI/ARIA/apg/",
+      "w3c-wai-usability": "https://www.w3.org/WAI/fundamentals/accessibility-usability-inclusion/",
+      "govuk-accessibility": "https://www.gov.uk/service-manual/helping-people-to-use-your-service/making-your-service-accessible-an-introduction"
+    },
+    "contractHash": "9a887d732cca37c787a8046b986ee002079291de0ee04176f82b4652fd44137d"
+  }
+}

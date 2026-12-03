@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-b2b-workflow-and-ai-product-design-3",
+      "version": "3.0.0",
+      "title": "人机回环（HITL）体验飞轮：隐式纠正信号、延迟感知与 AI 产品护栏",
+      "subtitle": "破解点赞按钮 95% 沉默盲区：构建采纳率、Levenshtein 字符编辑留存率、流式 TTFT 等待流失与质量—成本—延迟三角护栏体系，并附零依赖纯 Python 完整评估脚本。",
+      "domain": "产品与用户研究",
+      "status": "internal-draft",
+      "author": "学习中心 D86 一手权威来源与产品证据闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-b2b-workflow-and-ai-product-design-3-goal-1",
+          "statement": "超越寥寥无几的点踩按钮，用采纳率、编辑距离与重试率度量真实 AI 体验，并把首字响应延迟（TTFT）、单次推理成本与人工纠偏率纳入统一体验护栏。",
+          "evidence": "能够识别显式点赞信号的幸存者偏差，设计覆盖采纳率、编辑距离留存率、重试放弃率与 TTFT 等待体验的隐式埋点体系及退化哨兵。"
+        },
+        {
+          "id": "public-course-b2b-workflow-and-ai-product-design-3-goal-2",
+          "statement": "用纯 Python 计算 AI 辅助写作/问答会话的采纳率、字符编辑留存率（Edit Distance Retention）与 TTFT 流失曲线。",
+          "evidence": "能够运行并扩展纯 Python Levenshtein 编辑距离与三角护栏评估脚本，定量权衡轻量快流、重型深推与意图路由方案。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-b2b-workflow-and-ai-product-design-3-start-1",
+          "statement": "建议先完成前一节概率型 AI 交互范式，并熟悉基础事件埋点与百分位延迟（P95）概念。",
+          "checkPrompt": "一款 AI 客服写作插件上线新模型后，点赞率从 `82%` 升至 `90%`（但仅 `2%` 会话触发了点赞/点踩），同时平均首字延迟升至 `3.2` 秒且等待流失率从 `4%` 涨至 `35%`。下列哪项判断最准确？",
+          "ifUnknown": "先完成起点自测暴露“只看点赞率忽略静默重写与等待流失”的盲区，再依次学习 EDR 公式、TTFT 流失曲线与 Python 实战脚本。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含隐式编辑留存指标推导、HITL 样本分桶与退化监控、流式 TTFT 体验治理、三角护栏公式及纯 Python Levenshtein 评估实战。"
+      },
+      "materials": [
+        {
+          "id": "webdev-core-web-vitals",
+          "version": "e3991f3830d6769bf9f03dadd23162bdd41557cb6e693256dc53fb2310437f87"
+        },
+        {
+          "id": "posthog-product-analytics",
+          "version": "f87eb30656273d7681b1c2b4c4a52e8917a5dcb51c317b6ae2c3004b758b4a8d"
+        },
+        {
+          "id": "nng-usability-metrics",
+          "version": "bb53ff786bf5fe397fcf9952d4818c534a06e96110936efc79fba68f4d6edb03"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-b2b-workflow-and-ai-product-design-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "你负责一款企业客服工单 AI 辅助回复插件。研发团队刚把底层模型从 8B 快流版升级为 70B 推理版，并兴奋地汇报：“上线一周后，客服点赞率从 `84%` 涨到了 `92%`！”但你调出埋点与运营报表后发现四组异常数据：\n- 点赞/点踩按钮整体触发率仅 `2.4%`；\n- 客服点击“插入回复”后的平均字符编辑留存率（EDR）由 `77%` 微升至 `80%`，但未等到首字出现就直接手动打字的 **等待放弃率** 由 `5%` 飙升至 `29%`；\n- 服务端 P95 TTFT 从 `760 ms` 恶化到 `2,950 ms`，且单千次推理成本暴涨 `7.5` 倍至 `15.0 USD`；\n- 更有客服主管反馈：“有几条关于退款金额的草稿只被改了一个数字（`EDR = 97%`），模型居然算错满减规则！”\n\n请完成三步诊断与治理方案：\n1. 运用 **显式点赞与隐式采纳编辑率信号** 与 **流式首字延迟 TTFT 与等待体验设计** ，拆穿“点赞率 `92%` 达标”背后的真实体验倒退；\n2. 依据 **AI 产品质量成本延迟三角体验护栏** ，设计一套既保住 `~80%` 回复质量又把 P95 TTFT 压回 `<= 1,000 ms`、成本压回 `<= 6 USD` 的工程与交互组合方案；\n3. 结合 **人机回环 HITL 样本沉淀与退化监控** ，说明如何修补“纯字符 EDR 漏掉关键金额算错”的度量盲区，并建立持续防退化飞轮。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算真实端到端净效率：`29%` 会话在首字前流失意味着近三成工单根本没享受到质量提升！再思考“分层意图路由 + 语义缓存 + SSE 流式骨架”如何破解三角约束，以及用“数值实体一致率”补齐字符 EDR 短板。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **戳破点赞幻觉与延迟反噬**：`2.4%` 的显式评价覆盖率严重偏向少数耐心等待并获得长回复的用户，存在强烈幸存者偏差；结合隐式轨迹可见，P95 TTFT 恶化至 `2,950 ms` 导致 `29%` 高压客服等不及首字就放弃使用，实际有效采纳覆盖大幅缩水，微弱的 `+3pp` EDR 增幅完全无法抵消近三成流失与 `7.5` 倍成本激增。\n2. **破解质量—成本—延迟三角**：采用 **意图分层路由 + SSE 流式首字 + 高频 FAQ 语义缓存** ——将 `70%` 常见物流查询与标准话术路由给快流轻模型（`TTFT ~600 ms`），仅将复杂多轮售后争议路由给 70B 重模型，并立刻展示检索进度骨架与可打断按钮，使综合质量贴近 `79%` EDR、P95 TTFT 压至 `<= 1,000 ms`、千次成本降至 `<= 6 USD`。\n3. **HITL 样本闭环与关键实体防漏**：在字符 EDR 之外叠加 **结构化实体校验指标（订单号/退款金额/日期一致率）** ，把“高字符留存但金额被人工改动”的样本单独标记为高危纠偏对；脱敏后自动纳入回归评测集与金额计算工具调用链路，并配置日级滚动护栏告警防止模型静默退化。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-b2b-workflow-and-ai-product-design-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-b2b-workflow-and-ai-product-design-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一款 AI 客服写作插件上线新模型后，点赞率从 `82%` 升至 `90%`（但仅 `2%` 会话触发了点赞/点踩），同时平均首字延迟升至 `3.2` 秒且等待流失率从 `4%` 涨至 `35%`。下列哪项判断最准确？",
+      "transfer": {
+        "id": "public-course-b2b-workflow-and-ai-product-design-3-transfer",
+        "version": "3.0.0",
+        "prompt": "一家面向程序员的 IDE 代码补全 AI 产品发现两个棘手现象：\n- 现象一：代码行内补全的 `Accept Rate`（按 Tab 采纳率）只有 `31%`，但留存率极高；而新推出的侧边栏整文件生成功能 `Accept Rate` 看似高达 `64%`，用户 7 日留存却比对照低 `9` 个百分点。\n- 现象二：工程团队为了把行内补全准确率再拉高 `2%`，打算把推理超时阈值从 `400 ms` 放宽到 `1,600 ms`。\n\n请运用本节的 **显式点赞与隐式采纳编辑率信号** 、**流式首字延迟 TTFT 与等待体验设计** 与 **AI 产品质量成本延迟三角体验护栏** 进行迁移分析：\n1. 解释为何不能只比 `Accept Rate` 绝对值，应补充哪两项隐式后续指标诊断侧边栏整文件生成的留存洼地；\n2. 评估将行内补全延迟放宽至 `1,600 ms` 的体验后果，并给出合理的分层交互边界。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "隐式采纳与后续留存指标诊断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "IDE 场景 TTFT 延迟护栏与分层路由建议",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **超越瞬时采纳率的深层指标**：行内补全每次按键都触发，分母巨大，`31%` 瞬时采纳且低打扰已代表极高效率；而侧边栏整文件生成点击“应用全部”后，可能藏着大量编译报错或逻辑 Bug。应立刻补充 **采纳后 5 分钟内的代码字符留存率（Code Persistence / EDR）** 与 **采纳后回滚撤回率 / 编译通过率** ——若大段生成代码很快被开发者手动删改或回滚，说明高表面采纳反而带来了沉重的 Debug 负担。\n2. **IDE 行内补全的刚性延迟护栏**：开发者打字节奏以百毫秒计，一旦行内补全 TTFT 放宽至 `1,600 ms`，幽灵提示弹出时程序员早已敲完下一行，不仅完全失效还会剧烈打断心流。行内补全必须死守超低延迟护栏（如 `P95 <= 350 ms`），将耗时 `1.5` 秒以上的深度重推理严格隔离到主动触发的异步侧边栏流式对话中，并配以进度可见与随时中止按钮。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "显式偏差诊断、隐式 EDR 信号与 HITL 退化监控闭环",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把高点赞率直接等同于体验达标，忽略 95% 沉默用户的编辑返工、重试与放弃行为。"
+            },
+            {
+              "level": 1,
+              "description": "知道要看采纳率和编辑率，但未能区分表面采纳与高返工重写，或忽略脱敏与数值敏感实体盲区。"
+            },
+            {
+              "level": 2,
+              "description": "系统构建显式与隐式协同埋点，精准界定 EDR 与关键实体校验，并设计脱敏样本沉淀与静默退化告警机制。"
+            }
+          ],
+          "remediation": "重读第 1、2 节 EDR 定义与三层 HITL 样本分桶机制，并核对第 5 节关于金额/数值实体改动的排雷要点。",
+          "goalIds": [
+            "public-course-b2b-workflow-and-ai-product-design-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "TTFT 感知延迟治理、三角护栏公式与 Python 量化验证",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "单维度追逐裸模型质量指标，放任尾延迟飙升与单位推理成本失控。"
+            },
+            {
+              "level": 1,
+              "description": "意识到流式输出和成本重要，但未设立明确 P95 TTFT 与成本联合护栏，或不会用分层路由求解。"
+            },
+            {
+              "level": 2,
+              "description": "能够运行并扩展纯 Python Levenshtein EDR 与三角护栏脚本，基于 TTFT 流失曲线与联合阈值做出路由决策。"
+            }
+          ],
+          "remediation": "复跑第 4 节纯 Python 脚本，对照 TTFT 四档流失率与三套模型方案的护栏判定表，体会路由混合方案的综合优势。",
+          "goalIds": [
+            "public-course-b2b-workflow-and-ai-product-design-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "本节采用 AI 产品体验度量与护栏决策分项量规自评，程序仅核查提交完整度；教学数据为合成写作与客服会话情境，实际生产上线须结合真实业务吞吐与隐私合规要求标定阈值。"
+    },
+    "dataset": {
+      "id": "public-course-b2b-workflow-and-ai-product-design-3-scenario",
+      "version": "3.0.0",
+      "title": "AI 辅助写作/问答隐式编辑留存、TTFT 流失分桶与三角护栏合成数据集",
+      "provenance": "依据 Google web.dev 感知性能基线、PostHog 事件分析文档与 Nielsen Norman Group 可用性度量方法构造的教学合成情境。",
+      "purpose": "训练学习者编程实现 Levenshtein 字符编辑留存率计算，并联合采纳率、P95 TTFT 与单千次成本评判模型方案是否过线。",
+      "grain": "6 条会话原文/终稿明细、4 档 TTFT 等待流失分桶统计与 3 套模型架构方案的护栏指标对照。",
+      "coverage": "覆盖采纳状态、显式评价覆盖率、字符编辑留存率 EDR、首字响应延迟、等待流失率及千次推理成本。",
+      "timeSemantics": "单周线上灰度观测窗口截面数据，用于模型选型与护栏放行评估。",
+      "limitations": [
+        "纯字符 Levenshtein 距离对所有字符等权，无法单独识别数字、否定词等高语义权重单字错误，需与实体一致率联用。",
+        "不同终端网络条件与用户任务紧迫度会改变 TTFT 流失拐点，实际产品需按场景分群标定 P95 延迟红线。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 人机回环（HITL）体验飞轮：隐式纠正信号、延迟感知与 AI 产品护栏\n\n一款企业客服与文档 AI 写作助手上线三个月后，周报点赞好评率高达 `91%`，次月续约率却莫名下滑了 `14` 个百分点。深挖 PostHog 事件流才看清真相——`94%` 的用户根本不点拇指按钮，而是默默删改大半草稿重写，或卡在 `3.4` 秒白屏等待时直接关掉页面。依据 Google web.dev 感知性能标准、PostHog 产品分析与 Nielsen Norman Group 定量可用性指标，本节搭建人机回环（HITL）度量飞轮，并用纯 Python 实现采纳率、Levenshtein 编辑留存率、TTFT 流失曲线与质量—成本—延迟三角护栏校验。\n\n## 学完能做什么\n\n- 超越寥寥无几的点踩按钮，用采纳率、编辑距离与重试率度量真实 AI 体验，并把首字响应延迟（TTFT）、单次推理成本与人工纠偏率纳入统一体验护栏。\n- 用纯 Python 计算 AI 辅助写作/问答会话的采纳率、字符编辑留存率（Edit Distance Retention）与 TTFT 流失曲线。\n\n## 一、超越点赞按钮：显式点赞与隐式采纳编辑率信号\n\n绝大多数生产级 AI 产品的拇指评价触发率仅 `1%`—`5%`，且高度偏向忠实粉丝或极怒用户两端。要看清 `95%` 沉默用户的真实体验，必须双轨采集 **显式点赞与隐式采纳编辑率信号** ：\n\n| 信号类型 | 核心埋点指标 | 覆盖率 | 揭示的真实体验含义 |\n|---|---|---:|---|\n| **显式主观反馈** | 点赞/点踩率、错因标签 | `1%–5%` | 捕获极端亮点或严重冒犯，不可作大盘总分 |\n| **隐式采纳信号** | 插入/发送率（Accept Rate） | `100%` | 衡量草稿是否跨过最低可用门槛 |\n| **隐式留存深度** | **字符编辑留存率（EDR）** | `100%` | 揭穿“点了采纳却大幅返工重写”的假繁荣 |\n| **隐式负向摩擦** | 连续再生重试率、中途放弃率 | `100%` | 零打扰捕获答非所问与等待失耐流失 |\n\n**字符编辑留存率（Edit Distance Retention, EDR）** 通过原始草稿 $$y_{\\text{ai}}$$ 与终稿 $$y_{\\text{final}}$$ 的 Levenshtein 编辑距离 $$d_{\\text{Lev}}(y_{\\text{ai}}, y_{\\text{final}})$$ 精确刻画省时价值：\n\n$$\n\\begin{aligned}\nL_{\\max} &= \\max(|y_{\\text{ai}}|,\\; |y_{\\text{final}}|,\\; 1) \\\\\n\\text{EDR} &= \\max\\!\\Big(0,\\; 1 - \\frac{d_{\\text{Lev}}}{L_{\\max}}\\Big)\n\\end{aligned}\n$$\n\n点击采纳后仅微调几字（$$\\text{EDR} \\ge 85\\%$$）代表真增效；若改写掉 `70%` 内容（$$\\text{EDR} = 30\\%$$），看似采纳实则沉重返工。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 二、人机回环（HITL）样本沉淀与退化监控\n\n把隐式轨迹变成持续进化护城河，关键在于落地 **人机回环 HITL 样本沉淀与退化监控** 。用户的每一次草稿精修，都是真实语境下的偏好三元组 $$(x,\\; y_{\\text{ai}},\\; y_{\\text{final}})$$ ：\n\n1. **三档样本自动化分桶**：离线流水线按 EDR 与撤回状态分流——`EDR >= 85%` 且无客诉的沉淀为 **高质量正例库** ；`30% <= EDR < 85%` 的改写对照在执行 PII 与机密字段自动脱敏后，进入 **核心纠偏偏好集** ，驱动 Few-Shot 提示词优化、检索重排与回归评测黄金集扩充；`EDR < 30%` 或高频重试会话自动聚类排障。\n2. **线上静默退化哨兵**：上游底模静默更新或知识库过期时，接口监控仍报 `200 OK`，平均 EDR 却可能一周内跌去 `15` 个百分点。须按日监控滚动采纳率、均值 EDR、关键实体一致率与中途放弃率，连续 `24` 小时跌破近 `14` 天均值减 `2` 倍标准差即自动告警并回切稳定快照。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 三、流式首字延迟（TTFT）与质量—成本—延迟三角护栏\n\n参照 Google web.dev Core Web Vitals 感知阈值（INP 良好线 `<= 200 ms`，LCP `<= 2.5 s`），大模型生成全文常耗时 `5`—`12` 秒。做好 **流式首字延迟 TTFT 与等待体验设计** 需把响应拆为三段：`< 200 ms` 内展示骨架与阶段状态条（如“正在检索近 90 天条款…”）；通过 SSE 把流式首字压在 `<= 800 ms` 优良区（`<= 1,500 ms` 可接受）并节流防页面抖动（CLS）；配齐一键中止（Stop Generating）随时打断跑偏生成并省下尾部 Token 费。\n\n架构选型同时受制于 **AI 产品质量成本延迟三角体验护栏** ，上线前须写死联合门禁：\n\n$$\n\\begin{aligned}\n\\text{Pass} &= (\\text{Accept} \\ge 70\\%) \\\\\n&\\quad \\land (\\overline{\\text{EDR}} \\ge 72\\%) \\\\\n&\\quad \\land (\\text{TTFT}_{p95} \\le 1200\\,\\text{ms}) \\\\\n&\\quad \\land (\\text{Cost}_{1k} \\le 8.0\\,\\text{USD})\n\\end{aligned}\n$$\n\n借助 **意图分层路由（Model Routing）+ 语义缓存** ——把 `70%` 常规润色与 FAQ 交给快流轻模，复杂推理路由重模——往往是打破三角魔咒的最优解。\n\n依据：[Google web.dev: Core Web Vitals (LCP / INP / CLS) 用户感知性能体验标准](https://web.dev/articles/vitals)；[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 四、纯 Python 实战：采纳率、Levenshtein 编辑留存与三角护栏引擎\n\n下方零依赖纯 Python 3 脚本实现动态规划 Levenshtein 距离，计算 6 场会话的采纳率、显式覆盖率与 EDR，并输出 TTFT 等待流失分桶与三套模型路由方案的联合护栏裁决：\n\n```python\ndef levenshtein(a, b):\n    m, n = len(a), len(b)\n    dp = list(range(n + 1))\n    for i in range(1, m + 1):\n        prev, dp[0] = dp[0], i\n        for j in range(1, n + 1):\n            cur = dp[j]\n            cost = 0 if a[i - 1] == b[j - 1] else 1\n            dp[j] = min(dp[j] + 1, dp[j - 1] + 1, prev + cost)\n            prev = cur\n    return dp[n]\n\nsessions = [\n    (\"S01\", \"本季度客户续约率提升至92%，建议下月重点跟进华东高潜客户。\", \"本季度客户续约率提升至92%，建议下月重点跟进华东高潜客户。\", True,  True,  520),\n    (\"S02\", \"根据第三季度数据，整体流失率下降3个百分点，核心驱动是新手引导改版。\", \"根据第三季度数据，付费流失率下降3个百分点，核心驱动是首日引导改版。\", True,  False, 780),\n    (\"S03\", \"该方案预计节省成本20%，无需额外研发投入，可直接全量上线。\", \"该方案需先小流量灰度两周并核验埋点，暂不建议直接全量上线。\", False, False, 1450),\n    (\"S04\", \"尊敬的客户，您提交的发票变更申请已审核通过，预计两个工作日内寄出。\", \"尊敬的客户，您提交的发票变更申请已审核通过，预计三个工作日内电子送达。\", True,  False, 640),\n    (\"S05\", \"系统检测到异常波动，可能是外部大促导致，建议继续观察。\", \"\", False, True, 3400),\n    (\"S06\", \"本周周报摘要：完成权限模块重构，修复3个高优缺陷，下周启动灰度。\", \"本周周报摘要：完成权限模块重构，修复3个高优缺陷，下周启动5%灰度。\", True,  False, 910),\n]\nedrs = []\nfor sid, ai, final, acc, rated, ttft in sessions:\n    edr = 0.0 if not final else max(0.0, 1.0 - levenshtein(ai, final) / max(len(ai), len(final), 1))\n    edrs.append(edr)\n    print(f\"{sid} | 采纳={str(acc):5s} | 显式反馈={str(rated):5s} | TTFT={ttft:4d}ms | EDR={edr*100:5.1f}%\")\nn_s = len(sessions)\nprint(f\"汇总: 采纳率={sum(s[3] for s in sessions)/n_s*100:.1f}% | 显式覆盖={sum(s[4] for s in sessions)/n_s*100:.1f}% | 平均EDR={sum(edrs)/n_s*100:.1f}%\")\n\nfor b, tot, drop in [(\"<=800ms(流式首字)\", 4200, 168), (\"800-1500ms\", 2600, 234), (\"1500-3000ms\", 1800, 396), (\">3000ms(无流式)\", 1400, 616)]:\n    print(f\"TTFT分桶 {b:16s} | 会话={tot} | 等待流失率={drop/tot*100:5.1f}%\")\n\nfor m, ar, edr, p95, cost in [(\"轻量快流模型\", 0.61, 0.58, 620, 1.8), (\"重型深推模型\", 0.78, 0.81, 3150, 18.5), (\"路由混合+流式\", 0.76, 0.79, 890, 5.2)]:\n    ok = (ar >= 0.70 and edr >= 0.72 and p95 <= 1200 and cost <= 8.0)\n    print(f\"方案 {m} | 采纳={ar*100:4.1f}% | EDR={edr*100:4.1f}% | P95_TTFT={p95:4d}ms | 千次成本={cost:4.1f}USD | 护栏={'PASS' if ok else 'FAIL'}\")\n```\n\n脚本精确输出三层度量洞察：\n- **隐式信号补盲**：6 场会话显式反馈仅覆盖 `33.3%`（`S01`、`S05`），隐式轨迹则完整算得 `66.7%` 采纳率与 `66.9%` 平均 EDR；`S03` 未点踩却被彻底改写（`EDR = 33.3%`），`S05` 在 `3,400 ms` 等待中直接流失（`EDR = 0.0%`）。\n- **TTFT 等待流失断崖**：`<= 800 ms` 流失率仅 `4.0%`，`800–1,500 ms` 升至 `9.0%`，`1,500–3,000 ms` 跳至 `22.0%`，超过 `3,000 ms` 无流式等待暴涨至 `44.0%`。\n- **三角护栏综合裁决（见下表）**：\n\n| 模型路由方案 | 采纳率 | 平均 EDR | P95 TTFT | 千次成本 | 护栏裁决 | 核心诊断 |\n|---|---:|---:|---:|---:|---|---|\n| **轻量快流模型** | `61.0%` | `58.0%` | `620 ms` | `1.8 USD` | **`FAIL`** | 够快够省，但质量与留存双跌破底线 |\n| **重型深推模型** | `78.0%` | `81.0%` | `3,150 ms` | `18.5 USD` | **`FAIL`** | 质量最高，但尾延迟与成本双双超标 |\n| **路由混合 + 流式** | **`76.0%`** | **`79.0%`** | **`890 ms`** | **`5.2 USD`** | **`PASS`** | **质量紧贴重模，尾延迟与成本齐过线** |\n\n依据：[Google web.dev: Core Web Vitals (LCP / INP / CLS) 用户感知性能体验标准](https://web.dev/articles/vitals)；[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)\n\n## 五、HITL 飞轮排雷：四个常见度量盲区\n\n1. **把“复制点击”当真实留存**：用户常先复制到外部文档再大段删改，须在自有编辑区采集终稿快照计算真实 EDR。\n2. **纯字符 EDR 漏掉关键数值与否定词**：把“退款 `500` 元”改“退款 `50` 元”仅差 `1` 字（EDR `98%`）却彻底反义；高敏字段须叠加 **关键实体一致率** 护栏。\n3. **只看均值 TTFT 忽略 P95 尾部**：均值 `720 ms` 背后可能藏着 `10%` 耗时 `4` 秒的冷启动会话，流失恰恰集中在尾部。\n4. **未经脱敏直接回流微调**：含客户姓名、底价或私有代码的改写日志必须经过自动化 PII 脱敏与租户退出开关授权，绝不越界。\n\n依据：[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[Google web.dev: Core Web Vitals (LCP / INP / CLS) 用户感知性能体验标准](https://web.dev/articles/vitals)\n\n## 使用时注意\n\n- 本节护栏阈值适用于即时协作写作与客服问答；深度研报或大规模代码重构等异步任务应采用后台队列与完成通知，而非强套毫秒级首字标准。\n- 沉淀隐式编辑轨迹用于评测或提示词迭代前，须严格遵守目标法域个人数据隐私法规与企业租户隔离约定。\n\n参考权威来源：[Google web.dev: Core Web Vitals (LCP / INP / CLS) 用户感知性能体验标准](https://web.dev/articles/vitals)；[PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析](https://posthog.com/docs/product-analytics)；[Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系](https://www.nngroup.com/articles/usability-metrics/)。\n\n教学案例为合成 AI 产品度量与性能评估情境，仅用于人机回环指标体系与体验护栏方法论训练。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "webdev-core-web-vitals",
+        "version": "e3991f3830d6769bf9f03dadd23162bdd41557cb6e693256dc53fb2310437f87",
+        "title": "Google web.dev: Core Web Vitals (LCP / INP / CLS) 用户感知性能体验标准",
+        "author": "Google Chrome web.dev",
+        "url": "https://web.dev/articles/vitals",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Google web.dev Core Web Vitals 感知性能权威规范，为首字响应阈值、交互即时反馈与防流式布局抖动提供体验标尺。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "posthog-product-analytics",
+        "version": "f87eb30656273d7681b1c2b4c4a52e8917a5dcb51c317b6ae2c3004b758b4a8d",
+        "title": "PostHog Product Analytics Docs: 事件埋点、顺序漏斗、留存同期群与路径分析",
+        "author": "PostHog",
+        "url": "https://posthog.com/docs/product-analytics",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "PostHog 产品分析工程文档，支撑行为事件 Schema、会话流失分桶、编辑轨迹采集与退化监控看板设计。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nng-usability-metrics",
+        "version": "bb53ff786bf5fe397fcf9952d4818c534a06e96110936efc79fba68f4d6edb03",
+        "title": "Nielsen Norman Group: Usability Metrics 定量可用性度量指标体系",
+        "author": "Nielsen Norman Group",
+        "url": "https://www.nngroup.com/articles/usability-metrics/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nielsen Norman Group 定量可用性指标权威指南，提供任务完成率、耗时、错误率与真实用户效率度量的严谨方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一款 AI 客服写作插件上线新模型后，点赞率从 `82%` 升至 `90%`（但仅 `2%` 会话触发了点赞/点踩），同时平均首字延迟升至 `3.2` 秒且等待流失率从 `4%` 涨至 `35%`。下列哪项判断最准确？",
+    "options": [
+      "点赞率高达 `90%` 说明核心质量显著提升，应立刻全量推广该模型，无需在意等待流失率。",
+      "显式点赞仅覆盖 `2%` 样本存在严重幸存者偏差，必须改用采纳率、编辑留存率 EDR 与 P95 TTFT 联合护栏评估，当前延迟劣化已严重破坏真实体验。",
+      "只要把点赞按钮放大移到屏幕正中央提高点击率，就能自然消除 `3.2` 秒等待造成的流失问题。"
+    ],
+    "correctIndex": 1,
+    "explanation": "显式拇指反馈覆盖极低且偏向少数耐心用户；当 TTFT 飙升引发 `35%` 等待流失时，绝大多数用户在看到回复前已经放弃。必须用覆盖全量的隐式信号（采纳率、EDR、等待流失）与质量—成本—延迟三角护栏做综合裁决。"
+  },
+  "concepts": [
+    "显式点赞与隐式采纳编辑率信号",
+    "人机回环 HITL 样本沉淀与退化监控",
+    "流式首字延迟 TTFT 与等待体验设计",
+    "AI 产品质量成本延迟三角体验护栏"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成人机回环 HITL 体验飞轮新课精编：系统覆盖隐式编辑留存 EDR、Levenshtein 纯 Python 实现、TTFT 流失分桶与质量成本延迟三角体验护栏及 4 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T17:15:00.000Z",
+    "sourceHashes": {
+      "webdev-core-web-vitals": "e3991f3830d6769bf9f03dadd23162bdd41557cb6e693256dc53fb2310437f87",
+      "posthog-product-analytics": "f87eb30656273d7681b1c2b4c4a52e8917a5dcb51c317b6ae2c3004b758b4a8d",
+      "nng-usability-metrics": "bb53ff786bf5fe397fcf9952d4818c534a06e96110936efc79fba68f4d6edb03"
+    },
+    "sourceUrls": {
+      "webdev-core-web-vitals": "https://web.dev/articles/vitals",
+      "posthog-product-analytics": "https://posthog.com/docs/product-analytics",
+      "nng-usability-metrics": "https://www.nngroup.com/articles/usability-metrics/"
+    },
+    "contractHash": "4ed68e993be6abb3a5cca4daa38adf8c9dadd0afd79de5a5c875e1e3f87da7e8"
+  }
+}

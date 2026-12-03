@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75–D85 领域体系评估 Skill CLI 对十大已升级领域（六大核心域 + 7 经济 + 8 科研 + 9 工业 + 10 法律）严格体检 0 缺陷且含双向折叠卡", async () => {
+test("D75–D86 领域体系评估 Skill CLI 对全部十一大一二级领域（六大核心域 + 7 经济 + 8 科研 + 9 工业 + 10 法律 + 11 产品研究）严格体检 0 缺陷且含双向折叠卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research", "industrial", "law"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research", "industrial", "law", "product-research"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -358,6 +358,26 @@ test("D75–D85 领域体系评估 Skill CLI 对十大已升级领域（六大�
     "public-course-competition-and-antitrust-compliance-2",
     "public-course-compliance-audit-and-dispute-resolution-1",
     "public-course-compliance-audit-and-dispute-resolution-3",
+    "public-course-product-discovery-1",
+    "public-course-jtbd-workflow-bottleneck-mapping-1",
+    "public-course-product-experiments-2",
+    "public-course-product-experiments-4",
+    "public-course-information-architecture-accessibility-and-design-systems-1",
+    "public-course-information-architecture-accessibility-and-design-systems-2",
+    "public-course-product-strategy-1",
+    "public-course-product-strategy-4",
+    "public-course-pricing-packaging-and-product-growth-loops-1",
+    "public-course-pricing-packaging-and-product-growth-loops-3",
+    "public-course-product-analytics-1",
+    "public-course-product-analytics-2",
+    "public-course-product-analytics-3",
+    "public-course-product-delivery-1",
+    "public-course-product-delivery-3",
+    "public-course-product-delivery-4",
+    "public-course-b2b-workflow-and-ai-product-design-1",
+    "public-course-b2b-workflow-and-ai-product-design-2",
+    "public-course-product-discovery-to-scale-capstone-1",
+    "public-course-product-discovery-to-scale-capstone-3",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
@@ -673,5 +693,65 @@ test("D75–D85 领域体系评估 Skill CLI 对十大已升级领域（六大�
   ]) {
     const src = registeredSources.find((s) => s.id === lSrcId);
     assert.ok(src, `missing D85 verified source ${lSrcId}`);
+  }
+
+  // Domain #11 (D86) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const pCourses = curriculum.courses.filter((c) => c.domainId === "product-research");
+  assert.ok(pCourses.length >= 10, `expected >=10 product-research courses, got ${pCourses.length}`);
+  assert.equal(
+    pCourses.reduce((n, c) => n + c.lessons.length, 0),
+    36,
+    "expected exactly 36 D86 product-research lessons",
+  );
+  assert.equal(tracksInDomain("product-research").length, 6, "expected 6 product-research tracks incl. growth-monetization-and-product-systems");
+  assert.equal(courseById("product-discovery")!.lessons.length, 3);
+  assert.equal(courseById("jtbd-workflow-bottleneck-mapping")!.lessons.length, 3);
+  assert.equal(courseById("product-experiments")!.lessons.length, 4);
+  assert.equal(courseById("information-architecture-accessibility-and-design-systems")!.lessons.length, 3);
+  assert.equal(courseById("product-strategy")!.lessons.length, 4);
+  assert.equal(courseById("pricing-packaging-and-product-growth-loops")!.lessons.length, 4);
+  assert.equal(courseById("product-analytics")!.lessons.length, 4);
+  assert.equal(courseById("product-delivery")!.lessons.length, 4);
+  assert.equal(courseById("b2b-workflow-and-ai-product-design")!.lessons.length, 3);
+  assert.equal(courseById("product-discovery-to-scale-capstone")!.lessons.length, 4);
+  const pActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("product-research") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    pActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in product-research, got ${pActiveStreams.length}`,
+  );
+  for (const pSrcId of [
+    "govuk-user-research",
+    "govuk-accessibility",
+    "govuk-design-services",
+    "govuk-beta-live",
+    "w3c-wai-aria-apg",
+    "w3c-wai-usability",
+    "nng-usability-testing",
+    "nng-user-interviews",
+    "nng-journey-mapping",
+    "nng-usability-metrics",
+    "nng-five-users-curve",
+    "svpg-product-discovery",
+    "svpg-four-risks",
+    "producttalk-ost",
+    "google-heart-framework",
+    "evanmiller-ab-peeking",
+    "growthbook-stats-docs",
+    "posthog-product-analytics",
+    "webdev-core-web-vitals",
+    "openfeature-spec",
+    "intercom-rice-scoring",
+    "openstax-entrepreneurship",
+    "nng-rss",
+    "producttalk-rss",
+    "gh-growthbook-releases",
+    "gh-posthog-releases",
+    "openalex-product-ux",
+  ]) {
+    const src = registeredSources.find((s) => s.id === pSrcId);
+    assert.ok(src, `missing D86 verified source ${pSrcId}`);
   }
 });
