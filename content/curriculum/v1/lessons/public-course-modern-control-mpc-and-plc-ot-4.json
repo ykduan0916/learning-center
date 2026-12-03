@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-4",
+      "version": "3.0.0",
+      "title": "工厂互联与工控安全：OPC UA 信息模型、Purdue 分层隔离与 NIST SP 800-82",
+      "subtitle": "对比传统 Modbus 裸寄存器点表错位灾难与 OPC UA 强类型语义模型及双向证书认证，按 Purdue 五层模型与 NIST SP 800-82 Rev.3 设计工业 DMZ 与白名单纵深防御，并用纯 Python 仿真协议校验与主动扫描导致 PLC 宕机的底层机理。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-4-goal-1",
+          "statement": "对比传统 Modbus 裸寄存器与 OPC UA 强类型信息模型及证书双向认证，消除现场跨厂商点表手工对齐事故。",
+          "evidence": "能够指出 Modbus 裸地址在数据类型、工程量纲、质量戳与明文无认证上的隐患，并用 OPC UA 语义地址空间、X.509 双向证书与 PubSub 机制设计跨厂商互联方案。"
+        },
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-4-goal-2",
+          "statement": "按 NIST SP 800-82 Rev.3 设计 IT/OT 工业 DMZ 隔离与单向日志审计，阐明为何严禁对运行中的 PLC 执行常规 IT 漏洞主动扫描。",
+          "evidence": "能够划分 Purdue 0–5 层及 Level 3.5 工业 DMZ 协议断层，编写默认拒绝的跨区白名单规则，并定量论证主动扫描击穿 PLC 网络栈与看门狗的停机风险。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-4-start-1",
+          "statement": "建议已完成上一节的 PLC 扫描周期、看门狗超时与硬件安全联锁学习，并具备基础 TCP/IP 网络端口与证书认证常识。",
+          "checkPrompt": "某制造集团信息安全部为完成季度合规审计，打算在周一早班产线满负荷运行时，从办公网（Level 4）直接向车间网段（Level 1）的 `120` 台在运老旧 PLC 发起标准 TCP SYN 全端口扫描与 Nessus 主动漏洞探测。以下哪项判断最符合 NIST SP 800-82 Rev.3 原则？",
+          "ifUnknown": "先完成起点自测辨析 IT 安全与 OT 安全的本质冲突，再通过正文中的 Purdue 隔离架构与纯 Python 网络栈过载仿真理解核心机制。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 Modbus 与 OPC UA 信息模型对比、Purdue 五层参考架构与 IT/OT 优先级反转、纯 Python 语义校验/DMZ 白名单/PLC 扫描过载仿真、单向审计与系统工程纵深防御排雷。"
+      },
+      "materials": [
+        {
+          "id": "opcua-reference",
+          "version": "8092f084e81bb850d57f127d554ca58af7325f04d60feb2678aa71ccd4f5955d"
+        },
+        {
+          "id": "nist-ics-sp800-82",
+          "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc"
+        },
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某新建锂电隔膜工厂计划把车间 `30` 台不同厂商的 PLC 实时工艺数据接入集团云端 ERP 与数字孪生看板。外包集成商提交了两项省钱方案：\n- **方案 1（协议层）**：全部沿用明文 Modbus TCP（端口 `502`），把各厂寄存器地址、缩放倍率与单位手工整理在一张共享 Excel 点表里，供 ERP 直接拉取；\n- **方案 2（网络层）**：在核心交换机上打通一条直达路由，允许集团办公网 ERP 服务器与远程运维 VPN 直接访问车间 PLC 网段，并配置 IT 漏洞扫描器每周自动扫一遍全厂 IP。\n\n请完成三步架构评审与整改：\n1. 运用 **OPC UA 语义地址空间与发布订阅** 机制，具体指出方案 1 的三类高发生产与安全事故，并给出基于 OPC UA 信息模型、证书认证与 PubSub 的替代设计；\n2. 依据 **Purdue 工业网络五层参考架构** 与 **工业 DMZ 与白名单纵深防御** 要求，重绘从 Level 1 PLC 到 Level 4 ERP/云端的数据链路，严禁出现任何跨层直连；\n3. 结合 **IT 机密性优先 vs OT 可用安全优先** 原则，解释为何必须立刻否决“每周主动扫描运行中 PLC”，并给出合规且零停产风险的替代资产与漏洞盘点手段。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "协议层盯住“裸整数无量纲/无质量戳/无认证”、Excel 手工同步漂移以及高频轮询拖垮 PLC；网络层盯住 Level 3.5 工业 DMZ 协议断层（历史库镜像 + 跳板机 MFA + 单向日志审计）；安全运维层对比主动发包探针与被动镜像流量监听（Passive SPAN）。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **协议层排雷与 OPC UA 替代**：方案 1 存在三大硬伤：① 裸寄存器无单位与数据类型，任意一家供应商固件升级改了偏移或缩放倍率（如 `kPa` 误当 `bar`），客户端静默错读酿成工艺失控；② Modbus TCP 端口 `502` 无加密无认证，内网任意一台感染勒索软件的主机都能发写指令篡改设定值；③ ERP 直接轮询会挤占 PLC 通信时间片。整改方案是统一部署 **OPC UA（IEC 62541）** ：利用自描述语义地址空间携带 `DataType`、`EngineeringUnits`、`EURange`、`SourceTimestamp` 与 `StatusCode` 消除手工点表错位；开启 X.509 双向证书认证与 `SignAndEncrypt` 杜绝未授权写入；在网关/汇聚层采用 **OPC UA PubSub** 解耦多下游订阅。\n2. **Purdue 五层 + Level 3.5 工业 DMZ 重构**：严格切断 Level 4 直达 Level 1/2 的所有路由！在 Level 3 与 Level 4 之间设立 **Level 3.5 工业 DMZ** 实现物理/逻辑协议断层：Level 1 PLC 仅与 Level 2 HMI/本地 SCADA 通信；Level 3 车间历史库汇总数据后，按白名单 **单向推送** 镜像至 Level 3.5 DMZ 镜像库；Level 4 ERP 与云端看板仅允许以只读方式从 Level 3.5 DMZ 拉取数据；安全审计日志通过单向网关/光闸单向外送至企业 SIEM；远程运维必须经双因素认证（MFA）+ 录屏审计的 DMZ 跳板机中转，且默认禁止直连写权限。\n3. **否决在运 PLC 主动扫描与合规替代**：OT 网络遵循安全与可用性高于机密性，老旧 PLC 单线程轻量 TCP 协议栈仅有数个连接槽位且紧绑看门狗，主动 SYN/畸形包探测极易耗尽连接或拉爆扫描周期引发产线急停宕机。合规替代手段包括：① 在车间交换机配置 **被动流量镜像（Passive SPAN/TAP）** 部署 OT 被动资产与异常检测探针（零主动发包）；② 在离线测试台架（数字孪生/备件 PLC）上执行主动漏洞验证与补丁测试；③ 维护精确固件资产台账并跟踪厂商安全公告与虚拟补丁（工业防火墙深度包检测 DPI 规则）。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-modern-control-mpc-and-plc-ot-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某制造集团信息安全部为完成季度合规审计，打算在周一早班产线满负荷运行时，从办公网（Level 4）直接向车间网段（Level 1）的 `120` 台在运老旧 PLC 发起标准 TCP SYN 全端口扫描与 Nessus 主动漏洞探测。以下哪项判断最符合 NIST SP 800-82 Rev.3 原则？",
+      "transfer": {
+        "id": "public-course-modern-control-mpc-and-plc-ot-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某化工园区收到一则高危工业控制器固件漏洞通告（CVSS 评分 `9.8`），该漏洞允许局域网攻击者通过特定未鉴权调试端口令控制器停机。然而该控制器正驱动一套连续运行 `18` 个月才大修一次的聚合反应装置，重启升级固件意味着至少 `48` 小时停产与数百万人民币清釜废料损失。\n\n请运用 **IT 机密性优先 vs OT 可用安全优先**、**工业 DMZ 与白名单纵深防御** 以及 **系统工程全生命周期风险治理（INCOSE SEBoK）** 三个视角，说明为什么不能套用 IT 界“24 小时紧急停机打补丁”规则，并设计一套在大修窗口到来前即可落地的补偿性纵深防御（Compensating Controls）方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 OT 补丁窗口风险权衡与补偿性纵深防御设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "残留风险监控、应急回退与下次大修闭环计划",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **打破“高 CVSS 即刻重启打补丁”的 IT 惯性**：在 OT 场景下，安全决策不能只看通用 CVSS 分数，必须核算 **物理安全与非计划停机代价** 。未经离线台架完整回归测试就贸然紧急重启连续化工反应釜，不仅直接造成巨额废料与停产损失，紧急开停车过程本身更是化工事故最高发的高风险窗口。依据 NIST SP 800-82 与 INCOSE 系统工程风险框架，应当在评估物理后果后，将固件升级排入下一个计划停产大修窗口，并在窗口到来前部署多层补偿性控制。\n2. **立即可落地的四层补偿性纵深防御**：① **网络白名单封堵**：在 Level 1/2 区域工业防火墙上立即显式封锁该高危调试端口（默认拒绝除必要 HMI/OPC UA 以外的全部端口），确保漏洞面从网络层不可达；② **物理钥匙开关锁定**：把 PLC 面板物理模式开关切至 `RUN`（只读运行位），物理阻断远程下载程序与固件篡改；③ **被动监测与单向日志**：在交换机镜像口启用针对该漏洞特征码的 OT 被动入侵检测（IDS），并将告警经单向安全网关实时推送到 SOC；④ **离线台架验证与黄金备份**：先在实验室同型号备件 PLC 上完整演练补丁升级与工艺逻辑回归测试，并制作经哈希校验的离线程序黄金镜像备份，确保大修窗口内一次性安全升级且具备分钟级回退能力。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "OPC UA 强类型信息模型、安全认证与 PubSub 互联优势",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为 Modbus TCP 只要加上网络隔离就能完全替代 OPC UA，未能识别裸寄存器无单位、无质量戳与无认证的工程风险。"
+            },
+            {
+              "level": 1,
+              "description": "能列举 OPC UA 支持加密和树状结构，但未阐明语义地址空间如何消除跨厂商手工点表错位，或未区分客户端/服务器与 PubSub 适用场景。"
+            },
+            {
+              "level": 2,
+              "description": "全面对比 Modbus 与 OPC UA 在强类型元数据、工程单位/质量戳、X.509 双向认证及 PubSub 解耦上的差异，能设计抗点表漂移的工业数据集成方案。"
+            }
+          ],
+          "remediation": "重读第 1 节 Modbus vs OPC UA 对比表，复跑第 3 节纯 Python 语义与证书校验代码，核对裸点表 `10` 倍错读与 OPC UA 自动量纲校验差异。",
+          "goalIds": [
+            "public-course-modern-control-mpc-and-plc-ot-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "Purdue 五层 DMZ 隔离、IT/OT 优先级与严禁主动扫描 PLC",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "允许办公网 ERP 或 IT 扫描器直连车间 PLC，或套用 IT 机密性优先逻辑对在运控制器强行扫描与紧急重启。"
+            },
+            {
+              "level": 1,
+              "description": "知道要划分 Purdue 分层和工业 DMZ，但未能写出可落地的默认拒绝白名单规则，或未从 PLC 网络栈与看门狗机理讲透主动扫描危害。"
+            },
+            {
+              "level": 2,
+              "description": "严格按 NIST SP 800-82 设计 Level 3.5 工业 DMZ 协议断层、白名单与单向审计，定量论证主动扫描宕机风险并给出被动监测与补偿控制闭环。"
+            }
+          ],
+          "remediation": "精读第 2 节 Purdue 五层表与 IT/OT 优先级反转，复跑第 3 节 DMZ 白名单与 PLC 网络栈过载仿真，梳理第 4 节纵深防御排雷清单。",
+          "goalIds": [
+            "public-course-modern-control-mpc-and-plc-ot-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "工业协议选型、Purdue DMZ 架构与 OT 补偿安全设计采用分项量规自评，程序核查提交完整度；教学算例为合成工控架构情境，实际工厂网络改造须遵守 NIST SP 800-82、IEC 62443 及所在行业工控安全监管要求。"
+    },
+    "dataset": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-4-scenario",
+      "version": "3.0.0",
+      "title": "Modbus 错读 vs OPC UA 语义校验、工业 DMZ 白名单策略引擎与 PLC 扫描过载仿真情境",
+      "provenance": "基于 OPC Foundation IEC 62541 在线规范、NIST SP 800-82 Rev.3 工控安全指南与 INCOSE SEBoK 系统工程知识体系构建的教学合成情境。",
+      "purpose": "检验学习者对 OPC UA 强类型信息模型与证书校验、Purdue 五层与 Level 3.5 工业 DMZ 白名单策略，以及主动漏洞扫描击穿老旧 PLC 网络栈的量化理解。",
+      "grain": "跨厂商压力节点语义校验对照、6 条跨区工业流量白名单判决记录及 4 档网络负载下的 PLC 扫描耗时与连接丢弃状态。",
+      "coverage": "覆盖 Modbus 裸点表缩放错位、OPC UA 量纲/证书校验、Purdue L1–L4 + L3.5 DMZ 策略放行/阻断，以及被动监听对比 Nessus 主动扫描过载。",
+      "timeSemantics": "确定性策略审计与单周期 PLC 网络中断开销线性累加仿真。",
+      "limitations": [
+        "仿真中的 PLC 连接槽位（4 个）与单包中断开销（0.45 ms）为老旧嵌入式控制器典型特征值，不同代际工业控制器实际网络抗压能力须在离线测试台架实测。",
+        "工业 DMZ 纵深防御除网络白名单外，还须配套身份认证、物理门禁、固件签名验证与离线应急响应预案。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 工厂互联与工控安全：OPC UA 信息模型、Purdue 分层隔离与 NIST SP 800-82\n\n把单机 PLC 与 MPC 连成数字化工厂时，两类事故频发：一是 **跨厂商点表错位** ——固件升级把压力单位从 `bar` 改为 `kPa`，传统协议只传裸整数 `850`，上位机静默错读成 `85.0 bar` 触发停产；二是 **IT 扫描误杀产线** ——安全部拿常规漏洞扫描器直扫车间，把脆弱的老旧 PLC 协议栈直接扫死机。依据 OPC Foundation IEC 62541、NIST SP 800-82 Rev.3 与 INCOSE SEBoK，本节构建现代工厂互联与工控安全的完整防线。\n\n## 学完能做什么\n\n- 对比传统 Modbus 裸寄存器与 OPC UA 强类型信息模型及证书双向认证，消除现场跨厂商点表手工对齐事故。\n- 按 NIST SP 800-82 Rev.3 设计 IT/OT 工业 DMZ 隔离与单向日志审计，阐明为何严禁对运行中的 PLC 执行常规 IT 漏洞主动扫描。\n\n## 一、从 Modbus 裸寄存器到 OPC UA 语义地址空间与发布订阅\n\n传统 Modbus TCP（端口 `502`）本质是一张扁平 16 位裸整数表：地址 `40001` 的物理含义、单位、质量状态一概缺失，全靠人工维护 Excel 点表，且默认明文无认证。国际标准 IEC 62541 提出的 **OPC UA 语义地址空间与发布订阅** 从根源解决三类痛点：\n- **强类型语义地址空间**：将设备建模为面向对象节点图（如 `Reactor01 → Pressure`），原生封装数据类型、`EngineeringUnits`、`EURange`、`SourceTimestamp` 与质量码 `StatusCode`，客户端自动对齐语义。\n- **内建双向安全**：支持 X.509 应用证书双向认证、消息签名（`Basic256Sha256`）与端到端加密（`SignAndEncrypt`），杜绝未授权写入。\n- **PubSub 解耦扩展**：除点对点 Client/Server 外，Part 14 引入 **PubSub** （UDP/TSN 或 MQTT），PLC 发布一次遥测即可由多个下游异步消费，避免多方高频轮询拖垮控制循环。\n\n| 对比维度 | 传统 Modbus TCP（`502`） | 现代 OPC UA（IEC 62541，`4840`） |\n|---|---|---|\n| **数据结构与语义** | 扁平 16 位裸地址，靠手工 Excel 点表 | 面向对象信息模型，内置类型/量纲/量程 |\n| **质量与时间戳** | 无时间戳、无传感器坏点质量码 | 原生携带 `SourceTimestamp` 与 `StatusCode` |\n| **认证与加密** | 明文无认证，内网任意节点可篡改 | X.509 双向证书认证、签名与加密 |\n| **并发扩展性** | 多客户端轮询易挤占 PLC 扫描周期 | 异常订阅与 PubSub 一对多解耦广播 |\n\n依据：[OPC Foundation: OPC UA Online Reference Specification (IEC 62541)](https://reference.opcfoundation.org/)\n\n## 二、Purdue 工业网络五层参考架构与 IT/OT 优先级反转\n\nNIST SP 800-82 Rev.3 依据 **Purdue 工业网络五层参考架构** 按物理风险与实时性将工厂划分为六个隔离带：\n\n| 层级 | 区域名称 | 典型资产 | 关键边界约束 |\n|---|---|---|---|\n| **Level 0** | 物理过程层 | 传感器、阀门、电机 | 模拟量/现场总线，直面物理安全 |\n| **Level 1** | 基础控制层 | PLC、RTU、安全仪表 SIS | 毫秒级闭环；SIS 与基础控制独立隔离 |\n| **Level 2** | 区域监控层 | HMI、本地 SCADA、工程师站 | 仅通本区 L1，严禁直连外网 |\n| **Level 3** | 工厂运维层 | 历史库 Historian、MES | 汇聚全厂工艺数据，不得直通办公网 |\n| **Level 3.5** | **工业 DMZ** | 历史库镜像、MFA 跳板、单向光闸 | **协议断层** ：跨 IT/OT 流量一律终结重建 |\n| **Level 4–5** | 企业 IT/外网 | ERP、办公网、企业云 | 仅只读访问 L3.5 镜像，严禁直达 L1–L3 |\n\n这套隔离源于根本的 **IT 机密性优先 vs OT 可用安全优先** 冲突：IT 遵循 **机密性 > 完整性 > 可用性**（半夜重启打补丁是常态）；OT 则倒转为 **物理安全 > 可用性 > 完整性 > 机密性** 。连续产线控制器生命周期达 `15–20` 年，任何非计划重启或主动扫描引发的看门狗死机，都可能酿成废料报废甚至安全事故。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))\n\n## 三、纯 Python 仿真：OPC UA 语义校验、DMZ 白名单与主动扫描宕机核算\n\n下方纯 Python 3 脚本验证三项实战场景：① Modbus 裸点表 `10` 倍错读 vs OPC UA 量纲/证书校验；② Purdue Level 3.5 工业 DMZ 默认拒绝白名单引擎；③ 老旧 PLC（基准扫描 `11.0 ms`、看门狗 `50 ms`、`4` 个 TCP 槽位、单包中断 `0.45 ms`）在被动镜像与主动扫描下的状态：\n\n```python\ntrusted = {\"SHA256:9F3A:OPCUA:PLC01\"}\nmb_regs = {40001: 850}\nnode = {\"id\": \"ns=2;s=R01.Press\", \"val\": 850.0, \"unit\": \"kPa\", \"st\": \"Good\", \"cert\": \"SHA256:9F3A:OPCUA:PLC01\"}\n\ndef read_opcua(n, exp=\"bar\"):\n    if n[\"cert\"] not in trusted: return None, \"REJECT_UNTRUSTED_CERT\"\n    if n[\"st\"] != \"Good\": return None, \"REJECT_BAD_QUALITY\"\n    if n[\"unit\"] == \"kPa\" and exp == \"bar\": return n[\"val\"] / 100.0, \"UNIT_CONVERTED\"\n    return (n[\"val\"], \"OK\") if n[\"unit\"] == exp else (None, \"REJECT_UNIT\")\n\nprint(\"Modbus 40001 =>\", mb_regs[40001] * 0.1, \"SILENT_ACCEPT(无单位/无证书)\")\nprint(\"OPC UA Node  =>\", read_opcua(node))\nprint(\"OPC UA Rogue =>\", read_opcua(dict(node, cert=\"SHA256:DEAD:BEEF\")))\n\nALLOW = {(\"L1_PLC\",\"L2_HMI\",\"OPC_UA_4840\",\"RW\"), (\"L2_HMI\",\"L3_HIST\",\"OPC_UA_4840\",\"RO\"),\n         (\"L3_HIST\",\"L35_DMZ\",\"OPC_UA_PUBSUB\",\"PUSH\"), (\"L4_ERP\",\"L35_DMZ\",\"HTTPS_443\",\"RO\"),\n         (\"L35_DMZ\",\"L4_SIEM\",\"SYSLOG_DIODE\",\"UNI\")}\nflows = [(\"F1 ERP直连PLC\", (\"L4_ERP\",\"L1_PLC\",\"MODBUS_502\",\"RO\")),\n         (\"F2 IT扫PLC\",   (\"L4_IT\",\"L1_PLC\",\"TCP_SYN\",\"PROBE\")),\n         (\"F3 HMI监控\",   (\"L1_PLC\",\"L2_HMI\",\"OPC_UA_4840\",\"RW\")),\n         (\"F4 历史推DMZ\", (\"L3_HIST\",\"L35_DMZ\",\"OPC_UA_PUBSUB\",\"PUSH\")),\n         (\"F5 ERP读DMZ\",  (\"L4_ERP\",\"L35_DMZ\",\"HTTPS_443\",\"RO\")),\n         (\"F6 光闸审计\",  (\"L35_DMZ\",\"L4_SIEM\",\"SYSLOG_DIODE\",\"UNI\"))]\nfor tag, r in flows:\n    print(f\"  {tag:10s} | {r[0]}->{r[1]} => {'ALLOW' if r in ALLOW else 'DENY'}\")\n\nfor mode, pkts, syns in [(\"被动镜像(SPAN)\", 0, 0), (\"正常OPC UA(10pkt)\", 10, 2),\n                         (\"低速扫描(40pkt)\", 40, 8), (\"主动漏洞扫描(105pkt)\", 105, 32)]:\n    t_tot, drop = 11.0 + pkts * 0.45, max(0, syns - 4)\n    st = \"WDT_TRIP_CRASH\" if t_tot > 50.0 else (\"COMM_DROP\" if drop > 0 else \"STABLE\")\n    print(f\"{mode:16s}: T_scan={t_tot:5.2f}ms, 丢连接={drop:2d}, 状态={st}\")\n```\n\n仿真清晰量化了主动扫描击穿 PLC 看门狗与连接槽位的机理（WDT 上限 `50.0 ms`，槽位 `4`）：\n\n| 网络访问/探测模式 | 每周期包数 | 并发 SYN | 扫描耗时 $$T_{\\text{scan}}$$ | 丢弃连接 | PLC 运行状态 |\n|---|---:|---:|---:|---:|---|\n| **被动镜像监听（SPAN）** | `0` | `0` | `11.00 ms` | `0` | **稳定（`STABLE`）** |\n| **正常 OPC UA 订阅** | `10` | `2` | `15.50 ms` | `0` | **稳定（`STABLE`）** |\n| **低速 IT 端口扫描** | `40` | `8` | `29.00 ms` | `4` | **通信断链降级** |\n| **常规主动漏洞扫描** | `105` | `32` | **`58.25 ms`** | **`28`** | **看门狗宕机（`WDT_TRIP_CRASH`）** |\n\n同时，Modbus 把 `850 kPa` 错读为 **`85.00 bar`**（`10` 倍偏差），OPC UA 精准换算为 **`8.50 bar`** 并拒收伪造证书；白名单策略拦截了 `F1` 与 `F2` 两条越级直连，仅放行经由 DMZ 与单向光闸的 `4` 条合规流。\n\n依据：[OPC Foundation: OPC UA Online Reference Specification (IEC 62541)](https://reference.opcfoundation.org/)；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)\n\n## 四、工业 DMZ 与白名单纵深防御、单向审计与现场排雷\n\n结合 NIST SP 800-82 与 INCOSE SEBoK 全生命周期系统工程治理，落地 **工业 DMZ 与白名单纵深防御** 须严守四条铁律：① **彻底切断 L4 直达 L1/L2 路由**——所有跨区数据与远程维保流量必须在 Level 3.5 DMZ 终结重发（如历史库推送至镜像库、经 MFA 录屏跳板机中转），杜绝勒索软件从办公网横向加密车间控制器；② **默认拒绝（Default-Deny）最小权限白名单**——仅放行精确五元组与经深度包检测（DPI）校验的合法工业协议命令，彻底封堵未认证调试端口；③ **高后果区域部署单向安全网关（数据光闸）**——通过物理光电单向信道将安全仪表与工控日志实时外送企业 SIEM，物理杜绝任何外部回传包渗透至控制层；④ **严禁在运 PLC 主动扫描与贸然紧急打补丁**——日常盘点改用交换机镜像口被动监测加精确固件资产台账，补丁升级须先在离线测试台架完成回归验证并封存带哈希校验的黄金镜像备份，再排入计划停产大修窗口执行；窗口到来前则通过工业防火墙封堵漏洞端口、将 PLC 面板物理钥匙开关锁在 `RUN` 位及部署被动特征检测构建补偿性防御。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))\n\n## 使用时注意\n\n- 工控网络安全须与独立硬接线功能安全协同，不可用 IT 主动扫描器或单层边界防火墙替代纵深隔离与离线恢复预案。\n\n参考权威来源：[OPC Foundation: OPC UA Online Reference Specification (IEC 62541)](https://reference.opcfoundation.org/)；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))。\n\n教学案例为合成工控互联与安全情境，仅用于方法论训练，不替代具体工厂的 IEC 62443 评估与合规认证。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "opcua-reference",
+        "version": "8092f084e81bb850d57f127d554ca58af7325f04d60feb2678aa71ccd4f5955d",
+        "title": "OPC Foundation: OPC UA Online Reference Specification (IEC 62541)",
+        "author": "OPC Foundation",
+        "url": "https://reference.opcfoundation.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OPC 基金会 IEC 62541 国际标准在线规范，系统定义 OPC UA 语义地址空间、工程单位与质量码、X.509 双向安全认证及 PubSub 架构。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-ics-sp800-82",
+        "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+        "title": "NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security",
+        "author": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST 操作技术安全第三版权威指南，明确 Purdue 分层隔离、Level 3.5 工业 DMZ、IT/OT 安全优先级反转、单向网关及严禁主动扫描在运 PLC 等核心规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程协会权威知识体系，支撑复杂制造系统全生命周期变更管理、风险权衡、安全/安保协同及补偿性控制架构治理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某制造集团信息安全部为完成季度合规审计，打算在周一早班产线满负荷运行时，从办公网（Level 4）直接向车间网段（Level 1）的 `120` 台在运老旧 PLC 发起标准 TCP SYN 全端口扫描与 Nessus 主动漏洞探测。以下哪项判断最符合 NIST SP 800-82 Rev.3 原则？",
+    "options": [
+      "完全合规 —— 只要扫描器具备管理员凭据，主动全端口扫描就能快速消除车间高危漏洞且不会影响生产。",
+      "严禁执行 —— 老旧 PLC 网络栈资源极度受限且紧绑看门狗，主动扫描极易引发通信断链或看门狗死机停产，应改用被动镜像监听与离线台架测试。",
+      "部分可行 —— 只需把扫描时间改在午休半小时，仍可保留办公网 Level 4 直达 Level 1 的路由直接扫描。"
+    ],
+    "correctIndex": 1,
+    "explanation": "NIST SP 800-82 Rev.3 明确指出 OT 系统遵循“安全与可用性优先于机密性”。一方面，Level 4 办公网根本不应存在直达 Level 1 PLC 的网络路由（必须经 Level 3.5 工业 DMZ 隔离）；另一方面，许多工业 PLC 的嵌入式协议栈仅有极少并发连接槽位，且网络中断开销会直接拉长主扫描周期，常规主动端口/漏洞扫描极易触发看门狗超时停机。安全合规审计必须改用交换机镜像口被动流量监听（Passive SPAN）、资产固件台账比对以及离线实验台架测试。"
+  },
+  "concepts": [
+    "OPC UA 语义地址空间与发布订阅",
+    "Purdue 工业网络五层参考架构",
+    "IT 机密性优先 vs OT 可用安全优先",
+    "工业 DMZ 与白名单纵深防御"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成现代控制第 4 节编审：对比 Modbus 裸寄存器与 OPC UA 语义信息模型/证书认证/PubSub、剖析 Purdue 五层隔离与 IT/OT 优先级反转、内置纯 Python 语义校验/DMZ 白名单/PLC 扫描过载仿真、单向光闸排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:10:00.000Z",
+    "sourceHashes": {
+      "opcua-reference": "8092f084e81bb850d57f127d554ca58af7325f04d60feb2678aa71ccd4f5955d",
+      "nist-ics-sp800-82": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+    },
+    "sourceUrls": {
+      "opcua-reference": "https://reference.opcfoundation.org/",
+      "nist-ics-sp800-82": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)"
+    },
+    "contractHash": "52bb016b35825c8a592c4514dc74fa8cd4ef75d13a1bff3e61a21a6de03b030a"
+  }
+}

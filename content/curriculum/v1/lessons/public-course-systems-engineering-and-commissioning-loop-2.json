@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-2",
+      "version": "3.0.0",
+      "title": "虚拟调试与数字孪生：MIL / SIL / HIL 硬件在环测试与实测残差校准",
+      "subtitle": "打通 MIL → SIL → HIL 三级硬件在环虚拟调试链路：用零依赖纯 Python 实现旋转伺服物理数字孪生的递推最小二乘（RLS）在线残差校准（误差骤降 98.2%），并在编码器卡零与执行器卡死故障注入下验证安全扭矩关断保护。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-2-goal-1",
+          "statement": "按 MIL（纯算法）→ SIL（生成代码）→ HIL（真实 PLC/控制器接实时被控对象仿真机）三级递进拦截控制律与时序溢出缺陷。",
+          "evidence": "能够清晰界定 MIL、SIL、HIL 三级各自暴露的缺陷类别，并设计实时硬件在环测试台架与确定性步长约束。"
+        },
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-2-goal-2",
+          "statement": "用纯 Python 实现被控对象摩擦/热容参数残差辨识与数字孪生同步校准，并定量评估传感器断线与执行器卡死故障注入响应。",
+          "evidence": "能够编写纯 Python RLS 参数在线校准器把 Sim2Real 误差压缩至物理噪声量级，并用孪生残差守卫在毫秒级拦截飞车与过载故障。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-2-start-1",
+          "statement": "建议已完成反馈控制基础与第 1 节系统工程 V 模型学习，熟悉基本常微分方程离散化与闭环 PI 控制概念。",
+          "checkPrompt": "在工业控制器交付流程中，以下哪类缺陷最难以在纯算法 **MIL** 阶段发现，却能被 **HIL（硬件在环）** 测试低风险、高保真地提前拦截？",
+          "ifUnknown": "先通过起点自测思考“为什么实验室仿真完美的控制代码烧进真实 PLC 仍可能飞车”，再按第 1 节三级在环架构逐步推进。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 MIL/SIL/HIL 三级验证矩阵、Sim2Real 鸿沟与 RLS 参数辨识推导、纯 Python 数字孪生校准与故障注入仿真及排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "gh-mujoco-releases",
+          "version": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d"
+        },
+        {
+          "id": "gh-px4-releases",
+          "version": "383d20b362c180dcd9b10ac5735b85461739836a90409953ad4c843a458435f9"
+        },
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        },
+        {
+          "id": "openalex-industrial-control",
+          "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某精密旋转伺服工位出厂设计手册标称转动惯量 $$J_0 = 0.050\\text{ kg}\\cdot\\text{m}^2$$、粘性阻尼 $$b_0 = 0.080\\text{ N}\\cdot\\text{m}\\cdot\\text{s/rad}$$、库仑干摩擦 $$\\tau_{c0} = 0.15\\text{ N}\\cdot\\text{m}$$。运行一年后轴承老化、润滑脂变稠，物理设备实测动力学已漂移至 $$J = 0.062, b = 0.135, \\tau_c = 0.32$$。现场发生一起严重隐患：旋转编码器线缆磨断导致速度反馈突然卡死在 `0 rad/s`，但常规 PI 控制器毫无察觉，瞬间把输出转矩推满至 `4.00 N·m`，险些引发主轴 `25.35 rad/s` 超速飞车。\n\n请完成三步工程改造：\n1. 按 **MIL SIL HIL 分级在环验证** 逻辑，说明为何纯算法 MIL 往往漏掉编码器断线与固定步长总线延迟缺陷，必须引入 **实时硬件在环故障注入测试** ；\n2. 阐述如何利用 **物理数字孪生参数在线校准**（如递推最小二乘 RLS）把未校准孪生高达 `7.604 rad/s` 的 **仿真到现实 Sim2Real 鸿沟量化** 误差压降至 `0.133 rad/s`，为残差报警腾出足够信噪比；\n3. 设计一套基于校准后数字孪生的残差守卫规则，对比“编码器断线卡零”与“执行器机械卡死”两类故障触发安全扭矩关断（STO）的物理机理。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "未校准孪生自身预测误差高达 `7.6 rad/s` 时，无法设定灵敏残差阈值（设低了疯狂误报，设高了漏报故障）；只有先通过 RLS 将正常态预测残差压到 `0.13 rad/s` 左右，才能安全设定例如 `1.2 rad/s` 的高置信度残差看门狗。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **三级在环缺陷分工**：MIL 在桌面浮点环境验证控制律稳定性，通常假设传感器理想无故障、无通信抖动；SIL 暴露定点量化、除零与编译代码逻辑错误；唯有 **HIL** 将真实 PLC/驱动器接入实时仿真机与故障注入开关箱，才能在不烧毁真实电机的前提下，完整复现 `10 ms` 实时任务抖动、断线卡零、短路拉高与执行器抱死。\n2. **先校准孪生再设守卫**：未校准孪生与老化设备的 Sim2Real RMSE 达 `7.604 rad/s`，残差噪声远大于故障门限，根本不能用于故障监测。通过施加持续激励信号运行 `3×3` 递推最小二乘（RLS），在线辨识出 $$\\hat{J}=0.060, \\hat{b}=0.136, \\hat{\\tau}_c=0.309$$，将 RMSE 骤降 `98.2%` 至 `0.133 rad/s`，正常工况残差稳定贴近零线，使 `1.2 rad/s` 的残差阈值兼具零误报与极速检出能力。\n3. **双故障 STO 拦截机理**：向真实电机与校准孪生同步下发控制转矩 `u` 并实时比对 $$r(t) = |\\omega_{\\text{sensor}}(t) - \\hat{\\omega}_{\\text{twin}}(t)|$$——编码器卡零瞬间，孪生转速仍稳定在 `~10 rad/s` 而传感器突跌至 `0`，残差瞬间越限并在当前 `10 ms` 周期（`0 ms` 延迟）触发硬线 STO 断矩，彻底扼杀 `25.35 rad/s` 飞车；执行器卡死时，真实电机转速骤降而孪生按指令继续维持高转速，仅 `50 ms` 残差即击穿阈值并切断输出，保护电机免遭堵转烧毁。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-systems-engineering-and-commissioning-loop-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在工业控制器交付流程中，以下哪类缺陷最难以在纯算法 **MIL** 阶段发现，却能被 **HIL（硬件在环）** 测试低风险、高保真地提前拦截？",
+      "transfer": {
+        "id": "public-course-systems-engineering-and-commissioning-loop-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某协作机器人集成团队正在交付一条力控打磨产线，准备用开源物理引擎（如 MuJoCo）搭建视觉与力控虚拟调试环境，直接把桌面仿真里调好的高增益 PID 参数原封不动刷入现场机器人控制器。\n\n请结合 **仿真到现实 Sim2Real 鸿沟量化** 与 **物理数字孪生参数在线校准** 原则，指出该团队直接迁移参数最可能踩中的 `3` 个典型物理失配来源（如接触摩擦、未建模柔性与采样滞后），并设计一套“先 HIL 故障注入验收、再低增益试跑在线辨识校准、最后放开全速”的安全投产三步法。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 Sim2Real 失配源剖析与三步安全迁移方案",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "在线辨识激励充分性与模型结构边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **三类核心 Sim2Real 失配源**：① **非光滑接触与干摩擦差异** ——仿真引擎常采用光滑罚函数近似打磨砂轮与铸件的非线性粘滑摩擦，真实切削力存在高频颤振与库仑静摩擦跃变；② **关节减速器柔性、背隙与温漂** ——刚体动力学模型忽略谐波减速器扭转柔性与温升引起的阻尼衰减，高增益微分项极易激发高频共振；③ **总线周期与执行器饱和延迟** ——真实 EtherCAT 通信、滤波相位滞后与电流环限幅会吞噬相位裕度，把仿真里的稳定闭环变成现场发散振荡。\n2. **安全投产三步法**：第一步在 **HIL 台架** 用真实控制器连接实时仿真机，注入传感器丢包、力矩饱和与急停断电故障，确认安全联锁 `100%` 兜底；第二步在真实产线限速限矩（如 `20%` 安全速度、保守低增益）下采集包含多频激励的运行日志，用 **RLS / 最小二乘** 在线校准惯量、阻尼与接触刚度参数，验证 Sim2Real RMSE 跌破门限；第三步基于校准后的高精度孪生重新整定控制参数，逐级放开至 `50% → 80% → 100%` 额定节拍并保持残差看门狗常驻监控。\n3. **辨识边界**：在线校准要求输入转矩满足持续激励条件（不能长期恒速静止导致回归矩阵病态），且对未建模高频结构模态，仅调低阶参数无法根治，须在控制器侧叠加陷波滤波器。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "MIL/SIL/HIL 三级在环缺陷拦截分工与实时故障注入设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为桌面算法仿真通过即可直接上线真实产线，无法区分 MIL、SIL 与 HIL 的验证边界。"
+            },
+            {
+              "level": 1,
+              "description": "知道三者按算法—代码—硬件递进，但未能说明 HIL 实时步长确定性与硬件故障注入（断线/卡死）的不可替代性。"
+            },
+            {
+              "level": 2,
+              "description": "精准构建 MIL→SIL→HIL 三级防线，能设计毫秒级残差监控与硬线 STO 联锁拦截飞车与堵转故障。"
+            }
+          ],
+          "remediation": "重读第 1 节三级在环对比矩阵与第 2 节故障注入结果表，重点核对编码器卡零时无守卫飞车与有守卫 STO 停机的轨迹反差。",
+          "goalIds": [
+            "public-course-systems-engineering-and-commissioning-loop-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "物理数字孪生 RLS 参数在线辨识与 Sim2Real 鸿沟量化能力",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把数字孪生误解为静态 3D 动画看板，未建立物理动力学方程与实测残差校准闭环。"
+            },
+            {
+              "level": 1,
+              "description": "理解 Sim2Real 误差的存在，但未能通过回归方程与递推最小二乘完成参数在线辨识与残差下降量化。"
+            },
+            {
+              "level": 2,
+              "description": "熟练实现纯 Python 物理孪生 RLS 在线校准，精准量化校准前后 RMSE 骤降幅度并说明持续激励与建模边界。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python RLS 校准代码，观察回归向量 phi = [dw, w, 1] 如何在线收敛至真实惯量、阻尼与干摩擦参数。",
+          "goalIds": [
+            "public-course-systems-engineering-and-commissioning-loop-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "数字孪生辨识与 HIL 故障注入分析采用分项量规自评，程序核查提交完整度；教学算例为单轴旋转机电简化模型，真实多轴系统须结合功能安全硬线电路与现场安全规程实施。"
+    },
+    "dataset": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-2-scenario",
+      "version": "3.0.0",
+      "title": "旋转伺服机电动力学数字孪生 RLS 在线校准与 HIL 双故障注入闭环仿真情境",
+      "provenance": "结合 INCOSE SEBoK 验证框架、MuJoCo 接触动力学仿真演进、PX4 实时在环故障保护架构及工业控制高引文献构造的教学合成数据。",
+      "purpose": "定量度量出厂标称模型与老化设备间的 Sim2Real 鸿沟，验证纯 Python 3×3 RLS 在线参数校准效果与残差看门狗毫秒级 STO 停机保护。",
+      "grain": "10 ms 确定性控制与 HIL 步长，2.5 s 激励校准序列（250 步）及 4 组闭环 PI 故障注入对比轨迹。",
+      "coverage": "覆盖惯量/阻尼/干摩擦辨识精度、校准前后 Sim2Real RMSE、编码器卡零飞车防护及执行器卡死堵转防护。",
+      "timeSemantics": "离散定步长硬实时仿真（dt = 0.01 s），角速度单位 rad/s，转矩单位 N·m。",
+      "limitations": [
+        "仿真采用一阶旋转速度动力学与中心差分估导，强噪声工业现场须辅以低通滤波或状态观测器抑制微分噪声放大。",
+        "纯软件数字孪生看门狗不能单独替代独立硬件安全 PLC 与物理双通道 STO 回路，仅作纵深防御的早期预警与协同触发层。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 虚拟调试与数字孪生：MIL / SIL / HIL 硬件在环测试与实测残差校准\n\n把刚写好的控制程序直接刷入千万元产线 PLC 上电试车，一次编码器松动或任务超时就可能引发飞车撞机。依据 INCOSE SEBoK 验证规范、MuJoCo 动力学引擎与 PX4 实时在环工程范式，本节贯通 **MIL SIL HIL 分级在环验证** ，以 **物理数字孪生参数在线校准** 弥合 **仿真到现实 Sim2Real 鸿沟量化** 偏差，并用纯 Python 实战 **实时硬件在环故障注入测试** 。\n\n## 学完能做什么\n\n- 按 MIL（纯算法）→ SIL（生成代码）→ HIL（真实 PLC/控制器接实时被控对象仿真机）三级递进拦截控制律与时序溢出缺陷。\n- 用纯 Python 实现被控对象摩擦/热容参数残差辨识与数字孪生同步校准，并定量评估传感器断线与执行器卡死故障注入响应。\n\n## 一、MIL / SIL / HIL 三级防线与物理数字孪生校准原理\n\n高可靠自动化系统严守 **MIL SIL HIL 分级在环验证** 三道闸门：\n1. **MIL**（模型在环）：桌面浮点验证控制律稳定性与抗饱和逻辑；\n2. **SIL**（软件在环）：编译目标 C 或 PLC 结构化文本代码，在定步长下抓捕定点量化、越界与离散混叠；\n3. **HIL**（硬件在环）：将真实 PLC 或嵌入式控制器经 EtherCAT / CAN 接入硬实时物理仿真机，安全开展 **实时硬件在环故障注入测试** （断线卡零、总线丢帧、执行器抱死与扫描超时）。\n\n真正有工程价值的数字孪生绝不是 3D 动画，而须克服 **仿真到现实 Sim2Real 鸿沟量化** 偏差（轴承磨损与温漂会令出厂标称参数失效）。旋转伺服动力学为：\n\n$$\n\\begin{aligned}\nJ \\frac{d\\omega}{dt} + b\\,\\omega + \\tau_c \\operatorname{sgn}(\\omega)\n&= K_t u(t)\n\\end{aligned}\n$$\n\n令待辨识参数 $$\\theta = [J, b, \\tau_c]^\\top$$、回归向量 $$\\phi_k = [\\dot{\\omega}_k, \\omega_k, 1]^\\top$$、输入 $$y_k = K_t u_k$$，执行带遗忘因子 $$\\lambda$$ 的递推最小二乘完成 **物理数字孪生参数在线校准** ：\n\n$$\n\\begin{aligned}\ne_k &= y_k - \\phi_k^\\top \\hat{\\theta}_{k-1}, \\\\\nK_k &= \\frac{P_{k-1} \\phi_k}{\\lambda + \\phi_k^\\top P_{k-1} \\phi_k}, \\\\\n\\hat{\\theta}_k &= \\hat{\\theta}_{k-1} + K_k e_k, \\\\\nP_k &= \\lambda^{-1}\\big(I - K_k \\phi_k^\\top\\big) P_{k-1}\n\\end{aligned}\n$$\n\n校准后实时监测残差 $$r_k = |\\omega_{\\text{sensor},k} - \\hat{\\omega}_{\\text{twin},k}|$$，一旦击穿阈值 $$\\delta_{\\text{th}}$$ 立即触发安全扭矩关断（STO）。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)\n\n## 二、纯 Python 实战：数字孪生 RLS 校准与 HIL 故障注入守卫\n\n下方零依赖纯 Python 3 脚本对比老化真机（$$J=0.062, b=0.135, \\tau_c=0.32$$）与标称模型（`0.050, 0.080, 0.15`）的 Sim2Real 误差，运行 `3×3` RLS 校准后在 `10 ms` 闭环 PI 中于 $$t = 1.50\\text{ s}$$ 注入“编码器卡零”与“执行器卡死”故障：\n\n```python\nimport math, random\n\ndt, Jt, bt, tct = 0.01, 0.062, 0.135, 0.32\nJ0, b0, tc0 = 0.050, 0.080, 0.15\n\ndef sim_open(J, b, tc, us):\n    w, out = 0.0, []\n    for u in us:\n        w = max(0.0, w + ((u - b * w - (tc if w > 0.05 else 0.0)) / J) * dt)\n        out.append(w)\n    return out\n\nu_cal = [1.8 + 0.7 * math.sin(2.5 * k * dt) + 0.5 * math.cos(7.0 * k * dt) for k in range(250)]\nw_true = sim_open(Jt, bt, tct, u_cal)\nrng = random.Random(12)\nw_meas = [w + rng.gauss(0.0, 0.02) for w in w_true]\nw_nom = sim_open(J0, b0, tc0, u_cal)\nrmse_nom = math.sqrt(sum((a - b) ** 2 for a, b in zip(w_true, w_nom)) / len(w_true))\n\nth = [J0, b0, tc0]\nP = [[10.0 if i == j else 0.0 for j in range(3)] for i in range(3)]\nlf = 0.995\nfor k in range(2, len(u_cal) - 1):\n    if w_meas[k] < 0.2: continue\n    phi = [(w_meas[k + 1] - w_meas[k - 1]) / (2.0 * dt), w_meas[k], 1.0]\n    Pp = [sum(P[i][j] * phi[j] for j in range(3)) for i in range(3)]\n    den = lf + sum(phi[i] * Pp[i] for i in range(3))\n    K = [Pp[i] / den for i in range(3)]\n    err = u_cal[k] - sum(phi[i] * th[i] for i in range(3))\n    th = [th[i] + K[i] * err for i in range(3)]\n    P = [[(P[i][j] - K[i] * Pp[j]) / lf for j in range(3)] for i in range(3)]\n\nw_cal = sim_open(th[0], th[1], th[2], u_cal)\nrmse_cal = math.sqrt(sum((a - b) ** 2 for a, b in zip(w_true, w_cal)) / len(w_true))\nprint(f\"标称RMSE={rmse_nom:.3f} -> RLS: J={th[0]:.3f}, b={th[1]:.3f}, tc={th[2]:.3f}, RMSE={rmse_cal:.3f} (降{(1-rmse_cal/rmse_nom)*100:.1f}%)\")\n\ndef run_hil(ft, guard=True):\n    wp = wt = ig = mu = mw = 0.0; trip = None\n    for k in range(250):\n        t = k * dt\n        ws = 0.0 if (ft == \"sensor_zero\" and t >= 1.50) else wp\n        if guard and trip is None and t >= 0.20 and abs(ws - wt) > 1.2: trip = t\n        if trip is not None: u = 0.0\n        else:\n            e = 10.0 - ws; ig = max(-2.0, min(2.0, ig + e * dt))\n            u = max(0.0, min(4.0, 0.6 * e + 2.5 * ig))\n        ue = u * 0.1 if (ft == \"actuator_jam\" and t >= 1.50) else u\n        wp = max(0.0, wp + ((ue - bt * wp - (tct if wp > 0.05 else 0.0)) / Jt) * dt)\n        wt = max(0.0, wt + ((u - th[1] * wt - (th[2] if wt > 0.05 else 0.0)) / th[0]) * dt)\n        mu, mw = max(mu, u), max(mw, wp)\n    return trip, mu, mw, wp\n\nfor name, ft, g in [(\"卡零-无守卫\", \"sensor_zero\", False), (\"卡零-孪生守卫\", \"sensor_zero\", True),\n                    (\"卡死-无守卫\", \"actuator_jam\", False), (\"卡死-孪生守卫\", \"actuator_jam\", True)]:\n    tr, mu, mw, we = run_hil(ft, g)\n    dl = f\"{(tr-1.50)*1000:.0f}ms\" if tr is not None else \"未触发\"\n    print(f\"{name:8s} | STO={dl:>5s} | 峰值u={mu:.2f}Nm | 峰值w={mw:5.2f} | 终态w={we:5.2f}\")\n```\n\n运行验证两项决定性指标：① `2.5 s` 多频激励 RLS 在线辨识出 `J = 0.060, b = 0.136, tc = 0.309`，预测 RMSE 由 `7.604` 骤降至 `0.133 rad/s`（下降 `98.2%`）；② 双故障 HIL 守卫对比见下表：\n\n| HIL 故障注入工况（$$t = 1.50\\text{ s}$$ 触发） | STO 关断延迟 | 峰值转矩 | 实际峰值转速 | 终态转速 | 安全裁决 |\n|---|---|---|---|---|---|\n| 编码器卡零（无守卫） | 未触发 | `4.00 N·m`（持续顶满） | `25.35 rad/s` | `25.35 rad/s` | 严重超速飞车 |\n| **编码器卡零**（有孪生守卫） | `0 ms`（当拍触发） | `4.00 N·m`（启动瞬态） | `10.88 rad/s` | `0.00 rad/s` | 极速断矩刹停 |\n| 执行器卡死（无守卫） | 未触发 | `4.00 N·m`（持续堵转） | `10.88 rad/s` | `1.60 rad/s` | 过流烧毁电机 |\n| **执行器卡死**（有孪生守卫） | `50 ms` | `4.00 N·m`（启动瞬态） | `10.88 rad/s` | `0.02 rad/s` | 及时截断防烧毁 |\n\n依据：[PX4 Autopilot 开源飞控与实时嵌入式控制发布流](https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、虚拟调试与数字孪生落地的三条红线\n\n1. **严禁用非实时桌面系统替代 HIL 实时仿真机** ：办公内核调度抖动会掩盖真实总线延迟，HIL 必须部署于硬实时内核且抖动控制在控制周期的 `1/10` 内。\n2. **匀速空转时须冻结 RLS 更新防病态发散** ：参数辨识依赖持续激励条件，长期恒速运行应暂停协方差迭代避免噪声拉偏参数引发误报。\n3. **软件残差守卫绝不替代硬件安全回路** ：数字孪生看门狗属纵深预警层，急停与光幕等生命安全场景必须由独立功能安全 PLC 与双通道硬线 STO 兜底。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[PX4 Autopilot 开源飞控与实时嵌入式控制发布流](https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8)\n\n## 使用时注意\n\n- 更换电机、夹具或大修轴承后须重跑激励辨识刷新孪生基线，避免物理参数阶跃触发误停机。\n\n参考权威来源：[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)；[PX4 Autopilot 开源飞控与实时嵌入式控制发布流](https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学仿真与故障注入脚本为简化机电模型，仅用于虚拟调试与数字孪生校准方法训练，实际工业安全联锁须严格遵循功能安全认证与现场作业规范。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "gh-mujoco-releases",
+        "version": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d",
+        "title": "MuJoCo 物理动力学与机器人仿真引擎官方版本发布流",
+        "author": "Google DeepMind · MuJoCo",
+        "url": "https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Google DeepMind MuJoCo 物理动力学引擎官方版本流，提供高精度刚体接触动力学、摩擦建模与机电系统数字孪生仿真演进基准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-px4-releases",
+        "version": "383d20b362c180dcd9b10ac5735b85461739836a90409953ad4c843a458435f9",
+        "title": "PX4 Autopilot 开源飞控与实时嵌入式控制发布流",
+        "author": "GitHub · PX4/PX4-Autopilot",
+        "url": "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "PX4 Autopilot 开源实时嵌入式飞控发布流，提供软件在环（SIL）、硬件在环（HIL）、状态估计残差检测与故障安全保护工程实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程学会（INCOSE）权威知识体系，提供复杂工业系统 V 模型生命周期、需求双向追溯、接口控制、验证确认（V&V）及投产验收标准框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-industrial-control",
+        "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+        "title": "OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 工业控制与智能制造高引学术文献流，覆盖硬件在环仿真、数字孪生在线辨识、故障诊断与工业自动化集成前沿研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在工业控制器交付流程中，以下哪类缺陷最难以在纯算法 **MIL** 阶段发现，却能被 **HIL（硬件在环）** 测试低风险、高保真地提前拦截？",
+    "options": [
+      "控制律本身的稳态增益公式推导写反了正负号。",
+      "真实 PLC 扫描任务抖动超时、总线帧延迟，以及编码器物理断线卡零触发的失控飞车风险。",
+      "设备外观涂装颜色与客户企业标准色卡存在微小色差。"
+    ],
+    "correctIndex": 1,
+    "explanation": "公式正负号错误在最初的 MIL 算法仿真里立刻就会发散暴露；而真实控制器硬件的任务调度超时、EtherCAT/CAN 总线抖动、ADC 饱和及传感器物理断线故障，只有在接入真实硬件控制器与实时仿真机的 **HIL** 阶段才能零设备损毁风险地高保真复现拦截。"
+  },
+  "concepts": [
+    "MIL SIL HIL 分级在环验证",
+    "实时硬件在环故障注入测试",
+    "物理数字孪生参数在线校准",
+    "仿真到现实 Sim2Real 鸿沟量化"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成复杂工业系统工程第 2 节编审：系统解析 MIL/SIL/HIL 分级验证、Sim2Real 鸿沟与物理数字孪生 RLS 参数在线辨识、纯 Python 校准（RMSE 降 98.2%）与双故障 HIL 守卫仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "gh-mujoco-releases": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d",
+      "gh-px4-releases": "383d20b362c180dcd9b10ac5735b85461739836a90409953ad4c843a458435f9",
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+      "openalex-industrial-control": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
+    },
+    "sourceUrls": {
+      "gh-mujoco-releases": "https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8",
+      "gh-px4-releases": "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8",
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+      "openalex-industrial-control": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "819a076ad567ff82cbd6452bc2261aac95d1e65ab893e351175f01c057da1121"
+  }
+}

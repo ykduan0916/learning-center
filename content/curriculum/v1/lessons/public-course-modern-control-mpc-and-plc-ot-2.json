@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-2",
+      "version": "3.0.0",
+      "title": "模型预测控制（MPC）：多变量前瞻滚动优化、输入/状态硬约束与终端稳定",
+      "subtitle": "内置「离散有限时域 LQR/MPC 终端代价与递归可行性稳定保证」可选深读卡：用纯 Python 实现带幅度与速率硬约束的投影梯度 MPC，直观对比饱和 LQR 撞墙失稳与 MPC 提前减速制动，并验证松弛变量软约束与实时性裕度。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-2-goal-1",
+          "statement": "用纯 Python 实现带阀门幅度及变化率硬约束的滚动时域投影梯度 MPC，直观对比 LQR 触限失稳与 MPC 提前减速制动优势。",
+          "evidence": "能够运行并调参纯 Python 投影梯度 MPC 脚本，定量说明饱和截断 LQR 发生撞墙振荡的原因，以及预测时域与控制时域如何决定提前制动能力与算力开销。"
+        },
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-2-goal-2",
+          "statement": "设计松弛变量软约束防止测量扰动导致 QP 求解无解宕机，并核算在线求解时间与控制采样周期的实时性裕度。",
+          "evidence": "能够区分物理不可逾越的输入硬约束与需加松弛变量的状态软约束，并在越限扰动测试与嵌入式实时周期预算中给出完整的降级保护方案。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-2-start-1",
+          "statement": "建议先掌握上一节的离散状态空间方程与 LQR 二次型代价设计；对有限时域为何还需终端代价才能保证稳定性感兴趣者，可按需展开正文中的「可选深读」卡片。",
+          "checkPrompt": "某伺服阀门控制系统使用在线约束 MPC 控制反应釜压力，安全上限设为 $$p_k \\le 10.2\\,\\text{bar}$$，且阀门开度与速率受硬物理限幅。运行中突遇一阵传感器毛刺与工况扰动，当前采样压力瞬间跳至 `10.35 bar` 且仍在上升。若把压力上限写成无松弛的严格硬约束，在线 QP 求解器会面临什么风险？",
+          "ifUnknown": "先完成起点自测识别硬约束无解宕机隐患，再结合第 1–2 节的纯 Python 仿真体会前瞻滚动优化与软约束松弛变量的工程价值。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含滚动时域与双时域权衡讲解、纯 Python 投影梯度约束 MPC 对比饱和 LQR 仿真、终端代价与递归可行性可选深读卡、软约束与实时性预算排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "mit-6832-underactuated",
+          "version": "eb266d113609431ca6e8b0ab3b5ebe7d8100abcde78c48a69d3336dff8e6db5c"
+        },
+        {
+          "id": "openalex-industrial-control",
+          "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
+        },
+        {
+          "id": "gh-px4-releases",
+          "version": "383d20b362c180dcd9b10ac5735b85461739836a90409953ad4c843a458435f9"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某高动态工业机械臂关节控制周期 $$T_s = 10\\,\\text{ms}$$（`100 Hz`），团队计划用在线 MPC 替代旧版 PID，控制输入为力矩 $$|u| \\le 12\\,\\text{N}\\cdot\\text{m}$$、速率 $$|\\Delta u| \\le 3\\,\\text{N}\\cdot\\text{m/step}$$，关节软限位角 $$|\\theta| \\le 1.50\\,\\text{rad}$$。\n开发原型把预测时域与控制时域同时设为 $$N_p = 30, N_c = 30$$，且把关节限位角设为无松弛硬约束；实测嵌入式板上平均求解耗时 `5.5 ms`，最坏工况（WCET）飙升至 `11.8 ms`，通信与传感器滤波另占 `1.2 ms`。\n\n请完成三步工程诊断：\n1. 核算当前系统的实时性裕度，说明为何“平均 `5.5 ms < 10 ms`”依然绝不能上机运行，并利用 **预测时域与控制时域权衡** 给出不牺牲前瞻制动距离的降算力改法；\n2. 依据 **输入幅值速率与状态硬约束** 及 **约束可行性与软约束松弛变量** 原则，说明哪些约束必须保留硬约束、哪些必须改造成软约束，并写出带松弛变量 $$\\epsilon$$ 的目标函数修正项；\n3. 设计一套仿照飞控/嵌入式实时系统的超时降级与热启动（Warm-start）兜底流程。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "实时控制看的是最坏执行时间 $$T_{\\text{wcet}} + T_{\\text{comm}} + T_{\\text{io}}$$ 是否严格小于 $$T_s$$ 且留足安全裕度；再对比“全自由度 $$N_c = 30$$”与“保留长预测 $$N_p = 20$$、收缩控制时域 $$N_c = 6$$（Move Blocking）”的变量数差别。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **实时性违规与双时域瘦身**：硬实时系统不能按平均值验收！最坏总耗时 $$11.8 + 1.2 = 13.0\\,\\text{ms} > 10.0\\,\\text{ms}$$，必然触发控制周期超限抖动与丢帧。优化方案是保持足够看到完整制动距离的预测时域（如 $$N_p = 18\\text{–}20$$），同时将控制时域大幅收缩至 $$N_c = 5\\text{–}6$$（后续步采用零输入或局部 LQR 保持），使 QP 决策变量从 `30` 降为 `6`，线性代数求解复杂度（约按 $$O(N_c^3)$$ 或投影维度缩放）骤降一个数量级，将 WCET 压到 `5 ms` 以下，留出 `>= 30%` 实时裕度。\n2. **硬/软约束精准划分**：电机力矩限幅 $$|u| \\le 12$$ 与力矩变化率 $$|\\Delta u| \\le 3$$ 属于硬件物理天花板，**必须保留为硬约束**；关节软限位角 $$|\\theta_i| \\le 1.50 + \\epsilon_i$$（$$\\epsilon_i \\ge 0$$）属于状态安全包络，**必须改造成软约束**，并在代价函数中叠加高权重惩罚 $$\\sum (\\rho_1 \\epsilon_i + \\rho_2 \\epsilon_i^2)$$，既在正常工况下严守 `1.50 rad` 红线，又在突发碰撞扰动导致越限时保证 QP 始终有可行解并全力回拉。\n3. **热启动与超时兜底**：每步用上一步最优解左移一位（Shifted Tail）作为初值热启动以锐减迭代次数；严格限定求解器最大迭代步数与硬超时看门狗（如 `6.5 ms`），一旦超时或求解异常，立即复用上一步剩余控制序列 $$u_{1|k-1}^*$$ 或无缝切换至预标定的局部安全 LQR/阻尼停机控制器，绝不放任关节失控。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-modern-control-mpc-and-plc-ot-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某伺服阀门控制系统使用在线约束 MPC 控制反应釜压力，安全上限设为 $$p_k \\le 10.2\\,\\text{bar}$$，且阀门开度与速率受硬物理限幅。运行中突遇一阵传感器毛刺与工况扰动，当前采样压力瞬间跳至 `10.35 bar` 且仍在上升。若把压力上限写成无松弛的严格硬约束，在线 QP 求解器会面临什么风险？",
+      "transfer": {
+        "id": "public-course-modern-control-mpc-and-plc-ot-2-transfer",
+        "version": "3.0.0",
+        "prompt": "对比两个截然不同的工业控制对象：\n- **场景甲（炼油厂常减压精馏塔）**：含 `6` 个耦合温度/液位/组分状态与 `4` 个调节阀，过程时间常数在分钟级，采样周期 $$T_s = 30\\,\\text{s}$$，核心诉求是在紧贴产品纯度红线与阀门速率上限的前提下最大化高价值馏分收率；\n- **场景乙（开源多旋翼无人机内环姿态角速率控制）**：采样周期 $$T_s = 2.5\\,\\text{ms}$$（`400 Hz`），MCU 算力受限，但外环位置轨迹规划周期为 $$50\\,\\text{ms}$$（`20 Hz`）且需避开障碍物包络与电机推力限幅。\n\n请运用 **滚动时域优化 RHC**、**预测时域与控制时域权衡** 以及 **离散有限时域稳定与实时性边界** 三个视角，说明为何场景甲适合用全多变量经济型 MPC 统管，而场景乙通常采用“外环低频约束 MPC + 内环高频 LQR/PID”的分层串级架构。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的工业对象时标拆解与分层控制架构论证",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "模型失配、扰动观测与算力安全边界考量",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **时间尺度与约束紧迫度决定算力账**：场景甲采样周期长达 `30 s`，多变量 QP 求解即便耗时 `50–200 ms` 也只占周期的不到 `1%`，算力极其宽裕；同时精馏塔强耦合、慢滞后且经济最优工作点几乎总是贴着压力/纯度/阀位约束边界运行，只有在线 **滚动时域优化 RHC** 能把经济收益与多通道硬约束统一放进同一个凸优化里求解。\n2. **高频内环的实时性红线与分层解耦**：场景乙姿态内环运行在 `400 Hz`（`2.5 ms` 周期），若在单片机上每 `2.5 ms` 求解多变量约束 QP，极易因最坏迭代耗时击穿实时截止期（造成飞控时钟抖动甚至炸机）。工业与开源飞控（如 PX4 生态）的标准解法是时间尺度分离：外环（`20 Hz`，`50 ms` 预算充裕）运行短控制时域的约束 MPC 处理避障包络与总推力/倾角约束，生成平滑参考姿态；内环（`400 Hz`）用微秒级确定性耗时的级联 PID/LQR 专注高速抗扰与角速率跟踪。\n3. **稳定性与模型失配防线**：两类场景都需在 MPC 末尾叠加近似无限时域终端代价 $$V_f(x_N)$$ 抑制短视振荡，并对状态安全包络施加软约束松弛变量以防阵风或进料成分突变引发 QP 无解宕机，同时通过扰动观测器（或增广积分状态）消除稳态模型偏差。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "滚动时域前瞻优化、硬约束处理与双时域权衡",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "以为把 LQR 输出强行截断（clip）就等价于约束最优控制，或误将开环一次规划当作闭环 MPC。"
+            },
+            {
+              "level": 1,
+              "description": "理解每步只执行首位控制量再滚动重算，但未能解释预测时域过短导致的短视撞墙或控制时域收缩对算力的影响。"
+            },
+            {
+              "level": 2,
+              "description": "能手写或复现带幅值与速率硬约束的投影梯度 MPC，定量对比饱和 LQR 与不同 (Np, Nc) 组合的制动性能、能耗与计算量。"
+            }
+          ],
+          "remediation": "重读第 1 节滚动时域与双时域权衡，复跑第 2 节纯 Python 仿真对比饱和 LQR 与三档 (Np, Nc) 的峰值越限与梯度求值开销。",
+          "goalIds": [
+            "public-course-modern-control-mpc-and-plc-ot-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "软约束松弛变量防无解、终端稳定与实时性预算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把全部状态上限都写成硬约束而忽略扰动无解宕机风险，或仅用平均耗时宣称满足实时控制周期。"
+            },
+            {
+              "level": 1,
+              "description": "知道要给状态约束加松弛变量并检查求解时间，但未阐明输入硬约束与状态软约束的本质区别，或未说明热启动与超时兜底策略。"
+            },
+            {
+              "level": 2,
+              "description": "精准设计硬输入/软状态松弛惩罚，按 WCET 核算实时裕度与热启动降级方案，并理解终端代价与递归可行性的 Lyapunov 稳定逻辑。"
+            }
+          ],
+          "remediation": "展开「可选深读」理清终端代价与递归可行性证明链条，复核第 2 节扰动越限恢复结果及第 3 节软约束与实时性排雷清单。",
+          "goalIds": [
+            "public-course-modern-control-mpc-and-plc-ot-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "约束 MPC 仿真分析、软约束设计与实时性预算采用分项量规自评，程序核查提交完整度；教学算例为合成工业伺服情境，实际产线与飞控部署须配合硬件在环压力测试与独立安全联锁。"
+    },
+    "dataset": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-2-scenario",
+      "version": "3.0.0",
+      "title": "受幅值与速率硬约束伺服定位系统：饱和 LQR 失稳 vs 投影梯度 MPC 提前制动仿真情境",
+      "provenance": "基于 MIT 6.832 欠驱动机器人在线轨迹优化、OpenAlex 工业模型预测控制高引文献与 PX4 嵌入式实时控制实践构建的教学合成情境。",
+      "purpose": "检验学习者对滚动时域优化（RHC）、预测/控制时域权衡、幅值/速率硬约束、状态软约束松弛变量及实时性裕度核算的实战能力。",
+      "grain": "0.5 秒控制周期下的 45 步伺服定位状态与控制轨迹，及突发越限扰动下的 5 步软约束恢复序列。",
+      "coverage": "覆盖饱和截断 LQR、短视/均衡/长域三档 MPC 参数配置，以及状态越限时的硬约束无解对比软约束恢复。",
+      "timeSemantics": "离散时间双积分惯性定位动力学仿真，含硬幅值限幅、硬变化率限幅与状态安全红线。",
+      "limitations": [
+        "纯 Python 投影梯度法用于清晰展示凸优化梯度反传与可行域投影原理，工业高维实时场景通常采用专用活跃集、内点法或 ADMM 求解器（如 OSQP/qpOASES）。",
+        "示例采用精确标称模型，实际工业现场须叠加扰动观测器或偏置消除机制处理模型失配。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 模型预测控制（MPC）：多变量前瞻滚动优化、输入/状态硬约束与终端稳定\n\n真实工厂的阀门受限于 `0%–100%` 行程与速率上限，压力与位移也绝不可越过安全红线。强行截断 LQR 输出会让控制器在撞墙前才仓促刹车而失稳。依据 MIT 6.832、工业控制高引研究与飞控实时实践，本节拆解 **模型预测控制（MPC）** 并用纯 Python 验证它对饱和 LQR 的压倒性优势。\n\n## 学完能做什么\n\n- 用纯 Python 实现带阀门幅度及变化率硬约束的滚动时域投影梯度 MPC，直观对比 LQR 触限失稳与 MPC 提前减速制动优势。\n- 设计松弛变量软约束防止测量扰动导致 QP 求解无解宕机，并核算在线求解时间与控制采样周期的实时性裕度。\n\n## 一、滚动时域优化（RHC）、预测/控制时域权衡与硬约束建模\n\n高速行车远望收费站会提前减速，这正是 **滚动时域优化 RHC** 的核心：在时刻 $$k$$ 基于当前状态 $$x_k$$ 向前预测 $$N_p$$ 步，求解带约束凸优化：\n\n$$\n\\begin{aligned}\n\\min_{\\mathbf{u}} J &= \\sum_{i=0}^{N_p - 1} e_{k+i}^T Q e_{k+i} \\\\\n&\\quad + \\sum_{i=0}^{N_p - 1} u_{k+i}^T R u_{k+i} \\\\\n&\\quad + e_{k+N_p}^T P_f e_{k+N_p}\n\\end{aligned}\n$$\n\n受制于线性模型 $$x_{k+i+1} = A x_{k+i} + B u_{k+i}$$ 及 **输入幅值速率与状态硬约束** ：\n\n$$\n\\begin{aligned}\nu_{\\min} &\\le u_{k+i} \\le u_{\\max}, \\\\\n|\\Delta u_{k+i}| &\\le \\Delta u_{\\max}, \\\\\nx_{\\min} &\\le x_{k+i} \\le x_{\\max}\n\\end{aligned}\n$$\n\n解出未来序列后 **仅执行第一步** $$u_0^*$$ ，下周期读取新状态 $$x_{k+1}$$ 后移窗口重算，将开环优化转化为抗扰闭环。\n\n整定核心在于 **预测时域与控制时域权衡** ：$$N_p$$ 须长于满速制动距离以防短视撞墙；收缩 $$N_c < N_p$$（Move Blocking）可在保住前瞻视野的同时显著压缩优化变量数 $$m N_c$$ 与在线算力。\n\n依据：[MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)](https://underactuated.mit.edu/)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 二、纯 Python 仿真：饱和 LQR 撞墙失稳 vs 投影梯度约束 MPC 提前制动\n\n周期 `0.5 s` 双积分伺服系统（目标 `10.0`、红线 `10.20`、硬幅值 $$|u| \\le 1.0$$、硬速率 $$|\\Delta u| \\le 0.35$$），用零依赖 Python 3 伴随梯度与交替投影求解约束 MPC（$$P_f$$ 为匹配 DARE 解）：\n\n```python\nimport math\ndt, tgt, pmax, ulim, dul = 0.5, 10.0, 10.20, 1.0, 0.35\nKl, Pf = [2.5156, 2.3125], [[4.8643, 1.3416], [1.3416, 1.4961]]\ncl = lambda v, a, b: max(a, min(b, v))\nstp = lambda x, u: [x[0]+dt*x[1]+0.125*u, x[1]+dt*u]\ndef proj(seq, up):\n    u = [cl(v, -ulim, ulim) for v in seq]\n    for _ in range(10):\n        p = up\n        for i in range(len(u)): u[i] = p = cl(u[i], max(-ulim, p-dul), min(ulim, p+dul))\n        for i in range(len(u)-2, -1, -1): u[i] = cl(u[i], max(-ulim, u[i+1]-dul), min(ulim, u[i+1]+dul))\n        u[0] = cl(u[0], max(-ulim, up-dul), min(ulim, up+dul))\n    return u\ndef cg(x0, u, Np):\n    xs = [x0[:]]\n    for i in range(Np): xs.append(stp(xs[-1], u[i] if i < len(u) else 0.0))\n    ex, vn = [xs[Np][0]-tgt, xs[Np][1]], max(0.0, xs[Np][0]-pmax)\n    c = Pf[0][0]*ex[0]**2 + 2*Pf[0][1]*ex[0]*ex[1] + Pf[1][1]*ex[1]**2 + 300*vn**2\n    lm = [2*(Pf[0][0]*ex[0]+Pf[0][1]*ex[1])+600*vn, 2*(Pf[0][1]*ex[0]+Pf[1][1]*ex[1])]\n    g = [0.0]*len(u)\n    for i in range(Np-1, -1, -1):\n        ui = u[i] if i < len(u) else 0.0\n        if i < len(u): g[i] += 0.4*ui + 0.125*lm[0] + dt*lm[1]\n        ex, vi = [xs[i][0]-tgt, xs[i][1]], max(0.0, xs[i][0]-pmax)\n        c += 2*ex[0]**2 + 0.4*ex[1]**2 + 0.2*ui**2 + 300*vi**2\n        lm = [4*ex[0]+600*vi+lm[0], 0.8*ex[1]+dt*lm[0]+lm[1]]\n    return c, g\ndef mpc(x0, up, init, Np, Nc):\n    u, ev, a = proj(init[:Nc], up), 1, 0.05; c, g = cg(x0, u, Np)\n    for _ in range(35):\n        gn = math.hypot(*g)\n        if gn < 1e-4: break\n        ok, cur = False, a\n        for _ in range(10):\n            cd = proj([u[i]-cur*g[i]/(1+0.05*gn) for i in range(Nc)], up)\n            cn, g2 = cg(x0, cd, Np); ev += 1\n            if cn < c - 1e-7: u, c, g, a, ok = cd, cn, g2, min(0.5, cur*1.25), True; break\n            cur *= 0.4\n        if not ok: break\n    return u, ev\nx, up, lp, le = [0.0, 0.0], 0.0, [], 0.0\nfor _ in range(45):\n    lp.append(x[0]); u = cl(cl(-(Kl[0]*(x[0]-tgt)+Kl[1]*x[1]), up-dul, up+dul), -ulim, ulim)\n    le += u*u; x, up = stp(x, u), u\nprint(f\"LQR: max={max(lp):.3f} viol={sum(p>pmax for p in lp):2d} end={lp[-1]:+.2f} E={le:.2f}\")\nfor tag, Np, Nc in [(\"短视(4,4)\", 4, 4), (\"均衡(14,6)\", 14, 6), (\"长域(18,12)\", 18, 12)]:\n    x, up, uw, ps, eng, evs = [0.0, 0.0], 0.0, [0.0]*Nc, [], 0.0, 0\n    for _ in range(45):\n        ps.append(x[0]); uo, ev = mpc(x, up, uw, Np, Nc); evs += ev\n        u, uw = uo[0], uo[1:]+[0.0]; eng += u*u; x, up = stp(x, u), u\n    st = max((k for k, p in enumerate(ps) if abs(p-tgt) > 0.15), default=-1) + 1\n    print(f\"{tag}: max={max(ps):.3f} viol={sum(p>pmax for p in ps):2d} t={st:2d} end={ps[-1]:.2f} E={eng:.2f} ev={evs/45:.1f}\")\nur, _ = mpc([10.35, 0.30], 0.0, [0.0]*6, 14, 6); xn = stp([10.35, 0.30], ur[0])\nprint(f\"越限恢复: u0={ur[0]:+.3f} p1={xn[0]:.3f} slack={max(0.0, xn[0]-pmax):.3f}\")\n```\n\n45 步闭环定量对照（红线 `10.20`）：\n\n| 策略 | $$p_{\\max}$$ | 越线 | 收敛 | 终态 | $$\\sum u_k^2$$ | 步均求值 |\n|---|---:|---:|---:|---:|---:|---:|\n| **饱和 LQR** | `26.562` | `24` | 未收敛 | `-11.19` | `36.09` | — |\n| **短视 (4, 4)** | `15.426` | `17` | 未收敛 | `13.86` | `32.22` | `15.6` |\n| **均衡 (14, 6)** | **`10.004`** | **`0`** | `20` 步 | **`10.00`** | **`4.73`** | `32.1` |\n| **长域 (18, 12)** | **`10.032`** | **`0`** | **`17` 步** | **`10.00`** | **`4.31`** | `30.9` |\n\n饱和 LQR 撞墙失稳荡回 `-11.19`，短视 `(4, 4)` 仍冲至 `15.426`，均衡 `(14, 6)` 提前制动实现 **零越线** 且能耗锐减 `86.9%`。\n\n依据：[MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)](https://underactuated.mit.edu/)；[PX4 Autopilot 开源飞控与实时嵌入式控制发布流](https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8)\n\n## 【可选深读】离散有限时域 LQR/MPC 终端代价与递归可行性稳定保证\n\n正定阶段代价不自动保证有限时域稳定，严格 Lyapunov 证明依赖三件套：① **终端代价** $$V_f(x_N) = x_N^T P_f x_N$$（局部 LQR 黎卡提解，折叠无穷尾代价）；② **正不变终端集** $$\\mathcal{X}_f$$（其内 $$u = -Kx$$ 满足全约束且留于集内）；③ **递归可行性** ：由时刻 $$k$$ 可行解左移补尾得 $$\\tilde{u} = \\{u_1^*, \\dots, u_{N-1}^*, -Kx_N^*\\}$$ 必然可行，且：\n\n$$\nJ^*(x_{k+1}) \\le J^*(x_k) - x_k^T Q x_k - u_0^{*T} R u_0^*\n$$\n\n由此 $$J^*(x_k)$$ 单调递减充当严格 Lyapunov 函数，确保闭环渐近稳定。\n\n依据：[MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)](https://underactuated.mit.edu/)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、约束可行性、软约束松弛变量与嵌入式实时性排雷\n\n现场最凶险故障是 **QP 无解宕机** ：扰动推至 $$x_0 = [10.35, 0.30]^T$$ 时，满速率制动 $$u_0 = -0.350$$ 仍达 `10.456`，硬状态约束瞬间无解！须贯彻 **约束可行性与软约束松弛变量** ：执行器幅值/速率保持硬约束，状态边界改用松弛 $$x_{k+i} \\le x_{\\max} + \\epsilon_i$$（$$\\epsilon_i \\ge 0$$）叠加重罚 $$\\rho_1 \\epsilon_i + \\rho_2 \\epsilon_i^2$$，越限时仍满速率回拉（松弛量 `0.256`）。同时按 PX4 准则严守 WCET 预算 $$T_{\\text{wcet}} + T_{\\text{comm}} + T_{\\text{io}} \\le 0.7\\,T_s$$，标配热启动与超时备份 LQR。\n\n依据：[PX4 Autopilot 开源飞控与实时嵌入式控制发布流](https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8)\n\n## 使用时注意\n\n- MPC 高度依赖预测模型，参数漂移须配扰动观测器，且任何软约束均不可替代独立硬接线安全联锁。\n\n参考权威来源：[MIT 6.832: Underactuated Robotics](https://underactuated.mit.edu/)；[OpenAlex 工业控制高引流](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)；[PX4 Autopilot 发布流](https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8)。\n\n教学案例为合成伺服控制情境，仅用于算法与实时优化训练，不构成设备安全认证。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-6832-underactuated",
+        "version": "eb266d113609431ca6e8b0ab3b5ebe7d8100abcde78c48a69d3336dff8e6db5c",
+        "title": "MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)",
+        "author": "MIT · Russ Tedrake",
+        "url": "https://underactuated.mit.edu/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "MIT 欠驱动机器人权威教材，提供有限时域轨迹优化、模型预测控制（MPC）、终端 LQR 代价与递归可行性稳定证明的标准框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-industrial-control",
+        "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+        "title": "OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "工业控制与模型预测控制高引学术文献流，支撑约束 MPC、双时域权衡、松弛变量软约束与递归可行性稳定理论综述。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-px4-releases",
+        "version": "383d20b362c180dcd9b10ac5735b85461739836a90409953ad4c843a458435f9",
+        "title": "PX4 Autopilot 开源飞控与实时嵌入式控制发布流",
+        "author": "GitHub · PX4/PX4-Autopilot",
+        "url": "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "工业级开源实时嵌入式飞控代码库发布流，提供高频控制回路实时性裕度、分层控制架构与故障安全降级工程范式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某伺服阀门控制系统使用在线约束 MPC 控制反应釜压力，安全上限设为 $$p_k \\le 10.2\\,\\text{bar}$$，且阀门开度与速率受硬物理限幅。运行中突遇一阵传感器毛刺与工况扰动，当前采样压力瞬间跳至 `10.35 bar` 且仍在上升。若把压力上限写成无松弛的严格硬约束，在线 QP 求解器会面临什么风险？",
+    "options": [
+      "自动把压力上限放宽一倍，虽然精度变差但仍能给出平滑稳定的控制指令。",
+      "因最大泄压速率也无法在下一步将压力压回 10.2 bar 以下，可行域变空导致 QP 求解无解宕机、控制器断供失控。",
+      "求解器会忽略阀门硬物理限幅，强行输出超过 100% 的开度指令把压力瞬间打回安全区。"
+    ],
+    "correctIndex": 1,
+    "explanation": "在阀门幅值与变化率受硬物理限幅的前提下，若扰动已将状态推到红线之外且惯性使下一步必然越限，严格硬状态约束 $$p_{k+1} \\le 10.2$$ 与输入硬约束的交集为空，QP 求解器会直接报无解（Infeasible）并中断控制输出。工程标准做法是保持执行器约束为硬约束，而对状态约束引入非负松弛变量 $$\\epsilon \\ge 0$$ 与高额惩罚项（软约束），保证任何扰动下都有可行解并全力拉回安全区。"
+  },
+  "concepts": [
+    "滚动时域优化 RHC",
+    "预测时域与控制时域权衡",
+    "输入幅值速率与状态硬约束",
+    "约束可行性与软约束松弛变量"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成现代控制第 2 节编审：内置离散有限时域终端代价与递归可行性可选深读卡、纯 Python 投影梯度约束 MPC 对比饱和 LQR 仿真、双时域权衡表、软约束松弛变量越限恢复验证及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:10:00.000Z",
+    "sourceHashes": {
+      "mit-6832-underactuated": "eb266d113609431ca6e8b0ab3b5ebe7d8100abcde78c48a69d3336dff8e6db5c",
+      "openalex-industrial-control": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+      "gh-px4-releases": "383d20b362c180dcd9b10ac5735b85461739836a90409953ad4c843a458435f9"
+    },
+    "sourceUrls": {
+      "mit-6832-underactuated": "https://underactuated.mit.edu/",
+      "openalex-industrial-control": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+      "gh-px4-releases": "https://api.github.com/repos/PX4/PX4-Autopilot/releases?per_page=8"
+    },
+    "contractHash": "0903c9c41c4777b4c89e6f5b85d23a33daad31311249873c8c496b38e9aa0fbd"
+  }
+}

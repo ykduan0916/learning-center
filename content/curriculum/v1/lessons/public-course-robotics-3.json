@@ -2,248 +2,249 @@
   "snapshot": {
     "unit": {
       "id": "public-course-robotics-3",
-      "version": "2.0.0",
-      "title": "系统集成引擎：ROS 2 TF2 坐标树、DDS QoS 与五次平滑轨迹规划",
-      "subtitle": "单看运动学公式全对，一上实车却频繁出现“相机看到的障碍物和激光雷达错开半米”“启停瞬间齿轮咔咔猛震”——根源全在时间同步、TF2 坐标树与加速度突变（Jerk）！",
+      "version": "3.0.0",
+      "title": "机器人刚体动力学：欧拉-拉格朗日方程、惯性/科氏/重力项与计算力矩控制",
+      "subtitle": "从欧拉-拉格朗日方程推导构型相关惯性矩阵、科氏离心力与重力项，用纯 Python 1 kHz 闭环仿真独立关节 PD、PD+重力补偿与计算力矩控制（CTC）在高速圆轨迹上的精度跃升与负载摄动风险。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-robotics-3-goal-1",
-          "statement": "能设计无环、单父节点的 ROS 2 TF2 坐标变换树，并合理配置传感器流与控制指令的 DDS QoS（可靠性/历史深度）策略。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "建立二连杆机械臂 M(q)q̈ + C(q,q̇)q̇ + g(q) = τ 完整非线性耦合动力学，量化高速甩动时科氏力对纯关节 PID 轨迹的拖尾破坏。",
+          "evidence": "能够由连杆动能与势能推导二连杆非线性动力学矩阵，识别惯性随肘角变化与科氏力随转速平方放大的强耦合机理。"
         },
         {
           "id": "public-course-robotics-3-goal-2",
-          "statement": "能推导并生成满足起止位置、速度、加速度全连续的五次多项式最小冲击（Minimum-Jerk）轨迹，保护机电减速机寿命。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 仿真独立 PD 控制 vs 计算力矩前馈控制（CTC）在高速圆轨迹上的跟踪误差与所需峰值电机力矩。",
+          "evidence": "能够复跑纯 Python 1 kHz 闭环仿真量化独立 PD 与计算力矩控制（CTC）的跟踪误差差距，并诊断未知负载摄动下的前馈失配边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-robotics-3-start-1",
-          "statement": "建议结合《机器人与机电：正逆运动学、雅可比奇异点与 ROS 2 实时规划》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "在 ROS 2 移动机器人系统中，激光雷达以 `20 Hz` 高频广播实时点云用于紧急避障，同时任务调度器偶尔下发一次「目标任务点」指令。这两类 Topic 应分别配置哪种 DDS Reliability QoS 策略？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议先完成前两节正逆运动学与雅可比微分映射学习，了解刚体转动惯量、牛顿力学与经典 PD 控制基本概念。",
+          "checkPrompt": "某 2-DOF 竖直面机械臂追踪高速圆轨迹时，使用独立关节 PD 控制出现严重轨迹下垂与高速拐角拖尾；改用精确模型的计算力矩控制（CTC）后误差骤降百余倍。其最核心的数学机理是什么？",
+          "ifUnknown": "先作答起点自测辨析高速甩臂时纯 PD 轨迹变形的主因，再沿正文能量法推导与纯 Python 三方案对照直观建立前馈线性化思维。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 40,
+        "max": 60,
+        "basis": "含欧拉-拉格朗日能量推导、Christoffel 科氏矩阵反对称性核验、1 kHz 闭环纯 Python 仿真与未知负载摄动排雷练习。"
       },
       "materials": [
         {
-          "id": "ros2-docs",
-          "version": "a674fbd1b1ce1e7b68714422ca87a56bb5d6a97ae7b87511dd969ce9c148c8e7"
-        },
-        {
-          "id": "ros2-rclcpp-releases",
-          "version": "7989c0a1bb9e73b9f6fa38f1936d25ad6892a426fca378eef99955ab485a803f"
+          "id": "mit-2003-dynamics",
+          "version": "2929de5dd49fb25c5b7fb32c227be75ac6b654bc4e265951ecc2872ee1cf6f7d"
         },
         {
           "id": "modern-robotics",
-          "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9"
+          "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28"
         },
         {
-          "id": "arxiv-cs-ro",
-          "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
+          "id": "mit-6832-underactuated",
+          "version": "eb266d113609431ca6e8b0ab3b5ebe7d8100abcde78c48a69d3336dff8e6db5c"
+        },
+        {
+          "id": "gh-mujoco-releases",
+          "version": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d"
         }
       ],
       "activities": [
         {
           "id": "public-course-robotics-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某 AMR 仓储搬运机器人要求机械臂关节在 $$T = 2.0\\text{ s}$$ 内从 $$q_0 = 0\\text{ rad}$$ 平滑转到 $$q_1 = 2.0\\text{ rad}$$，采用标准五次最小冲击归一化曲线 $$s(\\tau) = 10\\tau^3 - 15\\tau^4 + 6\\tau^5$$（$$\\tau = t/T$$）。\n1. 手算中点时刻 $$t = 1.0\\text{ s}$$（即 $$\\tau = 0.5$$）时的**位置 $$q(1.0)$$**、**最大峰值速度 $$\\dot{q}(1.0)$$** 与 **加速度 $$\\ddot{q}(1.0)$$**（提示：中点处 $$s'(0.5) = 1.875$$）；\n2. 对比匀速运动平均速度 $$1.0\\text{ rad/s}$$，算出五次轨迹峰值速度比平均速度高出多少倍，说明如果电机额定最大转速只有 `1.6 rad/s`，这段 2 秒轨迹能否安全执行，最短需要放宽到多少秒？\n3. 为什么 ROS 2 必须把 `map → odom` 和 `odom → base_link` 拆成两级坐标变换，而不是直接让 SLAM 算法一帧帧发布 `map → base_link`？",
+          "instructions": "一台在竖直平面内高速搬运的 2-DOF 工业臂（$$m_1 = 3.0\\text{ kg}, \\; m_2 = 2.0\\text{ kg}, \\; L_1 = 0.6\\text{ m}, \\; L_2 = 0.5\\text{ m}$$）需沿圆心 $$(0.65, 0.0)\\text{ m}$$、半径 `0.18 m`、角频率 $$\\omega = 6.0\\text{ rad/s}$$ 的高速圆轨迹运行（末端线速度 `1.08 m/s`）。现场工程师给两关节配置相同独立 PD 增益（$$K_p = 225, \\; K_d = 30$$），实测轨迹却整体下垂并在高速拐弯段出现 `81.56 mm` 最大轮廓偏差。\n\n请完成三步动力学诊断：\n1. 依据 **欧拉拉格朗日动力学方程**，分别说明造成整体垂坠和高速甩尾椭圆化的力学项，以及为何单靠猛拉 $$K_p$$ 行不通；\n2. 对比 **重力补偿与逆动力学前馈**（`PD + g(q)`）与完整 **计算力矩控制反馈线性化**（CTC），解释为何两者峰值力矩几乎一致（约 `26–28 N·m`），CTC 却能把 RMS 误差从 `19.86 mm` 压至 `0.36 mm`；\n3. 末端临时抓起 `0.5 kg` 未录入控制器的金属件后，CTC 误差立刻反弹至 `25.89 mm`，请指出根因并给出工程补救措施。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "中点 τ=0.5：s(0.5)=0.5 => q=1.0 rad；最大速度 q_dot = (dq/T)*1.875 = (2.0/2.0)*1.875 = 1.875 rad/s (> 1.6 rad/s 电机超速！)；故最短时间 T_min = 2.0 * 1.875 / 1.6 = 2.344 秒！",
+              "text": "整体下坠源于重力矩 $$\\mathbf{g}(\\mathbf{q})$$ 造成的纯 PD 静差；高速甩尾源于惯性耦合 $$\\mathbf{M}(\\mathbf{q})\\ddot{\\mathbf{q}}$$ 与随转速平方放大的科氏/离心力 $$\\mathbf{C}(\\mathbf{q}, \\dot{\\mathbf{q}})\\dot{\\mathbf{q}}$$。CTC 用逆动力学提前抵消这三项，将非线性误差方程化为解耦二阶线性系统。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **中点（$$t=1.0\\text{ s}, \\tau=0.5$$）参数**：\n   - 位置 $$q(1.0) = 2.0 \\times (10/8 - 15/16 + 6/32) = 2.0 \\times 0.5 = \\mathbf{1.0\\text{ rad}}$$；\n   - 峰值速度 $$\\dot{q}_{\\max} = \\frac{\\Delta q}{T} \\times 1.875 = 1.0 \\times 1.875 = \\mathbf{1.875\\text{ rad/s}}$$；\n   - 加速度 $$\\ddot{q}(1.0) = \\frac{2.0}{4}(30 - 45 + 15) = \\mathbf{0.0\\text{ rad/s}^2}$$（恰好从加速切换到减速拐点）。\n2. **电机限速校核**：五次曲线峰值速度是平均速度的 **1.875 倍**！当前 `1.875 > 1.6 rad/s` 超出电机极限无法执行；必须放宽时间至 $$T_{\\min} = \\frac{2.0 \\times 1.875}{1.6} = \\mathbf{2.344\\text{ s}}$$（同理须复核峰值加速度 $$\\ddot{q}_{\\max} = 5.77 \\Delta q / T^2$$ 不超力矩上限！）。\n3. **REP-105 两级 TF2 分离理由**：SLAM 全局闭环校正存在突发离散跳变；若直接驱动底层速度闭环，一次 10 cm 位置跳变会让控制器误判车体飞出而猛打方向撞货架！分离后局部避障永远吃连续平滑的 `odom`，而全球导航吃 `map`，两全其美。",
+              "text": "1. **两类偏差机理与高增益陷阱**：整体下坠源于重力矩 $$\\mathbf{g}(\\mathbf{q})$$——纯 PD 须靠持续位置滞后误差硬撑抗重力矩；高速甩尾源于 **构型相关惯性矩阵与科氏离心力** 项（加减速惯性耦合叠加随 $$\\dot{q}^2$$ 急剧膨胀的科氏离心扰动）。盲目猛提 $$K_p$$ 会放大编码器噪声、激发谐波减速器柔性共振并使电机力矩饱和。\n2. **重力补偿 vs 完整 CTC**：`PD + g(q)` 仅抵消静态重力垂坠（RMS 从 `52.07 mm` 降至 `19.86 mm`），仍把加减速惯性与科氏耦合甩给反馈硬扛；完整 CTC 按 $$\\boldsymbol{\\tau} = \\hat{\\mathbf{M}}(\\mathbf{q})(\\ddot{\\mathbf{q}}_d + K_p \\mathbf{e} + K_d \\dot{\\mathbf{e}}) + \\hat{\\mathbf{C}}(\\mathbf{q}, \\dot{\\mathbf{q}})\\dot{\\mathbf{q}} + \\hat{\\mathbf{g}}(\\mathbf{q})$$ 提前精准供力，闭环误差严格服从 $$\\ddot{\\mathbf{e}} + K_d \\dot{\\mathbf{e}} + K_p \\mathbf{e} = \\mathbf{0}$$，因此峰值力矩不变即可将 RMS 压缩至 `0.36 mm`。\n3. **负载摄动失效与对策**：未知 `0.5 kg` 负载使真实 $$\\mathbf{M}, \\mathbf{C}, \\mathbf{g}$$ 与名义模型失配，残留误差成为持续扰动（RMS 反弹至 `25.89 mm`）。工程须在抓取后切换负载参数表、引入在线惯性参数辨识，或在 CTC 外环叠加扰动观测器（DOB）兜底补偿。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-robotics-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-robotics-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在 ROS 2 移动机器人系统中，激光雷达以 `20 Hz` 高频广播实时点云用于紧急避障，同时任务调度器偶尔下发一次「目标任务点」指令。这两类 Topic 应分别配置哪种 DDS Reliability QoS 策略？",
+      "version": "3.0.0",
+      "baselinePrompt": "某 2-DOF 竖直面机械臂追踪高速圆轨迹时，使用独立关节 PD 控制出现严重轨迹下垂与高速拐角拖尾；改用精确模型的计算力矩控制（CTC）后误差骤降百余倍。其最核心的数学机理是什么？",
       "transfer": {
         "id": "public-course-robotics-3-transfer",
-        "version": "2.0.0",
-        "prompt": "现场调试 ROS 2 视觉抓取时，工程师写了一个发布的相机节点（`BEST_EFFORT`）和一个识别订阅节点（默认 `RELIABLE`），终端运行零报错但识别节点永远收不到图像。该如何快速定位与修正？",
+        "version": "3.0.0",
+        "prompt": "一家电子厂的高速分拣机械臂在空载调试时轨迹极其丝滑，可进入混线生产——同一班次交替抓取 `0.2 kg` 塑料壳与 `2.5 kg` 压铸件——不仅高速拐角频频抖动过冲，节拍也被迫降速 `30%`。\n\n请运用 **构型相关惯性矩阵与科氏离心力** 与 **计算力矩控制反馈线性化** 架构，设计一套工程级混线动力学治理方案，明确说明离线辨识、夹爪称重联动与残余误差鲁棒兜底三个环节的分工边界。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "你的混线动力学前馈与自适应治理架构",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "摩擦、减速器柔性及饱和边界分析",
             "type": "text"
           }
         ],
-        "reference": "这是经典的 **DDS QoS Request vs Offered 不兼容**（发布者提供的尽力传输 `BEST_EFFORT` 满足不了订阅者要求的可靠传输 `RELIABLE`）。定位命令：`ros2 topic info -v /camera/image_raw` 立刻看到发布/订阅 QoS 冲突告警；修正方案：在订阅端改用 `rclcpp::SensorDataQoS()`（对应 `BEST_EFFORT` + 浅队列）匹配高频图像流！",
+        "reference": "1. **惯性失配根因**：负载从 `0.2 kg` 跳变至 `2.5 kg` 会使折算到基座的有效惯量 $$M_{11}(q_2)$$ 成倍飙升，并大幅改变重力矩与科氏耦合。固定名义参数前馈在轻载时过补引发过冲，重载时欠补导致拖尾，固定 PID 阻尼比随之偏离临界阻尼触发振荡。\n2. **三层混线治理方案**：① **空载本体参数辨识**：利用拉格朗日方程对惯性参数的线性化特征，通过激励轨迹最小二乘回归标定本体惯量、质心与摩擦系数；② **多工况负载前馈表与在线估计**：由产线 MES/扫码或腕部力传感器实时下发当前工件质量与质心偏置，动态刷新 $$\\hat{\\mathbf{M}}, \\hat{\\mathbf{C}}, \\hat{\\mathbf{g}}$$；③ **鲁棒外环与饱和保护**：在 CTC 外环叠加适度积分或扰动观测器吸收未建模摩擦与称重残差，并在规划端按负载质量自适应缩放最大加速度，杜绝力矩饱和破坏反馈线性化。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确算对五次轨迹中点峰值速度与最小安全执行时间 T_min",
+          "label": "欧拉-拉格朗日动力学建模与非线性耦合机理剖析",
           "anchors": [
             {
               "level": 0,
-              "description": "误用平均速度 1.0 rad/s 校核电机极限，错判 2 秒安全可执行。"
+              "description": "把多关节机械臂当作彼此独立的常系数单轴惯量系统，忽略构型变化与科氏力。"
             },
             {
               "level": 1,
-              "description": "算对峰值速度 1.875 rad/s，但漏算最小安全时长 2.344 秒。"
+              "description": "写出标准动力学方程 M(q)q̈ + C(q,q̇)q̇ + g(q) = τ，但未说明 M(q) 为何随肘角变化或科氏项与速度平方的关系。"
             },
             {
               "level": 2,
-              "description": "精准算出中点位置/速度/加速度，求出 T_min = 2.344 s 并阐明两级 TF2 分离价值。"
+              "description": "准确阐述动能/势能推导路径、惯性矩阵对称正定与 Ṁ - 2C 反对称结构，清晰定位重力垂坠与高速甩尾各自的力学来源。"
             }
           ],
-          "remediation": "运行正文 Python `quintic_trajectory` 函数核对速度与加速度曲线。",
+          "remediation": "重读第 1 节二连杆拉格朗日方程与惯性/科氏矩阵表达式，核对肘角变化对 $$M_{11}$$ 与科氏项的影响。",
           "goalIds": [
             "public-course-robotics-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "快速定位并修复 ROS 2 DDS QoS 静默断流故障",
+          "label": "计算力矩控制（CTC）反馈线性化与模型摄动鲁棒边界",
           "anchors": [
             {
               "level": 0,
-              "description": "怀疑网线故障或重装 ROS 2，未核查 QoS 策略兼容性。"
+              "description": "误以为提高独立 PD 增益就能无代价消除高速轨迹拖尾，不理解前馈补偿的作用。"
             },
             {
               "level": 1,
-              "description": "知道是 QoS 不匹配，但未给出 `ros2 topic info -v` 排查与 SensorDataQoS 修正。"
+              "description": "能写出 CTC 控制律，但未对比重力补偿与完整 CTC 的误差差距，或忽视未知负载导致的模型失配退化。"
             },
             {
               "level": 2,
-              "description": "精准指出 Offered(BEST_EFFORT) vs Requested(RELIABLE) 规则及排查修正方案。"
+              "description": "结合 1 kHz 仿真数据定量对比 PD、PD+G 与 CTC 的误差与力矩，并针对未知负载失配给出参数辨识与鲁棒补偿方案。"
             }
           ],
-          "remediation": "复查正文 YAML QoS 配置与注意事项。",
+          "remediation": "复跑第 2 节纯 Python 1 kHz RK4 闭环脚本，重点比对精确模型与 `+0.5 kg` 负载摄动两组输出并复读第 3 节排雷边界。",
           "goalIds": [
             "public-course-robotics-3-goal-2"
           ]
         }
       ],
-      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
+      "judgment": "机器人运动学与工业控制推导采用分项量规自评，程序核查提交完整度；教学算例为合成工业仿真情境，现场部署前须严格遵守 ISO 10218 与 ISO/TS 15066 安全规范。"
     },
     "dataset": {
       "id": "public-course-robotics-3-scenario",
-      "version": "2.0.0",
-      "title": "本节工业质量与机电控制工程情境",
-      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
-      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "2-DOF 竖直面机械臂 1 kHz 高速圆轨迹闭环动力学（PD vs PD+G vs CTC）仿真情境",
+      "provenance": "基于 MIT 2.003SC 工程动力学、Northwestern Modern Robotics、MIT 6.832 Underactuated Robotics 与 MuJoCo 多体动力学规范构造的教学合成情境。",
+      "purpose": "检验学习者对刚体非线性耦合动力学建模、计算力矩反馈线性化降误差机理以及未知负载摄动敏感性的定量分析能力。",
+      "grain": "1 kHz 采样频率下 1.2 秒（1200 步半隐式欧拉积分）的高速圆轨迹闭环状态序列，对比 4 种控制与摄动工况。",
+      "coverage": "覆盖独立关节 PD、PD+重力补偿、精确模型 CTC 与 +0.5 kg 未知负载摄动 CTC 的 RMS 误差、峰值误差、双轴峰值力矩及峰值科氏力矩。",
+      "timeSemantics": "1 kHz 离散数字伺服控制周期配合半隐式欧拉辛积分刚体动力学仿真。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "刚体模型未显式纳入谐波减速器关节柔性、齿隙、库仑静摩擦与电机电流环饱和限幅，真实高速工业臂还需摩擦补偿与柔顺抑振。",
+        "逆动力学对惯性参数精度高度敏感，模型误差较大时必须联合参数辨识或扰动观测器使用。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 系统集成引擎：ROS 2 TF2 坐标树、DDS QoS 与五次平滑轨迹规划\n\n一台真正在车间跑起来的机器人，不是把几个独立脚本拼在一起，而是一张**时空严格对齐的坐标树 + 实时通信总线 + 物理平滑轨迹生成器**。\n\n## 学完能做什么\n\n- 规范搭建 **TF2 坐标树与时间同步外推** 及 **ROS 2 DDS QoS 实时通信策略**，解决 **多传感器融合与里程计漂移**。\n- 亲手实现 **三次与五次多项式平滑轨迹**，彻底消除减速机启停加速度阶跃冲击。\n\n## 一、TF2 坐标树、多传感器融合与里程计漂移\n\n1. **TF2 坐标树与时间同步外推**：遵循 REP-105 标准树形层级 `map → odom → base_link → laser/camera`（严格单父无环）：\n   - `odom → base_link` 由轮式编码器/IMU 局部推算，特点是**高频平滑但会随时间缓慢累积漂移（Odometry Drift）**，专供局部避障控制；\n   - `map → odom` 由全局 SLAM/AMCL 定期闭环校正，允许偶发微小离散跳变以修正全局漂移——两层分离既保证了局部控制绝不因全局跳变飞车，又保证全局定位永不跑偏！\n   - 跨传感器查变换时必须按**精确采样时间戳（Stamp）插值查询**，严禁盲目用最新时间 `Time(0)` 混拼高速运动下的相机帧与雷达帧！\n\n## 二、三次与五次多项式平滑轨迹（保护减速机与电机）\n\n- 梯形速度规划在加速切匀速瞬间存在**加速度阶跃（加加速度 Jerk $$= \\dddot{q} = \\infty$$）**，会激发机械臂柔性共振并剧烈磨损谐波减速机！\n- **三次多项式**保证位置与速度连续（$$C^1$$），但在起止点仍有加速度突变；\n- **五次多项式平滑轨迹（Minimum-Jerk）** $$s(\\tau) = 10\\tau^3 - 15\\tau^4 + 6\\tau^5$$（$$\\tau = t/T \\in [0, 1]$$）同时锁定起止**位置、速度与加速度全部为 0**（$$C^2$$ 连续），让电机力矩从零丝滑爬坡并优雅收尾！\n\n## 三、Python 可复算：五次最小冲击轨迹与 ROS 2 QoS 配置规范\n\n```python\ndef quintic_trajectory(q0: float, q1: float, T: float, steps: int = 10):\n    dq = q1 - q0\n    rows = []\n    for i in range(steps + 1):\n        t = T * i / steps\n        tau = t / T\n        s = 10 * tau**3 - 15 * tau**4 + 6 * tau**5\n        sd = (30 * tau**2 - 60 * tau**3 + 30 * tau**4) / T\n        sdd = (60 * tau - 180 * tau**2 + 120 * tau**3) / (T ** 2)\n        rows.append((round(t, 2), round(q0 + dq * s, 3), round(dq * sd, 3), round(dq * sdd, 3)))\n    return rows\n\ntraj = quintic_trajectory(0.0, 1.5, T=2.0, steps=8)\nprint(\"t(s) | 位置(rad) | 速度(rad/s) | 加速度(rad/s^2)\")\nfor row in traj:\n    print(f\"{row[0]:4.2f} | {row[1]:9.3f} | {row[2]:11.3f} | {row[3]:15.3f}\")\n# 验证：t=0 和 t=2.0 时速度与加速度严格均为 0，无任何阶跃冲击!\n```\n\n```yaml\n# ROS 2 典型生产节点 QoS 分层配置策略\nqos_profiles:\n  lidar_scan_20hz:   { reliability: BEST_EFFORT, durability: VOLATILE, history: KEEP_LAST, depth: 1 }\n  static_costmap:    { reliability: RELIABLE, durability: TRANSIENT_LOCAL, history: KEEP_LAST, depth: 1 }\n  cmd_vel_control:   { reliability: RELIABLE, durability: VOLATILE, history: KEEP_LAST, depth: 1, deadline_ms: 50 }\n```\n\n> **核心概念核对**：「ROS 2 DDS QoS 实时通信策略」。\n\n## 使用时注意\n\n- **ROS 2 QoS 兼容性坑**：若发布者设为 `BEST_EFFORT`，订阅者却设成 `RELIABLE`，双方会静默握手失败**一条消息都收不到**（`ros2 topic info -v` 是排查此类“无报错静默断流”的第一诊断命令）！\n\n参考权威来源：[ROS 2 (Jazzy) 机器人中间件官方架构与开发手册](https://docs.ros.org/en/jazzy/index.html)；[ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流](https://github.com/ros2/rclcpp/releases.atom)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)",
+    "lesson": "# 机器人刚体动力学：欧拉-拉格朗日方程、惯性/科氏/重力项与计算力矩控制\n\n低速慢移时各轴跑独立 PID 尚可到位，可一旦产线提速、末端以逾 `1 m/s` 划高速圆弧，纯 PD 轨迹立刻下垂甩尾把圆画扁！依据 MIT 2.003SC、*Modern Robotics*、MIT 6.832 与 MuJoCo 框架，本节建立 **欧拉拉格朗日动力学方程** ，解剖 **构型相关惯性矩阵与科氏离心力** ，并用纯 Python 仿真 **重力补偿与逆动力学前馈** 及 **计算力矩控制反馈线性化** 的性能与摄动边界。\n\n## 学完能做什么\n\n- 建立二连杆机械臂 $$\\mathbf{M}(\\mathbf{q})\\ddot{\\mathbf{q}} + \\mathbf{C}(\\mathbf{q},\\dot{\\mathbf{q}})\\dot{\\mathbf{q}} + \\mathbf{g}(\\mathbf{q}) = \\boldsymbol{\\tau}$$ 完整非线性耦合动力学，量化高速甩动时科氏力对纯关节 PID 轨迹的拖尾破坏。\n- 用纯 Python 仿真独立 PD 控制 vs 计算力矩前馈控制（CTC）在高速圆轨迹上的跟踪误差与所需峰值电机力矩。\n\n## 一、欧拉拉格朗日动力学方程与非线性耦合机理\n\n**欧拉拉格朗日动力学方程** 从标量能量 $$\\mathcal{L} = \\mathcal{K} - \\mathcal{P}$$ 出发，绕开繁琐铰链内力直达操纵器标准方程：\n\n$$\n\\begin{aligned}\n\\frac{\\mathrm{d}}{\\mathrm{d}t}\n\\left(\\frac{\\partial \\mathcal{L}}{\\partial \\dot{q}}\\right)\n- \\frac{\\partial \\mathcal{L}}{\\partial q} &= \\tau, \\\\\nM(q)\\ddot{q} + C(q,\\dot{q})\\dot{q} + g(q) &= \\tau\n\\end{aligned}\n$$\n\n左侧三项直指独立 PID 失灵的根因：① **构型相关惯性矩阵与科氏离心力** 中的 $$\\mathbf{M}(\\mathbf{q})$$ 随肘角剧变（二连杆 $$M_{11}$$ 含 $$2 m_2 L_1 l_{c2}\\cos q_2$$ 项，伸直与折叠相差数倍），且非对角项 $$M_{12}$$ 将第 2 轴加速反力矩直接耦合甩给第 1 轴；② **科氏与离心项** 由克里斯托费尔符号导出（$$h = -m_2 L_1 l_{c2}\\sin q_2$$ ，$$c_{11} = h\\dot{q}_2, \\; c_{12} = h(\\dot{q}_1+\\dot{q}_2), \\; c_{21} = -h\\dot{q}_1, \\; c_{22} = 0$$ ），扰动随转速 **平方** 膨胀，且满足能量守恒斜对称性 $$\\dot{\\mathbf{q}}^\\top(\\dot{\\mathbf{M}} - 2\\mathbf{C})\\dot{\\mathbf{q}} = 0$$ ；③ **重力项** $$\\mathbf{g}(\\mathbf{q})$$ 迫使纯 PD 靠持续下垂静差硬撑。\n\n依据：[MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)](https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)\n\n## 二、重力补偿、计算力矩控制与纯 Python 1 kHz 闭环仿真\n\n**重力补偿与逆动力学前馈** 中的静态补偿（`PD + g(q)`）能消除稳态垂坠却留存高速滞后；更彻底的 **计算力矩控制反馈线性化**（CTC）提前全量抵消非线性项：\n\n$$\n\\begin{aligned}\n\\tau &= \\hat{M}(q)\\big(\\ddot{q}_d + K_p e + K_d \\dot{e}\\big) \\\\\n&\\quad + \\hat{C}(q, \\dot{q})\\dot{q} + \\hat{g}(q)\n\\end{aligned}\n$$\n\n模型精确时误差化为解耦线性系统 $$\\ddot{\\mathbf{e}} + K_d \\dot{\\mathbf{e}} + K_p \\mathbf{e} = \\mathbf{0}$$（取 $$K_p = 225, \\; K_d = 30$$ 对应临界阻尼 $$\\omega_n = 15\\text{ rad/s}$$）。下方零依赖纯 Python 3 代码以 `1 kHz` 半隐式欧拉积分仿真高速圆轨迹（半径 `0.18 m`、$$\\omega = 6\\text{ rad/s}$$、线速 `1.08 m/s`）：\n\n```python\nimport math\nm1, m2, L1, L2, l1, l2, g = 3.0, 2.0, 0.6, 0.5, 0.3, 0.25, 9.81\nI1, I2 = m1*L1*L1/12, m2*L2*L2/12\ndef dyn(q, qd, pay=0.0):\n    me = m2 + pay; le = (m2*l2 + pay*L2) / me\n    Ie = I2 + m2*(le-l2)**2 + pay*(L2-le)**2\n    c2, s2 = math.cos(q[1]), math.sin(q[1]); h = -me*L1*le*s2\n    m11 = I1 + Ie + m1*l1*l1 + me*(L1*L1 + le*le + 2*L1*le*c2)\n    m12, m22 = Ie + me*(le*le + L1*le*c2), Ie + me*le*le\n    g1 = (m1*l1+me*L1)*g*math.cos(q[0]) + me*le*g*math.cos(q[0]+q[1])\n    return (m11,m12,m22), (h*qd[1],h*(qd[0]+qd[1]),-h*qd[0]), (g1, me*le*g*math.cos(q[0]+q[1]))\nfk = lambda q: (L1*math.cos(q[0])+L2*math.cos(q[0]+q[1]), L1*math.sin(q[0])+L2*math.sin(q[0]+q[1]))\ndef ref(t, eps=1e-4):\n    def ik(s):\n        x, y = 0.65+0.18*math.cos(6*s), 0.18*math.sin(6*s)\n        q2 = math.acos(max(-1.0, min(1.0, (x*x+y*y-L1*L1-L2*L2)/(2*L1*L2))))\n        return math.atan2(y,x)-math.atan2(L2*math.sin(q2),L1+L2*math.cos(q2)), q2\n    q0, qp, qm = ik(t), ik(t+eps), ik(t-eps)\n    return q0, ((qp[0]-qm[0])/(2*eps),(qp[1]-qm[1])/(2*eps)), ((qp[0]-2*q0[0]+qm[0])/eps**2,(qp[1]-2*q0[1]+qm[1])/eps**2)\ndef run(mode, pay=0.0):\n    dt, Kp, Kd = 0.001, 225.0, 30.0\n    q, qd = list(ref(0)[0]), list(ref(0)[1]); errs, mt1, mt2, mc = [], 0, 0, 0\n    for k in range(1200):\n        q_d, qd_d, qdd_d = ref(k*dt); px, py = fk(q); dx, dy = fk(q_d)\n        errs.append(math.hypot(px-dx, py-dy)*1000)\n        e, ed = (q_d[0]-q[0], q_d[1]-q[1]), (qd_d[0]-qd[0], qd_d[1]-qd[1])\n        M, C, G = dyn(q, qd, 0.0); c1, c2 = C[0]*qd[0]+C[1]*qd[1], C[2]*qd[0]\n        if mode == 'PD': tau = (Kp*e[0]+Kd*ed[0], Kp*e[1]+Kd*ed[1])\n        elif mode == 'PD+G': tau = (Kp*e[0]+Kd*ed[0]+G[0], Kp*e[1]+Kd*ed[1]+G[1])\n        else:\n            v0, v1 = qdd_d[0]+Kp*e[0]+Kd*ed[0], qdd_d[1]+Kp*e[1]+Kd*ed[1]\n            tau = (M[0]*v0+M[1]*v1+c1+G[0], M[1]*v0+M[2]*v1+c2+G[1])\n        mt1, mt2, mc = max(mt1,abs(tau[0])), max(mt2,abs(tau[1])), max(mc,abs(c1),abs(c2))\n        (m11,m12,m22), Ct, Gt = dyn(q, qd, pay)\n        r1, r2 = tau[0]-(Ct[0]*qd[0]+Ct[1]*qd[1])-Gt[0], tau[1]-Ct[2]*qd[0]-Gt[1]\n        det = m11*m22 - m12*m12; a = ((m22*r1-m12*r2)/det, (-m12*r1+m11*r2)/det)\n        for i in range(2): qd[i] += a[i]*dt; q[i] += qd[i]*dt\n    return math.sqrt(sum(v*v for v in errs)/len(errs)), max(errs), mt1, mt2, mc\nfor tag, m, p in [('独立PD','PD',0),('PD+重力','PD+G',0),('CTC精确','CTC',0),('CTC+0.5kg','CTC',0.5)]:\n    r, mx, t1, t2, c = run(m, p)\n    print(f'{tag:10s} RMS={r:5.2f}mm Max={mx:5.2f}mm tau=({t1:4.1f},{t2:4.1f}) cor={c:.2f}')\n```\n\n四组工况的 `1 kHz` 定量对照如下（相同增益 `Kp = 225, Kd = 30`）：\n\n| 控制方案与工况 | RMS 误差 | 最大误差 | 峰值力矩 $$(|\\tau_1|, |\\tau_2|)$$ | 峰值科氏 |\n|---|---:|---:|---:|---:|\n| **独立关节 PD** | `52.07 mm` | `81.56 mm` | `(26.5, 6.8) N·m` | `1.76 N·m` |\n| **PD + 重力补偿** | `19.86 mm` | `34.96 mm` | `(27.8, 6.8) N·m` | `1.80 N·m` |\n| **计算力矩 CTC（精确模型）** | **`0.36 mm`** | **`0.50 mm`** | **`(26.5, 6.2) N·m`** | `1.45 N·m` |\n| **计算力矩 CTC（+0.5 kg 负载）** | `25.89 mm` | `47.19 mm` | `(29.6, 10.6) N·m` | `1.67 N·m` |\n\n峰值电机力矩未增反降，精准逆动力学前馈却把 RMS 跟踪误差狂降 **145 倍** 至 **`0.36 mm`** ！\n\n依据：[MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)](https://underactuated.mit.edu/)；[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)\n\n## 三、模型失配、递推牛顿-欧拉与工程排雷\n\n表末一行敲响警钟：抓起 `0.5 kg` 未知负载后，前馈失配令 CTC 误差反弹至 **`25.89 mm`** ！产线落地须守三道防线：① **用 $$O(n)$$ 递推牛顿-欧拉（RNEA）替代手写展开**——6/7 轴显式项数以千计，Pinocchio 与 MuJoCo 均以 RNEA 微秒级求逆动力学；② **线性化辨识与负载表联动**——动力学对惯性参数向量严格线性（$$\\mathbf{Y}\\boldsymbol{\\theta} = \\boldsymbol{\\tau}$$），离线激励轨迹最小二乘标定本体与摩擦，上线按夹爪称重或 MES 切换负载表；③ **防力矩饱和与 DOB 兜底**——饱和会瞬间瓦解反馈线性化，须联合加速度缩放与扰动观测器吸收未建模摩擦。\n\n依据：[MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)](https://underactuated.mit.edu/)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)\n\n## 使用时注意\n\n- 刚体模型未含谐波减速器柔性扭转、齿隙与 Stribeck 静摩擦，超高速轻量化机械臂须叠加柔性抑振与摩擦前馈标定。\n\n参考权威来源：[MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)](https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)](https://underactuated.mit.edu/)；[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)。\n\n教学案例为合成刚体动力学闭环仿真情境，仅用于控制理论与算法训练，真实高速机械臂调试必须严格设置软硬件力矩限幅与急停安全联锁。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "ros2-docs",
-        "version": "a674fbd1b1ce1e7b68714422ca87a56bb5d6a97ae7b87511dd969ce9c148c8e7",
-        "title": "ROS 2 (Jazzy) 机器人中间件官方架构与开发手册",
-        "author": "Open Robotics / ROS 2",
-        "url": "https://docs.ros.org/en/jazzy/index.html",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S2工业与科研机器人标准中间件文档；支撑节点通信、TF2坐标树与实时控制。",
+        "id": "mit-2003-dynamics",
+        "version": "2929de5dd49fb25c5b7fb32c227be75ac6b654bc4e265951ecc2872ee1cf6f7d",
+        "title": "MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Mechanical Engineering",
+        "url": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院工程动力学核心公开课，提供刚体平动与转动动能、广义坐标与欧拉-拉格朗日方程标准推导。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
-      },
-      {
-        "id": "ros2-rclcpp-releases",
-        "version": "7989c0a1bb9e73b9f6fa38f1936d25ad6892a426fca378eef99955ab485a803f",
-        "title": "ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流",
-        "author": "ROS 2",
-        "url": "https://github.com/ros2/rclcpp/releases.atom",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S2机器人核心执行器发布流；追踪实时回调组与DDS QoS演进。",
-        "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "modern-robotics",
-        "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+        "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
         "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
-        "author": "Northwestern University",
+        "author": "Northwestern University · Lynch & Park",
         "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S3顶级大学机器人学经典开源教材；支撑正逆运动学、雅可比矩阵与轨迹规划。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "西北大学 Lynch 与 Park 机器人学经典开源教材，系统涵盖 SE(3) 刚体变换、DH 与指数积正逆运动学、几何雅可比、拉格朗日动力学与力控基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
-        "id": "arxiv-cs-ro",
-        "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
-        "title": "arXiv cs.RO 机器人学、运动规划与具身感知论文流",
-        "author": "arXiv cs.RO",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1机器人前沿论文流；追踪运动学控制、SLAM与工业机械臂学习控制。",
+        "id": "mit-6832-underactuated",
+        "version": "eb266d113609431ca6e8b0ab3b5ebe7d8100abcde78c48a69d3336dff8e6db5c",
+        "title": "MIT 6.832: Underactuated Robotics — Algorithms for Walking, Running, Swimming, Flying, and Manipulation (Russ Tedrake)",
+        "author": "MIT · Russ Tedrake",
+        "url": "https://underactuated.mit.edu/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院欠驱动与非线性机器人控制公开课，深入剖析机械臂非线性耦合动力学、计算力矩反馈线性化与模型摄动鲁棒边界。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-mujoco-releases",
+        "version": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d",
+        "title": "MuJoCo 物理动力学与机器人仿真引擎官方版本发布流",
+        "author": "Google DeepMind · MuJoCo",
+        "url": "https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "MuJoCo 物理动力学与机器人仿真引擎官方发布流，支撑多刚体正逆动力学、雅可比微分求解与接触力数值验证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "在 ROS 2 移动机器人系统中，激光雷达以 `20 Hz` 高频广播实时点云用于紧急避障，同时任务调度器偶尔下发一次「目标任务点」指令。这两类 Topic 应分别配置哪种 DDS Reliability QoS 策略？",
+    "question": "某 2-DOF 竖直面机械臂追踪高速圆轨迹时，使用独立关节 PD 控制出现严重轨迹下垂与高速拐角拖尾；改用精确模型的计算力矩控制（CTC）后误差骤降百余倍。其最核心的数学机理是什么？",
     "options": [
-      "激光雷达点云用 BEST_EFFORT + KEEP_LAST(1)（丢一帧旧点云绝不重传阻塞，只吃最新帧）；任务目标指令用 RELIABLE（确保关键命令必达不丢包）",
-      "两者全部用 RELIABLE + KEEP_ALL，确保 5 秒前的旧雷达点云也要一个不落地补传回来",
-      "两者全部用 BEST_EFFORT，任务目标丢了也没关系"
+      "CTC 利用逆动力学模型提前补偿了构型相关惯性耦合、科氏/离心力与重力矩，将非线性耦合系统反馈线性化为解耦的常系数二阶线性误差系统。",
+      "CTC 将电机峰值力矩强行放大了 10 倍，用蛮力压扁了机械臂的全部轨迹误差。",
+      "CTC 绕开了关节速度微分计算，从而彻底消除了所有传感器的测量噪声与未知负载影响。"
     ],
     "correctIndex": 0,
-    "explanation": "这就是 **ROS 2 DDS QoS 实时通信策略** 的经典实战！高速传感器流里「500 ms 前的过时重传点云」比丢帧更危险——它会造成严重队头阻塞让避障拿到过时障碍物坐标！因此高频传感器选 `BEST_EFFORT + depth=1`，关键控制状态/地图选 `RELIABLE + TRANSIENT_LOCAL`（迟到订阅者也能拿到最新地图）！"
+    "explanation": "在相同 PD 增益下，CTC 与独立 PD 的峰值电机力矩几乎相当，它之所以将 RMS 误差从 `52.07 mm` 压至 `0.36 mm`，靠的是精确逆动力学前馈抵消了 $$\\mathbf{M}(\\mathbf{q}), \\mathbf{C}(\\mathbf{q},\\dot{\\mathbf{q}}), \\mathbf{g}(\\mathbf{q})$$ 耦合项，使闭环误差服从线性方程 $$\\ddot{\\mathbf{e}} + K_d \\dot{\\mathbf{e}} + K_p \\mathbf{e} = \\mathbf{0}$$；但若出现未知负载摄动，模型失配仍会导致误差回弹。"
   },
   "concepts": [
-    "TF2 坐标树与时间同步外推",
-    "多传感器融合与里程计漂移",
-    "三次与五次多项式平滑轨迹",
-    "ROS 2 DDS QoS 实时通信策略"
+    "欧拉拉格朗日动力学方程",
+    "构型相关惯性矩阵与科氏离心力",
+    "重力补偿与逆动力学前馈",
+    "计算力矩控制反馈线性化"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成机器人刚体动力学第 3 节编审：涵盖欧拉-拉格朗日能量推导、惯性/科氏/重力耦合剖析、1 kHz RK4 纯 Python 闭环对比（独立 PD vs PD+G vs CTC 及 +0.5 kg 负载摄动）、RNEA 与参数线性化排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "ros2-docs": "a674fbd1b1ce1e7b68714422ca87a56bb5d6a97ae7b87511dd969ce9c148c8e7",
-      "ros2-rclcpp-releases": "7989c0a1bb9e73b9f6fa38f1936d25ad6892a426fca378eef99955ab485a803f",
-      "modern-robotics": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
-      "arxiv-cs-ro": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
+      "mit-2003-dynamics": "2929de5dd49fb25c5b7fb32c227be75ac6b654bc4e265951ecc2872ee1cf6f7d",
+      "modern-robotics": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
+      "mit-6832-underactuated": "eb266d113609431ca6e8b0ab3b5ebe7d8100abcde78c48a69d3336dff8e6db5c",
+      "gh-mujoco-releases": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d"
     },
     "sourceUrls": {
-      "ros2-docs": "https://docs.ros.org/en/jazzy/index.html",
-      "ros2-rclcpp-releases": "https://github.com/ros2/rclcpp/releases.atom",
+      "mit-2003-dynamics": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/",
       "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
-      "arxiv-cs-ro": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5"
+      "mit-6832-underactuated": "https://underactuated.mit.edu/",
+      "gh-mujoco-releases": "https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8"
     },
-    "contractHash": "1109e340b78020cc61ee4c7ef2caab91ac9306f47863e268ef186fd97ce2a199"
+    "contractHash": "41e4d25d66d1a20a9025a05c4bad6b292d209d91aa7e0f6d0c7a8f7ed07a5931"
   }
 }

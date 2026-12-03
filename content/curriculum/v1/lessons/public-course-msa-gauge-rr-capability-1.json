@@ -2,195 +2,211 @@
   "snapshot": {
     "unit": {
       "id": "public-course-msa-gauge-rr-capability-1",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "title": "测量可信底座：偏倚、线性、稳定性与有效类别数（ndc）核验",
-      "subtitle": "在花 500 万换精密 CNC 机床之前，先花半天给量具做体检！分辨力不足或线性漂移的量具会把所有质量改进拖进死胡同。",
+      "subtitle": "内置「ndc 为什么必须 ≥5，偏倚和重复性差在哪」10 分钟速通卡：用纯 Python 回归标准件全量程偏倚与线性斜率，仿真粗刻度量化如何令控制图陷入阶梯失灵。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-msa-gauge-rr-capability-1-goal-1",
-          "statement": "能严格区分测量系统的偏倚（准确度）、线性、稳定性与重复性/再现性（精密度），并用控制图核查量具随时间漂移。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 回归标准件全量程偏倚与线性斜率，核查量具在低端/高端量程是否存在系统性失真。",
+          "evidence": "能够独立拟合 Bias = b0 + b1 * Ref 线性模型并完成斜率 t 检验，区分单点零点偏倚与跨量程比例失真。"
         },
         {
           "id": "public-course-msa-gauge-rr-capability-1-goal-2",
-          "statement": "能依据公差带与零件真实过程变差核算量具分辨力十分之一法则与有效类别数（ndc >= 5）。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "计算量具分辨力十分之一法则与有效类别数 ndc（≥5 合格门禁），解释为何量具刻度太粗会导致控制图出现阶梯失灵。",
+          "evidence": "能够核算 ndc 并运行量化截断仿真，定量说明粗糙刻度导致零极差子组激增与 R 图控制限塌陷的机理。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-msa-gauge-rr-capability-1-start-1",
-          "statement": "建议结合《质量工程进阶：测量系统分析（MSA）与过程能力指数（Cpk/Ppk）核验》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "某精密轴颈的公差要求是 $10.00 \\pm 0.02\\text{ mm}$（总公差宽度 $0.04\\text{ mm}$），但产线检验员用的是最小分度值为 `0.02 mm` 的旧游标卡尺。这种配置最致命的测量缺陷是什么？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议先修完工业质量底座课程的测量不确定度与控制图内容；若想先打通量具分辨力与偏倚直觉，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某精密零件真实过程标准差 $$\\sigma_p = 0.0150\\,\\text{mm}$$。现有一台量具的综合测量波动 $$\\sigma_{\\text{GRR}} = 0.0065\\,\\text{mm}$$，按 AIAG 有效类别数公式 $$\\text{ndc} = \\lfloor 1.41 \\cdot \\sigma_p / \\sigma_{\\text{GRR}} \\rfloor$$ 计算，该量具是否满足过程控制门禁（$$\\text{ndc} \\ge 5$$）？",
+          "ifUnknown": "先做起点自测直观体验 ndc 计算门槛，再展开「10 分钟速通卡」建立物理直觉并进入全量程线性与稳定性核验。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含分辨力 ndc 与偏倚/重复性 10 分钟速通卡、全量程线性 OLS 回归与量化阶梯纯 Python 仿真、量具稳定性控制图及排雷练习。"
       },
       "materials": [
         {
+          "id": "nist-gauge-rr",
+          "version": "da678a82df921352e8f7a8f477a88d40735300bdde8b1c5caec782136ef8285b"
+        },
+        {
           "id": "nist-measurement",
-          "version": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f"
+          "version": "ee3f46d8a8d06b57a27bf7c8e8474e6b8d2affa632efa8cf1a2fee73f5a60b76"
         },
         {
           "id": "nist-control",
-          "version": "7eb9fdb9f4b39a3ca3a93bc6bf8718383825be1a12806f36a7be50af0a930aa8"
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
         }
       ],
       "activities": [
         {
           "id": "public-course-msa-gauge-rr-capability-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某注塑件关键孔径规格为 $$20.00 \\pm 0.10\\text{ mm}$$，历史过程真实标准差 $$\\sigma_{\\text{Part}} = 0.025\\text{ mm}$$。\n1. 按十分之一分辨力法则，该工位量具最小分度值最高不得超过多少 mm？\n2. 现测得某光学影像仪的重复性 $$\\sigma_{\\text{EV}} = 0.005\\text{ mm}$$，再现性 $$\\sigma_{\\text{AV}} = 0.008\\text{ mm}$$（无显著交互项）。计算合成测量标准差 $$\\sigma_{\\text{GRR}} = \\sqrt{\\sigma_{\\text{EV}}^2 + \\sigma_{\\text{AV}}^2}$$、有效类别数 **$$ndc$$**，并指出该影像仪的误差大头来自设备本身还是人员操作手法？",
+          "instructions": "计量室对一台量程 `0–60 mm` 的在线激光测径仪开展全量程偏倚与线性评估，选取 `5` 支溯源标准棒（真值分别覆盖 `10, 20, 30, 40, 50 mm`），每支标准棒连续复测 `10` 次（共 `50` 组数据）。线性最小二乘回归给出偏倚方程 $$\\widehat{\\text{Bias}} = -0.01223 + 0.00178 \\cdot \\text{Ref}$$（单位 `mm`），斜率标准误 $$\\text{SE}(b_1) = 0.000074$$，决定系数 $$R^2 = 0.923$$。另已知该测径仪在 `10 mm` 零端平均偏倚仅 `+0.0043 mm`（$$t = 1.59$$），而在 `50 mm` 高端平均偏倚飙升至 `+0.0776 mm`（$$t = 45.97$$）。\n\n请完成三步 MSA 核查：\n1. 根据 **测量偏倚与线性校准** 结果计算斜率检验值 $$t_{b_1}$$ 与线性百分比 `|b1| × 100%`，指出为什么“只在 `10 mm` 处做单点零校”会酿成大祸；\n2. 某班组同时用一台分度值 `0.040 mm` 的数显卡尺监控真实标准差 $$\\sigma_p = 0.0150\\,\\text{mm}$$ 的零件，结合 **分辨力与有效类别数 ndc** 与十分之一法则，预判其 $$R$$ 控制图会出现什么典型畸变；\n3. 说明投产后为何还必须长期运行 **量具稳定性控制图** ，而非一年送检一次即可高枕无忧。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "公差带宽 0.20mm -> 分度值 <= 0.02mm（按过程6σ=0.15mm则更严 <= 0.015mm）；σ_GRR = sqrt(0.005^2 + 0.008^2) = 0.00943mm；ndc = floor(1.41 * 0.025 / 0.00943) = floor(3.74) = 3 (<5 不合格！)。",
+              "text": "斜率显著性按 $$t_{b_1} = |b_1| / \\text{SE}(b_1)$$ 判断（自由度 `48` 的双侧 `95%` 临界值约 `2.01`）；十分之一法则要求分度值 $$d \\le 6\\sigma_p / 10$$（过程控制场景）且公差十分之一。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **分辨力上限**：按公差带宽 $$0.20\\text{ mm}$$ 的 1/10 需 $$\\le 0.02\\text{ mm}$$，按过程 6σ（$$0.15\\text{ mm}$$）的 1/10 需 $$\\le 0.015\\text{ mm}$$，工程上直接选用 **`0.001 mm` 分辨率**最为稳妥。\n2. **方差合成与诊断**：\n   - $$\\sigma_{\\text{GRR}} = \\sqrt{0.005^2 + 0.008^2} = \\sqrt{0.000089} \\approx \\mathbf{0.00943\\text{ mm}}$$；\n   - $$ndc = \\lfloor 1.41 \\times 0.025 / 0.00943 \\rfloor = \\lfloor 3.74 \\rfloor = \\mathbf{3}$$（**< 5，不达标！**）；\n   - 方差占比：再现性 AV 方差 $$0.000064$$ 占总测量方差的 **71.9%**，远超设备重复性 EV（28.1%）！整改优先级不是换更贵设备，而是立刻加装**定位夹具与标准化对焦 SOP**消除操作员间手法差异！",
+              "text": "1. **全量程线性失真诊断**：斜率 $$t_{b_1} = 0.00178 / 0.000074 \\approx 24.0 \\gg 2.01$$，线性度误差约 `0.178%`，$$R^2 = 0.923$$ 说明偏倚随尺寸增大呈极显著线性爬升。若只在 `10 mm` 低端校零（偏倚仅 `+0.0043 mm` 且不显著），检验员会误判量具完全准确，结果一测到 `50 mm` 大件就会系统性高报 `+0.0776 mm`，导致大量合格大件被误判报废或工艺中心被错误调偏。\n2. **粗糙分辨力的控制图畸变**：零件 `6σ` 总自然宽度仅 `0.090 mm`，十分之一法则要求量具分辨力至少达到 `0.009 mm`（实用选 `0.001 mm`）。使用 `0.040 mm` 粗刻度卡尺时，整个过程 `6σ` 只覆盖约 `2` 个刻度格，样本极差 `R` 只能离散取极少数台阶值（仿真显示仅 `3` 个取值且超过三分之一子组出现 `R = 0`），导致 $$\\bar{R}$$ 被低估、控制限扭曲，控制图呈现明显阶梯状并丧失预警能力。\n3. **量具稳定性控制图必要性**：偏倚与线性只是某一天静态校准的快照；产线温湿波动、探头磨损、镜片积灰或机械磕碰都会让量具在送检周期中途悄然漂移。定期用固定标准件在现场打点绘制稳定性 $$\\bar{X}\\text{-}R$$ 图，才能在漂移污染大批产品前第一时间拦截。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-msa-gauge-rr-capability-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-msa-gauge-rr-capability-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某精密轴颈的公差要求是 $10.00 \\pm 0.02\\text{ mm}$（总公差宽度 $0.04\\text{ mm}$），但产线检验员用的是最小分度值为 `0.02 mm` 的旧游标卡尺。这种配置最致命的测量缺陷是什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "某精密零件真实过程标准差 $$\\sigma_p = 0.0150\\,\\text{mm}$$。现有一台量具的综合测量波动 $$\\sigma_{\\text{GRR}} = 0.0065\\,\\text{mm}$$，按 AIAG 有效类别数公式 $$\\text{ndc} = \\lfloor 1.41 \\cdot \\sigma_p / \\sigma_{\\text{GRR}} \\rfloor$$ 计算，该量具是否满足过程控制门禁（$$\\text{ndc} \\ge 5$$）？",
       "transfer": {
         "id": "public-course-msa-gauge-rr-capability-1-transfer",
-        "version": "2.0.0",
-        "prompt": "为什么把同一枚标准量块连测 5 次发现偏倚仅 `+0.001 mm`（精度看似极高），却依然不能直接放行该量具投入量产检测？",
+        "version": "3.0.0",
+        "prompt": "一家电机轴加工厂准备为新客户提交测量系统分析报告。质量员从车间随机抽了 `10` 件刚刚生产出来的合格品做初评，发现算出来的有效类别数只有 `ndc = 3`（不合格）。为了“救活”这份报告，车间主任让手下专门从废品箱里翻出 `2` 件严重超差的大废品和 `2` 件极小废品混进样本重新测了一遍，结果 `ndc` 瞬间飙升到了 `11`，大家准备签字放行。\n\n请运用 **分辨力与有效类别数 ndc** 的数学公式与 **重复性与再现性拆解** 逻辑：\n1. 拆穿把废品塞进样本为何能让 `ndc` 虚假暴涨；\n2. 说明这台真实能力仅 `ndc = 3` 的量具一旦被错误放行到正常产线，会对日常 SPC 监控造成哪些具体后果，以及正确补救路径。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "你的 ndc 虚假飙升机理与误放行风险分析",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "合规样本抽样准则与真实量具改进方案",
             "type": "text"
           }
         ],
-        "reference": "单点标准块只检验了**某一固定尺寸上的偏倚与瞬时重复性**，完全没有检验：① 全量程其他尺寸点的**线性漂移**；② 不同操作员/班次之间的**再现性（AV）**；③ 随环境温度或数周磨损变化的**稳定性**。必须完成全项 MSA 五性体检才能正式放行！",
+        "reference": "1. **塞入废品拉高 ndc 的数学假象**：$$\\text{ndc} = \\lfloor 1.41 \\cdot \\sigma_p / \\sigma_{\\text{GRR}} \\rfloor$$ 的分子是样本所代表的零件真实标准差 $$\\sigma_p$$。量具自身误差 $$\\sigma_{\\text{GRR}}$$ 丝毫未变，硬塞进极端废品只是人为把分子 $$\\sigma_p$$ 吹大三倍以上，制造出“量具很灵敏”的纸面幻觉。\n2. **误放行后果与合规补救**：回到正常稳定产线后，真实零件波动远比废品箱窄，量具实际仍处于 `ndc = 3` 盲区——根本分不清工艺是在微小漂移还是平稳运行，且测量噪声将吞噬近 `40%` 的过程总变差，令 $$C_{pk}$$ 被严重压低。正确做法是：① 严守样本代表性原则，抽取覆盖真实正常生产全周期的 `10` 个典型零件（或用历史过程总标准差作基准）；② 若真实 `ndc < 5`，拆解 $$\\sigma_{\\text{GRR}}^2 = \\sigma_{\\text{EV}}^2 + \\sigma_{\\text{AV}}^2$$，定位是换高分辨传感器（降 EV）还是改造定心夹具与作业标准（降 AV），从根源压低分母而非篡改分子。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确算对 σ_GRR、ndc 并锁定主矛盾 AV vs EV",
+          "label": "偏倚、全量程线性回归与量具稳定性闭环",
           "anchors": [
             {
               "level": 0,
-              "description": "把 σ_EV 与 σ_AV 直接相加（0.013）而非按方差平方和开方。"
+              "description": "认为单点校零就能保证全量程准确，或忽略量具随时间的稳定性漂移监控。"
             },
             {
               "level": 1,
-              "description": "算对 σ_GRR = 0.00943，但忘记向下取整得出 ndc=3 或漏析 AV 占 71.9%。"
+              "description": "了解偏倚、线性与稳定性的定义，但不能运用 OLS 回归斜率 t 检验量化线性失真或梳理 MSA 核验先后顺序。"
             },
             {
               "level": 2,
-              "description": "精准算出 σ_GRR = 0.00943、ndc = 3 (<5)，并定位再现性 AV 主因提出夹具/SOP 整改。"
+              "description": "熟练回归并检验全量程偏倚与线性斜率，明确稳定性控制图的作用，并严格遵循先分辨力、再稳定性与偏倚线性、后 R&R 的校验次序。"
             }
           ],
-          "remediation": "复查正文第二节 ndc 公式与方差合成法则。",
+          "remediation": "重读第 1 节偏倚与线性 OLS 模型，复跑第 3 节 Python 脚本核查 10–50 mm 五档标准棒偏倚爬升与 t 值变化。",
           "goalIds": [
             "public-course-msa-gauge-rr-capability-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "清晰识别单点校准的盲区与 MSA 五性完备性",
+          "label": "十分之一分辨力法则、ndc 门禁与阶梯失灵辨析",
           "anchors": [
             {
               "level": 0,
-              "description": "认为单点校准合格就代表全量程可靠。"
+              "description": "不理解 ndc 含义或认为只要量具能读出数字就能用来画控制图，未能识破通过掺入极端件虚抬 ndc 的漏洞。"
             },
             {
               "level": 1,
-              "description": "提到线性，但漏掉再现性与时间稳定性。"
+              "description": "会计算 ndc ≥ 5 门禁，但未能从量化截断与零极差子组角度解释粗刻度为何让 R 图失灵。"
             },
             {
               "level": 2,
-              "description": "系统列出线性、再现性与时间稳定性三大未覆盖风险。"
+              "description": "精准核算十分之一法则与 ndc 门禁，结合仿真揭示粗糙刻度引发的阶梯塌陷，并能拆穿样本跨度失真误区。"
             }
           ],
-          "remediation": "复查正文偏倚、线性、稳定性与 Python 线性漂移脚本。",
+          "remediation": "重读「10 分钟速通卡」与第 2 节 ndc 推导，对比第 3 节 0.001 / 0.010 / 0.040 mm 三档刻度下极差 R 离散取值个数与零极差占比。",
           "goalIds": [
             "public-course-msa-gauge-rr-capability-1-goal-2"
           ]
         }
       ],
-      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
+      "judgment": "本节采用量具偏倚线性建模与分辨力门禁判别双项量规自评，程序核查提交完整度；教学数据为合成计量校准情境，不替代企业实验室认可（ISO/IEC 17025）程序。"
     },
     "dataset": {
       "id": "public-course-msa-gauge-rr-capability-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工业质量与机电控制工程情境",
-      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
-      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "五档标准棒全量程偏倚线性回归与三档分辨力量化阶梯仿真情境",
+      "provenance": "基于 NIST/SEMATECH 工程统计手册测量过程表征与 Gauge R&R 章节及 AIAG MSA 规范构建的教学合成数据集。",
+      "purpose": "训练学习者执行偏倚线性 OLS 回归检验、核算 ndc 有效类别数，并定量观察粗糙分辨力对 Xbar-R 极差图的阶梯破坏。",
+      "grain": "5 档标准件 × 10 次重复读数（50 点线性回归）、3 档 %GRR/ndc 对比，以及 50 组 n=5 零件在 3 种分度值下的量化极差序列。",
+      "coverage": "覆盖分点偏倚 t 检验、线性斜率与 R²、ndc 门禁分档、极差 R 离散取值数及零极差子组占比。",
+      "timeSemantics": "静态多量程标准件校准截面与离散抽样子组量化仿真。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "AIAG 线性模型假定偏倚与参考真值近似呈一次线性关系；若传感器存在二次弯曲或迟滞回差，需引入多项式回归或正反行程双向标定。",
+        "ndc 的样本估计高度依赖所选零件是否真实代表产线过程总变差 σ_p，样本跨度过窄或人为夸大都会导致误判。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 测量可信底座：偏倚、线性、稳定性与有效类别数（ndc）核验\n\n观测到的总质量方差永远等于两项之和：$$\\sigma_{\\text{总}}^2 = \\sigma_{\\text{零件真实}}^2 + \\sigma_{\\text{测量}}^2$$。如果不先测准 $$\\sigma_{\\text{测量}}^2$$，一切良率分析都是在迷雾里瞎调参数。\n\n## 学完能做什么\n\n- 落地 **测量偏倚与线性校准** 与 **量具稳定性控制图**，守住计量溯源基准。\n- 量化校验 **分辨力与有效类别数 ndc**，理清 **重复性与再现性拆解** 的物理来源。\n\n## 一、测量偏倚与线性校准、量具稳定性控制图\n\n1. **测量偏倚与线性校准**：**偏倚（Bias）**是重复测量标准件均值与溯源真值之差（系统偏移）；**线性（Linearity）**核查该偏倚在量具整个工作量程（低、中、高标准块）是否恒定——若测小尺寸偏低、测大尺寸偏高，简单调零点根本修不好，必须检查传感器非线性或机械间隙！\n2. **量具稳定性控制图**：每天早晚用同一枚黄金标准件在量具上测 3–5 次画 $$\\bar{X}-R$$ 控制图；若均值出现趋势性爬坡，说明量具磨损、温漂或校准失效，必须立刻停用送检。\n\n## 二、分辨力与有效类别数 ndc、重复性与再现性拆解\n\n1. **分辨力与有效类别数 ndc**：衡量量具把零件真实变差切分成多少个互不重叠置信区间的整数指标：\n\n   $$\n   ndc = \\left\\lfloor 1.41 \\times \\frac{\\sigma_{\\text{Part}}}{\\sigma_{\\text{GRR}}} \\right\\rfloor\n   $$\n\n   AIAG 要求 **$$ndc \\ge 5$$**；若 $$ndc = 1$$ 或 $$2$$，说明该量具连“合格件里的偏大/偏小”都分不清，彻底丧失过程监控能力！\n2. **重复性与再现性拆解**：\n   - **重复性（EV, Equipment Variation）**：**同一人、同一量具、短时间重复测同一零件**的波动 → 反映设备本身固有噪声或夹具松动；\n   - **再现性（AV, Appraiser Variation）**：**不同检验员用同一量具测同一批零件**的均值差异 → 反映操作手法不统一、读数视差或 SOP 培训缺位！\n\n## 三、Python 可复算：测量偏倚 t 检验与线性回归核验\n\n```python\nimport math\nimport numpy as np\n\n# 5 块溯源标准块（真值 mm）与每块 4 次实测读数\nrefs = np.array([2.0, 4.0, 6.0, 8.0, 10.0])\nobs = np.array([\n    [2.001, 2.002, 2.000, 2.001],\n    [4.003, 4.002, 4.004, 4.003],\n    [6.006, 6.005, 6.007, 6.006],\n    [8.009, 8.008, 8.010, 8.009],\n    [10.012, 10.011, 10.013, 10.012],\n])\nbiases = obs - refs[:, None]\nmean_bias = biases.mean(axis=1)\n# 线性拟合 bias = a + b * ref\nslope, intercept = np.polyfit(refs, mean_bias, 1)\nprint(\"各量程点平均偏倚(mm):\", [round(float(x), 4) for x in mean_bias])\nprint(f\"线性斜率 = {slope:.5f} (每增1mm偏倚漂移{slope*1000:.2f}um) | 截距 = {intercept:+.5f} mm\")\nprint(\"诊断: 明显存在正向线性漂移(比例因子校准错误)，不可仅靠调零修复!\")\n```\n\n## 使用时注意\n\n- 做 MSA 评估抽选的 10 个样件，必须**完整覆盖产线真实日常过程波动范围**（从下限附近到上限附近）；若偷懒连抓 10 个刚下线的极相似零件，会人为压小 $$\\sigma_{\\text{Part}}$$，把好量具冤枉判成不合格！\n\n参考权威来源：[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)",
+    "lesson": "# 测量可信底座：偏倚、线性、稳定性与有效类别数（ndc）核验\n\n当在线检测仪报出良率从 `99.5%` 跌到 `94%`，工程师最怕盲目拆修正常机床，最后却发现只是传感探头漂了，或者卡尺刻度太粗把连续工艺切成了锯齿台阶。测量系统分析（MSA）正是给检测系统自身做体检的工程学科。依据 NIST/SEMATECH 工程统计手册，本节先通过速通卡立住分辨力与误差拆解直觉，再打通 **测量偏倚与线性校准** 、 **量具稳定性控制图** 、 **分辨力与有效类别数 ndc** 及 **重复性与再现性拆解** 的前置底座。\n\n## 学完能做什么\n\n- 用纯 Python 回归标准件全量程偏倚与线性斜率，核查量具在低端/高端量程是否存在系统性失真。\n- 计算量具分辨力十分之一法则与有效类别数 ndc（≥5 合格门禁），解释为何量具刻度太粗会导致控制图出现阶梯失灵。\n\n## 【10 分钟速通卡】量具分辨力 ndc 为什么必须 ≥5，偏倚和重复性差在哪\n\n用两个画面三分钟刻进骨子里：\n\n1. **偏倚 vs 重复性（打靶直觉）**：十发子弹紧凑抱团全落在靶心右上角，叫 **重复性好但存在系统偏倚** ——校零拧两圈瞄准镜就中靶心；弹着点散成大网、平均位置恰好居中，叫 **偏倚为零但重复性极差** ——校零毫无用处，只能换修量具或夹具。再把“换不同射手产生的偏移”加进来，便是下节要深拆的 **再现性（AV）** 。\n2. **ndc 为什么必须 ≥ 5（体重秤称钻石直觉）**：若精密滚珠真实分布宽度仅 `0.09 mm`，拿分度值 `0.05 mm` 的粗尺去测，连续好坏零件全被强行归进 `1–2` 个大格里，像用体重秤称钻石一样指针不动。 **有效类别数（ndc）** 衡量量具能把真实零件波动清晰分成多少个不重叠台阶：`ndc < 2` 连大小件都分不清；唯有 `ndc ≥ 5`，控制图才能识别细微漂移而不退化为满屏零极差的阶梯。\n\n依据：[NIST/SEMATECH: Gauge R&R Studies & Measurement System Analysis](https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm)；[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)\n\n## 一、测量偏倚与线性校准、量具稳定性控制图与重复性/再现性全景\n\n完整 MSA 体检包含 **位置特性（准不准）** 与 **变差特性（稳不稳）** 两大板块，且须按序核查：\n\n1. **测量偏倚与线性校准（Bias & Linearity）**：单点偏倚等于观测均值减标准真值 $$b_i = \\bar{x}_i - x_{\\text{ref},i}$$。许多传感器“零点准、满量程歪”，因此须覆盖量程选 $$g \\ge 5$$ 个标准件、每件复测 $$m \\ge 10$$ 次，对偏倚 $$b_{ij} = x_{ij} - x_{\\text{ref},i}$$ 拟合一元线性回归：\n\n$$\n\\begin{aligned}\n\\widehat{\\text{Bias}} &= b_0 + b_1 \\cdot x_{\\text{ref}}, \\\\\n\\%\\text{Linearity} &= |b_1| \\times 100\\%, \\\\\nt_{b_1} &= \\frac{|b_1|}{\\text{SE}(b_1)}\n\\end{aligned}\n$$\n\n一旦 $$t_{b_1}$$ 显著超临界值，单点校零即失效，必须做多点标定或硬件增益修正。\n2. **量具稳定性控制图（Stability）**：校准证只代表送检当天的静态准确度。现场须用固定标准主件按班/日打点绘制稳定性 $$\\bar{X}\\text{-}R$$ 图，第一时间捕获温漂、积灰或探头磨损—— **量具自身都不稳定时，算出的任何 Gauge R&R 都是噪音** 。\n3. **重复性与再现性拆解（R&R 全景）**：确认位置无漂移后，将测量总方差拆为设备短期抖动（EV）与跨人/夹具差异（AV）：\n\n$$\n\\sigma_{\\text{GRR}}^2 = \\sigma_{\\text{EV}}^2 + \\sigma_{\\text{AV}}^2\n$$\n\n依据：[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 二、分辨力十分之一法则与有效类别数（ndc）量化门禁\n\n启动昂贵 MSA 试验前，先用两把尺子把关 **分辨力与有效类别数 ndc** ：\n\n- **显式分辨力（十分之一法则）**：最小刻度 $$d$$ 须不大于公差宽与真实过程 `6σ` 宽度的十分之一：\n\n$$\nd \\le \\frac{1}{10} \\min\\left(\\text{USL} - \\text{LSL},\\; 6\\sigma_p\\right)\n$$\n\n若 $$d$$ 过大，粗暴舍入令同组不同零件读成同一数值，极差 $$R$$ 频繁坍缩为 `0`。NIST 经验红线：若 `R` 图仅现 `1–3` 个离散水平，或超 `25%` 子组出现 `R = 0`，即属分辨力不足导致控制图阶梯失灵。\n- **有效类别数（ndc）**：由 `97%` 置信椭球投影导出的有效分辨台阶数（向下取整，最小记为 `1`）：\n\n$$\n\\text{ndc} = \\lfloor 1.41\\,\\sigma_p / \\sigma_{\\text{GRR}} \\rfloor\n$$\n\n其中 $$1.41 \\approx \\sqrt{2}$$ 源于在零件波动与测量误差构成的二维置信椭圆中，互不重叠的 `97%` 置信区间几何可容纳个数。行业准入门禁要求 **有效过程分辨** 满足 $$\\text{ndc} \\ge 5$$；`2–4` 仅能粗分高低，`ndc = 1` 几乎失明。当 `%GRR = 10%` 时 `ndc ≈ 14`；当 `%GRR = 27%` 时 `ndc` 恰卡在临界红线 `5`。在稳定性验证中，每次对同一标准件连续测 `3–5` 次，若长期稳定性控制图均值出现连续单侧漂移或单点越界，则须先排除温湿波动、夹具松动或传感器老化，再重新评估线性与 `ndc`。\n\n依据：[NIST/SEMATECH: Gauge R&R Studies & Measurement System Analysis](https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 三、纯 Python 仿真：全量程线性回归与粗刻度阶梯失灵核验\n\n下方零依赖纯 Python 3 代码完成：① `5` 档标准棒（`10–50 mm`，每档 `10` 次）偏倚 $$t$$ 检验与 OLS 线性回归；② 三档 `%GRR` 与 `ndc` 对比；③ `50` 组精密零件（$$\\sigma_p = 0.015\\,\\text{mm}$$）在 `0.001 / 0.010 / 0.040 mm` 三档刻度下的量化极差塌陷实验：\n\n```python\nimport math, random, statistics\n\nrng, refs, xs, bs = random.Random(101), [10.0, 20.0, 30.0, 40.0, 50.0], [], []\nfor r in refs:\n    b_i = [round(r - 0.015 + 0.0018 * r + rng.gauss(0.0, 0.008), 4) - r for _ in range(10)]\n    bm_i, sb = statistics.mean(b_i), statistics.stdev(b_i)\n    print(f\"Ref={r:4.1f}: bias={bm_i:+.4f}, s={sb:.4f}, t={abs(bm_i)/(sb/math.sqrt(10)):.2f}\")\n    xs.extend([r] * 10); bs.extend(b_i)\n\nxm, bm = statistics.mean(xs), statistics.mean(bs)\nsxx = sum((x - xm)**2 for x in xs)\nb1 = sum((x - xm) * (b - bm) for x, b in zip(xs, bs)) / sxx\nb0 = bm - b1 * xm\nsse = sum((b - (b0 + b1 * x))**2 for x, b in zip(xs, bs))\nse_b1 = math.sqrt(sse / (len(xs) - 2) / sxx)\nr2 = 1.0 - sse / sum((b - bm)**2 for b in bs)\nprint(f\"OLS: Bias={b0:+.5f}{b1:+.5f}*Ref | %Lin={abs(b1)*100:.3f}% | t={abs(b1)/se_b1:.2f} | R2={r2:.3f}\")\n\nsig_p = 0.0150\nfor lb, sg in [(\"精密\", 0.0014), (\"临界\", 0.0040), (\"粗糙\", 0.0065)]:\n    print(f\"{lb}: sig_GRR={sg:.4f}, %GRR={sg/math.sqrt(sig_p**2+sg**2)*100:.1f}%, ndc={int(1.41*sig_p/sg)}\")\n\nrng_q = random.Random(2026)\nsgs = [[10.0 + rng_q.gauss(0.0, 0.015) for _ in range(5)] for _ in range(50)]\nfor res in (0.001, 0.010, 0.040):\n    rs = [round(max(round(v/res)*res for v in g) - min(round(v/res)*res for v in g), 6) for g in sgs]\n    print(f\"res={res:.3f}mm: distinct_R={len(set(rs))}, zero_R={sum(r==0 for r in rs)}/50, Rbar={statistics.mean(rs):.4f}\")\n```\n\n运行输出精准捕获两类隐形故障：\n1. **零点准、高端歪的线性大坑**：`Ref = 10.0 mm` 偏倚仅 `+0.0043 mm`（$$t = 1.59$$），但 OLS 方程 $$\\widehat{\\text{Bias}} = -0.01223 + 0.00178 \\cdot \\text{Ref}$$ 斜率检验高达 **`t = 23.98`** （$$R^2 = 0.923$$），`50.0 mm` 处偏倚飙至 **`+0.0776 mm`** （$$t = 45.97$$），单点校零彻底失效。\n2. **三档分辨力 `ndc` 与量化极差对照**：\n\n| 刻度 / 噪声测试项 | 关键指标数值 | `R` 离散取值 / 零极差组数 | 工程准入结论 |\n|---|---|---|---|\n| **精密量具**（$$\\sigma_{\\text{GRR}}=0.0014$$） | `%GRR = 9.3%`， **`ndc = 15`** | `res=0.001`: `32` 档 / `0/50` 零极差 | 清晰分辨波动，放心部署 SPC |\n| **临界量具**（$$\\sigma_{\\text{GRR}}=0.0040$$） | `%GRR = 25.8%`， **`ndc = 5`** | `res=0.010`: `6` 档 / `0/50` 零极差 | 勉强卡及格线，须规划升级 |\n| **粗糙量具**（$$\\sigma_{\\text{GRR}}=0.0065$$） | `%GRR = 39.8%`， **`ndc = 3`** | `res=0.040`: 仅 **`3`** 档 / **`17/50`** 零极差 | 阶梯失灵，$$\\bar{R}$$ 塌至 `0.0304`，拒收 |\n\n依据：[NIST/SEMATECH: Gauge R&R Studies & Measurement System Analysis](https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm)；[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)\n\n## 四、MSA 启动前排雷：送检校准合格不等于产线适用\n\n1. **勿把恒温室校准证当产线免死金牌**：计量院在 `20 °C` 测标准块合格，搬回振动、油雾与人工装夹异形件的车间后，分辨力、稳定性与人机波动仍可能不及格。\n2. **严守校验顺序**：必须依 **分辨力核验 → 稳定性控制图 → 偏倚与线性校准 → 双因素 Gauge R&R** 执行；跳过前三步会把时间温漂错算成人员误差。\n3. **杜绝掺入废品刷高 `ndc`**：`ndc` 分子是零件真实 $$\\sigma_p$$，人为塞进极端废品虚抬分子只会在正常量产阶段制造盲区。\n\n依据：[NIST/SEMATECH: Gauge R&R Studies & Measurement System Analysis](https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 线性试验须对各标准件随机化盲测，防止操作员熟知真值产生心理凑数偏倚。\n- 新产线缺乏历史 $$\\sigma_p$$ 时可暂用名义公差推算 $$(\\text{USL} - \\text{LSL})/6$$ 评估初始分辨力，量产稳定后用实测过程变差复核。\n\n参考权威来源：[NIST/SEMATECH: Gauge R&R Studies & Measurement System Analysis](https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm)；[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)。\n\n教学案例为合成计量校准与分辨力量化情境，仅用于测量系统分析方法训练，不替代法定计量检定或客户专属 MSA 审核细则。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "nist-measurement",
-        "version": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f",
-        "title": "Measurement Process Characterization",
-        "author": "itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "id": "nist-gauge-rr",
+        "version": "da678a82df921352e8f7a8f477a88d40735300bdde8b1c5caec782136ef8285b",
+        "title": "NIST/SEMATECH: Gauge R&R Studies & Measurement System Analysis",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 量具重复性与再现性分析权威章节，提供测量方差分解、分辨力与有效类别数评估基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-measurement",
+        "version": "ee3f46d8a8d06b57a27bf7c8e8474e6b8d2affa632efa8cf1a2fee73f5a60b76",
+        "title": "Measurement Process Characterization",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 测量过程表征文档，系统定义标准件偏倚检验、量程线性校准与稳定性评估规范。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "nist-control",
-        "version": "7eb9fdb9f4b39a3ca3a93bc6bf8718383825be1a12806f36a7be50af0a930aa8",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
         "title": "Control Charts",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 控制图章节，支撑量具稳定性监控及粗糙分辨力下 R 图阶梯失灵机理分析。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某精密轴颈的公差要求是 $$10.00 \\pm 0.02\\text{ mm}$$（总公差宽度 $$0.04\\text{ mm}$$），但产线检验员用的是最小分度值为 `0.02 mm` 的旧游标卡尺。这种配置最致命的测量缺陷是什么？",
+    "question": "某精密零件真实过程标准差 $$\\sigma_p = 0.0150\\,\\text{mm}$$。现有一台量具的综合测量波动 $$\\sigma_{\\text{GRR}} = 0.0065\\,\\text{mm}$$，按 AIAG 有效类别数公式 $$\\text{ndc} = \\lfloor 1.41 \\cdot \\sigma_p / \\sigma_{\\text{GRR}} \\rfloor$$ 计算，该量具是否满足过程控制门禁（$$\\text{ndc} \\ge 5$$）？",
     "options": [
-      "违背分辨力十分之一法则（最小分度值至少应 <= 0.004 mm）：读数只能跳出极少数离散档位，有效类别数 ndc 严重不足，控制图会呈现虚假平顶与假警报",
-      "只要检验员多次读数求平均，0.02 mm 游标卡尺就能精确分辨 0.001 mm 波动",
-      "只要校准过零点偏倚，分辨力大小对控制图没有任何影响"
+      "不满足 —— 算得 ndc = 3（小于 5），测量波动已吞噬近 40% 总变差，必须改进量具或夹具后再放行。",
+      "满足 —— 只要 ndc 大于或等于 2，量具就足以支持精密产线的日常 SPC 趋势控制图。",
+      "无法判断，因为只要去计量室做一次零点校准就能把 ndc 无限提高到 10 以上。"
     ],
     "correctIndex": 0,
-    "explanation": "**分辨力与有效类别数 ndc** 是做一切统计过程控制的前提！AIAG MSA 黄金法则要求量具最小读数步长不超过公差带宽或 6σ 过程变差的 **1/10**（本例须 $$\\le 0.004\\text{ mm}$$，应换用 `0.001 mm` 千分尺/气动量仪），并满足 $$ndc = \\lfloor 1.41 \\cdot \\sigma_{\\text{part}} / \\sigma_{\\text{GRR}} \\rfloor \\ge 5$$！"
+    "explanation": "代入公式得 $$1.41 \\times 0.0150 / 0.0065 = 3.25$$，向下取整为 **`ndc = 3`** ，远低于 AIAG 过程控制门禁 `ndc ≥ 5`（对应 `%GRR ≈ 39.8% > 30%`）。校零只能修正系统偏倚，无法压缩随机波动 $$\\sigma_{\\text{GRR}}$$，必须更换高精密量具或改造装夹以降低测量方差。"
   },
   "concepts": [
     "测量偏倚与线性校准",
@@ -200,16 +216,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成 MSA 第 1 节编审：含 ndc ≥ 5 与偏倚/重复性 10 分钟速通卡、五档标准棒全量程 OLS 线性回归与三档分辨力阶梯纯 Python 仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "nist-measurement": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f",
-      "nist-control": "7eb9fdb9f4b39a3ca3a93bc6bf8718383825be1a12806f36a7be50af0a930aa8"
+      "nist-gauge-rr": "da678a82df921352e8f7a8f477a88d40735300bdde8b1c5caec782136ef8285b",
+      "nist-measurement": "ee3f46d8a8d06b57a27bf7c8e8474e6b8d2affa632efa8cf1a2fee73f5a60b76",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
     },
     "sourceUrls": {
+      "nist-gauge-rr": "https://www.itl.nist.gov/div898/handbook/mpc/section4/mpc44.htm",
       "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
       "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
     },
-    "contractHash": "56bba575e19f652d8e96b7702607b1f0d41bb459dc4cb73ebbcdd601ac1a2e91"
+    "contractHash": "e1c94983ef911dcf55c3b13341d2936e919223c18c90590f5f298075938d5c4c"
   }
 }

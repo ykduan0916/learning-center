@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-4",
+      "version": "3.0.0",
+      "title": "推式 vs 拉式控制：看板（Kanban）卡片核算、CONWIP 恒定在制品与离散事件仿真",
+      "subtitle": "用零依赖纯 Python 离散事件产线仿真器正面对比推式 MRP 投料与 CONWIP 恒定在制品拉动在扰动下的吞吐与 P95 交期，并掌握看板卡片公式及高混线多品种场景下 CONWIP 优于工位看板的核心边界。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-4-goal-1",
+          "statement": "编写零依赖纯 Python 离散事件产线仿真器，直接对比固定速率推式投料与设定 WIP 上限的 CONWIP 拉式控制在需求波动下的交期与吞吐差异。",
+          "evidence": "能够运行离散事件代码核对平均在制品、吞吐率、平均周期与 P95 尾部周期，并用利特尔法则交叉验算仿真可信度。"
+        },
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-4-goal-2",
+          "statement": "依据需求速率、补货前置期与安全系数核算看板卡片数，辨析高混线多品种场景下为何 CONWIP 常优于工位级看板。",
+          "evidence": "能够准确计算不同安全因子与容器规格下的看板卡数，并在高重复大批量与高混线多品种产线间正确选型拉动架构。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-4-start-1",
+          "statement": "建议已完成前 3 节工厂物理学习，熟悉利特尔法则、Kingman 排队波动及瓶颈约束下的在制品膨胀机制。",
+          "checkPrompt": "从工厂物理底层控制机制来看，**拉式生产系统** （如看板、CONWIP）与 **推式生产系统** （如传统 MRP 定时投料）最核心的本质差异是什么？",
+          "ifUnknown": "先通过起点自测检验“按计划推料与限制在制品上限有何本质区别”，再阅读第 1 节推拉定义并通过第 2 节 Python 仿真直观对比。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含推式 MRP 与拉式看板/CONWIP 机制解析、看板公式与多 SKU 膨胀测算、纯 Python 五工位离散事件仿真对比及落地排雷。"
+      },
+      "materials": [
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        },
+        {
+          "id": "openalex-industrial-control",
+          "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
+        },
+        {
+          "id": "nist-control",
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某动力电池结构件产线日均需求 $$D = 480\\text{ 件/天}$$，标准周转箱容量 $$C = 20\\text{ 件/箱}$$，补货前置期 $$L = 0.5\\text{ 天}$$，安全库存系数 $$\\alpha = 0.20$$。\n1. 依据 **看板数量公式与安全库存因子** 核算该单一型号的工位看板卡片数 $$K$$ 及对应最大在制品敞口；\n2. 若市场升级要求该 `5` 工位产线混线共跑 `20` 个不同 SKU 型号，且仍坚持传统工位级成品超市看板（每个工位为每个 SKU 至少保留 `1` 箱看板在制品），试估算全线被迫锁死的最低在制品箱数与件数；\n3. 结合 **CONWIP 恒定在制品拉动机制** 与 **推式 MRP 与拉式看板本质差异** ，说明为何高混线工厂应切换为“通用 CONWIP 卡片 + 前端排程待办队列”架构。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "标准看板公式为 $$K = \\lceil D \\cdot L \\cdot (1 + \\alpha) / C \\rceil$$（向上取整确保不断料）；高混线多 SKU 下，工位级看板的总库存下界与“SKU 数 × 工位数”呈乘积爆炸，而 CONWIP 卡片不绑定具体料号。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **单 SKU 看板核算**：$$K = \\lceil 480 \\times 0.5 \\times (1 + 0.20) / 20 \\rceil = \\lceil 288 / 20 \\rceil = \\lceil 14.4 \\rceil = 15\\text{ 张}$$，对应最大在制品上限为 `15 × 20 = 300` 件。\n2. **高混线工位看板膨胀陷阱**：`20` 个 SKU 跨越 `5` 道工位超市，仅维持每站每料号最低 `1` 箱的启动底数就至少锁死 `20 × 5 = 100` 箱（高达 `2,000` 件呆滞库存）；若各 SKU 再叠加安全系数，全车间将被半成品塞爆且换型报废风险剧增。\n3. **CONWIP 通用卡片破局**：推式系统的核心缺陷是“控制吞吐速率却放任 WIP 失控”，而拉式系统的本质是对在制品施加硬性上限。CONWIP 卡片不绑定具体料号，只对整条产线总在制品设定恒定上限（例如全线总计 `14` 张通用卡）：任一型号成品从末站下线释放卡片，首站立即从前端动态排程队列抓取当前最紧急订单投产，既彻底消除多 SKU 超市堆积，又完整保留了拉式系统的低 WIP 与短交期优势。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-manufacturing-flow-and-factory-physics-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "从工厂物理底层控制机制来看，**拉式生产系统** （如看板、CONWIP）与 **推式生产系统** （如传统 MRP 定时投料）最核心的本质差异是什么？",
+      "transfer": {
+        "id": "public-course-manufacturing-flow-and-factory-physics-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某自动化精密装配线运行在 `5` 工位串联架构下（瓶颈平均加工 `5.0 min`，其余工位 `4.2–4.5 min`），偶发 `150` 件窗口内瓶颈因刀具微磨降速 `18%`。管理层对传统固定速率推式投料（计划投料 `11.04 件/h`）与 CONWIP 拉动（`W = 14` 张卡）做了一次 **离散事件仿真验证排程稳健性** 对比，实测推式产出 `10.84 件/h`、`WIP = 24.8` 件、`P95` 交期 `240.8 min`；而 `CONWIP W = 14` 产出反达 `11.17 件/h`、`P95` 交期仅 `98.3 min`。\n\n请解释为何 `CONWIP` 仅用接近一半的在制品就能跑出更高的有效吞吐与骤降近 `60%` 的尾部交期，并讨论在实际车间设置 CONWIP 卡片数过低（如 `W = 6`）或过高（如 `W = 30`）各自会引发什么风险。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的推拉稳健性差异机理解析",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "CONWIP 卡片定容上下界与现场异常处置",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **推式为何在扰动下崩盘**：固定速率推式投料属于“开环控制”，对车间内部拥堵视而不见。当瓶颈偶发降速 `18%` 时，入口依然按 `11.04 件/h` 机械灌料，造成瓶颈前队列在短时间内堆高到 `25` 件以上，扰动结束后需要数小时才能消化历史积压，把平均交期拖至 `137.2 min`、尾部 `P95` 拉爆至 `240.8 min`。\n2. **CONWIP 闭环反馈红利**：CONWIP 本质是“对在制品加硬上限的闭环反馈控制”。瓶颈降速瞬间，完工下线变慢，卡片回流自然同步减速，入口自动暂停盲目投料；同时相比工位级看板把缓冲死板切碎在每台机器前，`14` 张通用卡会自动向最紧缺的瓶颈前方动态汇聚，既保住瓶颈不饥饿（吞吐达 `11.17 件/h`），又将 `P95` 交期死死锁在 `98.3 min`。\n3. **卡片定容边界**：卡片设得过低（如 `W = 6`）会使随机波动直接导致瓶颈断料饿死，有效吞吐明显滑坡；设得过高（如 `W = 30`）则退化回超额投料黑洞，交期线性膨胀。工程上须先通过离散事件仿真寻找吞吐趋平、交期仍陡降的“拐点 WIP”，并在现场叠加异常叫停（Andon）防止坏件长期占用卡片导致产线锁死。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "推式与拉式本质辨析、看板卡片核算与 CONWIP 选型边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅用“有没有贴看板卡片”或“是不是按单生产”肤浅区分推拉系统，未抓住“是否对在制品设硬上限”的底层本质。"
+            },
+            {
+              "level": 1,
+              "description": "能按公式算出单 SKU 看板卡数，但未识别高混线多品种下工位超市的库存爆炸缺陷与 CONWIP 优势。"
+            },
+            {
+              "level": 2,
+              "description": "透彻辨析推式开环控吞吐与拉式闭环控 WIP 的本质差异，准确核算看板卡数并在高重复与高混线场景间做出正确架构选型。"
+            }
+          ],
+          "remediation": "重读第 1 节推拉本质定义、标准看板公式及高混线多 SKU 库存测算案例，理清 CONWIP 通用卡的解耦机制。",
+          "goalIds": [
+            "public-course-manufacturing-flow-and-factory-physics-4-goal-2"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "零依赖纯 Python 离散事件产线仿真构建与排程稳健性评估",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅依赖静态均值计算，未通过离散事件仿真捕捉瓶颈扰动期间的排队堆积与 P95 尾部交期失控。"
+            },
+            {
+              "level": 1,
+              "description": "能运行脚本读取平均吞吐与平均交期，但未结合利特尔法则校验仿真正确性，也未系统对比不同 CONWIP 卡数拐点。"
+            },
+            {
+              "level": 2,
+              "description": "熟练构建并解读纯 Python 离散事件仿真器，精准对比推式与多档 CONWIP 在扰动下的吞吐、平均交期与 P95 尾部风险。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python 离散事件脚本，尝试调整瓶颈扰动幅度与 W_cap 数值，观察吞吐与 P95 交期的权衡拐点。",
+          "goalIds": [
+            "public-course-manufacturing-flow-and-factory-physics-4-goal-1"
+          ]
+        }
+      ],
+      "judgment": "看板定容计算与离散事件排程仿真采用分项量规自评，程序核查提交完整度；教学仿真为合成五工位随机模型，真实工厂落地须结合 ERP/MES 齐套约束与换型顺序复核。"
+    },
+    "dataset": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-4-scenario",
+      "version": "3.0.0",
+      "title": "五工位串联产线扰动工况下推式 MRP vs CONWIP 离散事件仿真与看板定容数据集",
+      "provenance": "依据工厂物理拉动系统理论、INCOSE SEBoK 建模验证方法、NIST 过程控制原则与 OpenAlex 离散制造仿真前沿文献构造的教学合成情境。",
+      "purpose": "在相同随机种子与瓶颈降速扰动下，正面对比开环推式投料与三档 CONWIP 闭环拉动对吞吐、在制品与 P95 交付周期的影响。",
+      "grain": "每组 1,500 件工件连续流经 5 道串联工位（剔除前 300 件预热期，第 600–750 件施加瓶颈 18% 降速扰动）。",
+      "coverage": "覆盖单 SKU 看板公式核算、推式与 CONWIP（W = 10, 14, 20）稳态吞吐、平均 WIP、平均 CT、P95 CT 及利特尔校验。",
+      "timeSemantics": "连续时间离散事件仿真（Erlang-2 加工分布，SCV = 0.5），时间单位为分钟。",
+      "limitations": [
+        "仿真假设前端始终有待加工订单可供 CONWIP 拉入，未显式模拟上游原材料缺料停线或并行返工支路。",
+        "实际多品种车间在 CONWIP 入口排序时还需叠加交期优先级（EDD）与相近规格合并以抑制换型耗时。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 推式 vs 拉式控制：看板（Kanban）卡片核算、CONWIP 恒定在制品与离散事件仿真\n\n清楚了“超额在制品会拖垮交期”，计划员仍面临落地难题：怎样设计车间执行机制，既封死在制品堆积又不把瓶颈饿死？依据 INCOSE SEBoK 建模验证框架、NIST 稳态控制原则与离散制造仿真文献，本节厘清 **推式 MRP 与拉式看板本质差异** ，掌握 **看板数量公式与安全库存因子** 核算，解析高混线利器 **CONWIP 恒定在制品拉动机制** ，并用纯 Python 实现 **离散事件仿真验证排程稳健性** 。\n\n## 学完能做什么\n\n- 编写零依赖纯 Python 离散事件产线仿真器，直接对比固定速率推式投料与设定 WIP 上限的 CONWIP 拉式控制在需求波动下的交期与吞吐差异。\n- 依据需求速率、补货前置期与安全系数核算看板卡片数，辨析高混线多品种场景下为何 CONWIP 常优于工位级看板。\n\n## 一、推式与拉式本质差异、看板公式与 CONWIP 架构\n\n工厂物理对 **推式 MRP 与拉式看板本质差异** 给出了最精准的控制论界定：\n- **推式系统**（Push）：按预测与固定提前期向入口下达恒定投料速率，但对线内 **在制品不设硬上限** 。这种 **开环控制** 一旦遭遇瓶颈短停或投料率略超产能，在制品便失控疯长。\n- **拉式系统**（Pull）：对产线或工位允许存在的 **最大在制品数量** （WIP Cap）施加硬性物理上限，唯独下游真实完工释放空位信号，入口才放行新料，构成天然抗扰的 **闭环反馈控制** 。\n\n在少品种大批量车间，工位级看板按 **看板数量公式与安全库存因子** 核定卡片总数：\n\n$$\nK = \\left\\lceil \\frac{D \\cdot L \\cdot (1 + \\alpha)}{C} \\right\\rceil\n$$\n\n其中 $$D$$ 为平均需求速率，$$L$$ 为补货总前置期，$$\\alpha \\in [0.10, 0.25]$$ 为安全系数，$$C$$ 为周转箱容量。以日均 `480` 件、前置期 `0.5` 天、$$\\alpha = 20\\%$$、箱容 `20` 件为例：\n\n$$\n\\begin{aligned}\nK &= \\left\\lceil \\frac{480 \\times 0.5 \\times 1.20}{20} \\right\\rceil \\\\\n&= \\lceil 14.4 \\rceil = 15\\text{ 张}\n\\end{aligned}\n$$\n\n最大在制品锁死在 `300` 件以内。但在高混线多品种车间，工位看板绑定具体料号会引发 **SKU 超市乘积膨胀** ：`20` 种 SKU 跨越 `5` 道工位，仅每站每料号留 `1` 箱底数就强行锁死 `100` 箱（`2,000` 件）半成品！\n\n**CONWIP 恒定在制品拉动机制** （Constant WIP）完美破局：全线改用 **不绑定料号的通用卡片** 设定总在制品上限 $$W_{\\text{cap}}$$；末站每完工一件任意型号释放一张卡，首站即从前端动态排程队列抓取最紧急订单投产；线内工件顺畅前推，有限缓冲自然汇集于当前瓶颈前方保护吞吐。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 二、纯 Python 离散事件仿真：推式 MRP 与 CONWIP 抗扰动交锋\n\n下面用零依赖纯 Python 3 开展 **离散事件仿真验证排程稳健性** ：构建 `5` 工位串联线（均时 `4.2, 4.5, 5.0, 4.4, 4.3 min`，瓶颈理论极限 `12.0 件/h`，Erlang-2 加工分布），于第 `600–750` 件窗口注入瓶颈 `18%` 降速扰动，正面对比开环推式（`11.04 件/h`）与三档 CONWIP（`W = 10, 14, 20`）：\n\n```python\nimport math, random, statistics\nfrom collections import deque\n\nprint(\"单 SKU 看板卡数 K =\", math.ceil(480 * 0.5 * 1.20 / 20))\n\ndef sim_push(n_jobs=1500, lam=0.184, seed=7):\n    rng, means, free = random.Random(seed), [4.2, 4.5, 5.0, 4.4, 4.3], [0.0] * 5\n    t_arr, cts, ev, warm = 0.0, [], [], 300\n    for j in range(n_jobs):\n        t_arr += rng.expovariate(lam); t = t_arr\n        for s, m in enumerate(means):\n            em = m * (1.18 if (s == 2 and 600 <= j < 750) else 1.0)\n            t = max(t, free[s]) + rng.expovariate(2.0 / em) + rng.expovariate(2.0 / em)\n            free[s] = t\n        ev.extend([(t_arr, 1), (t, -1)])\n        if j >= warm: cts.append(t - t_arr)\n    ev.sort(); t0, t1 = ev[warm * 2][0], ev[-1][0]\n    cur, area, prev = 0, 0.0, ev[0][0]\n    for te, dw in ev:\n        a, b = max(prev, t0), min(te, t1)\n        if b > a: area += cur * (b - a)\n        cur += dw; prev = te\n    cs = sorted(cts)\n    return ((n_jobs - warm) / (free[-1] - t0)) * 60.0, area / (t1 - t0), statistics.mean(cts), cs[int(0.95 * len(cs))]\n\ndef sim_conwip(w_cap, n_jobs=1500, seed=7):\n    rng, means, free = random.Random(seed), [4.2, 4.5, 5.0, 4.4, 4.3], [0.0] * 5\n    cards, cts, warm, tw = deque([0.0] * w_cap), [], 300, 0.0\n    for j in range(n_jobs):\n        t_in = cards.popleft(); t = t_in\n        for s, m in enumerate(means):\n            em = m * (1.18 if (s == 2 and 600 <= j < 750) else 1.0)\n            t = max(t, free[s]) + rng.expovariate(2.0 / em) + rng.expovariate(2.0 / em)\n            free[s] = t\n        cards.append(t)\n        if j == warm - 1: tw = t\n        elif j >= warm: cts.append(t - t_in)\n    cs = sorted(cts)\n    return ((n_jobs - warm) / (t - tw)) * 60.0, float(w_cap), statistics.mean(cts), cs[int(0.95 * len(cs))]\n\nfor name, (th, wip, ct, p95) in [(\"Push(11.04/h)\", sim_push()), (\"CONWIP W=10\", sim_conwip(10)),\n                                 (\"CONWIP W=14\", sim_conwip(14)), (\"CONWIP W=20\", sim_conwip(20))]:\n    print(f\"{name:14s} | TH={th:5.2f}/h WIP={wip:4.1f} CT={ct:5.1f}m P95={p95:5.1f}m TH*CT/60={th*ct/60:4.1f}\")\n```\n\n同种子同扰动下的正面实测数据如下：\n\n| 排程控制架构 | 有效吞吐 `TH` | 平均在制品 `WIP` | 平均周期 `CT` | `P95` 尾部周期 | 利特尔校验 `TH × CT / 60` |\n|---|---:|---:|---:|---:|---:|\n| **推式 `Push`**（定速 `11.04 件/h`） | `10.84 件/h` | `24.8` 件 | `137.2 min` | `240.8 min` | `24.8` |\n| `CONWIP`（`W = 10` 卡） | `10.65 件/h` | `10.0` 件 | `56.4 min` | `76.8 min` | `10.0` |\n| **CONWIP 推荐拐点**（`W = 14` 卡） | `11.17 件/h` | `14.0` 件 | `75.2 min` | `98.3 min` | `14.0` |\n| `CONWIP`（`W = 20` 卡） | `11.56 件/h` | `20.0` 件 | `103.8 min` | `131.1 min` | `20.0` |\n\n核心洞察：① **`CONWIP W = 14` 实现全面帕累托碾压** ——吞吐反超推式 `+3.0%`（`11.17` vs `10.84 件/h`），平均在制品大减 `43.5%`，平均周期缩短 `45.2%`，`P95` 尾部延期更是暴跌 `59.2%`（`240.8 → 98.3 min`）；② **闭环节流护航** ——瓶颈降速期间推式继续盲目灌料形成堰塞湖，CONWIP 自动放缓放行把冲击隔离在产线之外；③ **拐点定容** ——`W` 从 `10 → 14` 吞吐增 `+0.52 件/h` 而交期仅增 `18.8 min`，继续增至 `20` 边际产出递减而交期陡增 `28.6 min`。\n\n依据：[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 三、看板与 CONWIP 落地的三条现场治理要点\n\n1. **按产线结构选型** ：少品种稳定大批量适用工位看板；高混线多品种优选 **通用 CONWIP 与前端排程队列** ；长采购周期物料采用“上游 MRP 备料 + 车间内 CONWIP 拉动”混合解耦。\n2. **严控报废僵尸卡锁死** ：半成品报废或质检隔离若未同步注销绑定卡片，有效卡片总数会悄悄萎缩导致瓶颈饿死，须在 MES 报废隔离节点配置自动回卡补发机制。\n3. **动态抽卡调优上限** ：淡旺季切换或 SMED 降变异后，结合控制图按月逐步抽减卡片并监测吞吐是否掉线，持续压榨多余在制品。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 拉动控制限制的是在制品上限而非消除外部订单波动；若订单突增超出瓶颈物理能力，超额工单将停留在车间外排程池等待，须及时启动加班或外协扩容。\n\n参考权威来源：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)。\n\n教学算例与离散事件仿真均为合成产线数据，仅用于生产控制机制验证与方法训练，现场 ERP/MES 参数调整须经小范围试跑验证。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程学会（INCOSE）权威知识体系，提供复杂制造与工程系统的系统边界定义、生命周期治理、指标权衡与验证确认方法论。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-industrial-control",
+        "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+        "title": "OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 工业控制与智能制造高引学术文献流，覆盖离散事件制造仿真、生产拉动控制策略与产线鲁棒排程前沿实证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-control",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+        "title": "Control Charts",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册控制图章节，支撑过程稳定态判定、普通原因与特殊原因变异分离及产线持续监控。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "从工厂物理底层控制机制来看，**拉式生产系统** （如看板、CONWIP）与 **推式生产系统** （如传统 MRP 定时投料）最核心的本质差异是什么？",
+    "options": [
+      "拉式系统严禁使用任何计算机信息系统或需求预测，只能靠人工手写纸质卡片传话。",
+      "推式系统直接规定投料速率而不限制在制品数量（开环）；拉式系统则对系统内最大在制品数量施加硬性上限，依据真实完工信号闭环放行新工单。",
+      "推式系统永远追求零库存，拉式系统则依靠海量在制品堆满车间来保证交期。"
+    ],
+    "correctIndex": 1,
+    "explanation": "推拉之争的关键绝不是“有没有预测”或“纸卡还是电子屏”，而是 **控制变量的选择** ：推式系统按外部排程速率开环控吞吐（导致微弱估计误差即可引爆 WIP 失控）；拉式系统则通过卡片或槽位对 WIP 设立硬性天花板，由真实完工信号闭环驱动投料，从机制上封死拥堵黑洞。"
+  },
+  "concepts": [
+    "推式 MRP 与拉式看板本质差异",
+    "看板数量公式与安全库存因子",
+    "CONWIP 恒定在制品拉动机制",
+    "离散事件仿真验证排程稳健性"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成制造系统动力学第 4 节编审：厘清推式与拉式底层控制差异、标准看板卡片公式与多 SKU 超市膨胀陷阱、零依赖纯 Python 五工位扰动离散事件仿真对比及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+      "openalex-industrial-control": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+    },
+    "sourceUrls": {
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+      "openalex-industrial-control": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
+    },
+    "contractHash": "bd00214029564ac5b660782c29ce2ba9a5acaf27517a1b6dbff8c5e454f6a90b"
+  }
+}

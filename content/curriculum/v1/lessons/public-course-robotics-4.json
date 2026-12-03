@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-robotics-4",
+      "version": "3.0.0",
+      "title": "物理接触与柔顺力控：阻抗控制、导纳控制与插孔装配力位混合架构",
+      "subtitle": "定量演示 0.5 mm 误差下纯高刚度位置控制撞击金属工件爆出 1000 N 过载力的串联刚度灾难，用纯 Python 仿真虚拟质量-阻尼-刚度阻抗软着陆与导纳外环失稳边界，掌握力矩臂与位置臂的柔顺选型。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-robotics-4-goal-1",
+          "statement": "定量演示 0.5 mm 定位误差下纯高刚度位置控制撞击刚性工件产生上千牛顿过载力的机理，阐明刚度与接触力线性关系。",
+          "evidence": "能够运用串联刚度公式定量核算 0.5 mm 位置误差在不同控制器刚度下产生的接触过载力，阐明纯位置控制为何必然在刚性装配中撞毁工件。"
+        },
+        {
+          "id": "public-course-robotics-4-goal-2",
+          "statement": "用纯 Python 仿真虚拟质量-阻尼-刚度阻抗控制实现无振荡软着陆，并区分力矩可控臂（阻抗）与工业位置接口臂（导纳）的工程选型。",
+          "evidence": "能够复跑纯 Python 阻抗软着陆与延迟导纳仿真脚本，准确区分阻抗控制、导纳控制与力位混合控制（选择矩阵）的适用硬件接口与接触稳定边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-robotics-4-start-1",
+          "statement": "建议先完成前 3 节运动学、静力雅可比 $$\\boldsymbol{\\tau} = \\mathbf{J}^\\top \\mathbf{F}$$ 与拉格朗日动力学基础，熟悉二阶弹簧-质量-阻尼振动方程。",
+          "checkPrompt": "一台高刚度位置控制机械臂（等效位置刚度 $$K_p = 4.0 \\times 10^6\\text{ N/m}$$）去接触铝合金工件表面（$$K_{\\text{env}} = 4.0 \\times 10^6\\text{ N/m}$$），若工件因夹具公差比预期高出 `0.5 mm`，稳态接触力大约是多少？",
+          "ifUnknown": "先作答起点自测感受 0.5 mm 刚性撞击的恐怖牛顿数，再沿正文串联刚度模型与纯 Python 软着陆仿真逐步建立主动柔顺力控思维。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含刚性碰撞串联刚度核算、虚拟弹簧-阻尼阻抗软着陆与导纳外环纯 Python 仿真、力位混合选择矩阵设计及接触稳定性排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "mit-manipulation",
+          "version": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5"
+        },
+        {
+          "id": "modern-robotics",
+          "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28"
+        },
+        {
+          "id": "openalex-industrial-control",
+          "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-robotics-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某精密减速器装配工位上，机械臂需将金属轴垂直压入铝合金外壳定位面（工件刚度 $$K_{\\text{env}} = 4.0 \\times 10^6\\text{ N/m}$$，末端等效质量 $$m = 2.0\\text{ kg}$$）。夹具公差导致真实表面比示教点高出仅 `0.5 mm`。\n\n请完成三步柔顺力控诊断：\n1. 依据 **纯位置控制刚性碰撞灾难** 串联刚度公式 $$K_{\\text{eq}} = (K_p K_{\\text{env}})/(K_p + K_{\\text{env}})$$，分别计算高刚度位置伺服（$$K_p = 4.0 \\times 10^6\\text{ N/m}$$）与柔顺阻抗控制（$$K_d = 1000\\text{ N/m}$$）在 `0.5 mm` 误差下的稳态接触力；\n2. 在半刚性工装面（$$K_{\\text{env}} = 5.0 \\times 10^4\\text{ N/m}$$）以 `0.08 m/s` 下降接触时，为何阻尼 $$B_d = 60\\text{ N}\\cdot\\text{s/m}$$ 会剧烈弹跳（峰值 `60.0 N`），而调高至 $$B_d = 600\\text{ N}\\cdot\\text{s/m}$$ 即可实现零回弹软着陆（峰值 `14.7 N`）？\n3. 工厂现有甲臂（开放 `1 kHz` 关节力矩接口）与乙臂（封闭位置接口 + `5 ms` 延迟 + 六维力传感器），分别为两臂选配阻抗或导纳架构，并指出乙臂面对极硬金属表面时最易触发的失稳陷阱。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 1 步将 `0.5 mm = 5e-4 m` 代入 $$F_{\\text{ss}} = K_{\\text{eq}} \\Delta x$$；第 2 步计算接触态总刚度 $$K_{\\text{total}} = K_d + K_{\\text{env}} = 5.1 \\times 10^4\\text{ N/m}$$ 及临界接触阻尼 $$B_c = 2\\sqrt{m K_{\\text{total}}}$$；第 3 步紧扣阻抗与导纳的输入输出因果方向。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **串联刚度定量对比**：高刚度位置控制下 $$K_{\\text{eq}} = 2.0 \\times 10^6\\text{ N/m}$$，`0.5 mm` 误差即爆出 **`1000.00 N`** 稳态挤压过载；切换柔顺阻抗 $$K_d = 1000\\text{ N/m}$$ 后，$$K_{\\text{eq}} = 999.8\\text{ N/m}$$，同样 `0.5 mm` 误差仅产生 **`0.50 N`** 温和接触力，过载缩减 **2000 倍** ！\n2. **接触临界阻尼机理**：自由空间临界阻尼仅需 $$2\\sqrt{2 \\times 1000} \\approx 89.4\\text{ N}\\cdot\\text{s/m}$$，但触碰 $$K_{\\text{env}} = 5.0 \\times 10^4\\text{ N/m}$$ 表面瞬间总刚度突增至 $$5.1 \\times 10^4\\text{ N/m}$$，接触临界阻尼跃升至 $$B_c = 2\\sqrt{2 \\times 51000} \\approx 639\\text{ N}\\cdot\\text{s/m}$$。故 $$B_d = 60$$ 严重欠阻尼弹跳，调至 $$B_d = 600$$ 即可零回弹软着陆。\n3. **硬件选型与失稳防线**：甲臂（直控力矩）选 **阻抗控制** ；乙臂（封闭位置接口 + 六维力传感器）只能选 **导纳控制外环** 。乙臂遇硬表面叠加 `5 ms` 延迟时，若虚拟惯量 $$M_a$$ 与阻尼 $$B_a$$ 过小（仿真 `Ma=0.5, Ba=80` 峰值飙至 `81.5 N` 后弹离失联），必触发颤振失稳，须增大 $$M_a, B_a$$ 或串联被动柔顺元件降低接触刚度。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-robotics-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-robotics-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一台高刚度位置控制机械臂（等效位置刚度 $$K_p = 4.0 \\times 10^6\\text{ N/m}$$）去接触铝合金工件表面（$$K_{\\text{env}} = 4.0 \\times 10^6\\text{ N/m}$$），若工件因夹具公差比预期高出 `0.5 mm`，稳态接触力大约是多少？",
+      "transfer": {
+        "id": "public-course-robotics-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某 3C 产线要求机械臂在铝合金曲面手机中框上匀速打磨抛光：法向（局部 $$z$$ 轴）恒定保持 `20 N` 压紧力，而切向（局部 $$x, y$$ 轴）严格按 `120 mm/s` 精准跟踪轮廓。\n\n请运用 **力位混合控制与接触稳定性** 架构：\n1. 在局部接触坐标系下写出正交选择矩阵 $$\\mathbf{S}$$ 与 $$\\mathbf{I} - \\mathbf{S}$$ ，说明为何绝不能在同一自由度上同时跑独立位置环与力环；\n2. 当砂轮滑过中框倒角导致法向接触突然悬空时，纯力积分环会爆发何种飞车事故？应如何设计安全过渡防线？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的力位混合正交分解与架构设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "接触丢失防飞车与现场稳定性边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **正交子空间分解**：在工具接触坐标系下定义对角选择矩阵 $$\\mathbf{S} = \\operatorname{diag}(1, 1, 0)$$（切向 $$x, y$$ 位置闭环）与正交补矩阵 $$\\mathbf{I} - \\mathbf{S} = \\operatorname{diag}(0, 0, 1)$$（法向 $$z$$ 力闭环），严格满足 $$\\mathbf{S}(\\mathbf{I} - \\mathbf{S}) = \\mathbf{0}$$，彻底避免位置环与力环在同一轴互殴。\n2. **悬空飞车风险与安全护栏**：滑出倒角悬空瞬间实测 $$F_z = 0\\text{ N}$$，持续 `+20 N` 误差会令纯积分力环不断加速向空腔猛扎（飞车），撞上下一段边缘时造成撞机。必须叠加三道护栏：① 法向设严格速度钳位与最大探深软限位（如 `3 mm`）；② 改用带虚拟位置锚点的柔顺阻抗/导纳统一律；③ 接触力跌破阈值即触发状态机切回低速安全寻位。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "纯位置控制刚性碰撞机理与串联刚度定量核算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为只要把机械臂重复定位精度提高到 0.5 mm 就能安全完成刚性插孔装配。"
+            },
+            {
+              "level": 1,
+              "description": "知道硬碰硬会产生过大接触力，但不会用串联刚度公式定量计算过载力大小。"
+            },
+            {
+              "level": 2,
+              "description": "准确应用串联刚度模型定量证明 0.5 mm 误差在高刚度伺服下爆出上千牛顿过载，并阐明主动降刚度的物理必要性。"
+            }
+          ],
+          "remediation": "重读第 1 节串联弹簧刚度公式与三档刚度静态对比，手算 `K_p = 4e6` 与 `K_d = 1000` 的 `2000` 倍力差。",
+          "goalIds": [
+            "public-course-robotics-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "阻抗/导纳因果区分、接触阻尼软着陆与力位混合稳定性边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆阻抗控制与导纳控制的输入输出接口，或在封闭位置臂上强行套用直接力矩阻抗律。"
+            },
+            {
+              "level": 1,
+              "description": "能区分阻抗与导纳的硬件适用场景，但忽视接触瞬间等效刚度飙升导致的阻尼不足或延迟导纳颤振。"
+            },
+            {
+              "level": 2,
+              "description": "精准完成接触临界阻尼软着陆与延迟导纳稳定性对比，正确写出正交选择矩阵并设计接触丢失防飞车护栏。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python 软着陆与导纳延迟仿真脚本，核对第 3 节阻抗/导纳选型对比表与正交力位分解原则。",
+          "goalIds": [
+            "public-course-robotics-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "机器人运动学与工业控制推导采用分项量规自评，程序核查提交完整度；教学算例为合成工业仿真情境，现场部署前须严格遵守 ISO 10218 与 ISO/TS 15066 安全规范。"
+    },
+    "dataset": {
+      "id": "public-course-robotics-4-scenario",
+      "version": "3.0.0",
+      "title": "0.5 mm 刚性碰撞过载核算、阻抗临界阻尼软着陆与 5 ms 延迟导纳外环仿真情境",
+      "provenance": "基于 MIT 6.4210 Robotic Manipulation、Northwestern Modern Robotics 与工业柔顺装配接触稳定性文献构造的教学合成情境。",
+      "purpose": "检验学习者对串联刚度过载机理、接触阻尼软着陆整定、阻抗与导纳硬件接口选型及延迟接触颤振边界的定量掌握。",
+      "grain": "3 组静态串联刚度核算、3 组 10 kHz 软着陆接触动态轨迹，以及 2 组含 5 ms 传感延迟的导纳力控响应序列。",
+      "coverage": "覆盖 0.5 mm 误差下的 1000 N 静态过载、欠阻尼弹跳 vs 临界接触阻尼零回弹软着陆，以及导纳虚拟惯量不足引发的接触失联。",
+      "timeSemantics": "单轴法向接触动力学连续仿真（10 kHz 物理步长与 2 kHz 导纳外环采样含 5 ms 延时）。",
+      "limitations": [
+        "单轴法向接触模型未纳入插孔装配中的卡滞（Jamming）与楔紧（Wedging）三维力矩耦合几何条件。",
+        "六维力传感器存在重力偏置与高频噪声，工程落地必须先完成工具重力补偿、低通滤波与安全急停过载门限配置。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 物理接触与柔顺力控：阻抗控制、导纳控制与插孔装配力位混合架构\n\n在自由空间中机械臂越刚硬越精准，可一旦进入轴承压装、电芯插接或曲面抛光，高刚度纯位置控制反而成了压毁工件的头号杀手！依据 MIT 6.4210、*Modern Robotics* 与工业力控研究，本节定量揭示 **纯位置控制刚性碰撞灾难** ，构建 **阻抗控制虚拟弹簧阻尼模型** 并用纯 Python 仿真零回弹软着陆，厘清 **导纳控制与六维力传感器外环** 及 **力位混合控制与接触稳定性** 的选型边界。\n\n## 学完能做什么\n\n- 定量演示 `0.5 mm` 定位误差下纯高刚度位置控制撞击刚性工件产生上千牛顿过载力的机理，阐明刚度与接触力线性关系。\n- 用纯 Python 仿真虚拟质量-阻尼-刚度阻抗控制实现无振荡软着陆，并区分力矩可控臂（阻抗）与工业位置接口臂（导纳）的工程选型。\n\n## 一、纯位置控制刚性碰撞灾难与串联刚度机理\n\n为何重复精度高达 `0.05 mm` 的工业臂，仅仅因为来料夹具高出 `0.5 mm` 就会瞬间压断工件或爆掉传感器？根源在 **纯位置控制刚性碰撞灾难** 的串联刚度法则。把位置伺服视作刚度 $$K_p$$ 的硬弹簧，把金属工件表面视作刚度 $$K_{\\text{env}}$$（典型铝/钢 $$10^6 \\sim 10^7\\text{ N/m}$$）的另一根硬弹簧，压入偏差 $$\\Delta x$$ 时两弹簧串联受压：\n\n$$\n\\begin{aligned}\nK_{\\text{eq}} &= \\frac{K_p K_{\\text{env}}}{K_p + K_{\\text{env}}}, \\\\\nF_{\\text{ss}} &= K_{\\text{eq}} \\Delta x\n\\end{aligned}\n$$\n\n取 $$K_p = K_{\\text{env}} = 4.0 \\times 10^6\\text{ N/m}$$ ，等效刚度 $$K_{\\text{eq}} = 2.0 \\times 10^6\\text{ N/m}$$ 。哪怕误差仅 `0.5 mm`，稳态挤压力即飙至 **`1000.00 N`**（约 `102 kg` 重压），叠加冲击速度更会远超千牛红线！而把接触刚度主动柔化至 $$K_d = 1000\\text{ N/m}$$ ，同样 `0.5 mm` 误差仅产生 **`0.50 N`** 温和接触力——过载直降 **2000 倍** ！\n\n依据：[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)\n\n## 二、阻抗控制虚拟弹簧阻尼模型与纯 Python 软着陆仿真\n\nNeville Hogan 提出的 **阻抗控制虚拟弹簧阻尼模型** 不强行在接触方向盯死位移，而是将机械臂塑造成具备虚拟惯量 $$\\mathbf{M}_d$$ 、阻尼 $$\\mathbf{B}_d$$ 与刚度 $$\\mathbf{K}_d$$ 的可控柔顺体：\n\n$$\n\\begin{aligned}\nM_d(\\ddot{x} - \\ddot{x}_d) &+ B_d(\\dot{x} - \\dot{x}_d) \\\\\n&+ K_d(x - x_d) = F_{\\text{ext}}\n\\end{aligned}\n$$\n\n在开放关节力矩接口的协作臂上，保留自然惯量的无源阻抗控制律简洁高效：$$\\boldsymbol{\\tau} = \\mathbf{J}(\\mathbf{q})^\\top(\\mathbf{K}_d(\\mathbf{x}_d - \\mathbf{x}) - \\mathbf{B}_d \\dot{\\mathbf{x}}) + \\hat{\\mathbf{g}}(\\mathbf{q})$$ 。关键坑点在于：触碰刚度 $$K_{\\text{env}}$$ 表面瞬间，总刚度突变为 $$K_d + K_{\\text{env}}$$ ，若阻尼仍按自由空间 $$2\\sqrt{m K_d}$$ 整定，接触态会严重欠阻尼弹跳，须按接触临界阻尼 $$2\\sqrt{m(K_d + K_{\\text{env}})}$$ 整定。\n\n下方零依赖纯 Python 3 代码验证 `0.5 mm` 刚性碰撞静态力、软着陆接触阻尼对比及 `5 ms` 延迟导纳外环稳定边界：\n\n```python\nm_ee, K_fix, B_fix = 2.0, 5.0e4, 50.0\nfor tag, Kp in [('高刚度Kp=4e6', 4e6), ('中刚度Kp=1e6', 1e6), ('柔顺Kd=1000', 1e3)]:\n    keq = Kp * 4e6 / (Kp + 4e6)\n    print(f'0.5mm静态 | {tag:12s} K_eq={keq:9.1f} N/m F_ss={keq*5e-4:7.2f} N')\n\ndef land(tag, Kd, Bd, xd):\n    x, v, pk, hits, inc, fe = 0.004, -0.08, 0.0, 0, False, 0.0\n    for _ in range(3000):\n        fe = max(0.0, -K_fix*x - B_fix*v) if x < 0 else 0.0\n        if fe > 0.5 and not inc: inc, hits = True, hits + 1\n        elif fe <= 0.1 and inc: inc = False\n        v += (Kd*(xd - x) - Bd*v + fe) / m_ee * 1e-4; x += v * 1e-4; pk = max(pk, fe)\n    print(f'软着陆 | {tag:22s} 峰值={pk:5.1f}N 稳态={fe:4.1f}N 碰撞={hits}次')\n\nland('刚性位置(5e5,200)', 5e5, 200, -5e-4)\nland('欠阻尼阻抗(1000,60)', 1e3, 60, -0.015)\nland('临界阻尼阻抗(1000,600)', 1e3, 600, -0.015)\n\ndef adm(tag, Ma, Ba, F_ref=15.0):\n    xc, vc, buf, pk, fe = 0.0, -0.02, [0.0]*11, 0.0, 0.0  # 5ms延迟(10步*0.5ms)\n    for _ in range(1200):\n        fe = max(0.0, -K_fix*xc) if xc < 0 else 0.0\n        buf.append(fe); fm = buf.pop(0)\n        vc += (fm - F_ref - Ba*vc) / Ma * 5e-4; xc += vc * 5e-4; pk = max(pk, fe)\n    print(f'导纳5ms | {tag:20s} 峰值={pk:5.1f}N 末态={fe:4.1f}N')\n\nadm('稳定(Ma=10,Ba=1200)', 10.0, 1200.0)\nadm('惯量过小(Ma=0.5,Ba=80)', 0.5, 80.0)\n```\n\n仿真数据定量锁定柔顺软着陆与导纳延迟的成败分界：\n\n| 仿真场景与策略 | 峰值接触力 | 稳态/末态力 | 接触状态 |\n|---|---:|---:|---|\n| 刚性位置控制（`Kp=5e5, Bd=200`） | **`197.8 N`** | `22.7 N` | `4` 次剧烈弹跳撞击 |\n| 欠阻尼阻抗（`Kd=1000, Bd=60`） | `60.0 N` | `14.7 N` | `2` 次碰撞弹离 |\n| **临界接触阻尼阻抗**（`Kd=1000, Bd=600`） | **`14.7 N`** | **`14.7 N`** | **`1` 次贴合零回弹** |\n| 稳定导纳外环（`Ma=10, Ba=1200, 5 ms`） | `17.0 N` | `15.0 N` | 平稳跟踪目标压力 |\n| 惯量过小导纳（`Ma=0.5, Ba=80, 5 ms`） | `81.5 N` | `0.0 N` | 延迟致剧烈颤振弹飞 |\n\n依据：[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)\n\n## 三、导纳控制与六维力传感器外环及力位混合控制与接触稳定性\n\n传统封闭式工业臂只开放位置接口且减速器摩擦极大，必须采用 **导纳控制与六维力传感器外环** ：由腕部六维力传感器测得外力 $$\\mathbf{F}_{\\text{ext}}$$ ，外环积分 $$\\mathbf{M}_a \\ddot{\\mathbf{x}}_c + \\mathbf{B}_a \\dot{\\mathbf{x}}_c + \\mathbf{K}_a(\\mathbf{x}_c - \\mathbf{x}_d) = \\mathbf{F}_{\\text{ext}} - \\mathbf{F}_{\\text{ref}}$$ 生成修正位移 $$\\mathbf{x}_c$$ 送给位置内环执行。\n\n| 选型维度 | **阻抗控制（Impedance）** | **导纳控制（Admittance）** |\n|---|---|---|\n| **因果接口** | 测位移 $$\\to$$ 出关节力矩 $$\\boldsymbol{\\tau}$$ | 测外力 $$\\to$$ 出修正位移 $$\\mathbf{x}_c$$ |\n| **适配机型** | 开放 `1 kHz` 力矩环协作臂 | 封闭位置接口重型工业臂 + 六维力传感器 |\n| **稳定性短板** | 高摩擦关节难做极高刚度定位 | 撞极硬表面 + 通信延迟易触发接触颤振 |\n\n在插孔装配与曲面打磨中，需以 **力位混合控制与接触稳定性** 架构正交分工：在任务约束系引入对角选择矩阵 $$\\mathbf{S}$$ 满足 $$\\mathbf{S}(\\mathbf{I} - \\mathbf{S}) = \\mathbf{0}$$（例如平面打磨取 $$\\mathbf{S} = \\operatorname{diag}(1, 1, 0)$$ 与 $$\\mathbf{I} - \\mathbf{S} = \\operatorname{diag}(0, 0, 1)$$），自由切向跑位置环、受限法向跑力环或低刚度阻抗，再经旋转矩阵映回基座系并由 $$\\mathbf{J}^\\top$$ 合成统一关节力矩，彻底消除同一轴上位置环与力环互殴。\n\n精密插孔（Peg-in-Hole）与工业打磨现场还须筑牢三道接触稳定性防线：① **消除卡滞（Jamming）与楔紧（Wedging）**——借助远程顺应中心（RCC）或虚拟柔顺中心把旋转顺应点移至插销前端，让微小偏心接触力自动生成纠偏力矩而非越压越死；② **抑制延迟导纳高频颤振**——面对刚性金属件（高 $$K_{\\text{env}}$$）叠加 `5–10 ms` 通信延迟，环路稳定要求足够大的虚拟惯量 $$M_a$$ 与阻尼 $$B_a$$（或串联被动微米级柔性垫降低接触刚度），否则必然复现仿真中 `81.5 N` 剧烈弹飞失联；③ **悬空防飞车护栏**——打磨砂轮滑出倒角瞬间实测法向力归零，纯力积分环会向空腔猛扎飞车，必须叠加法向速度硬钳位、最大探深软限位与接触丢失状态机回退。\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 使用时注意\n\n- 主动柔顺力控受传感延迟与带宽约束，协作与装配工位必须叠加硬件安全力矩监控（STO/SS1）、力传感器过载门限与被动缓冲，严禁以软件阻抗替代强制人身安全防护。\n\n参考权威来源：[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成接触力学与力控仿真情境，仅用于方法论训练，现场部署必须遵循 ISO 10218 与 ISO/TS 15066 安全规范。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-manipulation",
+        "version": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5",
+        "title": "MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)",
+        "author": "MIT · Russ Tedrake",
+        "url": "https://manipulation.mit.edu/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Russ Tedrake 机器人操作公开课，提供空间位姿变换、微分逆运动学防奇异、物理接触力学与柔顺阻抗/导纳控制工程框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "modern-robotics",
+        "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
+        "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
+        "author": "Northwestern University · Lynch & Park",
+        "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "西北大学 Lynch 与 Park 机器人学经典开源教材，系统涵盖 SE(3) 刚体变换、DH 与指数积正逆运动学、几何雅可比、拉格朗日动力学与力控基础。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-industrial-control",
+        "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+        "title": "OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "工业控制与机器人操作高引学术文献流，涵盖接触稳定性、阻抗/导纳控制、工业装配力位混合架构与安全边界研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一台高刚度位置控制机械臂（等效位置刚度 $$K_p = 4.0 \\times 10^6\\text{ N/m}$$）去接触铝合金工件表面（$$K_{\\text{env}} = 4.0 \\times 10^6\\text{ N/m}$$），若工件因夹具公差比预期高出 `0.5 mm`，稳态接触力大约是多少？",
+    "options": [
+      "约 1000 N —— 由串联等效刚度 K_eq = 2.0e6 N/m 乘以 0.5 mm 得出，足以压毁夹具或过载报警，必须改用主动柔顺力控降低等效刚度。",
+      "约 2 N —— 因为 0.5 mm 误差极小，只要电机不超速，几乎不会产生明显撞击力。",
+      "约 0 N —— 机械臂到达 0.5 mm 误差范围内时会自动停止输出力矩，无需任何力控算法。"
+    ],
+    "correctIndex": 0,
+    "explanation": "依据串联刚度公式 $$K_{\\text{eq}} = (K_p K_{\\text{env}})/(K_p + K_{\\text{env}}) = 2.0 \\times 10^6\\text{ N/m}$$，仅 $$0.5\\text{ mm} = 5 \\times 10^{-4}\\text{ m}$$ 的微小位置穿透误差便产生 $$F_{\\text{ss}} = K_{\\text{eq}} \\Delta x = 1000\\text{ N}$$ 的巨大静态过载力！唯有通过阻抗或导纳控制大幅降低接触方向等效刚度，才能把公差转化为安全温和的接触力。"
+  },
+  "concepts": [
+    "纯位置控制刚性碰撞灾难",
+    "阻抗控制虚拟弹簧阻尼模型",
+    "导纳控制与六维力传感器外环",
+    "力位混合控制与接触稳定性"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成机器人物理接触与柔顺力控第 4 节编审：涵盖 0.5 mm 刚性碰撞串联刚度定量核算、纯 Python 软着陆与 5 ms 延迟导纳颤振仿真、阻抗/导纳选型矩阵与正交力位混合架构及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "mit-manipulation": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5",
+      "modern-robotics": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
+      "openalex-industrial-control": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
+    },
+    "sourceUrls": {
+      "mit-manipulation": "https://manipulation.mit.edu/",
+      "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+      "openalex-industrial-control": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "19cadfe5dec244be94a2ec74f3fda09212dc77455a93b988ad5ccc5c47a9da8b"
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-1",
+      "version": "3.0.0",
+      "title": "系统工程 V 模型：需求双向追溯矩阵（RTM）、接口控制（ICD）与验证 vs 确认（V&V）",
+      "subtitle": "内置「Verification 与 Validation 一字之差」10 分钟速通卡：系统拆解 V 模型左降右升、ICD 接口契约冻结与双向追溯矩阵（RTM），并用纯 Python 审计孤立需求、验证盲区与跨子系统接口冲突。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-1-goal-1",
+          "statement": "精准区分验证（Verification：造对了没有——符合规格）与确认（Validation：造的对不对——满足真实工况），拦截“全项达标却无法量产”的接口错配。",
+          "evidence": "能够准确归类实验室指标测试与真实工况确认活动，并通过接口控制文件（ICD）提前拦截数据类型、单位与周期错配。"
+        },
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-1-goal-2",
+          "statement": "用纯 Python 编写自动化需求追溯覆盖与变更影响分析审计脚本，识别孤立需求、无测试覆盖项与跨子系统接口冲突。",
+          "evidence": "能够运行并扩展需求图谱审计脚本，自动检出镀金需求、安全测试漏项及单条利益相关方需求变更触发的下游波及清单。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-1-start-1",
+          "statement": "建议具备基础工业控制架构与安全可靠概念；若对“验证”与“确认”的工程界限不清晰，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某全自动锂电分选设备出厂前在实验室逐项测得定位误差 `±0.03 mm`（优于图纸 `±0.05 mm`）、通信协议 `100%` 合规；但进驻客户高温粉尘车间后，因镜头积灰与真实电芯公差波动导致每小时误剔高达 `8%`。从系统工程视角看，该设备最核心的问题是？",
+          "ifUnknown": "先做起点自测辨析“单机全检合格却无法投产”的根因，再展开「10 分钟速通卡」建立 V&V 认知，最后运行 Python 审计脚本实操。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 V&V 10 分钟速通卡、系统工程 V 模型与 ICD 契约拆解、纯 Python RTM 追溯审计脚本及产线变更排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        },
+        {
+          "id": "nist-ics-sp800-82",
+          "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc"
+        },
+        {
+          "id": "nist-reliability",
+          "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某新能源汽车电驱装配线联调前夕，系统集成审计发现三类棘手异常：\n- **异常 A**：拧紧控制器按 `uint16`、单位 `0.1 N·m`、周期 `10 ms` 发送螺栓扭矩数据，而 MES 采集接口按 `float32`、单位 `N·m`、周期 `50 ms` 解析，导致入库扭矩值被错放大 `10` 倍并周期性丢帧；\n- **异常 B**：HMI 开发组私自为工位大屏添加了耗用 `40%` 内存的 3D 粒子动画需求 `SYS-04`，没有任何客户或工艺文档来源；\n- **异常 C**：安全子系统 `SUB-02` 已通过单板 `10 ms` 扫描测试（`TC-02`），但系统级急停总需求 `SYS-02` 尚未挂接端到端断电停机验证用例。\n\n请完成三步诊断：\n1. 依据 **双向需求追溯矩阵 RTM** 原则，分别定性异常 B 与异常 C 属于哪两类追溯缺陷（反向孤立镀金 vs 正向验证缺失），并说明各自对成本与安全的危害；\n2. 运用 **接口控制文件 ICD 与边界冻结** 规范，写出修复异常 A 必须冻结的 `5` 项刚性接口字段；\n3. 若甲方临时将 `STK-01` 节拍需求从 `18 PPM` 提速至 `22 PPM`，结合 **系统工程 V 模型左降右升** 说明变更评审为何不能只修改机械臂代码，而必须沿追溯图做全链路波及重验。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "RTM 正向追溯检查“每条合法需求是否都有实现与测试用例”，反向追溯检查“每项设计与代码是否都能溯源至利益相关方需求”；ICD 冻结不仅管物理接头，还须锁定数据类型、工程单位、字节序、更新周期与超时兜底策略。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **追溯缺陷定性**：异常 B（`SYS-04`）属于 **反向追溯断裂的孤立镀金需求**（Orphan / Scope Creep），既无业务价值又挤占工控机内存与测试工期，应立即裁撤；异常 C（`SYS-02`）属于 **正向验证覆盖缺失**（Uncovered Safety Requirement），单板 `10 ms` 达标不代表加上光幕延迟、接触器释放与电机惯性滑行后系统总停机仍小于 `100 ms`，存在致命安全盲区。\n2. **ICD 冻结五要素**：修复异常 A 须在双方签字冻结的 ICD 中强制锁定 ① 信号名称与唯一标识（`torque_val`）；② 精确数据类型与字节序（统一 `float32` 小端或带定标系数的 `uint16`）；③ 物理量纲与量程上限（明确 `N·m` 与 `0–120 N·m`）；④ 确定性采样与发送周期（含丢包看门狗超时阈值）；⑤ 异常码与边界容错策略。\n3. **V 模型变更波及**：`STK-01` 提速 `22%` 属于顶层需求变更，沿 V 模型左侧向下依次波及系统节拍分配 `SYS-01`、六轴轨迹规划 `SUB-01`、PLC 与机器人通信周期 `ICD-01`，并波及安全停机滑行距离与能量边界；随后必须在右侧重新执行对应 `TC-01` 的 HIL 与 SAT 联调确认，杜绝“局部改代码、全局炸节拍”。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-systems-engineering-and-commissioning-loop-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某全自动锂电分选设备出厂前在实验室逐项测得定位误差 `±0.03 mm`（优于图纸 `±0.05 mm`）、通信协议 `100%` 合规；但进驻客户高温粉尘车间后，因镜头积灰与真实电芯公差波动导致每小时误剔高达 `8%`。从系统工程视角看，该设备最核心的问题是？",
+      "transfer": {
+        "id": "public-course-systems-engineering-and-commissioning-loop-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某光伏组件自动排版机在供应商出厂测试时，设备在 `22°C` 恒温洁净厂房用全新标准硅片跑了 `2` 小时，所有定位精度（`±0.05 mm`）、通信报文与安全急停指标 **100% 达标** 。但运抵甲方车间投产首周，在 `42°C` 高温、边缘带轻微毛刺的来料工况下，真空吸盘频繁漏气掉片，连续运行不到 `1` 小时即触发视觉过热误判停机。\n\n请运用 **验证 Verification 与确认 Validation 区分** 原理，准确判定供应商出厂测试完成了哪一环、遗漏了哪一环，并给出一份能从源头拦截此类“实验室全绿、车间趴窝”事故的 V 模型左侧需求补强清单。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 V&V 归因辨析与遗漏环节定位",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "真实运行剖面（ConOps）补强边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **V&V 精准归因**：供应商在理想洁净间用标准件核对定位精度与报文格式，完成的是 **验证（Verification）** ——证明设备按书面图纸“造对了”；但它严重缺失了 **确认（Validation）** ——未在真实车间高温粉尘、真实来料公差毛刺与连续多班次热漂移剖面下验证系统是否“造的对”、能否胜任真实生产任务。\n2. **左侧需求补强清单**：必须把隐含现场条件显性写入运行概念文档（ConOps）与系统需求规格（SRD）：① 环境剖面约束（`5–45°C`、相对湿度 `85%`、粉尘等级与连续 `24 h` 热平衡漂移上限）；② 物料边界容忍度（覆盖供应商来料 `3σ` 极端翘曲与毛刺极限样件，严禁仅用“黄金标准件”验收）；③ 异常恢复与退化指标（单次掉片后自动清障复产时间 `< 30 s`）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Verification 与 Validation 精准区分及 V 模型接口契约治理",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "将验证与确认混为一谈，认为只要单机在实验室跑通全部规格条款就等于具备现场量产能力。"
+            },
+            {
+              "level": 1,
+              "description": "能口头背出“造对了 vs 造的对”定义，但未将其与 V 模型左右层级及 ICD 边界冻结机制结合起来。"
+            },
+            {
+              "level": 2,
+              "description": "精准运用 V&V 区分拦截“实验室达标却现场趴窝”缺陷，并能完整定义跨子系统 ICD 冻结字段与安全边界。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第 1 节 V 模型左右层级对照，结合异常 A 的扭矩单位错配案例复核 ICD 五要素。",
+          "goalIds": [
+            "public-course-systems-engineering-and-commissioning-loop-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "自动化 RTM 双向追溯覆盖与变更影响 BFS 审计能力",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅靠静态 Word 文档人工核对需求，无法系统检出孤立需求、测试覆盖缺口与跨层级变更波及。"
+            },
+            {
+              "level": 1,
+              "description": "能运行 Python 审计脚本找出孤立项或漏测项，但未理解正反向追溯闭环及接口冲突校验的工程规则。"
+            },
+            {
+              "level": 2,
+              "description": "熟练编写并解读纯 Python RTM/ICD 自动审计脚本，准确输出孤立项、漏测项、接口冲突及 BFS 全链路变更波及清单。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python 审计脚本，尝试人为修改一条需求父节点或某条 ICD 单位，观察自动报错与 BFS 波及输出。",
+          "goalIds": [
+            "public-course-systems-engineering-and-commissioning-loop-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "V&V 辨析与 RTM/ICD 审计采用分项量规自评，程序核查提交完整度；示例为教学合成工业产线需求图谱，大型工程变更须履行正式变更控制委员会（CCB）签批。"
+    },
+    "dataset": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-1-scenario",
+      "version": "3.0.0",
+      "title": "自动化装配产线需求双向追溯图谱（STK/SYS/SUB/ICD/TC）与变更影响审计数据集",
+      "provenance": "基于 INCOSE SEBoK 系统工程知识体系、NIST SP 800-82 Rev. 3 OT 安全架构及 NIST 可靠性工程规范构建的教学合成需求模型。",
+      "purpose": "自动化演示正向测试覆盖审计、反向孤立需求检出、跨子系统 ICD 契约类型/单位/周期冲突核查及图遍历变更波及分析。",
+      "grain": "3 条顶层利益相关方需求、4 条系统需求、4 条子系统需求、3 份跨子系统 ICD 契约与 3 组测试用例。",
+      "coverage": "覆盖需求孤立检出、安全需求系统级验证漏项、工业总线扭矩报文单位错配及 BFS 变更传播链路。",
+      "timeSemantics": "工程设计基线冻结与变更评审静态图谱审计，周期字段以毫秒（ms）计。",
+      "limitations": [
+        "教学图谱聚焦结构化字段与直接依赖，真实大型装备还需结合物理热-力耦合仿真评估非显式间接影响。",
+        "自动化静态审计能保证追溯链条完整无漏项，但测试用例本身的物理充分性仍须由领域资深工程师同行评审确认。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 系统工程 V 模型：需求双向追溯矩阵（RTM）、接口控制（ICD）与验证 vs 确认（V&V）\n\n大型自动化产线集成数十台 PLC、机器人、视觉与 MES 系统，项目烂尾极少因为单台电机质量差，而是死在 **接口打架、需求失控与“实验室满分、车间趴窝”** 。依据 INCOSE SEBoK 国际系统工程体系、NIST SP 800-82 安全边界准则与可靠性工程方法，本节构建 **系统工程 V 模型左降右升** 主轴，严明 **验证 Verification 与确认 Validation 区分** ，用 **接口控制文件 ICD 与边界冻结** 锁死跨专业对接，并用纯 Python 跑通 **双向需求追溯矩阵 RTM** 审计。\n\n## 学完能做什么\n\n- 精准区分验证（Verification：造对了没有——符合规格）与确认（Validation：造的对不对——满足真实工况），拦截“全项达标却无法量产”的接口错配。\n- 用纯 Python 编写自动化需求追溯覆盖与变更影响分析审计脚本，识别孤立需求、无测试覆盖项与跨子系统接口冲突。\n\n## 【10 分钟速通卡】验证 Verification 和确认 Validation 一字之差为何决定整条产线成败\n\n把“测试通过”混为一谈极易酿成大祸。请用两句直白铁律区分两者：\n- **验证**（Verification）问的是：**我们把系统造对了吗？** 标尺是 **书面规格说明书** ——图纸要定位 `±0.05 mm`，实测 `±0.03 mm`；协议要 `10 ms` 刷一帧，抓包确为 `10 ms`，逐条对上白纸黑字即通过。\n- **确认**（Validation）问的是：**我们造的到底是对的系统吗？** 标尺是 **真实车间工况与任务目标** ——在 `45°C` 油雾环境下、面对带毛刺翘曲的真实来料连跑 `8` 小时，产线能否稳产良品且零安全事故？\n\n经典教训：某码垛机按合同跑出 `20` 箱/分钟，出厂验证全绿；进冷链车间后低温削弱纸箱胶带粘性，高速吸盘一抓就扯裂箱底（确认惨败）！**验证防次品，确认防倾家荡产造出“合规废品”** 。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)\n\n## 一、系统工程 V 模型左降右升、ICD 契约冻结与 RTM 闭环\n\nINCOSE SEBoK 确立的 **系统工程 V 模型左降右升** 将复杂交付拆为镜像两翼：\n- **V 字左翼（自顶向下分解与冻结）** ：利益相关方运行剖面（`STK` / ConOps）→ 可量化系统需求规格（`SYS` / SRD）→ 子系统架构分配（`SUB`）与签字冻结接口契约（`ICD`）→ 谷底机械电气加工与软硬件编码。\n- **V 字右翼（自底向上集成与 V&V）** ：单模块验证（对 `SUB`）→ 跨子系统集成验证（对 `ICD` 与 `SYS`）→ 整线验收验证与真实工况现场确认（对 `STK`）。\n\n跨专业联调超半数延期源自缺失 **接口控制文件 ICD 与边界冻结** 。1999 年火星气候轨道器坠毁即因接口把英制磅力·秒错当牛顿·秒。工业 ICD 编码前必须冻结五要素：**物理电气端子、数据类型与字节序、物理量纲与定标、确定性周期与看门狗超时、OT 安全隔离边界**（遵照 NIST SP 800-82 将安全硬线联锁与非实时 MES 隔离）。\n\n确保左右两翼闭合的核心工具是 **双向需求追溯矩阵 RTM** ，硬性审计两项覆盖指标：\n\n$$\n\\begin{aligned}\n\\text{正向覆盖率} &= \\frac{|\\text{已测合法需求}|}{|\\text{全部合法需求}|} \\times 100\\%, \\\\\n\\text{反向纯度} &= 1 - \\frac{|\\text{无来源孤立项}|}{|\\text{全部设计项}|}\n\\end{aligned}\n$$\n\n正向覆盖低于 `100%` 暴露漏测安全盲区；反向纯度低于 `100%` 暴露无来源“镀金需求”，白白挤占实时算力与工期。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)\n\n## 二、纯 Python 自动化 RTM 追溯、ICD 冲突与变更波及审计\n\n下方零依赖纯 Python 3 审计器对自动化拧紧产线的 `STK → SYS → SUB → ICD / TC` 图谱执行四项自动化核查：孤立需求、验证漏项、ICD 类型/单位/周期冲突及 BFS 全链路变更波及追踪：\n\n```python\nfrom collections import deque\n\nstk = {\"STK-01\": \"净节拍>=18PPM\", \"STK-02\": \"安全光幕<100ms停机\", \"STK-03\": \"扭矩全量追溯\"}\nsys_req = {\n    \"SYS-01\": {\"parent\": \"STK-01\", \"desc\": \"伺服定位<=2.8s\"},\n    \"SYS-02\": {\"parent\": \"STK-02\", \"desc\": \"双通道SIL2安全急停链\"},\n    \"SYS-03\": {\"parent\": \"STK-03\", \"desc\": \"扭矩经OPC UA上传MES\"},\n    \"SYS-04\": {\"parent\": None,     \"desc\": \"大屏3D粒子动画\"},\n}\nsub_req = {\n    \"SUB-01\": {\"parent\": \"SYS-01\", \"desc\": \"机械臂轨迹规划4ms\"},\n    \"SUB-02\": {\"parent\": \"SYS-02\", \"desc\": \"安全PLC<=10ms+硬件STO\"},\n    \"SUB-03\": {\"parent\": \"SYS-03\", \"desc\": \"拧紧枪发报文至MES\"},\n    \"SUB-04\": {\"parent\": \"SYS-04\", \"desc\": \"HMI 60FPS粒子渲染\"},\n}\ntests = {\n    \"TC-01\": {\"verifies\": [\"SYS-01\", \"SUB-01\"]},\n    \"TC-02\": {\"verifies\": [\"SUB-02\"]},\n    \"TC-03\": {\"verifies\": [\"SYS-03\", \"SUB-03\"]},\n}\nicds = [\n    (\"ICD-01\", \"SUB-01\", \"PLC\", \"Robot\", \"pose_cmd\", \"float32\", \"mm\", 4, \"float32\", \"mm\", 4),\n    (\"ICD-02\", \"SUB-03\", \"TorqueTool\", \"MES\", \"torque_val\", \"uint16\", \"0.1Nm\", 10, \"float32\", \"Nm\", 50),\n    (\"ICD-03\", \"SUB-02\", \"SafetyPLC\", \"Drive\", \"sto_trip\", \"bool_2ch\", \"state\", 10, \"bool_2ch\", \"state\", 10),\n]\n\norphans = [k for k, v in sys_req.items() if v[\"parent\"] not in stk]\ncovered = {r for tc in tests.values() for r in tc[\"verifies\"]}\nuncovered = [k for k in list(sys_req) + list(sub_req)\n             if k not in covered and k not in orphans and sub_req.get(k, {}).get(\"parent\") not in orphans]\n\nicd_errors, children = [], {}\nfor d in (sys_req, sub_req):\n    for k, v in d.items():\n        if v[\"parent\"]: children.setdefault(v[\"parent\"], []).append(k)\nfor cid, owner, src, dst, sig, dt1, u1, p1, dt2, u2, p2 in icds:\n    children.setdefault(owner, []).append(cid)\n    diffs = []\n    if dt1 != dt2: diffs.append(f\"类型 {dt1}!={dt2}\")\n    if u1 != u2:   diffs.append(f\"单位 {u1}!={u2}\")\n    if p1 != p2:   diffs.append(f\"周期 {p1}ms!={p2}ms\")\n    if diffs: icd_errors.append((cid, f\"{src}->{dst}({sig})\", \", \".join(diffs)))\nfor tc, v in tests.items():\n    for r in v[\"verifies\"]: children.setdefault(r, []).append(tc)\n\ndef impact_bfs(root):\n    seen, q, order = {root}, deque([root]), []\n    while q:\n        u = q.popleft()\n        for nxt in children.get(u, []):\n            if nxt not in seen: seen.add(nxt); q.append(nxt); order.append(nxt)\n    return order\n\nprint(\"孤立需求:\", orphans)\nprint(\"缺失验证覆盖:\", uncovered)\nprint(\"ICD 接口冲突:\", icd_errors)\nprint(\"STK-01 变更波及:\", impact_bfs(\"STK-01\"))\n```\n\n审计瞬间曝光四颗隐蔽暗雷（见下表）：\n\n| 审计维度 | 检出结果 | 潜伏风险剖析 | 强制整改动作 |\n|---|---|---|---|\n| **反向孤立需求** | `['SYS-04']` | HMI 3D 粒子动画无来源，挤占工控内存拖慢界面 | 从需求基线立即裁撤 |\n| **正向漏测缺口** | `['SYS-02']` | 仅测单板 `SUB-02`，缺整线急停系统级联调验证 | 补建端到端光幕断电计时用例 |\n| **ICD 接口冲突** | `ICD-02`（`TorqueTool->MES`） | 类型 `uint16 != float32`、单位 `0.1Nm != Nm`、周期 `10ms != 50ms` | 冻结统一单位与周期缓存契约 |\n| **变更影响波及** | `STK-01 → ['SYS-01', 'SUB-01', 'TC-01', 'ICD-01']` | 节拍提速波及轨迹规划、总线节拍与验收用例 | 启动 CCB 评审并全链路重测 |\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)\n\n## 三、V&V 工程落地的三条排雷铁律\n\n1. **写下需求同步锚定验证判据** ：凡无法回答“怎么测、合格线是多少”的形容词（如“足够快、界面美观”）都是伪需求；每条 `SYS` 冻结时须选定 `测试 / 演示 / 分析 / 检查` 手段之一。\n2. **严禁用黄金标准件替代真实公差确认** ：落实 **验证 Verification 与确认 Validation 区分** 的关键防线，是强制抽检甲方真实上游来料（含靠近 `3σ` 极限的毛刺、翘曲件与高温多班次工况），拒绝仅用供应商精挑样件走过场。\n3. **禁止私改接口绕过双向追溯基线** ：工程师现场私乘 `0.1` 或调字节序凑合跑通却不改 ICD，日后更换备件固件立刻引爆事故；所有修订必须先更新 RTM/ICD 配置库再生成重测单。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)\n\n## 使用时注意\n\n- 现代机电敏捷开发可按功能单元切分多个迭代增量，但每个增量内部仍须严守“需求冻结—ICD 对齐—双向追溯—独立确认”的 V 模型闭环纪律。\n\n参考权威来源：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)。\n\n教学案例与需求图谱为合成工业工程情境，仅用于系统工程治理与追溯审计方法训练，不替代特定行业功能安全认证流程。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程学会（INCOSE）权威知识体系，提供复杂工业系统 V 模型生命周期、需求双向追溯、接口控制、验证确认（V&V）及投产验收标准框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-ics-sp800-82",
+        "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+        "title": "NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security",
+        "author": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST SP 800-82 Rev. 3）工业控制系统安全指南，规范 Purdue 网络分层、DMZ 隔离边界、安全联锁与 OT 高可用防护原则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-reliability",
+        "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+        "title": "NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册可靠性章节，支撑系统级故障风险分析、可用率评估与预测性维护寿命建模。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某全自动锂电分选设备出厂前在实验室逐项测得定位误差 `±0.03 mm`（优于图纸 `±0.05 mm`）、通信协议 `100%` 合规；但进驻客户高温粉尘车间后，因镜头积灰与真实电芯公差波动导致每小时误剔高达 `8%`。从系统工程视角看，该设备最核心的问题是？",
+    "options": [
+      "验证（Verification）失败，但确认（Validation）已经彻底通过。",
+      "验证（Verification）通过了书面规格，但确认（Validation）失败——系统未能满足真实生产工况需求。",
+      "与 V&V 均无关，只是说明系统工程 V 模型不适用于机电自动化产线。"
+    ],
+    "correctIndex": 1,
+    "explanation": "**验证**（Verification）回答“是否按图纸规格造对了”（实验室定位与协议均合规，故验证通过）；**确认**（Validation）回答“造出来的系统在真实运行环境里对不对、能不能用”（未覆盖真实粉尘、温度与来料公差导致无法稳定生产，故确认失败）。"
+  },
+  "concepts": [
+    "系统工程 V 模型左降右升",
+    "双向需求追溯矩阵 RTM",
+    "接口控制文件 ICD 与边界冻结",
+    "验证 Verification 与确认 Validation 区分"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成复杂工业系统工程第 1 节编审：内置 V&V 10 分钟速通卡、V 模型左降右升与 ICD 契约冻结框架、纯 Python RTM 追溯/接口冲突/BFS 波及审计脚本及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+      "nist-ics-sp800-82": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+      "nist-reliability": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+    },
+    "sourceUrls": {
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+      "nist-ics-sp800-82": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "nist-reliability": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm"
+    },
+    "contractHash": "4e6719dd880a8f708f4e9fd30f3753ba7e76ba115adbe8a5cf1cc16c0a17b0f6"
+  }
+}

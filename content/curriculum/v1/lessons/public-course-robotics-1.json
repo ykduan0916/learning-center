@@ -2,195 +2,211 @@
   "snapshot": {
     "unit": {
       "id": "public-course-robotics-1",
-      "version": "2.0.0",
-      "title": "空间运动学基础：SE(3) 变换、正运动学与逆运动学多解约束",
-      "subtitle": "控制机械臂去抓桌上一个螺栓，你给的是笛卡尔空间坐标 $(x,y,z)$，而电机只听得懂关节转角 $(\\theta_1, \\dots, \\theta_6)$——正逆运动学就是两者之间的精确翻译官。",
+      "version": "3.0.0",
+      "title": "空间运动学基础：SE(3) 齐次变换、DH 参数正运动学与逆运动学多解优选",
+      "subtitle": "内置「手臂画图 3 分钟看懂 SE(3) 左乘与右乘」10 分钟速通卡：从 SO(3) 旋转群与 DH 正运动学链出发，用纯 Python 求解逆运动学肘上/肘下双解并完成关节限位与最小位移优选。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-robotics-1-goal-1",
-          "statement": "能运用 SE(3) 齐次变换矩阵组合空间旋转与平移，并明确矩阵左乘（固定基座标系）与右乘（连体动坐标系）的本质差异。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "熟练操作 SO(3) 旋转矩阵与 SE(3) 齐次变换乘法顺序（区分固定系左乘与动系右乘），建立多连杆正向运动学链。",
+          "evidence": "能够手推并代码验证 SE(3) 左乘固定系与右乘动系的位姿差异，利用正交逆矩阵公式快速求逆并构建多连杆 DH 链式变换。"
         },
         {
           "id": "public-course-robotics-1-goal-2",
-          "statement": "能求解典型平面/多自由度机械臂正逆运动学，依据关节限位、避障与最小关节位移准则从多解中选出最优配置。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 求解平面与空间机械臂逆运动学肘上/肘下多解，并按关节限位与最小关节位移准则消除构型突变。",
+          "evidence": "能够编写纯 Python 逆运动学求解器定位工作空间环形边界，过滤超限解并按加权关节位移最小准则实现平滑无跳变选解。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-robotics-1-start-1",
-          "statement": "建议结合《机器人与机电：正逆运动学、雅可比奇异点与 ROS 2 实时规划》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "一个 2 连杆平面机械臂（两节臂长 $L_1 = 1.0\\text{ m}, \\; L_2 = 0.6\\text{ m}$，无关节限位）要抓取平面目标点。关于它的可达工作空间和同一可达点处的逆运动学解，哪项描述正确？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议先熟悉二维三角函数、矩阵乘法与坐标系基础；对三维刚体齐次变换左右乘易混淆者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "一个 2 连杆平面机械臂（臂长 $$L_1 = 1.0\\text{ m}, \\; L_2 = 0.6\\text{ m}$$，无关节限位）要抓取平面目标点。关于它的可达工作空间和同一可达点处的逆运动学解，哪项判断正确？",
+          "ifUnknown": "先作答起点自测辨析可达环形工作空间与双解特性，再展开「10 分钟速通卡」画图掌握左右乘铁律，最后复跑 Python 脚本验证。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含 SE(3) 左右乘速通卡、DH 正向运动学链推导、纯 Python 逆运动学多解筛选仿真与 TCP 工具标定排雷练习。"
       },
       "materials": [
         {
           "id": "modern-robotics",
-          "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9"
+          "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28"
+        },
+        {
+          "id": "mit-manipulation",
+          "version": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5"
         },
         {
           "id": "arxiv-cs-ro",
-          "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
+          "version": "b49737e9e73be70f33ac6c9617e13d19fbbb81c7a7c976b370223b366c7d3a0c"
         }
       ],
       "activities": [
         {
           "id": "public-course-robotics-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "现有一个 2 连杆平面机械臂，臂长 $$L_1 = 1.0\\text{ m}, \\; L_2 = 1.0\\text{ m}$$。\n1. 当关节角为 $$q_1 = 30^\\circ, \\; q_2 = 60^\\circ$$ 时，用正向运动学计算末端执行器坐标 $$(x, y)$$；\n2. 现要求末端移动到目标点 $$(x, y) = (0, \\sqrt{2})\\text{ m}$$。请用余弦定理求出所有逆运动学解析解 $$(q_1, q_2)$$（提示：$$\\cos q_2 = \\frac{x^2+y^2-L_1^2-L_2^2}{2L_1L_2}$$），并判断若当前手臂处于 $$(q_1=40^\\circ, q_2=85^\\circ)$$，应选择哪一组解以避免大角度甩臂？\n3. 为什么给机械臂编程做三维姿态插值时，必须把欧拉角换成四元数 SLERP？",
+          "instructions": "某平面二连杆装配机械臂的连杆长度为 $$L_1 = 1.0\\text{ m}$$、$$L_2 = 1.0\\text{ m}$$，关节限位为 $$q_1 \\in [-150^\\circ, 150^\\circ]$$、$$q_2 \\in [-130^\\circ, 130^\\circ]$$，基座电机载荷较重，加权代价取 $$w_1 = 2, \\; w_2 = 1$$。\n\n请完成三步工程核算：\n1. 当关节处于 $$q_1 = 30^\\circ, \\; q_2 = 60^\\circ$$ 时，写出 DH 连乘后的末端笛卡尔坐标 $$(x, y)$$ 与末端总朝向角；\n2. 现需将末端移至目标点 $$(x, y) = (0, \\sqrt{2})\\text{ m}$$，用余弦定理求出全部 **逆运动学解析解与多解优选** 候选组，并结合当前构型 $$(q_1 = 40^\\circ, \\; q_2 = 85^\\circ)$$ 计算两组解的加权关节位移代价，选出无翻转冲击的最优解；\n3. 说明若三维焊接任务改用欧拉角线性插值末端姿态，在俯仰角逼近 $$\\pm 90^\\circ$$ 时会触发何种故障，以及工程底层应改用何种数学表达。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "正解：x = cos30° + cos90° = 0.866，y = sin30° + sin90° = 1.500！逆解：x²+y² = 2 => cos(q2) = (2 - 1 - 1)/2 = 0 => q2 = +90° 或 -90°！对应 (q1=45°, q2=+90°) 与 (q1=135°, q2=-90°)！",
+              "text": "正向运动学注意第二连杆绝对朝向是 $$q_1 + q_2 = 90^\\circ$$；逆解先算 $$r^2 = x^2 + y^2 = 2$$ 代入 $$\\cos q_2 = (r^2 - L_1^2 - L_2^2)/(2 L_1 L_2) = 0$$ 得 $$q_2 = \\pm 90^\\circ$$，再用 $$q_1 = \\operatorname{atan2}(y, x) - \\operatorname{atan2}(L_2 \\sin q_2, L_1 + L_2 \\cos q_2)$$ 分别求两组 $$q_1$$。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **正向运动学**：$$x = 1.0\\cos 30^\\circ + 1.0\\cos(30^\\circ+60^\\circ) = \\mathbf{0.866\\text{ m}}$$；$$y = 1.0\\sin 30^\\circ + 1.0\\sin 90^\\circ = 0.5 + 1.0 = \\mathbf{1.500\\text{ m}}$$。\n2. **逆运动学双解与优选**：$$r^2 = 0^2 + (\\sqrt{2})^2 = 2$$，得 $$\\cos q_2 = \\frac{2 - 1 - 1}{2} = 0 \\implies q_2 = \\pm 90^\\circ$$：\n   - 解 1（肘下）：$$(q_1 = 45^\\circ, \\; q_2 = +90^\\circ)$$；\n   - 解 2（肘上）：$$(q_1 = 135^\\circ, \\; q_2 = -90^\\circ)$$。\n   当前构型在 $$(40^\\circ, 85^\\circ)$$，选 **解 1 $$(45^\\circ, +90^\\circ)$$** 两个关节各仅需微动 $$5^\\circ$$，完全避免翻转撞击！\n3. **四元数 SLERP 理由**：欧拉角在俯仰 $$\\pm 90^\\circ$$ 发生**万向锁**奇异退化且线性插值角速度极不均匀、路径弯曲；单位四元数球面线性插值（SLERP）全程无奇异点，保证沿三维旋转球面最短测地线匀速平滑过渡。",
+              "text": "1. **正向运动学核算**：$$x = 1.0 \\cos 30^\\circ + 1.0 \\cos 90^\\circ = 0.8660\\text{ m}$$，$$y = 1.0 \\sin 30^\\circ + 1.0 \\sin 90^\\circ = 1.5000\\text{ m}$$，末端朝向角 $$q_1 + q_2 = 90^\\circ$$。\n2. **双逆解与加权优选**：$$r^2 = 2 \\implies \\cos q_2 = 0 \\implies q_2 = \\pm 90^\\circ$$。代入方位角公式得 **肘下解** $$(45^\\circ, +90^\\circ)$$ 与 **肘上解** $$(135^\\circ, -90^\\circ)$$，两者均满足关节限位。按当前构型 $$(40^\\circ, 85^\\circ)$$ 比较：肘下解仅偏移 $$(+5^\\circ, +5^\\circ)$$，代价 $$2 \\times 5^2 + 1 \\times 5^2 = 75$$；肘上解偏移 $$(+95^\\circ, -175^\\circ)$$，代价高达 $$48675$$。应坚决选用 **肘下解** $$(45^\\circ, +90^\\circ)$$，彻底规避大角度翻转撞击。\n3. **三维姿态插值**：欧拉角在俯仰角 $$\\pm 90^\\circ$$ 会因内外旋转轴重合产生 **万向锁** 奇异退化，导致姿态插值路径弯曲且角速度突变；工程底层一律使用 **单位四元数** 与球面线性插值（SLERP）沿最短测地线匀速平滑过渡。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-robotics-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-robotics-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "一个 2 连杆平面机械臂（两节臂长 $L_1 = 1.0\\text{ m}, \\; L_2 = 0.6\\text{ m}$，无关节限位）要抓取平面目标点。关于它的可达工作空间和同一可达点处的逆运动学解，哪项描述正确？",
+      "version": "3.0.0",
+      "baselinePrompt": "一个 2 连杆平面机械臂（臂长 $$L_1 = 1.0\\text{ m}, \\; L_2 = 0.6\\text{ m}$$，无关节限位）要抓取平面目标点。关于它的可达工作空间和同一可达点处的逆运动学解，哪项判断正确？",
       "transfer": {
         "id": "public-course-robotics-1-transfer",
-        "version": "2.0.0",
-        "prompt": "一台 6 轴焊接机械臂的焊枪尖端（TCP）偏离第 6 轴法兰中心 `150 mm`。若操作员换了一把长 `200 mm` 的新焊枪却忘了在控制器里更新 `Tool Frame`（$\\mathbf{T}_{6,\\text{TCP}}$），走直线焊缝时会出什么故障？写出正确的齐次变换链式公式。",
+        "version": "3.0.0",
+        "prompt": "一条汽车白车身点焊产线上，6 轴机械臂原先安装的焊枪尖端（TCP）沿第 6 轴法兰局部 $$z_6$$ 轴伸出 `150 mm`。夜班维修工更换了一把更长的 `200 mm` 同型号焊枪，却忘记在示教器中更新工具坐标系变换矩阵 $$\\mathbf{T}_{6,\\text{TCP}}$$。\n\n请分析：\n1. 写出从基座到焊枪尖端的完整 **齐次变换矩阵与 SE3 位姿** 链式方程，说明 $$\\mathbf{T}_{6,\\text{TCP}}$$ 为何必须右乘而非左乘；\n2. 当程序执行纯直线平移焊缝 vs 绕拐角改变焊枪倾角作业时，这 `50 mm` 未更新偏置分别会导致什么几何偏差与撞击风险？现场应如何建立标定与拦截防线？",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "你的 SE(3) 变换链推导与偏差机理分析",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "标定流程、限位核查与现场边界假设",
             "type": "text"
           }
         ],
-        "reference": "正确齐次链为 $\\mathbf{T}_{0,\\text{TCP}} = \\mathbf{T}_{06}(\\mathbf{q}) \\cdot \\mathbf{T}_{6,\\text{TCP}}$（右乘末端动坐标系工具偏置）。未更新 `Tool Frame` 时，控制器仍按旧的 150 mm 偏置算逆解，不仅静态焊点整体偏移 50 mm，在绕工件拐角**改变焊枪倾角旋转**时，实际枪尖会以 50 mm 半径画圆弧扫偏焊缝甚至直接戳穿工件！换工具后必须重做「四点法 TCP 标定」。",
+        "reference": "1. **右乘工具链式方程**：基座到焊枪尖端位姿为 $$\\mathbf{T}_{0,\\text{TCP}}(\\mathbf{q}) = \\mathbf{T}_{06}(\\mathbf{q}) \\cdot \\mathbf{T}_{6,\\text{TCP}}$$。因为焊枪固连在第 6 轴法兰的随体动坐标系下，其伸出方向随法兰姿态实时旋转，故必须采用 **右乘** 。若误写成左乘，则相当于把 `200 mm` 固定加在世界坐标系竖直轴上，物理意义完全错误。\n2. **偏差机理与防线**：纯平移段，真实枪尖沿当前法兰 $$z_6$$ 轴整体超前 `50 mm`，焊缝直接偏位甚至顶弯工件；一旦进入拐角调姿段，控制器围绕错误的 `150 mm` 虚拟旋转中心摆动，真实 `200 mm` 枪尖会以 `50 mm` 为半径划出圆弧横扫焊缝并戳穿钣金。更换任何末端工具后，必须重新执行「四点法 TCP 标定」并在上电自检中校验工具编号与碰撞安全边界。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确手算 2-DOF 正逆运动学双解并按最短距离优选",
+          "label": "SE(3) 左右乘规则、正交逆矩阵与 DH 正向运动学链",
           "anchors": [
             {
               "level": 0,
-              "description": "漏掉 q1+q2 累加角，直接把第二个连杆角当绝对角度算。"
+              "description": "混淆固定基坐标系左乘与动坐标系右乘，或漏算连杆累加转角。"
             },
             {
               "level": 1,
-              "description": "算对正解 (0.866, 1.500)，但逆解只找到 1 组漏掉肘翻转双解。"
+              "description": "能写出正向运动学坐标公式，但未能解释左乘与右乘的物理参照系差异或工具偏置乘法方向。"
             },
             {
               "level": 2,
-              "description": "精准算出正解与双逆解 (45°,+90°) / (135°,-90°)，并选定微动 5° 的最优解。"
+              "description": "准确区分左乘世界系与右乘随体系，熟练构建 DH 齐次变换链并写出解析正交逆矩阵。"
             }
           ],
-          "remediation": "运行正文 Python `fk_2dof / ik_2dof` 校验数值。",
+          "remediation": "重读「10 分钟速通卡」的手臂旋转示意与第 1 节 SE(3) 左右乘公式，复跑 Python 中的左乘/右乘对照输出。",
           "goalIds": [
             "public-course-robotics-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "理解 SE(3) 右乘工具偏置链与四元数无奇异插值",
+          "label": "逆运动学多解求解、关节限位与最小位移优选及姿态防万向锁",
           "anchors": [
             {
               "level": 0,
-              "description": "把工具长度直接加在世界坐标 Z 轴上。"
+              "description": "认为每个目标点只有唯一关节解，或未检查目标是否落在可达环形工作空间内。"
             },
             {
               "level": 1,
-              "description": "知道要更新 TCP，但未写出右乘链式公式或未说明绕枪尖旋转偏差。"
+              "description": "能求出肘上/肘下双解，但忽略关节限位过滤或未量化最小加权关节位移代价。"
             },
             {
               "level": 2,
-              "description": "准确写出右乘工具变换链 T_0,TCP = T_06 * T_6,TCP 及绕角扫偏故障机理。"
+              "description": "完整验证工作空间内外边界、求出全部解析解并按限位与加权最短距离优选，同时清晰阐述四元数 SLERP 规避万向锁机理。"
             }
           ],
-          "remediation": "复查正文第一节 SE(3) 左右乘规则与四元数说明。",
+          "remediation": "复核第 2 节 `ik_2dof` 限位筛选与加权代价代码，并结合第 3 节梳理欧拉角万向锁与 TCP 工具标定故障。",
           "goalIds": [
             "public-course-robotics-1-goal-2"
           ]
         }
       ],
-      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
+      "judgment": "机器人运动学与工业控制推导采用分项量规自评，程序核查提交完整度；教学算例为合成工业仿真情境，现场部署前须严格遵守 ISO 10218 与 ISO/TS 15066 安全规范。"
     },
     "dataset": {
       "id": "public-course-robotics-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工业质量与机电控制工程情境",
-      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
-      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "平面与空间机械臂 SE(3) 左右乘对照及 2-DOF 正逆运动学多解筛选仿真情境",
+      "provenance": "基于 Northwestern Modern Robotics 开源教材、MIT 6.4210 Robotic Manipulation 课程与机器人学标准 DH 建模规范构造的教学合成情境。",
+      "purpose": "检验学习者对 SO(3)/SE(3) 左右乘非交换性、DH 正运动学链、工作空间内外死区边界及逆运动学多解最短切换选优的定量掌握。",
+      "grain": "单次刚体 SE(3) 变换对照算例、标准 DH 连杆末端位姿验证，以及 3 组典型可达/不可达目标点的逆运动学候选解集合。",
+      "coverage": "覆盖固定系左乘 vs 随体系右乘位移差异、解析逆矩阵误差校验、肘上/肘下双解限位过滤与加权关节位移选优。",
+      "timeSemantics": "准静态纯几何运动学构型分析，不涉及速度雅可比与刚体惯性动力学。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "2-DOF 平面解析逆解用于建立核心直觉；工业 6 轴机械臂仅在满足 Pieper 准则（后三轴汇交球腕）时存在封闭解析解，非标准构型需依赖数值迭代逆解。",
+        "纯运动学合法解尚未验证自碰撞、环境避障与伺服力矩上限，投产轨迹须配合碰撞检测与动力学约束共同审查。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 空间运动学基础：SE(3) 变换、正运动学与逆运动学多解约束\n\n机器人学的第一道分水岭，是从“单轴电机旋转”跨越到“三维刚体位姿链（SE(3)）”。\n\n## 学完能做什么\n\n- 熟练构造 **齐次变换矩阵与 SE3 位姿** 与 **DH 参数与正向运动学链**。\n- 求解 **逆运动学解析解与多解优选**，严守 **关节限位与工作空间边界**。\n\n## 一、齐次变换矩阵与 SE(3) 位姿、DH 参数与正向运动学链\n\n1. **齐次变换矩阵与 SE3 位姿**：将三维旋转矩阵 $$\\mathbf{R} \\in SO(3)$$（正交且 $$\\det \\mathbf{R} = +1$$）与位置向量 $$\\mathbf{p} \\in \\mathbb{R}^3$$ 合并为 $$4\\times 4$$ 齐次矩阵 $$\\mathbf{T} = \\begin{pmatrix}\\mathbf{R} & \\mathbf{p} \\\\ \\mathbf{0}^T & 1\\end{pmatrix} \\in SE(3)$$。\n   - **不可交换铁律**：先平移再旋转 $$\\neq$$ 先旋转再平移！**右乘**代表绕**当前连体动坐标系**变换，**左乘**代表绕**固定世界基坐标系**变换；逆变换解析无需求逆矩阵：$$\\mathbf{T}^{-1} = \\begin{pmatrix}\\mathbf{R}^T & -\\mathbf{R}^T\\mathbf{p} \\\\ \\mathbf{0}^T & 1\\end{pmatrix}$$！\n2. **DH 参数与正向运动学链**：给每节连杆赋 4 个 Denavit-Hartenberg 参数（或 *Modern Robotics* 推荐的更简洁旋量指数积 PoE 公式），从基座连乘到末端即得正向运动学 $$\\mathbf{T}_{0n}(\\mathbf{q}) = \\mathbf{T}_{01}(q_1)\\mathbf{T}_{12}(q_2)\\cdots\\mathbf{T}_{n-1,n}(q_n)$$。\n\n## 二、逆运动学解析解与多解优选、关节限位与工作空间边界\n\n已知末端目标位姿求关节角 $$\\mathbf{q}$$，面临三大工程挑战：\n- **无解**：目标落在**工作空间边界**之外（如超出臂展或撞进底座内死区）；\n- **多解**：同一目标对应 2–8 组不同肘/腕翻转构型；工业标准选解规则为：① 先过滤违反**关节限位**与碰撞检查的非法解；② 在合法解中选择加权关节距离 $$\\sum w_i (q_i - q_{i,\\text{当前}})^2$$ 最小者，确保连续轨迹零跳变！\n- **数值迭代**：对于 7 自由度冗余机械臂或非 Pieper 构型，需用基于雅可比伪逆的牛顿-拉夫逊法求解。\n\n## 三、Python 可复算：2-DOF 平面机械臂正逆运动学与多解最短切换选优\n\n```python\nimport math\n\ndef fk_2dof(q1: float, q2: float, L1: float = 1.0, L2: float = 0.6) -> tuple[float, float]:\n    x = L1 * math.cos(q1) + L2 * math.cos(q1 + q2)\n    y = L1 * math.sin(q1) + L2 * math.sin(q1 + q2)\n    return round(x, 4), round(y, 4)\n\ndef ik_2dof(x: float, y: float, L1: float = 1.0, L2: float = 0.6) -> list[tuple[float, float]]:\n    r2 = x * x + y * y\n    cos_q2 = (r2 - L1 * L1 - L2 * L2) / (2 * L1 * L2)\n    if abs(cos_q2) > 1.0:\n        return []  # 超出环形工作空间边界，无解!\n    sols = []\n    for sign in (+1.0, -1.0):  # 肘下 vs 肘上两组解析解\n        q2 = sign * math.acos(cos_q2)\n        q1 = math.atan2(y, x) - math.atan2(L2 * math.sin(q2), L1 + L2 * math.cos(q2))\n        sols.append((round(q1, 4), round(q2, 4)))\n    return sols\n\ntarget = (1.1, 0.5)\ncur_q = (0.2, 0.8)\nsols = ik_2dof(*target)\nbest = min(sols, key=lambda s: (s[0] - cur_q[0])**2 + (s[1] - cur_q[1])**2)\nprint(\"全部解析解(弧度):\", sols)\nprint(\"距当前构型最近的最优解:\", best, \"-> 正解回验:\", fk_2dof(*best))\n```\n\n## 使用时注意\n\n- **欧拉角万向锁（Gimbal Lock）坑**：在表示三维姿态时，欧拉角在俯仰角 $$\\pm 90^\\circ$$ 处会丢失一个自由度并引发姿态插值剧烈抖动；机器人底层内部姿态计算与插值（SLERP）一律使用**单位四元数（Quaternion）或旋转矩阵**，只在 UI 给人看时才转欧拉角！\n\n参考权威来源：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)",
+    "lesson": "# 空间运动学基础：SE(3) 齐次变换、DH 参数正运动学与逆运动学多解优选\n\n控制工业机械臂去拧紧桌面螺栓时，工艺人员输入的是末端三维坐标与姿态，而伺服电机唯一能执行的却是各关节转角。若旋转与平移的乘法顺序写反，哪怕只差一次左乘与右乘，机械臂也会瞬间甩偏撞上工装。依据 *Modern Robotics* 与 MIT 6.4210，本节建立 **齐次变换矩阵与 SE3 位姿** 及 **DH 参数与正向运动学链** ，并用纯 Python 实现 **逆运动学解析解与多解优选** 与 **关节限位与工作空间边界** 的闭环核验。\n\n## 学完能做什么\n\n- 熟练操作 $$SO(3)$$ 旋转矩阵与 $$SE(3)$$ 齐次变换乘法顺序（区分固定系左乘与动系右乘），建立多连杆正向运动学链。\n- 用纯 Python 求解平面与空间机械臂逆运动学肘上/肘下多解，并按关节限位与最小关节位移准则消除构型突变。\n\n## 【10 分钟速通卡】用一张手臂旋转画图 3 分钟看懂齐次变换矩阵 SE(3) 左乘与右乘\n\n矩阵乘法不满足交换律，是机器人坐标变换最常踩的坑。想象房间地面画着固定世界坐标 $$X$$（朝东）与 $$Y$$（朝北），小车初始位姿 $$T_0$$ 在 $$(1, 0)$$ 且车头朝东。叠加逆时针 $$90^\\circ$$ 旋转 $$R_z(90^\\circ)$$ ：\n\n```text\n     世界 Y(北)\n       ^\n (0,1) *  <-- [左乘 R_z*T_0] 绕房间原点甩到 (0,1)，车头朝北\n       |\n       +-------*---> 世界 X(东)\n     (0,0)   (1,0) <-- [右乘 T_0*R_z] 原地自转 90°，仍在 (1,0)\n```\n\n由此锁定刚体变换铁律：**左乘绕固定世界系**（$$R_z \\cdot T_0$$ 把小车连位置绕原点甩至 $$(0, 1)$$），**右乘绕自身随体系**（$$T_0 \\cdot R_z$$ 原地打方向盘，中心仍停在 $$(1, 0)$$）。停在 $$(1, 0)$$ 朝北后，再 **右乘** $$\\operatorname{Trans}_x(0.5)$$ 沿当前车头前进到 $$(1.0, 0.5)$$，而 **左乘** 则被天车沿世界东侧平移至 $$(1.5, 0.0)$$。机械臂每节连杆与夹具都固连在前一节末端，因此永远 **一路向右连乘** ！\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)\n\n## 一、SO(3) 旋转、齐次变换矩阵与 SE3 位姿及 DH 参数与正向运动学链\n\n三维姿态由特殊正交群 $$\\mathbf{R} \\in SO(3)$$ 描述（满足正交 $$\\mathbf{R}^\\top \\mathbf{R} = \\mathbf{I}_3$$ 且 $$\\det \\mathbf{R} = +1$$）。**齐次变换矩阵与 SE3 位姿** 将 $$\\mathbf{R}$$ 与平移 $$\\mathbf{p} \\in \\mathbb{R}^3$$ 打包为 $$4 \\times 4$$ 矩阵，并拥有无需求逆算法的封闭正交逆：\n\n$$\n\\begin{aligned}\nT_{ab} &= \\begin{pmatrix}\nR_{ab} & p_{ab} \\\\\n0^\\top & 1\n\\end{pmatrix} \\in SE(3), \\\\\nT_{ab}^{-1} &= \\begin{pmatrix}\nR_{ab}^\\top & -R_{ab}^\\top p_{ab} \\\\\n0^\\top & 1\n\\end{pmatrix}\n\\end{aligned}\n$$\n\n要从基座推算末端法兰位姿，经典方法是 **DH 参数与正向运动学链** ：为每节连杆赋 4 个 Denavit-Hartenberg 参数——连杆长 $$a_i$$ 、扭角 $$\\alpha_i$$ 、偏距 $$d_i$$ 与关节角 $$\\theta_i$$ ，相邻连杆变换由四步随体右乘复合：\n\n$$\n\\begin{aligned}\nT_{i-1,i} &= \\operatorname{Rot}_z(\\theta_i)\n\\operatorname{Trans}_z(d_i) \\\\\n&\\quad \\cdot \\operatorname{Trans}_x(a_i)\n\\operatorname{Rot}_x(\\alpha_i)\n\\end{aligned}\n$$\n\n展开后第 4 列即连杆偏移 $$[a_i\\cos\\theta_i, \\; a_i\\sin\\theta_i, \\; d_i, \\; 1]^\\top$$ 。从基座连乘至第 $$n$$ 轴再右乘工具偏置 $$\\mathbf{T}_{n,\\text{TCP}}$$ 得 $$\\mathbf{T}_{0,\\text{TCP}}(\\mathbf{q}) = \\mathbf{T}_{01}\\cdots\\mathbf{T}_{n-1,n}\\mathbf{T}_{n,\\text{TCP}}$$ 。*Modern Robotics* 亦推广 **旋量指数积（PoE）** $$\\mathbf{T}(\\mathbf{q}) = e^{[\\mathcal{S}_1]q_1}\\cdots e^{[\\mathcal{S}_n]q_n}\\mathbf{M}$$ ，仅需初始零位 $$\\mathbf{M}$$ 与各轴基座螺旋轴即可免去繁琐局部建系。\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)\n\n## 二、逆运动学解析解与多解优选及关节限位与工作空间边界\n\n由末端目标位姿反求关节角即 **逆运动学解析解与多解优选** ，面临三重核心约束：① **关节限位与工作空间边界**——两连杆平面臂的可达区是内径 $$|L_1 - L_2|$$ 至外径 $$L_1 + L_2$$ 的环形区域，落入内死区或外展之外均无实数解，且须叠加关节机械限位裁剪；② **多构型分支**——余弦定理 $$\\cos q_2 = (x^2 + y^2 - L_1^2 - L_2^2)/(2 L_1 L_2)$$ 给出 $$q_2 = \\pm\\arccos(\\cos q_2)$$ 肘下/肘上双解（满足 Pieper 球腕准则的 6 轴工业臂最多达 **8 组** 解）；③ **无跳变优选**——先剔除超限与碰撞解，再在合法解中最小化加权关节位移代价 $$J(\\mathbf{q}) = \\sum w_i (q_i - q_{i,\\text{cur}})^2$$（重惯量基座轴权重更高），彻底防止轨迹中段突然翻肘撞机。\n\n下方零依赖纯 Python 3 代码验证左/右乘差异、解析正交逆精度、DH 加工具链及 2-DOF 多解限位优选：\n\n```python\nimport math\nmul = lambda A, B: [[sum(A[i][k]*B[k][j] for k in range(4)) for j in range(4)] for i in range(4)]\nrz = lambda t: [[math.cos(t),-math.sin(t),0,0],[math.sin(t),math.cos(t),0,0],[0,0,1,0],[0,0,0,1]]\ntr = lambda x, y, z: [[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]]\ndh = lambda a, t: [[math.cos(t),-math.sin(t),0,a*math.cos(t)],[math.sin(t),math.cos(t),0,a*math.sin(t)],[0,0,1,0],[0,0,0,1]]\ndef inv_se3(T):\n    Rt = [[T[j][i] for j in range(3)] for i in range(3)]\n    p = [T[i][3] for i in range(3)]\n    return [Rt[i]+[-sum(Rt[i][j]*p[j] for j in range(3))] for i in range(3)] + [[0,0,0,1]]\n\nT0 = tr(1.0, 0, 0)\nTl, Tr = mul(rz(math.pi/2), T0), mul(T0, rz(math.pi/2))\nprint('左乘:', [round(Tl[i][3],2) for i in range(3)], '右乘:', [round(Tr[i][3],2) for i in range(3)])\nL1, L2 = 1.0, 0.6\nTee = mul(dh(L1, math.radians(30)), dh(L2, math.radians(45)))\nerr = max(abs(mul(Tee, inv_se3(Tee))[i][j]-(i==j)) for i in range(4) for j in range(4))\nTtcp = mul(Tee, tr(0.2, 0, 0))\nprint(f'正解:({Tee[0][3]:.4f},{Tee[1][3]:.4f}) 逆误差:{err:.2e} TCP:({Ttcp[0][3]:.4f},{Ttcp[1][3]:.4f})')\nq_cur, lims = (math.radians(20), math.radians(55)), [(-150, 150), (-120, 120)]\nfor tx, ty in [(1.1, 0.5), (0.3, 0.1), (1.7, 0.0)]:\n    c2 = (tx*tx + ty*ty - L1*L1 - L2*L2) / (2*L1*L2)\n    if abs(c2) > 1.0: print(f'({tx},{ty})不可达 r={math.hypot(tx,ty):.3f}'); continue\n    cand = []\n    for tag, sgn in [('肘下', 1.0), ('肘上', -1.0)]:\n        q2 = sgn * math.acos(c2)\n        q1 = math.atan2(ty, tx) - math.atan2(L2*math.sin(q2), L1 + L2*math.cos(q2))\n        d1, d2 = math.degrees(q1), math.degrees(q2)\n        ok = lims[0][0]<=d1<=lims[0][1] and lims[1][0]<=d2<=lims[1][1]\n        cost = 2.0*(q1-q_cur[0])**2 + (q2-q_cur[1])**2\n        print(f'  {tag}: q1={d1:6.2f}° q2={d2:6.2f}° 限位={ok} 代价={cost:.4f}')\n        if ok: cand.append((cost, tag))\n    print('  -> 优选:', min(cand)[1])\n```\n\n脚本核验三大定量结论：① 解析正交逆精度达 $$2.22 \\times 10^{-16}$$ 机器极限；② 目标 $$(0.3, 0.1)$$ 半径 `0.316 m` 跌入 `0.40 m` 内死区、$$(1.7, 0.0)$$ 超出 `1.60 m` 外边界均被前置拦截；③ 目标 $$(1.1, 0.5)$$ 从 $$(20^\\circ, 55^\\circ)$$ 出发的双解对照如下：\n\n| 候选构型 | $$q_1$$ | $$q_2$$ | 限位核查 | 加权代价 $$J(\\mathbf{q})$$ | 决策结论 |\n|---|---:|---:|:---:|---:|---|\n| **肘下解** | `-5.22°` | `+85.22°` | 通过 | **`0.6655`** | **优先选用（无翻转）** |\n| **肘上解** | `+54.10°` | `-85.22°` | 通过 | `6.6978` | 放弃（肘部剧烈反转） |\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)\n\n## 三、欧拉角万向锁、TCP 标定与工业排雷\n\n落地工业产线须严防三类高频事故：① **欧拉角万向锁（Gimbal Lock）**——俯仰角接近 $$\\pm 90^\\circ$$ 时内外转轴重合丢失自由度，直接插值欧拉角会令腕部异常大弧度甩动；底层姿态存储与插值一律采用 **单位四元数** 与球面线性插值（SLERP），仅在界面展示时转回欧拉角；② **漏更新右乘工具帧（TCP）**——更换更长焊枪却未重标定 $$\\mathbf{T}_{6,\\text{TCP}}$$ ，拐角调姿时枪尖将绕错误旋转中心划弧戳穿工件；③ **非 Pieper 与 7 轴冗余臂**——缺乏通用封闭解析逆解，须交由下节基于雅可比矩阵的微分迭代逆解求解。\n\n依据：[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)\n\n## 使用时注意\n\n- 纯运动学合法解仅保证几何到位，不自动排除自碰撞、环境干涉、奇异爆速或力矩超限，投产前须联合碰撞检测与动力学约束核验。\n\n参考权威来源：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)。\n\n教学案例为合成工业运动学仿真情境，仅用于原理推导与工程方法训练，不替代特定产线安全验收或特种设备认证。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "modern-robotics",
-        "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+        "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
         "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
-        "author": "Northwestern University",
+        "author": "Northwestern University · Lynch & Park",
         "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S3顶级大学机器人学经典开源教材；支撑正逆运动学、雅可比矩阵与轨迹规划。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "西北大学 Lynch 与 Park 机器人学经典开源教材，系统涵盖 SE(3) 刚体变换、DH 与指数积正逆运动学、几何雅可比、拉格朗日动力学与力控基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-manipulation",
+        "version": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5",
+        "title": "MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)",
+        "author": "MIT · Russ Tedrake",
+        "url": "https://manipulation.mit.edu/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Russ Tedrake 机器人操作公开课，提供空间位姿变换、微分逆运动学防奇异、物理接触力学与柔顺阻抗/导纳控制工程框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "arxiv-cs-ro",
-        "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
+        "version": "b49737e9e73be70f33ac6c9617e13d19fbbb81c7a7c976b370223b366c7d3a0c",
         "title": "arXiv cs.RO 机器人学、运动规划与具身感知论文流",
         "author": "arXiv cs.RO",
         "url": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1机器人前沿论文流；追踪运动学控制、SLAM与工业机械臂学习控制。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "机器人学与具身操作前沿学术论文流，追踪多自由度逆运动学求解、灵巧操作与工业机器人运动规划最新方法进展。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "一个 2 连杆平面机械臂（两节臂长 $$L_1 = 1.0\\text{ m}, \\; L_2 = 0.6\\text{ m}$$，无关节限位）要抓取平面目标点。关于它的可达工作空间和同一可达点处的逆运动学解，哪项描述正确？",
+    "question": "一个 2 连杆平面机械臂（臂长 $$L_1 = 1.0\\text{ m}, \\; L_2 = 0.6\\text{ m}$$，无关节限位）要抓取平面目标点。关于它的可达工作空间和同一可达点处的逆运动学解，哪项判断正确？",
     "options": [
-      "可达工作空间是以原点为圆心、内径 0.4 m 到外径 1.6 m 的环形区域；环内一般存在 2 组不同构型解（肘向上 vs 肘向下），选解须兼顾当前角度最短切换与避障",
-      "只要目标点距离原点小于 1.6 m 就全部可达，且每个目标点对应唯一一组关节角",
-      "因为只有 2 个连杆，所以逆运动学没有解析解，必须用神经网络逼近"
+      "可达工作空间是以原点为圆心、内径 0.4 m 到外径 1.6 m 的环形区域；环内一般存在肘上与肘下 2 组解析解，须按限位与最小关节位移优选。",
+      "只要目标点距原点小于 1.6 m 就全部可达，且每个可达目标点都对应唯一一组关节转角。",
+      "因为两节连杆存在三角函数非线性耦合，2-DOF 机械臂没有解析逆解，必须依赖数值迭代逼近。"
     ],
     "correctIndex": 0,
-    "explanation": "牢记 **逆运动学解析解与多解优选** 与 **关节限位与工作空间边界**！外边界 $$L_1 + L_2 = 1.6\\text{ m}$$，内死区半径 $$|L_1 - L_2| = 0.4\\text{ m}$$；环内每一点都有「肘上」与「肘下」两组精确解析解（6 轴工业臂甚至有多达 8 组解！），实操中绝不能随意跳切换构型，否则机械臂会在空间猛烈翻转撞毁夹具！"
+    "explanation": "外边界为两臂完全伸直 $$L_1 + L_2 = 1.6\\text{ m}$$，内死区半径为两臂完全折叠 $$|L_1 - L_2| = 0.4\\text{ m}$$；环内任一目标点由余弦定理给出 $$q_2 = \\pm \\arccos(\\cos q_2)$$ 两组精确解析解（肘上 vs 肘下），连续作业中必须按当前构型最小位移与限位规则优选，避免手臂翻转撞机。"
   },
   "concepts": [
     "齐次变换矩阵与 SE3 位姿",
@@ -200,16 +216,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成机器人空间运动学第 1 节编审：内置 SE(3) 左乘与右乘手臂画图 10 分钟速通卡、SO(3)/SE(3) 与 DH 链式推导、纯 Python 左右乘/解析逆/2-DOF 多解限位优选仿真、欧拉角万向锁与 TCP 排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "modern-robotics": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
-      "arxiv-cs-ro": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
+      "modern-robotics": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
+      "mit-manipulation": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5",
+      "arxiv-cs-ro": "b49737e9e73be70f33ac6c9617e13d19fbbb81c7a7c976b370223b366c7d3a0c"
     },
     "sourceUrls": {
       "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+      "mit-manipulation": "https://manipulation.mit.edu/",
       "arxiv-cs-ro": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5"
     },
-    "contractHash": "194c1723506b38ef9b0f9aefd063a7f09968c976d6af474ffdb986f024d39e86"
+    "contractHash": "348e29e50dcaf646ce004eb6d74aafc4485497b34155fdeb8a588fed1e9ae4a8"
   }
 }

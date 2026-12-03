@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-1",
+      "version": "3.0.0",
+      "title": "ROS 2 分布式工程底座：TF2 坐标树时间同步、生命周期节点与 DDS QoS 策略",
+      "subtitle": "内置「ROS 2 节点连上了却收不到消息：DDS QoS 兼容底线」10 分钟速通卡：打通 REP-105 TF2 坐标链与 50 ms 时钟偏移错位核算，用纯 Python 验证 DDS RxO 兼容矩阵、生命周期状态机与实时回调组隔离。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-1-goal-1",
+          "statement": "理清 `map -> odom -> base_link -> lidar` 标准 TF2 坐标链与时间戳插值规则，定量核算 50 ms 时钟偏移在高速转向时的位置错位。",
+          "evidence": "能够绘出标准 REP-105 TF2 坐标树并定量核算 50 ms 时钟偏移在高速转向时造成的雷达幽灵障碍物错位距离。"
+        },
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-1-goal-2",
+          "statement": "针对激光雷达高频点云（Best-Effort）与急停/地图状态（Reliable + Transient-Local）精确匹配 DDS QoS 兼容矩阵，杜绝静默断连。",
+          "evidence": "能够依据 DDS RxO 规则核验高频传感器、静态地图与急停话题的 QoS 兼容矩阵，并用生命周期节点与回调组隔离实时控制环。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-1-start-1",
+          "statement": "建议先完成前序机器人运动学 SE(3) 坐标变换基础，了解发布/订阅消息通信概念；对 ROS 2 静默断连排障不熟悉者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "在 ROS 2 系统中，激光雷达驱动节点以 `Best-Effort`（SensorDataQoS）发布 `/scan` 点云，而新开发的避障节点使用默认的 `Reliable` 策略订阅 `/scan`。系统启动后会出现什么现象？",
+          "ifUnknown": "先作答起点自测定位 QoS 静默丢包误区，再展开「10 分钟速通卡」牢记 RxO 兼容底线，最后运行 Python 脚本复算时钟偏移与匹配表。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 DDS QoS 速通卡、TF2 坐标树与 50 ms 时钟偏移核算、纯 Python RxO 兼容校验与实时回调组隔离排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "ros2-docs",
+          "version": "768e883ffc2bb8c3a73960f3716787bada4d6fa6c82206c1c250c77ba12bfd55"
+        },
+        {
+          "id": "ros2-rclcpp-releases",
+          "version": "8924d6d923248db7e2c46c2ddcf61a79430a01d7e60770c76e0c93ab3a91c6f5"
+        },
+        {
+          "id": "nav2-docs",
+          "version": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某仓储 AMR 移动机器人以线速度 $$v = 2.0\\text{ m/s}$$、角速度 $$\\omega = 1.2\\text{ rad/s}$$ 绕弯行驶，车头前方 `0.25 m` 处安装的激光雷达在前方 `8.0 m` 探测到一根钢柱。由于车载工控机与雷达未启用 PTP/NTP 时钟同步，雷达点云时间戳比里程计 TF2 慢了 `50 ms`；同时运维人员发现两个上线故障：① 新写的障碍检测节点用默认 `SystemDefault`（`Reliable`）订阅激光驱动发布的 `/scan`（`SensorData / Best-Effort`）后 `0` 回调；② 迟启动的全局规划器订阅 `/map`（发布者未改默认 `Volatile`）始终拿不到静态地图。\n\n请完成三步工程排障：\n1. 依据 **TF2 坐标树与时间同步外推** 核算 `50 ms` 时钟偏移导致钢柱投影在 `odom` 坐标系下的总位置错位（拆出平移分量与转向角杠杆臂旋转分量），并对比 `100 Hz` 正常时间戳插值误差；\n2. 依据 **ROS 2 DDS QoS 实时通信策略** 的 RxO 规则，精准指出 `/scan` 与 `/map` 两个静默断连故障的根因，并给出两类话题及 `/e_stop` 急停信号的标准 QoS 配置组合；\n3. 说明若同一节点将 `100 Hz` 运动控制定时器与耗时 `80 ms` 的点云回调塞入默认 `SingleThreadedExecutor`，会引发什么灾难？如何用 **实时控制线程与回调组隔离** 根治？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "旋转臂长 $$d = 0.25 + 8.0 = 8.25\\text{ m}$$，转向角偏移 $$\\Delta\\theta = \\omega \\Delta t = 1.2 \\times 0.05 = 0.06\\text{ rad}$$，旋转错位 $$d \\Delta\\theta \\approx 0.495\\text{ m}$$，平移错位 $$v \\Delta t = 0.100\\text{ m}$$。DDS RxO 铁律是发布者承诺必须强于等于订阅者要求。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **50 ms 时钟偏移核算**：平移误差约 $$v\\Delta t = 2.0 \\times 0.05 = 0.100\\text{ m}$$，但真正致命的是长距离雷达的角速度杠杆放大：$$(8.0 + 0.25) \\times 1.2 \\times 0.05 = 0.495\\text{ m}$$，精确合成欧氏错位高达 **`0.505 m`**（半米幽灵柱足以触发误急停或撞柱！）；而时钟对齐后按 `100 Hz` TF2 线性插值误差仅 **`0.03 mm`**。\n2. **DDS RxO 排障与标准配置**：① `/scan` 发布者提供 `Best-Effort` 弱于订阅者要求的 `Reliable`，触发 RxO 不兼容静默断连，订阅端必须改用 `SensorDataQoS`（`Best-Effort + Volatile`）；② `/map` 仅在启动时发一次，发布者为 `Volatile` 不缓存历史帧，迟到节点必然收不到，发布与订阅端均须设为 `Reliable + Transient-Local`；③ `/e_stop` 急停须配 `Reliable + Transient-Local` 外加严格 `Deadline`（如 `20 ms`）与 `Liveliness` 探活。\n3. **回调组饥饿治理**：单线程执行器串行轮询回调，一次 `80 ms` 点云处理会连续阻塞 `8` 个 `10 ms` 控制周期导致底盘失控甩尾。必须改用 `MultiThreadedExecutor` 并为控制定时器与重感知回调分配独立的 `MutuallyExclusiveCallbackGroup`，在 Linux 侧叠加 `PREEMPT_RT` 线程优先级隔离。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-autonomous-navigation-and-ros2-systems-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在 ROS 2 系统中，激光雷达驱动节点以 `Best-Effort`（SensorDataQoS）发布 `/scan` 点云，而新开发的避障节点使用默认的 `Reliable` 策略订阅 `/scan`。系统启动后会出现什么现象？",
+      "transfer": {
+        "id": "public-course-autonomous-navigation-and-ros2-systems-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某无人叉车在启动 Nav2 导航栈时偶发“还没加载完地图与定位节点，底盘控制器就已经开始接收历史残余速度指令往前窜”的危险上电竞态；同时 4K 工业相机节点与目标检测节点运行在同一工控机上，拷贝高分辨率图像占满了 `45%` CPU。\n\n请运用 **生命周期状态机与零拷贝通信** 架构：\n1. 设计基于 ROS 2 Managed Lifecycle Nodes（`Unconfigured -> Inactive -> Active -> Finalized`）的有序拉起与安全停机编排逻辑，彻底消除上电竞态；\n2. 说明如何借助 `rclcpp` 进程内组合节点（Component Container + `std::unique_ptr`）或 DDS 共享内存（Iceoryx / Zero-Copy Loaned Message）消灭图像序列化的内存拷贝瓶颈。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的生命周期编排与零拷贝通信架构设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "异常状态回退、共享内存限制与安全边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **生命周期状态机编排**：将地图服务、AMCL 定位、规划器与底盘控制器全部封装为 `rclcpp_lifecycle::LifecycleNode`，由 Nav2 `lifecycle_manager` 统一按依赖顺序驱动状态跃迁：先全部执行 `on_configure`（进入 `Inactive`，完成参数加载、内存预分配与话题声明，但控制器严禁下发非零速度）；待地图就绪且定位收敛后再逐级触发 `on_activate` 进入 `Active` 放行控制输出；任意核心节点心跳超时（Bond 断开）立即触发全局 `on_deactivate` 平滑回退至安全停机态。\n2. **零拷贝通信落地方案**：同进程场景将相机驱动与检测节点编译为 ROS 2 Component 加载至同一 `component_container`，开启 `use_intra_process_comms(true)` 并用 `std::unique_ptr` 发布消息，仅传递指针所有权，彻底绕过 DDS 序列化与 socket 拷贝；跨进程场景则选用固定大小的 POD 结构体配合中间件共享内存（如 Fast DDS SHM / Cyclone DDS + Iceoryx `borrow_loaned_message`）实现真正的跨进程零拷贝。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "REP-105 TF2 坐标链语义与时钟偏移错位定量核算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆 map 与 odom 职责，或以为只看平移误差 v*dt 忽略角速度杠杆臂效应。"
+            },
+            {
+              "level": 1,
+              "description": "能写出 map -> odom -> base_link -> lidar 链，但未准确算出转向时远距点云的旋转错位。"
+            },
+            {
+              "level": 2,
+              "description": "清晰阐释 REP-105 单父树规范与平滑/跳变职责分工，精确核算 50 ms 时钟偏移下 0.505 m 错位并掌握 TF2 时间插值规则。"
+            }
+          ],
+          "remediation": "重读第 1 节 REP-105 坐标树与 50 ms 偏移分解，复跑第 2 节 Python 偏移脚本核对平移与旋转分量。",
+          "goalIds": [
+            "public-course-autonomous-navigation-and-ros2-systems-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "DDS QoS RxO 兼容矩阵排障与生命周期/回调组实时架构",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为所有 ROS 2 话题统一用默认 QoS 即可，无法诊断节点连上却 0 回调的根因。"
+            },
+            {
+              "level": 1,
+              "description": "能对照表判断 Reliability/Durability 兼容性，但忽略生命周期有序启动与多线程回调组隔离。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用 RxO 规则匹配传感器/地图/急停 QoS，并结合生命周期状态机、零拷贝与回调组隔离构建确定性实时底座。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」的 RxO 兼容矩阵表，复核第 3 节生命周期跃迁与 `MutuallyExclusiveCallbackGroup` 隔离方案。",
+          "goalIds": [
+            "public-course-autonomous-navigation-and-ros2-systems-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "自主移动机器人与 ROS 2 系统架构推导采用分项量规自评，程序核查提交完整度；教学算例为合成导航工程情境，现场投运须遵守 ISO 3691-4 无人工业车辆安全规范。"
+    },
+    "dataset": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-1-scenario",
+      "version": "3.0.0",
+      "title": "AMR 高速转向 50 ms TF2 时钟偏移错位与 DDS QoS RxO 兼容矩阵校验仿真情境",
+      "provenance": "基于 ROS 2 Jazzy 官方手册、rclcpp 官方发布规范与 Nav2 REP-105 导航架构构造的教学合成情境。",
+      "purpose": "检验学习者对 TF2 时间插值 vs 时钟偏移错位量化、DDS QoS 兼容匹配底线以及实时控制回调组隔离的工程排查能力。",
+      "grain": "4 档时钟偏移（`10, 20, 50, 100 ms`）下的雷达幽灵障碍错位表，以及 5 组典型工业话题的 DDS RxO 兼容校验结果。",
+      "coverage": "覆盖 `100 Hz` TF2 插值误差、转向角杠杆放大错位、Reliability/Durability/Deadline 兼容矩阵与执行器阻塞延迟对照。",
+      "timeSemantics": "100 Hz 里程计采样与毫秒级时钟偏移快照，不涉及复杂网络抖动排队模型。",
+      "limitations": [
+        "跨机 ROS 2 分布式部署还需在操作系统层配置 PTP/Chrony 时钟同步与 DDS 发现域（ROS_DOMAIN_ID / Discovery Server）限流。",
+        "标准 Linux 调度无法提供硬实时保证，工业级底盘急停必须保留独立硬件安全 PLC 回路，不依赖软件执行器调度。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# ROS 2 分布式工程底座：TF2 坐标树时间同步、生命周期节点与 DDS QoS 策略\n\n新手把自主移动机器人（AMR）搬上真实车库测试，最常撞见两大玄学故障：一是激光驱动与导航节点明明都在运行，订阅回调却彻底静默一条消息也收不到；二是原地画图极其笔直，车子一快速转弯，激光墙体立刻甩出半米重影导致系统误判撞墙急停。依据 ROS 2 Jazzy、rclcpp 与 Nav2 官方架构，本节拆解 **TF2 坐标树与时间同步外推** 及 **ROS 2 DDS QoS 实时通信策略** ，并用纯 Python 量化时钟偏移与 RxO 兼容矩阵，打通 **生命周期状态机与零拷贝通信** 与 **实时控制线程与回调组隔离** 。\n\n## 学完能做什么\n\n- 理清 `map -> odom -> base_link -> lidar` 标准 TF2 坐标链与时间戳插值规则，定量核算 `50 ms` 时钟偏移在高速转向时的位置错位。\n- 针对激光雷达高频点云（`Best-Effort`）与急停/地图状态（`Reliable + Transient-Local`）精确匹配 DDS QoS 兼容矩阵，杜绝静默断连。\n\n## 【10 分钟速通卡】为什么 ROS 2 传感器节点连上了却收不到消息：DDS QoS 兼容底线\n\n在 ROS 2 底层，节点间不再经过中心 `roscore`，而是由 DDS 中间件直接基于服务质量策略（QoS）做 **请求 vs 提供（Request vs Offered, RxO）** 握手法则——黄金底线只有一句话：**发布者提供的保障级别，必须强于或等于订阅者要求的级别，否则 DDS 静默拒绝建连（既不报错崩溃，也一条消息不发）** ！\n\n| 发布者 Offered \\ 订阅者 Requested | `Best-Effort`（尽力而为） | `Reliable`（可靠重传） |\n|---|:---:|:---:|\n| **`Best-Effort`**（雷达/相机驱动默认） | **匹配成功** | **静默断连（经典高频坑！）** |\n| **`Reliable`**（系统默认） | **匹配成功** | **匹配成功** |\n\n持久性（Durability）遵循完全相同的单向兼容逻辑：`Transient-Local`（发布者为迟到节点缓存历史消息，如 `/map`）兼容 `Volatile` 订阅者；反过来 `Volatile` 发布者绝无法满足 `Transient-Local` 订阅者！遇到 `ros2 topic list` 看得到话题却收不到数据时，立刻敲 `ros2 topic info -v /话题名` 核对两端 Reliability 与 Durability，十有八九三分钟定位真凶。\n\n依据：[ROS 2 (Jazzy) 机器人中间件官方架构与开发手册](https://docs.ros.org/en/jazzy/index.html)；[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)\n\n## 一、TF2 坐标树与时间同步外推：REP-105 规范与 50 ms 时钟偏移核算\n\n移动机器人在运动中不断把激光点云从雷达系转换到地图系，ROS 2 REP-105 规范强制采用严格的单父 **TF2 坐标树与时间同步外推** 链路：`map -> odom -> base_link -> lidar` 。为何多出看似冗余的 `odom` 层？因为两者分工截然不同：`odom -> base_link` 由轮速与 IMU 融合提供，局部 **高频连续平滑无跳变**（供底层速度控制环使用），但长距离必有累积漂移；`map -> odom` 由定位算法（如 AMCL/SLAM）低频修正全局漂移，**允许离散跳变** 。拆成两级后，局部控制永不因全局定位跳变而剧烈抖动。\n\nTF2 缓冲池默认缓存过去 `10 s` 历史变换并按消息时间戳做插值（平移线性插值、姿态四元数 SLERP），若查询时间戳超前最新 TF 则抛出外推异常（`ExtrapolationException`）。若传感器与工控机未做 PTP/NTP 时间同步而偏置 $$\\Delta t$$ ，在速度 $$v$$ 、角速度 $$\\omega$$ 转向探测距离 $$d$$ 处障碍时，幽灵投影错位由平移与转向杠杆放大共同主导：\n\n$$\n\\begin{aligned}\n\\Delta p_{\\text{trans}} &\\approx v \\Delta t, \\quad\n\\Delta p_{\\text{rot}} \\approx d \\cdot \\omega \\Delta t, \\\\\n\\|\\Delta p\\| &\\approx \\sqrt{(v\\Delta t)^2 + (d\\omega\\Delta t)^2}\n\\end{aligned}\n$$\n\n距离越远，旋转项 $$d\\omega\\Delta t$$ 的杠杆杀伤力越惊人！此外，绝不可用 `tf2::TimePointZero`（偷懒取最新帧）替代消息真实 `header.stamp`，否则在网络缓冲抖动时，旧点云会被硬套上新位姿导致地图重影。\n\n依据：[ROS 2 (Jazzy) 机器人中间件官方架构与开发手册](https://docs.ros.org/en/jazzy/index.html)；[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)\n\n## 二、ROS 2 DDS QoS 实时通信策略与纯 Python 偏移及兼容仿真\n\n不同工业话题对延迟与丢包的容忍度天差地别，**ROS 2 DDS QoS 实时通信策略** 必须分层选型：高频点云（`/scan`）宁丢旧帧绝不阻塞重传，选用 `Best-Effort + Volatile + KeepLast(5)`；静态地图（`/map`）与 `/tf_static` 只发一次却需迟到节点拿到，必选 `Reliable + Transient-Local`；急停信号（`/e_stop`）须配 `Reliable + Transient-Local + Deadline(20 ms)` 与 `Liveliness` 探活。\n\n下方零依赖纯 Python 3 脚本同步验证：① 高速转向（$$v = 2.0\\text{ m/s}, \\; \\omega = 1.2\\text{ rad/s}$$、前装雷达 `0.25 m` 探测 `8.0 m` 钢柱）下 `100 Hz` TF2 插值 vs `10–100 ms` 时钟偏移错位；② 5 组典型话题 DDS RxO 匹配检查：\n\n```python\nimport math\nv, w, d_tot = 2.0, 1.2, 8.25  # 0.25m安装偏置 + 8.0m探测距离\ndef pose(t):\n    th = w * t; R = v / w\n    return R*math.sin(th), R*(1.0 - math.cos(th)), th\ndef proj(p): return p[0] + d_tot*math.cos(p[2]), p[1] + d_tot*math.sin(p[2])\n\nt0 = 0.5; obs_t = proj(pose(t0))\np1, p2 = pose(0.495), pose(0.505)\nobs_i = proj(tuple(0.5*(a+b) for a, b in zip(p1, p2)))\nprint(f'100Hz插值误差: {math.hypot(obs_i[0]-obs_t[0], obs_i[1]-obs_t[1])*1000:.2f} mm')\nfor ms in (10, 20, 50, 100):\n    os = proj(pose(t0 - ms/1000.0))\n    err = math.hypot(os[0]-obs_t[0], os[1]-obs_t[1])\n    print(f'时钟偏移 {ms:3d}ms | 总错位={err:.3f}m (平移~{v*ms/1e3:.3f}m, 旋转~{d_tot*w*ms/1e3:.3f}m)')\n\nR, D = {'BEST_EFFORT': 0, 'RELIABLE': 1}, {'VOLATILE': 0, 'TRANSIENT_LOCAL': 1}\ndef rxo(pub, sub):\n    ok = R[pub[0]]>=R[sub[0]] and D[pub[1]]>=D[sub[1]] and pub[2]<=sub[2]\n    return 'PASS' if ok else 'FAIL(静默断连)'\ncases = [\n    ('/scan误配默认Sub', ('BEST_EFFORT','VOLATILE',100), ('RELIABLE','VOLATILE',100)),\n    ('/scan标准Sensor',  ('BEST_EFFORT','VOLATILE',100), ('BEST_EFFORT','VOLATILE',100)),\n    ('/map持久化匹配',   ('RELIABLE','TRANSIENT_LOCAL',1000), ('RELIABLE','TRANSIENT_LOCAL',1000)),\n    ('/map漏设持久化',   ('RELIABLE','VOLATILE',1000), ('RELIABLE','TRANSIENT_LOCAL',1000)),\n    ('/e_stop急停监控',  ('RELIABLE','TRANSIENT_LOCAL',20), ('RELIABLE','VOLATILE',50)),\n]\nfor name, pub, sub in cases: print(f'QoS | {name:16s} -> {rxo(pub, sub)}')\n```\n\n仿真精确锁定两组工程红线（见下表）：`100 Hz` 正常 TF2 时间戳插值误差仅 **`0.03 mm`**，而一旦出现 **`50 ms`** 时钟偏移，旋转杠杆放大瞬间造出 **`0.505 m`** 幽灵钢柱偏移！\n\n| 时钟偏移 $$\\Delta t$$ | 平移分量 $$v\\Delta t$$ | 转向杠杆分量 $$d\\omega\\Delta t$$ | **合成欧氏错位** | 导航安全后果 |\n|---:|---:|---:|---:|---|\n| `0 ms`（`100 Hz` 插值） | `0.000 m` | `0.000 m` | **`0.03 mm`** | 建图与避障精准对齐 |\n| `10 ms` | `0.020 m` | `0.099 m` | `0.101 m` | 窄通道边沿开始毛刺 |\n| `50 ms` | `0.100 m` | `0.495 m` | **`0.505 m`** | 造出半米幽灵障碍触发误急停 |\n| `100 ms` | `0.200 m` | `0.990 m` | **`1.009 m`** | 地图重影撕裂、规划全面失效 |\n\n依据：[ROS 2 (Jazzy) 机器人中间件官方架构与开发手册](https://docs.ros.org/en/jazzy/index.html)；[ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流](https://github.com/ros2/rclcpp/releases.atom)\n\n## 三、生命周期状态机与零拷贝通信及实时控制线程与回调组隔离\n\n高可靠工业机器人绝不能把所有节点一把 `launch` 乱序拉起。Nav2 全面采用 **生命周期状态机与零拷贝通信** ：每个核心节点均为 Managed Lifecycle Node，按 `Unconfigured -> Inactive -> Active -> Finalized` 严格推进——在 `Inactive` 阶段先完成参数读取、内存预分配与话题挂载但封锁执行输出，待地图与定位全部就绪后由 `lifecycle_manager` 统一拉入 `Active`，心跳超时立即回退停机。面对 4K 图像与高线束点云，可将生产/消费节点以 Component 形式装入同一 `rclcpp` 进程启用 `std::unique_ptr` 进程内零拷贝，或借助共享内存（Loaned Message）消灭序列化 CPU 飙升。\n\n最后务必落实 **实时控制线程与回调组隔离** ：默认 `SingleThreadedExecutor` 顺序执行全部回调，若 `80 ms` 重感知点云回调与 `100 Hz`（`10 ms`）底层运动控制定时器共处单线程，控制环将连续饿死 8 个周期并引发甩尾失稳！正确做法是切至 `MultiThreadedExecutor` 或独立执行器线程，将控制定时器与重感知订阅划入互不阻塞的独立 `MutuallyExclusiveCallbackGroup`，并配合 `PREEMPT_RT` 实时内核优先级隔离。在多车集群 Wi-Fi 环境中，还应切换 DDS 发现服务（Discovery Server）与设置 `ROS_DOMAIN_ID` 避免多播风暴拖垮无线带宽。\n\n依据：[ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流](https://github.com/ros2/rclcpp/releases.atom)；[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)\n\n## 使用时注意\n\n- 跨工控机分布式部署必须配置硬件 PTP/Chrony 时钟同步与 DDS 发现域隔离；软件层的 `Deadline` 监控与生命周期停机不可替代无人叉车/AMR 强制硬件安全激光雷达与急停安全继电器回路。\n\n参考权威来源：[ROS 2 (Jazzy) 机器人中间件官方架构与开发手册](https://docs.ros.org/en/jazzy/index.html)；[ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流](https://github.com/ros2/rclcpp/releases.atom)；[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)。\n\n教学案例为合成移动机器人中间件工程情境，仅用于 ROS 2 架构与排障训练，现场车辆投运须严格遵守 ISO 3691-4 等无人工业车辆安全法规。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "ros2-docs",
+        "version": "768e883ffc2bb8c3a73960f3716787bada4d6fa6c82206c1c250c77ba12bfd55",
+        "title": "ROS 2 (Jazzy) 机器人中间件官方架构与开发手册",
+        "author": "Open Robotics · ROS 2",
+        "url": "https://docs.ros.org/en/jazzy/index.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "ROS 2 (Jazzy) 官方架构与开发手册，权威定义 TF2 坐标树与时间插值、DDS QoS RxO 兼容矩阵、生命周期节点状态机及执行器回调组机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "ros2-rclcpp-releases",
+        "version": "8924d6d923248db7e2c46c2ddcf61a79430a01d7e60770c76e0c93ab3a91c6f5",
+        "title": "ROS 2 rclcpp 核心 C++ 客户端库官方版本发布流",
+        "author": "Open Robotics · ros2/rclcpp",
+        "url": "https://github.com/ros2/rclcpp/releases.atom",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "ROS 2 核心 C++ 客户端库 rclcpp 官方版本发布流，支撑零拷贝进程内通信、静态单/多线程执行器与实时回调隔离工程实践。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nav2-docs",
+        "version": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f",
+        "title": "Nav2 (ROS 2 Navigation Framework) Official Documentation",
+        "author": "Open Navigation LLC · Nav2",
+        "url": "https://docs.nav2.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nav2 自主移动机器人导航框架官方文档，系统涵盖 REP-105 坐标系、AMCL 粒子滤波定位、膨胀代价地图与全局/局部路径规划器架构。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在 ROS 2 系统中，激光雷达驱动节点以 `Best-Effort`（SensorDataQoS）发布 `/scan` 点云，而新开发的避障节点使用默认的 `Reliable` 策略订阅 `/scan`。系统启动后会出现什么现象？",
+    "options": [
+      "DDS 判定 RxO 不兼容而静默拒绝建连，两端节点都不会报错崩溃，但避障节点永远收不到任何一条 `/scan` 消息。",
+      "DDS 会自动把发布者强行升级为 `Reliable` 模式，双方正常通信，只是网络延迟略微增加。",
+      "避障节点仍能收到全部点云数据，只是丢包后不会触发 TCP 重传。"
+    ],
+    "correctIndex": 0,
+    "explanation": "依据 DDS **Request vs Offered（RxO）** 兼容底线，发布者提供的服务质量必须强于或等于订阅者的请求。`Best-Effort` 弱于 `Reliable`，因此匹配失败并静默丢弃建连，必须将订阅端显式配置为 `SensorDataQoS`（`Best-Effort`）才能正常收包。"
+  },
+  "concepts": [
+    "TF2 坐标树与时间同步外推",
+    "ROS 2 DDS QoS 实时通信策略",
+    "生命周期状态机与零拷贝通信",
+    "实时控制线程与回调组隔离"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成 ROS 2 分布式工程底座第 1 节编审：内置 DDS QoS 兼容底线 10 分钟速通卡、REP-105 TF2 坐标链与 50 ms 时钟偏移错位纯 Python 仿真、DDS RxO 兼容矩阵校验、生命周期状态机/零拷贝与实时回调组隔离及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:20:00.000Z",
+    "sourceHashes": {
+      "ros2-docs": "768e883ffc2bb8c3a73960f3716787bada4d6fa6c82206c1c250c77ba12bfd55",
+      "ros2-rclcpp-releases": "8924d6d923248db7e2c46c2ddcf61a79430a01d7e60770c76e0c93ab3a91c6f5",
+      "nav2-docs": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f"
+    },
+    "sourceUrls": {
+      "ros2-docs": "https://docs.ros.org/en/jazzy/index.html",
+      "ros2-rclcpp-releases": "https://github.com/ros2/rclcpp/releases.atom",
+      "nav2-docs": "https://docs.nav2.org/"
+    },
+    "contractHash": "43cd79063f437244b4750a431e2f94d70588675475630f91caef85465e440177"
+  }
+}

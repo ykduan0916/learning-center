@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-maintenance-safety-4",
+      "version": "3.0.0",
+      "title": "工业安全底线：LOTO 挂牌上锁铁律、功能安全完整性（SIL）与共因失效（CCF）",
+      "subtitle": "内置「含共因失效 beta 因子的 1oo2 与 2oo3 表决架构 PFDavg 精确推导」可选深读卡：夯实 LOTO 零能量验证六步规程，用纯 Python 量化 1oo1/1oo2/2oo3 安全与误跳车权衡及 LOPA 定级。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-maintenance-safety-4-goal-1",
+          "statement": "掌握 LOTO 零能量验证（隔离—上锁挂牌—泄放残余势能/气压—验证零能）六步刚性规程，严防“只按软件急停不锁总阀”致命事故。",
+          "evidence": "能逐项列出 LOTO 六步闭环与残余能量清单，清晰界定运行期急停/联锁与维护期物理断能的不可替代边界。"
+        },
+        {
+          "id": "public-course-maintenance-safety-4-goal-2",
+          "statement": "用纯 Python 计算 1oo1、1oo2 与 2oo3 架构在纳入共因失效因子 β（5%–10%）后的真实 PFDavg 与误跳车率，看透同源双冗余的隐蔽上限。",
+          "evidence": "能跑通精确数值积分与 IEC 61508 解析公式对比，通过硬件异构降 β 或缩短检验周期解决 SIL 等级与误跳车率矛盾。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-maintenance-safety-4-start-1",
+          "statement": "建议已完成本课程前两节故障树共因失效与串并联表决可靠度学习；对精确积分推导感兴趣者可展开正文「可选深读」卡片。",
+          "checkPrompt": "某高危化工装置的安全仪表回路采用两台完全同型号、同批次、共走同一桥架的压力变送器构成 1oo2 双冗余（单通道年危险未检出失效率满足 lambda_DU * Ti = 0.01752）。设计院忽略共因失效（假设 beta = 0%）宣称 PFDavg = 1.01e-4 轻松达标 SIL 3，但第三方审查要求计入现实共因因子 beta = 10%。真实 PFDavg 会发生怎样的数量级变化？",
+          "ifUnknown": "先完成起点自测暴露同源双冗余的纸面盲区，再精读 LOTO 铁律与纯 Python SIL/CCF 仿真并展开可选深读推导。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 LOTO 六步铁律、SIL/LOPA 定级、纯 Python 精确数值积分与 IEC 61508 对比仿真、CCF 推导可选深读卡及安全审计练习。"
+      },
+      "materials": [
+        {
+          "id": "nist-reliability",
+          "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+        },
+        {
+          "id": "nist-ics-sp800-82",
+          "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc"
+        },
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-maintenance-safety-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某精细化工企业的一台高压放热反应釜，冷却水中断引发超温失控的初始事件频率为 $$f_{\\text{IE}} = 0.5\\text{ /yr}$$。现场已配置两道独立保护层：常规过程控制系统（BPCS）高温报警配合操作员应急切换（失效概率 `0.1`），以及独立爆破片机械泄压装置（失效概率 `0.01`）。企业可容忍的重大泄漏目标频率为 $$5.0 \\times 10^{-6}\\text{ /yr}$$。\n\n现拟增设一套独立紧急停车安全仪表功能（SIF），单个压力变送器通道的危险未检出失效率 $$\\lambda_{DU} = 3.0 \\times 10^{-6}\\text{ h}^{-1}$$，检验周期 $$T_I = 8{,}760\\text{ h}$$（1 年），同源冗余共因失效因子 $$\\beta = 10\\%$$。\n\n请完成三步工程审计：\n1. 按 **LOPA 独立保护层** 乘法公式计算经 BPCS 与爆破片削减后的残余事故频率，确定新增 SIF 至少必须达到的 $$\\text{PFD}_{\\text{avg}}$$ 上限及对应 **SIL 等级** ；\n2. 分别计算 `1oo1` 单通道与 `1oo2` 同源双冗余（含 $$\\beta = 10\\%$$）在年检下的 $$\\text{PFD}_{\\text{avg}}$$，判断哪一种方案能满足该 SIL 要求，并说明 `1oo2` 中共因失效贡献占比；\n3. 维修班组打算在反应釜检修换阀前只让中控室把安全联锁切至“停机态”并拍下现场急停按钮，不锁主进料气动阀也不做泄压验零。请按 LOTO 六步规程指出至少三项致命违规点。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先算残余频率 $$0.5 \\times 0.1 \\times 0.01 = 5.0 \\times 10^{-4}\\text{ /yr}$$，再与目标 $$5.0 \\times 10^{-6}$$ 相除得所需 $$\\text{PFD}_{\\text{avg}} \\le 10^{-2}$$（SIL 2）；接着用 $$\\lambda_{DU} T_I = 0.02628$$ 分别代入 `1oo1` 和 `1oo2` 公式。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **LOPA 定级**：残余频率 $$f_{\\text{res}} = 0.5 \\times 0.1 \\times 0.01 = 5.0 \\times 10^{-4}\\text{ /yr}$$。要压到目标 $$5.0 \\times 10^{-6}\\text{ /yr}$$，所需新增 SIF 的 $$\\text{PFD}_{\\text{avg}} \\le 1.0 \\times 10^{-2}$$（至少 **SIL 2** 级，$$\\text{RRF} \\ge 100$$）。\n2. **架构核算**：$$\\lambda_{DU} T_I = 3.0 \\times 10^{-6} \\times 8{,}760 = 0.02628$$。\n   - `1oo1` 单通道：$$\\text{PFD}_{\\text{avg}} \\approx 0.02628 / 2 = 1.314 \\times 10^{-2}$$（仅 SIL 1，**不达标** ）；\n   - `1oo2`（$$\\beta = 10\\%$$）：独立项 $$= (0.9 \\times 0.02628)^2 / 3 \\approx 1.865 \\times 10^{-4}$$，共因项 $$= 0.5 \\times 0.10 \\times 0.02628 = 1.314 \\times 10^{-3}$$，合计 $$\\text{PFD}_{\\text{avg}} \\approx 1.501 \\times 10^{-3}$$（**SIL 2 稳健达标** ，RRF 约 `666`），其中共因失效单项就占了总风险的 **`87.6%`** ！\n3. **LOTO 致命违规**：① 用软件停机/急停信号替代物理隔离主进料阀，PLC 误触发或阀内漏即会伤人；② 未执行“一人一锁一牌”个人上锁；③ 未泄放残余高压介质与执行器残余气压，也未做 Try-Test 零能量验证。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-maintenance-safety-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-maintenance-safety-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某高危化工装置的安全仪表回路采用两台完全同型号、同批次、共走同一桥架的压力变送器构成 1oo2 双冗余（单通道年危险未检出失效率满足 lambda_DU * Ti = 0.01752）。设计院忽略共因失效（假设 beta = 0%）宣称 PFDavg = 1.01e-4 轻松达标 SIL 3，但第三方审查要求计入现实共因因子 beta = 10%。真实 PFDavg 会发生怎样的数量级变化？",
+      "transfer": {
+        "id": "public-course-maintenance-safety-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某新建锂电正极材料窑炉项目为了省成本并“一举拿下 SIL 3 安全认证”，系统集成商提交了如下方案：① 温度安全联锁（SIS）直接复用常规温控 PLC（BPCS）的主机和热电偶，只是在软件里多写了两个冗余判断分支；② 为防单点拒动，在输出端接了两只同型号电磁阀构成 `1oo2` 架构，且为了减少停窑频次把离线功能检验周期从 `1` 年拉长到了 `3` 年。\n\n请你结合 **LOPA 独立保护层铁律** 、 **NIST SP 800-82 OT 物理隔离原则** 以及 **共因失效 $$\\beta$$ 与检验周期 $$T_I$$ 对 $$\\text{PFD}_{\\text{avg}}$$ 的缩放规律** ，逐条剖析该方案为何会彻底击穿 SIL 3 并给出合规整改路线。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的功能安全架构拆解与整改方案",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "现场检验覆盖率与运维管理约束",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **复用 BPCS 违背 LOPA 独立性底线**：把 SIS 逻辑写进常规温控 PLC 且共用热电偶，等于让 BPCS 和 SIS 沦为同一单点硬件与传感器！一次热电偶漂移、PLC 死机或 OT 网络异常即同时摧毁两道保护层，直接违反 NIST SP 800-82 物理隔离原则。\n2. **拉长检验周期 $$T_I$$ 至 3 年令 $$\\text{PFD}_{\\text{avg}}$$ 暴增**：独立项随 $$T_I^2$$ 暴涨 `9` 倍，共因项随 $$T_I$$ 线性放大 `3` 倍！对同源电磁阀（$$\\beta$$ 常达 `10%`），`3` 年不检验会直接让系统从 SIL 3 滑落至 SIL 2 甚至 SIL 1。\n3. **合规整改路线**：① 彻底拆分 BPCS 与 SIS，配置独立安全认证 PLC、独立传感器与独立切断阀并物理隔离网络；② 传感器侧升级为 **`2oo3` 表决架构** 兼顾高可用与防误跳车，实施异构选型与分槽布线压低 $$\\beta$$ 至 `5%` 以内；③ 锁定合规检验周期 $$T_I$$（如半年或 1 年）并辅以在线部分行程测试（PST）提升校验覆盖率，检修期严守 LOTO 六步断能。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "LOTO 六步零能量隔离与独立保护层（LOPA）边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把急停按钮或 HMI 暂停当作维修断能措施，或允许 SIS 与常规 BPCS 共用控制器和传感器。"
+            },
+            {
+              "level": 1,
+              "description": "能背出 LOTO 基本步骤与 SIL 分级区间，但未强调残余势能泄放、Try-Test 验零与 LOPA 独立性约束。"
+            },
+            {
+              "level": 2,
+              "description": "严守 LOTO 六步闭环与“一人一锁一牌”，正确用 LOPA 推导所需 SIL 等级并坚持 SIS 与 BPCS 物理独立。"
+            }
+          ],
+          "remediation": "重读第 1 节 LOTO 六步铁律与第 3 节排雷红线，复核练习题中的 LOPA 残余频率与违规点拆解。",
+          "goalIds": [
+            "public-course-maintenance-safety-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "含共因失效 β 因子的 1oo2/2oo3 PFDavg 与误跳车权衡",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "忽略共因失效 β 直接把单通道失效率平方当双冗余风险，且未意识到 1oo2 会令误跳车率翻倍。"
+            },
+            {
+              "level": 1,
+              "description": "会套用含 β 因子的公式计算 PFDavg，但未能说明 2oo3 兼顾安全与可用性的机理或通过降 β/缩周期达标。"
+            },
+            {
+              "level": 2,
+              "description": "精准推导并仿真含 β 因子的 1oo1/1oo2/2oo3 PFDavg 与 STR，看清共因一次项主导上限并提出异构/缩周期改进。"
+            }
+          ],
+          "remediation": "展开「可选深读」核对 1oo2 与 2oo3 积分推导，复跑第 2 节 Python 仿真观察 β 从 0% 升至 10% 时 CCF 占比的骤升。",
+          "goalIds": [
+            "public-course-maintenance-safety-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "LOTO 规程核查、LOPA 定级与含共因失效的 SIL 核算采用分项量规自评，程序核查提交完整度；教学算例为合成安全工程情境，仅用于方法论训练，不替代专业机构功能安全评估。"
+    },
+    "dataset": {
+      "id": "public-course-maintenance-safety-4-scenario",
+      "version": "3.0.0",
+      "title": "含共因失效 beta 因子的 1oo1/1oo2/2oo3 表决架构 PFDavg 与反应釜 LOPA 仿真情境",
+      "provenance": "基于 NIST/SEMATECH 可靠性工程统计手册、NIST SP 800-82 Rev.3 OT 安全指南与 INCOSE SEBoK 安全工程框架构造的教学合成情境。",
+      "purpose": "检验学习者掌握 LOTO 零能量验证、执行 LOPA SIL 定级，并定量计算共因失效因子 β 对 1oo2 与 2oo3 架构安全上限及误跳车率影响的能力。",
+      "grain": "1,000 步 Simpson 数值积分精确解与 IEC 61508 解析解在 3 种架构、3 档 β 因子及 2 种检验周期下的对照表。",
+      "coverage": "覆盖 PFDavg 精确积分 vs 简化式、RRF、SIL 分级、CCF 风险占比、年误跳车率 STR 及 LOPA 链路计算。",
+      "timeSemantics": "低需求模式固定周期检验更新剖面，假设在线诊断覆盖率为零的纯未检出基准模型。",
+      "limitations": [
+        "实际安全仪表验证须进一步纳入执行机构（最终切断阀，常占整个 SIF PFDavg 的 50% 以上）与逻辑解算器子系统之和。",
+        "共因失效因子 β 需依据 IEC 61508-6 物理隔离、异构性与运维规程检查表逐项打分核定。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 工业安全底线：LOTO 挂牌上锁铁律、功能安全完整性（SIL）与共因失效（CCF）\n\n产线最惨痛的事故常源于两个错觉：维修工以为拍下急停按钮就能钻入危险区，却被蓄能器残压或远程复位重创；设计师以为装两台同型号传感器做双冗余就能把风险平方归零，却忽视了雷击、腐蚀或同版固件会让双路同时拒动。依据 NIST 可靠性统计手册、NIST SP 800-82 Rev.3 与 INCOSE SEBoK，本节确立 LOTO 零能隔离铁律，建立 LOPA 与 SIL 分级方法，并用纯 Python 揭示共因失效因子 $$\\beta$$ 对 `1oo2` 与 `2oo3` 架构的隐蔽天花板。\n\n## 学完能做什么\n\n- 严守 LOTO 六步零能量验证规程，彻底杜绝以软件急停替代物理断能及残余势能伤人事故。\n- 用纯 Python 对比 `1oo1`、`1oo2` 与 `2oo3` 在纳入共因失效因子 $$\\beta$$（`5%–10%`）后的精确 $$\\text{PFD}_{\\text{avg}}$$ 与误跳车率，并完成 LOPA SIL 定级。\n\n## 一、LOTO 六步零能量铁律与 SIL 安全完整性分级\n\n工业安全由 **LOTO 能源隔离与安全完整性 SIL** 双轨守门：LOTO 管 **检修期人工物理零能** ，安全仪表系统（SIS）管 **运行期自动紧急停车** 。绝不可用软件暂停或急停按钮替代 LOTO——控制回路可能粘连或远程复位，更排不掉残余气压、液压蓄能与重力势能！LOTO 刚性六步必须逐项闭环：\n\n1. **辨识全部能源**（主电、气动、液压、蒸汽、重力与电容储能）→ 2. **有序停机** → 3. **物理隔离**（断主开关、关球阀、加盲板）→ 4. **一人一锁一牌**（每位入区人员自挂唯一钥匙锁，严禁代拆）→ 5. **泄放残余能量**（排压、撑机械销、电容放电接地）→ 6. **零能验证（Try-Test）**（实按启动键并核查压力表与验电器归零后复位开关）。\n\n运行期安全仪表功能（SIF）在 IEC 61508 低需求模式下按 **按需失效概率 PFDavg 与测试周期** 分级：\n\n| 等级 | $$\\text{PFD}_{\\text{avg}}$$ 区间 | 风险削减系数 RRF | 典型场景 |\n|---|---|---|---|\n| **SIL 1** | $$10^{-2} \\le \\text{PFD}_{\\text{avg}} < 10^{-1}$$ | `10 – 100` | 常规辅助设备联锁 |\n| **SIL 2** | $$10^{-3} \\le \\text{PFD}_{\\text{avg}} < 10^{-2}$$ | `100 – 1,000` | 产线与化工安全联锁主力 |\n| **SIL 3** | $$10^{-4} \\le \\text{PFD}_{\\text{avg}} < 10^{-3}$$ | `1,000 – 10,000` | 高危反应釜超压热失控停车 |\n| **SIL 4** | $$10^{-5} \\le \\text{PFD}_{\\text{avg}} < 10^{-4}$$ | `10,000 – 100,000` | 核电/轨道核心（工厂宜改本征安全） |\n\n器件失效率须拆为 **安全失效** $$\\lambda_S$$（诱发误跳车停产）与 **危险未检出失效** $$\\lambda_{DU}$$（潜伏至危急时刻拒动，唯有定期离线检验周期 $$T_I$$ 才能扫除）。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))\n\n## 二、纯 Python 量化：1oo2 / 2oo3 表决权衡与 CCF 天花板\n\n设计 **1oo2 与 2oo3 表决架构安全可用权衡** 时，`1oo2` 虽显著降拒动却令年误跳车率（STR）翻倍（$$2\\lambda_S$$），极易迫使班组违规旁路；`2oo3` 需两路同意才停车，将误跳车率骤降至 $$6\\lambda_S^2 \\cdot \\text{MTTR}$$。但同源冗余必受 **共因失效 beta 因子与独立保护层 LOPA** 制约——$$\\beta$$（典型 `5%–10%`）刻画同时击穿全部通道的耦合失效率比例。下方纯 Python 3 脚本用 1,000 步精确 Simpson 积分与 IEC 简化式对比三架构，并执行反应釜 LOPA 定级：\n\n```python\nimport math\n\nlam_du, lam_s, mttr, Ti = 2.0e-6, 5.0e-6, 24.0, 8760.0\n\ndef sil(pfd):\n    for th, lv in [(1e-4,\"SIL 4\"), (1e-3,\"SIL 3\"), (1e-2,\"SIL 2\"), (1e-1,\"SIL 1\")]:\n        if pfd < th: return lv\n    return \"<SIL 1\"\n\ndef pfd_exact(arch, lam, beta, T, steps=1000):\n    li, lc, h = (1.0 - beta)*lam, beta*lam, T/steps\n    def q(t):\n        qi, qc = 1.0 - math.exp(-li*t), 1.0 - math.exp(-lc*t)\n        if arch == \"1oo1\": return 1.0 - math.exp(-lam*t)\n        q_ind = qi*qi if arch == \"1oo2\" else (3*qi*qi*(1-qi) + qi**3)\n        return 1.0 - (1.0 - q_ind)*(1.0 - qc)\n    s = q(0.0) + q(T) + sum((4.0 if k%2 else 2.0)*q(k*h) for k in range(1, steps))\n    return (s*h/3.0) / T\n\ndef pfd_iec(arch, lam, beta, T):\n    if arch == \"1oo1\": return 0.5*lam*T\n    ind, ccf = ((1.0 - beta)*lam*T)**2, 0.5*beta*lam*T\n    return (ind/3.0 if arch == \"1oo2\" else ind) + ccf\n\nstr_yr = {\"1oo1\": lam_s*8760, \"1oo2\": 2*lam_s*8760, \"2oo3\": 6*(lam_s**2)*mttr*8760}\nfor arch in (\"1oo1\", \"1oo2\", \"2oo3\"):\n    for b in ((0.0,) if arch==\"1oo1\" else (0.0, 0.05, 0.10)):\n        ex, ap = pfd_exact(arch, lam_du, b, Ti), pfd_iec(arch, lam_du, b, Ti)\n        sh = (0.5*b*lam_du*Ti)/ap*100 if arch!=\"1oo1\" else 0.0\n        print(f\"{arch} b={b*100:4.1f}%: ex={ex:.3e} IEC={ap:.3e} RRF={1/ex:6.1f} {sil(ex)} CCF={sh:4.1f}% STR={str_yr[arch]:.2e}\")\n\np_half = pfd_exact(\"2oo3\", lam_du, 0.10, 4380.0)\nprint(f\"2oo3 b=10% 半年检: ex={p_half:.3e} RRF={1/p_half:.1f} {sil(p_half)}\")\nreq = 5e-6 / (1.0 * 0.1 * 0.05)\nprint(f\"LOPA: 残余=5.0e-3/yr -> 需SIS PFD<={req:.1e} ({sil(req*0.99)})\")\n```\n\n精确积分与 IEC 简化式偏差不足 `1.5%`，量化结果一针见血：\n\n| 架构与共因因子 $$\\beta$$ | 精确 $$\\text{PFD}_{\\text{avg}}$$ | RRF | 等级 | CCF 占比 | 年误跳车率 STR |\n|---|---:|---:|---|---:|---:|\n| `1oo1`（年检） | `8.709e-3` | `114.8` | SIL 2 | `0.0%` | `4.38e-2 /yr` |\n| `1oo2`（天真 $$\\beta=0\\%$$） | `1.010e-4` | `9,902.6` | SIL 3（虚高） | `0.0%` | `8.76e-2 /yr` |\n| `1oo2`（现实 $$\\beta=10\\%$$） | **`9.573e-4`** | `1,044.6` | 勉强 SIL 3 | **`91.4%`** | `8.76e-2 /yr` |\n| `2oo3`（现实 $$\\beta=10\\%$$） | **`1.119e-3`** | `893.7` | **跌回 SIL 2** | **`77.9%`** | **`3.15e-5 /yr`** |\n| `2oo3`（异构 $$\\beta=5\\%$$） | **`7.090e-4`** | `1,410.4` | **SIL 3 达标** | `61.3%` | `3.15e-5 /yr` |\n| `2oo3`（半年检 `4380 h`） | **`4.994e-4`** | `2,002.5` | **SIL 3 达标** | `87.6%` | `3.15e-5 /yr` |\n\n反应釜 LOPA 要求 SIS 达到 **SIL 3（$$\\le 1.0\\times 10^{-3}$$）** 。忽略 $$\\beta$$ 会误以为 `1oo2` 余量近万倍，纳入 $$\\beta=10\\%$$ 后风险恶化 **`9.5` 倍**（CCF 占 `91.4%`）且误跳车翻倍；`2oo3` 把误跳车率狂降 **`2,780` 倍** ，配合异构降 $$\\beta$$ 至 `5%` 或改半年检即可兼得 SIL 3 与高可用率！\n\n依据：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)\n\n## 【可选深读】含共因失效 beta 因子的 1oo2 与 2oo3 表决架构 PFDavg 精确推导\n\n将单通道危险未检出失效率正交拆分为独立分量 $$\\lambda_I = (1-\\beta)\\lambda_{DU}$$ 与共因分量 $$\\lambda_C = \\beta\\lambda_{DU}$$。在稀有区 $$\\lambda_{DU} T_I \\ll 1$$ 下，$$q_I(t) \\approx \\lambda_I t$$、$$q_C(t) \\approx \\lambda_C t$$，记两类架构平均按需失效概率为 $$P_{\\text{1oo2}}$$ 与 $$P_{\\text{2oo3}}$$。\n\n1. **`1oo2` 瞬时拒动** 需两路独立同时失效（$$q_I^2$$）或共因击穿（$$q_C$$）：\n\n$$\n\\begin{aligned}\nP_{\\text{1oo2}} &\\approx \\frac{1}{T_I}\\int_0^{T_I}(\\lambda_I t)^2 dt \\\\\n&\\quad + \\frac{1}{T_I} \\int_0^{T_I} \\lambda_C t \\, dt \\\\\n&= \\frac{((1-\\beta)\\lambda_{DU} T_I)^2}{3} \\\\\n&\\quad + \\frac{\\beta\\lambda_{DU} T_I}{2}\n\\end{aligned}\n$$\n\n2. **`2oo3` 瞬时拒动** 需三路中任两路独立失效（$$\\binom{3}{2}=3$$ 组，忽略 $$q_I^3$$）或共因击穿：\n\n$$\n\\begin{aligned}\nP_{\\text{2oo3}} &\\approx \\frac{3}{T_I}\\int_0^{T_I}(\\lambda_I t)^2 dt \\\\\n&\\quad + \\frac{1}{T_I} \\int_0^{T_I} \\lambda_C t \\, dt \\\\\n&= ((1-\\beta)\\lambda_{DU} T_I)^2 \\\\\n&\\quad + \\frac{\\beta\\lambda_{DU} T_I}{2}\n\\end{aligned}\n$$\n\n独立项随 $$\\lambda_{DU} T_I$$ 二次衰减，而共因项 $$\\tfrac{1}{2}\\beta\\lambda_{DU} T_I$$ 呈 **一次线性衰减** ！只要不打破共因耦合，盲目叠加同源通道至 `1oo4` 也撞不穿这堵线性天花板。\n\n依据：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))\n\n## 三、独立保护层（LOPA）铁律与功能安全排雷\n\n现场安全审计三条红线一票否决：① **SIS 与 BPCS 必须物理独立** ——共用热电偶、PLC 或 OT 交换机会令控制与保护同归于尽，直接击穿 LOPA 乘法假设并违背 NIST SP 800-82；② **安全光幕/急停绝不替代 LOTO** ——人进机械包络面必须断总阀、上个人锁、泄残能并验零；③ **警惕不完全检验覆盖率（PTC < 100%）** ——漏检的 $$(1-\\text{PTC})\\lambda_{DU}$$ 会在整个装置寿期内持续累积，暗中拉低真实 SIL 等级。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))\n\n## 使用时注意\n\n- 本节公式聚焦 $$\\lambda_{DU}$$ 主导项；完整 IEC 61508-6 验算还须纳入已检出修复项 $$\\lambda_{DD}\\cdot\\text{MTTR}$$、最终切断阀失效率及硬件故障裕度（HFT）约束。\n\n参考权威来源：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))。\n\n教学算例为合成功能安全情境，仅用于方法论训练，不得替代第三方功能安全评估（FSA）、HAZOP/LOPA 审查与企业法定 LOTO 规程。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nist-reliability",
+        "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+        "title": "NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 可靠性工程统计手册，提供冗余表决系统、定期检验按需失效概率积分与共因失效建模的数学依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-ics-sp800-82",
+        "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+        "title": "NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security",
+        "author": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST SP 800-82 Rev.3 工业控制系统安全权威指南，强调安全仪表系统与常规控制网络物理隔离及物理安全高于可用性原则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "INCOSE 系统工程知识体系，规范安全关键系统的独立保护层设计、危害分析、联锁验证与全生命周期安全治理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某高危化工装置的安全仪表回路采用两台完全同型号、同批次、共走同一桥架的压力变送器构成 1oo2 双冗余（单通道年危险未检出失效率满足 lambda_DU * Ti = 0.01752）。设计院忽略共因失效（假设 beta = 0%）宣称 PFDavg = 1.01e-4 轻松达标 SIL 3，但第三方审查要求计入现实共因因子 beta = 10%。真实 PFDavg 会发生怎样的数量级变化？",
+    "options": [
+      "真实 PFDavg 会恶化近 9.5 倍至约 9.57e-4，共因失效单项占总风险 91.4%，紧贴 SIL 3 门槛边缘；忽略 beta 会严重高估同源双冗余安全性。",
+      "真实 PFDavg 只会上浮约 10% 至 1.11e-4，对 SIL 3 裕度几乎没有实质影响。",
+      "只要升级为三台同型号变送器做 2oo3 表决，就能彻底消除 beta = 10% 的共因失效上限。"
+    ],
+    "correctIndex": 0,
+    "explanation": "在 1oo2 架构下，独立冗余项随 (λ_DU·T_I)^2 二次衰减（约 1.02e-4），而共因项 (1/2)·β·λ_DU·T_I 随 λ_DU·T_I 呈一次线性衰减！当 β = 10% 时，共因项高达 8.76e-4，使总 PFDavg 飙升至 9.57e-4（恶化约 9.5 倍，CCF 占 91.4%）。单纯增加同型号通道至 2oo3 无法打破共因一次项天花板，必须靠异构硬件、物理隔离压低 β 或缩短检验周期 T_I。"
+  },
+  "concepts": [
+    "LOTO 能源隔离与安全完整性 SIL",
+    "按需失效概率 PFDavg 与测试周期",
+    "1oo2 与 2oo3 表决架构安全可用权衡",
+    "共因失效 beta 因子与独立保护层 LOPA"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成可靠性与工业安全第 4 节（新增）编审：含 LOTO 六步铁律、LOPA 定级、纯 Python 1oo1/1oo2/2oo3 精确数值积分与 CCF 上限仿真、含 beta 因子 PFDavg 推导可选深读卡及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "nist-reliability": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+      "nist-ics-sp800-82": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+    },
+    "sourceUrls": {
+      "nist-reliability": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+      "nist-ics-sp800-82": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)"
+    },
+    "contractHash": "e06c894672b46672ef69f2ff10e2db71a8acab0ec5feb0f5f85d96697a867797"
+  }
+}

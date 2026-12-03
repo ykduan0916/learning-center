@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-2",
+      "version": "3.0.0",
+      "title": "自主定位与建图：多传感器里程计漂移、粒子滤波（AMCL）与位姿图 SLAM 回环",
+      "subtitle": "用纯 Python 仿真轮式里程计航向微偏 1° 行驶 50 米后的无界累积漂移与 300 粒子 AMCL 系统重采样快速收敛，打通占据栅格对数几率更新与位姿图 SLAM 回环闭合防发散排雷。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-2-goal-1",
+          "statement": "用纯 Python 仿真轮式里程计航向微偏 1° 行驶 50 米后的无界累积漂移，以及 1D/2D 粒子滤波重采样如何快速收敛消除漂移。",
+          "evidence": "能够复跑纯 Python 里程计漂移与 2D 粒子滤波仿真脚本，定量解释航向微偏的几何放大机理及 N_eff 触发系统重采样的防退化作用。"
+        },
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-2-goal-2",
+          "statement": "理解占据栅格对数几率贝叶斯更新与位姿图回环优化，识别相似长走廊场景下的错误回环撕裂地图风险。",
+          "evidence": "能够推导并验算占据栅格对数几率加法更新与限幅恢复特性，清晰辨析位姿图回环优化与相似长走廊误回环撕裂风险。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-2-start-1",
+          "statement": "建议先完成第 1 节 ROS 2 TF2 坐标链（`map -> odom -> base_link`）学习，具备基础条件概率、贝叶斯公式与高斯分布概念。",
+          "checkPrompt": "一台轮式移动机器人仅依靠编码器推算沿直线行驶 `50 m`，如果出发时航向角存在 `1.0°` 未标定偏差，且无任何外部地图/地标观测修正，终点横向漂移大约是多少？",
+          "ifUnknown": "先作答起点自测直觉感受航向微偏 1° 的长距离漂移量级，再结合正文贝叶斯粒子权重更新与纯 Python 仿真掌握闭环定位原理。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含里程计航向漂移推导、AMCL 粒子滤波与占据栅格对数几率纯 Python 仿真、位姿图 SLAM 回环优化及长走廊误回环排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "nav2-docs",
+          "version": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f"
+        },
+        {
+          "id": "gh-nav2-releases",
+          "version": "fe94e94e1acde85654e7536620da3f0f6222bc32ef4e33781b8324a0e4fff64b"
+        },
+        {
+          "id": "kalman-github-book",
+          "version": "cff7311de2ced65acf939cb94fd028a68bc9d542cae39bedaf386d22f21ba6ef"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某仓储 AMR 机器人仅靠双轮编码器航迹推算在平直通道中向前行驶 `50 m`。由于左轮轮胎磨损导致初始航向存在 `1.0°` 静态偏置，且每前进 `1 m` 额外累积 `+0.04°` 航向系统漂移；通道两侧 `10 m, 25 m, 40 m, 50 m` 处装有 4 根已知坐标的反光柱地标（激光测距噪声 $$\\sigma_z = 0.25\\text{ m}$$）。同时该仓库存在临时停放的叉车，激光束对某栅格连续命中 5 次（$$p_{\\text{hit}} = 0.75$$）后叉车驶离，随后激光束连续穿透 6 次（$$p_{\\text{miss}} = 0.30$$）。\n\n请完成三步定位与建图诊断：\n1. 依据 **多传感器融合与里程计漂移** 机理，估算仅 `1.0°` 恒定航向偏置跑 `50 m` 的横向错位，解释为何叠加 `+0.04°/m` 系统轮径误差后 `50 m` 处总漂移飙升至 `1.763 m`，以及为何单靠轮速+IMU 融合仍无法消灭全局漂移；\n2. 结合 **蒙特卡洛粒子滤波定位 AMCL** 仿真结果，说明 `300` 颗粒子如何利用反光柱测距似然将 `50 m` 处定位误差拉回 `0.178 m` 以内，以及为何必须监测有效样本数 $$N_{\\text{eff}}$$ 并在 $$N_{\\text{eff}} < N/2$$ 时改用低方差系统重采样；\n3. 用 **占据栅格地图与对数几率更新** 计算若不做对数几率上下限限幅（如 $$[-4, +4]$$），叉车长时间停放后驶离会对静态栅格更新造成什么“鬼影残留”后果。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "恒定 `1.0°` 航向偏置横向误差为 $$50 \\sin 1^\\circ \\approx 0.873\\text{ m}$$；系统角速率偏置引起二次累积漂移。对数几率更新满足 $$l_t = l_{t-1} + \\ln(p/(1-p))$$，其中 $$l_{\\text{hit}} = \\ln 3 \\approx +1.099$$，$$l_{\\text{miss}} = \\ln(3/7) \\approx -0.847$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **里程计无界漂移机理**：仅 `1.0°` 恒定航向偏置行驶 `50 m` 就会横向跑偏 $$50\\sin 1^\\circ = 0.873\\text{ m}$$；叠加 `+0.04°/m` 持续角偏置后航向误差随里程线性增长、横向误差呈二次方膨胀，至 `50 m` 处飙至 **`1.763 m`**！即便用 EKF 融合轮速与 IMU 陀螺仪，也只能显著抑制短期打滑与提供平滑 `odom`，由于两者皆为积分式相对传感器缺乏外部全局参考，误差方差仍随时间无界发散。\n2. **AMCL 粒子收敛与重采样防退化**：激光测得已知反光柱距离后，靠近真实位姿的粒子获得高高斯似然权重、偏离粒子权重骤降；借助 $$N_{\\text{eff}} = 1 / \\sum w_i^2$$ 监测权重集中度，仅在 $$N_{\\text{eff}} < 150$$ 时触发 **低方差系统重采样** 淘汰废粒子并保留多样性（避免步步盲目重采样诱发粒子贫化），全程将误差稳稳压回 `0.075–0.178 m`。\n3. **对数几率限幅防鬼影**：单次命中加 `+1.099`、穿透减 `0.847`。若不设限幅 `[-4, +4]`，叉车停放 10 分钟（数千帧命中）会把该格对数几率推高至 `+5000`，叉车开走后需穿透数千次才能擦除，地图上长久残留虚拟“幽灵叉车”堵死通道！限幅 `+4.0`（对应 $$P = 0.982$$）后，仿真证实仅需 `6` 次穿透观测即降至 `l = -1.084`（$$P = 0.253$$）快速恢复通行。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-autonomous-navigation-and-ros2-systems-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "一台轮式移动机器人仅依靠编码器推算沿直线行驶 `50 m`，如果出发时航向角存在 `1.0°` 未标定偏差，且无任何外部地图/地标观测修正，终点横向漂移大约是多少？",
+      "transfer": {
+        "id": "public-course-autonomous-navigation-and-ros2-systems-2-transfer",
+        "version": "3.0.0",
+        "prompt": "一台搭载 2D 激光 SLAM（位姿图后端）的清洁机器人在一座长达 `80 m`、两侧墙面和立柱完全对称重复的医院长走廊建图。机器人走到走廊中段时，前端扫描匹配把当前柱子误认成 `20 m` 前经过的同一根柱子，向后端强行插入了一条错误回环约束（False Loop Closure），瞬间把整张走廊地图掰弯折断成“麻花”。\n\n请运用 **位姿图 SLAM 与回环闭合防发散** 原理：\n1. 从非线性最小二乘目标函数出发，解释为何仅仅 1 条错误回环边就足以凭借二次方残差惩罚把几十米长的正常里程计轨迹整体撕裂；\n2. 设计一套从前端特征校验到后端鲁棒核函数的多级防误回环护栏。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的位姿图二次代价撕裂机理与多级防御设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "环境退化（长走廊感知别名）边界与多模态兜底方案",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **二次代价撕裂机理**：标准位姿图后端最小化 $$\\sum \\mathbf{e}_{ij}^\\top \\boldsymbol{\\Omega}_{ij} \\mathbf{e}_{ij}$$。一条跨越 `20 m` 错配的错误回环边产生巨大的位置残差 $$\\|\\mathbf{e}_{\\text{bad}}\\| = 20\\text{ m}$$，经二次方放大后其梯度拉力远压过相邻里程计边的小残差；优化器为强行把该误差摊平，会把沿途所有正常节点拉扯扭曲，造成整张地图严重折叠撕裂。\n2. **多级防误回环护栏**：① **前端几何与外观一致性过滤**：不仅依赖局部点云匹配得分，还结合多帧连续一致验证（连续 3 次匹配与当前里程计协方差马氏距离自洽）、视觉词袋/全局点云描述符（Scan Context）及轮速先验门限，拒绝超物理极限的跨段跳变；② **后端鲁棒核函数与可切换约束**：用 **Huber / Cauchy / Dynamic Covariance Scaling（DCS）** 鲁棒核取代裸二次损失，当单条回环残差远超阈值时自动压低其权重或在线关断异常边，避免毒害全局位姿图；③ **极端重复环境兜底**：在长走廊部署少量低成本反光条、二维码或 UWB 锚点打破对称性感知别名（Perceptual Aliasing）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "里程计漂移机理与 AMCL 粒子滤波收敛及重采样防退化",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为把轮速编码器与 IMU 用 EKF 融合就能永久消除全局定位漂移。"
+            },
+            {
+              "level": 1,
+              "description": "理解粒子滤波通过观测加权修正漂移，但未掌握 N_eff 指标与低方差系统重采样如何防止粒子贫化。"
+            },
+            {
+              "level": 2,
+              "description": "定量核算航向微偏引发的无界漂移，清晰阐释 AMCL 预测-更新-系统重采样闭环及与多峰全局定位的适配性。"
+            }
+          ],
+          "remediation": "重读第 1 节与第 2 节 AMCL Python 仿真代码，重点核对 `1.763 m` 里程计漂移与 `0.178 m` AMCL 误差对照及 `N_eff` 触发逻辑。",
+          "goalIds": [
+            "public-course-autonomous-navigation-and-ros2-systems-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "占据栅格对数几率更新与位姿图 SLAM 防错误回环撕裂",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "每次观测直接累乘原始概率并忽略数值下溢，或不了解误回环为何破坏全局地图。"
+            },
+            {
+              "level": 1,
+              "description": "会写对数几率加法公式，但未说明上下限限幅对动态障碍恢复的意义，或未给出后端鲁棒核对策。"
+            },
+            {
+              "level": 2,
+              "description": "准确推导对数几率加法与限幅快速擦除动态障碍，并针对长走廊感知别名提出前端校验 + 后端 Huber/Cauchy 鲁棒核多级防线。"
+            }
+          ],
+          "remediation": "复核第 2 节对数几率 `HIT/MISS` 仿真表与第 3 节位姿图最小二乘及鲁棒核排雷策略。",
+          "goalIds": [
+            "public-course-autonomous-navigation-and-ros2-systems-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "自主移动机器人与 ROS 2 系统架构推导采用分项量规自评，程序核查提交完整度；教学算例为合成导航工程情境，现场投运须遵守 ISO 3691-4 无人工业车辆安全规范。"
+    },
+    "dataset": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-2-scenario",
+      "version": "3.0.0",
+      "title": "50 m 通道轮式里程计漂移 vs 300 粒子 AMCL 定位及占据栅格对数几率更新仿真情境",
+      "provenance": "基于 Nav2 官方文档、Roger Labbe《Kalman and Bayesian Filters in Python》与经典概率机器人学规范构造的教学合成情境。",
+      "purpose": "检验学习者对航向微偏无界累积漂移、蒙特卡洛粒子滤波系统重采样收敛、对数几率限幅及位姿图防误回环的量化理解。",
+      "grain": "固定随机种子下 50 m 通道里程计与 300 粒子 AMCL 逐米误差轨迹，以及 11 次连续激光命中/穿透的占据概率演化序列。",
+      "coverage": "覆盖纯 1° 恒定偏置与累加轮径偏置漂移、N_eff 自适应系统重采样精度对比及动态障碍驶离后的栅格快速恢复过程。",
+      "timeSemantics": "离散步进里程（1 m/步）与逐帧雷达扫描贝叶斯更新序列。",
+      "limitations": [
+        "2D 反射地标测距模型简化了复杂点云似然场（Likelihood Field）与遮挡剔除计算，真实 Nav2 AMCL 还结合 KLD 采样动态缩放粒子数。",
+        "位姿图 SLAM 在高度对称长走廊与动态人群环境中易受感知别名干扰，工程需配合多传感器约束与鲁棒后端核函数。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 自主定位与建图：多传感器里程计漂移、粒子滤波（AMCL）与位姿图 SLAM 回环\n\n一台在仓库跑完一圈的无人叉车，为什么仅仅因为左轮比右轮磨损了不到 1 毫米，50 米开外就会一头撞上货架？原因在于一切只靠内部传感器积分推算的里程计，都逃不过误差无界累积的宿命。依据 Nav2 官方文档与 Roger Labbe 贝叶斯滤波经典教材，本节剖析 **多传感器融合与里程计漂移** ，用纯 Python 仿真 **蒙特卡洛粒子滤波定位 AMCL** 与 **占据栅格地图与对数几率更新** ，最后建立 **位姿图 SLAM 与回环闭合防发散** 的工业排雷防线。\n\n## 学完能做什么\n\n- 用纯 Python 仿真轮式里程计航向微偏 $$1^\\circ$$ 行驶 50 米后的无界累积漂移，以及 1D/2D 粒子滤波重采样如何快速收敛消除漂移。\n- 理解占据栅格对数几率贝叶斯更新与位姿图回环优化，识别相似长走廊场景下的错误回环撕裂地图风险。\n\n## 一、多传感器融合与里程计漂移及蒙特卡洛粒子滤波定位 AMCL\n\n**多传感器融合与里程计漂移** 揭示了移动机器人定位的第一道物理铁律：轮式编码器打滑、轮胎磨损半径差与 IMU 陀螺仪零偏，都会在积分中被持续放大。哪怕初始航向仅有 $$\\Delta\\theta = 1^\\circ$$ 微偏，直线行驶 `50 m` 后横向位置就已偏出 $$50\\sin 1^\\circ = 0.873\\text{ m}$$ ；若再叠加 `+0.04°/m` 的轮径系统偏差，航向误差随路程线性累加，横向漂移更呈 **二次方** 飙升。用扩展卡尔曼滤波（EKF，如 ROS 2 `robot_localization`）融合轮速与 IMU 虽能产出高频平滑的局部 `odom`，但因缺乏外部绝对坐标参考，全局漂移仍会无界发散。\n\n要在已知地图中彻底锚定全局位姿（并解决开机“绑架重启”多峰不确定性），Nav2 采用非参数贝叶斯方法—— **蒙特卡洛粒子滤波定位 AMCL** 。系统用 $$N$$ 颗带权重的位姿粒子 $$\\{\\mathbf{x}_t^{(i)}, w_t^{(i)}\\}$$ 近似后验概率分布，按三步循环推进：① **运动预测**：依里程计增量加过程噪声扩散粒子；② **观测加权**：比对激光雷达实测距离与地图预测距离，按高斯似然更新权重 $$w_t^{(i)} \\propto w_{t-1}^{(i)} p(\\mathbf{z}_t \\mid \\mathbf{x}_t^{(i)}, m)$$ ；③ **自适应低方差系统重采样**：实时监测有效样本数：\n\n$$\nN_{\\text{eff}} = \\frac{1}{\\sum_{i=1}^{N} \\big(w_t^{(i)}\\big)^2}\n$$\n\n仅当 $$N_{\\text{eff}} < N / 2$$ 时触发 **低方差系统重采样**（单随机数等距扫过累积分布），既淘汰低权废粒子，又杜绝盲目步步重采样引发的粒子贫化塌缩。\n\n依据：[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)；[Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python)\n\n## 二、占据栅格地图与对数几率更新及纯 Python 仿真\n\n地图本身如何由带噪雷达扫描逐步建出？**占据栅格地图与对数几率更新** 将二维平面切分为独立栅格，引入对数几率（Log-Odds）$$l(m_i) = \\ln[p(m_i)/(1 - p(m_i))]$$ 把繁琐易下溢的贝叶斯概率连乘转化为极速数值加法：\n\n$$\n\\begin{aligned}\nl_t(m_i) &= \\operatorname{clip}\\!\\Big(l_{t-1}(m_i)\n+ l_{\\text{obs}}(z_t) - l_0, \\\\\n&\\qquad\\qquad l_{\\min}, \\; l_{\\max}\\Big)\n\\end{aligned}\n$$\n\n限幅 $$[l_{\\min}, l_{\\max}]$$ 至关重要：若不设上限，一辆临时停放 10 分钟的叉车会把对应栅格的 $$l$$ 推高至数千，开走后雷达须穿透数千次才能擦除幽灵障碍！限幅至 `[-4, +4]` 后，静态置信度已达 `98.2%`，而物体移走只需几次穿透扫描即可迅速复原。在工程 Nav2 AMCL 中，系统还会结合 **KLD 自适应采样** 动态增减粒子数（初始不确定性大时撒数千粒子，收敛后收缩至百余粒子省算力），并在定位异常时注入少量随机粒子应对 **机器人绑架（Kidnapped Robot）** 恢复。\n\n下方零依赖纯 Python 3 代码以固定种子仿真 `50 m` 里程计漂移 vs `300` 粒子 AMCL 收敛，并验算 `5` 次命中 + `6` 次穿透的占据栅格对数几率恢复：\n\n```python\nimport math, random\nrng = random.Random(42)\nlms = [(10.0, 4.0), (25.0, -4.0), (40.0, 4.0), (50.0, -4.0)]\nN, sz = 300, 0.25\npts = [[rng.gauss(0, 0.5), rng.gauss(0, 0.5), rng.gauss(0, math.radians(5))] for _ in range(N)]\nws = [1.0 / N] * N\nodom, true_p = [0.0, 0.0, math.radians(1.0)], [0.0, 0.0, 0.0]\n\ndef resample(pts, ws):\n    step, r, cdf, i, out = 1.0/len(pts), rng.uniform(0, 1.0/len(pts)), ws[0], 0, []\n    for m in range(len(pts)):\n        u = r + m * step\n        while u > cdf and i < len(pts) - 1: i += 1; cdf += ws[i]\n        out.append(list(pts[i]))\n    return out\n\nfor step in range(1, 51):\n    true_p[0] += 1.0; odom[2] += math.radians(0.04)\n    odom[0] += math.cos(odom[2]); odom[1] += math.sin(odom[2])\n    for p in pts:\n        d = 1.0 + rng.gauss(0, 0.08); p[2] += math.radians(0.04) + rng.gauss(0, math.radians(0.6))\n        p[0] += d * math.cos(p[2]); p[1] += d * math.sin(p[2])\n    meas = [(lx, ly, math.hypot(lx-true_p[0], ly-true_p[1]) + rng.gauss(0, sz))\n            for lx, ly in lms if math.hypot(lx-true_p[0], ly-true_p[1]) <= 22.0]\n    if meas:\n        lw = [math.log(max(w, 1e-300)) - 0.5*sum(((z-math.hypot(lx-p[0],ly-p[1]))/sz)**2 for lx,ly,z in meas)\n              for w, p in zip(ws, pts)]\n        mx = max(lw); ex = [math.exp(v - mx) for v in lw]; s = sum(ex); ws = [v/s for v in ex]\n    neff = 1.0 / sum(w*w for w in ws)\n    ex, ey = sum(w*p[0] for w,p in zip(ws,pts)), sum(w*p[1] for w,p in zip(ws,pts))\n    if neff < 0.5 * N: pts, ws = resample(pts, ws), [1.0/N]*N\n    if step in (1, 10, 25, 40, 50):\n        print(f'd={step:2d}m | Odom={math.hypot(odom[0]-true_p[0],odom[1]-true_p[1]):.3f}m | AMCL={math.hypot(ex-true_p[0],ey-true_p[1]):.3f}m | Neff={neff:5.1f}')\n\nl, lh, lm = 0.0, math.log(0.75/0.25), math.log(0.30/0.70)\nfor i, o in enumerate(['HIT']*5 + ['MISS']*6, 1):\n    l = max(-4.0, min(4.0, l + (lh if o=='HIT' else lm)))\n    if i in (1, 3, 5, 7, 9, 11): print(f'Scan {i:2d}({o:4s}) l={l:+.3f} P={1/(1+math.exp(-l)):.3f}')\n```\n\n仿真精确量化了里程计发散与 AMCL 粒子滤波的收敛反差（纯 `1°` 恒定偏置横向偏移 `0.873 m`，叠加 `+0.04°/m` 轮径偏置后如下）：\n\n| 行驶里程 | 开环里程计误差 | **AMCL 定位误差** | 有效样本数 $$N_{\\text{eff}}$$ | 占据栅格演进（限幅 `[-4,+4]`） |\n|---:|---:|---:|---:|---|\n| `1 m` | `0.018 m` | `0.216 m` | `160.7` | 第 1 帧 HIT：`l=+1.099, P=0.750` |\n| `10 m` | `0.213 m` | `0.341 m` | `91.7` | 第 5 帧 HIT：`l=+4.000, P=0.982`（触顶） |\n| `25 m` | `0.663 m` | **`0.075 m`** | `116.3` | 第 7 帧 MISS：`l=+2.305, P=0.909` |\n| `40 m` | `1.271 m` | **`0.130 m`** | `79.9` | 第 9 帧 MISS：`l=+0.611, P=0.648` |\n| `50 m` | **`1.763 m`** | **`0.178 m`** | `194.3` | 第 11 帧 MISS：**`l=-1.084, P=0.253`**（恢复自由） |\n\n依据：[Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python)；[ROS 2 Nav2 自主导航框架官方版本发布流](https://api.github.com/repos/ros-navigation/navigation2/releases?per_page=8)\n\n## 三、位姿图 SLAM 与回环闭合防发散及长走廊误回环排雷\n\n在未知环境中同步建图与定位时，现代主流采用 **位姿图 SLAM 与回环闭合防发散**（如 ROS 2 `slam_toolbox` 与 Cartographer）：把历史关键帧位姿作为图节点 $$\\mathbf{x}_i$$ ，相邻帧里程计/扫描匹配作为局部边，重新回到旧地标时插入跨越时空的 **回环边（Loop Closure）** ，后端求解全局稀疏非线性最小二乘：\n\n$$\n\\begin{aligned}\n\\min_{x} \\sum_{(i,j)\\in\\mathcal{E}}\n\\rho\\!\\Big(e_{ij}^\\top \\Omega_{ij} e_{ij}\\Big), \\\\\ne_{ij} &= h(x_i, x_j) - z_{ij}\n\\end{aligned}\n$$\n\n一条正确回环能把沿途累积数米的误差均匀摊薄回全图，使墙壁严丝合缝；但工程最凶险的坑在于 **对称长走廊的感知别名（Perceptual Aliasing）** ——两侧重复立柱令前端把相距 `20 m` 的两根柱子误判为同一地点！若后端采用裸二次代价（$$\\rho(s) = s$$），单条错误回环的巨大平方拉力就会瞬间把整张走廊地图掰弯撕裂！工程排雷须筑牢两道关口：① 前端叠加连续多帧几何一致性与马氏距离门限拦截物理不可能的跳变；② 后端必加 **Huber / Cauchy 鲁棒核函数** $$\\rho(\\cdot)$$ 或动态协方差缩放（DCS），自动降权隔离异常回环边。\n\n依据：[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)；[ROS 2 Nav2 自主导航框架官方版本发布流](https://api.github.com/repos/ros-navigation/navigation2/releases?per_page=8)\n\n## 使用时注意\n\n- 2D 激光定位与建图在玻璃幕墙穿透、高反光金属噪点、无特征长走廊及高频动态人流场景下易发定位退化，生产车辆须融合多模态传感器（如视觉特征、二维码或反光柱标定）并设定位协方差超限降速停机保护。\n\n参考权威来源：[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)；[ROS 2 Nav2 自主导航框架官方版本发布流](https://api.github.com/repos/ros-navigation/navigation2/releases?per_page=8)；[Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python)。\n\n教学案例为合成移动机器人定位与建图仿真情境，仅用于概率滤波与 SLAM 算法训练，实际部署须严格遵循现场安全评估与工业车辆规范。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nav2-docs",
+        "version": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f",
+        "title": "Nav2 (ROS 2 Navigation Framework) Official Documentation",
+        "author": "Open Navigation LLC · Nav2",
+        "url": "https://docs.nav2.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nav2 自主移动机器人导航框架官方文档，系统涵盖 REP-105 坐标系、AMCL 粒子滤波定位、膨胀代价地图与全局/局部路径规划器架构。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-nav2-releases",
+        "version": "fe94e94e1acde85654e7536620da3f0f6222bc32ef4e33781b8324a0e4fff64b",
+        "title": "ROS 2 Nav2 自主导航框架官方版本发布流",
+        "author": "GitHub · ros-navigation/navigation2",
+        "url": "https://api.github.com/repos/ros-navigation/navigation2/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "ROS 2 Nav2 导航框架官方版本发布流，追踪 AMCL、SLAM 协同定位、膨胀代价地图与控制器插件的工程演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "kalman-github-book",
+        "version": "cff7311de2ced65acf939cb94fd028a68bc9d542cae39bedaf386d22f21ba6ef",
+        "title": "Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)",
+        "author": "Roger Labbe · Open Source",
+        "url": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Roger Labbe 开源经典贝叶斯与卡尔曼滤波教材，提供粒子滤波重采样、有效样本数 N_eff 退化诊断与多传感器融合数值范例。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "一台轮式移动机器人仅依靠编码器推算沿直线行驶 `50 m`，如果出发时航向角存在 `1.0°` 未标定偏差，且无任何外部地图/地标观测修正，终点横向漂移大约是多少？",
+    "options": [
+      "约 0.87 m —— 航向微偏会随行驶里程线性放大（叠加轮径差更呈二次发散），必须靠 AMCL 粒子滤波或 SLAM 回环等外部观测闭环消除。",
+      "约 0.01 m —— 1° 偏差极小，经过 50 米长距离运动后随机正负误差会自动相互抵消。",
+      "约 0.00 m —— 只要给轮速编码器叠加一个 IMU 陀螺仪做 EKF 融合，就能彻底消除一切全局累积漂移。"
+    ],
+    "correctIndex": 0,
+    "explanation": "恒定 `1.0°` 航向偏置跑 `50 m` 的纯几何横向偏差即达 $$50 \\times \\sin 1^\\circ \\approx 0.873\\text{ m}$$；若存在轮径磨损的系统角速度偏置，漂移更呈二次方飙升。轮速与 IMU 均属相对积分传感器，融合后只能改善局部平滑度，唯有引入已知地图激光匹配（AMCL）或回环观测（SLAM）才能锁死全局误差。"
+  },
+  "concepts": [
+    "多传感器融合与里程计漂移",
+    "蒙特卡洛粒子滤波定位 AMCL",
+    "占据栅格地图与对数几率更新",
+    "位姿图 SLAM 与回环闭合防发散"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成自主定位与建图第 2 节编审：涵盖轮式里程计航向漂移机理、300 粒子 AMCL 系统重采样纯 Python 仿真、占据栅格对数几率限幅恢复、位姿图 SLAM 鲁棒核防长走廊误回环排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:20:00.000Z",
+    "sourceHashes": {
+      "nav2-docs": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f",
+      "gh-nav2-releases": "fe94e94e1acde85654e7536620da3f0f6222bc32ef4e33781b8324a0e4fff64b",
+      "kalman-github-book": "cff7311de2ced65acf939cb94fd028a68bc9d542cae39bedaf386d22f21ba6ef"
+    },
+    "sourceUrls": {
+      "nav2-docs": "https://docs.nav2.org/",
+      "gh-nav2-releases": "https://api.github.com/repos/ros-navigation/navigation2/releases?per_page=8",
+      "kalman-github-book": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python"
+    },
+    "contractHash": "d7c5700db1a0240ed43b43c7dc1c4e46a51bbbcae100b27ef7ee0ef69bfd468e"
+  }
+}

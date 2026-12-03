@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-3",
+      "version": "3.0.0",
+      "title": "工业控制执行底座：PLC 确定性扫描周期、看门狗超时与硬接线安全联锁",
+      "subtitle": "内置「为什么工厂急停必须走常闭硬接线继电器」10 分钟速通卡：算清 PLC 扫描周期最坏响应时间与看门狗超时保护，用纯 Python 仿真高速光电脉冲漏采、SPC 扫描抖动预警与急停回路可靠度，掌握显式状态机顺控与防竞争冒险。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-3-goal-1",
+          "statement": "算清输入采样—逻辑解算—输出刷新 PLC 扫描周期与最坏响应时间（2×周期 + 通信延迟），避免错过高速光电脉冲。",
+          "evidence": "能够列出 PLC 四阶段扫描时序，依据脉冲宽度与最坏响应公式诊断高速计数漏脉冲成因，并运用看门狗超时与 SPC 控制图监控扫描抖动。"
+        },
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-3-goal-2",
+          "statement": "严守“软件逻辑绝不可替代硬接线常闭安全继电器/急停回路”铁律，设计断电/断线自动退入安全停机态的硬件联锁架构。",
+          "evidence": "能够对比常开软件急停与双通道常闭硬接线安全继电器的故障安全行为与按需失效概率，并设计防自动重启与防竞争冒险的顺控状态机。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-3-start-1",
+          "statement": "建议了解工业离散控制循环与基础布尔逻辑；对常闭触点与硬接线安全继电器为何不可被 PLC 软件替代不熟悉者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某冲压车间为图省线，把蘑菇头急停按钮接成 **常开（NO）触点** 并直接连入普通 PLC 数字输入点 `I0.0`，再在梯形图里写了一句 `IF I0.0 THEN Motor := 0`。夜班生产时，鼠咬导致急停按钮信号线在桥架中断开，此时车间操作员发现异物伸入模具并猛拍急停按钮，设备会发生什么？",
+          "ifUnknown": "先完成起点自测识破软件常开急停的致命隐患，再展开「10 分钟速通卡」掌握常闭断线保护与故障安全态铁律。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含急停硬接线常闭安全继电器 10 分钟速通卡、PLC 确定性扫描周期与最坏响应计算、纯 Python 高速漏脉冲/看门狗/PFD 可靠度仿真、状态机防竞争冒险与安全联锁排雷。"
+      },
+      "materials": [
+        {
+          "id": "nist-ics-sp800-82",
+          "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc"
+        },
+        {
+          "id": "nist-reliability",
+          "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+        },
+        {
+          "id": "nist-control",
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-modern-control-mpc-and-plc-ot-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某高速灌装产线的输送带每 `23 ms` 经过一只瓶子，光电开关输出高电平脉冲宽度 `W = 8.0 ms`，PLC 输入端子硬件滤波延迟 `2.0 ms`，现场总线与推瓶气缸电磁阀延迟合计 `4.5 ms`。近期产线增加了批量配方校验与以太网日志打印代码后，PLC 扫描周期从 `5.0 ms` 涨到 `12.0 ms`，现场频频出现“漏剔除次品瓶”与“气缸晚动作打碎瓶子”事故。\n\n请完成三步工程诊断：\n1. 按 **PLC 扫描周期与看门狗超时** 时序规律，计算原 `5.0 ms` 与现 `12.0 ms` 两种扫描周期下的最坏 I/O 响应时间 $$T_{\\text{resp,max}}$$，并解释为何 `12.0 ms` 必然导致脉冲漏采（给出理论漏采率估算）；\n2. 若产线要求不换高配 CPU 也能 100% 捕获 `8.0 ms` 甚至 `1.0 ms` 的高速脉冲且消除日志阻塞风险，应如何从硬件输入通道与任务调度两方面整改？\n3. 现场运维顺手把安全光幕的急停输出接入了该 PLC 的普通输入点 `I1.4`，并计划靠“急停松开自动恢复运行”来提高产线效率，请按 **硬接线安全联锁与故障安全态** 与 **常闭触点断线保护原则** 指出其中三处不可触碰的安全红线。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "代入最坏响应公式 $$T_{\\text{resp,max}} = 2 T_{\\text{scan}} + T_{\\text{filter}} + T_{\\text{bus}} + T_{\\text{act}}$$ 对比前后延迟；异步到达脉冲漏采率近似为 $$(T_{\\text{scan}} - W) / T_{\\text{scan}}$$。安全光幕整改要盯住双通道常闭、硬接线断动力电与手动复位防自动重启。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **最坏响应与漏脉冲定量诊断**：原 `5.0 ms` 扫描时，$$T_{\\text{resp,max}} = 2 \\times 5.0 + 2.0 + 4.5 = 16.5\\,\\text{ms}$$，且 $$T_{\\text{scan}} = 5.0 < W = 8.0\\,\\text{ms}$$，保证 100% 采到每个光电脉冲。涨到 `12.0 ms` 后，最坏响应暴涨至 $$2 \\times 12.0 + 2.0 + 4.5 = 30.5\\,\\text{ms}$$（多出 `14 ms` 直接导致推瓶气缸打偏碎瓶）；且因 $$T_{\\text{scan}} > W$$，异步脉冲掉进相邻两次输入采样盲区的理论漏采率高达 $$(12.0 - 8.0) / 12.0 = 33.3\\%$$！\n2. **不换 CPU 的双线整改**：硬件层把光电开关改接至 PLC 专用 **高速计数器（HSC）或硬件上升沿中断输入**（微秒级硬件锁存，不受主扫描周期限制）；软件层把耗时的配方计算与以太网日志剥离出主实时循环，放入低优先级异步周期任务或独立边缘网关，并开启扫描时间 3-sigma 控制图监控与合理看门狗阈值（如 `25 ms`）。\n3. **安全光幕三道红线违规**：第一，安全光幕绝不能仅进普通 PLC 软件输入点，必须通过双通道 OSSD/常闭触点直连认证安全继电器或独立安全仪表系统（SIS）硬切断电机/气缸主动力电源；第二，必须贯彻 **常闭触点断线保护原则** ，保证线断、失电或光幕遮挡均自动失电退入安全停机态；第三，**严禁急停或光幕恢复后自动重启**——解除报警后必须由操作员目视确认危险区无人，再经独立物理复位按钮上升沿与启动指令两步确认方可恢复运行。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-modern-control-mpc-and-plc-ot-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某冲压车间为图省线，把蘑菇头急停按钮接成 **常开（NO）触点** 并直接连入普通 PLC 数字输入点 `I0.0`，再在梯形图里写了一句 `IF I0.0 THEN Motor := 0`。夜班生产时，鼠咬导致急停按钮信号线在桥架中断开，此时车间操作员发现异物伸入模具并猛拍急停按钮，设备会发生什么？",
+      "transfer": {
+        "id": "public-course-modern-control-mpc-and-plc-ot-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某自动化仓储堆垛机的垂直升降电机由 `正转上升接触器 KM1` 与 `反转下降接触器 KM2` 控制。年轻工程师在 PLC 梯形图里用分散的 `SET / RESET` 线圈控制升降，在第 12 梯级写了上升条件触发 `Q0.0 (KM1)`，又在第 48 梯级因复制粘贴错误对 `Q0.0` 做了二次赋值；同时为了省掉两对接触器辅助常闭触点，他取消了 `KM1` 与 `KM2` 之间的硬件电气互锁，声称“PLC 程序里已经写了互锁条件”。\n\n请运用 **PLC 扫描周期与看门狗超时**、**状态机顺控与防竞争冒险** 以及 **硬接线安全联锁与故障安全态** 三个视角：\n1. 解释第 12 梯级与第 48 梯级双线圈赋值如何酿成“前段逻辑失效”与隐蔽的竞争冒险；\n2. 说明若 `KM1` 主触点因电弧拉弧发生机械粘连（未能释放），纯软件互锁为何无法阻止 `KM2` 吸合导致三相电源相间短路炸柜，并给出正确的硬件 + 状态机双重防线。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 PLC 扫描竞争冒险分析与硬件互锁架构方案",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "机械粘连、失电抱闸与现场维保边界考量",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **输出映像区“末行覆盖”与竞争冒险**：PLC 遵循严格的自上而下顺序扫描与统一输出刷新机制。第 12 梯级改写的是内存中的输出映像位 `Q0.0`，程序尚未驱动真实端子；紧接着执行到第 48 梯级时，二次赋值会彻底覆盖第 12 梯级写入的结果（Last Rung Wins），导致前段急停或限位保护被静默吞掉！此外，分散的 `SET/RESET` 线圈一旦遭遇同周期多个条件同时满足，会因梯级先后顺序不同产生不可预知的竞争冒险。正确做法是重构为 **显式有限状态机（FSM）** ：用单一整型状态字（`IDLE / UP / DOWN / HOLD / FAULT`）配合上升沿单扫跳变，并把每个物理输出 `Q0.0 / Q0.1` 严格收口到程序末端的唯一输出映射段（严禁双线圈）。\n2. **接触器粘连与三相短路灾难**：即便 PLC 软件发出了 `KM1 = 0` 指令，如果 `KM1` 物理主触点已经电弧熔焊粘连，PLC 无从察觉而直接发出 `KM2 = 1`，瞬间将正反相序短接，引发剧烈相间短路炸毁电柜甚至伤人！必须实施 **硬软件双重互锁 + 强制导向反馈（EDM）** ：把 `KM1` 的机械联动常闭辅助触点串联在 `KM2` 线圈供电回路中（反之亦然），物理上彻底阻断同时吸合；垂直升降还须配置 **失电机械抱闸（Fail-Safe Brake）** ，保证任何断电或看门狗故障瞬间锁死吊篮不坠落，并把接触器辅助触点回采进安全继电器实现触点粘连自诊断。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "PLC 扫描周期、最坏响应时间与看门狗/SPC 监控",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 PLC 误当成事件驱动的并发电脑，未能计算 2×扫描周期最坏响应或高速脉冲漏采原因。"
+            },
+            {
+              "level": 1,
+              "description": "知道扫描四阶段与看门狗作用，但未准确套用最坏响应时间公式或未给出高速计数器与 SPC 抖动预警方案。"
+            },
+            {
+              "level": 2,
+              "description": "精准计算 2×T_scan 最坏响应与异步漏脉冲率，结合硬件中断/HSC、看门狗超时与 3-sigma 控制图建立完整的确定性时序保障。"
+            }
+          ],
+          "remediation": "重读第 1 节四阶段扫描模型与最坏响应推导，复跑第 2 节纯 Python 高速光电脉冲仿真与 SPC 扫描监控输出。",
+          "goalIds": [
+            "public-course-modern-control-mpc-and-plc-ot-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "常闭硬接线安全联锁、可靠度量化与防竞争冒险状态机",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为普通 PLC 软件急停或常开急停足以保障产线安全，或放任双线圈赋值与急停松开自动重启。"
+            },
+            {
+              "level": 1,
+              "description": "记住“急停必须常闭硬接线”，但未能定量解释单通道触点粘连与双通道冗余 PFD 差异，或未给出清晰的状态机防竞争架构。"
+            },
+            {
+              "level": 2,
+              "description": "深刻把握常闭断线保护、双通道强制导向安全继电器 PFD 降风险原理与显式 FSM 防竞争设计，严守禁止自动重启与硬件互锁红线。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第 2 节 PFD 可靠度仿真结果，精读第 3 节显式状态机顺控架构与防双线圈排雷清单。",
+          "goalIds": [
+            "public-course-modern-control-mpc-and-plc-ot-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "PLC 时序核算、安全联锁诊断与状态机防竞争设计采用分项量规自评，程序核查提交完整度；本节为通用工业安全原则教学，真实设备安全回路须严格遵守 IEC 61508 / ISO 13849 等认证标准并由注册安全工程师签审。"
+    },
+    "dataset": {
+      "id": "public-course-modern-control-mpc-and-plc-ot-3-scenario",
+      "version": "3.0.0",
+      "title": "高速输送带光电脉冲漏采、PLC 扫描 SPC/看门狗预警与急停回路 PFD 可靠度仿真情境",
+      "provenance": "基于 NIST SP 800-82 Rev.3 工业控制系统执行底座特征、NIST/SEMATECH 可靠性工程与统计控制图手册构建的教学合成情境。",
+      "purpose": "检验学习者对 PLC 扫描周期最坏响应时间、异步脉冲漏采率、扫描抖动 SPC 预警、看门狗故障安全停机及急停架构按需失效概率（PFD）的量化掌握。",
+      "grain": "100 只异步到达瓶体脉冲捕获统计、20 周期扫描耗时序列与三类急停回路按需失效概率对比。",
+      "coverage": "覆盖 4.0/7.5/10.0/15.0 ms 四档扫描周期、3-sigma 扫描预警与 50 ms 看门狗动作、NO 软件/单通道 NC/双通道 NC 安全继电器可靠度评估。",
+      "timeSemantics": "确定性毫秒级离散事件采样仿真与静态故障树按需失效概率（PFD）核算。",
+      "limitations": [
+        "可靠性参数（断线、死机、触点粘连概率与共因失效因子 beta）为教学典型量级，真实功能安全 SIL/PL 等级计算须采用器件认证厂商的 B10d/lambda_DU 实测数据。",
+        "实际安全仪表系统（SIS）还须周期性执行验证测试（Proof Test）以发现隐蔽故障。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 工业控制执行底座：PLC 确定性扫描周期、看门狗超时与硬接线安全联锁\n\n前面两节设计的 LQR 与 MPC 算法再精妙，最终都要落在车间机柜里的实时执行器上。全球工厂之所以用主频远低于手机的 **可编程逻辑控制器（PLC）** 搭配电磁安全继电器驱动千吨冲压机，而非通用操作系统服务器，是因为工业控制的第一法则是 **确定性时序** 与 **断电即安全的物理底线** 。依据 NIST SP 800-82 与 NIST 可靠性及控制图手册，本节剖析 PLC 扫描最坏响应、看门狗与 SPC 抖动预警、纯 Python 漏脉冲与安全回路可靠度仿真，以及显式状态机防竞争冒险设计。\n\n## 学完能做什么\n\n- 算清输入采样—逻辑解算—输出刷新 PLC 扫描周期与最坏响应时间（2×周期 + 通信延迟），避免错过高速光电脉冲。\n- 严守“软件逻辑绝不可替代硬接线常闭安全继电器/急停回路”铁律，设计断电/断线自动退入安全停机态的硬件联锁架构。\n\n## 【10 分钟速通卡】为什么工厂急停必须走常闭硬接线继电器，绝不能只靠 PLC 软件判断\n\n新手接急停常犯两个致命错误：一是接成 **常开（NO）触点** 以为按下才通电报警；二是把急停线直接连进普通 PLC 输入点，指望写一句 `IF estop THEN motor := 0` 就能保命。\n\n1. **断线隐蔽失灵**：常开回路平时无电流，线缆被鼠咬断或震动松脱毫无报警；真遇险猛拍急停，断线根本传不出信号！改用 **常闭触点断线保护原则** （NC，平时必须持续通着 `24 V` 电流才能运转），拍下急停、线断、松脱或控制电源掉电，全部失电瞬间停机。\n2. **软件死机与触点粘连**：普通 PLC 若固件陷入死循环或固态输出端击穿粘连，软件停机代码根本无法断开主电源。\n\n因此必须建立 **硬接线安全联锁与故障安全态** ：双通道常闭急停与安全门开关须经认证强制导向安全继电器（或独立安全仪表系统 SIS）直接物理切断主动力接触器电源，彻底绕开普通 PLC 软件；普通 PLC 仅采集辅助状态点用于画面报警展示。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)\n\n## 一、PLC 确定性扫描周期、最坏响应时间与看门狗超时\n\nPLC 按严格循环的 **确定性扫描周期** 依次完成四阶段：① **输入采样**（一次性锁存全部现场端子电平进输入映像区，本轮逻辑见到的输入冻结一致）；② **逻辑解算**（自上而下顺序扫描梯形图或结构化文本并改写输出映像区）；③ **输出刷新**（周期末统一将映像区写往物理端子）；④ **自检与通信**。单轮耗时 $$T_{\\text{scan}} = T_{\\text{in}} + T_{\\text{logic}} + T_{\\text{out}} + T_{\\text{comm}}$$。\n\n设想现场信号恰好在输入采样刚结束的 `1` 微秒后到达端子：它被迫等到下轮输入采样读入、再等到下轮末输出刷新才动作！叠加滤波 $$T_{\\text{filter}}$$、总线 $$T_{\\text{bus}}$$ 与执行器动作延迟 $$T_{\\text{act}}$$，得到工程必算的 **最坏响应时间** ：\n\n$$\n\\begin{aligned}\nT_{\\text{resp,max}} &= 2 T_{\\text{scan}} + T_{\\text{filter}} \\\\\n                    &\\quad + T_{\\text{bus}} + T_{\\text{act}}\n\\end{aligned}\n$$\n\n对于脉宽 $$W_{\\text{pulse}}$$ 的高速光电开关，普通数字输入不漏采须满足 $$T_{\\text{scan}} < W_{\\text{pulse}}$$（工程留足余量常取 $$\\le 0.5\\,W_{\\text{pulse}}$$）；一旦超出，异步脉冲漏采率逼近 $$(T_{\\text{scan}} - W_{\\text{pulse}}) / T_{\\text{scan}}$$，此时必须改用硬件高速计数器（HSC）或边沿硬件中断锁存。\n\n为防程序死循环或通信阻塞拖垮实时性，PLC 标配硬件 **PLC 扫描周期与看门狗超时** （WDT）：每轮正常扫描必须“喂狗”清零，一旦单次超限（如 `50 ms`），硬件立刻强制停机并将全部输出打入断电安全态；日常再结合 NIST SPC 为扫描耗时建 $$\\mu + 3\\sigma$$ 上控制限（UCL），可在击穿看门狗前提前捕捉代码膨胀或网络风暴。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 二、纯 Python 仿真：高速脉冲漏采、看门狗 SPC 预警与安全回路可靠度\n\n下方零依赖纯 Python 3 同步验证：① `8.0 ms` 脉宽、`23.0 ms` 异步周期的 `100` 只光电脉冲在四档扫描下的漏采与最坏响应；② 正常扫描序列的 `3-sigma` SPC 预警与 `50 ms` 看门狗触发；③ 三类急停回路按 NIST 可靠性串并联模型核算按需危险失效概率（PFD，计入共因失效因子 $$\\beta = 0.05$$ 避免盲目套用理想 $$p^2$$）：\n\n```python\nimport math, statistics\n\npw, per, n_parts, tf, tb, ta = 8.0, 23.0, 100, 2.0, 1.5, 3.0\ndef sim_scan(ts):\n    cap, mresp = 0, 0.0\n    for p in range(n_parts):\n        tr = p * per + 3.0; s0, s1 = tr + tf, tr + pw + tf\n        t_samp = 0.7 + math.ceil((s0 - 0.7) / ts) * ts\n        prev_end = (p - 1) * per + 3.0 + pw + tf if p > 0 else -1e9\n        if t_samp <= s1 and (t_samp - ts) > prev_end:\n            cap += 1; mresp = max(mresp, (t_samp + ts + tb + ta) - tr)\n    return cap, n_parts - cap, mresp, 2.0 * ts + tf + tb + ta\n\nfor ts in (4.0, 7.5, 10.0, 15.0):\n    c, m, obs, theo = sim_scan(ts)\n    print(f\"Ts={ts:4.1f}ms: 捕获={c:3d}/100, 漏采={m:2d}, 实测={obs:5.2f}ms, 上限={theo:5.2f}ms\")\n\nscans = [11.2, 11.5, 11.1, 11.8, 11.4, 11.3, 11.6, 11.2, 11.9, 11.5,\n         11.4, 11.7, 11.3, 11.6, 11.5, 11.8, 11.4, 11.6, 14.8, 54.0]\nmu, sd = statistics.mean(scans[:18]), statistics.stdev(scans[:18])\nucl, wdt = mu + 3.0 * sd, 50.0\nprint(f\"SPC: mu={mu:.2f}ms, sd={sd:.2f}ms, UCL={ucl:.2f}ms, WDT={wdt:.1f}ms\")\nfor i, v in enumerate(scans[17:], start=18):\n    print(f\"  scan#{i}: {v:5.2f}ms => {'WDT_FAULT->SAFE_STOP' if v > wdt else ('SPC_WARN' if v > ucl else 'OK')}\")\n\npw_f, pp_f, pr_f, beta = 2e-3, 5e-3, 1e-3, 0.05\npfd_no = 1.0 - (1.0 - pw_f) * (1.0 - pp_f) * (1.0 - pr_f)\npfd_nc1, pfd_nc2 = pr_f, ((1.0 - beta) * pr_f) ** 2 + beta * pr_f\nprint(f\"PFD: NO软件={pfd_no:.5f} | 单通道NC={pfd_nc1:.5f} | 双通道NC={pfd_nc2:.6f} (降险{pfd_no/pfd_nc2:.1f}x)\")\n```\n\n定量结果印证了采样盲区与双通道冗余的数量级差距：\n\n| 扫描周期 $$T_{\\text{scan}}$$ | 捕获（/100） | 漏采 | 理论漏采率 | 实测最坏响应 | $$2 T_{\\text{scan}} + \\text{延时}$$ 上限 |\n|---|---:|---:|---:|---:|---:|\n| **`4.0 ms`** | **`100`** | **`0`** | `0.0%` | `14.20 ms` | `14.50 ms` |\n| **`7.5 ms`** | **`100`** | **`0`** | `0.0%` | `21.20 ms` | `21.50 ms` |\n| **`10.0 ms`** | `80` | **`20`** | `20.0%` | `24.20 ms` | `26.50 ms` |\n| **`15.0 ms`** | `53` | **`47`** | `46.7%` | `29.20 ms` | `36.50 ms` |\n\n同时，第 `19` 周期 `14.80 ms` 击穿 `12.16 ms` UCL 提前触发 `SPC_WARN`，早于第 `20` 周期 `54.00 ms` 看门狗宕机；急停回路从 **NO 软件急停**（$$\\text{PFD} = 7.98 \\times 10^{-3}$$）升至 **单通道 NC 硬接线**（$$1.00 \\times 10^{-3}$$）再至 **双通道 NC 强制导向安全继电器**（含外部器件监控 EDM 检测触点粘连，$$\\text{PFD} = 5.1 \\times 10^{-5}$$），风险暴降 **`156.8` 倍** ！\n\n依据：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 三、状态机顺控、防竞争冒险与安全联锁工程排雷\n\n软件顺控最隐蔽的缺陷是 **状态机顺控与防竞争冒险** 失守：① **双线圈覆盖（Last Rung Wins）**——多处梯级对同一输出 `Q0.1` 重复赋值，末尾结果静默吞掉前段保护，必须收口至程序末唯一输出映射段；② **分散 `SET/RESET` 跳步**——应改用 **显式有限状态机（FSM）** ，用单一整型 `State` 靠上升沿单扫跳变严格执行互斥状态转移：\n\n| 状态枚举 | 进入守卫条件 | 执行器与安全动作 |\n|---|---|---|\n| **`IDLE`（待机）** | 上电完成且安全继电器闭合 | 全执行器失电待命，等待启动脉冲 |\n| **`HOMING`（回零）** | `IDLE` + 启动键上升沿 | 低速回参考点，超时立即转 `FAULT` |\n| **`RUN`（运行）** | 回零完成 + 全联锁正常 | 执行主工艺闭环，实时监测看门狗与限位 |\n| **`HOLD`（暂停）** | 正常暂停或上游缺料 | 受控减速保压，恢复须人工确认 |\n| **`SAFE_STOP`（急停）** | 急停/安全门/看门狗任一触发 | 硬件断主动力电 + 失电抱闸，须复位方可退回 `IDLE` |\n\n产线四条绝对红线：① **严禁急停释放自动重启**——拔起急停蘑菇头只能允许进入“待复位”状态，必须由操作员目视确认危险区域无人后再按下独立物理复位按钮并重新发出启动脉冲；② **正反转与合模必须硬件常闭互锁**——在两只主接触器线圈回路中互相串联对方机械联动的常闭辅助触点，防止单只接触器电弧熔焊粘连引发三相短路炸柜，垂直升降还须配失电机械抱闸；③ **严禁短接或旁路安全门联锁**——所有调试维保须在带三态使能开关的限定低速维护模式下执行；④ **主同步扫描严禁无超时 `WHILE` 循环或同步阻塞网络读写**——否则必然引爆看门狗全线停车，所有日志与配方同步应剥离至低优先级异步任务或独立边缘网关。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)\n\n## 使用时注意\n\n- 涉及人身与重大财产安全的机械与流程产线必须按 IEC 61508、IEC 61511 或 ISO 13849 执行正式 SIL/PL 定级与第三方功能安全认证。\n\n参考权威来源：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)。\n\n教学案例为合成产线控制与安全分析情境，仅用于工业自动化原理训练，不构成法定功能安全认证。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nist-ics-sp800-82",
+        "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+        "title": "NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security",
+        "author": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院操作技术安全权威指南，明确 PLC 实时确定性约束、安全仪表系统（SIS）独立隔离与故障安全设计原则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-reliability",
+        "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+        "title": "NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST 工程统计可靠性权威手册，支撑串联脆弱链与双通道冗余安全回路按需失效概率（PFD）及共因失效分析。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-control",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+        "title": "Control Charts",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST 统计过程控制图权威章节，用于为 PLC 扫描周期抖动建立 3-sigma 预警控制限，在击穿看门狗前发现逻辑或通信退化。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某冲压车间为图省线，把蘑菇头急停按钮接成 **常开（NO）触点** 并直接连入普通 PLC 数字输入点 `I0.0`，再在梯形图里写了一句 `IF I0.0 THEN Motor := 0`。夜班生产时，鼠咬导致急停按钮信号线在桥架中断开，此时车间操作员发现异物伸入模具并猛拍急停按钮，设备会发生什么？",
+    "options": [
+      "PLC 会立即检测到信号线断开并自动切断冲压机主电源。",
+      "冲压机照常进入安全慢速模式，等待操作员再次确认后停机。",
+      "急停按钮彻底失灵、冲压机继续高速运转 —— 常开触点断线不会触发任何告警，拍下按钮也无法向 PLC 传递高电平信号。"
+    ],
+    "correctIndex": 2,
+    "explanation": "常开（NO）回路平时本来就没有电流，因此线缆被咬断或端子松脱时，PLC 看到的电平与“没人按急停”完全一样，属于致命的隐蔽失效！真正需要急停时，按下按钮也导通不了信号。工业急停必须采用 **常闭（NC）硬接线安全继电器回路** ：平时保持通电才能运转，无论是拍下急停、线路断开还是电源失电，都立刻失电硬切断主动力接触器。"
+  },
+  "concepts": [
+    "PLC 扫描周期与看门狗超时",
+    "硬接线安全联锁与故障安全态",
+    "状态机顺控与防竞争冒险",
+    "常闭触点断线保护原则"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成现代控制第 3 节编审：内置急停常闭硬接线安全继电器 10 分钟速通卡、PLC 确定性扫描周期与 2×T_scan 最坏响应公式、纯 Python 高速漏脉冲/SPC 预警/PFD 可靠度仿真、状态机防竞争冒险排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:10:00.000Z",
+    "sourceHashes": {
+      "nist-ics-sp800-82": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+      "nist-reliability": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+    },
+    "sourceUrls": {
+      "nist-ics-sp800-82": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "nist-reliability": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
+    },
+    "contractHash": "adfec6764cb4fe7bf343b146e10b59c5fa575d483a5b34c516cf4f53c44ac411"
+  }
+}

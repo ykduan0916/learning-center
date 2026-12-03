@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-3",
+      "version": "3.0.0",
+      "title": "无碰撞路径规划与平滑轨迹：膨胀代价地图、A* / RRT* 与五次多项式最小加加速度",
+      "subtitle": "用纯 Python 实现带 Nav2 指数衰减膨胀代价层的 A* 全局规划，量化 2D 网格搜索与 6 轴机械臂高维 C-Space 采样（RRT* / MoveIt 2）的复杂度分界，并解析验算五次多项式最小加加速度平滑轨迹。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-3-goal-1",
+          "statement": "用纯 Python 实现带障碍物膨胀代价的 A* 全局规划，并对比低维网格搜索与高维 6 轴机械臂构型空间采样规划（RRT* / MoveIt 2）的复杂度分界。",
+          "evidence": "能够编写纯 Python 膨胀代价地图与 A* 全局路径规划器对比贴墙擦碰与居中通行，并定量论证高维机械臂为何必须改用 RRT* 采样规划。"
+        },
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-3-goal-2",
+          "statement": "推导并验算五次多项式最小加加速度（Minimum-Jerk）轨迹，证明其起终点位置/速度/加速度全连续，消除三次样条的瞬时加速度跳变冲击。",
+          "evidence": "能够推导并代码验算三次与五次多项式边界加速度连续性差异，依据电机速度、加速度与加加速度上限求取最小可行运动时间。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-3-start-1",
+          "statement": "建议先完成前两节 ROS 2 工程底座、占据栅格地图定位及机械臂关节运动学基础，熟悉图搜索优先级队列与一元多项式求导。",
+          "checkPrompt": "机器人点对点运动常在三次多项式与五次多项式轨迹之间做选择。当起终点速度均设为零时，三次多项式最突出的动力学隐患是什么？",
+          "ifUnknown": "先作答起点自测辨析三次样条起止点的加速度跳变缺陷，再通过正文 C-Space 膨胀图、纯 Python A* 规划与五次多项式验算建立完整运动规划链路。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含构型空间障碍膨胀建模、纯 Python 膨胀代价 A* 与五次最小加加速度轨迹双模块验算、高维采样 RRT* 分界及动力学时间缩放排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "nav2-docs",
+          "version": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f"
+        },
+        {
+          "id": "moveit2-docs",
+          "version": "d48d90fac201133c9ac0b29493d6e6992976c7a1905a050a09aa92d2db98c68a"
+        },
+        {
+          "id": "gh-moveit2-releases",
+          "version": "8f43e8d6a60657984f3894be3b0c440a87723d29e8d7a3fcbbd4dfe3bd3114c0"
+        },
+        {
+          "id": "modern-robotics",
+          "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-autonomous-navigation-and-ros2-systems-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某移动底盘（内切半径 `0.45 m`）须穿越 `12 × 12` 栅格（分辨率 `0.5 m`）中宽 `1.5 m` 的通道门（墙体占据列 `x=5` 的 `y=0..5` 与 `y=9..11`，门洞位于 `y=6, 7, 8`）；同时车载 6 轴机械臂某关节需在 $$T = 1.5\\text{ s}$$ 内从 $$q(0) = 0$$ 平滑转动 $$D = 1.2\\text{ rad}$$ 至终点停稳，电机硬件上限为 $$v_{\\lim} = 1.8\\text{ rad/s}, \\; a_{\\lim} = 3.5\\text{ rad/s}^2, \\; j_{\\lim} = 25.0\\text{ rad/s}^3$$。\n\n请完成三步运动规划核算：\n1. 依据 **膨胀代价地图与构型空间 C-Space** 原理，说明为何裸栅格搜索选出穿门格 `(5, 6)`（距墙中心 `0.50 m`）会导致 `0.45 m` 半径底盘擦门框撞毁，而叠加 Nav2 指数衰减膨胀层后路径自动居中经 `(5, 7)` 留足 `1.00 m` 安全净距；\n2. 对比 2D 平面（每维 `100` 格）与 6 轴机械臂构型空间（每轴离散 `100` 格）的网格节点规模，解释 网格 A* 与高维采样 RRT* 规划 的工程分界；\n3. 针对 $$D = 1.2\\text{ rad}, \\; T = 1.5\\text{ s}$$ 的点对点动作，对比 **三次与五次多项式平滑轨迹** 在 $$t = 0^+$$ 处的加速度、峰值速度与峰值加加速度，并结合 **速度加速度加加速度动力学约束** 算出五次多项式在电机极限下允许的最短节拍 $$T_{\\min}$$ 。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "三次多项式 $$a(0^+) = +6 D / T^2$$、$$a(T^-) = -6 D / T^2$$ 存在瞬时阶跃；五次多项式满足 $$v_{\\max} = 1.875 D/T$$、$$a_{\\max} = (10/\\sqrt{3}) D/T^2$$、$$j_{\\max} = 60 D/T^3$$，分别反解 $$T_v, T_a, T_j$$ 取最大值即为 $$T_{\\min}$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **障碍膨胀与居中通行**：裸搜索只避开障碍占据格，紧贴门框 `(5, 6)` 穿行时车体中心距墙仅 `0.50 m`，叠加 `0.45 m` 车身半径与定位波动瞬间刮蹭门柱；启用内切致命层（`d <= 0.45 m`）与指数衰减柔顺惩罚层后，搜索虽多走 `0.88 m`（`6.83 m` vs `5.95 m`），却将最小障碍净距翻倍至 **`1.00 m`** 并居中平稳通过 `(5, 7)`。\n2. **维度灾难分界**：2D 网格仅 $$100^2 = 10^4$$ 节点，启发式搜索毫秒级可得最优解；但 6 轴机械臂构型空间均匀离散瞬间暴涨至 $$100^6 = 10^{12}$$ 节点（内存与算力彻底爆炸！），MoveIt 2 因此在 $$d \\ge 4$$ 高维空间全面改用 OMPL 概率采样算法（RRT / RRT* / PRM），以随机树探索自由构型空间并借重连（Rewiring）实现渐近最优。\n3. **三次 vs 五次多项式与最短节拍**：三次多项式 $$v_{\\max} = 1.200\\text{ rad/s}$$，但起点瞬时加速度突跳至 **`3.200 rad/s²`**（理论无穷大加加速度冲激，激发减速器抖振）；五次最小加加速度轨迹起终点加速度严格为 `0`，$$v_{\\max} = 1.500\\text{ rad/s}$$、$$a_{\\max} = 3.079\\text{ rad/s}^2$$、$$j_{\\max} = 21.33\\text{ rad/s}^3$$ 全部达标。反解三项极限得 $$T_v = 1.250\\text{ s}, \\; T_a = 1.407\\text{ s}, \\; T_j = 1.423\\text{ s}$$，故最短可行时间被加加速度约束卡死在 **`1.423 s`** 。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-autonomous-navigation-and-ros2-systems-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "机器人点对点运动常在三次多项式与五次多项式轨迹之间做选择。当起终点速度均设为零时，三次多项式最突出的动力学隐患是什么？",
+      "transfer": {
+        "id": "public-course-autonomous-navigation-and-ros2-systems-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某智能制造车间的移动复合机器人（底盘跑 Nav2 + 车顶 6 轴协作臂跑 MoveIt 2）接到一项任务：先将料车从仓库开到机床旁，再探入狭小机床门框内抓取精密轴件。工程师给导航与机械臂规划器分别设了极小的碰撞安全膨胀半径以图“钻进更窄的缝”，同时把 MoveIt 2 产出的原始折线航点直接喂给 1 kHz 伺服位置环执行。\n\n请诊断这两项配置在现场必然触发的双重事故，并给出一套“全局无碰撞路径 + 时间参数化平滑轨迹 + 局部动态避障重规划”的完整分层架构。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的双重事故机理剖析与分层规划架构",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "动态障碍重规划与非完整底盘运动学约束边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **双重事故机理**：① **低估膨胀半径**：未给内切半径留出定位误差与控制跟踪余量（底盘 `AMCL` 误差约 `10–20 cm`、机械臂连杆碰撞包络未含线缆与夹具），极易贴边擦撞机床门框；② **折线航点直驱伺服**：采样规划器（RRT*）输出的原始路径只保证几何无碰撞，拐点处切线不连续（速度方向突折、瞬时加速度无穷大），直接喂给高频伺服会触发电流过载、剧烈机械共振并拉偏末端精度。\n2. **三层工程标准架构**：① **安全构型规划层**：底盘用 Nav2 膨胀代价地图（含定位裕度 + 指数居中惩罚）跑混合 A*/Smac Planner 满足非完整最小转弯半径，机械臂用 MoveIt 2 对含夹具/线缆的完整网格模型在 6D C-Space 跑 RRT*/RRT-Connect 并做路径捷径剪枝（Shortcut）；② **动力学时间参数化平滑层**：用五次多项式最小加加速度或时间最优路径参数化（TOTG / Ruckig）按各轴 $$v_{\\lim}, a_{\\lim}, j_{\\lim}$$ 生成 $$C^2$$ 连续平滑轨迹；③ **局部实时闭环避障层**：底盘以 `20–50 Hz` 运行局部控制器（DWB / MPPI）实时响应突发动态行人并触发行为树重规划与安全停车。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "构型空间障碍膨胀机制与低维网格 / 高维采样规划复杂度分界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把带尺寸机器人当作零半径质点直接跑网格搜索，或试图对 6 轴机械臂建 6 维均匀栅格表。"
+            },
+            {
+              "level": 1,
+              "description": "知道要对障碍做膨胀并听说过 RRT*，但未区分致命层与指数衰减代价层，或未定量解释维度灾难。"
+            },
+            {
+              "level": 2,
+              "description": "精准构造内切致命层 + 指数衰减膨胀代价地图复跑 A* 居中规划，并用指数级节点爆炸清晰划定网格搜索与高维采样规划分界。"
+            }
+          ],
+          "remediation": "重读第 1–2 节构型空间膨胀原理与纯 Python 膨胀 A* 仿真输出，对比 `(5, 6)` 擦边与 `(5, 7)` 居中净距差异。",
+          "goalIds": [
+            "public-course-autonomous-navigation-and-ros2-systems-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "三次与五次多项式平滑轨迹推导及速度/加速度/加加速度动力学时间缩放",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为起终点速度为零的三次多项式已完全平滑无冲击，忽略加速度阶跃。"
+            },
+            {
+              "level": 1,
+              "description": "写出五次多项式公式并知道起终点加速度为零，但未能依据电机三项极限反求最短可行时间。"
+            },
+            {
+              "level": 2,
+              "description": "严格推导三次阶跃冲击与五次最小加加速度连续性，精确算出峰值速度/加速度/加加速度及三约束主导的最短节拍 T_min。"
+            }
+          ],
+          "remediation": "复核第 3 节三次与五次多项式对比表，重跑 Python 验算 `v_max=1.500, a_max=3.079, j_max=21.33` 与 `T_min=1.423 s`。",
+          "goalIds": [
+            "public-course-autonomous-navigation-and-ros2-systems-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "自主移动机器人与 ROS 2 系统架构推导采用分项量规自评，程序核查提交完整度；教学算例为合成导航工程情境，现场投运须遵守 ISO 3691-4 无人工业车辆安全规范。"
+    },
+    "dataset": {
+      "id": "public-course-autonomous-navigation-and-ros2-systems-3-scenario",
+      "version": "3.0.0",
+      "title": "12×12 通道膨胀代价地图 A* 全局规划与三次/五次最小加加速度轨迹对比仿真情境",
+      "provenance": "基于 Nav2 官方代价地图规范、MoveIt 2 OMPL 运动规划手册与 Northwestern Modern Robotics 轨迹规划教材构造的教学合成情境。",
+      "purpose": "检验学习者对障碍物膨胀代价层设计、低维网格与高维采样规划复杂度分界、以及五次多项式动力学三约束时间缩放的量化能力。",
+      "grain": "12×12 通道栅格在裸搜索与膨胀代价下的路径长度/净距对比，以及点对点运动三次 vs 五次多项式全边界与峰值动力学指标表。",
+      "coverage": "覆盖内切致命层、指数衰减居中代价、维度灾难节点数对比、加速度阶跃消除及三项电机极限反解最短执行时间。",
+      "timeSemantics": "静态全局拓扑路径规划与连续归一化时间参数化轨迹（s ∈ [0, 1]）。",
+      "limitations": [
+        "2D 8 邻域网格 A* 假设全向质点运动，差速或阿克曼转向车辆还需使用 Hybrid A* / Nav2 Smac Planner 满足最小转弯半径等非完整约束。",
+        "采样规划器（RRT*）给出的原始折线仅保证几何无碰，必须在后处理阶段经路径简化与加加速度受限轨迹参数化后方可送入电机伺服。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 无碰撞路径规划与平滑轨迹：膨胀代价地图、A* / RRT* 与五次多项式最小加加速度\n\n定位与建图让机器人知道了“我在哪、墙在哪”，下一步必须回答两个截然不同的工程命题：先在障碍丛生的空间里找一条绝不撞墙的几何路径，再把带有锐利拐角的折线变成电机不抖、不超速、不丢步的光滑时间轨迹。依据 Nav2、MoveIt 2 与 *Modern Robotics* 标准架构，本节剖析 **膨胀代价地图与构型空间 C-Space** ，通过纯 Python 对比 网格 A* 与高维采样 RRT* 规划 的复杂度分界，并推导验算 **三次与五次多项式平滑轨迹** 与 **速度加速度加加速度动力学约束** 。\n\n## 学完能做什么\n\n- 用纯 Python 实现带障碍物膨胀代价的 A* 全局规划，并对比低维网格搜索与高维 6 轴机械臂构型空间采样规划（RRT* / MoveIt 2）的复杂度分界。\n- 推导并验算五次多项式最小加加速度（Minimum-Jerk）轨迹，证明其起终点位置/速度/加速度全连续，消除三次样条的瞬时加速度跳变冲击。\n\n## 一、膨胀代价地图与构型空间 C-Space：把实体机器人抽象为质点\n\n真实移动底盘有车身宽度，6 轴机械臂有六节连杆与夹具，绝不能直接拿零体积质点在原始墙体地图上寻路。机器人规划的统一抽象是 **膨胀代价地图与构型空间 C-Space**（Configuration Space）：把机器人状态表示为 $$d$$ 维广义位形点 $$\\mathbf{q} \\in \\mathcal{C}$$ ，把所有会让机身任何部位撞上障碍物的位形集合划为障碍构型空间 $$\\mathcal{C}_{\\text{obs}}$$ ，其余为自由空间 $$\\mathcal{C}_{\\text{free}}$$ 。\n\n在 Nav2 二维导航中，通过闵可夫斯基和把墙体向外膨胀：距障碍 $$d_{\\text{obs}} \\le r_{\\text{inscribed}}$$（底盘内切半径）的栅格标为绝对不可穿越的 **致命障碍层** ；向外延伸至膨胀半径 $$r_{\\text{inf}}$$ 则铺设 **指数衰减柔顺代价层** $$c(d) = \\exp(-k(d - r_{\\text{inscribed}}))$$ 。这样规划器既绝不触墙，又会自动把路径推向通道中央远离门框！\n\n依据：[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)；[MoveIt 2 Motion Planning Framework Official Documentation](https://moveit.picknik.ai/main/index.html)\n\n## 二、网格 A* 与高维采样 RRT* 规划：复杂度分界与纯 Python 仿真\n\n如何在自由构型空间寻路，核心取决于维度灾难划出的 网格 A* 与高维采样 RRT* 规划 工程分界：在 2D/3D 低维底盘场景，网格搜索 A* 以估价函数 $$f(n) = g(n) + h(n)$$（$$h(n)$$ 不高估实际剩余代价即可采纳）毫秒级保证完备最优；可一旦迈入 6 轴或 7 轴机械臂构型空间，若每轴离散 `100` 格，总网格数呈指数爆炸至 $$100^6 = 10^{12}$$ 乃至 $$100^7 = 10^{14}$$ ，内存与算力彻底瘫痪！因此 MoveIt 2 全面采用基于 OMPL 的随机采样规划（RRT / RRT*）：不显式构造全空间栅格，而在高维连续空间随机撒点、向最近树节点步进并用碰撞检测器（FCL）逐段验碰，RRT* 更在邻域内执行父节点重选与重连（Rewiring），实现 **概率完备性与渐近最优性** 。\n\n下方零依赖纯 Python 3 代码同时验证：① `12 × 12` 窄门地图中裸网格搜索 vs Nav2 指数膨胀代价搜索的净距对比；② 三次 vs 五次最小加加速度轨迹全指标及三约束最短时间反解：\n\n```python\nimport heapq, math\nW, H, res = 12, 12, 0.5\nobs = {(5, y) for y in range(0, 6)} | {(5, y) for y in range(9, 12)}  # 门洞 y=6,7,8\nd_obs = lambda x, y: min(math.hypot(x-ox, y-oy)*res for ox, oy in obs)\n\ndef astar(inflate):\n    s, g = (1, 2), (10, 9); pq = [(0.0, 0.0, s)]; gs, par = {s: 0.0}, {}\n    while pq:\n        _, cur_g, u = heapq.heappop(pq)\n        if cur_g > gs.get(u, 1e9): continue\n        if u == g: break\n        for dx, dy in [(-1,0),(1,0),(0,-1),(0,1),(-1,-1),(-1,1),(1,-1),(1,1)]:\n            v = (u[0]+dx, u[1]+dy)\n            if not (0<=v[0]<W and 0<=v[1]<H) or v in obs: continue\n            d = d_obs(*v)\n            if inflate and d <= 0.45: continue\n            step = math.hypot(dx, dy) * res\n            pen = 2.5*math.exp(-3.0*(d-0.45))*step if (inflate and d < 1.25) else 0.0\n            ng = cur_g + step + pen\n            if ng < gs.get(v, 1e9):\n                gs[v], par[v] = ng, u\n                heapq.heappush(pq, (ng + math.hypot(g[0]-v[0], g[1]-v[1])*res, ng, v))\n    path, cur = [], g\n    while cur in par: path.append(cur); cur = par[cur]\n    path.append(s); path.reverse()\n    L = sum(math.hypot(path[i+1][0]-path[i][0], path[i+1][1]-path[i][1])*res for i in range(len(path)-1))\n    return L, min(d_obs(*p) for p in path), [p for p in path if p[0]==5]\n\nfor tag, inf in [('裸搜索', False), ('膨胀代价', True)]:\n    L, clr, door = astar(inf)\n    print(f'{tag} | 路径长={L:.2f}m | 最小净距={clr:.2f}m | 穿门格={door}')\n\nD, T = 1.2, 1.5\nprint(f'三次(T=1.5s): v_max={1.5*D/T:.3f} | a(0+)={6*D/T**2:.3f}(阶跃!) | a_max={6*D/T**2:.3f}')\nprint(f'五次(T=1.5s): v_max={1.875*D/T:.3f} | a(0)=0.000 | a_max={(10/math.sqrt(3))*D/T**2:.3f} | j_max={60*D/T**3:.2f}')\nTv, Ta, Tj = 1.875*D/1.8, math.sqrt((10/math.sqrt(3))*D/3.5), (60*D/25.0)**(1/3)\nprint(f'三约束最短节拍: Tv={Tv:.3f}s, Ta={Ta:.3f}s, Tj={Tj:.3f}s -> T_min={max(Tv,Ta,Tj):.3f}s')\n```\n\n膨胀仿真结果一目了然：裸搜索路径虽短（`5.95 m`），却紧擦门框 `(5, 6)` 穿行，最小净距仅 `0.50 m`（对 `0.45 m` 半径底盘几乎零容错）；开启膨胀代价层后路径长度微增至 `6.83 m`，自动走居中门洞 `(5, 7)`，最小安全净距直接翻倍至 **`1.00 m`** ！\n\n依据：[MoveIt 2 Motion Planning Framework Official Documentation](https://moveit.picknik.ai/main/index.html)；[MoveIt 2 机械臂运动规划框架官方版本发布流](https://api.github.com/repos/moveit/moveit2/releases?per_page=8)\n\n## 三、三次与五次多项式平滑轨迹及速度加速度加加速度动力学约束\n\n规划出的几何折线绝不能直接下发伺服，须经时间参数化生成 **三次与五次多项式平滑轨迹** 。记归一化时间 $$s = t / T \\in [0, 1]$$ 、总位移 $$D = q(T) - q(0)$$ 。若仅令起终点位置与速度为零，可得三次多项式 $$q_3(s) = D(3s^2 - 2s^3)$$ ；看似光滑，但求二阶导发现 $$a_3(0^+) = +6 D / T^2$$ 、$$a_3(T^-) = -6 D / T^2$$ ——启停瞬间爆发 **加速度硬阶跃**（理论无穷大加加速度冲激），必然敲击齿轮背隙并激发机械臂高频共振！\n\n要彻底消除启停冲击，须最小化全程加加速度平方积分 $$\\int_0^T \\dddot{q}(t)^2 \\,\\mathrm{d}t$$（欧拉-拉格朗日变分导出六阶导为零），附加起终点加速度全为零共 6 项边界条件，唯一解出 **五次最小加加速度多项式（Minimum-Jerk）** ：\n\n$$\n\\begin{aligned}\nq_5(s) &= D\\big(10 s^3 - 15 s^4 + 6 s^5\\big), \\\\\n\\dot{q}_5(s) &= \\frac{30 D}{T}\\big(s^2 - 2 s^3 + s^4\\big), \\\\\n\\ddot{q}_5(s) &= \\frac{60 D}{T^2}\\big(s - 3 s^2 + 2 s^3\\big)\n\\end{aligned}\n$$\n\n代入 $$D = 1.2\\text{ rad}, \\; T = 1.5\\text{ s}$$ 对比两类轨迹，并依据 **速度加速度加加速度动力学约束**（$$v_{\\lim} = 1.8, \\; a_{\\lim} = 3.5, \\; j_{\\lim} = 25.0$$）反算最短时间：\n\n| 轨迹类型 | 起止加速度 $$a(0^+), a(T^-)$$ | 峰值速度 $$v_{\\max}$$ | 峰值加速度 $$a_{\\max}$$ | 峰值加加速度 $$j_{\\max}$$ | 物理特性 |\n|---|---:|---:|---:|---:|---|\n| **三次多项式** | **`±3.200 rad/s²`（阶跃）** | `1.200 rad/s` | `3.200 rad/s²` | 无穷大冲激 | 启停扭矩硬撞击易共振 |\n| **五次多项式** | **`0.000 rad/s²`（连续）** | `1.500 rad/s` | `3.079 rad/s²` | **`21.33 rad/s³`** | **全阶平滑、零冲击启停** |\n\n反解电机三项上限得 $$T_v = 1.250\\text{ s}$$、$$T_a = 1.407\\text{ s}$$、$$T_j = 1.423\\text{ s}$$ ，因此最短可行节拍严格由加加速度约束锁定为 $$T_{\\min} = \\max(T_v, T_a, T_j) = 1.423\\text{ s}$$ ——任何激进压缩节拍的调度都必须服从三约束时间缩放，否则电机瞬间饱和失步！\n\n将采样规划接入真实多轴机械臂与移动底盘时，还须补齐两道工程衔接：一是在 MoveIt 2 中对 RRT* 输出的折线先做 **捷径剪枝（Path Shortcutting）** 再经 **时间最优路径参数化（TOTG / Ruckig）** 严格限幅 $$v, a, j$$ ；二是在 Nav2 中将全局膨胀 A* 路径交由 `20–50 Hz` 局部控制器（DWB / MPPI）实时滚动优化，遇到突发动态行人时平滑减速绕行或安全停车。\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MoveIt 2 Motion Planning Framework Official Documentation](https://moveit.picknik.ai/main/index.html)\n\n## 使用时注意\n\n- 2D 网格搜索假设全向移动质点，差速/阿克曼车辆须结合 Nav2 Smac Planner（Hybrid A*）约束最小转弯半径，并配合局部实时控制器（DWB / MPPI）应对动态突发障碍与安全停机。\n\n参考权威来源：[Nav2 (ROS 2 Navigation Framework) Official Documentation](https://docs.nav2.org/)；[MoveIt 2 Motion Planning Framework Official Documentation](https://moveit.picknik.ai/main/index.html)；[MoveIt 2 机械臂运动规划框架官方版本发布流](https://api.github.com/repos/moveit/moveit2/releases?per_page=8)；[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)。\n\n教学案例为合成路径规划与平滑轨迹仿真情境，仅用于机器人运动规划方法训练，现场运行须叠加实时避障急停与碰撞安全认证。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nav2-docs",
+        "version": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f",
+        "title": "Nav2 (ROS 2 Navigation Framework) Official Documentation",
+        "author": "Open Navigation LLC · Nav2",
+        "url": "https://docs.nav2.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nav2 自主移动机器人导航框架官方文档，系统涵盖 REP-105 坐标系、AMCL 粒子滤波定位、膨胀代价地图与全局/局部路径规划器架构。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "moveit2-docs",
+        "version": "d48d90fac201133c9ac0b29493d6e6992976c7a1905a050a09aa92d2db98c68a",
+        "title": "MoveIt 2 Motion Planning Framework Official Documentation",
+        "author": "PickNik Robotics · MoveIt 2",
+        "url": "https://moveit.picknik.ai/main/index.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "MoveIt 2 机械臂运动规划框架官方文档，权威阐述高维构型空间（C-Space）、OMPL 采样规划（RRT*）与时间最优平滑轨迹生成。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "gh-moveit2-releases",
+        "version": "8f43e8d6a60657984f3894be3b0c440a87723d29e8d7a3fcbbd4dfe3bd3114c0",
+        "title": "MoveIt 2 机械臂运动规划框架官方版本发布流",
+        "author": "GitHub · moveit/moveit2",
+        "url": "https://api.github.com/repos/moveit/moveit2/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "MoveIt 2 官方版本发布流，追踪高维机械臂碰撞检测、采样规划器与加加速度受限轨迹平滑组件升级。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "modern-robotics",
+        "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
+        "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
+        "author": "Northwestern University · Lynch & Park",
+        "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "西北大学 Lynch 与 Park 机器人学经典开源教材，提供三次与五次多项式最小加加速度时间缩放轨迹的标准解析推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "机器人点对点运动常在三次多项式与五次多项式轨迹之间做选择。当起终点速度均设为零时，三次多项式最突出的动力学隐患是什么？",
+    "options": [
+      "三次多项式仅能约束起终点位置和速度，无法令起终点加速度为零，会在启停瞬间产生加速度硬阶跃（无穷大加加速度冲激）从而激发齿轮敲击与结构共振。",
+      "三次多项式无法保证起点与终点的速度严格为零，导致机械臂到点后刹不住车。",
+      "三次多项式在任意时间段内都没有封闭解析表达式，只能在离线服务器中迭代求解。"
+    ],
+    "correctIndex": 0,
+    "explanation": "三次多项式仅有 4 个自由系数，用完起终点位置与速度约束后无法再约束加速度，在 $$t = 0^+$$ 与 $$t = T^-$$ 必然发生 $$\\pm 6 D / T^2$$ 的加速度跳变冲击；升级为 6 系数的 **五次最小加加速度多项式** 后，起终点位置、速度与加速度全连续归零，可实现零冲击平滑启停。"
+  },
+  "concepts": [
+    "膨胀代价地图与构型空间 C-Space",
+    "网格 A* 与高维采样 RRT* 规划",
+    "三次与五次多项式平滑轨迹",
+    "速度加速度加加速度动力学约束"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成无碰撞路径规划与平滑轨迹第 3 节编审：涵盖构型空间与 Nav2 指数膨胀代价地图、低维网格与高维 6 轴采样 RRT* 复杂度分界、纯 Python 膨胀 A* 与五次最小加加速度轨迹三约束验算及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:20:00.000Z",
+    "sourceHashes": {
+      "nav2-docs": "17a53e3e34bfef7ca7c14198c628c5eb8aed719fd2ec22cc1a1531c0e23f599f",
+      "moveit2-docs": "d48d90fac201133c9ac0b29493d6e6992976c7a1905a050a09aa92d2db98c68a",
+      "gh-moveit2-releases": "8f43e8d6a60657984f3894be3b0c440a87723d29e8d7a3fcbbd4dfe3bd3114c0",
+      "modern-robotics": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28"
+    },
+    "sourceUrls": {
+      "nav2-docs": "https://docs.nav2.org/",
+      "moveit2-docs": "https://moveit.picknik.ai/main/index.html",
+      "gh-moveit2-releases": "https://api.github.com/repos/moveit/moveit2/releases?per_page=8",
+      "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics"
+    },
+    "contractHash": "0cf1a624ada60cbcf120fe3d13fd33a0bd850a57302053387c51584d7381068e"
+  }
+}

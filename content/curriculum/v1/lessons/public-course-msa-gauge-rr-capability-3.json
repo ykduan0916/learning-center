@@ -2,210 +2,226 @@
   "snapshot": {
     "unit": {
       "id": "public-course-msa-gauge-rr-capability-3",
-      "version": "2.0.0",
-      "title": "过程能力与漂移预警：Cpk/Ppk、非正态分位数与 EWMA 控制图",
-      "subtitle": "为什么 $C_p = 1.8$ 看着无比优秀，客户还是每天退回 5% 的超标不良品？为什么传统 3σ 休哈特控制图对 `0.8σ` 的刀具缓慢磨损视而不见？",
+      "version": "3.0.0",
+      "title": "过程能力与微小漂移预警：短期 Cpk vs 长期 Ppk 与 EWMA / CUSUM 控制图",
+      "subtitle": "内置「EWMA 与 CUSUM 平均运行长度 ARL 数学机理与参数选型」可选深读卡：定量拆解短期 Cpk 与长期 Ppk 的组间漂移落差，并用纯 Python 仿真证明 0.5σ–1.0σ 漂移 4 倍提速预警。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-msa-gauge-rr-capability-3-goal-1",
-          "statement": "能精准辨析 Cp、Cpk（短期组内潜在能力）与 Ppk（长期总体实绩）的本质差异，并处理偏态非正态分布的过程能力评估。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "定量对比组内标准差 Cpk 与总标准差 Ppk 的落差，一眼诊断产线问题是“单批设备精度不够”还是“换班/换料漂移过大”。",
+          "evidence": "能够联立计算 Cp/Cpk/Pp/Ppk 与组间漂移标准差，依据四象限矩阵定位工艺改造成本最低的切入点，并兼顾非正态分位数校正。"
         },
         {
           "id": "public-course-msa-gauge-rr-capability-3-goal-2",
-          "statement": "能运用指数加权移动平均（EWMA）控制图高灵敏度捕获 0.5σ–1.5σ 的微小均值缓慢漂移。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 仿真 `0.5σ` 至 `1.0σ` 慢性漂移下休哈特（ARL≈44）与 EWMA / CUSUM（ARL≈9–11）检出速度的 4 倍差距。",
+          "evidence": "能够独立编写并运行蒙特卡洛 ARL 基准脚本，完成 EWMA（λ, L）与表格式 CUSUM（k, h）参数配置并规避自相关与惰性盲区。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-msa-gauge-rr-capability-3-start-1",
-          "statement": "建议结合《质量工程进阶：测量系统分析（MSA）与过程能力指数（Cpk/Ppk）核验》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "某精密加工过程规格为 `10.00 ± 0.06 mm`（USL=10.06, LSL=9.94），过程短期标准差极小 $\\sigma_{\\text{within}} = 0.01\\text{ mm}$，但机床刀具偏置导致均值漂到了 `10.04 mm`。请算一下它的 $C_p$ 和 $C_{pk}$ 分别是多少？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "需先掌握休哈特控制图、Cp/Cpk 过程能力与 MSA 测量可信前提，确保进入微小漂移监控的工艺信号真实可靠。",
+          "checkPrompt": "某产线受控基准下，休哈特 3σ 控制图、EWMA（$$\\lambda = 0.20, L = 2.86$$）与表格式 CUSUM（$$k = 0.5, h = 4.77$$）的受控误报频率均已校准至约 `ARL0 ≈ 370`。当工艺均值突然发生 `1.0σ` 持续漂移时，三者检出该漂移所需的平均抽样次数 `ARL1` 最接近以下哪组数据？",
+          "ifUnknown": "先完成起点自测感受无记忆图与累积记忆图的巨大效率差，再精读正文公式、Python 仿真及「可选深读」ARL 数学机理。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 40,
+        "max": 60,
+        "basis": "含 Cpk vs Ppk 组间漂移诊断矩阵、EWMA/CUSUM 算法推导与纯 Python ARL 仿真、ARL 数学机理可选深读卡及高频产线排雷练习。"
       },
       "materials": [
         {
+          "id": "nist-spc-ewma",
+          "version": "efb9bf9b23cb595d0a7746802067f8848789b130d76320c2a17b3b2e72207192"
+        },
+        {
           "id": "nist-capability",
-          "version": "3d7c9e76fa5c1a113d0f310e88da0cf402c3a3b5cf34278f71d1eeeffbb1719c"
+          "version": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818"
         },
         {
           "id": "nist-control",
-          "version": "7eb9fdb9f4b39a3ca3a93bc6bf8718383825be1a12806f36a7be50af0a930aa8"
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
         },
         {
-          "id": "nist-spc-ewma",
-          "version": "f5ee83b8f9fab0ec90d758667ccbc6a083bc5675af19723d4ad1edcb389d5b08"
+          "id": "openalex-industrial-control",
+          "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
         }
       ],
       "activities": [
         {
           "id": "public-course-msa-gauge-rr-capability-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某汽车轴承外径规格为 $$50.00 \\pm 0.06\\text{ mm}$$（USL=50.06, LSL=49.94），连续抽检 25 个子组（每组 $$n=5, \\; d_2=2.326$$）统计结果如下：总样本均值 $$\\bar{\\bar{X}} = 50.01\\text{ mm}$$，子组平均极差 $$\\bar{R} = 0.02326\\text{ mm}$$，全部 125 个零件的总体标准差 $$s_{\\text{overall}} = 0.020\\text{ mm}$$。\n1. 计算短期组内标准差 $$\\hat{\\sigma}_{\\text{within}}$$、$$C_p$$、**短期 $$C_{pk}$$** 与 **长期 $$P_{pk}$$**；\n2. 对比 $$C_{pk}$$ 与 $$P_{pk}$$ 之间的巨大落差，给出最精准的工厂现场根因诊断与排查顺序；\n3. 若现场希望在刀具均值偏移达到 $$+0.010\\text{ mm}$$ 时尽快自动报警停机，应选择常规休哈特 $$\\bar{X}$$ 图还是 EWMA 控制图？说明理由。",
+          "instructions": "某锂电精密涂布工序公差为 `10.00 ± 0.25 mm`（$$\\text{LSL} = 9.75, \\text{USL} = 10.25\\,\\text{mm}$$）。质量团队连续跟踪 `20` 个合理子组（每组 `n = 5` 件，覆盖白夜班与多卷基材切换），算得全量 `100` 件总均值 $$\\bar{X} = 10.0100\\,\\text{mm}$$，子组平均极差 $$\\bar{R} = 0.0963\\,\\text{mm}$$（`n = 5` 时 $$d_2 = 2.326$$），全量 `100` 件样本总标准差 $$s_{\\text{overall}} = 0.0773\\,\\text{mm}$$。\n\n请完成三步联合诊断：\n1. 分别计算组内短期标准差 $$\\hat{\\sigma}_{\\text{within}}$$、短期 $$C_p / C_{pk}$$、长期 $$P_p / P_{pk}$$，以及分解出的组间漂移标准差 $$\\hat{\\sigma}_{\\text{between}}$$ ；\n2. 依据 **短期 Cpk 与长期 Ppk 差异** 与 **Cp 与 Cpk 偏心惩罚** 判断：该产线究竟该花大钱更换涂布机模头提升短期精度，还是优先治理换班换料漂移？\n3. 换班温漂每次仅引起约 `0.8σ–1.0σ` 的温和偏移，若车间希望在同等的 `ARL0 ≈ 370` 误报约束下把预警速度提速 `4` 倍，应如何配置 **EWMA 与 CUSUM 微小漂移控制图** 参数，并防范突发性 `3.5σ` 大故障的检测滞后？",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "σ_within = 0.02326 / 2.326 = 0.010 mm！Cp = 0.12 / 0.06 = 2.00；Cpk = min(0.05/0.03, 0.07/0.03) = 1.67；但 Ppk = min(0.05/0.06, 0.07/0.06) = 0.83！",
+              "text": "先算 $$\\hat{\\sigma}_{\\text{within}} = \\bar{R} / 2.326$$，再用 $$\\hat{\\sigma}_{\\text{between}} = \\sqrt{\\max(0, s_{\\text{overall}}^2 - \\hat{\\sigma}_{\\text{within}}^2)}$$ 拆出跨组漂移；针对 `1.0σ` 偏移，CUSUM 最优松弛值 $$k = \\delta^*/2 = 0.5$$，配 `h = 4.77`。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **四项指数精确结果**：\n   - $$\\hat{\\sigma}_{\\text{within}} = 0.02326 / 2.326 = \\mathbf{0.010\\text{ mm}}$$；\n   - $$C_p = \\frac{50.06 - 49.94}{6 \\times 0.010} = \\mathbf{2.00}$$；\n   - $$C_{pk} = \\min\\!\\left(\\frac{50.06 - 50.01}{0.03}, \\frac{50.01 - 49.94}{0.03}\\right) = \\mathbf{1.67}$$（达标优秀）；\n   - $$P_{pk} = \\min\\!\\left(\\frac{50.06 - 50.01}{3 \\times 0.020}, \\frac{50.01 - 49.94}{3 \\times 0.020}\\right) = \\mathbf{0.83}$$（**严重不合格**！）。\n2. **现场根因诊断**：$$C_{pk}=1.67 \\gg P_{pk}=0.83$$，说明机床单批次短时加工精度极高，**真正元凶是跨子组/跨班次的均值漂移**（如换班对刀差异、车间昼夜温漂、不同炉号钢材硬度切换或刀具渐进磨损未补偿）——切忌盲目花钱大修机床主轴！\n3. **控制图选型**：$$+0.010\\text{ mm}$$ 偏移仅约 $$1\\sigma$$（相对于单件），常规 3σ 休哈特图迟钝易漏报；应采用 **EWMA（$$\\lambda = 0.15\\text{–}0.20$$）或 CUSUM 控制图**，通过历史累积在偏移初期就快速触发自动刀补或停机预警。",
+              "text": "1. **短期 vs 长期能力拆解**：$$\\hat{\\sigma}_{\\text{within}} = 0.0963 / 2.326 = 0.0414\\,\\text{mm}$$，因此 $$C_p = 0.50 / (6 \\times 0.0414) = 2.013$$，$$C_{pk} = (10.25 - 10.01) / (3 \\times 0.0414) = 1.932$$；长期 $$P_p = 0.50 / (6 \\times 0.0773) = 1.078$$，$$P_{pk} = (10.25 - 10.01) / (3 \\times 0.0773) = 1.035$$。分解组间漂移标准差 $$\\hat{\\sigma}_{\\text{between}} = \\sqrt{0.0773^2 - 0.0414^2} = 0.0653\\,\\text{mm}$$，组间漂移方差占总方差的比例高达 **`71.3%`** ！\n2. **最经济整改方向**：$$C_p = 2.013$$ 且 $$C_{pk} = 1.932$$ 证明涂布模头单批机械精度极为卓越、且总体均值几乎居中（`10.01 mm`）；长期 $$P_{pk}$$ 塌陷至 `1.035` 几乎全因白夜班参数交接或换卷张力漂移引发的组间跳变。绝不要花冤枉钱换模头，应立刻标准化换卷对标 SOP 并锁死浆料粘度与模头温控。\n3. **微小漂移监控与大跳变护栏**：启用表格式 CUSUM（取 $$k = 0.5, h = 4.77$$）或 EWMA（取 $$\\lambda = 0.20, L = 2.86$$），可在保持 `ARL0 ≈ 370` 的前提下把 `1.0σ` 偏移平均检出时间从休哈特的 `44` 组压缩至约 `10` 组（提速超 `4` 倍）；同时叠加一条 $$\\pm 3.5\\sigma$$ 休哈特外限护栏（Shewhart-EWMA / Shewhart-CUSUM 组合图），即可兼顾慢性微漂与 `3.5σ` 突发堵头/断带故障的秒级响应。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-msa-gauge-rr-capability-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-msa-gauge-rr-capability-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某精密加工过程规格为 `10.00 ± 0.06 mm`（USL=10.06, LSL=9.94），过程短期标准差极小 $\\sigma_{\\text{within}} = 0.01\\text{ mm}$，但机床刀具偏置导致均值漂到了 `10.04 mm`。请算一下它的 $C_p$ 和 $C_{pk}$ 分别是多少？",
+      "version": "3.0.0",
+      "baselinePrompt": "某产线受控基准下，休哈特 3σ 控制图、EWMA（$$\\lambda = 0.20, L = 2.86$$）与表格式 CUSUM（$$k = 0.5, h = 4.77$$）的受控误报频率均已校准至约 `ARL0 ≈ 370`。当工艺均值突然发生 `1.0σ` 持续漂移时，三者检出该漂移所需的平均抽样次数 `ARL1` 最接近以下哪组数据？",
       "transfer": {
         "id": "public-course-msa-gauge-rr-capability-3-transfer",
-        "version": "2.0.0",
-        "prompt": "某芯片封装厂检测「焊线拉拔后的金属间化合物厚度」，数据因物理最小值限制呈明显右偏（中位数 `3.2 μm`，99.865% 分位数 `7.4 μm`，上限 `USL = 8.0 μm`），工程师直接按正态公式用均值与标准差算出了 $P_{pu} = 1.60$ 宣布高枕无忧，但客户现场却频繁发现超标不良。为什么正态公式对右偏数据会制造虚假安全感？",
+        "version": "3.0.0",
+        "prompt": "一家晶圆刻蚀厂在射频功率高频传感器（每秒采样 `1` 次，相邻观测一阶自相关系数高达 $$\\rho_1 = 0.82$$）上直接部署了 $$\\lambda = 0.15, L = 2.80$$ 的标准 EWMA 控制图。上线第一天系统就每 `20` 分钟狂报一次假警，工程师被迫调宽限值后，结果第二天腔室压力发生了一次先向下慢漂 `-0.8σ`、随后突然反向跃升 `+3.2σ` 的复合故障，EWMA 反而慢了好几拍才报警。\n\n请综合 **EWMA 与 CUSUM 微小漂移控制图** 原理与「可选深读」数学机理：\n1. 解释强正自相关（$$\\rho_1 = 0.82$$）为什么会直接击穿独立同分布假设并引发 EWMA 误报海啸；\n2. 解释“先慢漂 `-0.8σ` 再反向跳升 `+3.2σ`”时 EWMA 为何响应迟钝（惰性问题），并给出完整工业修复架构。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "你的自相关误报与 EWMA 方向惰性机理诊断",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "高频自相关产线的 ARIMA 残差 + 组合控制图修复架构",
             "type": "text"
           }
         ],
-        "reference": "右偏分布的上尾（右侧长尾）远比同等标准差的正态分布更厚更长！正态公式低估了右尾极端超标概率，导致算出虚高的 $P_{pu} = 1.60$；改用非参数分位数公式立刻显露原形：$P_{pu}^{\\text{NP}} = \\frac{8.0 - 3.2}{7.4 - 3.2} = \\frac{4.8}{4.2} = \\mathbf{1.14}$（远低于 1.33/1.67 车规级门禁）！任何显著偏态数据做过程能力评估前必须先做正态性检验（Anderson-Darling）并切换变换法或分位数法。",
+        "reference": "1. **正自相关击穿稳态方差公式**：标准 EWMA 控制限依赖独立观测方差因子 $$\\sqrt{\\lambda / (2 - \\lambda)}$$。当序列存在强正自相关 $$\\rho_1 = 0.82$$ 时，相邻同号偏差在指数加权求和时发生建设性叠加，真实 $$Z_t$$ 方差远大于独立假设值，原本按 `ARL0 = 370` 设计的控制限变得过窄，导致误报率飙升十倍以上。\n2. **方向惰性（Inertia）与完整修复架构**：当过程先向负方向缓漂 `-0.8σ` 时，EWMA 累积状态 $$Z_t$$ 已停在负半轴深处；紧接着发生 `+3.2σ` 正向突跳时，权重 `1 - λ = 0.85` 的历史负记忆会死死拖拽 $$Z_t$$，需要好几个采样点才能把 $$Z_t$$ 从负区拉过零线冲破上控制限！完整修复方案为：① 先对高频射频功率拟合 AR(1)/ARIMA 模型提取白噪声一步预测残差 $$e_t = X_t - \\hat{X}_{t|t-1}$$；② 在白噪声残差上部署 **Shewhart-EWMA（或 Shewhart-CUSUM）组合控制图**——由 EWMA/CUSUM 专抓 `0.5σ–1.0σ` 慢性微漂，由叠加的 $$\\pm 3.5\\sigma$$ 休哈特外限瞬间斩断反向突跳与大故障，彻底消除惰性盲区。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确算对 Cp=2.00 / Cpk=1.67 / Ppk=0.83 并诊断组间漂移根因",
+          "label": "短期 Cpk vs 长期 Ppk 拆解与非正态能力衔接",
           "anchors": [
             {
               "level": 0,
-              "description": "混淆短期 σ_within 与长期 s_overall，导致 Cpk 与 Ppk 算成同一个数。"
+              "description": "把 Cpk 与 Ppk 当成同义词混用，或只凭短期高 Cpk 就忽视换班换料引起的长期 Ppk 塌陷。"
             },
             {
               "level": 1,
-              "description": "算对数值，但仍建议“更换更精密设备”而未锁定跨子组均值漂移。"
+              "description": "知道 Cpk 用组内标准差、Ppk 用总标准差，但不会定量分解组间漂移方差并匹配四象限整改优先级。"
             },
             {
               "level": 2,
-              "description": "准确算出四项指数、诊断跨班次/温漂/换料均值漂移并正确选型 EWMA 控制图。"
+              "description": "精准量化 Cpk/Ppk 与组间漂移标准差，用四象限矩阵指明低成本治理方向，并在非正态情形下正确切换至分位数能力指标。"
             }
           ],
-          "remediation": "运行正文 Python Cpk/Ppk 与 EWMA 模拟脚本复核。",
+          "remediation": "复核第 1 节四象限诊断矩阵与第 3 节 20 子组 Cpk/Ppk 拆解脚本，确认组间方差占比 71.3% 的计算过程。",
           "goalIds": [
             "public-course-msa-gauge-rr-capability-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "识破右偏数据套用正态公式的虚假安全陷阱并算对非参数 Ppu",
+          "label": "EWMA / CUSUM 微小漂移预警、ARL 选型与工程排雷",
           "anchors": [
             {
               "level": 0,
-              "description": "认为只要样本量够大，中心极限定理能让单个零件尺寸服从正态分布。"
+              "description": "认为休哈特 3σ 控制图在任何偏移幅度下都是最快的，不理解记忆型控制图对 0.5σ–1.0σ 漂移的提速机制。"
             },
             {
               "level": 1,
-              "description": "知道偏态不该用正态，但未算出分位数 Ppu = 1.14。"
+              "description": "会套用 EWMA 与 CUSUM 递推公式，但未能解释参数 λ、k 与目标偏移 δ* 的关系，或忽视自相关与惰性盲区。"
             },
             {
               "level": 2,
-              "description": "清晰指出中心极限定理管的是均值而非单件分布，算出非参数 Ppu = 1.14 揭示超标风险。"
+              "description": "独立运行蒙特卡洛 ARL 基准验证 4 倍提速，展开可选深读掌握 SPRT 最优性（k=δ*/2），并能构建残差 + Shewhart 组合护栏。"
             }
           ],
-          "remediation": "复查正文第一节非正态分位数过程能力公式。",
+          "remediation": "复跑第 3 节 ARL 仿真核对 0.5σ/1.0σ/3.0σ 三档表现，并精读「可选深读」中的 SPRT 最优松弛值与惰性问题分析。",
           "goalIds": [
             "public-course-msa-gauge-rr-capability-3-goal-2"
           ]
         }
       ],
-      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
+      "judgment": "本节采用 Cpk/Ppk 漂移诊断与 EWMA/CUSUM 监控建模双项量规自评，程序核查提交完整度；教学算例为合成产线监控与随机过程仿真，正式工程上线须结合现场自相关特征标定。"
     },
     "dataset": {
       "id": "public-course-msa-gauge-rr-capability-3-scenario",
-      "version": "2.0.0",
-      "title": "本节工业质量与机电控制工程情境",
-      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
-      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "20 子组跨班漂移 Cpk/Ppk 诊断与 2,500 次蒙特卡洛 EWMA/CUSUM ARL 基准",
+      "provenance": "依据 NIST/SEMATECH 工程统计手册 EWMA/CUSUM、过程能力与控制图章节及高引工业统计过程控制研究构建的教学合成情境。",
+      "purpose": "验证短期 Cpk 与长期 Ppk 的组间方差分解机制，并定量 benchmark 休哈特、EWMA 与表格式 CUSUM 在 0.0σ–3.0σ 全漂移谱上的 ARL 表现。",
+      "grain": "20 组 × n=5 涂布尺寸序列，以及 6 档偏移幅度下每档 1,200–2,500 次独立游程长度（RL）仿真统计。",
+      "coverage": "覆盖 within/between/overall 三类标准差、Cp/Cpk/Pp/Ppk 联算及 Shewhart/EWMA/CUSUM 全谱 ARL 对比表。",
+      "timeSemantics": "分班次有序子组截面与离散时间步独立标准正态漂移序列。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "本节蒙特卡洛 ARL 仿真假定零状态（Zero-State）启动且观测序列独立正态；若监控稳态运行中途突然发生的偏移，需区分稳态 SS-ARL 与快速初始响应 FIR-ARL。",
+        "高频连续工业流程普遍存在正自相关，直接套用独立 ARL 查表值会低估误报率，须先做时间序列滤波提取白噪声残差。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 过程能力与漂移预警：Cpk/Ppk、非正态分位数与 EWMA 控制图\n\n算 $$C_{pk}$$ 前有一条被 80% 工厂忘掉的铁律：**如果过程在控制图上处于失控状态（均值不停乱漂），算出来的任何 $$C_{pk}$$ 都只是毫无预测价值的废纸！**\n\n## 学完能做什么\n\n- 区分 **Cp 与 Cpk 偏心惩罚** 与 **短期 Cpk 与长期 Ppk 差异**，直指“设备精度问题”还是“班次换模漂移问题”。\n- 用 **非正态分位数过程能力** 避免偏态数据假警报，并用 **EWMA 与 CUSUM 微小漂移控制图** 提前数小时抓出刀具磨损。\n\n## 一、Cp/Cpk 偏心惩罚、短期 Cpk 与长期 Ppk 差异及非正态过程能力\n\n1. **短期 $$C_{pk}$$ vs 长期 $$P_{pk}$$**：\n   - **$$C_{pk}$$** 用子组内短期标准差 $$\\hat{\\sigma}_{\\text{within}} = \\bar{R} / d_2$$，代表**“只要消除班次、换料与温漂，这台设备本身能达到的最佳潜在能力”**；\n   - **$$P_{pk}$$** 用全周期所有样本的总体标准差 $$s_{\\text{overall}}$$，代表**“客户实际收到的真实长期表现”**！\n   - 若 $$C_{pk} = 1.65$$ 而 $$P_{pk} = 0.95$$，精准诊断为：**机床本身很稳，祸根在换班调机/来料批次间均值漂移**！\n2. **非正态分位数过程能力**：圆度、平面度、粒子数与响应延迟天然呈强右偏分布（有 0 硬边界）。直接套正态 $$C_{pk}$$ 会得出荒谬的负值或严重失真不良率！NIST 标准做法是先做 Box-Cox / Johnson 变换或采用**非参数分位数法**：\n\n   $$\n   P_{pk}^{\\text{NP}} = \\min\\!\\left(\\frac{USL - X_{0.50}}{X_{0.99865} - X_{0.50}}, \\; \\frac{X_{0.50} - LSL}{X_{0.50} - X_{0.00135}}\\right)\n   $$\n\n> **核心概念核对**：「Cp 与 Cpk 偏心惩罚」。\n\n## 二、EWMA 与 CUSUM 微小漂移控制图\n\n传统休哈特 $$\\bar{X}$$ 图只看当前单点是否越过 $$\\pm 3\\sigma$$——当过程均值发生 $$1.0\\sigma$$ 的缓慢偏移（如刀具渐进磨损），休哈特图平均要等 **44 个抽样周期**才报警！\n**EWMA（指数加权移动平均控制图）** 把历史记忆以权重 $$\\lambda \\in [0.05, 0.25]$$ 滚雪球累积：\n\n$$\nz_t = \\lambda \\bar{x}_t + (1 - \\lambda) z_{t-1}, \\quad UCL/LCL = \\mu_0 \\pm L \\sigma_{\\bar{x}} \\sqrt{\\frac{\\lambda}{2 - \\lambda}\\left[1 - (1 - \\lambda)^{2t}\\right]}\n$$\n\n面对同样的 $$1.0\\sigma$$ 微小漂移，EWMA（$$\\lambda = 0.2, L = 2.86$$）平均仅需 **9 个周期**就能发出精准预警（比休哈特快近 5 倍）！\n\n## 三、Python 可复算：Cpk vs Ppk 诊断与 EWMA 微小漂移检测\n\n```python\nimport math\nimport numpy as np\n\n# 模拟 20 批（每批 n=5）数据：前 12 批稳定均值 10.00，第 13 批起刀具缓慢磨损漂移 +0.012 mm（约 0.85σ_xbar）\nrng = np.random.default_rng(42)\nsubgroups = np.vstack([\n    rng.normal(10.00, 0.03, (12, 5)),\n    rng.normal(10.015, 0.03, (8, 5)),\n])\nxbar = subgroups.mean(axis=1)\nrbar = (subgroups.max(axis=1) - subgroups.min(axis=1)).mean()\nsigma_within = rbar / 2.326  # n=5 时 d2 = 2.326\nsigma_overall = subgroups.std(ddof=1)\nusl, lsl = 10.12, 9.88\nmu = subgroups.mean()\n\ncpk = min((usl - mu) / (3 * sigma_within), (mu - lsl) / (3 * sigma_within))\nppk = min((usl - mu) / (3 * sigma_overall), (mu - lsl) / (3 * sigma_overall))\nprint(f\"短期 σ_within={sigma_within:.4f} (Cpk={cpk:.2f}) vs 长期 σ_overall={sigma_overall:.4f} (Ppk={ppk:.2f})\")\n\n# 运行 EWMA (lambda=0.2, L=2.86, 目标均值=10.00, sigma_xbar=0.03/sqrt(5))\nlam, L, mu0, sig_xbar = 0.2, 2.86, 10.00, 0.03 / math.sqrt(5)\nz = mu0\nfor t, xb in enumerate(xbar, start=1):\n    z = lam * xb + (1 - lam) * z\n    lim = L * sig_xbar * math.sqrt((lam / (2 - lam)) * (1 - (1 - lam) ** (2 * t)))\n    if abs(z - mu0) > lim:\n        print(f\"EWMA 在第 {t} 批率先捕获微小漂移! (z={z:.4f}, UCL={mu0+lim:.4f})\")\n        break\n```\n\n## 使用时注意\n\n- 单边公差指标（如“芯片漏电流 $$\\le 5\\text{ nA}$$”、“平面度 $$\\le 0.02\\text{ mm}$$”，物理上没有下限）只有 **$$C_{pu}$$** 而不存在 $$C_p$$——切忌强行把 `0` 当作 $$LSL$$ 硬算 $$C_{pl}$$！\n\n参考权威来源：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)；[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)",
+    "lesson": "# 过程能力与微小漂移预警：短期 Cpk vs 长期 Ppk 与 EWMA / CUSUM 控制图\n\n设备试车两小时跑出 `Cpk = 1.93` 顺利结账，量产一月后客户却拿着 `Ppk = 1.03` 的退货单找上门；面对电极老化带来的 `0.5σ–1.0σ` 慢性微漂，休哈特图常等几十组才报警。依据 NIST/SEMATECH 工程统计手册与现代 SPC 高引研究，本节打通 **短期 Cpk 与长期 Ppk 差异** 诊断矩阵与 **EWMA 与 CUSUM 微小漂移控制图** 四倍提速预警，并在可选深读中剖析 ARL 数学机理。\n\n## 学完能做什么\n\n- 定量对比组内标准差 Cpk 与总标准差 Ppk 的落差，一眼诊断产线问题是“单批设备精度不够”还是“换班/换料漂移过大”。\n- 用纯 Python 仿真 `0.5σ` 至 `1.0σ` 慢性漂移下休哈特（ARL≈44）与 EWMA / CUSUM（ARL≈9–11）检出速度的 4 倍差距。\n\n## 一、短期 Cpk 与长期 Ppk 差异与 Cp 偏心诊断矩阵\n\n`Cpk` 与 `Ppk` 分子相同，差别在分母标准差口径：\n- **短期能力（Cp / Cpk）**：用组内短期标准差 $$\\hat{\\sigma}_{\\text{within}} = \\bar{R} / d_2$$（或 $$\\bar{S}/c_4$$），剔除换班换料漂移，衡量单批设备硬实力上限。\n- **长期性能（Pp / Ppk）**：用全量合并样本总标准差 $$\\hat{\\sigma}_{\\text{overall}} = s_{\\text{all}}$$，反映客户长期收到的整体波动，满足全方差分解 $$\\hat{\\sigma}_{\\text{overall}}^2 = \\hat{\\sigma}_{\\text{within}}^2 + \\hat{\\sigma}_{\\text{between}}^2$$。\n\n联立 **Cp 与 Cpk 偏心惩罚** 与 **短期 Cpk 与长期 Ppk 差异** 构成四象限矩阵：\n\n| 诊断象限 | 物理病根定位 | 首选工程动作 |\n|---|---|---|\n| **高 Cp、高 Cpk、高 Ppk** | 精密度足、居中好、跨班稳 | 维持巡检，严防过度手调 |\n| **高 Cp、低 Cpk** | 设备精密度强，仅均值整体偏心 | 重设刀补靶心调中，零硬件投入 |\n| **高 Cpk、低 Ppk** | 单批极稳，跨班/换料漂移巨大 | 勿换设备！锁死换班 SOP 与温控 |\n| **低 Cp、低 Ppk** | 固有普通原因离散度过大 | DOE 参数寻优或升级主轴工装 |\n\n若长期残差呈偏态，须切换至 **非正态分位数过程能力** （$$P_{pk,p} = \\min((\\text{USL}-Q_{0.5})/(Q_{0.99865}-Q_{0.5}),\\; (Q_{0.5}-\\text{LSL})/(Q_{0.5}-Q_{0.00135}))$$）防漏估长尾。\n\n依据：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 二、EWMA 与 CUSUM 微小漂移控制图：四倍提速预警机制\n\n无记忆休哈特 `3σ` 图面对 `1.0σ` 漂移单点检出率仅 `2.28%`（`ARL1 = 43.9`），`0.5σ` 更需 `155.2` 组。 **EWMA 与 CUSUM 微小漂移控制图** 累积历史微小偏离实现四倍提速：\n\n1. **指数加权移动平均（EWMA）**：取权重 $$\\lambda \\in (0, 1]$$、初始 $$Z_0 = \\mu_0$$：\n\n$$\n\\begin{aligned}\nZ_t &= \\lambda X_t + (1 - \\lambda) Z_{t-1}, \\\\\n\\sigma_{Z,t}^2 &= \\frac{\\lambda \\sigma^2}{2 - \\lambda} \\cdot c_t, \\\\\nc_t &= 1 - (1 - \\lambda)^{2t}, \\\\\n\\text{UCL}_t / \\text{LCL}_t &= \\mu_0 \\pm L \\sigma_{Z,t}\n\\end{aligned}\n$$\n\n经典参数 $$\\lambda = 0.20, L = 2.86$$ 锚定受控 `ARL0 ≈ 370`。\n2. **双侧表格式 CUSUM**：累加超出松弛值 $$K = k\\sigma$$ 的双向偏离（$$C_0^\\pm = 0$$）：\n\n$$\n\\begin{aligned}\nC_t^+ &= \\max(0,\\, X_t - \\mu_0 - K + C_{t-1}^+), \\\\\nC_t^- &= \\max(0,\\, \\mu_0 - K - X_t + C_{t-1}^-)\n\\end{aligned}\n$$\n\n任一累积量超 $$H = h\\sigma$$ 即报警；标准配置 $$k = 0.50, h = 4.77$$ 同样锚定 `ARL0 ≈ 370`。\n\n依据：[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、纯 Python 仿真：Cpk/Ppk 拆解与 EWMA / CUSUM ARL 基准\n\n下方纯 Python 3 代码验证 `20` 子组（`n=5`）跨班漂移拆解及 `ARL0 ≈ 370` 下 `0.0σ–3.0σ` 六档 ARL 竞赛：\n\n```python\nimport math, random, statistics as st\n\ncdf = lambda z: 0.5 * math.erfc(-z / math.sqrt(2.0))\nrng, sgs = random.Random(2026), []\nfor i in range(20):\n    m = 10.02 + (0.055 if (i // 5) % 2 else -0.055) + rng.gauss(0, 0.02)\n    sgs.append([round(m + rng.gauss(0, 0.040), 4) for _ in range(5)])\nflat = [v for g in sgs for v in g]\nmu, sw, so = st.mean(flat), st.mean(max(g)-min(g) for g in sgs)/2.326, st.stdev(flat)\nsb = math.sqrt(max(0.0, so**2 - sw**2))\ncp, cpk = 0.5/(6*sw), min((10.25-mu)/(3*sw), (mu-9.75)/(3*sw))\npp, ppk = 0.5/(6*so), min((10.25-mu)/(3*so), (mu-9.75)/(3*so))\nprint(f\"sw={sw:.4f} so={so:.4f} sb={sb:.4f} | Cp={cp:.3f} Cpk={cpk:.3f} | Pp={pp:.3f} Ppk={ppk:.3f}\")\n\ndef bench(d, n_tr, seed):\n    r, lam, le = random.Random(seed), 0.20, 2.86 * math.sqrt(0.20 / 1.80)\n    rs, re, rc = [], [], []\n    for _ in range(n_tr):\n        t = 0\n        while True:\n            t += 1\n            if abs(r.gauss(d, 1.0)) > 3.0: rs.append(t); break\n        t, z = 0, 0.0\n        while True:\n            t += 1; z = lam * r.gauss(d, 1.0) + (1 - lam) * z\n            if abs(z) > le: re.append(t); break\n        t, cpv, cmv = 0, 0.0, 0.0\n        while True:\n            t += 1; x = r.gauss(d, 1.0)\n            cpv, cmv = max(0.0, cpv + x - 0.5), max(0.0, cmv - x - 0.5)\n            if cpv > 4.77 or cmv > 4.77: rc.append(t); break\n    return st.mean(rs), st.mean(re), st.mean(rc)\n\nfor d in (0.0, 0.5, 1.0, 1.5, 2.0, 3.0):\n    ex = 1.0 / ((1.0 - cdf(3.0 - d)) + cdf(-3.0 - d))\n    ms, me, mc = bench(d, 1200 if d == 0 else 2500, 42 + int(d * 10))\n    print(f\"shift={d:.1f}σ: Shewhart={ms:5.1f}({ex:5.1f}) | EWMA={me:5.1f} | CUSUM={mc:5.1f}\")\n```\n\n涂布工序 `Cp=2.012, Cpk=1.932` 而 `Pp=1.078, Ppk=1.035`，组间漂移 $$\\hat{\\sigma}_{\\text{between}} = 0.0652$$ 独占总方差 `71%`。全谱 ARL：\n\n| 偏移 $$\\delta$$ | 休哈特 `3σ`（理论） | **EWMA**（`0.20, 2.86`） | **CUSUM**（`0.50, 4.77`） | 结论 |\n|---|---:|---:|---:|---|\n| `0.0σ` | `375.9`（`370.4`） | `359.5` | `387.4` | 统一基线 |\n| **`0.5σ`** | `155.5`（`155.2`） | **`37.0`** | **`35.4`** | **快 4.3 倍** |\n| **`1.0σ`** | `44.2`（`43.9`） | **`9.8`** | **`9.9`** | **快 4.5 倍** |\n| `1.5σ` | `15.0`（`15.0`） | `5.2` | `5.5` | 快 2.8 倍 |\n| `2.0σ` | `6.1`（`6.3`） | `3.6` | `3.8` | 快 1.7 倍 |\n| `3.0σ` | **`2.0`**（`2.0`） | `2.3` | `2.5` | **休哈特胜** |\n\n依据：[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)；[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)\n\n## 【可选深读】EWMA 与 CUSUM 平均运行长度 ARL 数学机理与参数选型\n\n1. **CUSUM 的 SPRT 最优性**：高斯对数似然比为：\n\n$$\n\\begin{aligned}\n\\ell(X_t) &= \\ln(f_1(X_t) / f_0(X_t)) \\\\\n&= (\\delta^*/\\sigma)(X_t - \\mu_0 - \\delta^*\\sigma/2)\n\\end{aligned}\n$$\n\nMoustakides（1986）证明：取松弛值 $$K = \\delta^*\\sigma/2$$（**最优松弛值** $$k = \\delta^*/2$$）在给定 `ARL0` 下令最坏检出延迟 `ARL1` 全局极小。故 `1.0σ` 选 `k=0.5`，`0.5σ` 选 `k=0.25`（配 `h≈8.0`）；冷启动可设快速初始响应 FIR $$C_0^\\pm = H/2$$。\n2. **EWMA 记忆窗与马尔可夫链 ARL**：权重按 $$\\lambda(1-\\lambda)^j$$ 衰减，等效窗宽 $$(2-\\lambda)/\\lambda$$（$$\\lambda=0.20$$ 约 `9` 期）。将受控区间离散为 $$m$$ 格建立吸收马尔可夫链矩阵 $$\\mathbf{R}$$，解 $$(\\mathbf{I}-\\mathbf{R})\\,\\mathbf{ARL} = \\mathbf{1}$$ 即可精确求 ARL。\n\n依据：[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 四、高频产线监控排雷：自相关、惰性与组合护栏\n\n1. **正自相关误报海啸**：高频序列（$$\\rho_1 > 0.5$$）须先建 ARIMA 提取白噪声残差再入图。\n2. **组合护栏消惰性**：低 $$\\lambda$$ EWMA 易被旧记忆拖拽，外加休哈特 $$\\pm 3.5\\sigma$$ 外限可兼顾微漂与突跳。\n3. **同步报 Cpk/Ppk**：若 `Cpk - Ppk > 0.25`，须立刻将 EWMA/CUSUM 接入换班闭环。\n\n依据：[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 多变量强相关工艺须进阶霍特林 $$T^2$$ 与多元 MEWMA/MCUSUM；游程长度右偏，选型须同步核验高分位等待时间。\n\n参考权威来源：[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)；[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)；[OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全](https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成过程监控算例，仅用于 SPC 原理训练，不替代产线联锁标准。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "nist-capability",
-        "version": "3d7c9e76fa5c1a113d0f310e88da0cf402c3a3b5cf34278f71d1eeeffbb1719c",
-        "title": "Process Capability",
-        "author": "itl.nist.gov",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "id": "nist-spc-ewma",
+        "version": "efb9bf9b23cb595d0a7746802067f8848789b130d76320c2a17b3b2e72207192",
+        "title": "NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 工程统计手册 EWMA 与 CUSUM 权威章节，系统定义微小漂移控制图递推公式、ARL 性能与参数选型。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-capability",
+        "version": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818",
+        "title": "Process Capability",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 过程能力章节，规范区分组内短期能力 Cpk 与总体长期性能 Ppk 及非正态分位数能力评估。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "nist-control",
-        "version": "7eb9fdb9f4b39a3ca3a93bc6bf8718383825be1a12806f36a7be50af0a930aa8",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
         "title": "Control Charts",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 控制图章节，提供休哈特控制图 ARL 对比基准及与记忆型控制图组合监控依据。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
-        "id": "nist-spc-ewma",
-        "version": "f5ee83b8f9fab0ec90d758667ccbc6a083bc5675af19723d4ad1edcb389d5b08",
-        "title": "NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图",
-        "author": "NIST",
-        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1统计过程控制标准；支撑过程微小均值漂移检测与MSA/Cpk实战。",
+        "id": "openalex-industrial-control",
+        "version": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4",
+        "title": "OpenAlex 高引学术流 · 模型预测控制、预测性维护、SPC、数字孪生、机器人操作与功能安全",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "工业控制、统计过程控制与故障诊断高引前沿学术检索流，支撑现代残差监控与高维工业漂移预警拓展视野。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某精密加工过程规格为 `10.00 ± 0.06 mm`（USL=10.06, LSL=9.94），过程短期标准差极小 $$\\sigma_{\\text{within}} = 0.01\\text{ mm}$$，但机床刀具偏置导致均值漂到了 `10.04 mm`。请算一下它的 $$C_p$$ 和 $$C_{pk}$$ 分别是多少？",
+    "question": "某产线受控基准下，休哈特 3σ 控制图、EWMA（$$\\lambda = 0.20, L = 2.86$$）与表格式 CUSUM（$$k = 0.5, h = 4.77$$）的受控误报频率均已校准至约 `ARL0 ≈ 370`。当工艺均值突然发生 `1.0σ` 持续漂移时，三者检出该漂移所需的平均抽样次数 `ARL1` 最接近以下哪组数据？",
     "options": [
-      "Cp = 2.00（潜能极佳），但 Cpk = 0.67（严重不合格！距上限仅剩 2σ，将产出约 2.28% 超上差废品）",
-      "Cp = 2.00 且 Cpk = 2.00，因为过程方差很小所以几乎零不良",
-      "Cp = 0.67 且 Cpk = 2.00"
+      "休哈特约 44 次，EWMA 与 CUSUM 约 9–10 次 —— 记忆型控制图对 1.0σ 慢性偏移检出速度提升 4 倍以上。",
+      "三者完全相同，均约需 44 次 —— 因为它们的受控误报频率 ARL0 都被校准到了相同的 370。",
+      "休哈特仅需 9 次最快，EWMA 与 CUSUM 因历史平滑滞后需要 44 次以上。"
     ],
     "correctIndex": 0,
-    "explanation": "这就是 **Cp 与 Cpk 偏心惩罚** 的精髓！$$C_p = \\frac{10.06 - 9.94}{6 \\times 0.01} = \\mathbf{2.00}$$（只看宽度不看居中，像神枪手弹孔极集中但全打偏在靶边！）；而 $$C_{pk} = \\min\\!\\left(\\frac{10.06 - 10.04}{3 \\times 0.01}, \\frac{10.04 - 9.94}{3 \\times 0.01}\\right) = \\min(0.67, 3.33) = \\mathbf{0.67}$$！工程上这反而是好消息：无需大修设备，只需**一键补偿刀具偏置 0.04 mm 调回中心**，良率立刻飙升至 6σ！"
+    "explanation": "在同等 `ARL0 ≈ 370` 约束下，休哈特控制图只看当前单点，面临 `1.0σ` 偏移时理论 $$\\text{ARL}_1 = 1 / (1 - \\Phi(2) + \\Phi(-4)) = 43.9 \\approx 44$$ 次；而 EWMA（$$\\lambda = 0.20, L = 2.86$$）与 CUSUM（$$k = 0.50, h = 4.77$$）通过累积历史小偏差，仿真实测仅需 `9.8` 与 `9.9` 次即可报警，提速超 `4` 倍！仅在 `3.0σ` 以上突发大跳变时休哈特才会小幅反超。"
   },
   "concepts": [
     "Cp 与 Cpk 偏心惩罚",
@@ -215,18 +231,20 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成 MSA 第 3 节编审：含 Cpk/Ppk 组间漂移诊断矩阵、EWMA/CUSUM 四倍提速纯 Python 蒙特卡洛 ARL 仿真、ARL 数学机理可选深读卡及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "nist-capability": "3d7c9e76fa5c1a113d0f310e88da0cf402c3a3b5cf34278f71d1eeeffbb1719c",
-      "nist-control": "7eb9fdb9f4b39a3ca3a93bc6bf8718383825be1a12806f36a7be50af0a930aa8",
-      "nist-spc-ewma": "f5ee83b8f9fab0ec90d758667ccbc6a083bc5675af19723d4ad1edcb389d5b08"
+      "nist-spc-ewma": "efb9bf9b23cb595d0a7746802067f8848789b130d76320c2a17b3b2e72207192",
+      "nist-capability": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+      "openalex-industrial-control": "2e25e1749adf80aff548df5cf93e08f28197094d1f722ff77651953f616a5cb4"
     },
     "sourceUrls": {
+      "nist-spc-ewma": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm",
       "nist-capability": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
       "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-      "nist-spc-ewma": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm"
+      "openalex-industrial-control": "https://api.openalex.org/works?filter=title.search:%22model+predictive+control%22|%22predictive+maintenance%22|%22statistical+process+control%22|%22digital+twin%22|%22robot+manipulation%22|%22functional+safety%22|%22fault+diagnosis%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
     },
-    "contractHash": "d45258e9a33fb139108a6949ee17baf99f9c659d8b365754aa1aa1a83f0357fa"
+    "contractHash": "3c4c5a84d2c84017e671e5c1f338562ae1326d34d545371201313cd983e6b897"
   }
 }

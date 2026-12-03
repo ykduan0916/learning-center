@@ -1,0 +1,267 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-3",
+      "version": "3.0.0",
+      "title": "工业系统闭环总装：FAT / SAT 产线投产验收、量产试跑与持续 SPC/PdM 交接",
+      "subtitle": "工业系统闭环总装收官课：以新能源电芯模组自动化产线为实战母题，贯通 MSA→DOE→控制与机器人→安全与 OT→OEE/WIP→FAT/SAT 六环投产审计总装，并用纯 Python 跑通 8 项投产门禁计分与一票否决红线检查器。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-3-goal-1",
+          "statement": "以新能源电芯模组自动化装配线为完整示范，串联 MSA→DOE 工艺冻结→PID/MPC+ROS 2 联调→FMEA/LOTO/SIL→OEE/WIP 节拍→FAT/SAT 六环验收总装。",
+          "evidence": "能够逐环核验六大工程模块的衔接证据与交接门禁，精准区分出厂验收（FAT）与现场验收（SAT）的验收边界。"
+        },
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-3-goal-2",
+          "statement": "用纯 Python 跑通 8 项硬性投产门禁计分与否决红线检查器（安全联锁/MSA/Cpk/连续试跑 OEE/OT 隔离），输出结构化可追溯放行报告。",
+          "evidence": "能够运行并解读门禁检查器裁决逻辑，精准拦截“总分高达 85+ 却存在 OT 裸奔或 MSA 失真”的带病放行冲动。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-3-start-1",
+          "statement": "本节为工业系统工程综合总装课，建议已修完过程质量与 MSA、实验设计 DOE、反馈控制与 OT 安全、可靠性功能安全及工厂物理前置模块。",
+          "checkPrompt": "某自动化电芯模组产线在 SAT 最终评审中拿到 `88.0 / 100` 的高总分（安全联锁、OT 防护、连续 `8 h` OEE 与表观焊缝 `Cpk = 1.52` 均过线），但唯一未达标项是核心超声焊缝测厚仪的 MSA 复测 `%GRR = 14.2%`（红线要求 `<= 10%`）。正确的投产裁决是？",
+          "ifUnknown": "先通过起点自测检验“加权总分高是否可以放行带病产线”的治理红线，再沿着第 1 节六环总装框架系统串接全流程证据链。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 45,
+        "max": 65,
+        "basis": "含新能源电芯模组产线六环投产审计总装、FAT/SAT 与连续试跑联检标准、纯 Python 8 门禁红线检查器及运维交接练习。"
+      },
+      "materials": [
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        },
+        {
+          "id": "nist-ics-sp800-82",
+          "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc"
+        },
+        {
+          "id": "opcua-reference",
+          "version": "8092f084e81bb850d57f127d554ca58af7325f04d60feb2678aa71ccd4f5955d"
+        },
+        {
+          "id": "nist-confirmation",
+          "version": "a916e865871434cce8b0f0e59af953327fd6e0425fbd1b9eda28aa8fe7580a21"
+        },
+        {
+          "id": "nist-reliability",
+          "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-systems-engineering-and-commissioning-loop-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某新能源电芯模组激光焊接自动化产线进入最终 SAT 投产评审会，项目经理为赶交付节点力主立即放行。评审组拿到两组候选复测数据：\n- **甲线（首轮 SAT）**：安全联锁急停 `64 ms` 达标、MSA `%GRR = 7.4%`、激光焊缝熔深 `Cpk = 1.68`、连续 `8 h` 试跑 `OEE = 87.2%`、PLC 扫描 `6.1 ms`、`A/B` 类遗留清零、交接包 `100%`；唯一缺陷是 PLC 暂未部署 DMZ 防火墙直连办公网且 OPC UA 加密未开启（存在 `2` 个高危 OT 暴露），加权总分仍高达 `85.0 / 100`；\n- **乙线（另一标段）**：安全、OT 加密、OEE（`86.8%`）与 `Cpk = 1.52` 均过线，加权总分高达 `88.0 / 100`，但焊缝超声检测量具复测 `%GRR = 14.2%`（超 `10%` 门禁）。\n\n请完成三步总装裁决：\n1. 依据 **工业系统六环投产审计总装** 与一票否决红线原则，对甲线与乙线给出正式放行裁决（`FULL RELEASE / CONDITIONAL / HOLD`），并解释为何 `85.0` 与 `88.0` 的高总分绝不能抵消单项红线；\n2. 结合 **量产连续试跑与 Cpk/OEE 联检门禁** 原理，说明乙线 `%GRR = 14.2%` 为何会连带击穿其表面光鲜的 `Cpk = 1.52`；\n3. 当产线最终通过全部 8 项门禁正式放行后，如何按 **移交运维 SPC 与预测维护闭环** 机制把一次验收固化为长期受控运行？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "工业投产审计严禁“用非安全高分补偿安全/安全加密/测量可信度漏洞”：OT 裸奔（G2）直接暴露产线于勒索与恶意改参风险，而测量系统方差过高（G3）会让所有工艺能力与质量数据失去统计学依据。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **双线红线拦截裁决**：甲线与乙线必须全部裁决为 `HOLD`（一票否决拦截）。甲线虽总分 `85.0`，但触发 `G2`（OT 隔离与 OPC UA 加密）硬性否决红线——产线控制网直连办公网且明文通信违反 NIST SP 800-82 与 IEC 62541 安全底线，一旦感染横向勒索病毒或遭篡改焊接功率参数，将直接诱发电芯起火安全灾难；乙线虽总分 `88.0`，但触发 `G3`（MSA `%GRR <= 10%`）否决红线。\n2. **MSA 失真击穿 Cpk 机理**：观测总方差满足 $$\\sigma_{\\text{obs}}^2 = \\sigma_{\\text{part}}^2 + \\sigma_{\\text{gage}}^2$$。当量具 `%GRR` 恶化至 `14.2%`（不可接受区间），检测设备自身重复性与再现性噪声会大量掩盖焊缝虚焊与熔深漂移，导致表面 `Cpk = 1.52` 存在严重“漏杀次品”与“误杀良品”双重失真，无法作为量产放行证据。\n3. **运维 SPC/PdM 交接闭环**：全绿放行不是终点而是起点——须把确认运行阶段锁定的焊接熔深基线均值与标准差直接写入产线 MES，启动在线 `Xbar-R` 与 `EWMA` 微小漂移预警控制图；同时为激光保护镜片温升、主轴轴承振动与伺服电流基线配置 `P-F` 间隔预测维护阈值与标准备件/LOTO 维护规程，实现从“项目交付”到“持续自愈运营”的完整闭环。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-systems-engineering-and-commissioning-loop-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某自动化电芯模组产线在 SAT 最终评审中拿到 `88.0 / 100` 的高总分（安全联锁、OT 防护、连续 `8 h` OEE 与表观焊缝 `Cpk = 1.52` 均过线），但唯一未达标项是核心超声焊缝测厚仪的 MSA 复测 `%GRR = 14.2%`（红线要求 `<= 10%`）。正确的投产裁决是？",
+      "transfer": {
+        "id": "public-course-systems-engineering-and-commissioning-loop-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某集团新建一座无菌医药灌装与视觉灯检自动化产线，设备厂商宣称“我们在自己工厂的出厂验收（FAT）中已经连续空转演示 `4` 小时、所有单项指标满分，运到你们洁净车间后通电跑 `30` 分钟就能直接量产签字，没必要再做冗长的现场验收（SAT）和 `8` 小时带料连续试跑”。\n\n请运用 **出厂验收 FAT 与现场验收 SAT** 的本质边界与 **量产连续试跑与 Cpk/OEE 联检门禁** 要求，逐条反驳厂商的省事主张，并列举至少 `4` 类只有在甲方现场连续带料试跑中才能暴露的系统性隐患。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 FAT 与 SAT 边界辩驳及现场必检隐患清单",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "带条件试产（CONDITIONAL）的适用边界与清零时限",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **FAT 与 SAT 不可替代性**：**FAT**（出厂验收）是在供应商工厂进行的“发货前体检”，核心目标是尽早发现设计缺陷、软硬件逻辑错误与接口问题，避免把半成品运到甲方现场返工；**SAT**（现场验收）则是设备完成长途运输重装、接入甲方真实公用工程（洁净压缩空气、纯水、真实电网波动与真实 MES/OT 网络）并使用甲方真实药液与西林瓶连续生产的“投产终考”，两者绝不能相互替代。\n2. **仅在 SAT 连续带料试跑中暴露的四类隐患**：① **运输拆装导致的机械形变与光路偏轴** ——长途颠簸极易改变视觉灯检相机焦距与机械手零点标定；② **公用工程与热稳态漂移** ——`30` 分钟短跑设备尚未达到热平衡，连续 `8 h` 满负荷运行才会暴露伺服热膨胀漂移、洁净气源压降与真空泵过热；③ **真实物料公差与工厂物理拥堵** ——空转演示测不出真实药瓶玻璃折射差异引发的视觉误剔，也检验不了全线 CONWIP 在制品流态与瓶颈 OEE 达成度；④ **甲方真实 OT/MES 加密联调** ——必须实测接入现场 Purdue DMZ 后的 OPC UA 端到端时延、权限鉴权与数据落盘完整性。\n3. **带条件试产红线**：只有当安全联锁、OT 安全、MSA、工艺 `Cpk` 及 `A` 类致命遗留项全部清零，仅存少量非关键 `B` 类外观/文档项或 `OEE` 微差（如 `83.2%` 逼近 `85%`）时，才可签署限期闭环的 `CONDITIONAL` 带条件试产放行单，且须锁定复测截止日期与追责条款。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "工业系统六环投产审计总装与 FAT/SAT 连续试跑门禁把控",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "将各专业测试割裂看待，混淆 FAT 与 SAT 验收职责，忽视连续带料试跑对热稳态与工厂物理节拍的检验价值。"
+            },
+            {
+              "level": 1,
+              "description": "能列举六环模块名称并区分 FAT/SAT，但未清晰串联 MSA、DOE 确认、OT 隔离与 OEE/WIP 之间的前置依赖关系。"
+            },
+            {
+              "level": 2,
+              "description": "系统贯通六环投产审计全链条，准确界定 FAT→SAT→连续试跑→SPC/PdM 交接的硬性门禁与前置因果依赖。"
+            }
+          ],
+          "remediation": "重读第 1 节新能源电芯模组产线六环总装路线图与 FAT/SAT 职责边界表，核对环与环之间的数据传递关系。",
+          "goalIds": [
+            "public-course-systems-engineering-and-commissioning-loop-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "8 项硬性投产门禁计分与一票否决红线审计程序应用",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅按加权平均总分（如 >= 85 分）决定是否放行产线，放任 OT 高危暴露或 MSA 量具失真带病投产。"
+            },
+            {
+              "level": 1,
+              "description": "理解存在安全一票否决项，但未能用程序化门禁模型统一评估 8 项硬指标并区分 HOLD、CONDITIONAL 与 FULL RELEASE。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运行并解读纯 Python 8 门禁红线检查器，能针对高总分触红线案例果断拦截，并给出结构化整改与运维交接闭环。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python 8 门禁检查器，重点对比甲线（85.0 分 HOLD）、乙线（88.0 分 HOLD）与丙线（93.5 分 CONDITIONAL）的裁决逻辑。",
+          "goalIds": [
+            "public-course-systems-engineering-and-commissioning-loop-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "工业产线投产审计与 8 项门禁裁决采用分项量规自评，程序核查提交完整度；示例为教学合成新能源电芯模组产线模型，真实工程验收须严格遵守国家特种设备安全、防爆及行业法规认证。"
+    },
+    "dataset": {
+      "id": "public-course-systems-engineering-and-commissioning-loop-3-scenario",
+      "version": "3.0.0",
+      "title": "新能源电芯模组自动化装配线六环投产审计与 8 项 FAT/SAT 门禁红线评分情境",
+      "provenance": "综合 INCOSE SEBoK、NIST SP 800-82 Rev. 3、OPC UA (IEC 62541)、NIST 确认运行与可靠性工程标准构造的教学合成验收总装场景。",
+      "purpose": "贯通工业工程六大核心模块，量化演示 8 项投产门禁加权计分与 5 项硬性一票否决红线的三级放行裁决机制。",
+      "grain": "4 条候选投产产线档案 × 8 项硬性门禁指标（权重总计 100 分，含 5 项一票否决红线与 3 项非否决性能门禁）。",
+      "coverage": "覆盖功能安全/LOTO、OT/OPC UA 加密、MSA %GRR、DOE 确认 Cpk、8h 试跑 OEE/WIP、PLC 实时扫描、Punch List 清零与运维交接包。",
+      "timeSemantics": "产线 SAT 连续 8 小时量产试跑（Run-at-Rate）终检门禁快照，响应与扫描时间单位为毫秒。",
+      "limitations": [
+        "教学门禁权重与阈值（如 OEE >= 85%、Cpk >= 1.33）为离散自动化装配通用基线，航空航天或车规安全件须按更严苛行业标准加严。",
+        "自动化门禁脚本负责杜绝人为和稀泥放行，输入指标本身须附带不可篡改的第三方检测报告、抓包审计日志与双人签字记录。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 工业系统闭环总装：FAT / SAT 产线投产验收、量产试跑与持续 SPC/PdM 交接\n\n工业系统工程的终极试金石，在于把测量、工艺、控制、安全、工厂物理与验收治理 **拧成一条不可妥协的投产闭环** 。依据 INCOSE SEBoK 生命周期验收体系、NIST SP 800-82 安全准则、OPC UA（IEC 62541）互联标准与 NIST 确认运行及可靠性手册，本收官课以 **新能源电芯模组激光焊接与装配产线** 为母题，打通 **工业系统六环投产审计总装** ，厘清 **出厂验收 FAT 与现场验收 SAT** 边界，运行 **量产连续试跑与 Cpk/OEE 联检门禁** 检查器，并交接至 **移交运维 SPC 与预测维护闭环** 。\n\n## 学完能做什么\n\n- 以新能源电芯模组自动化装配线为完整示范，串联 MSA→DOE 工艺冻结→PID/MPC+ROS 2 联调→FMEA/LOTO/SIL→OEE/WIP 节拍→FAT/SAT 六环验收总装。\n- 用纯 Python 跑通 8 项硬性投产门禁计分与否决红线检查器（安全联锁/MSA/Cpk/连续试跑 OEE/OT 隔离），输出结构化可追溯放行报告。\n\n## 一、新能源电芯模组产线：工业系统六环投产审计总装\n\n电芯模组自动化产线投产必须严守因果前置顺序，逐环签字闭环，形成 **工业系统六环投产审计总装** ：\n\n1. **第 1 环 · 质量与测量底座（MSA）** ：先验尺子再看数据。焊缝熔深超声仪与厚度激光测微仪通过双因素 ANOVA Gauge R&R，满足 `%GRR <= 10%`、`ndc >= 5`。\n2. **第 2 环 · 工艺窗口冻结（DOE 与确认运行）** ：激光功率、焊速与离焦量经 RSM 寻优后执行独立 **确认运行** ，焊缝拉拔力与熔深满足短期 $$C_{pk} \\ge 1.67$$、放行硬底线 $$C_{pk} \\ge 1.33$$。\n3. **第 3 环 · 控制、机器人与互联联调（PID/MPC + ROS 2 / HIL / OPC UA）** ：伺服追踪与机械臂避障在 HIL 台架通过故障注入，现场 PLC 扫描确定性 `<= 10 ms` 零超时，设备经 OPC UA 开启证书加密接入 MES。\n4. **第 4 环 · 功能安全与 OT 防护（FMEA / LOTO / SIL / NIST SP 800-82）** ：双通道硬线急停与光幕通过 `SIL 2/3` 实测响应 `<= 100 ms`，LOTO 能量隔离清单逐点核验，OT 控制网经 Purdue DMZ 隔离零高危漏洞。\n5. **第 5 环 · 制造节拍与工厂物理（OEE / WIP / CONWIP）** ：真实来料连续 `8 h` 满负荷试跑（Run-at-Rate），核验瓶颈 `OEE >= 85%` 且 CONWIP 在制品稳态不膨胀。\n6. **第 6 环 · 分阶段验收与交接（FAT → SAT → SPC/PdM）** ：严明 **出厂验收 FAT 与现场验收 SAT** 边界——**FAT** 在供应商工厂完成发货前体检；**SAT** 在甲方车间复装并接入真实电力、气源、温湿度与 OT 网络，执行 **量产连续试跑与 Cpk/OEE 联检门禁** 及遗留项（Punch List）清零（`A` 类致命缺陷为 `0`，`B` 类限期整改）。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[OPC Foundation: OPC UA Online Reference Specification (IEC 62541)](https://reference.opcfoundation.org/)；[Confirmatory Runs](https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm)\n\n## 二、纯 Python 实战：8 项硬性投产门禁计分与一票否决检查器\n\n投产放行严禁“高总分掩盖单点致命缺陷”，必须执行 **加权总分与硬性一票否决双轨裁决** ：`8` 项门禁权重之和为 `100`，其中硬性否决集 $$\\mathcal{V} = \\{G_1, G_2, G_3, G_4, G_7\\}$$，裁决逻辑为：\n\n$$\n\\text{Decision} =\n\\begin{cases}\n\\text{HOLD}, & \\exists\\, i \\in \\mathcal{V},\\ \\text{Pass}_i = 0 \\\\\n\\text{CONDITIONAL}, & \\forall\\, i \\in \\mathcal{V}\\ \\text{通过，有警告或 } B > 0 \\\\\n\\text{FULL RELEASE}, & \\text{全部 } 8 \\text{ 项满绿且 } A = B = 0\n\\end{cases}\n$$\n\n下方零依赖纯 Python 3 审计器对 `4` 条候选电芯模组产线输出结构化可追溯放行裁决：\n\n```python\nGATES = [\n    (\"G1\", \"安全联锁与LOTO急停\", 15, True,  lambda m: m[\"sil_ok\"] and m[\"estop_ms\"] <= 100),\n    (\"G2\", \"OT隔离与OPC UA加密\", 15, True,  lambda m: m[\"ot_high_vulns\"] == 0 and m[\"opcua_tls\"]),\n    (\"G3\", \"MSA测量系统 %GRR\",   12, True,  lambda m: m[\"grr_pct\"] <= 10.0),\n    (\"G4\", \"DOE确认与工艺 Cpk\",  15, True,  lambda m: m[\"cpk\"] >= 1.33),\n    (\"G5\", \"8h连续试跑 OEE/WIP\", 13, False, lambda m: m[\"oee_pct\"] >= 85.0 and m[\"wip_ok\"]),\n    (\"G6\", \"PLC/HIL最大扫描ms\",  10, False, lambda m: m[\"plc_ms\"] <= 10.0),\n    (\"G7\", \"Punch List A类清零\", 10, True,  lambda m: m[\"punch_a\"] == 0 and m[\"punch_b\"] <= 3),\n    (\"G8\", \"SPC/PdM运维交接包\",  10, False, lambda m: m[\"handover_pct\"] >= 100.0),\n]\n\ndef audit_line(name, m):\n    score, vetoes, warns = 0.0, [], []\n    for gid, label, wt, is_veto, fn in GATES:\n        if fn(m): score += wt\n        elif is_veto: vetoes.append(f\"{gid}:{label}\")\n        else: warns.append(f\"{gid}:{label}\"); score += wt * 0.5\n    verdict = (\"HOLD (一票否决拦截)\" if vetoes else\n               \"CONDITIONAL (带条件试产)\" if (warns or m[\"punch_b\"] > 0) else\n               \"FULL RELEASE (正式放行)\")\n    print(f\"{name:14s} | 得分={score:5.1f} | 否决={vetoes} | 警告={warns} | 裁决={verdict}\")\n\ncandidates = [\n    (\"甲线-OT高危暴露\",  dict(sil_ok=True, estop_ms=64, ot_high_vulns=2, opcua_tls=False, grr_pct=7.4,  cpk=1.68, oee_pct=87.2, wip_ok=True, plc_ms=6.1, punch_a=0, punch_b=0, handover_pct=100.0)),\n    (\"乙线-MSA量具失真\", dict(sil_ok=True, estop_ms=66, ot_high_vulns=0, opcua_tls=True,  grr_pct=14.2, cpk=1.52, oee_pct=86.8, wip_ok=True, plc_ms=6.5, punch_a=0, punch_b=1, handover_pct=100.0)),\n    (\"丙线-OEE微差试产\", dict(sil_ok=True, estop_ms=60, ot_high_vulns=0, opcua_tls=True,  grr_pct=7.8,  cpk=1.61, oee_pct=83.2, wip_ok=True, plc_ms=6.2, punch_a=0, punch_b=2, handover_pct=100.0)),\n    (\"丁线-全绿终检放行\", dict(sil_ok=True, estop_ms=58, ot_high_vulns=0, opcua_tls=True,  grr_pct=6.9,  cpk=1.74, oee_pct=88.6, wip_ok=True, plc_ms=5.8, punch_a=0, punch_b=0, handover_pct=100.0)),\n]\nfor name, m in candidates:\n    audit_line(name, m)\n```\n\n运行输出清晰展现红线门禁的硬约束守门威力（见下表）：\n\n| 候选产线 | 关键异常项 | 加权得分 | 触发否决红线 | 非否决警告 | 最终放行裁决 |\n|---|---|---:|---|---|---|\n| **甲线**（OT 高危暴露） | `2` 项 OT 高危漏洞 + 无 TLS | `85.0 / 100` | `G2: OT隔离与OPC UA加密` | 无 | `HOLD`（一票否决拦截） |\n| **乙线**（MSA 量具失真） | `%GRR = 14.2%`（超 `10%` 红线） | `88.0 / 100` | `G3: MSA测量系统 %GRR` | 无 | `HOLD`（一票否决拦截） |\n| **丙线**（OEE 微差试产） | `OEE = 83.2%` + `2` 项 B 类 | `93.5 / 100` | 无 | `G5: 8h连续试跑 OEE/WIP` | `CONDITIONAL`（带条件试产） |\n| **丁线**（全绿终检放行） | 全 `8` 项达标、`A/B` 清零 | `100.0 / 100` | 无 | 无 | `FULL RELEASE`（正式放行） |\n\n甲线得分 `85.0`、乙线得分 `88.0`，按粗放均分制均会带病过关；唯有 **红线一票否决机制** 才能果断截停网络裸奔与量具失真引发的虚焊灾难。\n\n依据：[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[OPC Foundation: OPC UA Online Reference Specification (IEC 62541)](https://reference.opcfoundation.org/)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)\n\n## 三、从一次性验收到持续自愈：移交运维 SPC 与预测维护闭环\n\n签下 `FULL RELEASE` 只是 `5` 至 `10` 年服役周期的起点，须落地 **移交运维 SPC 与预测维护闭环** 三项交接资产：\n\n1. **过程控制基线热切换（SPC 接棒 DOE）** ：将 SAT `8 h` 确认运行的焊缝熔深均值与标准差写入 MES 在线 `Xbar-R` 与 `EWMA` 控制图，配置判异自动锁机与班组复核 SOP。\n2. **状态监测与 P-F 预测维护（PdM 接棒 FMEA）** ：把激光保护镜片温升、轴承振动包络与伺服电流漂移经 OPC UA 接入预警看板，在 `P-F` 窗口内将突发大修转化为计划短停，抑制 Kingman 变异反弹。\n3. **配置镜像与恢复演练（治理接棒 V 模型）** ：移交 PLC 黄金程序镜像、机器人零点、OPC UA 证书私钥、关键备件与 LOTO 图谱，由运维团队独立完成一次“断电恢复镜像—首件复检”演练后正式收官。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Confirmatory Runs](https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)\n\n## 使用时注意\n\n- 执行 `CONDITIONAL` 带条件试产须签署限期清零日期、降速限产措施与责任人清单，严禁带条件放行演变为永久搁置。\n\n参考权威来源：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security](https://csrc.nist.gov/pubs/sp/800/82/r3/final)；[OPC Foundation: OPC UA Online Reference Specification (IEC 62541)](https://reference.opcfoundation.org/)；[Confirmatory Runs](https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)。\n\n教学总装算例与门禁评分为合成新能源电芯模组产线工程情境，仅用于系统工程投产治理训练，实际工业验收与安全放行须严格遵循国家法律法规及行业强制认证标准。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程学会（INCOSE）权威知识体系，提供复杂工业系统 V 模型生命周期、需求双向追溯、接口控制、验证确认（V&V）及投产验收标准框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-ics-sp800-82",
+        "version": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+        "title": "NIST SP 800-82 Rev. 3: Guide to Operational Technology (OT) Security",
+        "author": "NIST CSRC",
+        "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST SP 800-82 Rev. 3）工业控制系统安全指南，规范 Purdue 网络分层、DMZ 隔离边界、安全联锁与 OT 高可用防护原则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "opcua-reference",
+        "version": "8092f084e81bb850d57f127d554ca58af7325f04d60feb2678aa71ccd4f5955d",
+        "title": "OPC Foundation: OPC UA Online Reference Specification (IEC 62541)",
+        "author": "OPC Foundation",
+        "url": "https://reference.opcfoundation.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OPC 基金会 IEC 62541 在线规范参考，定义 PLC、SCADA 与 MES 跨厂商统一信息模型、安全通道加密及工业产线数据互联标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-confirmation",
+        "version": "a916e865871434cce8b0f0e59af953327fd6e0425fbd1b9eda28aa8fe7580a21",
+        "title": "Confirmatory Runs",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册确认运行章节，规范实验设计优化后独立样本量产确认运行与统计复验方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-reliability",
+        "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+        "title": "NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册可靠性章节，支撑系统级故障风险分析、可用率评估与预测性维护寿命建模。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某自动化电芯模组产线在 SAT 最终评审中拿到 `88.0 / 100` 的高总分（安全联锁、OT 防护、连续 `8 h` OEE 与表观焊缝 `Cpk = 1.52` 均过线），但唯一未达标项是核心超声焊缝测厚仪的 MSA 复测 `%GRR = 14.2%`（红线要求 `<= 10%`）。正确的投产裁决是？",
+    "options": [
+      "直接 FULL RELEASE 正式放行 —— 总分已高达 88 分且 Cpk = 1.52 非常优秀，量具误差以后有空再修。",
+      "果断 HOLD（一票否决拦截）—— 测量系统失真超过 10% 红线会使 Cpk = 1.52 与良率数据全部失去统计可信度，必须先整改量具再复测确认。",
+      "直接降级跳过 MSA 检验，改由操作工肉眼抽检外观替代超声测量立即量产。"
+    ],
+    "correctIndex": 1,
+    "explanation": "工业投产验收遵循 **硬性红线一票否决制** ：安全联锁（G1）、OT 隔离加密（G2）、MSA 测量可信（G3）、DOE 工艺能力（G4）与 A 类致命遗留（G7）绝不能被其他模块的高分折抵。`%GRR = 14.2%` 意味着测量噪声严重污染过程数据，表面 `Cpk = 1.52` 完全可能掩盖致命虚焊缺陷，必须果断 `HOLD` 整改量具并重跑确认运行。"
+  },
+  "concepts": [
+    "出厂验收 FAT 与现场验收 SAT",
+    "量产连续试跑与 Cpk/OEE 联检门禁",
+    "工业系统六环投产审计总装",
+    "移交运维 SPC 与预测维护闭环"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成复杂工业系统工程第 3 节（全系列收官总装）编审：以新能源电芯模组自动化产线贯通六环投产审计总装、FAT/SAT 与连续试跑联检标准、纯 Python 8 门禁红线检查器、SPC/PdM 交接闭环及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+      "nist-ics-sp800-82": "624d3bd74768884d38e4253f46454f19f3a025bb60fd50e5ad4dc66c80eebecc",
+      "opcua-reference": "8092f084e81bb850d57f127d554ca58af7325f04d60feb2678aa71ccd4f5955d",
+      "nist-confirmation": "a916e865871434cce8b0f0e59af953327fd6e0425fbd1b9eda28aa8fe7580a21",
+      "nist-reliability": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+    },
+    "sourceUrls": {
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+      "nist-ics-sp800-82": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "opcua-reference": "https://reference.opcfoundation.org/",
+      "nist-confirmation": "https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm",
+      "nist-reliability": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm"
+    },
+    "contractHash": "1db285f7569bc19447854ad7df18b2294367fa40ce77bb001be21707a2761098"
+  }
+}

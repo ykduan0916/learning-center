@@ -2,210 +2,211 @@
   "snapshot": {
     "unit": {
       "id": "public-course-robotics-2",
-      "version": "2.0.0",
-      "title": "微分运动与力控：雅可比矩阵、奇异位形爆速与阻尼最小二乘",
-      "subtitle": "当机械臂完全伸直时，即便你只要求末端慢悠悠移动 1 毫米，解析求逆 $\\mathbf{J}^{-1}$ 也会算出趋近无穷大的关节角速度——揭秘雅可比矩阵的几何与力学双重魔力。",
+      "version": "3.0.0",
+      "title": "微分运动与静力映射：雅可比矩阵、奇异位形爆速与阻尼最小二乘（DLS）",
+      "subtitle": "内置「雅可比 SVD 与阻尼最小二乘条件数解析推导」可选深读卡：用虚功原理打通速度与静力对偶，再用纯 Python 对比伪逆与阻尼最小二乘（DLS）在逼近伸直奇异点时的爆速与跟踪误差权衡。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-robotics-2-goal-1",
-          "statement": "能推导几何雅可比矩阵，实现关节速度到末端空间速度的映射，以及由虚功原理推导末端外力到关节力矩的转置映射。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用虚功原理推导速度映射 x_dot = J q_dot 与静力对偶 τ = J^T F，解释为何靠近奇异位形时极小末端位移会引发关节角速度爆表。",
+          "evidence": "能够从正向运动学求导推导几何雅可比，并运用虚功原理严格证明静力力矩映射与速度映射的转置对偶关系。"
         },
         {
           "id": "public-course-robotics-2-goal-2",
-          "statement": "能通过雅可比行列式与条件数识别机械臂奇异位形，并用阻尼最小二乘法（DLS）安全穿越奇异区。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 对比纯伪逆与阻尼最小二乘（DLS）在逼近伸直奇异点时的关节速度峰值与跟踪误差权衡。",
+          "evidence": "能够运行纯 Python 雅可比奇异扫描脚本，定量评估可操作度与条件数恶化过程，并合理整定阻尼系数抑制奇异爆速。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-robotics-2-start-1",
-          "statement": "建议结合《机器人与机电：正逆运动学、雅可比奇异点与 ROS 2 实时规划》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "已知机械臂末端速度与关节速度满足 $\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$。根据虚功原理（能量守恒 $\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\delta\\mathbf{x}$），当末端执行器向工件施加静态接触力 $\\mathbf{F}$ 时，各关节电机需要提供的静态力矩 $\\boldsymbol{\\tau}$ 等于什么？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议先完成第 1 节 SE(3) 变换与正逆运动学学习，熟悉矩阵转置、求逆与基础多元微积分；进阶线性代数读者可按需展开「可选深读」掌握 SVD 滤波解析推导。",
+          "checkPrompt": "某 2-DOF 平面机械臂接近完全伸直位形（肘角 $$q_2 \\to 0^\\circ$$）时，若控制器仍要求末端沿手臂伸直方向（径向）以恒定速度拉出，以下哪项物理与数学判断正确？",
+          "ifUnknown": "先作答起点自测辨析伸直奇异位形的物理表现，再通过正文第 1–2 节的 2-DOF 矩阵与 Python 扫角数据直观理解奇异爆速与阻尼保护。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含几何雅可比与虚功对偶推导、奇异扫描与 DLS 纯 Python 仿真、SVD 条件数可选深读卡及奇异区工程排雷练习。"
       },
       "materials": [
         {
           "id": "modern-robotics",
-          "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9"
+          "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28"
         },
         {
-          "id": "arxiv-cs-ro",
-          "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2"
+          "id": "mit-manipulation",
+          "version": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5"
         },
         {
-          "id": "arxiv-eess-sy",
-          "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f"
+          "id": "gh-mujoco-releases",
+          "version": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d"
         }
       ],
       "activities": [
         {
           "id": "public-course-robotics-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "对一个 $$L_1 = 1.0\\text{ m}, \\; L_2 = 0.5\\text{ m}$$ 的 2 连杆平面机械臂，当前处于正常弯曲位姿 $$q_1 = 0^\\circ, \\; q_2 = 90^\\circ$$。\n1. 写出该位姿下的数值雅可比矩阵 $$\\mathbf{J}(0^\\circ, 90^\\circ)$$ 并计算其行列式 $$\\det(\\mathbf{J})$$（验证它是否恰好处于可操作度极值附近）；\n2. 现末端夹爪握住一个重 $$20\\text{ N}$$ 的工件（即机械臂必须对外施加竖直向上的平衡力 $$\\mathbf{F} = [0, +20]^T\\text{ N}$$），利用 $$\\boldsymbol{\\tau} = \\mathbf{J}^T \\mathbf{F}$$ 精确计算关节 1 和关节 2 电机需要输出的静态力矩 $$\\tau_1, \\tau_2$$（单位 $$\\text{N}\\cdot\\text{m}$$）；\n3. 解释当手臂伸直到 $$q_2 = 1^\\circ$$ 时，为什么把速度指令改用 DLS 公式 $$\\mathbf{J}^T(\\mathbf{J}\\mathbf{J}^T + \\lambda^2\\mathbf{I})^{-1}\\dot{\\mathbf{x}}$$ 能避免电机烧毁，代价是什么？",
+          "instructions": "某 2-DOF 平面机械臂（$$L_1 = 1.0\\text{ m}, \\; L_2 = 0.8\\text{ m}$$）当前停在靠近伸直奇异点的位形 $$q_1 = 0^\\circ, \\; q_2 = 5^\\circ$$。控制系统下发笛卡尔速度指令 $$\\mathbf{v}_d = [0.20, \\; 0.0]^\\top\\text{ m/s}$$ 沿 $$+X$$ 径向拉出；另一工况下末端需顶住工件施加 $$\\mathbf{F} = [0, \\; -50]^\\top\\text{ N}$$ 切向压紧力。\n\n请完成三步工程分析：\n1. 写出该构型下 **几何雅可比与速度映射** 矩阵 $$\\mathbf{J}(\\mathbf{q})$$ 的数值元素与行列式 $$\\det(\\mathbf{J}) = L_1 L_2 \\sin q_2$$ ，说明系统在哪个方向几乎丧失运动能力；\n2. 对比纯逆解 $$\\dot{\\mathbf{q}} = \\mathbf{J}^{-1}\\mathbf{v}_d$$ 与 **阻尼最小二乘法防奇异爆速**（$$\\lambda = 0.10$$ ）的关节角速度峰值差异，解释为何 DLS 主动牺牲径向跟踪精度换取安全；\n3. 利用 **虚功原理与关节力矩映射** 计算切向推力 $$[0, -50]^\\top\\text{ N}$$ 与径向推力 $$[-50, 0]^\\top\\text{ N}$$ 各自所需的关节力矩 $$(\\tau_1, \\tau_2)$$ ，阐明速度不可达方向为何恰是静力承载极强方向。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "q1=0°, q2=90° => s1=0, c1=1, s12=1, c12=0！所以 J = [[-0.5, -0.5], [1.0, 0.0]]，det = +0.5！J^T * [0, 20]^T = [20.0, 0.0] N·m（因为连杆2竖直向上，竖直力穿过关节2轴心，力臂为0！）。",
+              "text": "在 $$q_1 = 0, \\; q_2 = 5^\\circ$$ 处，$$J_{11} = J_{12} = -0.8 \\sin 5^\\circ \\approx -0.0697$$，$$J_{21} = 1.797, \\; J_{22} = 0.797$$。静力直接套用 $$\\boldsymbol{\\tau} = \\mathbf{J}^\\top \\mathbf{F}$$ 即可。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **数值雅可比**：$$s_1=0, c_1=1, s_{12}=1, c_{12}=0$$，故 $$\\mathbf{J} = \\begin{pmatrix} -0.5 & -0.5 \\\\ 1.0 & 0.0 \\end{pmatrix}$$，行列式 $$\\det(\\mathbf{J}) = 0 - (-0.5) = \\mathbf{+0.5}$$（正好达到最大绝对值 $$L_1 L_2 = 0.5$$，灵活度最佳！）。\n2. **静力矩计算**：$\\boldsymbol{\\tau} = \\mathbf{J}^T \\mathbf{F} = \\begin{pmatrix} -0.5 & 1.0 \\\\ -0.5 & 0.0 \\end{pmatrix}\\begin{pmatrix} 0 \\\\ 20 \\end{pmatrix} = \\begin{pmatrix} \\mathbf{20.0} \\\\ \\mathbf{0.0} \\end{pmatrix}\\text{ N}\\cdot\\text{m}$！物理直觉完美吻合：连杆 1 水平长 1 m，扛起 20 N 重物需力矩 $20\\times 1 = 20\\text{ N}\\cdot\\text{m}$；连杆 2 竖直朝上，重力作用线直穿关节 2 轴心（力臂为 0），关节 2 静态力矩正好为 $0$！\n3. **DLS 权衡**：加入 $$\\lambda^2 \\mathbf{I}$$ 给极小奇异值 $$\\sigma_{\\min}$$ 垫高分母（变成 $$\\sigma / (\\sigma^2 + \\lambda^2)$$），严格锁死关节角速度上限绝不飞车；代价是在奇异点附近产生微小的**末端轨迹短暂偏离误差**，但在安全与精度之间是唯一正确的工程妥协。",
+              "text": "1. **雅可比与奇异方向**：在 $$(0^\\circ, 5^\\circ)$$ 处，$$\\mathbf{J} \\approx \\begin{pmatrix} -0.0697 & -0.0697 \\\\ 1.7970 & 0.7970 \\end{pmatrix}$$，行列式 `0.0697`，最小奇异值 $$\\sigma_2 = 0.0354$$、条件数 `55.5`。第一行两元素逼近零，沿 $$+X$$ 径向的末端速度调控能力近乎丧失。\n2. **伪逆 vs DLS 权衡**：纯求逆算出关节峰值高达 **`5.15 rad/s`**（在 $$q_2 = 0.2^\\circ$$ 更暴冲至 **`128.92 rad/s`**）；采用 $$\\lambda = 0.10$$ 的 DLS 后，关节峰值立刻压降至 **`0.577 rad/s`**，代价是产生 `0.1775 m/s` 径向速度残差——这是在物理不可达方向上主动降速保命的必然折中。\n3. **静力对偶验证**：套用 $$\\boldsymbol{\\tau} = \\mathbf{J}^\\top \\mathbf{F}$$ ，切向推力 $$(0, -50)\\text{ N}$$ 需力矩 $$\\tau_1 = -89.85\\text{ N}\\cdot\\text{m}, \\; \\tau_2 = -39.85\\text{ N}\\cdot\\text{m}$$ ；而同等 `50 N` 径向推力 $$(-50, 0)\\text{ N}$$ 仅需 $$\\tau_1 = 3.49\\text{ N}\\cdot\\text{m}, \\; \\tau_2 = 3.49\\text{ N}\\cdot\\text{m}$$ ——伸直连杆像机械撑杆由骨架承力，印证速度椭球短轴恰是力椭球长轴的对偶定律。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-robotics-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-robotics-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "已知机械臂末端速度与关节速度满足 $\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$。根据虚功原理（能量守恒 $\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\delta\\mathbf{x}$），当末端执行器向工件施加静态接触力 $\\mathbf{F}$ 时，各关节电机需要提供的静态力矩 $\\boldsymbol{\\tau}$ 等于什么？",
+      "version": "3.0.0",
+      "baselinePrompt": "某 2-DOF 平面机械臂接近完全伸直位形（肘角 $$q_2 \\to 0^\\circ$$）时，若控制器仍要求末端沿手臂伸直方向（径向）以恒定速度拉出，以下哪项物理与数学判断正确？",
       "transfer": {
         "id": "public-course-robotics-2-transfer",
-        "version": "2.0.0",
-        "prompt": "既然机器人在奇异点处会丧失速度灵活性，为什么人类搬运极重桶装水或工厂用肘节压力机冲压钢板时，反而刻意把手臂/连杆机构接近伸直（逼近奇异位形）？",
+        "version": "3.0.0",
+        "prompt": "某 6 轴工业喷涂机械臂在沿车门平面走笛卡尔直线（`MoveL`）时，路径中段恰好经过腕部奇异位形 $$q_5 \\approx 0^\\circ$$（第 4 轴与第 6 轴转轴几乎共线）。每当走到中点，第 4 轴与第 6 轴就会朝相反方向高速猛转将近 $$180^\\circ$$，触发伺服过流停机并把油漆喷花。\n\n请结合 **奇异位形与可操作度椭球** 以及 **阻尼最小二乘法防奇异爆速** 原理：\n1. 解释为何末端明明缓慢匀速走直线，第 4、6 轴却发生反向高速翻腕爆速；\n2. 从实时阻尼调度、轨迹类型切换与工装布局三个维度提出产线级对策，并说明各自对喷涂精度与节拍的影响。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "你的腕部奇异机理推导与对策分析",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "精度牺牲边界与工艺验证核查项",
             "type": "text"
           }
         ],
-        "reference": "这正是 **速度与力矩的对偶放大效应（Mechanical Advantage）**！在速度雅可比奇异点上，沿伸直方向的末端速度趋近于 0（$\\delta x \\to 0$），根据能量守恒 $\\tau \\delta q = F \\delta x$，极小的关节力矩 $\\tau$ 就能在末端顶出**无穷大级别的静态支撑力/冲压力 $F$**（且外力由连杆结构骨头承担而非靠电机费电硬扛）！",
+        "reference": "1. **腕部奇异机理**：当 $$q_5 = 0^\\circ$$ 时，第 4 轴与第 6 轴轴线共线，两者对末端姿态产生相同转动贡献，导致 $$6 \\times 6$$ 几何雅可比降秩（$$\\sigma_{\\min} \\to 0$$）。在靠近该奇异面走 `MoveL` 直线时，纯伪逆试图用极大且反向的 $$\\dot{q}_4, \\dot{q}_6$$ 拼出缺失方向的微小姿态角速度，因而爆发近 `180°` 翻腕并触发伺服限速与过流报警。\n2. **三层产线对策**：① **自适应阻尼最小二乘（Adaptive DLS）**：仅在 $$\\sigma_{\\min} < \\sigma_0$$ 时平滑开启阻尼 $$\\lambda$$，平稳越过奇异邻域，代价是局部轻微姿态偏差（需评估喷涂扇面容差）；② **改用关节插补（`MoveJ`）或偏置喷枪倾角**：非关键过渡段用 `MoveJ` 绕开雅可比求逆，或将喷枪固定偏置 `10°–15°` 使轨迹全程远离 $$q_5 = 0^\\circ$$；③ **工装底座偏置布局**：在离线仿真中绘制可操作度 $$w(\\mathbf{q})$$ 热力图，微调夹具高度与水平位置，把作业区整体移入高可操作度区域。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确算对数值雅可比、静力矩 (20, 0) 并阐明 DLS 代价权衡",
+          "label": "几何雅可比构造与虚功原理静力对偶推导",
           "anchors": [
             {
               "level": 0,
-              "description": "把 J 直接乘 F 而未转置，算错关节力矩。"
+              "description": "混淆速度映射与静力映射方向，误写为 F = J^T tau 或忘记转置。"
             },
             {
               "level": 1,
-              "description": "算对 J 与 τ=(20, 0)，但未结合物理力臂校验或未说明 DLS 的误差代价。"
+              "description": "能写出 x_dot = J q_dot 与 tau = J^T F，但未能结合虚功守恒解释两者的能量对偶及椭球正交关系。"
             },
             {
               "level": 2,
-              "description": "精准算出 J、det=0.5、τ=(20, 0) 并给出物理直觉互验及 DLS 安全/精度权衡。"
+              "description": "严密推导雅可比列向量物理含义与虚功对偶，定量算出切向与径向推力在奇异点附近的力矩反差。"
             }
           ],
-          "remediation": "运行正文 Python 雅可比与 DLS 脚本逐项核对。",
+          "remediation": "重读第 1 节虚功原理推导与雅可比矩阵列定义，复核静力对偶算例中 `50 N` 切向与径向推力的力矩差距。",
           "goalIds": [
             "public-course-robotics-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "从速度-力矩对偶原理理解奇异位形的机械省力优势",
+          "label": "奇异位形可操作度诊断与阻尼最小二乘（DLS）安全整定",
           "anchors": [
             {
               "level": 0,
-              "description": "认为奇异位形在任何工程场景都是纯粹有害的缺陷。"
+              "description": "认为奇异点只出现在工作空间外边界，或以为增大电机功率就能消除伪逆爆速。"
             },
             {
               "level": 1,
-              "description": "知道伸直省力，但未联系虚功原理 δx→0 带来力放大。"
+              "description": "知道 DLS 可抑制奇异爆速，但未能通过条件数、SVD 滤波因子或跟踪误差量化阻尼系数的折中边界。"
             },
             {
               "level": 2,
-              "description": "精准阐明能量守恒下速度奇异等价于静力机械增益极大化的力学对偶。"
+              "description": "精准分析边界与腕部奇异降秩机理，复算并权衡不同阻尼系数下的峰值速度与跟踪残差，并提出自适应阻尼与工艺绕避策略。"
             }
           ],
-          "remediation": "复查正文虚功原理与力矩映射公式。",
+          "remediation": "复跑第 2 节 Python 扫描脚本对比 `PINV` 与两档 `DLS`，并展开「可选深读」推导 SVD 滤波增益峰值 $$1/(2\\lambda)$$。",
           "goalIds": [
             "public-course-robotics-2-goal-2"
           ]
         }
       ],
-      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
+      "judgment": "机器人运动学与工业控制推导采用分项量规自评，程序核查提交完整度；教学算例为合成工业仿真情境，现场部署前须严格遵守 ISO 10218 与 ISO/TS 15066 安全规范。"
     },
     "dataset": {
       "id": "public-course-robotics-2-scenario",
-      "version": "2.0.0",
-      "title": "本节工业质量与机电控制工程情境",
-      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
-      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "2-DOF 机械臂伸直奇异扫角（60° 至 0.2°）速度爆表与 DLS 阻尼对照仿真情境",
+      "provenance": "基于 Northwestern Modern Robotics、MIT 6.4210 Robotic Manipulation 与 MuJoCo 微分逆运动学规范构造的教学合成情境。",
+      "purpose": "检验学习者对雅可比奇异值衰减、条件数飙升、虚功静力对偶及阻尼最小二乘法在峰值角速度与跟踪误差间权衡的量化把握。",
+      "grain": "5 组逼近伸直奇异点的肘角截面（`60°, 20°, 5°, 1°, 0.2°`）下的奇异值、可操作度、伪逆/DLS 速度与静态力矩映射结果。",
+      "coverage": "覆盖纯伪逆爆速发散曲线、双档固定阻尼 DLS 响应对比、以及切向 vs 径向 `50 N` 静力力矩映射对照。",
+      "timeSemantics": "瞬时一阶微分运动学与准静态静力平衡快照，未含连杆惯性与摩擦动态。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "固定常数阻尼会在远离奇异点的正常作业区引入不必要的微小速度跟踪误差，工业控制器通常采用基于最小奇异值阈值的自适应阻尼。",
+        "仅控制瞬时速度不自动保证关节位置限位，长轨迹微分逆解还需结合二次规划（QP）不等式约束共同求解。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 微分运动与力控：雅可比矩阵、奇异位形爆速与阻尼最小二乘\n\n如果说齐次矩阵是机械臂的“静态照片”，那么**雅可比矩阵 $$\\mathbf{J}(\\mathbf{q})$$** 就是它的“高速摄像机与测力计”——同时支配速度映射、静力矩映射与奇异点边界。\n\n## 学完能做什么\n\n- 推导并计算 **几何雅可比与速度映射** 及 **虚功原理与关节力矩映射**。\n- 诊断 **奇异位形与可操作度椭球**，亲手编写 **阻尼最小二乘法防奇异爆速** 保护器。\n\n## 一、几何雅可比与速度映射、奇异位形与可操作度椭球\n\n对 2-DOF 平面臂 $$x = L_1 c_1 + L_2 c_{12}, \\; y = L_1 s_1 + L_2 s_{12}$$，求偏导即得雅可比矩阵：\n\n$$\n\\mathbf{J}(\\mathbf{q}) = \\begin{pmatrix} -L_1 s_1 - L_2 s_{12} & -L_2 s_{12} \\\\ L_1 c_1 + L_2 c_{12} & L_2 c_{12} \\end{pmatrix}, \\quad \\det(\\mathbf{J}) = L_1 L_2 \\sin(q_2)\n$$\n\n- **奇异位形（Singularity）**：当 $$q_2 = 0^\\circ$$（完全伸直）或 $$q_2 = 180^\\circ$$（完全折回）时，$$\\det(\\mathbf{J}) = 0$$，**矩阵秩亏失去沿径向的瞬时移动自由度**！\n- **可操作度椭球（Manipulability）**：吉川可操作度指标 $$w(\\mathbf{q}) = \\sqrt{\\det(\\mathbf{J}\\mathbf{J}^T)}$$ 量化当前姿势在各方向灵活移动的均匀能力；在奇异点附近 $$w \\to 0$$，直接求逆 $$\\dot{\\mathbf{q}} = \\mathbf{J}^{-1}\\dot{\\mathbf{x}}$$ 会产出**天文数字般的关节飙车指令**！\n\n> **核心概念核对**：「虚功原理与关节力矩映射」。\n\n## 二、阻尼最小二乘法防奇异爆速（DLS / Levenberg-Marquardt）\n\n工业控制器绝不在实时速度环裸用 $$\\mathbf{J}^{-1}$$，而是加入阻尼项 $$\\lambda > 0$$ 升级为 **阻尼最小二乘法（Damped Least Squares）**：\n\n$$\n\\dot{\\mathbf{q}} = \\mathbf{J}^T (\\mathbf{J}\\mathbf{J}^T + \\lambda^2 \\mathbf{I})^{-1} \\dot{\\mathbf{x}}\n$$\n\n- 远离奇异点时 $$\\lambda$$ 取极小值（甚至动态设为 0），追踪精度分毫不差；\n- 一旦最小奇异值 $$\\sigma_{\\min}(\\mathbf{J})$$ 跌破阈值，自动启用阻尼 $$\\lambda$$，用**微小的瞬时跟踪误差换取绝对有界的关节角速度**，彻底消灭过流飞车事故！\n\n## 三、Python 可复算：接近奇异点时裸伪逆爆速 vs DLS 安全穿越对照\n\n```python\nimport math\nimport numpy as np\n\ndef jacobian_2dof(q1: float, q2: float, L1: float = 1.0, L2: float = 0.6) -> np.ndarray:\n    s1, c1 = math.sin(q1), math.cos(q1)\n    s12, c12 = math.sin(q1 + q2), math.cos(q1 + q2)\n    return np.array([[-L1 * s1 - L2 * s12, -L2 * s12], [L1 * c1 + L2 * c12, L2 * c12]])\n\n# 手臂几乎完全伸直 (q2 = 0.01 rad ≈ 0.57°)，要求末端以仅 0.1 m/s 沿 X 轴移动\nJ = jacobian_2dof(0.0, 0.01)\nxdot = np.array([0.1, 0.0])\n\nqdot_inv = np.linalg.solve(J, xdot)  # 裸求逆：爆速!\nlam = 0.08\nqdot_dls = J.T @ np.linalg.solve(J @ J.T + (lam ** 2) * np.eye(2), xdot)  # DLS 安全有界!\n\n# 静力矩映射：末端施加垂直向上的 10N 力，求关节静力矩\ntau = J.T @ np.array([0.0, 10.0])\nprint(f\"接近奇异(q2=0.57°): det(J)={np.linalg.det(J):.5f}\")\nprint(f\"裸求逆关节角速度(rad/s) = {np.round(qdot_inv, 2)} (瞬间飞车触发过流!)\")\nprint(f\"DLS阻尼关节角速度(rad/s) = {np.round(qdot_dls, 2)} (安全平滑穿越!)\")\nprint(f\"末端受 10N 垂向力时的关节力矩(N·m) = {np.round(tau, 2)}\")\n```\n\n## 使用时注意\n\n- 6 轴常见工业臂（如 UR / KUKA）存在三类经典奇异点：**腕部奇异（第 5 轴为 0，4/6 轴共线）、肘部奇异（手臂完全伸直）、肩部奇异（腕心正交落入底座第 1 轴旋转线上）**——离线示教规划轨迹时应主动避开这三片雷区！\n\n参考权威来源：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[arXiv cs.RO 机器人学、运动规划与具身感知论文流](https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5)；[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)",
+    "lesson": "# 微分运动与静力映射：雅可比矩阵、奇异位形爆速与阻尼最小二乘（DLS）\n\n产线现场常遇到诡异事故：程序明明只让机械臂末端每秒缓慢平移几厘米，腕部却在路径中段突然疯狂翻腕爆速、瞬间触发伺服过流急停。幕后真凶是雅可比矩阵在奇异位形处降秩发散。依据 *Modern Robotics*、MIT 6.4210 与 MuJoCo 微分框架，本节打通 **几何雅可比与速度映射** 与 **虚功原理与关节力矩映射** 的对偶关系，诊断 **奇异位形与可操作度椭球** ，并用纯 Python 验证 **阻尼最小二乘法防奇异爆速** 的工程权衡。\n\n## 学完能做什么\n\n- 用虚功原理推导速度映射 $$\\dot{\\mathbf{x}} = \\mathbf{J}\\dot{\\mathbf{q}}$$ 与静力对偶 $$\\boldsymbol{\\tau} = \\mathbf{J}^\\top \\mathbf{F}$$ ，解释为何靠近奇异位形时极小末端位移会引发关节角速度爆表。\n- 用纯 Python 对比纯伪逆与阻尼最小二乘（DLS）在逼近伸直奇异点时的关节速度峰值与跟踪误差权衡。\n\n## 一、几何雅可比与速度映射及虚功原理与关节力矩映射\n\n对正向运动学 $$\\mathbf{x} = f(\\mathbf{q})$$ 求时间一阶全微分，即得 **几何雅可比与速度映射** $$\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$$ 。在三维 6 维旋量速度 $$[\\boldsymbol{\\omega}^\\top, \\; \\mathbf{v}^\\top]^\\top$$ 中，几何雅可比第 $$i$$ 列具有清晰几何含义：旋转关节贡献 $$[\\hat{\\mathbf{z}}_i^\\top, \\; (\\hat{\\mathbf{z}}_i \\times (\\mathbf{p}_e - \\mathbf{p}_i))^\\top]^\\top$$ ，移动关节贡献 $$[\\mathbf{0}^\\top, \\; \\hat{\\mathbf{z}}_i^\\top]^\\top$$ 。\n\n更深刻的是，同一矩阵直接掌管静力平衡。由 **虚功原理与关节力矩映射** ，忽略摩擦与重力时，关节虚功必等于末端对环境做的虚功：\n\n$$\n\\begin{aligned}\n\\delta W &= \\tau^\\top \\delta q = F^\\top \\delta x \\\\\n&= F^\\top J(q)\\,\\delta q \\implies \\tau = J(q)^\\top F\n\\end{aligned}\n$$\n\n这就是经典的 **力—速对偶** ：速度向前乘 $$\\mathbf{J}$$ ，静力向后乘 $$\\mathbf{J}^\\top$$ ，无需任何求逆即可由末端目标推力直算各关节保持力矩。\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)\n\n## 二、奇异位形与可操作度椭球及阻尼最小二乘法防奇异爆速\n\n反向求关节速度时，核心风险是 **奇异位形与可操作度椭球** 。单位关节速度球 $$\\|\\dot{\\mathbf{q}}\\|^2 = 1$$ 经 $$\\mathbf{J}$$ 映射成操作空间速度椭球，其半轴正是奇异值 $$\\sigma_1 \\ge \\cdots \\ge \\sigma_m \\ge 0$$ ，Yoshikawa 可操作度为 $$w(\\mathbf{q}) = \\sqrt{\\det(\\mathbf{J}\\mathbf{J}^\\top)} = \\prod \\sigma_i$$ 。手臂伸直（边界奇异）或 6 轴腕部 $$q_5 = 0$$ 共线（内部奇异）时，$$\\sigma_{\\min} \\to 0$$ 且 $$w(\\mathbf{q}) \\to 0$$ ：速度椭球塌扁失去该方向移动能力，纯伪逆 $$\\mathbf{J}^+$$ 将微小径向速度放大 $$1/\\sigma_{\\min} \\to \\infty$$ 引发爆速；反之，力椭球半轴为 $$1/\\sigma_i$$ ，速度卡死的方向恰是骨架最能硬扛外力的方向。\n\n工程界采用 **阻尼最小二乘法防奇异爆速**（DLS），在跟踪目标中加入关节速度能量惩罚 $$\\lambda^2\\|\\dot{\\mathbf{q}}\\|^2$$ ：\n\n$$\n\\begin{aligned}\n\\min_{\\dot{q}} \\;& \\|J\\dot{q} - v_d\\|^2 + \\lambda^2 \\|\\dot{q}\\|^2 \\\\\n\\implies \\dot{q}_{\\text{DLS}} &= J^\\top(J J^\\top + \\lambda^2 I)^{-1} v_d\n\\end{aligned}\n$$\n\n下方零依赖纯 Python 3 代码对 2-DOF 臂（$$L_1 = 1.0, \\; L_2 = 0.8\\text{ m}$$）从 $$q_2 = 60^\\circ$$ 扫至 $$0.2^\\circ$$ ，对比纯伪逆与两档 DLS 的径向指令 $$\\mathbf{v}_d = (0.20, 0)\\text{ m/s}$$ 响应及静力对偶：\n\n```python\nimport math\nL1, L2 = 1.0, 0.8\ndef jac(q1, q2):\n    s1, c1, s12, c12 = math.sin(q1), math.cos(q1), math.sin(q1+q2), math.cos(q1+q2)\n    return [[-L1*s1-L2*s12, -L2*s12], [L1*c1+L2*c12, L2*c12]]\ndef dls(J, v, lam):\n    a, b, d = J[0][0]**2+J[0][1]**2+lam*lam, J[0][0]*J[1][0]+J[0][1]*J[1][1], J[1][0]**2+J[1][1]**2+lam*lam\n    det = a*d - b*b\n    u0, u1 = (d*v[0]-b*v[1])/det, (-b*v[0]+a*v[1])/det\n    qd = (J[0][0]*u0+J[1][0]*u1, J[0][1]*u0+J[1][1]*u1)\n    va = (J[0][0]*qd[0]+J[0][1]*qd[1], J[1][0]*qd[0]+J[1][1]*qd[1])\n    return max(abs(qd[0]), abs(qd[1])), math.hypot(v[0]-va[0], v[1]-va[1])\nfor deg in (60.0, 20.0, 5.0, 1.0, 0.2):\n    J = jac(0.0, math.radians(deg))\n    a, b, d = J[0][0]**2+J[0][1]**2, J[0][0]*J[1][0]+J[0][1]*J[1][1], J[1][0]**2+J[1][1]**2\n    disc = math.sqrt(max(0.0, (a-d)**2 + 4*b*b))\n    s1, s2 = math.sqrt(0.5*(a+d+disc)), math.sqrt(max(0.0, 0.5*(a+d-disc)))\n    p, _ = dls(J, (0.2, 0.0), 0.0); d1, e1 = dls(J, (0.2, 0.0), 0.1)\n    print(f'q2={deg:4.1f}° s2={s2:.4f} cond={s1/s2:6.1f} w={L1*L2*math.sin(math.radians(deg)):.4f} PINV={p:6.2f} DLS={d1:.3f} err={e1:.4f}')\nJ5 = jac(0.0, math.radians(5.0))\nfor tag, F in [('切向(0,-50)N', (0,-50)), ('径向(-50,0)N', (-50,0))]:\n    print(tag, '-> tau:', round(J5[0][0]*F[0]+J5[1][0]*F[1],2), round(J5[0][1]*F[0]+J5[1][1]*F[1],2))\n```\n\n扫角输出清晰呈现奇异爆速与阻尼保护的剪刀差：\n\n| 肘角 $$q_2$$ | $$\\sigma_2$$ | 条件数 $$\\kappa$$ | $$w$$ | **纯伪逆** | **DLS(0.10)** | **速度误差** |\n|---:|---:|---:|---:|---:|---:|---:|\n| `60.0°` | `0.4058` | `4.2` | `0.6928` | `0.40` | `0.382` | `0.0097` |\n| `20.0°` | `0.1410` | `13.8` | `0.2736` | `1.28` | `0.855` | `0.0657` |\n| `5.0°` | `0.0354` | `55.5` | `0.0697` | **`5.15`** | **`0.577`** | `0.1775` |\n| `1.0°` | `0.0071` | `277.9` | `0.0140` | **`25.78`** | **`0.129`** | `0.1990` |\n| `0.2°` | `0.0014` | `1389.4` | `0.0028` | **`128.92`** | **`0.026`** | `0.2000` |\n\n在 $$q_2 = 0.2^\\circ$$ 处纯伪逆飙至 **`128.92 rad/s`**，而 `DLS(0.10)` 全程稳控在 `0.855 rad/s` 以内；同期 $$q_2 = 5^\\circ$$ 静力对偶印证切向 `50 N` 需力矩 `-89.85 / -39.85 N·m`，径向仅需 `3.49 / 3.49 N·m`。\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)\n\n## 【可选深读】雅可比奇异值分解 SVD 与阻尼最小二乘条件数解析推导\n\n对雅可比作奇异值分解 $$\\mathbf{J} = \\mathbf{U}\\boldsymbol{\\Sigma}\\mathbf{V}^\\top = \\sum_{i=1}^{m} \\sigma_i \\mathbf{u}_i \\mathbf{v}_i^\\top$$ ，纯伪逆与 DLS 的谱展开分别为：\n\n$$\n\\begin{aligned}\nJ^+ &= \\sum_{i=1}^{m} \\frac{1}{\\sigma_i} v_i u_i^\\top, \\\\\nJ_{\\text{DLS}}^+ &= \\sum_{i=1}^{m}\n\\frac{\\sigma_i}{\\sigma_i^2 + \\lambda^2}\\, v_i u_i^\\top\n\\end{aligned}\n$$\n\n考察滤波增益 $$g(\\sigma_i) = \\sigma_i / (\\sigma_i^2 + \\lambda^2)$$ ：当 $$\\sigma_i \\gg \\lambda$$（正常方向），$$g(\\sigma_i) \\approx 1/\\sigma_i$$ 保持精确跟踪；当 $$\\sigma_i \\to 0$$（奇异方向），分子抢先归零使 $$g(\\sigma_i) \\approx \\sigma_i/\\lambda^2 \\to 0$$ 消灭发散！对 $$g(\\sigma)$$ 求导得其全局硬上界恰在 $$\\sigma = \\lambda$$ 处取得 $$g_{\\max} = 1/(2\\lambda)$$（如 $$\\lambda = 0.10, \\; \\|\\mathbf{v}_d\\| = 0.20$$ 时上限严格锁死为 `1.00 rad/s`），求解矩阵条件数封顶于 $$(\\sigma_1^2 + \\lambda^2)/\\lambda^2$$ 。在 7 轴冗余臂中还可叠加零空间投影 $$(\\mathbf{I} - \\mathbf{J}^+\\mathbf{J})\\dot{\\mathbf{q}}_0$$ ，持续沿可操作度梯度 $$\\nabla_{\\mathbf{q}} w$$ 主动避开奇异。\n\n依据：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)\n\n## 三、奇异区排雷与 MuJoCo 微分逆解边界\n\n落地微分控制须守三条红线：① **警惕内部奇异**（6 轴臂 $$q_5 = 0$$ 腕部共线与基座正上方肩部奇异同样降秩）；② **改用自适应阻尼**——正常区（$$\\sigma_{\\min} \\ge \\sigma_0$$）置 $$\\lambda = 0$$ 消除多余滞后，仅在奇异邻域平滑激活 $$\\lambda^2 = \\lambda_{\\max}^2(1 - (\\sigma_{\\min}/\\sigma_0)^2)$$ ；③ **联合二次规划（QP）硬约束**——将 DLS 与关节位置/速度限幅打包为在线 QP 求解，防止长轨迹触碰限位。\n\n依据：[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)\n\n## 使用时注意\n\n- 雅可比静力公式 $$\\boldsymbol{\\tau} = \\mathbf{J}^\\top \\mathbf{F}$$ 仅适用于准静态低速工况；高速大加速度运动时连杆惯性力与科氏力显著偏离静力近似，需引入下节刚体动力学方程。\n\n参考权威来源：[Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)](https://hades.mech.northwestern.edu/index.php/Modern_Robotics)；[MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)](https://manipulation.mit.edu/)；[MuJoCo 物理动力学与机器人仿真引擎官方版本发布流](https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8)。\n\n教学案例为合成微分运动学仿真情境，仅用于控制算法原理训练，现场部署必须配合关节硬限速、力矩安全门限及工业机器人安全标准校验。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "modern-robotics",
-        "version": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
+        "version": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
         "title": "Modern Robotics: Mechanics, Planning, and Control (Northwestern 开源教材)",
-        "author": "Northwestern University",
+        "author": "Northwestern University · Lynch & Park",
         "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S3顶级大学机器人学经典开源教材；支撑正逆运动学、雅可比矩阵与轨迹规划。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "西北大学 Lynch 与 Park 机器人学经典开源教材，系统涵盖 SE(3) 刚体变换、DH 与指数积正逆运动学、几何雅可比、拉格朗日动力学与力控基础。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
-        "id": "arxiv-cs-ro",
-        "version": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
-        "title": "arXiv cs.RO 机器人学、运动规划与具身感知论文流",
-        "author": "arXiv cs.RO",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1机器人前沿论文流；追踪运动学控制、SLAM与工业机械臂学习控制。",
+        "id": "mit-manipulation",
+        "version": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5",
+        "title": "MIT 6.4210: Robotic Manipulation — Perception, Planning, and Control (Russ Tedrake)",
+        "author": "MIT · Russ Tedrake",
+        "url": "https://manipulation.mit.edu/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Russ Tedrake 机器人操作公开课，提供空间位姿变换、微分逆运动学防奇异、物理接触力学与柔顺阻抗/导纳控制工程框架。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
-        "id": "arxiv-eess-sy",
-        "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f",
-        "title": "arXiv eess.SY 自动控制、系统辨识与工业优化论文流",
-        "author": "arXiv eess.SY",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1系统与控制前沿论文流；追踪PID/MPC状态空间控制与鲁棒稳定性研究。",
+        "id": "gh-mujoco-releases",
+        "version": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d",
+        "title": "MuJoCo 物理动力学与机器人仿真引擎官方版本发布流",
+        "author": "Google DeepMind · MuJoCo",
+        "url": "https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "MuJoCo 物理动力学与机器人仿真引擎官方发布流，支撑多刚体正逆动力学、雅可比微分求解与接触力数值验证。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "已知机械臂末端速度与关节速度满足 $$\\dot{\\mathbf{x}} = \\mathbf{J}(\\mathbf{q})\\dot{\\mathbf{q}}$$。根据虚功原理（能量守恒 $$\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\delta\\mathbf{x}$$），当末端执行器向工件施加静态接触力 $$\\mathbf{F}$$ 时，各关节电机需要提供的静态力矩 $$\\boldsymbol{\\tau}$$ 等于什么？",
+    "question": "某 2-DOF 平面机械臂接近完全伸直位形（肘角 $$q_2 \\to 0^\\circ$$）时，若控制器仍要求末端沿手臂伸直方向（径向）以恒定速度拉出，以下哪项物理与数学判断正确？",
     "options": [
-      "τ = J(q)^T · F（雅可比转置乘以末端力！无需矩阵求逆，连在奇异位形下也完全有定义）",
-      "τ = J(q)^(-1) · F（必须对雅可比求逆）",
-      "τ = J(q) · F（直接正乘雅可比矩阵）"
+      "雅可比行列式与最小奇异值趋近于零，纯伪逆会指令极大关节角速度导致爆速；而沿该径向承受静力时连杆骨架直接承力，所需关节力矩极小。",
+      "伸直位形是机械臂刚度最差、最容易弯折的方向，因此沿径向推压需要无穷大的关节电机保持力矩。",
+      "只要把伺服控制周期从 10 ms 缩短到 1 ms，纯雅可比逆矩阵就能在 q2 = 0° 处算出有限平稳的关节角速度。"
     ],
     "correctIndex": 0,
-    "explanation": "这就是机器人力学最美妙的对偶定理——**虚功原理与关节力矩映射**！由 $$\\boldsymbol{\\tau}^T \\delta\\mathbf{q} = \\mathbf{F}^T \\mathbf{J}\\delta\\mathbf{q}$$ 立刻得 **$$\\boldsymbol{\\tau} = \\mathbf{J}(\\mathbf{q})^T \\mathbf{F}$$**！当手臂伸直处于奇异点时，沿伸直方向的推力全部由连杆骨骼硬扛，关节电机只需极小力矩（$$\\mathbf{J}^T \\mathbf{F}$$ 甚至为 0），这正是重力补偿与柔顺阻抗力控的基石！"
+    "explanation": "在伸直奇异点 $$q_2 \\to 0^\\circ$$，$$\\det(\\mathbf{J}) = L_1 L_2 \\sin q_2 \\to 0$$，最小奇异值 $$\\sigma_2 \\to 0$$。纯伪逆将径向指令放大 $$1/\\sigma_2$$ 倍导致关节爆速；而由虚功对偶 $$\\boldsymbol{\\tau} = \\mathbf{J}^\\top \\mathbf{F}$$ 可知，速度受阻的径向恰是力椭球的长轴方向，结构本身承力而关节力矩趋近于零。"
   },
   "concepts": [
     "几何雅可比与速度映射",
@@ -215,18 +216,18 @@
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成机器人微分运动学与静力映射第 2 节编审：内置雅可比 SVD 与阻尼最小二乘条件数可选深读卡、虚功对偶推导、纯 Python 伸直奇异扫角与 DLS 对照仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "modern-robotics": "6d8c566de137d2d830179ab5b5f012edce3d12fdeeeb470c1c1ebf808d172cf9",
-      "arxiv-cs-ro": "5a8c6ce33795e68b59b51ab0f46e448f1b60653111a062d92618c1f2ffbe9ec2",
-      "arxiv-eess-sy": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f"
+      "modern-robotics": "0909a338805eb0fcd5db9c15bd56b158ed8147062c8b143078cf89dcd39f9d28",
+      "mit-manipulation": "5f7feb2fe65a58c8d542ca6af9550eb636ff7f586280b142d0c19abc8e7159e5",
+      "gh-mujoco-releases": "d9ba9744fbae4cf71c406e9b73ce4d0805deb2587d40bf38c4fd8165b4be115d"
     },
     "sourceUrls": {
       "modern-robotics": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
-      "arxiv-cs-ro": "https://export.arxiv.org/api/query?search_query=cat:cs.RO&sortBy=submittedDate&sortOrder=descending&max_results=5",
-      "arxiv-eess-sy": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5"
+      "mit-manipulation": "https://manipulation.mit.edu/",
+      "gh-mujoco-releases": "https://api.github.com/repos/google-deepmind/mujoco/releases?per_page=8"
     },
-    "contractHash": "ebb66c4bcfb3ea06c1ad5d80e5c337839807e2eea30aad54fef918b13d9ee2c5"
+    "contractHash": "6c1964069abed0aee205ea8143c2cb5138475589e878c5ebeba4708b05d6bf3e"
   }
 }

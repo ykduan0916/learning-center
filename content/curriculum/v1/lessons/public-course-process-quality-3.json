@@ -2,222 +2,233 @@
   "snapshot": {
     "unit": {
       "id": "public-course-process-quality-3",
-      "version": "2.0.0",
-      "title": "过程能力与规格边界：从 Cp/Cpk 到目标偏移",
-      "subtitle": "围绕稳定过程与规格限的比较，讲清 Cp、Cpk、Cpm 和单边指标的计算、解释与适用边界，并处理样本量、非正态和目标偏离下的结论降级。",
+      "version": "3.0.0",
+      "title": "过程能力与规格边界：Cp / Cpk / Cpm（田口损失）与非正态分布陷阱",
+      "subtitle": "联立求解潜在能力 Cp、偏心能力 Cpk 与田口目标偏移指数 Cpm，核查统计受控前提，并用纯 Python 揭示右偏威布尔工序错套正态 Cpk 导致 PPM 低估 30 倍的严重陷阱。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-process-quality-3-goal-1",
-          "statement": "能在过程受控、分布近似正态且样本量足够的前提下，计算并解释 $$C_p$$、$$C_{pk}$$、单边 $$C_{pu}/C_{pl}$$ 与 $$C_{pm}$$，判断能力不足主要来自波动过大、均值偏心还是偏离目标。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "联立计算潜在能力 Cp、偏心能力 Cpk 与田口目标偏移指数 Cpm，核验未统计受控时直接算 Cpk 的失效风险。",
+          "evidence": "能够精准区分 Cp/Cpk/Cpm 对离散度、偏心与目标损失的敏感性差异，并解释失控过程强算 Cpk 为何无法预测未来良率。"
         },
         {
           "id": "public-course-process-quality-3-goal-2",
-          "statement": "能检查控制状态、样本量、分布形态和目标值等边界条件，选择正态指标、数据变换或非参数指标，并说明结论的不确定性与适用限制。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "用纯 Python 对比右偏威布尔工序错套正态 Cpk 与分位数法（ISO 22514）估算出的 PPM 不良率巨大落差。",
+          "evidence": "能够运行非正态威布尔分位数仿真，定量核算误用正态假设带来的 PPM 低估倍数并选择正确的非正态能力评定方案。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-process-quality-3-start-1",
-          "statement": "测量误差与重复性",
-          "checkPrompt": "在规格、均值、标准差、目标和样本量已知时，怎样判断过程能力不足来自波动、偏心还是目标偏离？当分布非正态时，应怎样调整结论？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
-        },
-        {
-          "id": "public-course-process-quality-3-start-2",
-          "statement": "过程波动与控制图",
-          "checkPrompt": "在规格、均值、标准差、目标和样本量已知时，怎样判断过程能力不足来自波动、偏心还是目标偏离？当分布非正态时，应怎样调整结论？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "需先掌握第 2 节休哈特控制图与统计受控判定——切记过程能力评估必须在统计受控基线上进行。",
+          "checkPrompt": "某精密零件图纸公差为 `10.00 ± 0.50 mm`（目标中心 $$T = 10.00\\,\\text{mm}$$）。工艺统计受控且服从正态分布，实测均值 $$\\mu = 10.30\\,\\text{mm}$$，标准差 $$\\sigma = 0.06\\,\\text{mm}$$。关于该工艺的 $$C_p$$、$$C_{pk}$$ 与田口指数 $$C_{pm}$$，下列哪项判断正确？",
+          "ifUnknown": "先通过起点自测感知“高紧度但强偏心”下 Cpk 与 Cpm 的背离，再研读正文推导与非正态威布尔仿真。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 35,
+        "max": 50,
+        "basis": "含 Cp/Cpk/Cpm 田口损失推导、统计受控前提与 PPM 换算、右偏威布尔非正态纯 Python 对比及实战排雷练习。"
       },
       "materials": [
         {
           "id": "nist-capability",
-          "version": "f7f390073ce32cf8f91b1eaabad049810afc438863683e5b26d96eccf64f95c2"
+          "version": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818"
         },
         {
           "id": "nist-control",
-          "version": "da15ea3619ca37972b175dfe5bae686f782f872ab4235e6abbc15bc86f34c666"
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+        },
+        {
+          "id": "nist-spc-ewma",
+          "version": "efb9bf9b23cb595d0a7746802067f8848789b130d76320c2a17b3b2e72207192"
         }
       ],
       "activities": [
         {
           "id": "public-course-process-quality-3-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某合成过程的控制图无异常，直方图轻度右偏。USL=105，LSL=95，样本均值 101.5，样本标准差 1.2，目标 T=100，n=60。请计算 Cp、Cpk、Cpm，并判断这些数值能否直接作为最终能力结论，说明下一步应做什么。\n\nUSL=105；LSL=95；$$\\bar x=101.5$$；$$s=1.2$$；T=100；n=60；控制图稳定但分布轻度右偏。",
+          "instructions": "某精密轴承厂磨削滚道表面粗糙度 $$R_a$$，图纸仅规定单侧上限 $$\\text{USL} = 5.50\\,\\mu\\text{m}$$（物理自然下界为 `0`）。连续稳定生产后抽检大样本，检验发现数据呈显著右偏威布尔分布（形状参数 $$k = 1.6$$，尺度参数 $$\\lambda = 1.8\\,\\mu\\text{m}$$），样本均值 $$\\hat{\\mu} = 1.614\\,\\mu\\text{m}$$，标准差 $$\\hat{\\sigma} = 1.033\\,\\mu\\text{m}$$，中位数 $$Q_{0.5} = 1.431\\,\\mu\\text{m}$$，上 `99.865%` 分位数 $$Q_{0.99865} = 5.859\\,\\mu\\text{m}$$。质量部按惯例套用正态单边公式 $$C_{pu} = (\\text{USL} - \\hat{\\mu}) / (3\\hat{\\sigma})$$ 报出 `1.254`，宣称不良率不到 `85 PPM`。\n\n请完成三步诊断：\n1. 用 ISO 22514-2 分位数法计算该 **非正态** 工序的真实单边过程能力 $$C_{pu,p} = (\\text{USL} - Q_{0.5}) / (Q_{0.99865} - Q_{0.5})$$ ，并与错套正态得出的 `1.254` 对比；\n2. 依据威布尔右尾生存函数 $$S(x) = \\exp(-(x/\\lambda)^k)$$ 算出真实超差不良率 PPM，量化正态公式把真实废品风险低估了多少倍；\n3. 另一道双边对称公差工序 `10.00 ± 0.50 mm` 测得 $$C_p = 2.778$$、$$C_{pk} = 1.111$$，却在总成装配时频繁异响，请从 **Cpm** 田口二次损失视角给出根因解释与最省钱的改进优先级。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先算规格宽度和 $$3s$$，再看哪一侧离规格限更近；Cpm 的平方根内含目标偏移。",
+              "text": "套用 $$C_{pu,p} = (5.50 - 1.431) / (5.859 - 1.431)$$；威布尔真实超差率按 $$\\exp(-(5.50/1.8)^{1.6}) \\times 10^6$$ 计算；对于高 $$C_p$$ 低 $$C_{pm}$$ 工序，优先只需低成本调中而非大改设备。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "规格宽度为 10，$$6s=7.2$$，$$\\hat C_p=10/7.2=1.389$$。上侧 $$\\hat C_{pu}=(105-101.5)/(3\\times1.2)=3.5/3.6=0.972$$；下侧 $$\\hat C_{pl}=(101.5-95)/3.6=6.5/3.6=1.806$$，故 $$\\hat C_{pk}=0.972$$。中点为 100，偏心比例 $$k=1.5/5=0.3$$，复核得 $$1.389\\times0.7=0.972$$。目标偏移项为 $$(101.5-100)^2=2.25$$，$$s^2=1.44$$，故 $$\\hat C_{pm}=10/[6\\sqrt{3.69}]\\approx0.868$$。解释：最紧的是上侧，均值向 USL 偏移；Cpm 又因目标 100 低于均值而下降。边界：n=60 只达到较粗的“够大”起点，常用近似在 n≥25 才可用，而常规能力研究更稳妥地需要约 100 个独立观测；轻度右偏也使正态指标只能作近似。因此应把这些数值作为描述性初判，补充更充分的独立数据，检查分布并考虑 Box-Cox 或非参数指标；在证据不足时不要宣布最终能力合格。",
+              "text": "1. **ISO 22514 分位数过程能力**：$$C_{pu,p} = (5.50 - 1.431) / (5.859 - 1.431) = 4.069 / 4.428 = 0.919$$，远低于合格红线 `1.33`，甚至连 `1.00` 都未达到！正态公式误把对称 `3σ` 尾巴当作真实右尾，把能力虚高拔升至 `1.254`。\n2. **真实 PPM 与低估倍数**：$$(5.50 / 1.8)^{1.6} = (3.0556)^{1.6} \\approx 5.9723$$，真实超差率 $$\\exp(-5.9723) \\approx 0.0025483$$，即 **`2,548.3 PPM`** 。正态公式算出的 `83.9 PPM` 把真实废品率足足低估了 **`30.4` 倍** ！\n3. **田口 Cpm 视角与最省钱改法**：$$C_p = 2.778$$ 说明机床本身精密度极佳（$$\\sigma = 0.06\\,\\text{mm}$$），但 $$C_{pk} = 1.111$$ 意味着均值严重偏向一侧（$$|\\mu - T| = 0.30\\,\\text{mm}$$），导致田口 $$C_{pm} = 1.00 / (6\\sqrt{0.06^2 + 0.30^2}) = 0.545$$。大量零件虽勉强卡在公差带内，却集体堆在偏心边缘，配合间隙累积引发总成异响；最省钱的改法不是换机床，而是直接把工艺均值重新对准靶心 `10.00 mm`，几乎零硬件投入即可把 $$C_{pk}$$ 与 $$C_{pm}$$ 同步拉回 `2.78`。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-process-quality-3-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-process-quality-3-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "在规格、均值、标准差、目标和样本量已知时，怎样判断过程能力不足来自波动、偏心还是目标偏离？当分布非正态时，应怎样调整结论？",
+      "version": "3.0.0",
+      "baselinePrompt": "某精密零件图纸公差为 `10.00 ± 0.50 mm`（目标中心 $$T = 10.00\\,\\text{mm}$$）。工艺统计受控且服从正态分布，实测均值 $$\\mu = 10.30\\,\\text{mm}$$，标准差 $$\\sigma = 0.06\\,\\text{mm}$$。关于该工艺的 $$C_p$$、$$C_{pk}$$ 与田口指数 $$C_{pm}$$，下列哪项判断正确？",
       "transfer": {
         "id": "public-course-process-quality-3-transfer",
-        "version": "2.0.0",
-        "prompt": "某合成表面处理过程 USL=12，LSL=4，T=8；样本均值 7.2，样本标准差 1.1，中位数 6.9，$$p(0.00135)=3.2$$，$$p(0.99865)=10.8$$，n=200；控制图稳定，但分布明显右偏。请分别计算正态假设下的 Cp、Cpk 和非参数 Cnp、Cnpk，并说明当前证据更支持哪一种解释，还需要什么验证。\n\nUSL=12；LSL=4；T=8；$$\\bar x=7.2$$；$$s=1.1$$；中位数=6.9；$$p(0.00135)=3.2$$；$$p(0.99865)=10.8$$；n=200；控制图稳定；分布明显右偏。",
+        "version": "3.0.0",
+        "prompt": "一家汽车零部件供应商在量产审核（PPAP）中提交了一份耀眼的过程能力报告：样本量 `n = 100` 件，报告宣称 $$C_{pk} = 1.52$$，对应不良率不到 `6 PPM`。然而主机厂质量工程师现场调取原始生产记录后发现三个异常：① 该批 `100` 件在入检前已由自动光学分选机剔除了 `4` 件超差废品；② 控制图上白班均值在 `10.12 mm`、夜班均值在 `9.88 mm` 来回跳变；③ 该特性为端面跳动（天然零下界右偏分布）。\n\n请围绕 **统计受控前提与不良率 PPM 换算** 、 **Cp / Cpk / Cpm** 与 **非正态** 三个维度，逐条揭穿这份 `Cpk = 1.52` 报告的失真机理，并写出合法合规的重测与核算步骤。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的三项造假/失真机理拆解",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "合规过程能力重测与汇报方案",
             "type": "text"
           }
         ],
-        "reference": "正态假设下：$$\\hat C_p=8/(6\\times1.1)=8/6.6=1.212$$；$$\\hat C_{pu}=(12-7.2)/(3\\times1.1)=4.8/3.3=1.455$$；$$\\hat C_{pl}=(7.2-4)/3.3=3.2/3.3=0.970$$，故 $$\\hat C_{pk}=0.970$$。非参数指标：分位点跨度为 $$10.8-3.2=7.6$$，$$\\hat C_{np}=8/7.6=1.053$$；$$\\hat C_{npk}=\\min(12-6.9,6.9-4)/(7.6/2)=\\min(5.1,2.9)/3.8=0.763$$。解释：正态 Cpk 显示最紧一侧接近 1，但明显右偏时，均值—标准差与正态尾部覆盖可能不可靠；非参数 Cnpk 用中位数和尾部百分位，显示下侧余量更紧。当前证据更支持“不应直接采用正态 Cpk 作最终结论”，应优先报告非参数结果或先做成功的数据变换再重算。仍需验证抽样代表性、测量系统、分位数估计稳定性和过程长期稳定性；n=200 有帮助，但不能替代这些核查。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "1. **三项失真机理**：第一，**全检截尾刷数**——剔除 `4` 件超差件后再算能力，强行砍掉分布尾部，把原本 `40,000 PPM` 的真实废品率伪装成 `6 PPM`，严重违背抽样代表性；第二，**违反统计受控前提**——白夜班均值跳变说明过程存在显著特殊原因失控（双峰分布），此时任何静态 `Cpk` 都没有可预测性，下周夜班温度稍偏就可能批量报废；第三，**右偏几何量错套正态**——端面跳动天然大于零呈右偏，硬套对称正态 `Cpk` 会严重低估右尾超差风险。\n2. **合规重测方案**：先移除分选截尾，采集全量未剔除的原始有序生产样本；建立合理子组控制图，查明并消除白夜班跳变根因直至连续 `20–25` 组统计受控；随后对受控数据做正态性检验（如 Anderson-Darling），针对右偏端面跳动采用威布尔/对数正态拟合或 ISO 22514 分位数法计算 $$C_{pu,p}$$，并同步报告 `95%` 置信下限与真实尾部 PPM。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "指标计算与瓶颈判断",
+          "label": "Cp / Cpk / Cpm 田口损失与统计受控前提",
           "anchors": [
             {
               "level": 0,
-              "description": "只能背公式或把 Cp 当作完整能力结论"
+              "description": "认为只要算出的 Cpk 大于 1.33 就代表工序稳定且完美，忽视过程是否受控及田口目标偏移损失。"
             },
             {
               "level": 1,
-              "description": "能算出 Cp、Cpk 或 Cpm，但对偏心、目标与单边规格的解释不完整"
+              "description": "能计算 Cp 与 Cpk，但未能阐明 Cpm 引入目标偏移惩罚的物理经济意义，或未强调统计受控的先决条件。"
             },
             {
               "level": 2,
-              "description": "能按规格、均值、标准差和目标逐步计算，指出波动、偏心或目标偏离哪个是主瓶颈，并说明指标回答的问题"
+              "description": "联立辨析 Cp、Cpk 与 Cpm 的差异，精准定位调中优先策略，并严格把关统计受控前提与样本截尾陷阱。"
             }
           ],
-          "remediation": "回到第2、3节，用不同数值重做“先算中点与 3s，再取两侧最小值”的流程，并强制写出每个指标的适用前提。",
+          "remediation": "复核第 1、2 节田口二次损失函数推导与正态 PPM 对照表，对比“高紧度强偏心”案例中 Cpk 与 Cpm 的分叉。",
           "goalIds": [
             "public-course-process-quality-3-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "边界条件与结论降级",
+          "label": "非正态分布识别与 ISO 22514 分位数能力核算",
           "anchors": [
             {
               "level": 0,
-              "description": "忽略控制状态、样本量或分布假设，直接给最终能力结论"
+              "description": "对粗糙度、圆度、跳动等天然零下界偏态特性仍盲目套用标准正态 Cpk 与正态 PPM 换算。"
             },
             {
               "level": 1,
-              "description": "知道要检查条件，但遇到非正态或小样本时仍把正态指标当作最终答案"
+              "description": "知道偏态分布不能直接套正态公式，但不会用分位数法或生存函数定量核算真实不良率。"
             },
             {
               "level": 2,
-              "description": "能先查控制图与样本量，再检查分布；在非正态时选择变换或非参数指标，并明确报告不确定性与不能下结论的部分"
+              "description": "熟练运用 ISO 22514 分位数法与分布拟合计算非正态能力，定量揭示错套正态带来的数十倍 PPM 低估风险。"
             }
           ],
-          "remediation": "用第4节流程逐项核对，并针对同一数据分别写出“可报告的描述”与“不可宣称的结论”。",
+          "remediation": "复跑第 3 节纯 Python 威布尔脚本，重点理解分母从正态 `3σ` 替换为真实单侧尾距 `Q99.865 - Q50` 的几何含义。",
           "goalIds": [
             "public-course-process-quality-3-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "本节采用过程能力多指标辨析与非正态分布核查双项量规自评，程序核查提交完整度；教学算例为合成工业数据，正式量产审核须遵循客户适用的 ISO 22514 或行业规范。"
     },
     "dataset": {
       "id": "public-course-process-quality-3-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "三类对称公差 Cp/Cpk/Cpm 对照与右偏威布尔非正态 PPM 仿真情境",
+      "provenance": "依据 NIST/SEMATECH 工程统计手册过程能力章节、ISO 22514 分位数准则与田口质量损失函数构建的教学合成情境。",
+      "purpose": "训练学习者联立诊断 Cp/Cpk/Cpm、核验统计受控与 PPM 换算条件，并定量测算右偏分布错套正态公式的巨大误差。",
+      "grain": "3 组正态加工参数截面与 1 组右偏威布尔（k=1.6, λ=1.8）表面粗糙度解析分位数与尾概率对照。",
+      "coverage": "涵盖 Cp、Cpk、Cpm、正态 PPM、ISO 22514 分位数能力指数及真实威布尔生存函数 PPM 低估倍率。",
+      "timeSemantics": "统计受控稳态分布截面分析，不含时间漂移项。",
       "limitations": [
-        "只覆盖双侧与单边能力指标、目标偏移和常用非正态替代；未展开测量系统分析、抽样设计、控制图具体判异规则与过程改进实验。",
-        "数值例子均为合成；门槛值（如 Cpk 至少为 1）是管理选择，不是统计定律，实际结论需用本厂测量系统、稳定基线和足够样本验证。",
-        "非参数指标依赖分位数估计，极端尾部与样本代表性仍需单独核查；未提供真实分布拟合或完整的置信区间计算。"
+        "样本分位数法在极端尾部（0.135% / 99.865%）估计方差较大，工程上直接取经验分位数通常需要较大样本量（常建议 n >= 250）或采用参数分布拟合导出分位数。",
+        "田口损失系数 k 需结合具体下游装配返工与保修索赔成本标定，Cpm 本身仅提供无量纲相对度量。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 过程能力与规格边界：从 Cp/Cpk 到目标偏移\n\n围绕稳定过程与规格限的比较，讲清 Cp、Cpk、Cpm 和单边指标的计算、解释与适用边界，并处理样本量、非正态和目标偏离下的结论降级。\n\n## 学完能做什么\n\n- 能在过程受控、分布近似正态且样本量足够的前提下，计算并解释 $$C_p$$、$$C_{pk}$$、单边 $$C_{pu}/C_{pl}$$ 与 $$C_{pm}$$，判断能力不足主要来自波动过大、均值偏心还是偏离目标。\n- 能检查控制状态、样本量、分布形态和目标值等边界条件，选择正态指标、数据变换或非参数指标，并说明结论的不确定性与适用限制。\n\n## 先确认受控，再谈能力：规格宽度与自然波动\n\n过程能力不是单独由产品好坏决定，而是把稳定过程的自然波动与规格宽度放在同一把尺子上。先要有控制图给出的稳定基线：点子在控制限内且呈随机模式，才可把波动主要视为普通原因；若出现超限、趋势或分层，应先调查可查明原因，不能把不稳定数据直接当作能力结论。设双侧规格为 LSL 与 USL，过程标准差为 $$\\sigma$$，常用自然波动宽度写成 $$6\\sigma$$。基本能力比是\n\n$$\nC_p=\\frac{USL-LSL}{6\\sigma}\n$$\n\n分子是规格允许的宽度，分母是过程自然宽度。$$C_p=1$$ 表示规格宽度恰好等于 $$6\\sigma$$；$$C_p>1$$ 表示规格相对更宽，但前提是过程中心没有把一侧余量吃掉。$$C_p$$ 只回答“波动相对规格有多大”，不回答“中心偏不偏”。\n| 指标 | 分子 | 分母 | 主要问题 |\n|---|---|---|---|\n| $$C_p$$ | $$USL-LSL$$ | $$6\\sigma$$ | 规格宽度相对总波动是否足够 |\n| $$C_{pk}$$ | 最近规格距离 | $$3\\sigma$$ | 偏心后最紧一侧余量 |\n| $$C_{pm}$$ | $$USL-LSL$$ | $$6\\sqrt{\\sigma^2+(\\mu-T)^2}$$ | 波动与目标偏离共同造成的有效宽度 |\n\n依据：[6.1.6. What is Process Capability? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[6.3.1. What are Control Charts? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## Cp 到 Cpk：用偏心因子拆开“波动”和“位置”\n\n把规格中点记为 $$m=\\frac{USL+LSL}{2}$$。若均值 $$\\mu$$ 偏离 $$m$$，最靠近均值的那一侧规格会先成为瓶颈。定义偏心比例\n\n$$\nk=\\frac{|m-\\mu|}{(USL-LSL)/2},\\quad C_{pk}=C_p(1-k)\n$$\n\n当均值位于规格内时，$$0\\le k\\le 1$$；越接近 1，偏心越大。等价地，分别算上、下侧能力：\n\n$$\nC_{pu}=\\frac{USL-\\mu}{3\\sigma},\\quad C_{pl}=\\frac{\\mu-LSL}{3\\sigma},\\quad C_{pk}=\\min(C_{pu},C_{pl})\n$$\n\n这解释了为什么 $$C_p$$ 高而 $$C_{pk}$$ 低：波动可能不大，但中心偏向一侧。步骤是先算 $$m$$ 和规格半宽，再算 $$3\\sigma$$，然后分别求两侧距离与 $$3\\sigma$$ 的比，最后取较小者，并用 $$C_p(1-k)$$ 复核。若两侧指标差异很大，改进方向通常是移动中心；若两侧都低，才优先考虑缩小波动。\n\n依据：[6.1.6. What is Process Capability? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)\n\n## Cpm、目标值与单边规格：同一过程的不同问法\n\n$$C_{pm}$$ 把目标 $$T$$ 放进分母：\n\n$$\nC_{pm}=\\frac{USL-LSL}{6\\sqrt{\\sigma^2+(\\mu-T)^2}}\n$$\n\n当均值等于目标 $$T$$ 时，$$C_{pm}=C_p$$；若同时 $$T=m$$，则 $$C_{pm}=C_p=C_{pk}$$；当均值偏离 $$T$$ 时，即使 $$C_{pk}$$ 不低，$$C_{pm}$$ 也会下降。它回答的是“过程是否围绕目标紧密分布”，而 $$C_{pk}$$ 回答“最紧一侧规格余量够不够”。单边规格只限制一个方向：仅有上规格时用 $$C_{pu}=\\frac{USL-\\mu}{3\\sigma}$$；仅有下规格时用 $$C_{pl}=\\frac{\\mu-LSL}{3\\sigma}$$。双侧时还有\n\n$$\nC_p=\\frac{C_{pu}+C_{pl}}{2},\\quad C_{pk}=\\min(C_{pu},C_{pl})\n$$\n\n例如 USL=12、LSL=4、T=6、μ=8、σ=1：$$C_p=8/6\\approx1.33$$，$$C_{pk}=\\min(4/3,4/3)\\approx1.33$$，但 $$C_{pm}=8/[6\\sqrt{1+(8-6)^2}]\\approx0.60$$。过程在规格内，却远离目标。选择指标前先问规格和目标是谁：如果偏离目标本身造成损失，$$C_{pm}$$ 更能暴露问题。\n\n依据：[6.1.6. What is Process Capability? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)\n\n## 边界条件：样本量、非正态与结论降级\n\n能力指标是估计量，不是过程的永久标签。先看控制状态：控制图超限或呈系统性模式时，优先查可查明原因；全在控制限内但非随机，也不能直接宣布稳定。再看样本量：部分近似在 $$n\\ge 25$$ 时才可用，约 50 个独立观测常被视为“够大”的粗略起点，而常规能力研究更稳妥地需要约 100 个独立观测；样本越小，$$\\hat C_{pk}$$ 的抽样波动越大，可用近似区间\n$$\n\\hat C_{pk}\\pm z_{1-\\alpha/2}\\sqrt{\\frac{1}{9n}+\\frac{\\hat C_{pk}^{2}}{2(n-1)}}\n$$\n提醒不确定性。然后看分布：常用 $$C_p$$、$$C_{pk}$$、$$C_{pm}$$ 假设正态；明显偏斜或厚尾时，可先做 Box-Cox 等变换，或改用基于分位数的非参数指标\n$$\n\\hat C_{np}=\\frac{USL-LSL}{p(0.99865)-p(0.00135)}\n$$\n$$\n\\hat C_{npk}=\\frac{\\min(USL-\\text{median},\\text{median}-LSL)}{(p(0.99865)-p(0.00135))/2}\n$$\n其中 $$p(0.99865)$$ 与 $$p(0.00135)$$ 分别接近正态下均值上下 $$3\\sigma$$ 的分位点。若这些条件无法满足，只能报告描述性指标并缩小结论，不应把一次计算当成能力认证。\n\n依据：[6.1.6. What is Process Capability? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[6.3.1. What are Control Charts? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 稳定但有偏的合成过程：Cp 高不等于最紧一侧够用\n\n设一个合成过程的规格为 USL=52、LSL=40，目标 T=46；从受控过程取得 n=120 个独立观测，$$\\bar x=47.2$$、$$s=1.8$$，直方图近似正态。步骤一，算规格宽度与过程宽度：$$USL-LSL=12$$、$$6s=10.8$$，故 $$\\hat C_p=12/10.8=1.111$$。步骤二，算两侧：$$\\hat C_{pu}=(52-47.2)/(3\\times1.8)=4.8/5.4=0.889$$，$$\\hat C_{pl}=(47.2-40)/5.4=7.2/5.4=1.333$$，所以 $$\\hat C_{pk}=0.889$$。步骤三，用偏心因子复核：中点为 46，$$k=|46-47.2|/6=0.2$$，$$1.111\\times(1-0.2)=0.889$$。步骤四，算目标偏移：$$\\hat C_{pm}=12/[6\\sqrt{1.8^2+(47.2-46)^2}]\\approx0.925$$。结论：波动相对规格不算离谱，但均值偏向 USL，上侧余量是主瓶颈；目标 46 也低于均值，所以 $$C_{pm}$$ 低于 $$C_p$$。若目标改为 47.2，$$C_{pm}$$ 会回到约 1.111。这里 n=120 只说明估计相对不那么单薄，不等于免检；最终判断仍应附上控制状态、抽样代表性和不确定性。\n\n依据：[6.1.6. What is Process Capability? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[6.3.1. What are Control Charts? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 把一次漂亮指标当成稳定证书\n\n合成反例：某过程 USL=10.2、LSL=9.8，$$\\bar x=10.0$$、$$s=0.05$$，算得 $$\\hat C_p=\\hat C_{pk}=1.333$$，有人据此宣布“能力充足”。但控制图显示连续上升趋势，最后一点越过上控制限，直方图还明显右偏。错误在于：把一次样本计算当成稳定过程的证书。趋势和超限提示存在可查明原因，过程尚未建立稳定基线；右偏又使依赖正态尾部的 $$C_p/C_{pk}$$ 解释不可靠。正确做法是先调查并消除趋势或超限原因，确认过程受控，再检查样本量与分布，必要时做变换或改用非参数指标。即使指标数值好看，也不能覆盖控制状态和分布假设的失效。\n\n依据：[6.1.6. What is Process Capability? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[6.3.1. What are Control Charts? / 结构块 1](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 只覆盖双侧与单边能力指标、目标偏移和常用非正态替代；未展开测量系统分析、抽样设计、控制图具体判异规则与过程改进实验。\n- 数值例子均为合成；门槛值（如 Cpk 至少为 1）是管理选择，不是统计定律，实际结论需用本厂测量系统、稳定基线和足够样本验证。\n- 非参数指标依赖分位数估计，极端尾部与样本代表性仍需单独核查；未提供真实分布拟合或完整的置信区间计算。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 过程能力与规格边界：Cp / Cpk / Cpm（田口损失）与非正态分布陷阱\n\n第 2 节解决了“产线稳不稳”的问题，但一条绝对平稳的产线照样可能源源不断生产废品——因为“稳定”说的是过程自身一致，而“合格”说的是过程宽窄配得上客户图纸公差。工业界用过程能力指数把“过程之声（$$6\\sigma$$）”与“客户之声（$$\\text{USL} - \\text{LSL}$$）”放上同一把尺子。依据 NIST/SEMATECH 工程统计手册，本节联立推导 **Cp** 、 **Cpk** 与田口 **Cpm** ，划清 **统计受控前提与不良率 PPM 换算** 红线，并用纯 Python 拆穿 **非正态** 工序错套正态公式的惊人陷阱。\n\n## 学完能做什么\n\n- 联立计算潜在能力 Cp、偏心能力 Cpk 与田口目标偏移指数 Cpm，核验未统计受控时直接算 Cpk 的失效风险。\n- 用纯 Python 对比右偏威布尔工序错套正态 Cpk 与分位数法（ISO 22514）估算出的 PPM 不良率巨大落差。\n\n## 一、Cp、Cpk 与田口目标偏移指数 Cpm 的几何与经济意义\n\n假定双边对称规格为 $$[\\text{LSL}, \\text{USL}]$$，工程理想目标值为 $$T = (\\text{USL} + \\text{LSL}) / 2$$，受控正态工序的均值为 $$\\mu$$、标准差为 $$\\sigma$$。三个核心能力指数层层递进：\n\n1. **潜在能力指数 Cp**：只比较公差总宽度与过程 `6σ` 自然宽度，完全不管均值歪不歪：\n\n$$\nC_p = \\frac{\\text{USL} - \\text{LSL}}{6\\sigma}\n$$\n\n它回答的是“假如把机床完美调到靶心，这台设备天花板有多高”。\n2. **实际偏心能力指数 Cpk**：同时衡量离上限和下限哪一侧更危险，取两者中较小值：\n\n$$\n\\begin{aligned}\nC_{pk} &= \\min(C_{pu},\\; C_{pl}), \\\\\nC_{pu} &= \\frac{\\text{USL} - \\mu}{3\\sigma}, \\\\\nC_{pl} &= \\frac{\\mu - \\text{LSL}}{3\\sigma}\n\\end{aligned}\n$$\n\n恒有 $$C_{pk} \\le C_p$$，当且仅当 $$\\mu = T$$ 时取等号。只要 $$C_p$$ 远高于 $$C_{pk}$$，说明硬件精密度其实很强，优先花极低成本做均值对中即可见效。\n3. **田口目标偏移指数 Cpm**：传统阶梯合格观认为“卡在规格线内 `0.001 mm` 就零损失，越过 `0.001 mm` 才全损”。质量大师田口玄一指出，偏离理想目标 $$T$$ 的产品在装配配合与寿命衰减上已产生连续经济损失 $$L(Y) = k(Y - T)^2$$，其期望损失正比于均方误差 $$\\mathbb{E}[(Y - T)^2] = \\sigma^2 + (\\mu - T)^2$$。于是定义围绕靶心的广义标准差 $$\\sigma_T = \\sqrt{\\sigma^2 + (\\mu - T)^2}$$，得到 **Cpm** ：\n\n$$\n\\begin{aligned}\n\\sigma_T &= \\sqrt{\\sigma^2 + (\\mu - T)^2}, \\\\\nC_{pm} &= \\frac{\\text{USL} - \\text{LSL}}{6\\sigma_T}\n\\end{aligned}\n$$\n\n注意这个极具洞察力的性质：哪怕某设备极其精密（$$\\sigma$$ 很小）令 $$C_{pk}$$ 依然勉强超过 `1.1`，只要均值远离靶心 $$T$$，分母中的 $$(\\mu - T)^2$$ 就会让 $$C_{pm}$$ 断崖式暴跌，强力倒逼工艺回归靶心！\n\n依据：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 二、统计受控前提与不良率 PPM 换算边界\n\n工业合同经常把过程能力与每百万件不良数（PPM）直接挂钩。在 **完全居中且严格正态受控** 条件下，单侧超差概率为 $$\\Phi(-3 C_{pk})$$，双侧总不良率为 $$2\\Phi(-3 C_{pk}) \\times 10^6$$（若高度偏心靠近单侧，则由危险单侧主导，不良率趋近 $$\\Phi(-3 C_{pk}) \\times 10^6$$）：\n\n| 正态居中 $$C_{pk}$$ 档位 | 双侧理论不良率（PPM） | 单侧主导理论不良率（PPM） | 典型工业工程定位 |\n|---|---:|---:|---|\n| `1.00`（3σ 边线） | `2,699.8` | `1,349.9` | 勉强匹配公差，轻微漂移即批量报废 |\n| **`1.33`**（4σ 门槛） | **`63.3`** | `31.7` | 常规制造业量产准入基准红线 |\n| **`1.67`**（5σ 高精） | **`0.57`** | `0.29` | 汽车核心安全件与新产线验收标准 |\n| `2.00`（6σ 标杆） | `0.002` | `0.001` | 航空与半导体关键工艺极高裕度 |\n\n这里潜伏着最致命的工程前提—— **统计受控前提与不良率 PPM 换算** 必须先过控制图一关！如果过程根本未受控（例如白夜班换班跳变、设备温漂或双模具混线），此时收集一批历史数据算出的“纸面 `Cpk`”只是过去混合态的一张静态快照，既不能代表工序真实能力，更无法预测明天生产会不会突然冒出 `5%` 的废品。此外，过程能力评估还必须满足 **正态性假设** ；一旦底层物理特性呈偏态分布，上表中的 PPM 换算会瞬间崩溃。\n\n依据：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)\n\n## 三、纯 Python 仿真：Cp / Cpk / Cpm 联算与右偏威布尔非正态陷阱\n\n现实车间里大量关键质量特性天生 **非正态** ：表面粗糙度 $$R_a$$、同轴度、平面度、清洁度颗粒数均有不可逾越的“零下界”，数据天然向右拖着一条长尾。针对偏态分布，ISO 22514-2 标准放弃了对称的 `3σ`，改用真实分布的中位数 $$Q_{0.5}$$ 与对应正态 `±3σ` 尾概率的真实分位数 $$Q_{0.00135}$$、$$Q_{0.99865}$$ 计算分位数过程能力（以单侧上限 $$\\text{USL}$$ 为例）：\n\n$$\nC_{pu,p} = \\frac{\\text{USL} - Q_{0.5}}{Q_{0.99865} - Q_{0.5}}\n$$\n\n下方零依赖纯 Python 3 脚本同时验证两件事：① 对比三组对称公差（`10.00 ± 0.50 mm`）工序的 `Cp / Cpk / Cpm` 分叉；② 针对右偏威布尔表面粗糙度（$$k = 1.6, \\lambda = 1.8\\,\\mu\\text{m}, \\text{USL} = 5.5\\,\\mu\\text{m}$$），精确对比错套正态公式与 ISO 22514 分位数法及真实威布尔生存函数 PPM 的巨大落差：\n\n```python\nimport math\n\ndef norm_cdf(z):\n    return 0.5 * math.erfc(-z / math.sqrt(2.0))\n\nlsl, usl, tgt = 9.50, 10.50, 10.00\nfor name, mu, sig in [(\"居中稳态\", 10.00, 0.10),\n                      (\"轻度偏心\", 10.20, 0.10),\n                      (\"高紧度强偏心\", 10.30, 0.06)]:\n    cp = (usl - lsl) / (6.0 * sig)\n    cpk = min((usl - mu) / (3.0 * sig), (mu - lsl) / (3.0 * sig))\n    cpm = (usl - lsl) / (6.0 * math.sqrt(sig**2 + (mu - tgt)**2))\n    ppm = (norm_cdf((lsl - mu) / sig) + (1.0 - norm_cdf((usl - mu) / sig))) * 1e6\n    print(f\"{name:6s}: Cp={cp:.3f}, Cpk={cpk:.3f}, Cpm={cpm:.3f}, 正态PPM={ppm:.1f}\")\n\nk_w, lam_w, usl_w = 1.6, 1.8, 5.5\nmean_w = lam_w * math.gamma(1.0 + 1.0 / k_w)\nvar_w = (lam_w**2) * (math.gamma(1.0 + 2.0 / k_w) - math.gamma(1.0 + 1.0 / k_w)**2)\nstd_w = math.sqrt(var_w)\ncpu_norm = (usl_w - mean_w) / (3.0 * std_w)\nppm_norm = (1.0 - norm_cdf((usl_w - mean_w) / std_w)) * 1e6\n\nq50 = lam_w * (-math.log(0.5)) ** (1.0 / k_w)\nq99865 = lam_w * (-math.log(1.0 - 0.99865)) ** (1.0 / k_w)\ncpu_iso = (usl_w - q50) / (q99865 - q50)\nppm_true = math.exp(-((usl_w / lam_w) ** k_w)) * 1e6\nprint(f\"Weibull: mu={mean_w:.3f}, sd={std_w:.3f}, Q50={q50:.3f}, Q99.865={q99865:.3f}\")\nprint(f\"错套正态: Cpu={cpu_norm:.3f}, 预测PPM={ppm_norm:.1f}\")\nprint(f\"ISO分位数: Cpu_p={cpu_iso:.3f}, 真实PPM={ppm_true:.1f} (低估={ppm_true/ppm_norm:.1f}x)\")\n```\n\n仿真输出呈现出极具冲击力的两组对比结果：\n\n| 加工场景（`10.00 ± 0.50 mm`） | 潜在 $$C_p$$ | 实际 $$C_{pk}$$ | 田口 $$C_{pm}$$ | 理论 PPM | 工程诊断决策 |\n|---|---:|---:|---:|---:|---|\n| **居中稳态**（$$\\mu=10.00, \\sigma=0.10$$） | `1.667` | `1.667` | `1.667` | `0.6` | 居中且精密度高，维持监控即可 |\n| **轻度偏心**（$$\\mu=10.20, \\sigma=0.10$$） | `1.667` | `1.000` | `0.745` | `1,349.9` | 潜在能力充足，调中回靶心立降废品 |\n| **高紧度强偏心**（$$\\mu=10.30, \\sigma=0.06$$） | **`2.778`** | `1.111` | **`0.545`** | `429.1` | $$C_{pk}$$ 看似过 `1.1`，田口 $$C_{pm}$$ 亮红灯告警 |\n\n而在右偏威布尔表面粗糙度算例中（$$\\mu = 1.614, \\sigma = 1.033, Q_{0.5} = 1.431, Q_{0.99865} = 5.859\\,\\mu\\text{m}$$），正态公式把单边能力虚报为 **`1.254`** 、预测不良率仅 **`83.9 PPM`** ；真实 ISO 22514 分位数能力实际只有 **`0.919`** ，真实超差率高达 **`2,548.3 PPM`** ——盲目套用正态公式把客户退货风险整整低估了 **`30.4` 倍** ！\n\n依据：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 四、非正态工序处理路径与过程能力排雷\n\n面对真实产线的能力审核，工程师须守住三条防线：\n1. **非正态数据三步处置法**：先查偏态是否由特殊原因混料或异常值引起——若是，先清故障而非盲目拟合分布；确认属于天然物理偏态后，可选择 ① 参数分布拟合（威布尔、对数正态、伽马）导出精确分位数与尾部 PPM，或 ② Box-Cox / Johnson 幂变换转正态后再算能力（切记连同规格限一起变换！），或 ③ 样本量充足时直接按 ISO 22514 分位数法核算。\n2. **严禁拿小样本点估计充当铁板结论**：样本量 `n = 30` 时，$$\\hat{C}_{pk}$$ 的抽样不确定度极宽（真值 `1.33` 时 `95%` 置信区间可宽至 `[0.97, 1.69]`）。工程签收必须报告 $$C_{pk}$$ 的单侧 `95%` 置信下限，关键量产验证建议不少于 `100` 件未截尾连续样本。\n3. **识破“全检分选后算 Cpk”的纸面游戏**：把超差件先挑走再测剩下零件算出的高 `Cpk`，衡量的是分选机的筛选结果而非制造工艺的能力——既掩盖了真实制造成本，也隐藏了漏检流入客户端的灾难风险。\n\n依据：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)\n\n## 使用时注意\n\n- 任何 `Cp / Cpk / Cpm` 评估都必须建立在“量具 MSA 合格 + 控制图统计受控”的先后顺序之上；本节暂采用单一受控标准差，短期设备潜能（`Cpk`）与长期跨班表现（`Ppk`）的组间漂移拆解将在后续课程深入展开。\n- 直接使用经验分位数估计 `99.865%` 极端尾部需较大样本量；样本偏少时优先选用通过拟合优度检验的参数分布族计算理论分位数。\n\n参考权威来源：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)；[NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm)。\n\n教学案例为合成制造过程能力算例，仅用于质量工程原理与方法论训练，不替代具体客户或行业量产审核协议。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
         "id": "nist-capability",
-        "version": "f7f390073ce32cf8f91b1eaabad049810afc438863683e5b26d96eccf64f95c2",
-        "title": "6.1.6. What is Process Capability?",
-        "author": "www.itl.nist.gov",
+        "version": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818",
+        "title": "Process Capability",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 工程统计手册过程能力权威章节，规范定义 Cp、Cpk、Cpm 田口指数、PPM 换算及非正态处理准则。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "nist-control",
-        "version": "da15ea3619ca37972b175dfe5bae686f782f872ab4235e6abbc15bc86f34c666",
-        "title": "6.3.1. What are Control Charts?",
-        "author": "www.itl.nist.gov",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+        "title": "Control Charts",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 控制图章节，明确统计受控作为一切过程能力评估不可跳过的前提条件。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-spc-ewma",
+        "version": "efb9bf9b23cb595d0a7746802067f8848789b130d76320c2a17b3b2e72207192",
+        "title": "NIST/SEMATECH 工程统计手册：EWMA 与 CUSUM 微小漂移控制图",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST/SEMATECH 统计过程控制进阶手册，衔接过程均值漂移监控与长期能力保持。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某稳定过程 USL=10.0，LSL=6.0，样本均值 8.6，s=0.6，目标 T=8.0，n=120，分布近似正态。下列哪种判断最完整？",
+    "question": "某精密零件图纸公差为 `10.00 ± 0.50 mm`（目标中心 $$T = 10.00\\,\\text{mm}$$）。工艺统计受控且服从正态分布，实测均值 $$\\mu = 10.30\\,\\text{mm}$$，标准差 $$\\sigma = 0.06\\,\\text{mm}$$。关于该工艺的 $$C_p$$、$$C_{pk}$$ 与田口指数 $$C_{pm}$$，下列哪项判断正确？",
     "options": [
-      "Cp=1.11，已经大于 1，所以过程能力充足，不必再看 Cpk 或 Cpm。",
-      "Cp=1.11，Cpk=0.78，Cpm 约为 0.79；主要瓶颈是均值偏向 USL 一侧且偏离目标，应优先核实并缩小偏心。",
-      "Cpk=1.11，因为 Cp 已经扣除偏心；Cpm 只在单边规格时使用。"
+      "Cp = 2.778 极高，Cpk = 1.111 尚可，但田口指数 Cpm 跌至 0.545 —— 严重偏离靶心，最经济改法是直接调中。",
+      "只要 Cpk 大于 1.00，田口指数 Cpm 就必然大于 1.00，无需关心均值是否偏离图纸中心。",
+      "该工艺标准差太大导致 Cp 偏低，必须立刻斥巨资更换更高精密度的机床主轴。"
     ],
-    "correctIndex": 1,
-    "explanation": "Cp=(10-6)/(6×0.6)=1.11；Cpu=(10-8.6)/(3×0.6)=0.78，Cpl=(8.6-6)/1.8=1.44，故 Cpk=0.78；Cpm=4/[6√(0.6²+(8.6-8)²)]≈0.79。A 只看规格宽度，漏掉偏心与目标；C 把 Cp 与 Cpk 的关系说反，且 Cpm 并非只用于单边规格。"
+    "correctIndex": 0,
+    "explanation": "代入公式得 $$C_p = 1.00 / (6 \\times 0.06) = 2.778$$，$$C_{pk} = (10.50 - 10.30) / (3 \\times 0.06) = 1.111$$；因均值偏离靶心 `0.30 mm`，广义标准差 $$\\sigma_T = \\sqrt{0.06^2 + 0.30^2} = 0.3059\\,\\text{mm}$$，故 $$C_{pm} = 1.00 / (6 \\times 0.3059) = 0.545$$。设备本身极精密，只需低成本把均值调回 `10.00 mm` 即可释放全部能力。"
   },
   "concepts": [
     "Cp",
     "Cpk",
     "Cpm",
-    "非正态"
+    "非正态",
+    "统计受控前提与不良率 PPM 换算"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.673Z",
+    "note": "已完成工业质量第 3 节编审：含 Cp/Cpk/Cpm 田口损失推导、统计受控与 PPM 换算红线、右偏威布尔非正态纯 Python 仿真对比及 5 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "nist-capability": "f7f390073ce32cf8f91b1eaabad049810afc438863683e5b26d96eccf64f95c2",
-      "nist-control": "da15ea3619ca37972b175dfe5bae686f782f872ab4235e6abbc15bc86f34c666"
+      "nist-capability": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+      "nist-spc-ewma": "efb9bf9b23cb595d0a7746802067f8848789b130d76320c2a17b3b2e72207192"
     },
     "sourceUrls": {
       "nist-capability": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
-      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
+      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+      "nist-spc-ewma": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm"
     },
-    "contractHash": "83fc6163c0209ff86ae670074ee0202534ea17c0b6be9732889e891b9f1f3bc2"
+    "contractHash": "edba7d9a4f374f703c5165abdb9f91c824b4f11372ac7da6f1efdeb31251e0f0"
   }
 }

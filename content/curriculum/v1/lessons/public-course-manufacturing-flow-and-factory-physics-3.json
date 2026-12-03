@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-3",
+      "version": "3.0.0",
+      "title": "瓶颈调度与设备效率：约束理论（TOC）、OEE 六大损失拆解与换型批量 U 型曲线",
+      "subtitle": "贯通约束理论（TOC/DBR）、OEE 六大损失拆解与换型批量 U 型曲线：用纯 Python 验证非瓶颈局部提速对全厂吞吐的零贡献陷阱，并量化 SMED 压缩换型时间释放的柔性交期红利。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-3-goal-1",
+          "statement": "用纯 Python 计算多工序串联产线各站 OEE 与真实瓶颈产出，定量验证在非瓶颈工序盲目提速只会堆积中间库存而对全厂吞吐零贡献。",
+          "evidence": "能够将 OEE 拆解为可用率、性能率、良率与六大损失，准确锁定全线真实约束工位并应用鼓-缓冲-绳机制协调投料节奏。"
+        },
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-3-goal-2",
+          "statement": "绘制加工批量从过小（换型占满产能）到过大（批量等待拉爆交期）的 U 型周期曲线，量化 SMED 缩短换型时间释放的柔性红利。",
+          "evidence": "能够计算最小可行批量与最优经济加工批量，定量说明 SMED 将内部换型转为外部准备如何同时压缩最优批量与总制造周期。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-3-start-1",
+          "statement": "建议已完成第 1—2 节利特尔法则与 Kingman 排队变异学习，理解有效利用率逼近 100% 时的排队发散现象。",
+          "checkPrompt": "某串联四工序产线中，涂装站是唯一瓶颈（有效良品产能 `13.38 件/h`），首道冲压站产能已达 `21.63 件/h`。若投入重金将冲压站 OEE 从 `86.5%` 提升至 `95.0%` 而涂装站保持不变，全厂稳态净产出将如何变化？",
+          "ifUnknown": "先通过起点自测检验“把最忙机器或任意工序提速能否增加全厂产出”的直觉盲区，再结合第 2 节 Python 仿真观察瓶颈锁定效应。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 OEE 六大损失与 TOC/DBR 框架、换型批量 U 型方程推导、纯 Python 四工位产线与 SMED 对比仿真及排程排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        },
+        {
+          "id": "nist-control",
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+        },
+        {
+          "id": "nist-capability",
+          "version": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某汽车零部件加工中心承接稳定需求 $$\\lambda = 0.15\\text{ 件/min}$$（`9.0 件/h`），单件纯切削时间 $$t = 4.0\\text{ min/件}$$，到达与批量变异参数为 $$c_a^2 = 1.0, c_b^2 = 0.5$$。当前每次产品换型调试耗时 $$s = 60\\text{ min}$$。\n- **生产主管甲** 坚持追求“单件流”，要求把加工批量压到 `k = 20` 件/批以缩短等待；\n- **生产主管乙** 主张“减少换型次数最省事”，要求把批量拉大到 `k = 150` 件/批。\n\n请完成三步诊断：\n1. 根据 **换型时间 SMED 与经济加工批量** 稳定性条件，计算 $$s = 60\\text{ min}$$ 下的最小可行批量 $$k_{\\min}$$，说明主管甲 `k = 20` 件为何会导致产线彻底崩溃；\n2. 对比 `k = 46`（U 型曲线最优点）与主管乙 `k = 150` 件时的总周期 $$CT(k)$$，揭示盲目合批如何拉爆交付周期；\n3. 若工程团队通过 SMED 将内部换型时间压缩 `75%` 至 $$s = 15\\text{ min}$$，最小可行批量与最优周期会发生怎样量级的跃迁？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "工位有效利用率 $$u(k) = \\lambda t + \\lambda s / k$$ 必须严格小于 `1`，由此解出最小可行批量 $$k_{\\min} = \\lambda s / (1 - \\lambda t)$$；注意当 $$s$$ 缩为原来的四分之一时，$$k_{\\min}$$ 也同步缩为四分之一。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **最小可行批量与崩溃原因**：基础切削负荷 $$\\lambda t = 0.15 \\times 4.0 = 0.60$$，留给换型的最大产能裕度为 `0.40`。故最小可行批量 $$k_{\\min} = (0.15 \\times 60) / (1 - 0.60) = 22.5\\text{ 件}$$。主管甲强行设 `k = 20 < 22.5` 时，有效利用率 $$u(20) = 0.60 + 9/20 = 105\\% > 100\\%$$，换型吃光了全部产能，队列将无限发散导致产线彻底瘫痪。\n2. **大批量代价对比**：当 `k = 46` 件时，总周期位于 U 型谷底 `1106.5 min`（约 `18.4 h`）；主管乙将批量扩至 `150` 件后，虽把利用率压低至 `66.0%`，但仅组批等待与整批加工耗时就吞噬了 `1156.7 min`，总周期暴涨至 `2117.5 min`（约 `35.3 h`，几乎翻倍），库存与交期双双恶化。\n3. **SMED 柔性红利**：将 $$s$$ 从 `60 min` 压降至 `15 min` 后，$$k_{\\min}$$ 骤降至 `5.6` 件，最优批量 $$k^*$$ 从 `46` 件缩小至 `11` 件（缩减 `76.1%`），谷底总周期从 `1106.5 min` 断崖式跌至 `274.5 min`（约 `4.6 h`，降幅 `75.2%`），真正实现“小批量、快换产、短交期”。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-manufacturing-flow-and-factory-physics-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某串联四工序产线中，涂装站是唯一瓶颈（有效良品产能 `13.38 件/h`），首道冲压站产能已达 `21.63 件/h`。若投入重金将冲压站 OEE 从 `86.5%` 提升至 `95.0%` 而涂装站保持不变，全厂稳态净产出将如何变化？",
+      "transfer": {
+        "id": "public-course-manufacturing-flow-and-factory-physics-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某家电外壳冲压—焊接—涂装—总装四工序串联产线中，冲压站（非瓶颈）有效良品产能 `21.63 件/h`，涂装站（瓶颈）因烘干换色慢、漆面返工率高达 `5%`，有效良品产能仅 `13.38 件/h`。财务与生产会议上出现两笔互斥的技改预算申请：\n- **方案 A**：花 `60` 万元升级冲压站高速送料伺服，把冲压 OEE 从 `86.5%` 提升至 `95.0%`；\n- **方案 B**：花 `40` 万元在涂装站上线快换喷枪与在线膜厚 SPC 闭环，把涂装 OEE 从 `66.9%` 提升至 `74.9%`。\n\n请运用 **约束理论 TOC 与鼓缓冲绳 DBR** 以及 **非瓶颈局部优化陷阱** 原理，定量计算两个方案分别带来的全厂净产出增量与中间库存变化，并指出实施方案 B 后还必须防范哪种“瓶颈漂移”风险。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的两项技改净产出核算与约束决策",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "瓶颈漂移与上下游协调边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **方案 A（非瓶颈局部优化陷阱）**：冲压产能由 `21.63` 升至 `23.75 件/h`，但受限于涂装瓶颈 `13.38 件/h`，全厂最终出货增量精确等于 `0.00 件/h`！若未用绳子机制锁死首站投料，冲压提速只会在冲压与涂装之间每小时额外多堆 `2.12` 件（若完全放任满负荷运行则每小时净堆积超过 `10` 件）半成品，白白烧掉 `60` 万元设备投资并拉爆交期。\n2. **方案 B（聚焦约束提效）**：涂装 OEE 抬升 `8` 个百分点后，瓶颈有效产能从 `13.38` 跃升至 `14.98 件/h`，全厂真实有效产出直接增长 `+12.0%`（每 `8` 小时班次多出约 `12.8` 件合格成品），且投资更低、回本极快。\n3. **瓶颈漂移防范**：按 TOC 五步聚焦法，持续解锁涂装产能后，一旦涂装有效产能超过焊接站（`17.99 件/h`）或总装站（`17.94 件/h`），系统约束就会瞬间转移到总装或焊接工序；管理团队必须同步刷新鼓点节拍、将时间缓冲迁移至新瓶颈前方，并按新约束重设投料绳索。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "OEE 六大损失拆解与 TOC 瓶颈约束（非瓶颈局部优化识别）",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅看各站标称速度或单站 OEE 排名，未能通过有效良品吞吐锁定全线瓶颈，误信全站同时提速必然增产。"
+            },
+            {
+              "level": 1,
+              "description": "能算出各工位 OEE 与瓶颈产出，但未将 DBR 鼓-缓冲-绳机制与禁止非瓶颈过度生产联系起来。"
+            },
+            {
+              "level": 2,
+              "description": "精准拆解可用率、性能率、良率三因子锁定真实瓶颈，用定量算例证伪非瓶颈局部提速并给出 DBR 协同控制方案。"
+            }
+          ],
+          "remediation": "重读第 1 节 OEE 三乘积定义与 TOC 五步聚焦法，复核第 2 节四工位产线中升级冲压站与升级涂装站的产出反差。",
+          "goalIds": [
+            "public-course-manufacturing-flow-and-factory-physics-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "换型批量 U 型周期曲线构建与 SMED 压缩换型红利量化",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为加工批量越小交期一定越短，或认为批量越大设备效率越高，未理解最小可行批量下界与 U 型权衡。"
+            },
+            {
+              "level": 1,
+              "description": "知道批量过大过小都不好，但未能准确推导最小可行批量 k_min 及 SMED 缩短换型时间对最优批量的压缩作用。"
+            },
+            {
+              "level": 2,
+              "description": "熟练建模并仿真换型批量 U 型周期曲线，精准核算 k_min、最优批量 k* 与 SMED 改造带来的周期断崖式下降。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python U 型曲线代码，重点对比 s = 60 min 与 s = 15 min 下组批等待、排队等待与总周期的结构变化。",
+          "goalIds": [
+            "public-course-manufacturing-flow-and-factory-physics-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "瓶颈识别、OEE 拆解与换型批量计算采用分项量规自评，程序核查提交完整度；教学算例为合成产线参数，现场 SMED 改造须严格落实能源隔离与工艺确认验证。"
+    },
+    "dataset": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-3-scenario",
+      "version": "3.0.0",
+      "title": "四工序串联产线 OEE 瓶颈诊断与换型批量 U 型周期曲线（SMED 前后）仿真情境",
+      "provenance": "依据约束理论（TOC）、设备综合效率（OEE）工程标准及 NIST 工程统计手册过程控制与过程能力章节构造的教学合成场景。",
+      "purpose": "定量揭示非瓶颈局部提速的零吞吐陷阱，绘制加工批量从容量崩溃边缘到长尾等待的 U 型周期曲线并评估 SMED 收益。",
+      "grain": "4 道串联工序 OEE 三因子明细，以及批量 k = 6 至 200 件在 SMED 前后两档换型时间下的周期分解曲线。",
+      "coverage": "覆盖 OEE 六大损失、有效良品产出、DBR 约束增益、最小可行批量 k_min、最优批量 k* 及周期三项分量。",
+      "timeSemantics": "稳态班次产能核算与单工位批处理排队周期期望，时间单位分别为小时与分钟。",
+      "limitations": [
+        "批量 U 型模型假设加工批量与转移批量一致；若现场采用单件小批流转（转移批量小于加工批量），实际周期可进一步缩短。",
+        "OEE 静态乘积未显式刻画上游报废导致下游空转的动态耦合效应，复杂混流产线须结合离散事件仿真校验。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 瓶颈调度与设备效率：约束理论（TOC）、OEE 六大损失拆解与换型批量 U 型曲线\n\n走进许多传统制造工厂，考核看板上贴满了每台设备的“开机率红榜”：冲压车间冲得越快奖金越高，仓库堆满了半成品，财务报表上的交货量和现金流却丝毫没见起色。局部都在拼命加速，全局为何原地踏步？依据 INCOSE SEBoK 系统整体优化原则与 NIST 工程统计手册过程能力框架，本节把 **OEE 可用率性能率良率拆解** 与 **约束理论 TOC 与鼓缓冲绳 DBR** 结合起来，用数据戳破 **非瓶颈局部优化陷阱** ，再借 **换型时间 SMED 与经济加工批量** 的 U 型周期曲线打通小批量柔性制造的数学密码。\n\n## 学完能做什么\n\n- 用纯 Python 计算多工序串联产线各站 OEE 与真实瓶颈产出，定量验证在非瓶颈工序盲目提速只会堆积中间库存而对全厂吞吐零贡献。\n- 绘制加工批量从过小（换型占满产能）到过大（批量等待拉爆交期）的 U 型周期曲线，量化 SMED 缩短换型时间释放的柔性红利。\n\n## 一、OEE 六大损失拆解与约束理论（TOC 与 DBR）\n\n衡量单台关键设备的真实有效产出，不能只看表面开机时长，而必须执行严格的 **OEE 可用率性能率良率拆解** （Overall Equipment Effectiveness）：\n\n$$\n\\text{OEE} = A \\times P \\times Q\n$$\n\n三个无量纲因子精准对应工业现场经典的 **六大设备损失** ：\n1. **可用率** $$A = \\text{实际运行时间} / \\text{计划负荷时间}$$：剥离两类 **停机损失** ——① 突发设备故障宕机；② 换型换模与首件调试耗时。\n2. **性能率** $$P = (\\text{理论单件节拍} \\times \\text{总产量}) / \\text{实际运行时间}$$：剥离两类 **速度损失** ——③ 短暂空转与微小卡料停顿；④ 设备降速运行（低于标称节拍）。\n3. **良率** $$Q = \\text{合格品数} / \\text{总产量}$$：剥离两类 **质量损失** ——⑤ 开机预热启动废品；⑥ 稳态加工中的过程缺陷与返工损失（与过程能力指数 $$C_{pk}$$ 紧密联动）。\n\n若某工位标称理论产能为 $$r_{\\text{nom}}$$，则其真实有效良品产出率为 $$r_{\\text{eff}} = r_{\\text{nom}} \\times \\text{OEE}$$。然而，单站 OEE 算得再精细，如果用错考核目标，反而会诱发致命的 **非瓶颈局部优化陷阱** ：在串联产线里，任何非瓶颈工序损失 `1` 小时可以通过固有产能裕度轻松补回，但瓶颈工序每白白损失 `1` 小时，就是整座工厂永远无法挽回的 `1` 小时有效出货！\n\n高德拉特（Goldratt）提出的 **约束理论 TOC 与鼓缓冲绳 DBR** 给出了全局统筹的五步聚焦法则（识别约束、挖潜约束、全厂迁就约束、扩容约束、警惕惯性回头重查）与三件协同执行工具：\n- **鼓**（Drum）：以全线唯一真实瓶颈的有效产出节拍作为全厂统一的“主节拍器”，不再要求非瓶颈盲目冲刺 `100%` 开机率；\n- **缓冲**（Buffer）：在瓶颈工位前方设置精准受控的时间或物料缓冲，隔离上游随机波动与短停，确保“鼓点”永不因断料而停摆；\n- **绳**（Rope）：用信息拉动绳索将首道投料工序与瓶颈消耗速率刚性绑定——瓶颈吃掉一件，入口才放行一件，彻底扼杀瓶颈前方无休止的在制品堆积。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)\n\n## 二、换型批量 U 型周期曲线与纯 Python 双场景量化仿真\n\n车间排程中另一个绕不开的冲突是 **加工批量** $$k$$ 的选择：批量太小，设备全天都在频繁停机换模，有效产能瞬间归零；批量太大，单件零件要在工位旁苦等凑齐整批并承受漫长批处理，交期彻底拉爆。\n\n设瓶颈工位面临稳定需求速率 $$\\lambda$$（件/min），单件纯加工耗时 $$t$$（min/件），每次换型耗时 $$s$$（min/批），每批加工 $$k$$ 件。整批占用设备时长为 $$t_b(k) = s + kt$$，分摊到单件的有效利用率为：\n\n$$\nu(k) = \\frac{\\lambda (s + kt)}{k} = \\lambda t + \\frac{\\lambda s}{k}\n$$\n\n稳态运行要求 $$u(k) < 1$$，由此立刻推导出不可触碰的 **最小可行批量下界** ：\n\n$$\nk_{\\min} = \\frac{\\lambda s}{1 - \\lambda t}\n$$\n\n当 $$k > k_{\\min}$$ 时，单个工件在该工位经历的平均制造周期由 **组批等待、批间排队、整批换型加工** 三段构成：\n\n$$\n\\begin{aligned}\nCT(k) &= \\frac{k - 1}{2\\lambda} + (s + kt) \\\\\n&\\quad + \\frac{c_a^2 + c_b^2}{2}\\cdot\\frac{u(k)}{1 - u(k)}(s + kt)\n\\end{aligned}\n$$\n\n这条方程天然呈现鲜明的 **U 型曲线** ：左侧逼近 $$k_{\\min}$$ 时，$$1 - u(k) \\to 0$$ 引爆排队项直冲云霄；右侧 $$k \\to \\infty$$ 时，组批等待与整批加工随 $$k$$ 线性攀升。而新乡重夫开创的 **换型时间 SMED 与经济加工批量** 革命（单分钟换模法）通过将“必须停机才能做的内部换型”剥离转化为“设备运行期间提前完成的外部准备”，并采用快夹定位消除微调，直接把换型耗时 $$s$$ 削减 `75%`，从而将整条 U 型曲线向左下角整体坍缩！\n\n下方零依赖纯 Python 3 脚本同时验证：① 四工序串联产线 OEE 拆解与非瓶颈提速陷阱；② `SMED` 将换型时间从 `60 min` 压至 `15 min` 前后的 U 型周期曲线与最优经济批量：\n\n```python\nimport math\n\nstations = [\n    (\"S1 冲压\", 25.0, 0.92, 0.95, 0.99),\n    (\"S2 焊接\", 24.0, 0.85, 0.90, 0.98),\n    (\"S3 涂装\", 20.0, 0.80, 0.88, 0.95),\n    (\"S4 总装\", 22.0, 0.90, 0.92, 0.985),\n]\nrates = []\nfor name, r_nom, av, pf, ql in stations:\n    oee = av * pf * ql\n    r_eff = r_nom * oee\n    rates.append((name, oee, r_eff))\n    print(f\"{name}: OEE={oee*100:5.1f}% | 标称={r_nom:4.1f} | 有效良品={r_eff:5.2f} 件/h\")\n\nbn_name, bn_oee, bn_rate = min(rates, key=lambda x: x[2])\nprint(f\"瓶颈={bn_name} ({bn_rate:.2f}/h) | S1提至95%全线仍={bn_rate:.2f}/h\")\nprint(f\"瓶颈S3提8pp -> 全线={20*0.749:.2f}/h (+{(20*0.749/bn_rate-1)*100:.1f}%)\")\n\nlam, t_unit, ca2, cb2 = 0.15, 4.0, 1.0, 0.5\nfor label, s in [(\"SMED前 s=60m\", 60.0), (\"SMED后 s=15m\", 15.0)]:\n    k_min = lam * s / (1.0 - lam * t_unit)\n    best = None\n    for k in range(int(math.floor(k_min)) + 1, 201):\n        tb = s + k * t_unit\n        u = lam * tb / k\n        ct_f = (k - 1.0) / (2.0 * lam)\n        ct_q = 0.5 * (ca2 + cb2) * (u / (1.0 - u)) * tb\n        ct_tot = ct_f + ct_q + tb\n        if best is None or ct_tot < best[1]:\n            best = (k, ct_tot, u, ct_f, ct_q, tb)\n    print(f\"{label}: k_min={k_min:4.1f} k*={best[0]:2d} u={best[2]*100:4.1f}% \"\n          f\"CT_min={best[1]:6.1f}m (组批={best[3]:.1f}, 排队={best[4]:.1f}, 加工={best[5]:.1f})\")\n```\n\n仿真输出的两张核心对照数据揭示出极强的工程反差：\n\n| 对比维度 | 关键参数与工位 | 有效指标 | 对应全厂吞吐或制造周期 | 工程诊断结论 |\n|---|---|---|---|---|\n| 瓶颈锁定 | `S3 涂装`（`OEE = 66.9%`） | 有效良品 `13.38 件/h` | 锁死全线最高产出 `13.38 件/h` | 必须作为全厂 DBR 鼓点 |\n| 非瓶颈提速 | `S1 冲压` OEE `86.5% → 95.0%` | 冲压产能 `23.75 件/h` | 全厂产出仍 `13.38 件/h`（`+0.0%`） | 典型局部优化陷阱，堆高在制品 |\n| 瓶颈提效 | `S3 涂装` OEE `66.9% → 74.9%` | 涂装产能 `14.98 件/h` | 全厂产出跃升 `14.98 件/h`（`+12.0%`） | 每 `1` 点 OEE 直接变现为真产出 |\n| **SMED 改造前** | 换型 `s = 60 min` | `k_min = 22.5`, `k* = 46` | 谷底周期 `1106.5 min`（`18.4 h`） | 强行压至 `k = 25` 周期暴涨至 `3120 min` |\n| **SMED 改造后** | 换型 `s = 15 min`（`-75%`） | `k_min = 5.6`, `k* = 11` | 谷底周期 `274.5 min`（`4.6 h`） | 最优批量缩 `76.1%`，周期降 `75.2%` |\n\n请注意 U 型曲线两侧的极端不对称性：在 `SMED` 改造前（$$s = 60\\text{ min}$$），最优批量 `k* = 46` 件（负荷 `79.6%`）对应周期 `1106.5 min`；若盲目压缩到 `k = 25` 件，仅略大于 `22.5` 的崩溃下界，利用率即飙至 `96.0%`，周期瞬间恶化至 `3120.0 min`；反之若放大至 `k = 150` 件，周期也拉长到 `2117.5 min`。只有先用 SMED 把 $$s$$ 削减至 `15 min`，才能在健康利用率（`80.5%`）下把最优批量压到 `11` 件、将交付周期缩短整整四分之三！\n\n依据：[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 三、OEE 滥用与瓶颈调度的四条现场红线\n\n在多品种、快节拍的现代制造车间，落实 OEE 与 TOC/SMED 必须严守四条工程排雷红线：\n\n1. **红线一：严禁用 OEE 平均值考核非瓶颈设备** 。给非瓶颈工位下达“OEE 必须达到 `85%`”的硬指标，等于变相逼迫班组在没有下游订单需求时继续开机生产无用半成品，把工厂变成在制品坟场。非瓶颈工位的正确考核指标是 **按 DBR 计划准时齐套响应率与换型灵活度** ，绝不是盲目满负荷开机率。\n2. **红线二：拆分加工批量与转移批量，杜绝整批死等** 。即便受限于高换型成本，瓶颈设备必须连续加工 `46` 件同款模具（加工批量 = `46`），也完全可以每完工 `5` 件就用周转箱立即送往下游测试包装（转移批量 = `5`），让上下游并行重叠作业，在不增加任何一次换型的前提下砍掉大半等待周期。\n3. **红线三：警惕伪提速降良率的自杀式性能率** 。为了冲高 OEE 中的性能率 $$P$$，部分操作员私自调高进给速度或缩短焊接保温时间，表面上节拍加快了 `10%`，却导致过程能力 $$C_{pk}$$ 跌破 `1.0`、隐性报废与售后客诉暴涨。OEE 三因子必须与 SPC 控制图及良率门禁联动审计——**凡是在瓶颈工位消耗了宝贵工时却产出废品的操作，相当于对全厂产能实施双重扣血** 。\n4. **红线四：建立瓶颈漂移定期复盘机制** 。当涂装瓶颈通过技改与 SMED 持续挖潜后，一旦其有效产出越过相邻工位，原本的瓶颈就会转移为非瓶颈。车间每季度或每次重大工艺变更后，必须重新核算全线各站有效良品产能并重绑 DBR 绳索，防止管理惯性继续向旧瓶颈倾斜预算。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- U 型批量周期模型基于稳态单瓶颈假设，若多产品切换存在“顺序相关换型时间”（如深色漆换浅色漆耗时远长于浅换深），须结合成组排程顺序优化共同求解。\n\n参考权威来源：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)；[Process Capability](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)。\n\n教学算例与换型周期模型为合成制造参数，仅用于瓶颈约束管理与排程方法训练，现场技改与设备调速须遵循工艺规范与安全联锁要求。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程学会（INCOSE）权威知识体系，提供复杂制造与工程系统的系统边界定义、生命周期治理、指标权衡与验证确认方法论。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-control",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+        "title": "Control Charts",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册控制图章节，支撑过程稳定态判定、普通原因与特殊原因变异分离及产线持续监控。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-capability",
+        "version": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818",
+        "title": "Process Capability",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册过程能力章节，支撑良率损失分解、规格公差与产线有效良品吞吐评估。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某串联四工序产线中，涂装站是唯一瓶颈（有效良品产能 `13.38 件/h`），首道冲压站产能已达 `21.63 件/h`。若投入重金将冲压站 OEE 从 `86.5%` 提升至 `95.0%` 而涂装站保持不变，全厂稳态净产出将如何变化？",
+    "options": [
+      "全厂净产出按两站平均增幅提升约 4.9%，交付周期同步缩短。",
+      "全厂净产出严格保持 13.38 件/h 零增长，若放任冲压满负荷生产只会在瓶颈前疯狂堆积在制品。",
+      "全厂净产出提升至 23.75 件/h，因为首道工序加快会推着下游自动提速。"
+    ],
+    "correctIndex": 1,
+    "explanation": "串联系统的稳态有效吞吐被最弱环节唯一锁死（$$TH_{\\text{line}} \\le r_b = 13.38\\text{ 件/h}$$）。在非瓶颈冲压站盲目提速不会给瓶颈增加一秒有效工时，对全厂净产出零贡献；若未限制投料节奏，多余产出只能堆积在涂装站入口，同时推高在制品与全厂制造周期。"
+  },
+  "concepts": [
+    "约束理论 TOC 与鼓缓冲绳 DBR",
+    "OEE 可用率性能率良率拆解",
+    "非瓶颈局部优化陷阱",
+    "换型时间 SMED 与经济加工批量"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成制造系统动力学第 3 节编审：系统拆解 OEE 三因子与六大损失、TOC 五步聚焦与 DBR 调度、换型批量 U 型曲线方程、纯 Python 四工位瓶颈与 SMED 对比仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+      "nist-capability": "7f773bbb409e6500c5bae09d5094c274ff849193aaef313e63a4d0cadf263818"
+    },
+    "sourceUrls": {
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+      "nist-capability": "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm"
+    },
+    "contractHash": "1c20a4b408462cd192e27092c4d9dbef4628a0b508d6a5d89d36c7a0ce7c6f86"
+  }
+}

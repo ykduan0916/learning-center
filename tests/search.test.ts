@@ -227,7 +227,7 @@ test("精确符号保留，纯符号查询不外发；无字面结果不编造�
   assert.equal(r.suggestions.length, 0);
   assert.equal(calls, n);
   assert.equal(
-    (await store.querySearch(a, "火星歌剧", "local", s.revision, provider))
+    (await store.querySearch(a, "鹈鹕琵琶", "local", s.revision, provider))
       .results.length,
     0,
   );

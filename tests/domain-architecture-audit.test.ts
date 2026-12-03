@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75–D83 领域体系评估 Skill CLI 对八大已升级领域（六大核心域 + 7 号经济 + 8 号科研）严格体检 0 缺陷且含双向折叠卡", async () => {
+test("D75–D84 领域体系评估 Skill CLI 对九大已升级领域（六大核心域 + 7 经济 + 8 科研 + 9 工业）严格体检 0 缺陷且含双向折叠卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research", "industrial"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -317,6 +317,26 @@ test("D75–D83 领域体系评估 Skill CLI 对八大已升级领域（六大�
     "public-course-scientific-writing-2",
     "public-course-research-proposal-and-frontier-synthesis-1",
     "public-course-research-proposal-and-frontier-synthesis-3",
+    "public-course-process-quality-1",
+    "public-course-msa-gauge-rr-capability-1",
+    "public-course-msa-gauge-rr-capability-3",
+    "public-course-industrial-experiments-1",
+    "public-course-industrial-experiments-3",
+    "public-course-control-automation-1",
+    "public-course-control-automation-3",
+    "public-course-control-automation-4",
+    "public-course-modern-control-mpc-and-plc-ot-1",
+    "public-course-modern-control-mpc-and-plc-ot-2",
+    "public-course-modern-control-mpc-and-plc-ot-3",
+    "public-course-robotics-1",
+    "public-course-robotics-2",
+    "public-course-autonomous-navigation-and-ros2-systems-1",
+    "public-course-maintenance-safety-1",
+    "public-course-maintenance-safety-2",
+    "public-course-maintenance-safety-4",
+    "public-course-manufacturing-flow-and-factory-physics-1",
+    "public-course-manufacturing-flow-and-factory-physics-2",
+    "public-course-systems-engineering-and-commissioning-loop-1",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
@@ -525,5 +545,56 @@ test("D75–D83 领域体系评估 Skill CLI 对八大已升级领域（六大�
   ]) {
     const src = registeredSources.find((s) => s.id === rSrcId);
     assert.ok(src, `missing D83 verified source ${rSrcId}`);
+  }
+
+  // Domain #9 (D84) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const iCourses = curriculum.courses.filter((c) => c.domainId === "industrial");
+  assert.ok(iCourses.length >= 10, `expected >=10 industrial courses, got ${iCourses.length}`);
+  assert.equal(
+    iCourses.reduce((n, c) => n + c.lessons.length, 0),
+    36,
+    "expected exactly 36 D84 industrial lessons",
+  );
+  assert.equal(tracksInDomain("industrial").length, 6, "expected 6 industrial tracks incl. systems-engineering-and-manufacturing");
+  assert.equal(courseById("process-quality")!.lessons.length, 3);
+  assert.equal(courseById("msa-gauge-rr-capability")!.lessons.length, 3);
+  assert.equal(courseById("industrial-experiments")!.lessons.length, 4);
+  assert.equal(courseById("control-automation")!.lessons.length, 4);
+  assert.equal(courseById("modern-control-mpc-and-plc-ot")!.lessons.length, 4);
+  assert.equal(courseById("robotics")!.lessons.length, 4);
+  assert.equal(courseById("autonomous-navigation-and-ros2-systems")!.lessons.length, 3);
+  assert.equal(courseById("maintenance-safety")!.lessons.length, 4);
+  assert.equal(courseById("manufacturing-flow-and-factory-physics")!.lessons.length, 4);
+  assert.equal(courseById("systems-engineering-and-commissioning-loop")!.lessons.length, 3);
+  const iActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("industrial") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    iActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in industrial, got ${iActiveStreams.length}`,
+  );
+  for (const iSrcId of [
+    "nist-rsm-doe",
+    "nist-fractional-doe",
+    "nist-gauge-rr",
+    "mit-6302-feedback",
+    "mit-2003-dynamics",
+    "mit-6832-underactuated",
+    "mit-manipulation",
+    "kalman-github-book",
+    "nav2-docs",
+    "moveit2-docs",
+    "opcua-reference",
+    "nist-ics-sp800-82",
+    "incose-se-bok",
+    "gh-nav2-releases",
+    "gh-moveit2-releases",
+    "gh-px4-releases",
+    "gh-mujoco-releases",
+    "openalex-industrial-control",
+  ]) {
+    const src = registeredSources.find((s) => s.id === iSrcId);
+    assert.ok(src, `missing D84 verified source ${iSrcId}`);
   }
 });

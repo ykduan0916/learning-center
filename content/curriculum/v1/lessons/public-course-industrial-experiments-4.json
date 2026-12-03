@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-industrial-experiments-4",
+      "version": "3.0.0",
+      "title": "确认运行与改进闭环：运行日志、预测区间验证、多响应满意度与有条件采纳",
+      "subtitle": "打通实验设计从“模型最优”到“产线稳态放行”的最后一公里：用纯 Python 实现 Derringer-Suich 几何平均多响应满意度寻优与 95% 确认运行预测区间核验，落地运行日志、三级工程变更门禁与 SPC 承接闭环。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-industrial-experiments-4-goal-1",
+          "statement": "用 Derringer-Suich 几何平均满意度函数平衡良率、成本与能耗多目标冲突，在产线执行独立确认运行并核对 95% 预测区间。",
+          "evidence": "能够区分望大、望小、望目三类满意度映射并解释几何平均的一票否决特性，能够手算确认运行均值 95% 预测区间并判别模型是否复现。"
+        },
+        {
+          "id": "public-course-industrial-experiments-4-goal-2",
+          "statement": "建立完整试产运行日志与“直接冻结 / 有条件采用 / 退回补实验”三级工程变更门禁，防止实验室巧合参数直接上线翻车。",
+          "evidence": "能够制定可追溯的试产运行日志字段清单，依据确认运行均值位置、组内方差与外部工况差异给出明确的三级门禁决策与 SPC 承接方案。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-industrial-experiments-4-start-1",
+          "statement": "建议先掌握第 3 节中心复合设计（CCD）二阶响应面拟合、残差标准误以及基础休哈特控制图监控概念。",
+          "checkPrompt": "某产线在 13 釜 CCD 寻优后预测最优参数良率为 90.83%，随后在产线做了 5 炉独立确认运行，实测均值为 89.14%。为了判断这 1.69% 的落差究竟是正常抽样波动还是模型失效，工程上应该拿 89.14% 去比对最优点的 95% 置信区间（CI）还是 5 次未来运行均值的 95% 预测区间（PI）？两者在数学公式里差了哪一项？",
+          "ifUnknown": "先完成起点自测识别置信区间与预测区间的核心混淆，再阅读第 1—2 节多响应满意度与确认预测区间推导，并用 Python 脚本核对三类确认情境。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 Derringer-Suich 多响应满意度寻优、95% 确认运行预测区间纯 Python 核验器、试产运行日志规范与三级变更门禁排雷。"
+      },
+      "materials": [
+        {
+          "id": "nist-confirmation",
+          "version": "a916e865871434cce8b0f0e59af953327fd6e0425fbd1b9eda28aa8fe7580a21"
+        },
+        {
+          "id": "nist-rsm-doe",
+          "version": "89ff26b31f3bb482e60c1ed1ad86aeca9c2c322b75772d38b56470c845d9bf4d"
+        },
+        {
+          "id": "nist-control",
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-industrial-experiments-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某正极材料烧结窑完成了 CCD 响应面建模，需要同时兼顾三项硬指标：① 一次合格良率 $$Y_1$$（望大，下限 `86%`，目标 `96%`）；② 吨单耗电能 $$Y_2$$（望小，目标 `1.80 MWh`，红线上限 `2.60 MWh`）；③ 振实密度 $$Y_3$$（望目，目标 `2.40 g/cm³`，容差 `2.30–2.50 g/cm³`）。\n\n两位工程师提出两套参数方案：\n- **方案甲（单追良率）**：$$Y_1 = 94.5\\%, Y_2 = 2.68\\text{ MWh}, Y_3 = 2.42\\text{ g/cm}^3$$\n- **方案乙（综合寻优）**：$$Y_1 = 92.0\\%, Y_2 = 2.12\\text{ MWh}, Y_3 = 2.38\\text{ g/cm}^3$$\n\n随后团队对选中方案执行了 $$m = 4$$ 窑独立确认运行，模型预测 $$\\hat{y} = 92.0\\%$$，建模残差标准误 $$s_e = 0.50\\%$$（自由度 `7`，$$t_{0.025, 7} = 2.365$$），杠杆值 $$h_0 = 0.25$$。4 窑实测良率为 `[91.2%, 92.8%, 90.9%, 92.7%]`。\n\n请完成三步工程决策：\n1. 按等权重计算方案甲与方案乙各自的单项满意度与 **Derringer-Suich 多响应满意度** $$D = (d_1 d_2 d_3)^{1/3}$$，解释为何方案甲被一票否决；\n2. 精确计算选中方案 $$m = 4$$ 窑确认运行均值的 95% 预测区间，核对实测均值是否落入区间内；\n3. 对比 4 窑实测样本标准差与建模残差 `0.50%`，应下达哪一级工程变更门禁指令？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "望大 $$d_1=(y-L)/(T-L)$$，望小 $$d_2=(U-y)/(U-T)$$，超红线归 `0`；4 窑均值 95% 预测区间半宽为 $$t_{0.025,7} \\cdot s_e \\sqrt{1/m + h_0}$$；同步核查样本标准差是否相对 `0.50%` 明显放大。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **满意度对比**：方案甲 $$d_1 = 0.850$$，但能耗 `2.68 > 2.60` 踩穿红线使 $$d_2 = 0$$，几何平均 $$D = 0$$ 直接一票否决；方案乙 $$d_1 = 0.600, d_2 = 0.600, d_3 = 0.800$$，综合满意度 $$D = (0.288)^{1/3} \\approx 0.660$$。\n2. **95% 预测区间核验**：半宽 $$2.365 \\times 0.50 \\times \\sqrt{0.25 + 0.25} \\approx 0.836\\%$$，得 95% PI 为 `[91.16%, 92.84%]`。4 窑实测均值 `91.90%` 稳落区间内。\n3. **方差警报与门禁指令**：4 窑样本标准差高达 `0.99%`（近建模期 `0.50%` 的 `2` 倍）且呈双峰波动。不能直接冻结，应下达 **有条件采用** 门禁：限定试点产线挂接 $$\\bar{X}\\text{-}R$$ 控制图加严监控，翻查试产 **运行日志** 排查跨班次或两批原料差异，并安排 **后续实验** 压降方差。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-industrial-experiments-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-industrial-experiments-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某产线在 13 釜 CCD 寻优后预测最优参数良率为 90.83%，随后在产线做了 5 炉独立确认运行，实测均值为 89.14%。为了判断这 1.69% 的落差究竟是正常抽样波动还是模型失效，工程上应该拿 89.14% 去比对最优点的 95% 置信区间（CI）还是 5 次未来运行均值的 95% 预测区间（PI）？两者在数学公式里差了哪一项？",
+      "transfer": {
+        "id": "public-course-industrial-experiments-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某注塑件项目在研发中试机台上跑完 DOE 与 RSM 寻优，预测最优尺寸合格率从 `86%` 跃升至 `95%`，研发负责人当场在中试机台上连打 2 模恰好测得 `94.8%` 和 `95.3%`，遂直接签发永久工艺变更单，下周一起把全部 8 台大批量产机台切换至新参数——结果量产首日废品率飙升至 `14%`，且车间操作员回查时发现根本没记录当时中试的原料批号、模温机实际回水温与机台吨位差异。\n\n请运用 **确认运行**、**运行日志**、**有条件采用** 与 **后续实验** 四个闭环组件，完整复盘此次“实验室最优、量产翻车”的事故链条，并重构一套可落地的工程变更放行闭环 SOP。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "事故链条复盘与放行闭环 SOP 重构",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "放行闭环的执行成本与现实妥协边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **四大断点复盘**：单台研发机连打 2 模并非跨量产机台与原料的独立确认运行；缺少 **运行日志** 导致回水温、原料批次与吨位差异无据可查；跳过单台量产试挂直接 8 台全切，缺失 **有条件采用** 缓冲；上线无 SPC 基线监控与回退红线。\n2. **重构放行 SOP**：① 对多响应折中点算出 $$m \\ge 5$$ 炉独立 **确认运行** 的 95% PI；② 在 2 台量产机跨两班次和两批原料执行确认，并强制填全六类 **运行日志** 字段；③ 均值入 PI、方差受控且副指标合法后，先进入 **有条件采用** 期（1–2 台量产机挂 SPC 控制图连续跑满 20 子组并保留一键回滚）；④ 若确认出机台间显著偏置，立刻启动以机台差异为区组或因子的 **后续实验**。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Derringer-Suich 多响应满意度寻优与 95% 确认预测区间核验",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只追单个最优指标忽视能耗/尺寸红线，或拿均值置信区间替代确认运行预测区间来核对验证数据。"
+            },
+            {
+              "level": 1,
+              "description": "知道几何平均满意度能综合多目标，但未精确算出望大/望小/望目映射或遗漏确认预测区间中的 1/m 新抽样方差项。"
+            },
+            {
+              "level": 2,
+              "description": "熟练构建三类满意度映射并阐明一票否决机制，准确计算含杠杆值与 1/m 的 95% 确认运行预测区间并同步核查均值与方差。"
+            }
+          ],
+          "remediation": "重读第 1 节三类满意度分段函数与第 2 节 Python 确认区间脚本，核对置信区间与预测区间公式的 1/m 项差异。",
+          "goalIds": [
+            "public-course-industrial-experiments-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "运行日志追溯与三级工程变更门禁（冻结 / 有条件采用 / 后续实验）",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "确认运行只要单次碰巧高分就全线切参数，无运行日志记录也无过渡监控与回退条件。"
+            },
+            {
+              "level": 1,
+              "description": "知道要写日志和分步上线，但未给出“直接冻结 / 有条件采用 / 否决补实验”的清晰量化判据与 SPC 承接方式。"
+            },
+            {
+              "level": 2,
+              "description": "建立完整运行日志字段规范，结合预测区间、方差齐性与副指标构建三级变更门禁，实现 DOE 优化向 SPC 稳态控制的无缝闭环。"
+            }
+          ],
+          "remediation": "复核第 2 节三种确认情形判定表与第 3 节试产运行日志和三级门禁清单。",
+          "goalIds": [
+            "public-course-industrial-experiments-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "多响应权衡、确认预测区间与工程变更门禁采用分项量规自评，程序核查提交完整度；教学算例为合成制造验证情境，不替代企业正式质量管理体系（如 IATF 16949 PPAP）的法定放行审批。"
+    },
+    "dataset": {
+      "id": "public-course-industrial-experiments-4-scenario",
+      "version": "3.0.0",
+      "title": "三目标 Derringer-Suich 满意度网格寻优与三类确认运行 95% PI 判定情境",
+      "provenance": "基于 NIST/SEMATECH 工程统计手册确认运行、响应面优化与统计过程控制图章节构造的工业放行闭环合成情境。",
+      "purpose": "定量对比单目标良率寻优与多响应几何平均满意度的可行性差异，并演练 5 次独立确认运行在三种现场表现下的门禁决策。",
+      "grain": "49×49 编码工艺网格上的三响应满意度曲面，以及 m=5 次独立确认运行在情形 A/B/C 下的验证样本。",
+      "coverage": "覆盖望大/望小/望目满意度函数、CCD 杠杆值 h0、95% 确认运行均值预测区间、方差放大预警与三级门禁。",
+      "timeSemantics": "离线寻优验证向在线 SPC 稳态监控的跨阶段交接情境。",
+      "limitations": [
+        "确认运行预测区间假设确认期的过程基础噪声方差与建模期齐性；若量产环境存在全新干扰源，必须同步检验方差比而非只看均值。",
+        "满意度函数上下限与指数权重依赖工艺成本和客户规格共识，权重设定变更会直接移动最优点位置。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 确认运行与改进闭环：运行日志、预测区间验证、多响应满意度与有条件采纳\n\n为什么许多在软件里算出 `94%` 高良率的“完美参数”，搬到量产线却掉回 `88%` 甚至能耗超标？症结在于跳过两道生死关：一是只盯单一指标无视能耗与尺寸红线，二是把模型预测当成现实保证。依据 NIST 确认运行、响应面与控制图规范，本节用纯 Python 构建 **Derringer-Suich 多响应满意度** 寻优器与 95% **确认运行** 预测区间核验器，并将 **运行日志**、**有条件采用** 与 **后续实验** 串成产线工艺冻结闭环。\n\n## 学完能做什么\n\n- 用 Derringer-Suich 几何平均满意度函数平衡良率、成本与能耗多目标冲突，在产线执行独立确认运行并核对 95% 预测区间。\n- 建立完整试产运行日志与“直接冻结 / 有条件采用 / 退回补实验”三级工程变更门禁，防止实验室巧合参数直接上线翻车。\n\n## 一、多目标冲突化解：Derringer-Suich 几何平均满意度\n\n拉满烧结温度虽能把良率再挤高 `3%`，却常令吨电能耗突破红线或尺寸超差。工业标准解法是 **Derringer-Suich 多响应满意度**：先把各响应 $$y_i$$ 映射至无量纲 $$d_i \\in [0, 1]$$（`0` 为不可接受红线，`1` 为理想目标）：\n\n1. **望大特性**（下限 $$L$$，目标 $$T$$）：\n\n$$\nd_{\\max}(y) = \\begin{cases}\n0, & y \\le L \\\\\n\\big((y-L)/(T-L)\\big)^s, & L < y < T \\\\\n1, & y \\ge T\n\\end{cases}\n$$\n\n2. **望小特性**（目标 $$T$$，上限 $$U$$）：\n\n$$\nd_{\\min}(y) = \\begin{cases}\n1, & y \\le T \\\\\n\\big((U-y)/(U-T)\\big)^t, & T < y < U \\\\\n0, & y \\ge U\n\\end{cases}\n$$\n\n3. **望目特性**（规格 $$[L, U]$$、目标 $$T$$）：超出 $$[L, U]$$ 归 `0`，两侧分别线性升至 $$T$$ 处取 `1`。\n\n随后取 **几何平均** 合成全局满意度（带权重 $$w_i$$ 时取加权几何平均）：\n\n$$\nD = \\left(\\prod_{i=1}^{q} d_i^{w_i}\\right)^{1 / \\sum w_i}\n$$\n\n几何平均具备 **硬约束一票否决**：任意指标踩穿红线令 $$d_i = 0$$，全局满意度 $$D$$ 立刻归零，迫使寻优只在全部约束合法的交集内锁定最佳折中。\n\n依据：[NIST/SEMATECH: Response Surface Designs (CCD & Box-Behnken)](https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm)\n\n## 二、确认运行 95% 预测区间与纯 Python 闭环核验\n\n锁定多响应最优点 $$x_0$$ 后，必须执行 $$m = 3$$ 至 `10` 次独立 **确认运行** 检验模型复现性。核对实测均值 $$\\bar{y}_{\\text{conf}}$$ 的标尺绝不是单点置信区间（CI），而是未来 $$m$$ 次运行均值的 **95% 预测区间（PI）**：\n\n$$\n\\begin{aligned}\n\\text{PI}_{95\\%} &= \\hat{y}(x_0) \\pm t_{0.025,\\,\\nu} \\cdot s_e \\\\\n&\\quad \\times \\sqrt{\\tfrac{1}{m} + x_0^{(2)T}(X^T X)^{-1} x_0^{(2)}}\n\\end{aligned}\n$$\n\n根号内 $$h_0 = x_0^{(2)T}(X^T X)^{-1} x_0^{(2)}$$ 是模型估计不确定度，而 $$1/m$$ 是新做 $$m$$ 炉未来试产必然带来的 **随机抽样方差**。错用不含 $$1/m$$ 的窄置信区间会把正常复现误判为失败。\n\n下方零依赖纯 Python 3 脚本同步完成：① 在 `49 × 49` 网格对比单追良率与多响应满意度最优点；② 基于 13 釜 CCD 信息矩阵反求 $$h_0$$ 与 $$m=5$$ 确认运行 95% PI；③ 判定 A / B / C 三类现场确认表现：\n\n```python\nimport math, statistics\n\ndef y1_yield(x1, x2):  return 90.0 + 3.6*x1 + 2.8*x2 - 1.8*x1*x1 - 1.5*x2*x2 + 0.8*x1*x2\ndef y2_energy(x1, x2): return 1.96 + 0.42*x1 + 0.16*x2 + 0.12*x1*x1\ndef y3_thick(x1, x2):  return 9.93 + 0.14*x1 - 0.08*x2 + 0.02*x1*x2\n\ndef d_max(y, L, T): return 0.0 if y <= L else (1.0 if y >= T else (y - L)/(T - L))\ndef d_min(y, T, U): return 0.0 if y >= U else (1.0 if y <= T else (U - y)/(U - T))\ndef d_tgt(y, L, T, U):\n    if y <= L or y >= U: return 0.0\n    return (y - L)/(T - L) if y <= T else (U - y)/(U - T)\n\ndef eval_pt(x1, x2):\n    y1, y2, y3 = y1_yield(x1, x2), y2_energy(x1, x2), y3_thick(x1, x2)\n    d1, d2, d3 = d_max(y1, 86.0, 96.0), d_min(y2, 1.80, 2.60), d_tgt(y3, 9.80, 10.00, 10.20)\n    return y1, y2, y3, d1, d2, d3, (d1 * d2 * d3) ** (1.0 / 3.0)\n\ngrid = [round(-1.2 + 0.05 * i, 2) for i in range(49)]\nbest_y1 = max(((x1, x2) for x1 in grid for x2 in grid), key=lambda p: y1_yield(*p))\nbest_D  = max(((x1, x2) for x1 in grid for x2 in grid), key=lambda p: eval_pt(*p)[6])\nprint(\"单追良率点:\", best_y1, [round(v, 3) for v in eval_pt(*best_y1)])\nprint(\"多目标最优点:\", best_D, [round(v, 3) for v in eval_pt(*best_D)])\n\nalpha = math.sqrt(2.0)\npts = [(-1,-1),(1,-1),(-1,1),(1,1),(-alpha,0),(alpha,0),(0,-alpha),(0,alpha)] + [(0,0)]*5\nX = [[1.0, a, b, a*a, b*b, a*b] for a, b in pts]\np = 6\nXtX = [[sum(X[k][i]*X[k][j] for k in range(len(X))) for j in range(p)] for i in range(p)]\n\ndef invert(A):\n    n = len(A)\n    M = [A[i][:] + [1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]\n    for i in range(n):\n        piv = max(range(i, n), key=lambda r: abs(M[r][i]))\n        M[i], M[piv] = M[piv], M[i]\n        div = M[i][i]\n        M[i] = [v / div for v in M[i]]\n        for r in range(n):\n            if r != i:\n                fac = M[r][i]\n                M[r] = [M[r][c] - fac * M[i][c] for c in range(2 * n)]\n    return [row[n:] for row in M]\n\nXtX_inv = invert(XtX)\nx1o, x2o = best_D\nx0 = [1.0, x1o, x2o, x1o*x1o, x2o*x2o, x1o*x2o]\nh0 = sum(x0[i] * sum(XtX_inv[i][j] * x0[j] for j in range(p)) for i in range(p))\nse_mod, t_crit, m_conf = 0.45, 2.365, 5\nhalf_w = t_crit * se_mod * math.sqrt(1.0 / m_conf + h0)\ny1_hat = y1_yield(*best_D)\npi_lo, pi_hi = y1_hat - half_w, y1_hat + half_w\nprint(f\"确认预测区间 (m={m_conf}, h0={h0:.3f}): 预测={y1_hat:.2f}%, 95% PI=[{pi_lo:.2f}%, {pi_hi:.2f}%]\")\n\nfor name, vals in [(\"情形A 达标冻结\", [90.7, 91.1, 90.6, 91.0, 90.9]),\n                   (\"情形B 有条件采用\", [89.6, 91.5, 90.1, 91.4, 89.8]),\n                   (\"情形C 否决排查\", [89.1, 89.5, 88.8, 89.3, 89.0])]:\n    mu, sd = statistics.mean(vals), statistics.stdev(vals)\n    print(f\"  {name}: 均值={mu:.2f}%, 标准差={sd:.2f}%, 落入PI={pi_lo <= mu <= pi_hi}\")\n```\n\n仿真揭示的量化决策分水岭汇总如下：\n\n| 候选点 / 确认场景 | 关键量化指标 | 综合判定与门禁结论 |\n|---|---|---|\n| **单追良率点 `(1.2, 1.2)`** | `Y1=94.08%`, `Y2=2.829 kWh`（超 `2.60`）, `d2=0 => D=0` | 能耗越红线，几何平均 **一票否决** |\n| **多目标最优点 `(0.4, -0.1)`** | `Y1=90.83%`, `Y2=2.131 kWh`, `Y3=9.993 mm`, **`D=0.649`** | 三目标均衡达标，95% PI 为 **`[90.16%, 91.49%]`** |\n| **情形 A（5 炉确认）** | 均值 `90.86%`（入 PI），标准差 `0.21%` | **直接冻结**：签发变更单并移交 SPC 控制图 |\n| **情形 B（5 炉确认）** | 均值 `90.48%`（入 PI），但标准差飙至 **`0.90%`**（`2x` 建模噪声） | **有条件采用**：试点双控 + 日志溯因与 **后续实验** |\n| **情形 C（5 炉确认）** | 均值 **`89.14%`**（跌破下限 `90.16%`），标准差 `0.27%` | **否决上线**：排查隐藏噪声、失拟与机台偏置 |\n\n依据：[Confirmatory Runs](https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm)；[NIST/SEMATECH: Response Surface Designs (CCD & Box-Behnken)](https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm)\n\n## 三、运行日志、三级工程变更门禁与 SPC 稳态承接\n\n1. **强制落地试产运行日志**：每炉试验与确认运行须锁定六类 **运行日志** 字段：随机时间戳、目标设定值 vs 传感器实际回读值、原料批号与供应商、机台模具号与班次、环境温湿度协变量、异常中断与人工干预备注。缺少日志一旦翻车只能盲猜。\n2. **三级变更门禁**：① **直接冻结**：均值稳落 95% PI、方差受控且副指标全部合法；② **有条件采用**：均值达标但方差放大或未覆盖极端季候工况时，仅切 1–2 台试点机挂 SPC 监控并保留一键回退旧参数，限期用 **后续实验** 降噪；③ **否决排查**：均值跌出 95% PI 立即叫停，对照日志查清漏建因子或设备热容差异后补实验。\n3. **移交 SPC 形成长期闭环**：DOE 把过程推上更优平台，休哈特控制图守住平台不滑坡。切换当日同步重建 $$\\bar{X}\\text{-}S$$ 控制限并连续跟踪 20–25 个子组核对 $$C_{pk}$$，改进闭环方才圆满。\n\n依据：[Confirmatory Runs](https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- 确认运行必须独立于建模批次重新装料、重设参数并覆盖量产机台差异，单炉多测绝不构成独立确认。\n- 满意度权重与容差红线须由研发、制造与质量三方共同签认。\n\n参考权威来源：[Confirmatory Runs](https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm)；[NIST/SEMATECH: Response Surface Designs (CCD & Box-Behnken)](https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)。\n\n教学案例为合成工业确认验证情境，仅用于多目标优化与工艺放行方法论训练，不替代具体行业的合规体系认证与质量放行审批。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nist-confirmation",
+        "version": "a916e865871434cce8b0f0e59af953327fd6e0425fbd1b9eda28aa8fe7580a21",
+        "title": "Confirmatory Runs",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST 确认运行标准章节，支撑独立验证设计、预测区间检验、运行日志追溯与失败排查流程。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-rsm-doe",
+        "version": "89ff26b31f3bb482e60c1ed1ad86aeca9c2c322b75772d38b56470c845d9bf4d",
+        "title": "NIST/SEMATECH: Response Surface Designs (CCD & Box-Behnken)",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供多响应 Derringer-Suich 满意度函数构建、CCD 杠杆值计算与模型预测方差依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-control",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+        "title": "Control Charts",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "连接新工艺参数冻结后的 SPC 控制图重建与量产稳态持续监控闭环。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "对多响应 CCD 寻优给出的推荐参数执行 5 次独立确认运行后，实测良率均值恰好落入 95% 预测区间内部，但 5 次运行的组内标准差达到建模期残差标准误的 2.0 倍，且运行日志提示 5 次运行跨越了两个不同供应商的原材料批次。此时最稳妥的工程决策是？",
+    "options": [
+      "均值已落入 95% 预测区间即证明模型完全复现，立即全厂永久冻结新参数并废除旧参数档案。",
+      "直接把整个 DOE 方案彻底作废并无限期维持旧参数，不需要继续查明供应商批次差异。",
+      "下达“有条件采用”门禁：先在试点机台挂接 SPC 控制图双控试运行并保留回滚开关，同时对照运行日志启动针对原材料批次变异的后续实验，待方差压降受控后再全线冻结。"
+    ],
+    "correctIndex": 2,
+    "explanation": "选项 C 正确：确认运行既要核验均值是否落入 95% 预测区间，也要核查方差齐性；组内标准差放大至建模期 2 倍意味着过程在新参数下对原材料批次波动过于敏感，贸然全线冻结会放大批量不良风险，彻底废弃又白白丢掉均值改善红利，因此应进入“有条件采用 + SPC 监控 + 后续稳健排查实验”的标准工程闭环。"
+  },
+  "concepts": [
+    "运行日志",
+    "有条件采用",
+    "后续实验",
+    "确认运行",
+    "Derringer-Suich 多响应满意度"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成工业实验设计第 4 节编审：内置 Derringer-Suich 几何平均多响应满意度网格寻优与 95% 确认运行预测区间纯 Python 核验器、试产运行日志规范、三级工程变更门禁及 5 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "nist-confirmation": "a916e865871434cce8b0f0e59af953327fd6e0425fbd1b9eda28aa8fe7580a21",
+      "nist-rsm-doe": "89ff26b31f3bb482e60c1ed1ad86aeca9c2c322b75772d38b56470c845d9bf4d",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+    },
+    "sourceUrls": {
+      "nist-confirmation": "https://www.itl.nist.gov/div898/handbook/pri/section4/pri46.htm",
+      "nist-rsm-doe": "https://www.itl.nist.gov/div898/handbook/pri/section3/pri336.htm",
+      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
+    },
+    "contractHash": "4e7ab1890522834b12c428341ba7b7fdcf45716d83aa8b7af7bd6bce46c376b7"
+  }
+}

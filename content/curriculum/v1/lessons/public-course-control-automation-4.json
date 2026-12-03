@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-control-automation-4",
+      "version": "3.0.0",
+      "title": "频域稳定与鲁棒性：传递函数、Bode 增益/相位裕度、Nyquist 与纯滞后极限",
+      "subtitle": "内置「Bode 灵敏度水床效应积分定理与纯滞后带宽天花板」可选深读卡：用纯 Python 扫频精确求解增益/相位裕度与灵敏度峰值 M_s，并仿真大滞后 Smith 预估器在模型精确与滞后失配下的生死反差。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-control-automation-4-goal-1",
+          "statement": "用纯 Python 扫描开环频率响应精确求解剪切频率、相位裕度（PM ≥ 45° 红线）与增益裕度（GM ≥ 6 dB），提前预判闭环震荡。",
+          "evidence": "能够用开环复数频响定位增益与相位穿越频率，结合 PM、GM 与灵敏度峰值 M_s 综合评判闭环鲁棒稳定边界。"
+        },
+        {
+          "id": "public-course-control-automation-4-goal-2",
+          "statement": "推导纯滞后 e^(-sτ) 引入的线性相位塌缩 -ωτ 如何锁死最大可控带宽，并用 Smith 预估器演示滞后补偿及模型失配敏感性。",
+          "evidence": "能够定量算出纯滞后吞噬的相位角度与带宽上限，解释 Smith 预估器消除特征方程滞后项的原理及滞后失配诱发失稳的根源。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-control-automation-4-start-1",
+          "statement": "建议先掌握第 3 节 PID 闭环响应与复数模/幅角基础；关于水床效应复变积分与纯滞后理论极限，可先掌握正文扫频与裕度判据，再按需展开「可选深读」。",
+          "checkPrompt": "某伺服控制回路在无延迟时开环剪切频率为 1.32 rad/s、相位裕度为 +49.0°（非常健康）。现因现场升级无线通信，回路新增了 0.50 秒纯传输延迟（幅值增益丝毫未变）。新增的 0.50 秒纯滞后会吃掉多少度相位裕度？闭环还能保持安全稳定吗？",
+          "ifUnknown": "先完成起点自测核算纯滞后吞噬相位的直觉盲区，再进入第 1 节掌握 Bode/Nyquist 稳定判据与灵敏度峰值，最后运行第 2 节 Python 扫频与 Smith 预估仿真。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 Bode/Nyquist 裕度与灵敏度峰值推导、纯滞后扫频与 Smith 预估器失配纯 Python 仿真，以及水床效应积分定理深读卡。"
+      },
+      "materials": [
+        {
+          "id": "mit-6302-feedback",
+          "version": "c037e7ce9421bd72ccdfecc155d763a4ed84dea2bce1dd0d5619c8f55bd1b502"
+        },
+        {
+          "id": "mit-2003-dynamics",
+          "version": "2929de5dd49fb25c5b7fb32c227be75ac6b654bc4e265951ecc2872ee1cf6f7d"
+        },
+        {
+          "id": "arxiv-eess-sy",
+          "version": "7defdbdf7d9bc3e914f3f9c9faaba29854203f9ba97160bdb00ed1f732540489"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-control-automation-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某热轧板带厚控系统不含传输延迟时在增益剪切频率 $$\\omega_{gc} = 2.0\\text{ rad/s}$$ 处测得相位裕度 $$PM_0 = 56^\\circ$$、增益裕度 $$GM_0 = 14\\text{ dB}$$。产线技改把测厚仪沿辊道向下游移动了 `1.8 m`（正常板带运行速度 `6.0 m/s`，低速工况 `3.0 m/s`）。\n\n请完成三步频域与鲁棒性诊断：\n1. 计算 `6.0 m/s` 与 `3.0 m/s` 下测厚仪移位引入的纯滞后 $$\\tau$$，并精确核算在剪切频率 $$\\omega_{gc} = 2.0\\text{ rad/s}$$ 处剩余相位裕度 $$PM$$（提示：$$1\\text{ rad} \\approx 57.3^\\circ$$）；\n2. 依据工业红线（$$PM \\ge 45^\\circ$$），判断两种车速下闭环状态，并估算低速工况要守住红线最大允许剪切频率约须压低至何种量级；\n3. 若改用 **Smith 预估器** 补偿滞后，为何按 `6.0 m/s` 固定内部模型 `0.30 s` 在降速至 `3.0 m/s` 时极易酿成剧烈震荡事故？应如何改造？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "纯滞后 $$\\tau = L / v$$，且 $$|e^{-j\\omega\\tau}| = 1$$ 不改原剪切频率，但相位扣减 $$\\omega_{gc}\\tau \\times 57.3^\\circ$$；Smith 预估器高度依赖内部延迟模型与真实滞后精确抵消。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **纯滞后与剩余相位裕度**：正常速 `6.0 m/s` 下 $$\\tau_1 = 0.30\\text{ s}$$，相位损失 `34.4°`，剩余 $$PM_1 = +21.6^\\circ$$；低速 `3.0 m/s` 下 $$\\tau_2 = 0.60\\text{ s}$$，相位损失 `68.8°`，剩余 $$PM_2 = -12.8^\\circ < 0^\\circ$$。\n2. **状态与带宽上限**：正常速已远低于 `45°` 红线进入严重欠阻尼警戒，低速直接 **闭环发散失稳**！按 $$\\omega_{gc}\\tau \\lesssim 0.5\\text{--}0.8\\text{ rad}$$ 预算，低速剪切频率须压低至约 `0.5–0.8 rad/s`（或随车速做增益调度）。\n3. **Smith 预估器失配与改造**：车速腰斩令真实滞后翻倍至 `0.60 s`，固定 `0.30 s` 内部模型出现 `+100%` 失配，高增益内环与错位反馈相撞瞬间推高灵敏度峰值诱发震荡。正确改造是接入辊道测速编码器实时更新 $$\\hat{\\tau}(t) = L/v(t)$$ 并在反馈通道加低通滤波增强鲁棒性。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-control-automation-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-control-automation-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某伺服控制回路在无延迟时开环剪切频率为 1.32 rad/s、相位裕度为 +49.0°（非常健康）。现因现场升级无线通信，回路新增了 0.50 秒纯传输延迟（幅值增益丝毫未变）。新增的 0.50 秒纯滞后会吃掉多少度相位裕度？闭环还能保持安全稳定吗？",
+      "transfer": {
+        "id": "public-course-control-automation-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某精密半导体光刻工件台主动减振回路工程师向主管汇报：“我们通过猛抬控制器低频增益，把 1–10 Hz 地面微振动的扰动抑制率狠狠压低了 20 dB，而且 Bode 图测得增益裕度高达 9 dB、相位裕度也有 48°，一切完美！”结果实测发现，在 35 Hz 附近工件台突然出现了一个比开环还要剧烈 `2.8` 倍的共振鼓包，把原本微弱的电机风冷微振放大得一塌糊涂。\n\n请运用 **Bode 图增益裕度与相位裕度**、**灵敏度函数与水床效应** 以及 Nyquist 临界点 $$(-1, j0)$$ 距离三个核心视角，解释为何 `GM=9 dB, PM=48°` 竟然还藏着高达 `2.8` 倍的频段共振放大？工程师应如何综合 $$M_s$$ 指标重新权衡带宽与鲁棒性？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "水床效应鼓包机理与综合裕度重设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "单变量频域裕度的局限与拓展方向",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **水床效应作祟**：Bode 灵敏度积分定理要求 $$\\int_0^\\infty \\ln|S(j\\omega)|\\,d\\omega \\ge 0$$。在 `1–10 Hz` 狠压 `-20 dB` 的负面积必然在 `35 Hz` 过渡带以等面积正鼓包补偿，使灵敏度峰值 $$M_s = 2.8$$，把该频段扰动亲手放大 `2.8` 倍。\n2. **GM/PM 为何漏网**：GM 与 PM 仅分别检查负实轴与单位圆两个方向的距离；开环曲线从斜下方死贴临界点 $$(-1, j0)$$（最短欧氏距离 $$1/M_s \\approx 0.357$$）时，GM 与 PM 可双双表面达标，实则极度脆弱。\n3. **重设计方案**：把最大灵敏度 $$M_s \\le 1.6\\text{--}2.0$$ 设为硬红线，适度放缓低频滚降斜率以平抑 `35 Hz` 鼓包；针对已知机械共振源，改做物理阻尼改造或叠加 **前馈减振**（前馈位于反馈环外，不受水床守恒律约束）。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "开环极点稳定性、Bode 增益/相位裕度与灵敏度峰值 M_s 联合诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看时域阶跃曲线凭感觉调增益，不理解开环频响曲线与 (-1, j0) 临界点的稳定性关系。"
+            },
+            {
+              "level": 1,
+              "description": "会念出 PM ≥ 45°、GM ≥ 6 dB 经验口诀，但不会从复数开环频响定位穿越频率，也不了解 M_s 与水床效应。"
+            },
+            {
+              "level": 2,
+              "description": "能用纯 Python 扫描开环频率响应精确求解 ω_gc、PM、ω_pc、GM 与 M_s，并清晰解释为何 M_s 比孤立的 GM/PM 更能捕捉斜向近临界失稳。"
+            }
+          ],
+          "remediation": "重读第 1 节 Nyquist/Bode 几何关系与第 2 节 Python 扫频代码，展开「可选深读」吃透水床效应积分定理。",
+          "goalIds": [
+            "public-course-control-automation-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "纯滞后相位塌缩带宽极限与 Smith 预估器失配鲁棒性边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误以为加高控制器增益就能克服大纯滞后，或以为 Smith 预估器可以无条件彻底消除延迟且零风险。"
+            },
+            {
+              "level": 1,
+              "description": "知道纯滞后会扣相位并导致难控，但不会定量核算 -ωτ 吞噬角度，或忽视 Smith 预估器对延迟模型失配的高度敏感性。"
+            },
+            {
+              "level": 2,
+              "description": "准确量化纯滞后锁死最大可控带宽的硬天花板，通过 Python 仿真对比常规 PI、精确 Smith 预估与滞后失配崩溃，并给出自适应延迟或鲁棒滤波对策。"
+            }
+          ],
+          "remediation": "复核第 2 节纯滞后四档裕度塌缩表与 Smith 预估三工况仿真输出，重温模型失配 +31% 导致超调 49.9% 的警示。",
+          "goalIds": [
+            "public-course-control-automation-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "频域裕度核算、水床效应诊断与滞后补偿评估采用分项量规自评，程序核查提交完整度；教学算例为合成工业频域与过程控制情境，实际产线高危回路须经频响实测辨识与完整稳定性认证。"
+    },
+    "dataset": {
+      "id": "public-course-control-automation-4-scenario",
+      "version": "3.0.0",
+      "title": "三阶含滞后开环 Bode 裕度扫频与大滞后 Smith 预估器模型失配仿真情境",
+      "provenance": "基于 MIT 6.302 反馈系统公开课、MIT 2.003SC 工程动力学与 arXiv eess.SY 频域鲁棒控制文献构造的综合教学情境。",
+      "purpose": "定量揭示纯滞后从 0 s 增至 0.85 s 过程中 PM/GM/M_s 的塌缩轨迹，并对比常规 PI、精确 Smith 预估器与 +31% 滞后失配 Smith 预估器的时域性能反差。",
+      "grain": "3001 点对数频率扫描网格（0.02–50 rad/s）及 600 步（60 秒，dt=0.1 s）大滞后 FOPDT 闭环仿真序列。",
+      "coverage": "覆盖开环传递函数复频响、增益剪切频率 ω_gc、相位裕度 PM、增益裕度 GM、最大灵敏度 M_s 及 Smith 预估器 IAE 与超调量。",
+      "timeSemantics": "连续频域稳态解析扫描与 10 Hz 离散时域闭环仿真。",
+      "limitations": [
+        "经典 Bode 简化判据适用于最小相位且开环无右半平面不稳定极点的对象；对于开环本身不稳定的系统必须回归完整 Nyquist 环绕数判据。",
+        "Smith 预估器对不可测低频斜坡负载扰动的抑制能力仍受真实纯滞后物理下限约束。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 频域稳定与鲁棒性：传递函数、Bode 增益/相位裕度、Nyquist 与纯滞后极限\n\n为什么仿真里完美收敛的 PID，现场多出 `300 ms` 通信延迟就炸成剧烈震荡？唯有跃升频域才能提前看穿失稳红线。依据 MIT 6.302、MIT 2.003SC 与控制文献，本节从 **开环传递函数与极点稳定性** 出发，用纯 Python 扫频量化 **Bode 图增益裕度与相位裕度** 及 **灵敏度函数与水床效应** ，并攻克 **纯时间滞后相位塌缩与 Smith 预估** 的物理天花板。\n\n## 学完能做什么\n\n- 用纯 Python 扫描开环频率响应精确求解剪切频率、相位裕度（$$PM \\ge 45^\\circ$$ 红线）与增益裕度（$$GM \\ge 6\\text{ dB}$$），提前预判闭环震荡。\n- 推导纯滞后 $$e^{-s\\tau}$$ 引入的线性相位塌缩 $$-\\omega\\tau$$ 如何锁死最大可控带宽，并用 Smith 预估器演示滞后补偿及模型失配敏感性。\n\n## 一、开环传递函数、Bode 裕度与灵敏度峰值\n\n设开环传递函数 $$L(s) = C(s)G(s)$$，闭环特征方程 $$1 + L(s) = 0$$。**开环传递函数与极点稳定性** 要求全部闭环极点位于复平面左半部（$$\\text{Re}(s_i) < 0$$）；映射频域，一旦 $$L(j\\omega)$$ 命中临界点 $$-1 + j0$$（幅值 `1`、相位 `-180°`），负反馈翻转为正反馈引发自激。\n\n**Bode 图增益裕度与相位裕度** 在剪切频率 $$|L(j\\omega_{gc})| = 1$$ 与相位穿越频率 $$\\angle L(j\\omega_{pc}) = -180^\\circ$$ 量化安全富余：\n\n$$\n\\begin{aligned}\nPM &= 180^\\circ + \\angle L(j\\omega_{gc}), \\\\\nGM_{\\text{dB}} &= -20 \\log_{10} |L(j\\omega_{pc})|\n\\end{aligned}\n$$\n\n更硬核的指标是闭环 **灵敏度函数** $$S(s) = \\frac{1}{1 + L(s)}$$ 的峰值 $$M_s = \\max_\\omega |S(j\\omega)|$$：其倒数 $$1/M_s$$ 恰好等于 Nyquist 曲线到 $$(-1, j0)$$ 的最短欧氏距离。工业高可靠回路须同守三条红线：$$PM \\ge 45^\\circ$$、$$GM \\ge 6\\text{ dB}$$、$$M_s \\le 2.0$$。\n\n依据：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)；[MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)](https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/)\n\n## 二、纯 Python 仿真：纯滞后相位塌缩与 Smith 预估失配\n\n**纯时间滞后相位塌缩与 Smith 预估** 是过程工业核心难题。纯滞后复频响为：\n\n$$\n\\begin{aligned}\n|e^{-j\\omega\\tau}| &= 1, \\\\\n\\angle e^{-j\\omega\\tau} &= -\\omega\\tau\\text{ rad}\n\\end{aligned}\n$$\n\n纯滞后丝毫不衰减幅值（$$\\omega_{gc}$$ 纹丝不动），却按频率线性狂吃相位 $$-\\omega\\tau$$！**Smith 预估器** 并行无滞后模型 $$\\hat{G}_0(s)$$ 与带滞后模型 $$\\hat{G}_0(s)e^{-s\\hat{\\tau}}$$，构造补偿反馈 $$y_{\\text{fb}} = y_p + (\\hat{y}_0 - \\hat{y}_{\\text{del}})$$；模型精确时闭环为：\n\n$$\nT_{\\text{Smith}}(s) = \\frac{C(s) G_0(s)}{1 + C(s) G_0(s)} \\cdot e^{-s\\tau}\n$$\n\n纯滞后被请出特征方程，但极度依赖内部延迟 $$\\hat{\\tau}$$ 精确！下方纯 Python 3 脚本同步运行四档滞后扫频与大滞后（$$T = 4\\text{ s}, \\tau = 8\\text{ s}$$）Smith 预估及失配仿真：\n\n```python\nimport math, cmath\n\n# 1) 开环扫频: L(s) = 1.6 * exp(-tau*s) / (s*(0.5s+1)*(0.1s+1))\ndef L_jw(w, tau):\n    s = 1j * w\n    return 1.6 * cmath.exp(-s * tau) / (s * (0.5*s + 1.0) * (0.1*s + 1.0))\n\ndef bode_metrics(tau):\n    ws = [0.02 * (2500.0 ** (i / 3000.0)) for i in range(3001)]\n    mags = [abs(L_jw(w, tau)) for w in ws]\n    phs = [-90.0 - math.degrees(math.atan(0.5*w)) - math.degrees(math.atan(0.1*w))\n           - math.degrees(w * tau) for w in ws]\n    w_gc = pm = w_pc = gm = None\n    for i in range(len(ws) - 1):\n        if w_gc is None and mags[i] >= 1.0 >= mags[i+1]:\n            f = (mags[i] - 1.0) / (mags[i] - mags[i+1])\n            w_gc = ws[i] + f * (ws[i+1] - ws[i])\n            pm = 180.0 + phs[i] + f * (phs[i+1] - phs[i])\n        if w_pc is None and phs[i] >= -180.0 >= phs[i+1]:\n            f = (-180.0 - phs[i]) / (phs[i+1] - phs[i])\n            w_pc = ws[i] + f * (ws[i+1] - ws[i])\n            gm = -20.0 * math.log10(mags[i] + f * (mags[i+1] - mags[i]))\n    ms = max(abs(1.0 / (1.0 + L_jw(w, tau))) for w in ws)\n    return w_gc, pm, w_pc, gm, ms\n\nfor tau_v in (0.0, 0.25, 0.50, 0.85):\n    wgc, pm, wpc, gm, ms = bode_metrics(tau_v)\n    st = \"健康稳健\" if pm >= 45 and gm >= 6 else (\"裕度警戒\" if pm > 0 and gm > 0 else \"闭环失稳\")\n    print(f\"tau={tau_v:.2f}s: w_gc={wgc:.2f}, PM={pm:+6.1f}deg, w_pc={wpc:.2f}, GM={gm:+6.2f}dB, Ms={ms:4.2f} [{st}]\")\n\n# 2) 大滞后对象 (T=4s, tau=8s) Smith 预估器与失配仿真\ndef sim_smith(use_smith, tau_true, Kp_c, Ti_c):\n    dt, T_m, tau_m = 0.1, 4.0, 8.0\n    y_p = ym_nd = integ = max_y = iae = 0.0\n    buf_p, buf_m = [0.0] * int(round(tau_true / dt)), [0.0] * int(round(tau_m / dt))\n    for _ in range(600):\n        y_fb = (y_p + (ym_nd - buf_m[0])) if use_smith else y_p\n        e = 1.0 - y_fb\n        integ += (Kp_c / Ti_c) * e * dt\n        u = max(-5.0, min(5.0, Kp_c * e + integ))\n        u_p = buf_p.pop(0); buf_p.append(u)\n        y_p += ((u_p - y_p) / T_m) * dt\n        ym_nd += ((u - ym_nd) / T_m) * dt\n        buf_m.pop(0); buf_m.append(ym_nd)\n        max_y, iae = max(max_y, y_p), iae + abs(1.0 - y_p) * dt\n    return max_y, iae, y_p\n\nfor name, sm, tt, kc, ti in [(\"常规保守PI (tau=8.0s)\", False, 8.0, 0.42, 6.0),\n                             (\"Smith精确 (tau=8.0s)\",  True,  8.0, 2.20, 4.0),\n                             (\"Smith失配 (tau=10.5s)\", True, 10.5, 2.20, 4.0)]:\n    pk, iae, yf = sim_smith(sm, tt, kc, ti)\n    print(f\"{name}: 峰值={pk:.3f}, 超调={max(0,(pk-1)*100):4.1f}%, IAE={iae:5.2f}, y(60s)={yf:.3f}\")\n```\n\n仿真定量结果如下：\n\n| 滞后 / 控制方案 | $$\\omega_{gc}$$ | PM | GM | $$M_s$$ | 稳定性与时域性能诊断 |\n|---|---:|---:|---:|---:|---|\n| 延迟 `0.00 s` | `1.32` | **`+49.0°`** | **`+17.50 dB`** | **`1.61`** | 健康稳健（全面达标） |\n| 延迟 `0.25 s` | `1.32` | `+30.0°` | `+6.10 dB` | `2.70` | 损失 `19°` 相位，警戒 |\n| 延迟 `0.50 s` | `1.32` | `+11.1°` | `+1.72 dB` | **`7.54`** | 濒临发散，扰动放大 `7.5x` |\n| 延迟 `0.85 s` | `1.32` | **`-15.4°`** | **`-1.88 dB`** | 失稳 | 穿越临界点，闭环崩溃 |\n| **常规保守 PI** | — | — | — | — | `OS = 2.1%`, `IAE = 14.41` |\n| **精确 Smith 预估** | — | — | — | — | `OS = 1.5%`, **`IAE = 9.76`** |\n| **失配 Smith（`+31%`）** | — | — | — | — | 峰值 `1.499`（**超调 `49.9%`**），`IAE = 18.73` |\n\n依据：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)；[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)\n\n## 【可选深读】Bode 灵敏度水床效应积分定理与纯滞后带宽天花板\n\n为何不能靠猛抬增益在全频段把干扰压到零？Bode 证明对一切相对阶数 $$\\ge 2$$ 的因果稳定闭环，**灵敏度函数与水床效应** 严格服从守恒积分定理（$$p_i$$ 为开环右半平面极点）：\n\n$$\n\\begin{aligned}\n\\int_0^\\infty \\ln|S(j\\omega)|\\,d\\omega &= \\pi \\sum_i \\text{Re}(p_i) \\\\\n&\\ge 0\n\\end{aligned}\n$$\n\n开环稳定时右端为零：低频狠压 $$|S| < 1$$ 攒下的负面积，**必须在剪切频段付出等面积正鼓包** $$|S| > 1$$ **作为代价**——犹如按压水床，按瘪一侧另一侧必鼓巨浪！当带宽受纯滞后 $$\\tau$$ 挤压时，单反馈可控剪切带宽被硬锁死在：\n\n$$\n\\omega_{gc,\\max} \\lesssim \\frac{1}{\\tau}\n$$\n\n跳出水床魔咒的正途只有前移传感器缩短 $$\\tau$$、对可测扰动加 **前馈控制**（前馈位于反馈环外、不受水床守恒律束缚），或升级多变量约束 MPC。\n\n依据：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)；[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)\n\n## 三、工业频域验收与鲁棒排雷\n\n1. **莫漏掉斜向近临界失稳**：Nyquist 轨迹斜擦 $$(-1, j0)$$ 时 GM、PM 可能达标而 $$M_s > 3$$，验收须并列卡死 $$PM \\ge 45^\\circ, GM \\ge 6\\text{ dB}, M_s \\le 2.0$$。\n2. **开环不稳定对象禁用简化口诀**：倒立摆、磁悬浮等须画完整 Nyquist 图核对逆时针环绕数 $$N = -P$$。\n3. **变流速慎用裸 Smith 预估器**：流速波动使滞后漂移超 `±15%` 极易爆发 `50%` 超调，须按实测流速动态更新 $$\\hat{\\tau}(t)$$ 并加低通滤波。\n\n依据：[MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)](https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/)；[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)\n\n## 使用时注意\n\n- 频域分析基于工作点线性定常假设，宽范围非线性工况须在多工作点分别扫频并做增益调度。\n- 现场扫频注入的激励幅值须严格限定在工艺与安全联锁许可范围内。\n\n参考权威来源：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)；[MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)](https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/)；[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)。\n\n教学案例为合成工业频域分析与过程控制仿真情境，仅用于经典反馈稳定性理论与鲁棒性训练，不替代具体工业装备的现场扫频验收与安全认证。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-6302-feedback",
+        "version": "c037e7ce9421bd72ccdfecc155d763a4ed84dea2bce1dd0d5619c8f55bd1b502",
+        "title": "MIT 6.302: Feedback Systems (MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · EECS",
+        "url": "https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供开环传递函数、Bode 增益/相位裕度、Nyquist 判据与灵敏度鲁棒分析的核心理论依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-2003-dynamics",
+        "version": "2929de5dd49fb25c5b7fb32c227be75ac6b654bc4e265951ecc2872ee1cf6f7d",
+        "title": "MIT 2.003SC: Engineering Dynamics (MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Mechanical Engineering",
+        "url": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供机电动力学系统极点、阻尼共振与频响物理建模基础。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "arxiv-eess-sy",
+        "version": "7defdbdf7d9bc3e914f3f9c9faaba29854203f9ba97160bdb00ed1f732540489",
+        "title": "arXiv eess.SY 自动控制、系统辨识与工业优化论文流",
+        "author": "arXiv eess.SY",
+        "url": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "连接纯滞后鲁棒补偿、过滤型 Smith 预估器与灵敏度水床权衡前沿方法。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "关于纯时间滞后 e^(-sτ)、Bode 稳定裕度与 Smith 预估器的工程特性，下列哪一项陈述完全准确？",
+    "options": [
+      "纯滞后环节既按频率衰减开环幅值又增加相位超前，因此延迟越大、闭环天然越稳健。",
+      "纯滞后环节不改变开环幅值（|e^(-jωτ)| = 1），却随频率线性扣减相位 -ωτ 直接吞噬相位裕度并锁死最大可控带宽；Smith 预估器虽能在模型精确时把滞后移出闭环特征方程，但对滞后模型失配高度敏感，失配过大反而会诱发严重震荡。",
+      "只要把控制器低频增益调得足够高，就能在不推高其他频段灵敏度峰值 M_s 的前提下，打破 Bode 水床效应并在全频段彻底消除干扰。"
+    ],
+    "correctIndex": 1,
+    "explanation": "选项 B 完全准确：纯滞后单位幅值却线性扣减相位 -ωτ，会直接吃光相位裕度并将反馈带宽限制在约 1/τ 以内；Smith 预估器依赖精准模型抵消，滞后失配超过工程容限时极易引发剧烈超调与震荡。选项 A 与物理规律完全相反；选项 C 违背 Bode 灵敏度守恒积分定理（水床效应）。"
+  },
+  "concepts": [
+    "开环传递函数与极点稳定性",
+    "Bode 图增益裕度与相位裕度",
+    "灵敏度函数与水床效应",
+    "纯时间滞后相位塌缩与 Smith 预估"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成工业感知与经典反馈控制第 4 节编审：内置 Bode 水床效应积分定理与纯滞后带宽天花板可选深读卡、四档滞后扫频与 Smith 预估失配纯 Python 仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "mit-6302-feedback": "c037e7ce9421bd72ccdfecc155d763a4ed84dea2bce1dd0d5619c8f55bd1b502",
+      "mit-2003-dynamics": "2929de5dd49fb25c5b7fb32c227be75ac6b654bc4e265951ecc2872ee1cf6f7d",
+      "arxiv-eess-sy": "7defdbdf7d9bc3e914f3f9c9faaba29854203f9ba97160bdb00ed1f732540489"
+    },
+    "sourceUrls": {
+      "mit-6302-feedback": "https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/",
+      "mit-2003-dynamics": "https://ocw.mit.edu/courses/2-003sc-engineering-dynamics-fall-2011/",
+      "arxiv-eess-sy": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5"
+    },
+    "contractHash": "0857abba6f9a0d9859a4ae29569bd66aaa8b9526bef1343c304b10b6273ec721"
+  }
+}

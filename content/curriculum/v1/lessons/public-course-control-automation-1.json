@@ -2,214 +2,232 @@
   "snapshot": {
     "unit": {
       "id": "public-course-control-automation-1",
-      "version": "2.0.0",
-      "title": "工业感知底座：抗混叠采样、温漂标定与一维卡尔曼最优滤波",
-      "subtitle": "控制回路永远不可能比它的传感器更准。把高频电机振动直接低频采样成“假低频漂移（混叠）”，神仙控制器也救不回来！",
+      "version": "3.0.0",
+      "title": "工业感知底座：奈奎斯特抗混叠采样、传感器零漂/温漂标定与一阶滤波权衡",
+      "subtitle": "内置「高频干扰混叠为何软件滤波救不回来」10 分钟速通卡：用纯 Python 复现 97 Hz 变频干扰折叠为 3 Hz 幽灵波、多点温漂多项式标定以及一阶 EMA 低通滤波的压噪与相位滞后权衡。",
       "domain": "工业与自动化",
       "status": "internal-draft",
-      "author": "学习中心 D73 权威工业质量与机电控制深度精编",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
       "goals": [
         {
           "id": "public-course-control-automation-1-goal-1",
-          "statement": "能依据奈奎斯特采样定理设计模拟前置抗混叠滤波，防止高频工业电磁/振动噪声折叠进低频控制带。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "用纯 Python 复现高频变频器干扰未经硬件模拟低通抗混叠直接采样后，如何折叠伪装成低频真实信号且事后数字滤波无法清除。",
+          "evidence": "能够依据奈奎斯特折叠规律手算混叠频率，定量对比硬件模拟预滤波与事后软件数字滤波对高频干扰的抑制差距。"
         },
         {
           "id": "public-course-control-automation-1-goal-2",
-          "statement": "能实现一阶指数低通滤波与一维卡尔曼滤波，量化权衡响应相位滞后与稳态噪声抑制。",
-          "evidence": "完成本节场景推演与迁移变式，保留推导过程、算例结果与边界假设。"
+          "statement": "完成多点温漂多项式标定，并定量权衡一阶低通/EMA 滤波在压噪与引入闭环相位滞后之间的工程平衡点。",
+          "evidence": "能够拟合多点温漂补偿系数并评估残余误差，同时能根据信号带宽与相位滞后红线合理选定 EMA 平滑系数。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-control-automation-1-start-1",
-          "statement": "建议结合《控制与自动化：传感器滤波、PID 闭环整定与 PLC 安全联锁》先修脉络阅读，或先独立作答下方起点自测题。",
-          "checkPrompt": "某工业电机轴承存在 `95 Hz` 的高频机械振动干扰，但工程师把 ADC 采样频率设为 `100 Hz` 且未加模拟抗混叠低通滤波器。采集进数字控制器的信号里会出现什么诡异现象？",
-          "ifUnknown": "先尝试起点自测定位直觉误区，再带着问题精读正文算例并动手验证。"
+          "statement": "建议具备基础正弦波频率概念与传感器误差拆解直觉；若对采样混叠原理尚不熟悉，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某产线液压压力真实波动频率为 2 Hz，旁边变频器向传感器电缆耦合了一股 97 Hz 的强电磁干扰。若 PLC 模拟量模块按 100 Hz 直接采样（前端未装模拟低通滤波器），这股 97 Hz 高频干扰在采集到的数字序列里会伪装成几赫兹的信号？后续在 PLC 程序里加一个截止 10 Hz 的软件低通滤波器能把它滤掉吗？",
+          "ifUnknown": "先完成起点自测检验常见软件滤波误区，再展开「10 分钟速通卡」建立频谱折叠直觉，最后用第 2 节 Python 仿真验证 3 Hz 幽灵波。"
         }
       ],
       "estimatedMinutes": {
-        "min": 25,
-        "max": 45,
-        "basis": "按方法推导、代码/数值复算与反例排雷练习估算。"
+        "min": 35,
+        "max": 55,
+        "basis": "含抗混叠速通卡、奈奎斯特折叠与模拟预滤波纯 Python 仿真、温漂多项式标定及 EMA 压噪与相位滞后权衡实战。"
       },
       "materials": [
         {
-          "id": "arxiv-eess-sy",
-          "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f"
+          "id": "mit-6302-feedback",
+          "version": "c037e7ce9421bd72ccdfecc155d763a4ed84dea2bce1dd0d5619c8f55bd1b502"
         },
         {
           "id": "nist-measurement",
-          "version": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f"
+          "version": "ee3f46d8a8d06b57a27bf7c8e8474e6b8d2affa632efa8cf1a2fee73f5a60b76"
+        },
+        {
+          "id": "kalman-github-book",
+          "version": "cff7311de2ced65acf939cb94fd028a68bc9d542cae39bedaf386d22f21ba6ef"
         }
       ],
       "activities": [
         {
           "id": "public-course-control-automation-1-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某恒温炉控制回路的当前先验温度预测为 $$\\hat{x}_{k|k-1} = 100.0^\\circ\\text{C}$$，先验预测方差 $$P_{k|k-1} = 4.0$$；热电偶传感器本次读数为 $$z_k = 106.0^\\circ\\text{C}$$，已知该热电偶测量噪声方差 $$R = 12.0$$。\n1. 手算本次更新步的**卡尔曼增益 $$K_k$$**、**后验最优估计温度 $$\\hat{x}_k$$** 与 **后验方差 $$P_k$$**；\n2. 假如另一套昂贵的铂电阻传感器（测量噪声方差极低 $$R = 1.0$$）同时测得 $$106.0^\\circ\\text{C}$$，重算卡尔曼增益与后验温度，解释 $$K_k$$ 如何自动体现「谁方差小就更信谁」的贝叶斯最优权重；\n3. 如果炉膛外接了 50 Hz 交流工频电磁干扰，ADC 采样频率设为 `60 Hz` 且无模拟低通滤波，数字域里会出现什么频率的虚假混叠波动？",
+          "instructions": "某注塑机油压闭环控制系统采样率 $$f_s = 100\\text{ Hz}$$，控制目标压力变化主频约为 `2 Hz`。现场调试出现两个棘手现象：\n- 现象一：电机变频器启机后，PLC 趋势图上凭空多出一条规律的 `3 Hz` 慢振荡波（幅值 `2.5 bar`），工程师在代码里接连套了三级截止 `8 Hz` 的软件低通滤波器，结果 `3 Hz` 波动纹丝不动，反而把原本稳定的 PID 回路拖进了剧烈震荡；\n- 现象二：冷机开机（`20°C`）标定归零后，连续运行 4 小时油温升至 `60°C`，传感器在真实压力 `50.00 bar` 处静态偏高 `+1.86 bar`。\n\n请完成三步诊断：\n1. 写出采样率 `100 Hz` 对应的奈奎斯特频率，解释 `97 Hz` 干扰为何精准折叠成 `3 Hz` 且 `8 Hz` 软件滤波对其完全无效；并计算若改用硬件二阶模拟巴特沃斯抗混叠滤波器（截止 $$f_c = 15\\text{ Hz}$$）后，`97 Hz` 干扰在采样前被压低了多少分贝；\n2. 解释为何连套三级软件低通滤波反而把 PID 拖入震荡（结合 **滤波相位滞后与带宽权衡**）；\n3. 针对 `20°C` 到 `60°C` 高达 `+1.86 bar` 的漂移，设计一套可落地的 **传感器零漂与温漂标定** 补偿流程。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "K = 4/(4+12) = 0.25 => x_hat = 100 + 0.25*(106-100) = 101.5°C, P = 0.75*4 = 3.0！换铂电阻 R=1 => K = 4/5 = 0.80 => x_hat = 104.8°C！混叠频率 = |60 - 50| = 10 Hz！",
+              "text": "混叠折叠公式 $$f_{\\text{alias}} = |f - k f_s|$$（取落入 $$[0, f_s/2]$$ 的最近整数 $$k$$）；二阶巴特沃斯幅频响应 $$|H(f)| = 1/\\sqrt{1+(f/f_c)^4}$$；每多一级一阶低通都会在控制带宽附近额外叠加负相位滞后、直接吃掉闭环相位裕度。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "1. **热电偶（$$R=12$$）**：$$K_k = \\frac{4}{4 + 12} = \\mathbf{0.25}$$；$$\\hat{x}_k = 100.0 + 0.25 \\times (106.0 - 100.0) = \\mathbf{101.5^\\circ\\text{C}}$$；$$P_k = (1 - 0.25) \\times 4.0 = \\mathbf{3.0}$$（融合后不确定度严格小于预测方差 4 与测量方差 12！）。\n2. **铂电阻（$$R=1$$）**：$$K_k = \\frac{4}{4 + 1} = \\mathbf{0.80}$$；$$\\hat{x}_k = 100.0 + 0.80 \\times 6.0 = \\mathbf{104.8^\\circ\\text{C}}$$；$$P_k = \\mathbf{0.80}$$。测量噪声方差越小，增益越逼近 1，算法自动向高精度传感器倾斜！\n3. **工频混叠**：$$f_s = 60\\text{ Hz}$$ 的奈奎斯特界为 $$30\\text{ Hz}$$，50 Hz 干扰将不可逆混叠成 $$|60 - 50| = \\mathbf{10\\text{ Hz}}$$ 的虚假低频振荡！工程上要么加截止 15 Hz 的硬件模拟抗混叠滤波，要么直接选用 50 Hz 整周期积分型 ADC 天然抵消工频干扰。",
+              "text": "1. **混叠机理与模拟预滤波衰减**：采样率 `100 Hz` 对应奈奎斯特频率 $$f_N = 50\\text{ Hz}$$。`97 Hz` 干扰绕 `100 Hz` 折叠至 $$|100 - 97| = 3\\text{ Hz}$$，紧挨 `2 Hz` 真信号且低于 `8 Hz` 软件低通截止，软件滤波原样放行。在 ADC 前端加硬件二阶模拟巴特沃斯低通（$$f_c = 15\\text{ Hz}$$），对 `97 Hz` 衰减比为 $$1/\\sqrt{1+(97/15)^4} \\approx 0.0239$$（约 `-32.4 dB`），残余幅值从 `2.50 bar` 骤降至 `0.06 bar`。\n2. **过滤波诱发失稳**：每级一阶低通在接近截止频率处都会注入 `30°–45°` 相位滞后，连套三级软件低通在闭环剪切频段叠加超 `90°` 额外相移，瞬间吃光 PID 相位裕度引发震荡。\n3. **多点温漂标定方案**：在标准恒温压力发生器上覆盖 `20–60°C` 至少 5 个温阶与多压力点，同步采集内嵌温度芯片读数 $$T$$ 与标准表真值，最小二乘拟合零漂加二阶温漂多项式 $$\\Delta P(T) = c_0 + c_1(T - T_0) + c_2(T - T_0)^2$$ 写入 PLC 实时扣减，并定期复核校准证书与迟滞残差。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-control-automation-1-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-control-automation-1-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "某工业电机轴承存在 `95 Hz` 的高频机械振动干扰，但工程师把 ADC 采样频率设为 `100 Hz` 且未加模拟抗混叠低通滤波器。采集进数字控制器的信号里会出现什么诡异现象？",
+      "version": "3.0.0",
+      "baselinePrompt": "某产线液压压力真实波动频率为 2 Hz，旁边变频器向传感器电缆耦合了一股 97 Hz 的强电磁干扰。若 PLC 模拟量模块按 100 Hz 直接采样（前端未装模拟低通滤波器），这股 97 Hz 高频干扰在采集到的数字序列里会伪装成几赫兹的信号？后续在 PLC 程序里加一个截止 10 Hz 的软件低通滤波器能把它滤掉吗？",
       "transfer": {
         "id": "public-course-control-automation-1-transfer",
-        "version": "2.0.0",
-        "prompt": "工程师为了把压力传感器的曲线画得像丝绸一样光滑，把指数低通滤波系数 $\\alpha$ 调成了极小的 `0.02`，结果接入 PID 闭环后系统反而剧烈等幅震荡起来。请从控制理论的「相位滞后（Phase Lag）」角度解释原因。",
+        "version": "3.0.0",
+        "prompt": "换到精密机械臂关节力矩控制回路：关节伺服控制周期为 `2 ms`（$$f_s = 500\\text{ Hz}$$），期望闭环响应带宽约 `15 Hz`，应变片力矩传感器实测输出混有 `400 Hz` 以上机械谐振与开关电源白噪声。团队一位新人建议把软件 **指数滑动平均低通滤波**（EMA）的平滑系数设成极小的 $$\\alpha = 0.03$$，“这样示波器上的力矩波形就像镜子一样丝滑！”\n\n请运用 **奈奎斯特采样与抗混叠滤波** 以及 **滤波相位滞后与带宽权衡** 两个核心视角，定量核算 $$\\alpha = 0.03$$ 在 `15 Hz` 处的等效截止频率与相位滞后风险，并给出“硬件模拟抗混叠 + 合理数字滤波”的协同整定方案。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的核心推导、算例或条款依据",
+            "label": "频域滞后核算与软硬件协同滤波方案",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "前置条件、失效边界与待核查项",
+            "label": "协同方案的物理限制与待核实边界",
             "type": "text"
           }
         ],
-        "reference": "一阶低通滤波在抑制高频噪声的同时必然引入高达最高 $90^\\circ$ 的**相位滞后**（$\\alpha = 0.02$ 等价于引入极大的时间常数延迟）。当反馈信号比真实物理压力慢了半拍，控制器在压力已经回落时仍在继续反向发力，直接吃光闭环系统的**相位裕度（Phase Margin）**，负反馈退化为正反馈从而引发剧烈振荡！滤波截止频率必须远高于闭环穿越频率（通常至少高 5–10 倍）。",
+        "reference": "1. **极小平滑系数的致命相位灾难**：在 $$f_s = 500\\text{ Hz}$$ 下，$$\\alpha = 0.03$$ 对应的等效一阶低通截止频率仅为 $$f_c \\approx 2.4\\text{ Hz}$$，远低于 `15 Hz` 目标控制带宽。在 `15 Hz` 处幅值衰减至 `0.16` 且引入约 `-81°` 巨大相位滞后（延迟约 `15 ms`），反馈给控制器的全是过期历史力矩，必然导致力控闭环剧烈震荡或碰撞失控。\n2. **软硬件协同整定方案**：第一道防线在 ADC 前端加装二阶硬件模拟抗混叠低通，截止频率设在 `80–100 Hz`（远低于 `250 Hz` 奈奎斯特频率以压杀 `>250 Hz` 高频混叠，又高出 `15 Hz` 带宽 5 倍以上）；第二道防线将数字 EMA 截止频率维持在控制带宽的 `3–5` 倍（`60–80 Hz`，对应 $$\\alpha$$ 取 `0.50–0.65`），把 `15 Hz` 处额外相移稳控在 `12°–15°` 内；针对固定 `400 Hz` 机械谐振峰则优先改用窄带数字陷波器。\n3. **边界提醒**：还须统一计入 ADC 转换延迟、现场总线抖动以及力矩传感器的温漂与迟滞残差。",
         "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "精确手算两组卡尔曼增益、后验估计与 10 Hz 混叠频率",
+          "label": "奈奎斯特抗混叠机理与硬件预滤波必要性",
           "anchors": [
             {
               "level": 0,
-              "description": "卡尔曼增益分子分母颠倒，或忽略混叠频率计算。"
+              "description": "认为所有高频干扰都可以先采进 PLC 再靠软件低通滤波清除，无法算出混叠落点频率。"
             },
             {
               "level": 1,
-              "description": "算对第一组 K=0.25，但算错后验方差 P_k 或混叠频率。"
+              "description": "知道采样率须高于信号最高频率 2 倍，但说不清为何软件滤波无法挽救已混叠的假低频波，也未区分采样前模拟滤波与采样后数字滤波。"
             },
             {
               "level": 2,
-              "description": "精准算出 K=0.25 (101.5°C, P=3.0) 与 K=0.80 (104.8°C, P=0.8)，并正确定位 10 Hz 混叠。"
+              "description": "准确推导混叠折叠落点与二阶模拟抗混叠滤波器的分贝衰减，清晰说明“先模拟限带、后 ADC 采样”的不可逆物理顺序。"
             }
           ],
-          "remediation": "运行正文 Python 卡尔曼与 EMA 对比代码复核。",
+          "remediation": "重读「10 分钟速通卡」的电影车轮倒转直觉与第 2 节 Python 频谱对比，重新验证 97 Hz 如何在 100 Hz 采样下折叠为 3 Hz。",
           "goalIds": [
             "public-course-control-automation-1-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "从相位滞后与相位裕度角度解释过度滤波引发闭环振荡",
+          "label": "传感器零漂温漂标定与 EMA 压噪/相位滞后工程权衡",
           "anchors": [
             {
               "level": 0,
-              "description": "认为滤波越平滑对控制回路一定越好。"
+              "description": "忽视温漂系统误差或盲目调小 EMA 平滑系数只追求界面曲线平滑，完全不考虑闭环相位滞后。"
             },
             {
               "level": 1,
-              "description": "提到响应变慢，但未联系相位滞后侵蚀相位裕度导致负反馈变正反馈。"
+              "description": "知道滤波太强会变慢、传感器会温漂，但无法定量换算 EMA 系数与等效截止频率、噪声衰减比及相位滞后角度的关系。"
             },
             {
               "level": 2,
-              "description": "精准阐明过低截止频率吃光相位裕度、引发闭环振荡的机理及 5–10 倍带宽原则。"
+              "description": "能够设计多点温漂多项式标定流程，熟练用离散频响核算 EMA 噪声衰减与相位滞后角度，按控制带宽合理选型滤波参数。"
             }
           ],
-          "remediation": "复查正文第二节低通滤波延迟权衡说明。",
+          "remediation": "复核第 2 节四档 EMA 参数权衡表与第 3 节零漂温漂补偿排雷条款，牢记“滤波带宽高于控制带宽 3–5 倍”的工程红线。",
           "goalIds": [
             "public-course-control-automation-1-goal-2"
           ]
         }
       ],
-      "judgment": "工业与自动化工程分析采用分项量规自评；教学算例仅用于工程方法训练，现场投产前必须遵循对应 ISO/IEC/OSHA 强制安全标准。"
+      "judgment": "抗混叠诊断、温漂标定与滤波权衡采用分项量规自评，程序核查提交完整度；教学算例为合成工业测控情境，硬件电路与安规设计须遵循现场电气规范。"
     },
     "dataset": {
       "id": "public-course-control-automation-1-scenario",
-      "version": "2.0.0",
-      "title": "本节工业质量与机电控制工程情境",
-      "provenance": "基于 NIST/SEMATECH 工程统计手册、Northwestern Modern Robotics 开源教材与 ROS 2 官方规范构造的教学合成情境。",
-      "purpose": "检验测量系统 MSA、过程能力、闭环 PID/状态空间、机器人运动学与可靠性安全分析能力",
-      "grain": "单个专业决策、实证分析或工程核查情境",
-      "coverage": "聚焦本节目标对应的核心定量模型、标准条款与反例排雷",
-      "timeSemantics": "教学合成情境，不含真实未公开商业或隐私数据",
+      "version": "3.0.0",
+      "title": "100 Hz 采样 97 Hz 变频干扰混叠、20–60°C 温漂标定与 EMA 频响滞后仿真情境",
+      "provenance": "基于 MIT 6.302 反馈系统公开课、NIST 测量过程特性表征手册与 Roger Labbe 卡尔曼开源教材构造的测控前端教学情境。",
+      "purpose": "复现高频干扰未经模拟限带导致的不可逆混叠，定量展示零漂温漂补偿效果与一阶 EMA 滤波在压噪与相位滞后间的硬约束权衡。",
+      "grain": "200 点 100 Hz 离散采样波形、5 温度点静态标定序列，以及 4 档 EMA 系数的复数频响评估。",
+      "coverage": "覆盖混叠频率折叠、模拟二阶巴特沃斯衰减、单频 DFT 核验、二阶温漂误差及 EMA 截止频率/噪声比/相位滞后。",
+      "timeSemantics": "等间隔 10 ms（100 Hz）离散采样与稳态正弦频响评估。",
       "limitations": [
-        "教学合成算例用于方法论训练，不替代特定生产审计或正式法律/投资意见。"
+        "本节聚焦线性定常单通道测控前端，暂未纳入传感器饱和非线性、总线丢包抖动及多传感器状态融合。",
+        "实际硬件抗混叠电路设计需同步评估运放压摆率、输入阻抗匹配与现场电磁屏蔽接地。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 工业感知底座：抗混叠采样、温漂标定与一维卡尔曼最优滤波\n\n自动化现场 60% 的“控制震荡”都不是控制算法写错了，而是**脏传感器信号直接喂进了微分项（D）被放大了 50 倍**。\n\n## 学完能做什么\n\n- 严守 **奈奎斯特采样与抗混叠滤波** 与 **传感器零漂与温漂标定**，从源头杜绝假低频干扰。\n- 对比 **指数滑动平均低通滤波** 与 **一维卡尔曼滤波最优融合**，写出可运行的传感器去噪脚本。\n\n## 一、奈奎斯特采样与抗混叠滤波、传感器零漂与温漂标定\n\n1. **奈奎斯特采样与抗混叠滤波**：理论上采样率 $$f_s > 2 f_{\\max}$$ 可无损重建信号；工程闭环控制为了控制采样保持带来的相位滞后，通常取 $$f_s \\ge 10 f_{\\text{带宽}}$$，并在 ADC 前端加模拟抗混叠滤波压制 $$> f_s/2$$ 的高频噪声。\n2. **传感器零漂与温漂标定**：工业压力/MEMS 陀螺仪随温度升高产生显著零点漂移。上电静态零偏扣除 + 分段温度查表补偿（Look-Up Table）是量产设备的标准标定工序。\n\n## 二、指数滑动平均低通滤波 vs 一维卡尔曼滤波最优融合\n\n1. **指数滑动平均低通滤波（EMA）**：$$y_k = \\alpha x_k + (1 - \\alpha) y_{k-1}$$。$$\\alpha$$ 越小越平滑，但**相位滞后越大**（在高速闭环里过大的相位滞后会直接毁掉稳定裕度导致系统震荡！）。\n2. **一维卡尔曼滤波最优融合**：利用「系统动力学预测（过程噪声方差 $$Q$$）」与「传感器观测（测量噪声方差 $$R$$）」按最小均方误差动态计算**卡尔曼增益**：\n\n   $$\n   K_k = \\frac{P_{k|k-1}}{P_{k|k-1} + R}, \\quad \\hat{x}_k = \\hat{x}_{k|k-1} + K_k (z_k - \\hat{x}_{k|k-1}), \\quad P_k = (1 - K_k) P_{k|k-1}\n   $$\n\n   核心直觉：$$R$$ 极大（传感器极吵）时 $$K_k \\to 0$$ 更信物理模型预测；$$Q$$ 极大（外部扰动剧烈）时 $$K_k \\to 1$$ 更信最新实测！\n\n## 三、Python 可复算：噪声温度传感器 EMA vs 卡尔曼滤波性能对比\n\n```python\nimport numpy as np\n\nrng = np.random.default_rng(7)\nT = 80\n# 真实温度以 0.2°C/步匀速升温，传感器叠加标准差 1.5°C 高斯白噪声\ntrue_temp = 25.0 + 0.2 * np.arange(T)\nmeas = true_temp + rng.normal(0, 1.5, T)\n\n# 1. 指数低通滤波 EMA (alpha=0.2) — 注意斜坡输入下会产生稳态滞后误差!\nema = np.zeros(T)\nema[0] = meas[0]\nfor k in range(1, T):\n    ema[k] = 0.2 * meas[k] + 0.8 * ema[k - 1]\n\n# 2. 二状态(位置+速度)或带趋势项一维卡尔曼滤波（已知大致升温速率 u=0.2, Q=0.04, R=2.25）\nx_hat, P = meas[0], 4.0\nQ, R = 0.04, 1.5 ** 2\nkf = np.zeros(T)\nfor k in range(T):\n    x_pred = x_hat + 0.2   # 动力学预测步（消除斜坡滞后!）\n    P_pred = P + Q\n    K = P_pred / (P_pred + R)\n    x_hat = x_pred + K * (meas[k] - x_pred)\n    P = (1 - K) * P_pred\n    kf[k] = x_hat\n\nprint(f\"原始测量 RMSE = {np.sqrt(np.mean((meas - true_temp)**2)):.3f}°C\")\nprint(f\"EMA 滤波 RMSE = {np.sqrt(np.mean((ema - true_temp)**2)):.3f}°C (尾段稳态滞后={ema[-1]-true_temp[-1]:+.2f}°C)\")\nprint(f\"卡尔曼滤波 RMSE = {np.sqrt(np.mean((kf - true_temp)**2)):.3f}°C (尾段零滞后={kf[-1]-true_temp[-1]:+.2f}°C)\")\n```\n\n## 使用时注意\n\n- 卡尔曼滤波的威力完全依赖**物理预测模型基本靠谱**；如果实际设备突然发生未建模的阶跃撞击或阀门卡死（过程噪声 $$Q$$ 设得过小），卡尔曼滤波器会顽固相信旧模型导致跟踪严重滞后——实务中需配**新息残差（Innovation）检测**动态放大 $$Q$$！\n\n参考权威来源：[arXiv eess.SY 自动控制、系统辨识与工业优化论文流](https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5)；[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)",
+    "lesson": "# 工业感知底座：奈奎斯特抗混叠采样、传感器零漂/温漂标定与一阶滤波权衡\n\n任何再精妙的控制算法，只要喂给它的传感器信号是假波、漂移或严重滞后的历史值，闭环就必然翻车。依据 MIT 6.302、NIST 测量表征与开源状态估计教材，本节先夯实 **奈奎斯特采样与抗混叠滤波** 硬件防线，掌握 **传感器零漂与温漂标定** 补偿建模，并用纯 Python 定量拆解 **指数滑动平均低通滤波** 背后的 **滤波相位滞后与带宽权衡** 。\n\n## 学完能做什么\n\n- 用纯 Python 复现高频变频器干扰未经硬件模拟低通抗混叠直接采样后，如何折叠伪装成低频真实信号且事后数字滤波无法清除。\n- 完成多点温漂多项式标定，并定量权衡一阶低通/EMA 滤波在压噪与引入闭环相位滞后之间的工程平衡点。\n\n## 【10 分钟速通卡】为什么高频电机干扰一旦混叠进采样数据，后面再怎么软件滤波也救不回来\n\n电影里高速旋转的车轮轮辐常看起来像在慢吞吞 **倒转** ，这正是 **混叠**（Aliasing）：每秒 24 帧的摄影机拍不过超过 12 圈/秒的转速，稀疏快照连起来便生出虚假低频幻觉。\n\n工厂 PLC 采集卡按 $$f_s = 100\\text{ Hz}$$ 采样（每 10 ms 拍一帧），忠实分辨的频率上限是 **奈奎斯特频率** $$f_N = f_s / 2 = 50\\text{ Hz}$$。一旦变频器 `97 Hz` 干扰串入信号线，每 10 ms 正弦波恰好转完 `0.97` 圈，采集卡拍下的离散点在数学上与一个 **真实 `3 Hz` 慢波** 的采样点 **逐点完全重合** ！采样瞬间二者身份已不可逆地合二为一，事后软件滤波根本分辨不出真假低频——**唯一救命稻草，是在信号踏进 ADC 开关前先用硬件模拟低通滤波器把超 50 Hz 干扰物理砍掉。**\n\n依据：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)\n\n## 一、奈奎斯特抗混叠、温漂标定与一阶低通频响\n\n1. **奈奎斯特采样与抗混叠滤波**：无失真重建最高频率 $$f_{\\max}$$ 信号须满足 $$f_s > 2 f_{\\max}$$（闭环工程常取 $$f_s \\ge 10 f_{\\text{bw}}$$）。超限干扰 $$f_{\\text{int}}$$ 裸采后必折叠至基带：\n\n$$\nf_{\\text{alias}} = \\min_{k \\in \\mathbb{Z}} |f_{\\text{int}} - k f_s|\n$$\n\n在 ADC 前端串入截止 $$f_c$$ 的二阶模拟巴特沃斯滤波器 $$|H_{\\text{AA}}(f)| = 1 / \\sqrt{1 + (f/f_c)^4}$$，超限高频每十倍频程暴跌 `-40 dB`。\n\n2. **传感器零漂与温漂标定**：压阻与应变传感器普遍存在静态零偏与非线性温漂：\n\n$$\n\\begin{aligned}\ny_{\\text{raw}}(P, T) &= P_{\\text{true}} + c_0 + c_1(T - T_0) \\\\\n&\\quad + c_2(T - T_0)^2 + \\varepsilon\n\\end{aligned}\n$$\n\n须覆盖工况温区（`20–60°C`）多点标定拟合 $$c_0, c_1, c_2$$ 写入 PLC 实时扣减。\n\n3. **指数滑动平均低通滤波与滞后权衡**：PLC 最常用一阶滤波 $$y_k = \\alpha x_k + (1 - \\alpha) y_{k-1}$$。令 $$\\omega = 2\\pi f$$，其离散频响与白噪声标准差压缩比为：\n\n$$\n\\begin{aligned}\nH(e^{j\\omega/f_s}) &= \\frac{\\alpha}{1 - (1 - \\alpha) e^{-j\\omega/f_s}}, \\\\\n\\sigma_{\\text{out}} / \\sigma_{\\text{in}} &= \\sqrt{\\alpha / (2 - \\alpha)}\n\\end{aligned}\n$$\n\n平滑系数 $$\\alpha$$ 越小，随机毛刺越光，但等效截止频率 $$f_c = -\\frac{f_s}{2\\pi}\\ln(1-\\alpha)$$ 同步暴跌，在有效控制频段注入巨额负相位滞后，直接吞噬闭环稳定裕度。工程上设计硬件抗混叠滤波与软件数字滤波须守“两级频率错层”原则：先让 ADC 前端模拟低通的截止频率位于控制带宽的 `5–10` 倍且远低于奈奎斯特频率 $$f_s/2$$，彻底阻断混叠；再把软件 EMA 截止频率稳控在目标控制带宽的 `3–5` 倍以上，确保通带相移不超过 `15°`。\n\n依据：[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)\n\n## 二、纯 Python 仿真：97 Hz 混叠幽灵波、温漂与 EMA 权衡\n\n下方零依赖纯 Python 3 脚本同步演练：① `2 Hz` 压力信号（`10.0 bar`）混入 `97 Hz` 干扰（`2.5 bar`），在 `100 Hz` 采样下对比裸采、事后软件 EMA 与前端 `15 Hz` 模拟抗混叠的 DFT 幅值；② `20–60°C` 温漂最大偏置核算；③ 四档 EMA 系数在 `2 Hz` 处的压噪与相位滞后定量对比：\n\n```python\nimport math, cmath\n\nfs, N = 100.0, 200           # 采样率 100Hz, 2秒窗口 => 频率分辨率 0.5Hz\nf_sig, f_int, fc_aa = 2.0, 97.0, 15.0\n\ndef mag_bw2(f, fc):\n    return 1.0 / math.sqrt(1.0 + (f / fc) ** 4)\n\ndef dft_amp(sig, freq):\n    re = sum(sig[n] * math.cos(2*math.pi*freq*n/fs) for n in range(N)) * 2.0 / N\n    im = sum(sig[n] * math.sin(2*math.pi*freq*n/fs) for n in range(N)) * 2.0 / N\n    return math.hypot(re, im)\n\nraw = [10.0*math.sin(2*math.pi*f_sig*n/fs) + 2.5*math.sin(2*math.pi*f_int*n/fs) for n in range(N)]\naa  = [10.0*mag_bw2(f_sig, fc_aa)*math.sin(2*math.pi*f_sig*n/fs)\n     + 2.5*mag_bw2(f_int, fc_aa)*math.sin(2*math.pi*f_int*n/fs) for n in range(N)]\n\nema_post, y_e = [], 0.0\nfor x in raw:\n    y_e = 0.25 * x + 0.75 * y_e\n    ema_post.append(y_e)\n\nprint(f\"无抗混叠直采   : 2Hz={dft_amp(raw, 2.0):.2f} bar, 3Hz假波={dft_amp(raw, 3.0):.2f} bar\")\nprint(f\"事后软件EMA滤波: 2Hz={dft_amp(ema_post, 2.0):.2f} bar, 3Hz假波={dft_amp(ema_post, 3.0):.2f} bar (无法清除!)\")\nprint(f\"前端15Hz模拟AA : 2Hz={dft_amp(aa, 2.0):.2f} bar, 3Hz假波={dft_amp(aa, 3.0):.2f} bar (衰减 {20*math.log10(mag_bw2(97,15)):.1f} dB)\")\n\ntemps = [20, 30, 40, 50, 60]\nerr_before = [0.18 + 0.024*(T - 20) + 0.00045*(T - 20)**2 for T in temps]\nprint(f\"20~60C 温漂未补偿最大偏置: +{max(err_before):.3f} bar\")\n\nw = 2.0 * math.pi * 2.0 / fs\nfor a in (0.05, 0.15, 0.30, 0.50):\n    H = a / (1.0 - (1.0 - a) * cmath.exp(-1j * w))\n    ph_deg = math.degrees(cmath.phase(H))\n    lag_ms = (-cmath.phase(H) / (2.0 * math.pi * 2.0)) * 1000.0\n    n_ratio = math.sqrt(a / (2.0 - a))\n    fc_eq = -fs * math.log(1.0 - a) / (2.0 * math.pi)\n    print(f\"EMA alpha={a:.2f}: fc={fc_eq:5.2f}Hz, |H(2Hz)|={abs(H):.3f}, 噪声比={n_ratio:.3f}x, 相移={ph_deg:6.2f}deg, 延迟={lag_ms:5.1f}ms\")\n```\n\n仿真呈现三条决定性量化证据：① 裸采时 `97 Hz` 干扰以 `2.50 bar` 原样折叠为 `3 Hz` 幽灵波；事后软件 EMA 不仅未能清除（仍剩 `2.10 bar`），反把 `2 Hz` 真信号压成 `9.17 bar`；唯有前端 `15 Hz` 二阶模拟抗混叠狂砍 `-32.4 dB` 将 `3 Hz` 残余压至 `0.06 bar` 且保真 `10.00 bar`。② `20–60°C` 未补偿温漂最大偏置达 `+1.860 bar`。③ **滤波相位滞后与带宽权衡** 见下表：\n\n| EMA 系数 $$\\alpha$$ | 等效截止 $$f_c$$ | `2 Hz` 幅值 $$|H|$$ | 白噪声比 | `2 Hz` 相位滞后 | 时间延迟 |\n|---:|---:|---:|---:|---:|---:|\n| **`0.05`** | `0.82 Hz` | `0.378` | `0.160x` | **`-64.23°`** | `89.2 ms` |\n| **`0.15`** | `2.59 Hz` | `0.792` | `0.285x` | **`-34.21°`** | `47.5 ms` |\n| **`0.30`** | `5.68 Hz` | `0.944` | `0.420x` | **`-16.02°`** | `22.3 ms` |\n| **`0.50`** | `11.03 Hz` | `0.985` | `0.577x` | **`-7.09°`** | `9.8 ms` |\n\n选 `alpha = 0.05` 虽砍掉 `84%` 噪声，却把真信号吃掉六成并狂甩 `-64.23°` 相移；选 `alpha = 0.30–0.50`（等效截止高于目标信号 `3–5` 倍），既压掉近半毛刺又把相移稳控在 `7°–16°` 安全带内。\n\n依据：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)；[Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python)\n\n## 三、感知前端现场排雷与升级边界\n\n在真实工厂部署测控前端时，除了调整代码参数，还必须严查三条工程红线：\n\n1. **先治电磁源头再谈滤波**：4–20 mA 电流环抗共模干扰能力远胜 0–10 V 电压信号；传感器屏蔽双绞线必须与变频器动力电缆分槽桥架敷设，且屏蔽层采用单端接地防止地环路工频干扰。源头干扰压低 20 dB，远比后端死调滤波参数更保相位裕度。\n2. **勿用单点开机清零替代全温区标定**：冷机一键清零只能抵消常值零偏 $$c_0$$，对设备运行数小时油温升高诱发的 $$c_1 \\Delta T + c_2 \\Delta T^2$$ 线性与二次温漂完全无能为力；高精度回路须内嵌温度传感器实时补偿并按计量周期对照标准件复检正反行程迟滞。\n3. **认清单通道低通的天花板**：当测量噪声与真实物理运动频带高度重叠时，单通道滤波必然陷入“压噪就滞后、提速就透毛刺”的零和死局，必须升级至下一节基于物理运动模型的多传感器卡尔曼状态融合。\n\n依据：[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python)\n\n## 使用时注意\n\n- 闭环总滞后除低通滤波外还包含零阶保持器（$$-\\omega T_s / 2$$）、总线通信周期与执行器死区，须统一计入相位裕度预算。\n- 硬件模拟抗混叠元件本身存在温漂容差，安全回路须选用精密低温漂阻容并执行上电自检。\n\n参考权威来源：[MIT 6.302: Feedback Systems (MIT OpenCourseWare)](https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/)；[Measurement Process Characterization](https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm)；[Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python)。\n\n教学案例为合成工业测控仿真情境，仅用于采样、标定与滤波原理训练，不替代现场电气安全规范与仪表计量检定规程。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "arxiv-eess-sy",
-        "version": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f",
-        "title": "arXiv eess.SY 自动控制、系统辨识与工业优化论文流",
-        "author": "arXiv eess.SY",
-        "url": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D73二级专业领域S1系统与控制前沿论文流；追踪PID/MPC状态空间控制与鲁棒稳定性研究。",
+        "id": "mit-6302-feedback",
+        "version": "c037e7ce9421bd72ccdfecc155d763a4ed84dea2bce1dd0d5619c8f55bd1b502",
+        "title": "MIT 6.302: Feedback Systems (MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · EECS",
+        "url": "https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "MIT 反馈系统公开课，支撑离散采样抗混叠、模拟低通频响与滤波相位滞后对闭环稳定裕度的定量影响分析。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
       },
       {
         "id": "nist-measurement",
-        "version": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f",
+        "version": "ee3f46d8a8d06b57a27bf7c8e8474e6b8d2affa632efa8cf1a2fee73f5a60b76",
         "title": "Measurement Process Characterization",
-        "author": "itl.nist.gov",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
         "url": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
-        "locator": "参见公开权威标准、研究报告或经典教材对应章节",
-        "teachingUse": "D51课程目标所需公开依据；用于原创讲解与练习，经编辑核对后发布。",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "NIST 测量过程特性表征指南，提供传感器静态零漂、温漂多项式标定与系统误差分离的方法依据。",
         "access": "公开网页",
-        "checkedAt": "2026-11-28"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "kalman-github-book",
+        "version": "cff7311de2ced65acf939cb94fd028a68bc9d542cae39bedaf386d22f21ba6ef",
+        "title": "Kalman and Bayesian Filters in Python (Roger Labbe Open Textbook)",
+        "author": "Roger Labbe · Open Source",
+        "url": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "开源滤波教材，提供一阶平滑滤波滞后局限分析并自然衔接下一节多传感器状态融合。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某工业电机轴承存在 `95 Hz` 的高频机械振动干扰，但工程师把 ADC 采样频率设为 `100 Hz` 且未加模拟抗混叠低通滤波器。采集进数字控制器的信号里会出现什么诡异现象？",
+    "question": "某 PLC 压力采集通道采样率为 100 Hz，前端未接模拟抗混叠滤波器，真实油压信号频率为 2 Hz，同时混入一股 97 Hz 的变频器干扰。关于采集结果与后续滤波策略，以下哪项判断正确？",
     "options": [
-      "出现严重混叠（Aliasing）：95 Hz 高频噪声会被不可逆地折叠成 5 Hz 的虚假低频正弦波（|100 - 95| = 5 Hz），事后任何数字低通滤波都删不掉",
-      "超过 50 Hz 的噪声会自动被 ADC 硬件丢弃变成 0",
-      "只要后续在软件里加一个 20 Hz 数字低通滤波器就能彻底消除该 95 Hz 干扰"
+      "97 Hz 干扰经 100 Hz 采样后折叠为 3 Hz 虚假低频信号，事后软件低通滤波无法将其与真实低频信号剥离；必须在 ADC 前端加装截止远低于 50 Hz 的硬件模拟抗混叠滤波器，且后端数字 EMA 系数不宜过小以免引入过大相位滞后。",
+      "只要在 PLC 软件里串接一个截止频率为 10 Hz 的四阶数字巴特沃斯低通滤波器，就能把 97 Hz 干扰彻底清除且不会给 2 Hz 信号带来任何相位滞后。",
+      "由于 97 Hz 小于 100 Hz 采样率，满足采样定理不会发生混叠，只需开机一键清零消除零漂即可放心投入高速闭环控制。"
     ],
     "correctIndex": 0,
-    "explanation": "这就是 **奈奎斯特采样与抗混叠滤波** 的铁律！一旦高频信号越过奈奎斯特频率 $$f_s/2 = 50\\text{ Hz}$$ 进了数字采样器，95 Hz 就会永久伪装成 5 Hz 的真信号混叠进有效频带——**数字滤波再强也分不清真假 5 Hz**！必须在 ADC 之前放置**模拟 RC/有源低通抗混叠滤波器**，同时工程上采样频率通常取目标控制带宽的 **10–20 倍**！"
+    "explanation": "选项 A 完全准确：100 Hz 采样率的奈奎斯特上限是 50 Hz，97 Hz 超出上限会镜像折叠为 |100 - 97| = 3 Hz，混叠一旦发生便不可逆，必须靠采样前硬件模拟低通限带，且软件 EMA 须平衡压噪与相位滞后。选项 B 误以为软件滤波能逆转混叠且忽略了高阶滤波的严重相移；选项 C 把奈奎斯特上限 f_s/2 误记成了 f_s。"
   },
   "concepts": [
     "奈奎斯特采样与抗混叠滤波",
     "传感器零漂与温漂标定",
     "指数滑动平均低通滤波",
-    "一维卡尔曼滤波最优融合"
+    "滤波相位滞后与带宽权衡"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成 D73/M2-22B 工业质量、控制自动化、机器人与设备可靠性权威来源（NIST/Modern Robotics/ROS 2/arXiv cs.RO & eess.SY）核验、Python 算例校验及量规编审；未替代现场安全与特种设备认证。",
-    "reviewedAt": "2026-11-28T05:00:00.000Z",
+    "note": "已完成工业感知与经典反馈控制第 1 节编审：内置混叠不可逆 10 分钟速通卡、97 Hz 折叠 3 Hz 与 EMA 频响滞后纯 Python 仿真、零漂温漂标定规范及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
     "sourceHashes": {
-      "arxiv-eess-sy": "cff63bc452f17bd92325bd3c2ffafb079f24ecf393fd1f3c795e6957dc88e93f",
-      "nist-measurement": "4efe0b4058a8989b6a1c8da588dd8e53c9015138cda0c34b5cea85ed13a5149f"
+      "mit-6302-feedback": "c037e7ce9421bd72ccdfecc155d763a4ed84dea2bce1dd0d5619c8f55bd1b502",
+      "nist-measurement": "ee3f46d8a8d06b57a27bf7c8e8474e6b8d2affa632efa8cf1a2fee73f5a60b76",
+      "kalman-github-book": "cff7311de2ced65acf939cb94fd028a68bc9d542cae39bedaf386d22f21ba6ef"
     },
     "sourceUrls": {
-      "arxiv-eess-sy": "https://export.arxiv.org/api/query?search_query=cat:eess.SY&sortBy=submittedDate&sortOrder=descending&max_results=5",
-      "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm"
+      "mit-6302-feedback": "https://ocw.mit.edu/courses/6-302-feedback-systems-spring-2007/",
+      "nist-measurement": "https://www.itl.nist.gov/div898/handbook/mpc/section5/mpc521.htm",
+      "kalman-github-book": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python"
     },
-    "contractHash": "3fb7576d176a3dbce09b96f24a19cdbbf1fcf7a7a0e9c7aabd31ce086a91b9ed"
+    "contractHash": "9a61f6a9c4678c23a65e719571d9356f9ff129bc5e80a8c28ce3a4cd03c5703f"
   }
 }

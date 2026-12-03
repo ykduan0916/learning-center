@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-2",
+      "version": "3.0.0",
+      "title": "变异的惩罚：Kingman VUT 排队公式、利用率非线性爆炸与合并分流效应",
+      "subtitle": "内置「Kingman VUT 推导与宕机 SCV」可选深读卡：用纯 Python 量化利用率从 80% 冲至 95% 引发的 4.75 倍队列双曲线爆炸，拆解同等 90% 可用率下“高频短停”与“低频长宕”的破坏力鸿沟，并权衡库存、产能与时间三类变异缓冲。",
+      "domain": "工业与自动化",
+      "status": "internal-draft",
+      "author": "学习中心 D84 一手权威来源与工业控制闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-2-goal-1",
+          "statement": "用 Kingman VUT 公式定量证明利用率 u 从 80% 升至 95% 时队列等待因子 u/(1-u) 暴涨 4.75 倍，彻底打破“100% 满负荷最划算”的误区。",
+          "evidence": "能够依据 V、U、T 三因子计算任意单机与并机工位的排队耗时，并解释高利用率下微弱负荷爬升为何引爆非线性拥堵。"
+        },
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-2-goal-2",
+          "statement": "用纯 Python 量化“高频短停机”与“低频长宕机”在同等可用率下截然不同的有效变异系数（SCV）破坏力，精准选择库存/产能/时间缓冲。",
+          "evidence": "能够根据 MTTF 与 MTTR 计算非计划宕机后的有效加工时间与有效平方变异系数，并结合合并分流效应制定低成本缓冲策略。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-2-start-1",
+          "statement": "建议先掌握第 1 节利特尔法则与临界在制品概念，以及随机变量的均值、方差与设备可用率基本定义。",
+          "checkPrompt": "两台参数相同的核心设备稳态可用率均为 `90%`、有效利用率均为 `85%`：设备 A 每运行 `45 min` 微停调整 `5 min`；设备 B 每运行 `15 h`（`900 min`）发生一次大故障并维修 `100 min`。若单件加工时间均为 `5 min`，哪台设备前的队列等待时间显著更长？",
+          "ifUnknown": "先完成起点自测检验“同样 90% 可用率对交期影响是否一样”的直觉盲区，再重点阅读第 1 节 VUT 三因子与第 2 节 Python 仿真对比。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 Kingman VUT 公式解析、非计划宕机有效 SCV 可选深读推导、纯 Python 利用率爆炸与并机池化仿真及缓冲权衡练习。"
+      },
+      "materials": [
+        {
+          "id": "nist-reliability",
+          "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68"
+        },
+        {
+          "id": "incose-se-bok",
+          "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24"
+        },
+        {
+          "id": "nist-control",
+          "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-manufacturing-flow-and-factory-physics-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某精密 CNC 瓶颈工位自然加工时间 $$t_0 = 5.0\\text{ min}$$，自然加工平方变异系数 $$c_0^2 = 0.25$$，上游来料到达平方变异系数 $$c_a^2 = 1.0$$，维修耗时服从指数分布（$$c_r^2 = 1.0$$）。目前设备处于 `u = 85%` 有效利用率下运行，维护团队给出两套备选改造方案（改造后设备稳态可用率均为 `A = 90%`，有效加工均值均为 $$t_e = 5.56\\text{ min}$$）：\n- **方案甲**（预防微保养）：平均无故障运行 `45 min`，平均微调恢复 `5 min`；\n- **方案乙**（事后大修模式）：平均无故障运行 `900 min`，一旦主轴抱死平均大修 `100 min`。\n\n请完成三步工程决策：\n1. 套用 **设备宕机维修导致的有效变异放大** 公式分别计算方案甲、乙的有效平方变异系数 $$c_e^2$$；\n2. 依据 **Kingman VUT 排队等待公式** 核算两套方案在 `u = 85%` 时的平均排队等待时间 $$CT_q$$，并说明为何相同 `90%` 可用率下交期差距超过 `3` 倍；\n3. 若客户订单严格要求该工位 $$CT_q \\le 25\\text{ min}$$，在方案乙一时无法消除大修周期的过渡期内，应如何组合运用 **变异缓冲三手段库存产能与时间** ？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "非计划抢占式宕机下有效平方变异系数公式为 $$c_e^2 = c_0^2 + (1 + c_r^2) A(1 - A)(m_r / t_0)$$，注意关键放大项是修复时间与单件加工时间之比 $$m_r / t_0$$；Kingman 排队时间中 `u = 0.85` 对应的利用率因子 $$u/(1-u) = 5.667$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **有效变异系数核算**：两方案均有 $$A(1-A) = 0.90 \\times 0.10 = 0.09$$ 且 $$1 + c_r^2 = 2.0$$。方案甲 $$m_r / t_0 = 5 / 5 = 1.0$$，故 $$c_{e,A}^2 = 0.25 + 2.0 \\times 0.09 \\times 1.0 = 0.43$$；方案乙 $$m_r / t_0 = 100 / 5 = 20.0$$，故 $$c_{e,B}^2 = 0.25 + 2.0 \\times 0.09 \\times 20.0 = 3.85$$，有效方差被放大近 `9` 倍。\n2. **排队等待时间对比**：在 $$u = 0.85$$（$$u/(1-u) = 5.667$$）、$$t_e = 5.556\\text{ min}$$ 下，方案甲 $$CT_{q,A} = 0.5 \\times (1.0 + 0.43) \\times 5.667 \\times 5.556 = 22.51\\text{ min}$$（满足 `<= 25 min` 目标）；方案乙 $$CT_{q,B} = 0.5 \\times (1.0 + 3.85) \\times 5.667 \\times 5.556 = 76.34\\text{ min}$$，是方案甲的 `3.39` 倍！可见平均可用率掩盖了长宕机造成的剧烈断流冲击。\n3. **三类缓冲组合**：过渡期若无法立刻缩短 `100 min` 大修时长，必须付出显性缓冲代价——要么投入 **产能缓冲** （将有效利用率压低至约 `65%` 或采用双机共享队列池化），要么在下游设置 **库存缓冲** （隔离长宕机对后续产线的饿死断流），或者向客户报价更长的 **时间缓冲** （延长交期承诺）；长期根本解仍是借助状态监测与快换模块压缩 $$m_r$$ 并消除意外大修。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-manufacturing-flow-and-factory-physics-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "两台参数相同的核心设备稳态可用率均为 `90%`、有效利用率均为 `85%`：设备 A 每运行 `45 min` 微停调整 `5 min`；设备 B 每运行 `15 h`（`900 min`）发生一次大故障并维修 `100 min`。若单件加工时间均为 `5 min`，哪台设备前的队列等待时间显著更长？",
+      "transfer": {
+        "id": "public-course-manufacturing-flow-and-factory-physics-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某医疗器械装配车间现有 `2` 台完全相同的精密测试台，每台有效测试时间 $$t_e = 5.56\\text{ min}$$，到达与加工变异均为 $$c_a^2 = c_e^2 = 1.0$$，当前均以 `u = 85%` 的负荷各自独立服务一条专属产线（即 `2` 套独立 `G/G/1` 队列）。车间主管面临两个提效提案：\n- **提案一**：保持双线独立，但把两台设备负荷从 `85%` 再压榨到 `95%` 以摊薄折旧成本；\n- **提案二**：保留 `85%` 负荷不变，撤除中间隔断，把两台测试台改造为共享统一进料队列的通用池化工作站（`G/G/2`）。\n\n请运用 **高利用率下等待时间双曲线爆炸** 与多机合并池化原理，定量评估两个提案对平均排队等待时间 $$CT_q$$ 的截然相反影响，并指出池化改造在现实车间落地时最容易忽略的换型或技能约束。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的两项提案定量测算与对比判断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "合并池化落地的现实摩擦与边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **当前基准**：独立单机在 `u = 85%` 时 $$CT_q = 0.5 \\times (1+1) \\times (0.85/0.15) \\times 5.556 = 31.48\\text{ min}$$。\n2. **提案一恶果**：将利用率拉升至 `95%` 时，利用率因子 $$u/(1-u)$$ 从 `5.67` 暴涨至 `19.00`（扩大 `3.35` 倍），排队等待时间飙升至 `105.56 min`，在制品与交期双双失控，仅换来微弱的折旧摊薄。\n3. **提案二池化红利**：采用双机共享队列（`m = 2`），根据多机 Kingman 近似公式，排队等待因子降至 $$0.85^{\\sqrt{6}-1} / [2(1-0.85)] = 2.633$$，$$CT_q$$ 直接腰斩至 `14.63 min`（降幅 `53.5%`），且未新增一分钱设备投资。\n4. **落地边界**：池化收益成立的前提是两台设备真正具备通用互换能力且 **换型切换时间极短** ；若两类产品夹具切换耗时巨大，贸然合并会引入剧烈换型损失与额外变异，反而抵消池化红利，此时须先做快速换型改造或保持专机运行。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Kingman VUT 三因子解析与高利用率双曲线爆炸诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为设备利用率越接近 100% 越经济，未理解 u/(1-u) 在高负荷区间的非线性发散机制。"
+            },
+            {
+              "level": 1,
+              "description": "能代公式算出不同利用率下的等待时间，但未阐明高利用率与变异项的乘积放大效应及多机池化收益。"
+            },
+            {
+              "level": 2,
+              "description": "精准运用 Kingman VUT 公式定量论证 80% 至 95% 利用率引发 4.75 倍队列暴涨，并能借助池化与降变异双向压低排队延迟。"
+            }
+          ],
+          "remediation": "重读第 1 节 VUT 三项乘积结构，复跑第 2 节 Python 脚本核对 50% 至 98% 利用率曲线与多机池化减排队幅度。",
+          "goalIds": [
+            "public-course-manufacturing-flow-and-factory-physics-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "非计划宕机有效 SCV 量化与库存/产能/时间缓冲组合决策",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅看平均设备可用率 A = 90%，误以为高频短停与低频长宕对产线排队交期的影响相同。"
+            },
+            {
+              "level": 1,
+              "description": "知道长宕机破坏力更大，但未能通过修复时间比 mr/t0 计算有效 ce^2，也未系统权衡三类变异缓冲的成本。"
+            },
+            {
+              "level": 2,
+              "description": "准确计算并仿真两类停机模式的有效 SCV 与排队差距，能够围绕“先降变异、再择最廉价缓冲”原则制定工程方案。"
+            }
+          ],
+          "remediation": "展开「可选深读」核对抢占式宕机有效方差推导，回顾第 3 节变异缓冲法则比较库存、产能与时间三种代价。",
+          "goalIds": [
+            "public-course-manufacturing-flow-and-factory-physics-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "排队等待模型计算与缓冲权衡采用分项量规自评，程序核查提交完整度；教学算例采用稳态近似公式，强非稳态或有限缓冲区阻塞产线须结合离散事件仿真复验。"
+    },
+    "dataset": {
+      "id": "public-course-manufacturing-flow-and-factory-physics-2-scenario",
+      "version": "3.0.0",
+      "title": "Kingman VUT 利用率爆炸、同等 90% 可用率两类宕机模式与多机池化量化仿真情境",
+      "provenance": "基于工厂物理排队论近似与 NIST/SEMATECH 工程统计手册可靠性及过程控制章节构造的教学合成场景。",
+      "purpose": "揭示利用率逼近 100% 时的双曲线排队爆炸规律，定量对比高频短停与低频长宕的 SCV 差距，并验证队列池化的方差削减红利。",
+      "grain": "6 档利用率截面（50%–98%）、3 类设备可靠性模式及 3 档并行池化规模（m = 1, 2, 4）。",
+      "coverage": "覆盖 u/(1-u) 爆炸倍数、有效加工均值 te、有效平方变异系数 ce^2、单机及多机平均等待时间 CTq。",
+      "timeSemantics": "稳态 G/G/1 与 G/G/m 队列长时期望解析与数值验证，时间单位为分钟。",
+      "limitations": [
+        "Kingman VUT 公式是对一般 G/G/1 队列的经典近似，在极低利用率或极端重尾分布下存在一定近似误差。",
+        "多机池化收益未显式计入跨产品夹具切换时间与跨工位搬运延迟，实务中须扣减换型摩擦后评估净收益。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 变异的惩罚：Kingman VUT 排队公式、利用率非线性爆炸与合并分流效应\n\n把核心设备的排产利用率从 `80%` 拉高到 `95%`，看似只多了 `15` 个百分点负荷，现实车间却会在一周内被半成品淹没、交期暴涨数倍。依据 NIST 工程统计手册可靠性与控制图框架及 INCOSE SEBoK 权衡思想，本节以 **Kingman VUT 排队等待公式** 剖析 **高利用率下等待时间双曲线爆炸** ，量化 **设备宕机维修导致的有效变异放大** ，并给出 **变异缓冲三手段库存产能与时间** 的工程组合。\n\n## 学完能做什么\n\n- 用 Kingman VUT 公式定量证明利用率 u 从 80% 升至 95% 时队列等待因子 u/(1-u) 暴涨 4.75 倍，彻底打破“100% 满负荷最划算”的误区。\n- 用纯 Python 量化“高频短停机”与“低频长宕机”在同等可用率下截然不同的有效变异系数（SCV）破坏力，精准选择库存/产能/时间缓冲。\n\n## 一、Kingman VUT 公式与高利用率双曲线爆炸\n\n排队论用无量纲的 **平方变异系数** （SCV，$$c^2 = \\sigma^2 / \\mu^2$$）刻画随机波动：确定性流 $$c^2 = 0$$，泊松指数流 $$c^2 = 1$$，大批量或长宕机重尾流则 $$c^2 > 1$$。对于一般单机 $$G/G/1$$ 工位，**Kingman VUT 排队等待公式** 将平均等待时间 $$CT_q$$ 分解为变异项 $$V$$、利用率项 $$U$$ 与有效加工时间 $$T$$ 三因子之积（总周期 $$CT = CT_q + t_e$$）：\n\n$$\n\\begin{aligned}\nCT_q &\\approx \\Big(\\frac{c_a^2 + c_e^2}{2}\\Big)\n\\cdot \\Big(\\frac{u}{1 - u}\\Big) \\cdot t_e \\\\\n&= V \\cdot U \\cdot T\n\\end{aligned}\n$$\n\n其中 $$c_a^2$$ 为到达间隔 SCV，$$c_e^2$$ 为有效加工 SCV，$$u = r_a t_e < 1$$ 为有效利用率，$$t_e$$ 为有效平均加工时间。\n\n中间项 $$U(u) = u / (1 - u)$$ 直接引爆 **高利用率下等待时间双曲线爆炸** ：`u = 50%` 时因子仅 `1.00`，`u = 80%` 时为 `4.00`；一旦强压至 `95%`，分母坍缩至 `0.05`，等待因子瞬间飙升至 `19.00` ——相比 `80%` 精确暴涨 `4.75` 倍！冲至 `98%` 更飙破 `49.00`（`12.25` 倍）。且上游变异会经连接方程 $$c_d^2 \\approx u^2 c_e^2 + (1 - u^2) c_a^2$$ 向下游级联传递，满载瓶颈的一次大故障会震碎整条后序来料节奏。反之，将 $$m$$ 台独立专机合并为共享队列池化工作站（$$G/G/m$$），Sakasegawa 近似表明：\n\n$$\n\\begin{aligned}\nCT_q(m) &\\approx \\Big(\\frac{c_a^2 + c_e^2}{2}\\Big) \\\\\n&\\quad \\cdot \\frac{u^{\\sqrt{2(m+1)} - 1}}{m(1 - u)} \\cdot t_e\n\\end{aligned}\n$$\n\n即使利用率 $$u$$ 不变，双机合池分母乘 `2` 即可令排队时间直接腰斩！\n\n依据：[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)；[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)\n\n## 二、纯 Python 仿真：利用率爆炸、宕机破坏力与池化红利\n\n下方零依赖纯 Python 3 脚本同步完成三组量化对比：① `u = 50%` 至 `98%` 双曲线等待爆炸；② 同等 `90%` 可用率下“高频短停”与“低频长宕”的有效 SCV 与排队差距；③ `m = 1, 2, 4` 共享队列池化收益：\n\n```python\nimport math\n\nt0, c0_sq, ca_sq, cr_sq = 5.0, 0.25, 1.0, 1.0\nbase_uf = 0.80 / 0.20\nfor u in (0.50, 0.70, 0.80, 0.90, 0.95, 0.98):\n    uf = u / (1.0 - u)\n    ctq = 0.5 * (ca_sq + c0_sq) * uf * t0\n    print(f\"u={u*100:4.1f}% | u/(1-u)={uf:5.2f} ({uf/base_uf:5.2f}x) | CTq={ctq:6.2f}m\")\n\nu_eff = 0.85\nuf_eff = u_eff / (1.0 - u_eff)\nfor name, mf, mr in [(\"无宕机基准\", 1e9, 0.0), (\"高频短停机\", 45.0, 5.0), (\"低频长宕机\", 900.0, 100.0)]:\n    A = mf / (mf + mr); te = t0 / A\n    ce_sq = c0_sq + (1.0 + cr_sq) * A * (1.0 - A) * (mr / t0)\n    ctq = 0.5 * (ca_sq + ce_sq) * uf_eff * te\n    print(f\"{name} | A={A*100:5.1f}% te={te:.2f}m ce^2={ce_sq:.2f} CTq={ctq:6.2f}m CT={ctq+te:6.2f}m\")\n\nte_p = 5.0 / 0.9\nfor m in (1, 2, 4):\n    ctq_m = (u_eff ** (math.sqrt(2.0 * (m + 1.0)) - 1.0)) / (m * (1.0 - u_eff)) * te_p\n    print(f\"池化 m={m} | CTq={ctq_m:6.2f}m | 总周期 CT={ctq_m+te_p:6.2f}m\")\n```\n\n运行结果清晰呈现出 **设备宕机维修导致的有效变异放大** 与池化降噪量级（见下表）：\n\n| 实验工况（`u = 85%` 对比） | 可用率 `A` | 有效加工 `te` | 有效变异 `ce^2` | 排队等待 `CTq` | 总周期 `CT` |\n|---|---:|---:|---:|---:|---:|\n| 无宕机基准（$$m_r = 0$$） | `100.0%` | `5.00 min` | `0.25` | `17.71 min` | `22.71 min` |\n| **高频短停机**（`MTTF = 45m, MTTR = 5m`） | `90.0%` | `5.56 min` | `0.43` | `22.51 min` | `28.06 min` |\n| **低频长宕机**（`MTTF = 900m, MTTR = 100m`） | `90.0%` | `5.56 min` | `3.85` | `76.34 min` | `81.90 min` |\n| 双机独立专机（`m = 1`, $$c_e^2 = 1$$） | `90.0%` | `5.56 min` | `1.00` | `31.48 min` | `37.04 min` |\n| **双机合并池化**（`m = 2`, 共享队列） | `90.0%` | `5.56 min` | `1.00` | `14.63 min` | `20.19 min` |\n| **四机合并池化**（`m = 4`, 共享队列） | `90.0%` | `5.56 min` | `1.00` | `6.52 min` | `12.07 min` |\n\n关键定量结论：① 无宕机时 `u` 从 `80%` 冲至 `95%`，$$u/(1-u)$$ 暴涨 `4.75` 倍（`CTq` 从 `12.50` 飙至 `59.37 min`），`98%` 更达 `153.12 min`（`12.25` 倍）；② 同样 `90%` 可用率下，低频长宕机把 $$c_e^2$$ 从 `0.43` 炸裂至 `3.85`，排队耗时高达 `76.34 min`，是高频短停（`22.51 min`）的 `3.39` 倍；③ 不加设备仅将 `2` 台专机池化即令 `CTq` 暴降 `53.5%`（`31.48 → 14.63 min`），`4` 台池化降幅达 `79.3%`。\n\n依据：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 【可选深读】Kingman VUT 排队近似与非计划宕机有效变异系数 SCV 推导\n\n对泊松到达 $$M/G/1$$ 队列，Pollaczek-Khinchine 精确解给出：\n\n$$\n\\begin{aligned}\nCT_q^{M/G/1} &= \\Big(\\frac{1 + c_e^2}{2}\\Big) \\\\\n&\\quad \\cdot \\Big(\\frac{u}{1 - u}\\Big) \\cdot t_e\n\\end{aligned}\n$$\n\n其中 `1` 即指数到达的 $$c_a^2$$。Kingman 在重负荷极限（$$u \\to 1$$）下通过布朗反射近似将一般到达流 $$c_a^2$$ 替换 `1`，得到普适 VUT 公式。进一步考虑抢占式非计划故障：单件纯加工时间 $$T_0$$（均值 $$t_0$$、方差 $$\\sigma_0^2 = c_0^2 t_0^2$$），无故障均值 $$m_f$$（MTTF），修复时间 $$R$$（均值 $$m_r$$、方差 $$\\sigma_r^2 = c_r^2 m_r^2$$），可用率 $$A = m_f / (m_f + m_r)$$。加工期间故障次数 $$N \\sim \\text{Poisson}(T_0 / m_f)$$，有效加工时间 $$T_e = T_0 + \\sum_{k=1}^{N} R_k$$。由全期望与全方差公式：\n\n$$\n\\begin{aligned}\nt_e &= t_0 + \\frac{t_0}{m_f} m_r = \\frac{t_0}{A}, \\\\\n\\operatorname{Var}(T_e) &= \\frac{\\sigma_0^2}{A^2}\n+ \\frac{t_0}{m_f}\\big(m_r^2 + \\sigma_r^2\\big)\n\\end{aligned}\n$$\n\n两边同除以 $$t_e^2 = t_0^2 / A^2$$ 并代入 $$A^2 / m_f = A(1 - A) / m_r$$，即得：\n\n$$\n\\begin{aligned}\nc_e^2 &= \\frac{\\operatorname{Var}(T_e)}{t_e^2} \\\\\n&= c_0^2 + (1 + c_r^2)\\, A(1 - A)\\,\\frac{m_r}{t_0}\n\\end{aligned}\n$$\n\n可见可用率 $$A$$ 相同时，方差增量严格正比于 **平均修复时间** $$m_r$$。把 `1` 次 `100 min` 大故障拆成 `20` 次 `5 min` 微停，$$m_r / t_0$$ 骤降 `20` 倍，拥堵瞬间消散。\n\n依据：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))\n\n## 三、变异缓冲法则：库存、产能与时间的铁三角权衡\n\n物理世界不可能将变异清零，工厂物理确立了 **变异缓冲法则** ：任何未消除的变异都必须由 **变异缓冲三手段库存产能与时间** 吸收；拒绝为其中一项买单，系统就会在另两项强收昂贵滞纳金：\n\n1. **库存缓冲**（Inventory Buffer）：在瓶颈前后留安全库存隔离停机断流，适合现货标品且设备折旧极贵的产线。\n2. **产能缓冲**（Capacity Buffer）：主动保留 `15%–25%` 产能裕度（将计划负荷控在 `75%–85%`）或推行多机共享池化，适合高价定制、保质期短的产线，成本远低于承受 `95%` 满负荷排队雪崩。\n3. **时间缓冲**（Time Buffer）：向客户承诺更长交付提前期，在订单排期池中消化波动，适合按单制造的稀缺装备。\n\n最优工程顺序永远是 **两步走** ：先靠微维护、快换模与均衡排产从源头压低 $$c_a^2, c_e^2$$；再对残余波动精准比价，把冲击导入综合成本最低的缓冲池。\n\n依据：[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)\n\n## 使用时注意\n\n- Kingman VUT 在极低负荷或强相关性到达流下存在一定偏差，有限缓存阻塞产线应结合离散事件仿真校验排队分布。\n\n参考权威来源：[NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析](https://www.itl.nist.gov/div898/handbook/apr/apr.htm)；[INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge](https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK))；[Control Charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm)。\n\n教学算例与排队参数均为合成工业情境，仅用于工厂物理变异建模与缓冲权衡训练，不构成具体产线资本投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nist-reliability",
+        "version": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+        "title": "NIST/SEMATECH 工程统计手册：产品可靠性与寿命分布分析",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册可靠性章节，提供设备平均无故障时间（MTTF）、平均修复时间（MTTR）与可用率建模依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "incose-se-bok",
+        "version": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+        "title": "INCOSE SEBoK: Guide to the Systems Engineering Body of Knowledge",
+        "author": "INCOSE / IEEE / Stevens Institute (SEBoK)",
+        "url": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际系统工程学会（INCOSE）权威知识体系，提供复杂制造与工程系统的系统边界定义、生命周期治理、指标权衡与验证确认方法论。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-control",
+        "version": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb",
+        "title": "Control Charts",
+        "author": "NIST/SEMATECH Engineering Statistics Handbook",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院（NIST/SEMATECH）工程统计手册控制图章节，支撑过程稳定态判定、普通原因与特殊原因变异分离及产线持续监控。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "两台参数相同的核心设备稳态可用率均为 `90%`、有效利用率均为 `85%`：设备 A 每运行 `45 min` 微停调整 `5 min`；设备 B 每运行 `15 h`（`900 min`）发生一次大故障并维修 `100 min`。若单件加工时间均为 `5 min`，哪台设备前的队列等待时间显著更长？",
+    "options": [
+      "完全一样 —— 因为两台设备可用率都是 90%、平均产能完全一致，排队长度不会有差异。",
+      "设备 B 显著更长 —— 低频长宕机把有效变异系数放大近 9 倍，队列等待时间暴涨至设备 A 的 3 倍以上。",
+      "设备 A 显著更长 —— 因为设备 A 停机次数多达 20 倍，必然比偶发大故障造成更长的排队。"
+    ],
+    "correctIndex": 1,
+    "explanation": "非计划宕机对有效平方变异系数的增量正比于 $$A(1-A)(m_r / t_0)$$。尽管两台设备可用率同为 `90%`、平均有效加工时间同为 `5.56 min`，但设备 B 的单次修复时长与加工时间之比高达 `100/5 = 20`，使其有效 $$c_e^2$$ 暴涨至 `3.85`（设备 A 仅 `0.43`），导致 `u = 85%` 下的平均排队时间达到 `76.34 min`，是设备 A（`22.51 min`）的 `3.39` 倍！"
+  },
+  "concepts": [
+    "Kingman VUT 排队等待公式",
+    "高利用率下等待时间双曲线爆炸",
+    "设备宕机维修导致的有效变异放大",
+    "变异缓冲三手段库存产能与时间"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成制造系统动力学第 2 节编审：内置 Kingman VUT 与非计划宕机有效 SCV 可选深读推导卡、纯 Python 利用率爆炸/宕机对比/多机池化仿真、三类变异缓冲权衡及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T13:15:00.000Z",
+    "sourceHashes": {
+      "nist-reliability": "23d7da5cf71f341a1a76820877dd61f91f000921dc292eedddb5822f7e857a68",
+      "incose-se-bok": "2fcebf8818a47d87cf0d72a21604799005c2dea7790b1655b9e8e5fa9e178f24",
+      "nist-control": "98b7a66050413e74041257da52c8042e486713fe1913f91566783e6ce9d813fb"
+    },
+    "sourceUrls": {
+      "nist-reliability": "https://www.itl.nist.gov/div898/handbook/apr/apr.htm",
+      "incose-se-bok": "https://sebokwiki.org/wiki/Guide_to_the_Systems_Engineering_Body_of_Knowledge_(SEBoK)",
+      "nist-control": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
+    },
+    "contractHash": "7b21a1b504494b8aebfc6002fb2cbb12048ab51826a88b9f9f62d2faa3690c09"
+  }
+}
