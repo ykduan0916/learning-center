@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-data-governance-and-platform-rules-3",
+      "version": "3.0.0",
+      "title": "企业数据分类分级、留存销毁策略与第三方 SDK/API 流转审计",
+      "subtitle": "打通企业数据生命周期工程最后一公里：建立 L1—L4 四级分类分级台账、自动化留存销毁与加密粉碎机制、第三方影子 SDK 字段门禁与加盐日志脱敏，并用纯 Python 实战全链路扫描。",
+      "domain": "法律与规则素养",
+      "status": "internal-draft",
+      "author": "学习中心 D85 一手权威来源与合规治理闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-data-governance-and-platform-rules-3-goal-1",
+          "statement": "建立覆盖公开/内部/机密/受限个人信息的四级分类与到期自动清理策略，排查影子第三方 SDK 越权采集风险。",
+          "evidence": "能为生产资产准确划分 L1—L4 分级并匹配对应加密、留存上限与法定留存锁，清晰界定加密粉碎与分区销毁的适用场景。"
+        },
+        {
+          "id": "public-course-data-governance-and-platform-rules-3-goal-2",
+          "statement": "用纯 Python 扫描数据资产目录的超时留存表项与未登记子处理者 API 外发字段。",
+          "evidence": "能运行纯 Python 三合一治理脚本，自动排查超时留存表项、未登记影子 SDK 与超白名单外发字段，并实施保留排障关联力的日志脱敏。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-data-governance-and-platform-rules-3-start-1",
+          "statement": "建议已完成隐私工程核心与平台合规前两节课程；具备基础数据库表结构、移动端 SDK 集成或后端日志排查经验更佳。",
+          "checkPrompt": "某移动应用已与一家数据分析供应商签署了 DPA，白名单仅授权收集 `session_token`、`page_id` 与 `event_ts` 三个 `L2` 字段。上线前代理抓包检测发现：该分析 SDK 升级后额外外发了 `precise_gps` 与 `id_card_no`，同时应用包内还潜伏着一个未入台账、未签 DPA 的广告 SDK 正在外发设备 IMEI 与明文手机号。研发提议“先把日志里手机号全删成星号，下个版本再慢慢处理 SDK”。为何必须立即阻断发版？",
+          "ifUnknown": "先完成起点自测聚焦“影子 SDK + 权限蔓延”的高危传导链，再按顺序精读四级台账、留存销毁、SDK 白名单门禁与纯 Python 扫描器。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 L1—L4 分类分级台账表、留存超时与加密粉碎机制、第三方 SDK 白名单门禁、日志加盐脱敏与纯 Python 三合一审计器。"
+      },
+      "materials": [
+        {
+          "id": "nist-privacy-fw",
+          "version": "5ca77f1d46aa94be8ad326b8c7ac312800e51325190ed9db4057e17cd20ef005"
+        },
+        {
+          "id": "edpb-guidelines",
+          "version": "cd36d38e092181fd323d1b92ea965cca6354489e2b98e4fa1ab3fc8347559adb"
+        },
+        {
+          "id": "ico-uk-gdpr",
+          "version": "eb1eb814a63031a41b5d06231136e9b805465f3dc67d1d4980dfbc4b2db6d941"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-data-governance-and-platform-rules-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某快速扩张的金融科技 App 接受年度隐私与数据治理内审，暴露出三类现状：\n- **数据资产库现状**：`auth_sms_otp_logs`（L3 机密，上限 `90` 天，现存 `210` 天共 `85` 万行）、`user_face_vectors`（L4 受限敏感人脸向量，撤回授权后上限 `30` 天，现存 `75` 天共 `6.2` 万行）、`tax_invoice_ledger`（L3 机密，法定留存 `7` 年 / `2,555` 天，现存 `1,460` 天共 `31` 万行，带法定留存锁）、`mkt_clickstream_raw`（L2 内部，上限 `180` 天，现存 `395` 天共 `240` 万行）；\n- **客户端抓包现状**：已登记且签有 DPA 的 `sdk_analytics_pro` 白名单仅含 `session_token`、`page_id`、`event_ts`，实际出网报文多出了 `precise_gps` 与 `id_card_no`；另发现未登记、无 DPA 的 `sdk_shadow_ad_x` 外发 `device_imei`、`phone_raw`、`installed_apps`；\n- **后端日志现状**：登录接口直接把 `user_phone=13812345678 email=alice.chen@corp.example id=310101199205184321` 明文打印进共享 ELK 集群。\n\n请完成三步企业数据治理审计：\n1. 依据 **四级数据分类分级台账** 与 **数据留存期限与到期自动销毁** 规则，列出四张生产表中哪些必须触发自动销毁、哪张必须冻结保护，并计算四张表合计的超时未清理记录占比（若另有 `L1` 帮助文档 `4,200` 行未超时）；\n2. 运用 **第三方 SDK 与子处理者流转审计** 公式 $$F_{\\text{leak}} = F_{\\text{out}} \\setminus F_{\\text{allow}}$$ 分别定性两个异常 SDK 的风险等级与应急处置顺序；\n3. 依据 **日志脱敏与合规可审计留痕** 原则，说明为何不能只做“粗暴全掩码星号”，而应采用“部分遮蔽 + 加盐不可逆关联令牌 + 只追加审计日志”方案。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第一问超时三张表共 `850,000 + 62,000 + 2,400,000 = 3,312,000` 行，占总量 `3,626,200` 行的 `91.3%`，`tax_invoice_ledger` 须受 `legal_hold` 冻结保护；第二问优先紧急熔断无 DPA 影子 SDK（涉未经授权向第三方共享明文手机号与设备指纹，还须评估是否构成数据泄露），同时阻断分析 SDK 发版并向其发出越权字段删除指令；第三问从零明文泄露、跨服务排障关联键与合规举证可追溯三维度切入。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **四级台账与留存销毁核算**：在五张资产表总计 `3,626,200` 行记录中，`user_face_vectors`（L4 受限敏感超时 `45` 天，最高优先）、`auth_sms_otp_logs`（L3 机密超时 `120` 天）与 `mkt_clickstream_raw`（L2 内部超时 `215` 天）均须立即进入自动销毁队列（按分区 `DROP` 或冷备加密粉碎），超时记录合计 `3,312,000` 行，占比高达 **`91.3%`** ；`tax_invoice_ledger`（`31` 万行）虽已存 `1,460` 天但仍在 `2,555` 天法定保存期内且绑定 `legal_hold=True`，必须冻结删除并转入只读加密归档区。\n2. **第三方 SDK 风险分级与处置**：`sdk_shadow_ad_x` 既不在子处理者登记册也无 DPA，构成最严重的 **影子 SDK 未经授权对外泄露** ，须第一时间发布紧急热修或远程开关熔断下线，溯源引入它的代码依赖，并由安全与 DPO 评估是否触发 72 小时监管通报；`sdk_analytics_pro` 虽有 DPA 但实际外发集合相对白名单存在越权差集 $$F_{\\text{leak}} = \\{\\text{id\\_card\\_no}, \\text{precise\\_gps}\\} \\neq \\emptyset$$，构成权限蔓延，须立即阻断发版、剥离采集配置并依据 DPA 要求该供应商清除历史越权入库字段并出具书面删除证明。\n3. **脱敏与可审计留痕平衡**：共享 ELK 打印明文手机号、邮箱与身份证号会将 `L3/L4` 敏感数据扩散给无权限研发与日志云厂商。若仅粗暴替换为 `[MASKED]`，SRE 在排查跨微服务登录失败链路时将丧失同一用户的串联标识；改为 `138****5678(tok:5105b8a4)`（高熵盐值 `SHA-256` 截断令牌）同时彻底遮蔽邮箱与证件号，既实现日志零明文暴露又保留排障关联力，再将所有自动清理、SDK 熔断与密钥轮换动作写入只追加防篡改审计库以支撑问责举证。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-data-governance-and-platform-rules-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-data-governance-and-platform-rules-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某移动应用已与一家数据分析供应商签署了 DPA，白名单仅授权收集 `session_token`、`page_id` 与 `event_ts` 三个 `L2` 字段。上线前代理抓包检测发现：该分析 SDK 升级后额外外发了 `precise_gps` 与 `id_card_no`，同时应用包内还潜伏着一个未入台账、未签 DPA 的广告 SDK 正在外发设备 IMEI 与明文手机号。研发提议“先把日志里手机号全删成星号，下个版本再慢慢处理 SDK”。为何必须立即阻断发版？",
+      "transfer": {
+        "id": "public-course-data-governance-and-platform-rules-3-transfer",
+        "version": "3.0.0",
+        "prompt": "一家中大型电商技术团队计划把生产 MySQL 主库全量冷备份按月归档到对象存储并保留 `3` 年用于灾备，但在面对两项真实合规要求时陷入僵局：\n- 一方面，用户不时提交 GDPR 第 17 条删除权请求，或者某批 `L4` 生物特征数据到达 `30` 天留存上限，需要确保历史冷备份中不再保留可恢复的个人明文；\n- 另一方面，直接下载解压几 TB 的冷备包逐行改写再重新归档不仅成本极高，还会破坏备份文件校验和并危及灾备完整性；此外，前端同事常通过 npm 更新工具包，无意间带入第三方分析脚本向陌生域名上报页面表单内容。\n\n请结合 **数据留存期限与到期自动销毁** 、 **第三方 SDK 与子处理者流转审计** 及 **日志脱敏与合规可审计留痕** ，设计一套无需频繁重写冷备包、又能堵住前端供应链影子脚本外泄的企业级治理技术方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "冷备销毁与抑制重放架构方案设计",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "前端/移动端供应链脚本外发阻断与审计方案",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **冷备加密粉碎与抑制名单双轨架构**：第一，**加密粉碎（Crypto-shredding）** ——对 `L4` 生物特征及高敏表按批次或租户/用户维度绑定独立数据加密密钥（DEK），密文随冷备归档，而 DEK 统一托管于境内 HSM；当留存到期或用户行使删除权时，在主库清除并同步在 HSM 不可逆销毁对应 DEK，全量 `3` 年历史冷备中的该批密文无需解压重写即瞬间永久不可恢复；第二，**灾备恢复抑制重放过滤（Suppression Replay）** ——维护一份仅存不可逆散列主键的只追加删除清单，一旦发生极端灾备回滚，恢复流水线在对外开放业务前自动重放清洗清单，杜绝已删用户“复活”。\n2. **供应链外发阻断与可审计门禁**：第一，**前端内容安全策略（CSP）与子资源完整性（SRI）** ——在 HTTP 响应头严格限制 `connect-src` 与 `script-src` 仅放行登记在册的子处理者域名，浏览器直接拦截任何影子脚本向陌生域名外发表单；第二，**CI/CD 依赖清点与预发抓包审计** ——自动比对 SBOM/SDK 依赖变更清单与 DPA 台账，在预发布环境通过自动化代理抓包验证 $$F_{\\text{out}} \\setminus F_{\\text{allow}} = \\emptyset$$，任何未登记域名或超白名单敏感字段直接触发流水线红灯阻断并生成防篡改审计记录。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "四级数据分类分级台账构建、留存清理与加密粉碎机制设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "未能区分 L1—L4 数据安全与留存差异，或提出手动删除全库/无视法定留存锁的粗放方案。"
+            },
+            {
+              "level": 1,
+              "description": "能建立四级分类表并提出定时清理思路，但未解决历史冷备删除难题或漏掉法定账簿留存豁免锁校验。"
+            },
+            {
+              "level": 2,
+              "description": "能系统落地 L1—L4 分类台账、精准核算超时记录暴露占比，并综合运用分区自动清理、加密粉碎、法定留存锁与恢复抑制过滤构建完整闭环。"
+            }
+          ],
+          "remediation": "重读第 1 节 L1—L4 分类分级表及加密粉碎/法定留存锁机制，复跑第 3 节留存超时审计脚本。",
+          "goalIds": [
+            "public-course-data-governance-and-platform-rules-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "第三方影子 SDK 审计、白名单门禁与可追踪日志脱敏落地",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "忽略第三方 SDK 权限蔓延与影子依赖风险，或以为把日志敏感字段全部抹成固定星号就能兼顾排障与合规。"
+            },
+            {
+              "level": 1,
+              "description": "能识别未登记 SDK 与明文日志泄露风险，但未形成字段白名单集合校验、CSP 阻断或加盐关联哈希脱敏工程方案。"
+            },
+            {
+              "level": 2,
+              "description": "能熟练运用字段差集公式与纯 Python 审计器拦截影子 SDK 与越权字段，并设计兼顾零明文暴露、排障关联令牌与防篡改审计留痕的生产级方案。"
+            }
+          ],
+          "remediation": "复盘第 2 节 $$F_{\\text{leak}}$$ 白名单门禁公式、第 3 节 SDK 与日志脱敏代码输出及第 4 节四条治理排雷要点。",
+          "goalIds": [
+            "public-course-data-governance-and-platform-rules-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "本节采用企业数据治理与工程审计分项量规自评，程序核查提交完整度；所有生产表规模、SDK 名称与模拟日志均为教学合成场景，不替代执业律师审查或法定数据保护官签发。"
+    },
+    "dataset": {
+      "id": "public-course-data-governance-and-platform-rules-3-scenario",
+      "version": "3.0.0",
+      "title": "四级数据资产超时留存扫描、第三方 SDK 外发审计与日志脱敏情境",
+      "provenance": "依据 NIST Privacy Framework、EDPB 官方实务指南及英国 ICO 存储限制与问责指南构造的教学合成治理审计集。",
+      "purpose": "训练学习者自动化扫描超期留存表项与法定留存锁、拦截影子及越权第三方 SDK，并实施保留关联令牌的结构化日志脱敏。",
+      "grain": "5 张横跨 L1—L4 的数据资产表（合计 362.62 万行）、3 个第三方 SDK 出网字段集与 1 条含多类高敏信息的登录日志样本。",
+      "coverage": "覆盖超时天数、超期记录占比、法定留存豁免冻结、未登记影子 SDK 阻断、白名单差集检测与加盐 SHA-256 脱敏。",
+      "timeSemantics": "每日自动留存巡检截点、发版前 CI/CD 外发字段审计门禁与实时日志入口脱敏流水线。",
+      "limitations": [
+        "演示日志脱敏使用固定教学盐值与单组正则，真实生产系统须使用定期轮换的密钥化 HMAC 并结合结构化序列化器阻断嵌套对象泄露。",
+        "第三方 SDK 审计在运行时还应排查混淆编码、HTTPS 证书绑定绕过测试与动态热更新下发代码引入的新增字段采集。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 企业数据分类分级、留存销毁策略与第三方 SDK/API 流转审计\n\n合规审计进场时，最令研发头皮发麻的三问往往是：“库里哪些表存了敏感个人数据？”“三年前的验证码日志和撤回授权的人脸特征为何还没删？”“移动端打包的广告 SDK 为何偷偷把精准 GPS 与身份证号传向境外？”没有底账、没有自动销毁、没有 SDK 外发门禁，纸面隐私政策便沦为空文。依据 NIST Privacy Framework、EDPB 与英国 ICO 指南，本节构建四级分类分级台账、留存销毁闭环、第三方 SDK 审计与日志脱敏留痕体系，并用纯 Python 落地全链路扫描器。\n\n## 学完能做什么\n\n- 建立覆盖公开/内部/机密/受限个人信息的四级分类与到期自动清理策略，排查影子第三方 SDK 越权采集风险。\n- 用纯 Python 扫描数据资产目录的超时留存表项与未登记子处理者 API 外发字段。\n\n## 一、四级数据分类分级台账与存储期限最小化治理\n\nGDPR 第 30 条要求维护动态 **处理活动记录（RoPA）** ，NIST Privacy Framework 亦把数据清单与流向映射置于全部隐私控制的底座。工程落地须建立 **四级数据分类分级台账** ，要求每张表、对象存储桶与消息队列建表前完成定级、绑定负责人与清理策略：\n\n| 分级 | 典型资产内容 | 加密与访问基线 | 留存与销毁策略 |\n|---|---|---|---|\n| **L1 公开** | 帮助文档、公开商品介绍、公告 | 常规防篡改与完整性校验 | 按业务需要保留，无个人数据清理压力 |\n| **L2 内部** | 脱敏统计报表、匿名点击流、非敏感汇总 | 内部统一认证、最小角色访问 | `180`—`365` 天滚动裁剪或聚合归档 |\n| **L3 机密** | 手机号、邮箱、订单、验证码日志、税务账簿 | TLS 1.3 + 静态加密，禁明文打日志 | 目的达成即清（如验证码 `90` 天），法定账簿设留存锁 |\n| **L4 受限敏感** | 人脸声纹特征、医疗档案、证件号、精准行踪 | 独立分库、列级加密/HSM 密钥、双人审批 | 最短必要留存（撤回同意后 `30` 天内清除） |\n\n依据 GDPR 第 5(1)(e) 条存储限制原则，须落地 **数据留存期限与到期自动销毁** ：为每张表声明上限 $$R_{\\max}$$，每日巡检计算非豁免表超时天数 $$\\Delta t_{\\text{over}}$$ 及全库超期未清理占比 $$\\rho_{\\text{stale}}$$：\n\n$$\n\\begin{aligned}\n\\Delta t_{\\text{over}} &= \\max(0,\\; t_{\\text{age}} - R_{\\max}), \\\\\n\\rho_{\\text{stale}} &= \\frac{N_{\\text{over}}}{N_{\\text{tot}}}\n\\end{aligned}\n$$\n\n海量日志表宜按时间分区自动 `DROP PARTITION`；不可变冷备归档则应采用 **加密粉碎** ——按批次/用户绑定独立数据加密密钥，到期在 HSM 不可逆销毁密钥即令全量历史备份密文永久失效。同时销毁任务前必接 `legal_hold` 法定留存锁（如 `7` 年税务账簿或诉讼保全），防止误删引发财税与司法违约。\n\n依据：[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)；[UK ICO（英国信息专员办公室）数据保护与合法利益实务指南](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/)\n\n## 二、第三方 SDK 与子处理者流转审计及日志脱敏留痕\n\n移动 App 与前端平均集成十余个统计、崩溃、推送与广告 SDK，极易演化出两类隐蔽雷区：\n- **影子 SDK**：研发通过包管理器引入未签 DPA、未入台账的第三方依赖，静默抓取设备 IMEI、应用列表与明文手机号。\n- **权限蔓延**：已登记分析 SDK 升级后擅自多采集 `precise_gps` 与 `id_card_no` 等 `L4` 高敏字段。\n\n做好 **第三方 SDK 与子处理者流转审计** 须把白名单做成自动化阻断门禁：设允许外发字段集为 $$F_{\\text{allow}}$$、预发代理抓包实测外发集为 $$F_{\\text{out}}$$，则越权差集 $$F_{\\text{leak}}$$ 必须为空且 DPA 有效方准发版：\n\n$$\n\\begin{aligned}\nF_{\\text{leak}} &= F_{\\text{out}} \\setminus F_{\\text{allow}}, \\\\\n\\text{Pass} &\\iff (\\text{DPA} = 1) \\land (F_{\\text{leak}} = \\emptyset)\n\\end{aligned}\n$$\n\n同时，排障与 GDPR 第 5(2) 条问责举证离不开 **日志脱敏与合规可审计留痕** ：\n1. **日志入口强制脱敏**：在统一日志组件与网关遮蔽手机号、邮箱与证件号，杜绝明文涌入 ELK 或第三方监控。\n2. **加盐短令牌保留排障力**：粗暴全换星号会切断跨微服务链路追踪；同时输出高熵盐值 `SHA-256` 截断令牌，既零明文泄露又能串联同一用户排障。\n3. **防篡改问责留痕**：将自动销毁、DSR 执行、SDK 白名单变更与留存锁操作写入只追加审计日志留档备查。\n\n依据：[EDPB 欧盟数据保护委员会：GDPR 官方实务指南与跨境传输建议库](https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en)；[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)\n\n## 三、纯 Python 实战：四级资产留存超时、影子 SDK 外发与日志脱敏审计器\n\n下方零依赖纯 Python 3 脚本集成三道治理自动门禁：扫描 `5` 张表的超时留存占比、拦截 `3` 个第三方 SDK 的未登记与越权字段，并输出带关联哈希令牌的脱敏日志：\n\n```python\nimport hashlib, re\n\ncatalog = [\n    (\"public_help_docs\", \"L1-公开\", 900, 3650, 4200, False),\n    (\"auth_sms_otp_logs\", \"L3-机密\", 210, 90, 850000, False),\n    (\"user_face_vectors\", \"L4-受限敏感\", 75, 30, 62000, False),\n    (\"tax_invoice_ledger\", \"L3-机密\", 1460, 2555, 310000, True),\n    (\"mkt_clickstream_raw\", \"L2-内部\", 395, 180, 2400000, False),\n]\nprint(\"=== 四级分类留存超时审计 ===\")\nover_rows, tot_rows = 0, sum(r[4] for r in catalog)\nfor tbl, tier, age, mx, rows, hold in catalog:\n    over = max(0, age - mx)\n    if over > 0 and not hold:\n        over_rows += rows\n        st = f\"超时{over}天 -> 自动销毁队列\"\n    elif hold:\n        st = \"法定账簿留存豁免(冻结删除)\"\n    else:\n        st = f\"合规(距到期剩{mx - age}天)\"\n    print(f\"{tbl:20s} | {tier:8s} | {age:4d}d/{mx:4d}d | {st}\")\nprint(f\"超时未清理记录占比: {over_rows}/{tot_rows} = {over_rows / tot_rows * 100:.1f}%\")\n\nreg = {\n    \"sdk_crash_v2\": {\"app_ver\", \"os_ver\", \"stack_hash\"},\n    \"sdk_analytics_pro\": {\"session_token\", \"page_id\", \"event_ts\"},\n}\noutbound = [\n    (\"sdk_crash_v2\", {\"app_ver\", \"os_ver\", \"stack_hash\"}),\n    (\"sdk_analytics_pro\", {\"session_token\", \"page_id\", \"precise_gps\", \"id_card_no\"}),\n    (\"sdk_shadow_ad_x\", {\"device_imei\", \"phone_raw\", \"installed_apps\"}),\n]\nprint(\"\\n=== 第三方 SDK 外发字段审计 ===\")\nfor vendor, flds in outbound:\n    if vendor not in reg:\n        print(f\"{vendor:18s} | 阻断: 未登记影子SDK(无DPA), 泄露={sorted(flds)}\")\n    else:\n        leak = sorted(flds - reg[vendor])\n        print(f\"{vendor:18s} | {'越权告警: 超白名单=' + str(leak) if leak else '合规: 全部在DPA白名单内'}\")\n\nraw = \"2026-12-03 10:15:02 login_ok user_phone=13812345678 email=alice.chen@corp.example id=310101199205184321\"\nmask_p = lambda m: f\"{m.group(0)[:3]}****{m.group(0)[-4:]}(tok:{hashlib.sha256(('audit-salt-2026'+m.group(0)).encode()).hexdigest()[:8]})\"\nsafe = re.sub(r\"\\b1\\d{10}\\b\", mask_p, raw)\nsafe = re.sub(r\"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\", \"[EMAIL_MASKED]\", safe)\nsafe = re.sub(r\"\\b\\d{17}[\\dXx]\\b\", \"[ID_MASKED]\", safe)\nprint(\"\\n=== 日志脱敏输出 ===\\n\" + safe)\n```\n\n脚本运行结果清晰暴露了“沉睡历史脏表”与“越权第三方 SDK”两大隐患：\n\n| 审计对象 | 分级 / 登记状态 | 定量核查指标 | 自动化处置动作 |\n|---|---|---|---|\n| `auth_sms_otp_logs` | `L3-机密` | 已存 `210d` / 上限 `90d`（超时 `120d`） | 推入自动分区清理队列（`85` 万行） |\n| `user_face_vectors` | `L4-受限敏感` | 已存 `75d` / 上限 `30d`（超时 `45d`） | 最高优先级销毁并留痕（`6.2` 万行） |\n| `tax_invoice_ledger` | `L3-机密` | 已存 `1460d` / 上限 `2555d`，`hold=True` | 命中法定留存锁，冻结删除并只读归档 |\n| `mkt_clickstream_raw` | `L2-内部` | 已存 `395d` / 上限 `180d`（超时 `215d`） | 聚合降维后销毁原始明细（`240` 万行） |\n| `sdk_analytics_pro` | 已签 DPA | 越权外发 `id_card_no`、`precise_gps` | CI/CD 阻断发版并督促供应商删数 |\n| `sdk_shadow_ad_x` | **未登记影子 SDK** | 无 DPA，泄露 `device_imei`、`phone_raw` 等 | 紧急下线熔断并评估泄露通报义务 |\n\n全库五张表超时未清理记录高达 `3,312,000 / 3,626,200 = 91.3%`！同时日志脱敏将手机号改写为 `138****5678(tok:5105b8a4)` 并遮蔽邮箱与证件号，兼顾零明文暴露与跨服务排障追踪。\n\n依据：[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)；[UK ICO（英国信息专员办公室）数据保护与合法利益实务指南](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/)\n\n## 四、企业数据治理排雷：落地中的四个高频断点\n\n1. **台账停在 Excel 不进 CI/CD**：手工表很快与真实库脱节，须将表级分级与 `max_retention_days` 强制写入建表评审与数据血缘。\n2. **只审自研代码不审第三方 SDK**：在预发测试机挂代理抓包比对出网字段白名单，是揪出影子 SDK 与版本升级越权的最直接防线。\n3. **日志脱敏漏掉嵌套 JSON 与异常栈**：除正则兜底外，应在应用序列化层按黑名单字段名统一截断，严禁整包打印 HTTP 请求体。\n4. **定时清理任务静默失败无人知晓**：销毁任务须纳入 P1 告警并留存每次分区删除或密钥粉碎哈希凭据，形成可向监管举证的问责链。\n\n依据：[EDPB 欧盟数据保护委员会：GDPR 官方实务指南与跨境传输建议库](https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en)；[UK ICO（英国信息专员办公室）数据保护与合法利益实务指南](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/)\n\n## 使用时注意\n\n- **法律边界声明**：本节仅用于企业数据分类分级、生命周期清理与第三方 SDK 合规工程素养训练， **绝不构成正式法律意见，也不能替代执业律师审查或法定数据保护官（DPO）的合规签发** 。涉及金融、医疗、车联网强制分级标准及重要数据目录报备的业务，上线前须由法务、安全与 DPO 联合审查。\n- 脚本中的留存天数、外发字段与正则均为教学示例，生产脱敏须结合高熵密钥管理（HSM）与多国证件规则完备测试。\n\n参考权威来源：[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)；[EDPB 欧盟数据保护委员会：GDPR 官方实务指南与跨境传输建议库](https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en)；[UK ICO（英国信息专员办公室）数据保护与合法利益实务指南](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/)。\n\n本课程案例为教学合成算例，内容已按公开权威标准与监管指南核对，尚未领域法务专家最终认证。",
+    "materials": [
+      {
+        "id": "nist-privacy-fw",
+        "version": "5ca77f1d46aa94be8ad326b8c7ac312800e51325190ed9db4057e17cd20ef005",
+        "title": "NIST Privacy Framework 隐私工程与数据风险管理框架",
+        "author": "NIST",
+        "url": "https://www.nist.gov/privacy-framework",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院隐私工程与风险管理框架，提供数据最小化、不可关联性、可管理性与隐私风险缓解的工程控制基线。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "edpb-guidelines",
+        "version": "cd36d38e092181fd323d1b92ea965cca6354489e2b98e4fa1ab3fc8347559adb",
+        "title": "EDPB 欧盟数据保护委员会：GDPR 官方实务指南与跨境传输建议库",
+        "author": "European Data Protection Board",
+        "url": "https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "欧盟数据保护委员会官方实务指南与建议库，涵盖同意有效性、DPIA 九项触发标准、72 小时泄露通报细则及跨境传输补充技术措施路线图。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "ico-uk-gdpr",
+        "version": "eb1eb814a63031a41b5d06231136e9b805465f3dc67d1d4980dfbc4b2db6d941",
+        "title": "UK ICO（英国信息专员办公室）数据保护与合法利益实务指南",
+        "author": "UK ICO",
+        "url": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "英国信息专员办公室实务合规指南，提供匿名化与假名化动机入侵者测试、合法利益三步评估、控制者与处理者分工及泄露处置实务标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某移动应用已与一家数据分析供应商签署了 DPA，白名单仅授权收集 `session_token`、`page_id` 与 `event_ts` 三个 `L2` 字段。上线前代理抓包检测发现：该分析 SDK 升级后额外外发了 `precise_gps` 与 `id_card_no`，同时应用包内还潜伏着一个未入台账、未签 DPA 的广告 SDK 正在外发设备 IMEI 与明文手机号。研发提议“先把日志里手机号全删成星号，下个版本再慢慢处理 SDK”。为何必须立即阻断发版？",
+    "options": [
+      "两项问题均直接触犯合规红线：未签 DPA 的影子 SDK 构成未经授权对外共享个人数据，已登记 SDK 外发超白名单 `L4` 高敏字段构成严重权限蔓延，仅脱敏己方后端日志无法阻止客户端向第三方直接泄露。",
+      "无需阻断发版 —— 只要本公司后端日志做了脱敏，第三方 SDK 在客户端采集的数据责任完全由 SDK 厂商独自承担，与应用运营方无关。",
+      "只需删除 `id_card_no` 即可放行 —— 未登记的广告 SDK 只要不采集身份证号就不需要签署 DPA。"
+    ],
+    "correctIndex": 0,
+    "explanation": "应用运营方作为数据控制者，对集成在自身客户端中的第三方 SDK 采集行为负有首要合规与监督责任。影子 SDK 无 DPA 违规外发手机号与设备标识、已登记分析 SDK 越权采集精准 GPS 与证件号，均无法靠后端日志脱敏补救，必须在发版门禁中立即阻断整改。"
+  },
+  "concepts": [
+    "四级数据分类分级台账",
+    "数据留存期限与到期自动销毁",
+    "第三方 SDK 与子处理者流转审计",
+    "日志脱敏与合规可审计留痕"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成平台责任、数字服务合规与数据治理第 3 节全新精编：含 L1—L4 分类分级台账、留存超时与加密粉碎、影子 SDK 与子处理者字段审计、日志加盐脱敏、纯 Python 三合一扫描器及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T15:45:00.000Z",
+    "sourceHashes": {
+      "nist-privacy-fw": "5ca77f1d46aa94be8ad326b8c7ac312800e51325190ed9db4057e17cd20ef005",
+      "edpb-guidelines": "cd36d38e092181fd323d1b92ea965cca6354489e2b98e4fa1ab3fc8347559adb",
+      "ico-uk-gdpr": "eb1eb814a63031a41b5d06231136e9b805465f3dc67d1d4980dfbc4b2db6d941"
+    },
+    "sourceUrls": {
+      "nist-privacy-fw": "https://www.nist.gov/privacy-framework",
+      "edpb-guidelines": "https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en",
+      "ico-uk-gdpr": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/"
+    },
+    "contractHash": "36cca4ab1687ee9a69de76ac5d0f8ed2d7ad6b43850f8bc4f169ad6efd2eb5db"
+  }
+}

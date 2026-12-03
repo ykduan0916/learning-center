@@ -1,0 +1,216 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-compliance-audit-and-dispute-resolution-2",
+      "version": "3.0.0",
+      "title": "电子证据保全、哈希时间戳链与诉讼保全（Litigation Hold）",
+      "subtitle": "拆解电子证据三性（真实性/完整性/关联性）与保管链标准、SHA-256 哈希链固化与可信时间戳边界、诉讼保全（Litigation Hold）冻结自动清理机制及举证责任/证据毁损后果，并用纯 Python 构造防篡改哈希链证据账本与清理拦截锁。",
+      "domain": "法律与规则素养",
+      "status": "internal-draft",
+      "author": "学习中心 D85 一手权威来源与合规治理闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-compliance-audit-and-dispute-resolution-2-goal-1",
+          "statement": "建立防篡改电子证据保管链（原始载体、哈希摘要、操作日志与时间戳），在争议苗头出现时立即下达 Litigation Hold 冻结自动清理脚本。",
+          "evidence": "能够对照法庭审查电子证据的三性标准构建完整取证保管链，准确把握触发诉讼保全的时间窗口，并解释证据毁损如何诱发不利推定制裁。"
+        },
+        {
+          "id": "public-course-compliance-audit-and-dispute-resolution-2-goal-2",
+          "statement": "用纯 Python 构造 SHA-256 哈希链式电子证据固化与篡改检验脚本。",
+          "evidence": "能够编写并运行基于标准库 hashlib 的链式摘要账本，验证单字节篡改与伪造哈希重算如何触发链条断裂告警，并测试诉讼保全锁拦截 TTL 清理。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-compliance-audit-and-dispute-resolution-2-start-1",
+          "statement": "建议具备基础商业合同违约救济与数据生命周期留存（TTL）常识，无需密码学数学推导背景即可掌握 SHA-256 证据固化工程。",
+          "checkPrompt": "某云服务商收到大客户发来的正式违约索赔律师函，指控上月某日 API 宕机长达 `388` 分钟。次日凌晨，公司预设的“生产日志 30 天自动滚动删除（TTL）”定时脚本按计划清空了上月日志，运维辩称“这是按隐私最小化政策自动删的，绝不是故意销毁”。在商事诉讼或仲裁中，最可能面临的法律风险是？",
+          "ifUnknown": "先完成起点自测打破“自动脚本清理可免责”的常见错觉，再顺序研读电子证据三性、SHA-256 哈希时间戳链、诉讼保全与纯 Python 实战章节。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含电子证据三性与保管链标准、SHA-256 哈希链与可信时间戳原理、诉讼保全暂停清理实战、纯 Python 防篡改账本及举证排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "cornell-lii-contracts",
+          "version": "a1cbc01b9b51e70480f39b79702e12afeb8dac86d6c43b4e12ede6b6187f5be3"
+        },
+        {
+          "id": "nist-privacy-fw",
+          "version": "5ca77f1d46aa94be8ad326b8c7ac312800e51325190ed9db4057e17cd20ef005"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-compliance-audit-and-dispute-resolution-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "一家 B2B 软件公司与客户爆发 `18` 万美元 SLA 违约纠纷。双方在仲裁庭上围绕“10 月 14 日核心网关可用性究竟是 `99.10%` 还是 `99.95%`”展开激烈交锋。软件公司提交了两份核心材料：\n- **证据甲**：一份运维工程师事后导出的 Excel 表格截图，未保留原始日志服务器只读镜像、未记录导出过程哈希值，且截图时间戳显示为收到律师函 `5` 天之后；\n- **证据乙**：经查，负责该客户的项目经理在收到索赔邮件一周后离职，IT 部门按常规员工离职流程自动清空了该员工的企业邮箱与即时通讯历史记录，未收到法务部任何暂停通知。\n\n请完成三步证据合规诊断：\n1. 依据 **电子证据真实性完整性关联性** 审查三要件，剖析证据甲（孤立截图 + 事后 Excel）为何在法庭或仲裁庭上证明力极低、极易被对方以“单方自制可编辑文档”推翻；\n2. 结合 **SHA-256 哈希固化与可信时间戳** 原理，说明如何通过只读日志链、外部可信时间戳（RFC 3161 TSA）或公证/区块链存证把日常运维日志改造成具备高证明力的保管链；\n3. 针对证据乙暴露的离职删邮箱事故，结合 **诉讼保全 Litigation Hold 暂停清理** 与 **举证责任分配与证据毁损后果** ，指出软件公司可能承受的司法制裁及标准 `24` 小时保全止损清单。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "切记两项核心原则：第一，孤立截图和可编辑 Excel 脱离原始载体且缺乏第三方时间锚定，无法证明生成后未被改写；第二，一旦争议具有合理可预见性（收到律师函或索赔通知），**诉讼保全义务立刻压倒常规隐私清理或离职删号流程**，未及时停掉自动清理极易构成证据毁损（Spoliation）并触发不利推定。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **证据甲三性致命短板**：电子数据天生易复制、易无痕修改。事后导出的 Excel 与静态截图既脱离了原始服务器存储载体，又缺少完整提取操作日志、哈希校验码与第三方可信时间锚点，无法证明数据自 10 月 14 日起未被删改，因此在 **电子证据真实性完整性关联性** 审查中极难独立定案。\n2. **哈希链 + 可信时间戳改造**：应当在日志产生当日写入只读追加存储（WORM），逐条计算载荷与前序节点的 SHA-256 哈希链，并定期将链尾摘要锚定至第三方权威可信时间戳服务（RFC 3161 TSA）、电子公证平台或合规律师见证存证；同时明确区分“哈希只证明固化后未被改写”，而“原始生成可信度”仍须由不可篡改的系统架构、完整原始载体镜像与多方交互印证共同支撑。\n3. **证据毁损制裁与 24 小时止损清单**：收到正式索赔通知后仍任由离职删号流程清空关键保管人邮箱，构成过失性证据毁损（Spoliation）。在英美法系及国际商事仲裁中，法庭可对毁损方作出 **不利事实推定（Adverse Inference）** 、罚款甚至直接判决败诉；中国民事诉讼中若控制证据一方无正当理由拒不提供或毁损，亦可能直接推定对方主张成立。标准 24 小时保全动作包括：法务立即签发书面 Litigation Hold 通知并要求保管人签收确认；IT 立刻对相关租户日志、对象存储、代码提交记录与涉案及将离职人员邮箱施加不可删除锁（Legal Hold Flag），全局暂停对应范围的 TTL 自动清理任务，并委托执业律师指导后续取证封存。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-compliance-audit-and-dispute-resolution-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-compliance-audit-and-dispute-resolution-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某云服务商收到大客户发来的正式违约索赔律师函，指控上月某日 API 宕机长达 `388` 分钟。次日凌晨，公司预设的“生产日志 30 天自动滚动删除（TTL）”定时脚本按计划清空了上月日志，运维辩称“这是按隐私最小化政策自动删的，绝不是故意销毁”。在商事诉讼或仲裁中，最可能面临的法律风险是？",
+      "transfer": {
+        "id": "public-course-compliance-audit-and-dispute-resolution-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某跨境电商平台在商业秘密侵权案中，向法庭提交了一段公司内部数据库日志，并附上了“自家技术团队在起诉前三天用 SHA-256 算出来的哈希值和服务器本地时钟时间戳”，宣称：“SHA-256 在密码学上不可能碰撞，因此这份日志 100% 证明对手在半年前非法窃取了我们的数据，法庭必须采信！”\n\n请运用 **电子证据真实性完整性关联性** 与 **SHA-256 哈希固化与可信时间戳** 原理：\n1. 精准拆穿该技术团队对 SHA-256 与本地时间戳的两大认知误区（为何“防篡改哈希”不等于“生成源头真实”）；\n2. 说明一套经得起法庭严格质证的电子取证全流程，还必须补齐哪三项外部可信锚点与操作规范。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "对 SHA-256 与本地时钟误区的精准反驳",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "经得起法庭质证的三项补强锚点清单",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **拆穿两大密码学取证误区**：第一，**垃圾进哈希仍是垃圾出（Garbage In, Hash Out）** ——SHA-256 只能以极高概率保证“从计算哈希那一刻起，文件内容没被改动过”，但无法证明计算哈希之前文件内容没有被单方篡改或伪造；该公司在起诉前三天自己算哈希，恰恰无法排除在过去半年内改库造假的可能。第二，**服务器本地时钟可由管理员任意回拨** ，不具备第三方中立证明力。\n2. **三项补强锚点清单**：第一，**实时外部可信时间锚定** ——在日志生成当期（而非事发半年后起诉前）即把链尾哈希提交给独立第三方 RFC 3161 可信时间戳机构（TSA）、公证处存证平台或权威外部见证节点；第二，**原始载体只读镜像与规范提取记录** ——由具资质的第三方电子数据司法鉴定机构或公证人员全程录屏、在清洁环境下直接从生产只读介质/第三方云日志服务提取并封存原始载体，完整记录操作人、时间、工具版本与双向校验哈希；第三，**多源交叉印证（Corroboration）** ——将内部数据库日志与独立第三方云厂商访问审计日志（如 CloudTrail）、CDN 出口记录、支付或邮件往来记录互相印证，才能彻底打消单方造假质疑。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "电子证据三性保管链与 Litigation Hold 冲突处置",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "以为手机截屏或单方导出的 Excel 即可胜诉，或认为常规隐私 TTL 自动删日志在收到律师函后依然无责。"
+            },
+            {
+              "level": 1,
+              "description": "知道需要保留原始电子数据并暂停删除，但未厘清诉讼保全与数据最小化留存的优先切换条件及证据毁损不利推定后果。"
+            },
+            {
+              "level": 2,
+              "description": "准确运用真实性、完整性、关联性构建端到端电子证据保管链，并能第一时间下达 Litigation Hold 阻断常规自动清理。"
+            }
+          ],
+          "remediation": "重读第 1、3 节电子证据三性表与 Litigation Hold 冲突优先级规则，梳理收到争议苗头后的 24 小时冻结动作。",
+          "goalIds": [
+            "public-course-compliance-audit-and-dispute-resolution-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "SHA-256 哈希链构造、篡改定位与技术边界认知",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "不理解哈希链如何级联检测篡改，或盲目认为本地计算 SHA-256 就能证明事发当天的源头真实性。"
+            },
+            {
+              "level": 1,
+              "description": "能运行哈希计算，但未验证攻击者重算单条记录哈希时后继节点 prev 指针的断链检测机制。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运行纯 Python SHA-256 链式证据账本与清理拦截锁，并清晰界定密码学完整性与第三方时间/源头真实性的区别。"
+            }
+          ],
+          "remediation": "复跑第 2 节密码学边界分析与第 4 节纯 Python 账本代码，对比篡改载荷与伪造重算两种攻击的断链定位结果。",
+          "goalIds": [
+            "public-course-compliance-audit-and-dispute-resolution-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "本节采用电子证据工程与诉讼保全规则分项量规自评，程序核查提交完整度；所有运维日志、哈希链与违约索赔数据均为教学合成算例，仅用于合规取证素养训练，不替代法定电子数据司法鉴定、公证或持牌执业律师的专业诉讼指导。"
+    },
+    "dataset": {
+      "id": "public-course-compliance-audit-and-dispute-resolution-2-scenario",
+      "version": "3.0.0",
+      "title": "B2B SLA 违约争议 SHA-256 哈希链电子证据账本与诉讼保全拦截情境",
+      "provenance": "依据 Cornell Law LII 合同违约救济条目与 NIST 隐私框架数据留存控制原则构造的教学合成电子证据情境。",
+      "purpose": "训练学习者构造防篡改哈希链式存证账本、识别单字节篡改与局部哈希伪造断链、并验证 Litigation Hold 暂停 TTL 自动清理的工程机制。",
+      "grain": "4 条连续事件电子证据链（SLA 合同、可用性宕机日志、违约索赔邮件、诉讼保全通知）、1 次自动清理拦截测试及 2 次篡改检验实验。",
+      "coverage": "覆盖 SHA-256 载荷摘要、链式哈希指针、单字节篡改定位、伪造重算后继断链定位及案件保全锁拦截逻辑。",
+      "timeSemantics": "按 UTC 时间顺序追加的不可变审计日志序列。",
+      "limitations": [
+        "纯内存或单机本地哈希链若不定期将链尾摘要锚定至独立第三方可信时间戳或公证机构，拥有完全后台权限的内部人员仍可从头重算整条链。",
+        "真实诉讼电子取证程序需严格遵守管辖地民事诉讼证据规则与数据跨境披露限制，重大争议须第一时间交由持牌诉讼律师主导。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 电子证据保全、哈希时间戳链与诉讼保全（Litigation Hold）\n\n为什么一家占理的科技公司在 `18` 万美元 B2B 合同纠纷中却输掉了官司？不是条款写错，而是上庭时只拿得出事后截屏与 Excel 导出表，更致命的是——收到律师函次日凌晨，“30 天日志自动清理脚本”按时跑完，把服务器原始日志清空得一干二净！商事争议胜负从来不靠“自己觉得有理”，而靠 **经得起法庭质证的完整证据链** 。本节依据康奈尔法学院合同救济基线与 NIST 隐私数据生命周期治理原则，拆解电子证据三性、SHA-256 哈希时间戳链、诉讼保全暂停清理与证据毁损后果，并用纯 Python 实现防篡改链式账本与清理拦截锁。\n\n## 学完能做什么\n\n- 建立防篡改电子证据保管链（原始载体、哈希摘要、操作日志与时间戳），在争议苗头出现时立即下达 Litigation Hold 冻结自动清理脚本。\n- 用纯 Python 构造 SHA-256 哈希链式电子证据固化与篡改检验脚本。\n\n## 一、电子证据真实性、完整性与关联性：孤立截图为何打不赢官司\n\n服务器日志、邮件、聊天记录与代码提交天生易复制、易无痕篡改且易灭失。法庭与商事仲裁庭审查电子数据死守 **电子证据真实性完整性关联性** 三大标尺，并以 **保管链（Chain of Custody）** 贯穿全程：\n\n| 审查维度 | 法庭核心追问 | 典型败诉教训 | 合规达标动作 |\n|---|---|---|---|\n| **真实性** | 数据确实是在彼时彼刻由该系统真实生成的吗？ | 单方交孤立截图或手改 Excel，来源不明 | 留存 **原始存储载体** /只读镜像、系统元数据与多源交互印证 |\n| **完整性** | 从生成、提取到呈堂，有无被改动 1 个字节？ | 仅存可编辑副本，无校验摘要 | 写入即算 **SHA-256 摘要** 成链，锚定外部第三方可信时间戳 |\n| **关联性** | 日志能否直接映射到合同违约条款与损失金额？ | 堆砌百 GB 杂乱日志却串不起业务上下文 | 结构化关联案件号、租户 ID、SLA 故障窗、催告回执与损失核算 |\n\n牢记铁律： **证据意识必须在系统设计首日内建，绝不能等收到传票才临时截屏。** 电子签合同、SLA 指标与重大催告若仅存于随时可 `UPDATE / DELETE` 的普通表，爆发纠纷极难自证清白。\n\n依据：[Cornell Law LII Wex: 合同法核心要件、违约救济与解释原则](https://www.law.cornell.edu/wex/contract)\n\n## 二、SHA-256 哈希固化与可信时间戳：密码学能证明什么\n\n固化数据完整性的工程基石是 **SHA-256 哈希固化与可信时间戳** 。哈希函数 $$H(\\cdot)$$ 将任意文件 $$M$$ 压缩为固定 `256` 位数字指纹，改动哪怕 1 比特都会雪崩式面目全非；由生日界估算 `n` 份证据碰撞概率微乎其微：\n\n$$\nP_{\\text{coll}} \\approx \\frac{n^2}{2 \\cdot 2^{256}}\n$$\n\n为防内部管理员偷改历史记录，系统进一步把每条载荷摘要 $$h_k = H(M_k)$$ 与前序链哈希 $$C_{k-1}$$ 串联哈希，形成 **链式电子证据账本** ：\n\n$$\n\\begin{aligned}\nh_k &= H(M_k), \\\\\nC_k &= H(\\text{seq}_k \\,\\|\\, t_k \\,\\|\\, h_k \\,\\|\\, C_{k-1})\n\\end{aligned}\n$$\n\n务必划清技术与法律边界： **哈希链仅证明锚定之后未被篡改，不能单独证明锚定之前内容未被单方伪造，本地服务器时钟更可由管理员回拨！** 因此必须定期将链尾摘要 $$C_k$$ 锚定至独立中立的 **RFC 3161 可信时间戳机构（TSA）** 、法定电子公证平台或律师见证存证。\n\n依据：[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)\n\n## 三、诉讼保全（Litigation Hold）暂停清理与证据毁损后果\n\n隐私工程要求常规日志与离职邮箱按 TTL 自动清理，避免长期囤积敏感数据。但一旦争议进入 **合理可预见窗口** （如收到客户违约索赔函、监管问询或商密外泄举报），效力更高的强制规则立刻接管—— **诉讼保全 Litigation Hold 暂停清理** ： **保全义务瞬间压倒常规数据清理政策！** IT 必须立即对涉案租户日志、代码库、对象存储与相关及离职保管人邮箱施加不可清除锁（Legal Hold Flag）并记录冻结时间戳。\n\n若疏忽未停自动清理或人为删改不利日志，将直面惨烈的 **举证责任分配与证据毁损后果** ：掌握独占原始日志的一方在合理预见争议后发生证据毁损（Spoliation），法院或仲裁庭可直接作出 **不利事实推定（Adverse Inference）** ——推定被删数据对毁损方不利、采信对方损失主张，并可能叠加高额程序制裁；故意隐匿毁灭重要证据更可能触发行政与刑事追责。\n\n依据：[Cornell Law LII Wex: 合同法核心要件、违约救济与解释原则](https://www.law.cornell.edu/wex/contract)；[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)\n\n## 四、纯 Python 实战：SHA-256 链式电子证据固化、篡改定位与保全锁\n\n以下零依赖纯 Python 3 脚本演示 `4` 条连续证据固化、Litigation Hold 拦截 TTL 清理，以及“仅改载荷”与“伪造重算单节点哈希”两类篡改的精准检出：\n\n```python\nimport hashlib\n\ndef sha256_hex(s):\n    return hashlib.sha256(s.encode(\"utf-8\")).hexdigest()\n\nclass EvidenceLedger:\n    def __init__(self):\n        self.chain = []\n        self.holds = set()\n    def append(self, ts, custodian, kind, payload):\n        prev = self.chain[-1][\"chain_hash\"] if self.chain else \"0\" * 64\n        seq = len(self.chain) + 1\n        p_hash = sha256_hex(payload)\n        raw = f\"{seq}|{ts}|{custodian}|{kind}|{p_hash}|{prev}\"\n        c_hash = sha256_hex(raw)\n        self.chain.append({\n            \"seq\": seq, \"ts\": ts, \"custodian\": custodian, \"kind\": kind,\n            \"payload\": payload, \"payload_hash\": p_hash, \"prev\": prev, \"chain_hash\": c_hash,\n        })\n        return c_hash\n    def verify(self):\n        prev = \"0\" * 64\n        broken = []\n        for rec in self.chain:\n            p_ok = sha256_hex(rec[\"payload\"]) == rec[\"payload_hash\"]\n            raw = f\"{rec['seq']}|{rec['ts']}|{rec['custodian']}|{rec['kind']}|{rec['payload_hash']}|{rec['prev']}\"\n            c_ok = (rec[\"prev\"] == prev) and (sha256_hex(raw) == rec[\"chain_hash\"])\n            if not (p_ok and c_ok):\n                broken.append(rec[\"seq\"])\n            prev = rec[\"chain_hash\"]\n        return broken\n    def try_purge(self, matter_id, seq):\n        if matter_id in self.holds:\n            return f\"BLOCKED: 案件 {matter_id} 处于 Litigation Hold，禁止自动清理记录 #{seq}\"\n        return f\"PURGED: 记录 #{seq} 已按 TTL 清理\"\n\nledger = EvidenceLedger()\nledger.append(\"2026-10-01T08:00:00Z\", \"legal-ops\", \"SLA_CONTRACT\", \"sla_uptime=99.90%;cap=12m_fee\")\nledger.append(\"2026-10-14T14:22:10Z\", \"sre-bot\", \"UPTIME_LOG\", \"tenant=ACME;uptime=99.10%;outage_min=388\")\nledger.append(\"2026-10-15T09:05:00Z\", \"csm-lead\", \"NOTICE_EMAIL\", \"notice=SLA_BREACH_CLAIM;claim_usd=180000\")\nledger.append(\"2026-10-15T10:30:00Z\", \"gc-office\", \"HOLD_NOTICE\", \"matter=M-2026-09;scope=ACME_LOGS_AND_MAIL\")\nprint(\"初始链校验损坏节点:\", ledger.verify())\nfor r in ledger.chain:\n    print(f\"  #{r['seq']} {r['kind']:12s} payload={r['payload_hash'][:12]} chain={r['chain_hash'][:12]}\")\nledger.holds.add(\"M-2026-09\")\nprint(\"自动清理拦截:\", ledger.try_purge(\"M-2026-09\", 2))\nledger.chain[1][\"payload\"] = \"tenant=ACME;uptime=99.95%;outage_min=22\"\nprint(\"仅改#2载荷 -> 损坏节点:\", ledger.verify())\nr2 = ledger.chain[1]\nr2[\"payload_hash\"] = sha256_hex(r2[\"payload\"])\nr2[\"chain_hash\"] = sha256_hex(f\"{r2['seq']}|{r2['ts']}|{r2['custodian']}|{r2['kind']}|{r2['payload_hash']}|{r2['prev']}\")\nprint(\"重算#2哈希掩盖 -> 损坏节点:\", ledger.verify())\n```\n\n精确输出验证了防篡改级联检出与清理锁拦截机制：\n\n| 序号与证据类型 | 载荷哈希前 12 位 | 链哈希前 12 位 | 攻防检验结果 |\n|---|---|---|---|\n| `#1 SLA_CONTRACT` | `0641e9236f73` | `e9bc0653becf` | 初始全链校验通过（损坏节点 `[]`） |\n| `#2 UPTIME_LOG` | `7af32bdd5a50` | `7ccaa950cf7c` | 保全锁拦截自动清理；改载荷 `99.10% -> 99.95%` 立即定位 `[2]` |\n| `#3 NOTICE_EMAIL` | `095223f67df4` | `033b184716dc` | 即使重算 `#2` 自身哈希掩盖，`#3` 前序指针失配立刻暴露 `[3]` |\n| `#4 HOLD_NOTICE` | `5754f036bb73` | `9ac9df2a280a` | 将链尾 `9ac9df2a280a` 锚定外部 TSA，即堵死事后全链重算 |\n\n依据：[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)\n\n## 使用时注意\n\n- 跨国争议向境外法庭/仲裁庭提交境内或欧盟电子证据时，须同步核查数据出境安全评估、GDPR 与司法协助义务，严禁未经律师审核私自打包跨境外发。\n- **重要法律边界声明**：本节内容与 Python 哈希链存证代码仅用于电子证据合规工程与诉讼保全素养训练，**绝不替代法定司法鉴定、公证存证或持牌执业律师在真实纠纷取证、证据开示与法庭质证中的正式法律意见与代理**。\n\n参考权威来源：[Cornell Law LII Wex: 合同法核心要件、违约救济与解释原则](https://www.law.cornell.edu/wex/contract)；[NIST Privacy Framework 隐私工程与数据风险管理框架](https://www.nist.gov/privacy-framework)。\n\n教学案例为电子证据存证与诉讼保全合成算例，仅用于合规技术与取证思维训练，不替代法定司法鉴定规则或持牌执业律师正式法律服务。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "cornell-lii-contracts",
+        "version": "a1cbc01b9b51e70480f39b79702e12afeb8dac86d6c43b4e12ede6b6187f5be3",
+        "title": "Cornell Law LII Wex: 合同法核心要件、违约救济与解释原则",
+        "author": "Cornell Law School LII",
+        "url": "https://www.law.cornell.edu/wex/contract",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "康奈尔法学院法律信息研究所合同法词条，提供商事违约事实证明、举证责任与救济基础法律语境。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nist-privacy-fw",
+        "version": "5ca77f1d46aa94be8ad326b8c7ac312800e51325190ed9db4057e17cd20ef005",
+        "title": "NIST Privacy Framework 隐私工程与数据风险管理框架",
+        "author": "NIST",
+        "url": "https://www.nist.gov/privacy-framework",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家标准与技术研究院隐私工程框架，支撑数据留存治理、日志审计完整性控制与诉讼保全暂停清理衔接。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某云服务商收到大客户发来的正式违约索赔律师函，指控上月某日 API 宕机长达 `388` 分钟。次日凌晨，公司预设的“生产日志 30 天自动滚动删除（TTL）”定时脚本按计划清空了上月日志，运维辩称“这是按隐私最小化政策自动删的，绝不是故意销毁”。在商事诉讼或仲裁中，最可能面临的法律风险是？",
+    "options": [
+      "构成过失性证据毁损（Spoliation）高危风险 —— 收到索赔函即触发诉讼保全（Litigation Hold）义务，必须立即暂停常规 TTL 清理，否则极易招致不利事实推定。",
+      "完全免责 —— 只要自动清理脚本在争议发生前就已上线运行，法律绝不会要求企业暂停常规数据删除流程。",
+      "只要运维事后重新用 Excel 凭记忆还原一份宕机统计表并做 SHA-256 哈希，就能与原始服务器日志具有同等证明力。"
+    ],
+    "correctIndex": 0,
+    "explanation": "收到违约索赔律师函意味着争议已进入合理可预见窗口，诉讼保全（Litigation Hold）义务立刻优先于常规数据最小化自动清理政策。未及时冻结涉案日志与保管人邮箱极易被认定为证据毁损，引发不利事实推定、程序制裁甚至败诉；事后凭记忆重做的 Excel 更是缺乏源头真实性。"
+  },
+  "concepts": [
+    "电子证据真实性完整性关联性",
+    "SHA-256 哈希固化与可信时间戳",
+    "诉讼保全 Litigation Hold 暂停清理",
+    "举证责任分配与证据毁损后果"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成合规体系第 2 节编审：含电子证据三性与保管链标准、SHA-256 哈希链与可信时间戳边界、Litigation Hold 暂停清理机制、纯 Python 链式存证与篡改定位脚本及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T16:20:00.000Z",
+    "sourceHashes": {
+      "cornell-lii-contracts": "a1cbc01b9b51e70480f39b79702e12afeb8dac86d6c43b4e12ede6b6187f5be3",
+      "nist-privacy-fw": "5ca77f1d46aa94be8ad326b8c7ac312800e51325190ed9db4057e17cd20ef005"
+    },
+    "sourceUrls": {
+      "cornell-lii-contracts": "https://www.law.cornell.edu/wex/contract",
+      "nist-privacy-fw": "https://www.nist.gov/privacy-framework"
+    },
+    "contractHash": "6b86c8e17a883f985f71ec535b66f73b9564645972bc8f04b96f907ca7fec4b0"
+  }
+}

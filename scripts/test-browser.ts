@@ -38,7 +38,10 @@ const d81Only = process.argv.includes("--d81-only");
 const d82Only = process.argv.includes("--d82-only");
 const d83Only = process.argv.includes("--d83-only");
 const d84Only = process.argv.includes("--d84-only");
-const suites = d84Only
+const d85Only = process.argv.includes("--d85-only");
+const suites = d85Only
+  ? ["d85-law.spec.ts"]
+  : d84Only
   ? ["d84-industrial.spec.ts"]
   : d83Only
   ? ["d83-research.spec.ts"]

@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75–D84 领域体系评估 Skill CLI 对九大已升级领域（六大核心域 + 7 经济 + 8 科研 + 9 工业）严格体检 0 缺陷且含双向折叠卡", async () => {
+test("D75–D85 领域体系评估 Skill CLI 对十大已升级领域（六大核心域 + 7 经济 + 8 科研 + 9 工业 + 10 法律）严格体检 0 缺陷且含双向折叠卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research", "industrial"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics", "research", "industrial", "law"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -337,6 +337,27 @@ test("D75–D84 领域体系评估 Skill CLI 对九大已升级领域（六大�
     "public-course-manufacturing-flow-and-factory-physics-1",
     "public-course-manufacturing-flow-and-factory-physics-2",
     "public-course-systems-engineering-and-commissioning-loop-1",
+    "public-course-rights-literacy-1",
+    "public-course-patent-trademark-and-trade-secrets-1",
+    "public-course-patent-trademark-and-trade-secrets-3",
+    "public-course-ai-rights-3",
+    "public-course-ai-rights-4",
+    "public-course-open-source-license-compatibility-1",
+    "public-course-open-source-license-compatibility-2",
+    "public-course-contracts-work-1",
+    "public-course-contracts-work-2",
+    "public-course-contracts-work-4",
+    "public-course-corporate-rules-1",
+    "public-course-corporate-rules-2",
+    "public-course-corporate-rules-3",
+    "public-course-privacy-rules-1",
+    "public-course-privacy-rules-3",
+    "public-course-privacy-rules-4",
+    "public-course-data-governance-and-platform-rules-1",
+    "public-course-competition-and-antitrust-compliance-1",
+    "public-course-competition-and-antitrust-compliance-2",
+    "public-course-compliance-audit-and-dispute-resolution-1",
+    "public-course-compliance-audit-and-dispute-resolution-3",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
@@ -596,5 +617,61 @@ test("D75–D84 领域体系评估 Skill CLI 对九大已升级领域（六大�
   ]) {
     const src = registeredSources.find((s) => s.id === iSrcId);
     assert.ok(src, `missing D84 verified source ${iSrcId}`);
+  }
+
+  // Domain #10 (D85) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const lCourses = curriculum.courses.filter((c) => c.domainId === "law");
+  assert.ok(lCourses.length >= 10, `expected >=10 law courses, got ${lCourses.length}`);
+  assert.equal(
+    lCourses.reduce((n, c) => n + c.lessons.length, 0),
+    36,
+    "expected exactly 36 D85 law lessons",
+  );
+  assert.equal(tracksInDomain("law").length, 6, "expected 6 law tracks incl. compliance-governance-and-dispute");
+  assert.equal(courseById("rights-literacy")!.lessons.length, 3);
+  assert.equal(courseById("patent-trademark-and-trade-secrets")!.lessons.length, 3);
+  assert.equal(courseById("ai-rights")!.lessons.length, 4);
+  assert.equal(courseById("open-source-license-compatibility")!.lessons.length, 4);
+  assert.equal(courseById("contracts-work")!.lessons.length, 4);
+  assert.equal(courseById("corporate-rules")!.lessons.length, 4);
+  assert.equal(courseById("privacy-rules")!.lessons.length, 4);
+  assert.equal(courseById("data-governance-and-platform-rules")!.lessons.length, 3);
+  assert.equal(courseById("competition-and-antitrust-compliance")!.lessons.length, 3);
+  assert.equal(courseById("compliance-audit-and-dispute-resolution")!.lessons.length, 4);
+  const lActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("law") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    lActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in law, got ${lActiveStreams.length}`,
+  );
+  for (const lSrcId of [
+    "eu-ai-act-ec",
+    "ec-dsa-overview",
+    "wipo-trademarks",
+    "wipo-trade-secrets",
+    "uspto-patent-basics",
+    "ntia-sbom",
+    "cisa-sbom",
+    "openchain-iso5230",
+    "fsf-licensing",
+    "cornell-lii-contracts",
+    "cornell-lii-corporations",
+    "cornell-lii-fiduciary",
+    "cornell-lii-employment",
+    "cornell-lii-antitrust",
+    "cornell-lii-adr",
+    "edpb-guidelines",
+    "uncitral-cisg",
+    "edpb-news-rss",
+    "osi-blog-rss",
+    "eff-rss",
+    "gh-spdx-spec-releases",
+    "gh-cyclonedx-releases",
+    "openalex-tech-law-compliance",
+  ]) {
+    const src = registeredSources.find((s) => s.id === lSrcId);
+    assert.ok(src, `missing D85 verified source ${lSrcId}`);
   }
 });
