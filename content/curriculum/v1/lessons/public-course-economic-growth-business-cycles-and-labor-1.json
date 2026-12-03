@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-economic-growth-business-cycles-and-labor-1",
+      "version": "3.0.0",
+      "title": "索洛增长模型（Solow-Swan）、资本边际递减与全要素生产率（TFP）增长核算",
+      "subtitle": "内置「高储蓄为何不能永续提速」10 分钟速通卡与 Romer 非竞争性创意深读卡：用纯 Python 仿真索洛资本积累动态与黄金律边界，并用增长核算拆解 GDP 增速中的资本、劳动与全要素生产率贡献。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-1-goal-1",
+          "statement": "用纯 Python 仿真索洛资本积累动态方程，定量证明提高储蓄率只抬升稳态水平而无法改变长期稳态人均增速。",
+          "evidence": "能够手推并运行索洛稳态与过渡期脚本，准确辨析水平效应、增长率效应及黄金律超储蓄动态无效边界。"
+        },
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-1-goal-2",
+          "statement": "运用增长核算公式分解 GDP 增速中的资本、劳动与全要素生产率（TFP）贡献，理解条件收敛与 Romer 非竞争性创意溢出。",
+          "evidence": "能够完成跨国增长核算拆解，识别高投资低效率的粗放增长陷阱，并解释条件收敛与内生研发溢出的核心差异。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-1-start-1",
+          "statement": "建议先了解国民核算中的实际 GDP、固定资本形成与劳动份额概念；对索洛模型动态均衡不熟悉者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某经济体处于索洛长期稳态，资本产出弹性 $$\\alpha = 0.35$$，折旧率 $$\\delta = 6\\%$$，人口增速 $$n = 1\\%$$，外生技术进步率 $$g = 2\\%$$。政府将国民储蓄率由 `20%` 永久提高至 `35%`。过渡期结束后，该国长期稳态下的人均产出年增速会变成多少？",
+          "ifUnknown": "先完成起点自测检验常见直觉偏差，再展开「10 分钟速通卡」建立资本边际递减机制，最后用 Python 仿真验证完整路径。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含高储蓄速通卡、Romer 内生创意深读卡、索洛动态与增长核算纯 Python 仿真、条件收敛与宏观排雷练习。"
+      },
+      "materials": [
+        {
+          "id": "mit-1402-macro",
+          "version": "c985c8aabd79c21cf4654d54a9ff77456ad83bb889c64766ebbe31e8d779177f"
+        },
+        {
+          "id": "core-econ-macro",
+          "version": "c5743e194eeb4cff7c2a6b80790765ed50e94cabc8901f158d4d014a1b8dbe29"
+        },
+        {
+          "id": "owid-economic-growth",
+          "version": "b623a091da35dce17350b49796df888216597358d4df771e02f8b6e96ca08bdf"
+        },
+        {
+          "id": "nyu-quant-econ",
+          "version": "caf240b338bc6a269f4482ba11cb3ef9901768dcd19b923f1574385fb41d41de"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某新兴制造国过去十年实际 GDP 年均增长 `6.5%`，固定资本存量年均增长 `10.0%`，就业人数年均增长 `1.0%`，资本收入份额 $$\\alpha = 0.35$$；同期其国民储蓄率长期高达 `52%`，折旧、人口与技术进步之和 $$\\delta + n + g = 9\\%$$。政策顾问建议继续把储蓄率拉升至 `60%` 以维持 `6%` 以上长期人均增速。\n\n请完成三步诊断：\n1. 用 **索洛残差与全要素生产率 TFP** 增长核算公式，精确拆解该国 `6.5%` 增速中资本、劳动与 TFP 各自的百分点贡献及 TFP 占比；\n2. 结合 **黄金律储蓄率** 条件，判断该国当前 `52%` 储蓄率是否已陷入动态无效区间，继续提至 `60%` 对长期稳态人均消费是增还是减；\n3. 若要保持长期人均产出稳态增速不跌回低位，政策重心应如何从资本堆积转向 **条件收敛与内生技术进步** ？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先套用增长核算 $$\\Delta A/A = \\Delta Y/Y - \\alpha(\\Delta K/K) - (1-\\alpha)(\\Delta L/L)$$ 计算三项贡献；再比较当前储蓄率 `52%` 与柯布—道格拉斯黄金律基准 $$s_{\\text{gold}} = \\alpha = 35\\%$$ 的位置关系。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **增长核算拆解**：资本贡献 $$0.35 \\times 10.0\\% = 3.50\\%$$，劳动贡献 $$0.65 \\times 1.0\\% = 0.65\\%$$，**TFP 贡献** $$6.50\\% - 3.50\\% - 0.65\\% = 2.35\\%$$，占总增速的 `36.2%`。可见过半增速仍靠高强度资本堆积拉动。\n2. **动态无效判定**：在柯布—道格拉斯生产函数下，**黄金律储蓄率** $$s_{\\text{gold}} = \\alpha = 35\\%$$。当前 `52%` 已显著超过 `35%`，意味着新增资本的边际产出 $$\\text{MPK}$$ 低于持平折旧率 $$\\delta + n + g = 9\\%$$，经济体为维护过剩资本存量白白牺牲了当期与长期消费；再提至 `60%` 只会进一步压低稳态人均消费 $$\\tilde{c}^*$$，且过渡期结束后长期稳态人均增速仍必然回归外生技术增速 $$g$$。\n3. **动力切换**：应适度降低无效基建与过剩产能投资率、释放居民消费，将资源配置向基础研发、知识产权保护、高技能人才培育与竞争中性改革倾斜，借助非竞争性创意溢出抬升内生技术增速 $$g$$。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-economic-growth-business-cycles-and-labor-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-economic-growth-business-cycles-and-labor-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某经济体处于索洛长期稳态，资本产出弹性 $$\\alpha = 0.35$$，折旧率 $$\\delta = 6\\%$$，人口增速 $$n = 1\\%$$，外生技术进步率 $$g = 2\\%$$。政府将国民储蓄率由 `20%` 永久提高至 `35%`。过渡期结束后，该国长期稳态下的人均产出年增速会变成多少？",
+      "transfer": {
+        "id": "public-course-economic-growth-business-cycles-and-labor-1-transfer",
+        "version": "3.0.0",
+        "prompt": "对比两个工业化阶段不同的经济体甲与乙：\n- **经济体甲**：人均 GDP 仅为前沿国家的 `20%`，资本存量稀缺、受教育年限快速提升且深度融入全球供应链；\n- **经济体乙**：人均 GDP 已达前沿国家的 `85%`，但过去五年新增信贷大量流向回报率仅 `4%` 的地方重资产项目，全社会资本产出比 $$K/Y$$ 从 `3.2` 飙升至 `4.6`。\n\n请运用 **索洛稳态与资本深化**、**条件收敛与内生技术进步** 以及 **Romer 非竞争性创意** 三个视角，解释为何甲国靠高投资仍能收获高追赶增速，而乙国若继续靠加杠杆拉投资反而会诱发长期停滞风险。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的增长机制推导与定量判断",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "模型边界与现实摩擦考量",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **资本边际产出与追赶斜率差异**：甲国远离自身稳态（$$\\tilde{k} \\ll \\tilde{k}^*$$），资本边际产出 $$\\text{MPK} = \\alpha \\tilde{k}^{\\alpha - 1}$$ 极高，且可通过开放贸易与模仿快速吸收既有成熟技术，因此高储蓄在过渡期内产生强劲的资本深化与条件收敛红利。\n2. **动态无效与回报塌陷**：乙国已逼近稳态甚至跨越黄金律边界，$$K/Y$$ 飙升至 `4.6` 表明每增加 `1` 单位 GDP 需要投入越来越多资本，项目边际回报 `4%` 远低于折旧与广义资金成本，继续加杠杆投资不仅无法抬升长期增速，还会通过折旧负担与坏账侵蚀消费与财政空间。\n3. **向非竞争性创意跃迁**：乙国要突破增速天花板，无法再依赖具有边际递减约束的实物资本复制，必须转向具备非竞争性（Non-rivalry）特征的算法、基础专利、工业软件与组织流程创新——一份新设计可低成本复用于全部产线，才能在稳态下持续推高 $$g$$ 与全要素生产率。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "索洛稳态、水平效应与黄金律动态无效辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误以为提高储蓄率能永久提高长期人均产出增速，或认为储蓄率越高长期消费必然越高。"
+            },
+            {
+              "level": 1,
+              "description": "知道高储蓄只影响稳态水平不影响长期增速，但未能通过 MPK 递减与黄金律条件解释过度储蓄的消费损失。"
+            },
+            {
+              "level": 2,
+              "description": "清晰推导并仿真资本深化过渡路径，准确区分水平效应与增长率效应，并用黄金律精准定位动态无效边界。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」与第 1 节黄金律推导，复跑第 2 节 Python 仿真对比 `20%`、`35%` 与 `55%` 三档储蓄率的稳态消费与增速收敛过程。",
+          "goalIds": [
+            "public-course-economic-growth-business-cycles-and-labor-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "TFP 增长核算拆解与条件收敛/内生创意边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把名义 GDP 高增速直接等同于高生产率，未能按要素份额拆分资本、劳动与索洛残差。"
+            },
+            {
+              "level": 1,
+              "description": "会套用增长核算公式计算 TFP，但未说明绝对收敛为何失败或未区分实物资本竞争性与创意非竞争性。"
+            },
+            {
+              "level": 2,
+              "description": "准确完成增长核算并诊断粗放投资陷阱，清晰阐述条件收敛机制及 Romer 创意非竞争性溢出对长期增速的决定作用。"
+            }
+          ],
+          "remediation": "复核第 2 节三类经济体增长核算表，展开「可选深读」理解 Romer 创意方程中非竞争性如何打破收益递减，并回看第 3 节排雷反例。",
+          "goalIds": [
+            "public-course-economic-growth-business-cycles-and-labor-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "长期增长模型推导与增长核算采用分项量规自评，程序核查提交完整度；教学算例为宏观研究合成情境，仅用于方法论训练，不构成宏观投资或政策建议。"
+    },
+    "dataset": {
+      "id": "public-course-economic-growth-business-cycles-and-labor-1-scenario",
+      "version": "3.0.0",
+      "title": "索洛资本深化 80 年过渡路径与三类经济体 TFP 增长核算仿真情境",
+      "provenance": "基于 MIT 14.02 宏观经济学公开课、CORE Econ 教材、Our World in Data 长期增长实证与 QuantEcon 数值模型构造的教学合成情境。",
+      "purpose": "检验学习者对索洛稳态动态方程、黄金律超储蓄损失、索洛残差 TFP 拆解及条件收敛与内生技术进步边界的量化把握。",
+      "grain": "80 期年度有效人均资本动态序列，以及三类典型经济体十年期年均增长核算截面。",
+      "coverage": "覆盖稳态有效人均资本、消费、MPK、人均增速过渡衰减曲线，以及资本/劳动/TFP 贡献率拆解。",
+      "timeSemantics": "离散年度长期稳态均衡与过渡期仿真，不含短期商业周期摩擦。",
+      "limitations": [
+        "标准索洛模型假设封闭经济、外生恒定储蓄率与竞争性要素定价，现实中需考虑跨国资本流动、人力资本与制度摩擦。",
+        "索洛残差本质上是无法被资本和劳动数量解释的全部余项，可能混入要素质量改进、产能利用率变化与统计误差。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 索洛增长模型（Solow-Swan）、资本边际递减与全要素生产率（TFP）增长核算\n\n为什么某些经济体把投资率推到 GDP 的 `45%` 以上，头二十年高歌猛进，随后增速却逐级下台阶？依据 MIT 14.02、CORE Econ、Our World in Data 与 QuantEcon 框架，本节建立 **索洛稳态与资本深化** 的动态直觉，定位 **黄金律储蓄率** 与动态无效红线，用纯 Python 仿真过渡路径并拆解 **索洛残差与全要素生产率 TFP** ，最后打通 **条件收敛与内生技术进步** 的行研边界。\n\n## 学完能做什么\n\n- 用纯 Python 仿真索洛资本积累动态方程，定量证明提高储蓄率只抬升稳态水平而无法改变长期稳态人均增速。\n- 运用增长核算公式分解 GDP 增速中的资本、劳动与全要素生产率（TFP）贡献，理解条件收敛与 Romer 非竞争性创意溢出。\n\n## 【10 分钟速通卡】为什么猛加储蓄率只能带来阶段性追赶、不能永续拉高人均增速\n\n直觉容易把“多攒钱买机器”等同于“永远提速”。试想一家 `10` 名面包师的工坊：配第 `1` 台烤箱时产量翻倍；配到第 `10` 台时效率飙升；若硬塞进第 `50` 台，新增烤箱的边际产出急剧衰减，但每日折旧维修开销却按总数 **线性上涨** ！\n\n宏观经济遵循相同规律：总产出服从资本边际产出递减（$$\\text{MPK} = \\partial Y / \\partial K$$ 随人均资本增加不断走低），而折旧与人口稀释所需的持平投资与资本存量成正比。将国民储蓄率 $$s$$ 从 `20%` 永久拔高至 `35%`，初期新增投资远超折旧，经济会迎来一段“资本深化追赶期”，稳态人均收入台阶被永久抬高（**水平效应**）；但随着资本累积，新增回报跌向折旧线，净资本深化归零，长期人均增速必然掉回外生技术进步率 $$g$$（**零永久增长率效应**）。\n\n依据：[MIT 14.02: Principles of Macroeconomics (Spring 2023)](https://ocw.mit.edu/courses/14-02-principles-of-macroeconomics-spring-2023/)；[CORE Econ: The Economy 2.0 — Macroeconomics](https://www.core-econ.org/the-economy/macroeconomics/0-3-contents.html)\n\n## 一、索洛稳态、资本边际递减与黄金律储蓄率\n\n设总生产函数为劳动增进型柯布—道格拉斯形式 $$Y_t = K_t^{\\alpha}(A_t L_t)^{1-\\alpha}$$（$$0 < \\alpha < 1$$），技术 $$A_t$$ 按 $$g$$ 演进、劳动力 $$L_t$$ 按 $$n$$ 演进。定义单位有效劳动的资本与产出为 $$\\tilde{k}_t = K_t / (A_t L_t)$$、$$\\tilde{y}_t = \\tilde{k}_t^{\\alpha}$$，则 **索洛稳态与资本深化** 的动态方程为：\n\n$$\n\\begin{aligned}\n\\tilde{k}_{t+1} - \\tilde{k}_t &= s \\tilde{k}_t^{\\alpha} \\\\\n&\\quad - (\\delta + n + g)\\tilde{k}_t\n\\end{aligned}\n$$\n\n令净资本深化 $$\\tilde{k}_{t+1} - \\tilde{k}_t = 0$$，解出唯一非零稳态有效人均资本 $$\\tilde{k}^*$$ 与产出 $$\\tilde{y}^*$$：\n\n$$\n\\begin{aligned}\n\\tilde{k}^* &= \\Big(\\frac{s}{\\delta+n+g}\\Big)^{\\frac{1}{1-\\alpha}}, \\\\\n\\tilde{y}^* &= \\Big(\\frac{s}{\\delta+n+g}\\Big)^{\\frac{\\alpha}{1-\\alpha}}\n\\end{aligned}\n$$\n\n在稳态处 $$\\tilde{y}^*$$ 恒定，实际人均产出 $$y_t = A_t \\tilde{y}^*$$ 的长期增速严格等于外生技术进步率 $$g$$。经济学的最终福利标尺是稳态有效人均消费 $$\\tilde{c}^* = \\tilde{y}^* - (\\delta + n + g)\\tilde{k}^*$$。令 $$\\tilde{k}_g$$ 为最大化稳态消费的资本水平，求导得 **黄金律储蓄率** 一阶条件：\n\n$$\n\\begin{aligned}\n\\text{MPK}(\\tilde{k}_g) &= \\alpha \\tilde{k}_g^{\\alpha-1} = \\delta+n+g \\\\\n&\\implies s_{\\text{gold}} = \\alpha\n\\end{aligned}\n$$\n\n当 $$s > \\alpha$$ 时，经济体滑入 **动态无效（Dynamic Inefficiency）** 区间：资本过度堆积令 $$\\text{MPK} < \\delta + n + g$$，社会把过多产出耗在维系庞大折旧机器上，不仅当下少消费，长期稳态消费反而低于黄金律！\n\n依据：[MIT 14.02: Principles of Macroeconomics (Spring 2023)](https://ocw.mit.edu/courses/14-02-principles-of-macroeconomics-spring-2023/)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)\n\n## 二、纯 Python 仿真：储蓄率跃升动态路径与 TFP 增长核算\n\n对生产函数取对数差分，得到 **索洛残差与全要素生产率 TFP** 增长核算恒等式：\n\n$$\n\\begin{aligned}\n\\frac{\\Delta A}{A} &= \\frac{\\Delta Y}{Y} - \\alpha \\frac{\\Delta K}{K} \\\\\n&\\quad - (1 - \\alpha) \\frac{\\Delta L}{L}\n\\end{aligned}\n$$\n\n下方零依赖纯 Python 3 代码同时仿真：① 储蓄率由 `20%` 永久跃升至黄金律 `35%` 及动态无效 `55%` 的 80 年过渡轨迹（$$\\alpha = 0.35, \\delta = 0.06, n = 0.01, g = 0.02$$）；② 三类经济体十年期 GDP 增速的 TFP 拆解：\n\n```python\nalpha, delta, n, g = 0.35, 0.06, 0.01, 0.02\ndrag = delta + n + g  # 0.09\n\ndef ss_k(s):\n    return (s / drag) ** (1.0 / (1.0 - alpha))\n\nfor s in (0.20, 0.35, 0.55):\n    ks = ss_k(s)\n    ys, cs = ks ** alpha, (1.0 - s) * (ks ** alpha)\n    mpk = alpha * (ks ** (alpha - 1.0))\n    print(f\"s={s*100:2.0f}%: k*={ks:5.2f}, y*={ys:.3f}, c*={cs:.3f}, MPK={mpk*100:5.2f}%\")\n\nk, A = ss_k(0.20), 1.0\ny_prev = A * (k ** alpha)\nfor t in range(1, 81):\n    k = k + 0.35 * (k ** alpha) - drag * k\n    A *= (1.0 + g)\n    y_pc, c_pc = A * (k ** alpha), 0.65 * A * (k ** alpha)\n    gr = (y_pc / y_prev - 1.0) * 100.0\n    if t in (1, 5, 10, 20, 40, 80):\n        print(f\"t={t:2d}: k~={k:4.2f}, y_pc={y_pc:5.2f}, c_pc={c_pc:4.2f}, g_y={gr:.2f}%\")\n    y_prev = y_pc\n\nfor name, dy, dk, dl in [(\"要素追赶型\", 7.8, 12.0, 1.6),\n                         (\"前沿创新型\", 2.6,  2.8, 0.6),\n                         (\"粗放停滞型\", 3.2,  8.6, 0.4)]:\n    ck, cl = alpha * dk, (1.0 - alpha) * dl\n    tfp = dy - ck - cl\n    print(f\"{name}: K={ck:.2f}% L={cl:.2f}% TFP={tfp:+.2f}% 占比={tfp/dy*100:5.1f}%\")\n```\n\n仿真揭示出三条清晰定量结论：\n1. **黄金律峰值与超储蓄惩罚**：$$s$$ 从 `20%` 升至 `35%`，$$\\tilde{c}^*$$ 从 `1.230` 增至峰值 `1.351`（$$\\text{MPK} = 9.00\\% = \\delta + n + g$$）；继续猛拉到 `55%` 时，$$\\tilde{y}^*$$ 虽扩至 `2.650`，$$\\text{MPK}$$ 跌至 `5.73%`，稳态消费反而跌回 `1.193`（低于 `20%` 低储蓄态）。\n2. **增速脉冲逐级归零**：`20% → 35%` 跃升首年人均增速冲至 `4.36%`，第 10 年降至 `3.06%`，第 20 年 `2.51%`，第 40 年 `2.14%`，第 80 年精准收敛至 `2.01%`（贴近外生 $$g = 2.00\\%$$）。\n3. **增长质量分化（见下表）**：名义增速相近的经济体，底层含金量截然不同：\n\n| 经济体类型 | GDP 增速 | 资本贡献 $$\\alpha \\Delta K/K$$ | 劳动贡献 $$(1-\\alpha)\\Delta L/L$$ | **TFP 贡献** | **TFP 占比** |\n|---|---:|---:|---:|---:|---:|\n| **要素追赶型** | `7.80%` | `4.20%` | `1.04%` | **`+2.56%`** | **`32.8%`** |\n| **前沿创新型** | `2.60%` | `0.98%` | `0.39%` | **`+1.23%`** | **`47.3%`** |\n| **粗放停滞型** | `3.20%` | `3.01%` | `0.26%` | **`-0.07%`** | **`-2.2%`** |\n\n粗放停滞型以 `8.6%` 高资本增速仅换回 `3.2%` GDP 增长，TFP 贡献为负，增量投资已坠入收益塌陷区间。\n\n依据：[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)；[Our World in Data: Economic Growth & Long-Run Productivity Evidence](https://ourworldindata.org/economic-growth)\n\n## 【可选深读】Romer 内生增长与非竞争性创意溢出方程\n\n索洛模型把决定长期增速的技术进步率 $$g$$ 视为外生常数。1990 年 Paul Romer 指出突破口在于 **创意的非竞争性（Non-rivalry）** ：一台设备具有竞争性，甲厂用乙厂便不能用；而一条芯片架构、算法或新药分子式一旦研发成功，可按近零边际成本同时赋能全社会百万条产线，使生产函数对 $$(K, L, A)$$ 呈现 **规模报酬递增** 。\n\n设研发人力为 $$L_A$$、存量知识库为 $$A$$，创意生产函数写作：\n\n$$\n\\dot{A} = \\theta L_A^{\\lambda} A^{\\phi}\n$$\n\n其中 $$\\phi$$ 刻画知识溢出弹性，$$\\lambda \\in (0, 1]$$ 刻画研发拥挤效应。在 Romer 基准（$$\\phi = 1, \\lambda = 1$$）下，技术增速 $$g_A = \\dot{A}/A = \\theta L_A$$ 与研发人力规模正相关；在 Charles Jones（1995）半内生增长修正（$$\\phi < 1$$）下，平衡增长路径要求 $$\\dot{A}/A$$ 恒定，取对数求导得：\n\n$$\ng_A = \\frac{\\lambda \\cdot n}{1 - \\phi}\n$$\n\n长期增速由知识溢出强度 $$\\phi$$、研发匹配效率 $$\\lambda$$ 与有效研发人力增速内生决定。因创意兼具非竞争性与强正外部性，完全竞争市场下研发者难以收回沉没成本，须靠有限期专利保护、公共基础科研补贴与开放学术生态弥补市场失灵。\n\n依据：[MIT 14.02: Principles of Macroeconomics (Spring 2023)](https://ocw.mit.edu/courses/14-02-principles-of-macroeconomics-spring-2023/)；[Our World in Data: Economic Growth & Long-Run Productivity Evidence](https://ourworldindata.org/economic-growth)\n\n## 三、条件收敛陷阱与宏观行研排雷\n\n跨国实证最常见的误读是把索洛预测曲解为“穷国天然比富国长得快”（绝对收敛）。Our World in Data 跨世纪面板表明：全球样本并无无条件收敛，真正成立的是 **条件收敛与内生技术进步** ——**仅在储蓄率、人口增速、教育与制度环境相近的经济体之间，起步更低者才会以约每年 `2%` 的速率追赶前沿**；制度失灵、储蓄匮乏的经济体只是停在自身的低稳态。\n\n宏观行研排查增长质量须守三条红线：① **警惕“负 TFP 高投资”幻象**——资本产出比 $$K/Y$$ 失控攀升而 TFP 归零时，增长随时失速；② **辨识越过黄金律的消费透支**——增量资本回报跌破折旧与资金成本后，强刺激投资只会堆积坏账；③ **区分一次性模仿与持续原创**——逼近前沿后唯有依靠研发投入与要素市场化配置才能稳住正 TFP 贡献。\n\n依据：[CORE Econ: The Economy 2.0 — Macroeconomics](https://www.core-econ.org/the-economy/macroeconomics/0-3-contents.html)；[Our World in Data: Economic Growth & Long-Run Productivity Evidence](https://ourworldindata.org/economic-growth)\n\n## 使用时注意\n\n- 标准索洛模型未显式纳入自然资源约束、能源转型成本与跨国资本流动，增长核算 TFP 残差亦受短期产能利用率干扰，跨周期评估应取 5 至 10 年均值平滑。\n\n参考权威来源：[MIT 14.02: Principles of Macroeconomics (Spring 2023)](https://ocw.mit.edu/courses/14-02-principles-of-macroeconomics-spring-2023/)；[CORE Econ: The Economy 2.0 — Macroeconomics](https://www.core-econ.org/the-economy/macroeconomics/0-3-contents.html)；[Our World in Data: Economic Growth & Long-Run Productivity Evidence](https://ourworldindata.org/economic-growth)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)。\n\n教学案例为合成宏观研究情境，仅用于经济学原理与方法论训练，不构成任何宏观政策或金融投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-1402-macro",
+        "version": "c985c8aabd79c21cf4654d54a9ff77456ad83bb889c64766ebbe31e8d779177f",
+        "title": "MIT 14.02: Principles of Macroeconomics (Spring 2023)",
+        "author": "MIT OpenCourseWare · Economics",
+        "url": "https://ocw.mit.edu/courses/14-02-principles-of-macroeconomics-spring-2023/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院宏观经济学核心公开课，提供索洛增长模型动态方程、黄金律储蓄率、增长核算及内生技术进步的标准推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "core-econ-macro",
+        "version": "c5743e194eeb4cff7c2a6b80790765ed50e94cabc8901f158d4d014a1b8dbe29",
+        "title": "CORE Econ: The Economy 2.0 — Macroeconomics",
+        "author": "CORE Econ (UCL / Oxford Consortium)",
+        "url": "https://www.core-econ.org/the-economy/macroeconomics/0-3-contents.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "牛津与伦敦大学学院牵头的现代开源宏观经济学教材，系统阐释资本边际递减直觉、长期生活水平跃迁与跨国追赶机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "owid-economic-growth",
+        "version": "b623a091da35dce17350b49796df888216597358d4df771e02f8b6e96ca08bdf",
+        "title": "Our World in Data: Economic Growth & Long-Run Productivity Evidence",
+        "author": "Our World in Data · Oxford Martin Programme",
+        "url": "https://ourworldindata.org/economic-growth",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "牛津马丁项目长期增长实证数据库，提供跨世纪人均 GDP、全要素生产率贡献与条件收敛经验证据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyu-quant-econ",
+        "version": "caf240b338bc6a269f4482ba11cb3ef9901768dcd19b923f1574385fb41d41de",
+        "title": "QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）",
+        "author": "QuantEcon · Thomas Sargent & John Stachurski",
+        "url": "https://python.quantecon.org/intro.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "诺贝尔经济学奖得主 Sargent 联合编写的量化经济 Python 开源教材，支撑索洛离散动态数值仿真与稳态收敛验证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某经济体处于索洛长期稳态，资本产出弹性 $$\\alpha = 0.35$$，折旧率 $$\\delta = 6\\%$$，人口增速 $$n = 1\\%$$，外生技术进步率 $$g = 2\\%$$。政府将国民储蓄率由 `20%` 永久提高至 `35%`。过渡期结束后，该国长期稳态下的人均产出年增速会变成多少？",
+    "options": [
+      "仍维持在 2.0% —— 提高储蓄率只抬升稳态人均产出水平并带来阶段性过渡提速，无法改变长期稳态人均增速。",
+      "永久提升至 3.5% —— 因为储蓄率提高了 15 个百分点，每年可多积累 1.5% 的永久增长动力。",
+      "永久下降至 0.0% —— 因为资本边际产出递减会彻底抵消掉全部技术进步带来的增长。"
+    ],
+    "correctIndex": 0,
+    "explanation": "在索洛稳态下，有效人均资本 $$\\tilde{k}^*$$ 恒定，实际人均产出 $$y_t = A_t \\tilde{y}^*$$ 的长期增速严格等于外生技术进步率 $$g = 2.0\\%$$。储蓄率从 `20%` 升至 `35%` 会把稳态有效人均产出从 `1.537` 抬升至 `2.078`（水平效应），并在过渡期制造高于 `2%` 的阶段性追赶增速，但最终必然衰减回归 `2.0%`。"
+  },
+  "concepts": [
+    "索洛稳态与资本深化",
+    "黄金律储蓄率",
+    "索洛残差与全要素生产率 TFP",
+    "条件收敛与内生技术进步"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成长期增长第 1 节编审：内置储蓄率追赶边界 10 分钟速通卡与 Romer 非竞争性创意可选深读卡、纯 Python 索洛 80 年过渡仿真与 TFP 增长核算、黄金律动态无效排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T09:55:00.000Z",
+    "sourceHashes": {
+      "mit-1402-macro": "c985c8aabd79c21cf4654d54a9ff77456ad83bb889c64766ebbe31e8d779177f",
+      "core-econ-macro": "c5743e194eeb4cff7c2a6b80790765ed50e94cabc8901f158d4d014a1b8dbe29",
+      "owid-economic-growth": "b623a091da35dce17350b49796df888216597358d4df771e02f8b6e96ca08bdf",
+      "nyu-quant-econ": "caf240b338bc6a269f4482ba11cb3ef9901768dcd19b923f1574385fb41d41de"
+    },
+    "sourceUrls": {
+      "mit-1402-macro": "https://ocw.mit.edu/courses/14-02-principles-of-macroeconomics-spring-2023/",
+      "core-econ-macro": "https://www.core-econ.org/the-economy/macroeconomics/0-3-contents.html",
+      "owid-economic-growth": "https://ourworldindata.org/economic-growth",
+      "nyu-quant-econ": "https://python.quantecon.org/intro.html"
+    },
+    "contractHash": "b78b1cdfc7b9e6fda59a1bce21ecc71d2d56eb2f252c1aa696dcdf4e7ca034d6"
+  }
+}

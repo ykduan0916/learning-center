@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-1",
+      "version": "3.0.0",
+      "title": "经济学为何难做随机实验？识别策略地图与遗漏变量偏误（OVB）定量拆解",
+      "subtitle": "内置 10 分钟速通卡：从潜在结果切入，掌握遗漏变量偏误（OVB）精确符号公式、内生性三大来源与坏控制陷阱，用纯 Python 验证偏误反转，绘制观测政策识别策略地图。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-1-goal-1",
+          "statement": "用遗漏变量偏误公式精确判断观测回归系数的偏误符号与量级，区分遗漏变量、联立反向因果与测量误差衰减。",
+          "evidence": "能推导并代入 OVB 公式计算偏误方向与量级，清晰区分遗漏变量、联立反向因果与经典测量误差衰减。"
+        },
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-1-goal-2",
+          "statement": "识别经济回归中的“坏控制变量”（受政策本身影响的中介变量），并按数据条件匹配固定效应/IV/RDD/SCM 策略。",
+          "evidence": "能用因果路径诊断中介与对撞“坏控制变量”，并按政策制度特征正确匹配 TWFE、IV/2SLS、RDD 或合成控制法。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-1-start-1",
+          "statement": "建议先完成微观经济分析框架与宏观经济运行基础课程，了解最小二乘回归（OLS）与协方差含义；对遗漏变量偏误方向不熟悉者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某研究收集全国 280 个地级市截面数据，把制造业全要素生产率（TFP）对「地方是否发放产业扶持补贴」做 OLS 回归，发现补贴系数为 `-0.08` 且显著。已知补贴优先向传统产业衰退、增长乏力的欠发达城市倾斜。哪项判断最准确？",
+          "ifUnknown": "先通过起点自测检验政策归因直觉，再展开「10 分钟速通卡」掌握符号法则并运行纯 Python 仿真脚本。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 10 分钟速通卡、OVB 符号矩阵、内生性三源对比、纯 Python 蒙特卡洛仿真与识别策略决策树。"
+      },
+      "materials": [
+        {
+          "id": "mit-1432-econometrics",
+          "version": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7"
+        },
+        {
+          "id": "mixtape-causal",
+          "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某劳动力市场实证团队用横截面数据估计「多读一年大学（$$S$$）」对「对数小时工资（$$Y$$）」的回报率。真实结构方程为：\n\n$$\nY_i = \\beta_0 + 0.08 S_i + 0.35 A_i + \\varepsilon_i\n$$\n\n不可观测的个人能力 $$A_i$$ 与受教育年限 $$S_i$$ 在样本中满足辅助回归斜率 $$\\delta_{AS} = \\text{Cov}(S, A) / \\text{Var}(S) = 0.34$$。另设自报受教育年限含经典随机测量误差 $$S_i^{\\text{obs}} = S_i + u_i$$，已知 $$\\text{Var}(S) = 3.69$$、$$\\text{Var}(u) = 1.44$$。请完成三步推演：\n\n1. 忽略能力 $$A_i$$ 直接用真实 $$S_i$$ 对 $$Y_i$$ 做短回归，按 **遗漏变量偏误公式 OVB** 算出短回归斜率极限与偏误占比；\n2. 假设无能力遗漏（$$\\gamma = 0$$），仅用含噪 $$S_i^{\\text{obs}}$$ 做 OLS，算出衰减后的估计斜率并解释衰减机制；\n3. 研究助理提议：“测不到能力 $$A$$，不如把毕业后是否进入高薪科技行业（`Tech_i`）放进控制变量来代理能力。” 请从 **坏控制变量与选择偏误** 视角诊断为何这会让估计更加扭曲。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 1 步代 $$\\beta_{\\text{short}} = 0.08 + 0.35 \\times 0.34$$；第 2 步代衰减因子 $$\\lambda = \\text{Var}(S) / [\\text{Var}(S) + \\text{Var}(u)]$$；第 3 步分析 `Tech_i` 同时被教育 $$S$$ 与能力 $$A$$ 指向（既是中介又是对撞节点）。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **OVB 精确核算**：短回归极限斜率 $$= 0.08 + 0.35 \\times 0.34 = 0.199$$。遗漏偏误 `+0.119` 占观测系数的 `59.8%`——表面每多读一年书涨薪近 `20%`，其中近六成实为高能力群体自身优势。\n2. **测量误差衰减**：衰减因子 $$\\lambda = 3.69 / (3.69 + 1.44) \\approx 0.7193$$，OLS 斜率缩至 $$0.08 \\times 0.7193 \\approx 0.0575$$（向下衰减 `28.1%`）。随机噪声撑大分母方差却不增加分子协方差，把斜率向零压平。\n3. **坏控制变量诊断**：毕业后入职高薪行业 `Tech_i` 发生在受教育之后，同时受 $$S \\to \\text{Tech}$$ 与 $$A \\to \\text{Tech}$$ 驱动。控制它触发双重失真：① 截断教育通过入行高薪岗位增收的真实中介路径；② `Tech_i` 是对撞节点（Collider），锁定同样入行者时，低学历者必具极高隐性能力，人为制造 $$S$$ 与 $$A$$ 的强负相关，严重压低甚至反转教育回报。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-econometrics-and-policy-evaluation-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某研究收集全国 280 个地级市截面数据，把制造业全要素生产率（TFP）对「地方是否发放产业扶持补贴」做 OLS 回归，发现补贴系数为 `-0.08` 且显著。已知补贴优先向传统产业衰退、增长乏力的欠发达城市倾斜。哪项判断最准确？",
+      "transfer": {
+        "id": "public-course-applied-econometrics-and-policy-evaluation-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某部门拟评估“新能源充电桩财政补贴”对城市新能源车保有率的净效应。现有过去 10 年全国 120 个地级市面板数据（其中 35 市在 2021 年后分批发放补贴）；同时已知中央规定“常住人口超过 300 万的门槛城市”自动获得首批国家级示范资金。\n\n请回答：\n1. 若直接拿 2023 年截面数据把「保有率」对「人均补贴额」回归，并控制「当年充电桩使用率」和「当年绿牌车销量」，该设计同时踩中哪些 **内生性三大来源** 与 **坏控制变量与选择偏误** 雷区？\n2. 依据 **准自然实验识别策略地图** ，请分别基于「10 年多市面板」与「300 万人口门槛」给出两套准自然实验方案，并写明核心识别假设。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的实证识别推导与定量依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "识别假设、偏误方向与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **截面回归与坏控制诊断**：\n   - **遗漏变量与双向因果**：发达限牌城市既更愿发补贴、居民购车意愿也高（正向遗漏偏误）；反过来，新能源车增速快的城市会倒逼政府追加补贴（联立反向因果）。\n   - **坏控制变量**：2023 年「充电桩使用率」与「绿牌车销量」均发生在补贴之后且受补贴直接驱动，加入回归会截断传导链并打开对撞通道。\n2. **两套准自然实验方案**：\n   - **方案一（面板双向固定效应 / 动态事件研究）**：用 10 年 120 城面板吸收城市固定禀赋与全国技术降本共因，并用事件研究核查 2021 年前平行趋势与交错实施异质性；核心假设是无补贴时试点与对照趋势平行且无同期专属限行混杂。\n   - **方案二（政策断点回归 RDD）**：聚焦人口紧邻 300 万门槛两侧城市，测算示范资金资格的局部跳跃；核心假设是人口统计在 300 万处未被操纵冲线且其余配套政策连续。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "OVB 公式定量推演与内生性三源辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把统计显著的 OLS 相关性直接当作政策因果效应，或无法写出遗漏变量偏误方向。"
+            },
+            {
+              "level": 1,
+              "description": "能定性指出遗漏变量，但混淆偏误正负号，或未区分反向因果与测量误差衰减机制。"
+            },
+            {
+              "level": 2,
+              "description": "精确运用 OVB 公式算出偏误方向与量级，准确区分遗漏变量、联立反向因果与经典测量误差衰减。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」符号判定表与第 1 节 OVB 推导及测量误差衰减公式。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "坏控制诊断与准自然实验识别策略匹配",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误以为回归放进越多同期经济变量越严谨，未识别受政策影响的中介/对撞变量。"
+            },
+            {
+              "level": 1,
+              "description": "知道部分控制变量不妥，但未能说清对撞偏误机理，或未能按政策制度匹配准实验方法。"
+            },
+            {
+              "level": 2,
+              "description": "准确剔除政策后坏控制变量，并依据数据与制度外生来源精准匹配 TWFE、IV、RDD 或合成控制策略及核心假设。"
+            }
+          ],
+          "remediation": "复跑第 2 节 Python 坏控制反转仿真，并对照第 3 节准自然实验识别策略地图核查假设边界。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "实证经济学与政策评估推演采用分项量规自评，程序核查提交完整度；教学示例均为公开方法论训练，不构成具体公共政策或投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-1-scenario",
+      "version": "3.0.0",
+      "title": "劳动力教育回报与观测政策内生性蒙特卡洛仿真情境",
+      "provenance": "基于 MIT 14.32 计量经济学公开课（Joshua Angrist）、Causal Inference: The Mixtape 与 The Effect 开源教材构造的教学合成数据集。",
+      "purpose": "定量验证遗漏变量偏误（OVB）精确恒等式、后置职业变量引发的坏控制偏误反转以及经典测量误差衰减比例。",
+      "grain": "横截面个体观测样本（N = 3,000），包含真实教育年限、未观测能力、对数工资、后置职业指数与含噪教育自报值。",
+      "coverage": "覆盖长回归基准、短回归 OVB 校验、坏控制变量偏误与纯测量误差衰减四组对照估计。",
+      "timeSemantics": "横截面合成劳动力市场观测数据，固定随机种子确保完全可复现。",
+      "limitations": [
+        "教学仿真采用线性同质处理效应以凸显代数恒等式，真实政策分析还需检验异质性处理效应与样本权重。",
+        "现实调查误差有时呈非经典均值回归形态，偏误方向可能不再严格向零衰减。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 经济学为何难做随机实验？识别策略地图与遗漏变量偏误（OVB）定量拆解\n\n宏观与公共政策经济学面对的核心命题几乎无法随机分配：央行不可能把一半省份随机加息、另一半降息；政府也无法将最低工资、碳税或关税税率抛硬币派发给城市。面对无法重演的历史观测数据，实证经济学的首要任务不是堆砌复杂模型，而是剥离「表面相关」与「真实因果」。依据 MIT 14.32（Joshua Angrist）、*Causal Inference: The Mixtape* 与 *The Effect*，本节从潜在结果切入，拆解 **遗漏变量偏误公式 OVB** 、 **内生性三大来源** 、 **坏控制变量与选择偏误** ，并绘制贯穿全课的 **准自然实验识别策略地图** 。\n\n## 学完能做什么\n\n- 用遗漏变量偏误公式精确判断观测回归系数的偏误符号与量级，区分遗漏变量、联立反向因果与测量误差衰减。\n- 识别经济回归中的“坏控制变量”（受政策本身影响的中介变量），并按数据条件匹配固定效应/IV/RDD/SCM 策略。\n\n## 【10 分钟速通卡】3 分钟看懂遗漏变量偏误方向与“坏控制变量”陷阱\n\n把每个经济主体的结果拆成两个潜在世界：接受政策时的 $$Y_i(1)$$ 与未接受时的 $$Y_i(0)$$。直接拿政策组均值减对照组均值，恒等于真实因果效应与选择偏误之和：\n\n$$\n\\begin{aligned}\n\\Delta_{\\text{obs}}\n&= E[Y_i(1) - Y_i(0) \\mid D_i = 1] \\\\\n&\\quad + \\left(E[Y_i(0) \\mid D_i = 1] - E[Y_i(0) \\mid D_i = 0]\\right)\n\\end{aligned}\n$$\n\n**一句话判定遗漏变量偏误方向**：若回归漏掉变量 $$A$$（如个人能力或地区底子），偏误符号等于「$$A$$ 对结果 $$Y$$ 的直接作用符号 $$\\gamma$$」乘以「$$A$$ 与政策 $$X$$ 的相关符号 $$\\delta_{AX}$$」：\n\n| 遗漏因素 $$A$$ 与政策 $$X$$ 相关 | $$A$$ 正向推高 $$Y$$（$$\\gamma > 0$$） | $$A$$ 负向拉低 $$Y$$（$$\\gamma < 0$$） |\n|---|---|---|\n| **正相关（$$\\delta_{AX} > 0$$）** | **向上高估**（能力推高学历与工资） | **向下低估**（衰退区更易拿财政补贴） |\n| **负相关（$$\\delta_{AX} < 0$$）** | **向下低估**（落后省更易获转移支付） | **向上高估**（低污染厂更易获绿贷） |\n\n再记一条铁律：**绝不是控制变量越多越准！** 凡发生在政策**之后**、受政策本身影响的变量（如培训后「是否晋升」、减税后「当年产值」），均属 **坏控制变量** 。强行纳入既截断政策传导通道，又打开对撞偏误，甚至把有效政策估成负数。\n\n依据：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)\n\n## 一、内生性三大来源与遗漏变量偏误公式 OVB 推导\n\n在线性回归 $$Y_i = \\beta_0 + \\beta_1 X_i + u_i$$ 中，OLS 一致估计真实因果 $$\\beta_1$$ 依赖外生性 $$\\text{Cov}(X_i, u_i) = 0$$。现实观测数据中破坏外生性的 **内生性三大来源** 如下：\n\n1. **遗漏变量偏误（OVB）**：设真实长回归为 $$Y_i = \\beta_0 + \\beta_1 X_i + \\gamma A_i + \\varepsilon_i$$。若漏掉 $$A_i$$ 只跑短回归，展开协方差即得精确的 **遗漏变量偏误公式 OVB** ：\n\n$$\n\\begin{aligned}\n\\hat{\\beta}_s &= \\beta_1 + \\gamma \\frac{\\text{Cov}(X,A)}{\\text{Var}(X)} \\\\\n&= \\beta_1 + \\gamma \\delta_{AX}\n\\end{aligned}\n$$\n\n其中 $$\\delta_{AX}$$ 是把 $$A$$ 对 $$X$$ 做辅助回归的斜率。该恒等式在有限样本中同样严格成立：$$\\hat{\\beta}_{\\text{short}} - \\hat{\\beta}_{\\text{long}} \\equiv \\hat{\\gamma}\\hat{\\delta}_{AX}$$。\n\n2. **联立性与反向因果**：政策常针对结果反向出手。高犯罪街区会被增派警力（$$Y \\to X$$），令截面回归呈现出“警力越多、犯罪越高”的伪正相关；财政救助优先投向承压地区，令直接回归把“救火”误算成“致灾”。\n\n3. **经典测量误差衰减**：真实解释变量 $$X_i^*$$ 含独立随机噪声 $$X_i = X_i^* + w_i$$（如自报工时或估算研发支出），OLS 必然向零收缩：\n\n$$\n\\begin{aligned}\n\\hat{\\beta}_{\\text{OLS}} &\\xrightarrow{p} \\beta_1 \\cdot \\lambda, \\\\\n\\lambda &= \\frac{\\sigma_{X^*}^2}{\\sigma_{X^*}^2 + \\sigma_w^2}\n\\end{aligned}\n$$\n\n噪声方差越大，斜率被压平得越厉害；反之，因变量 $$Y$$ 的独立随机噪声仅放大标准误，不造成斜率偏误。\n\n依据：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 二、坏控制变量与选择偏误：DAG 路径与纯 Python 仿真\n\n在有向无环图（DAG）下，控制变量只用来阻断混杂后门（$$S \\leftarrow A \\to Y$$），绝不可触碰受政策驱动的后置变量。若评估学历 $$S$$ 对工资 $$Y$$ 的总效应时控制了毕业后职业指数 `Occ`（因果结构 $$S \\to \\text{Occ} \\leftarrow A \\to Y$$），会触发 **坏控制变量与选择偏误** 双重扭曲：① 截断教育经由职业跃迁增收的真实中介路径；② `Occ` 为对撞节点，锁定同一职业层时，低学历入行者必具极高隐性能力 $$A$$，人为制造 $$S$$ 与 $$A$$ 负相关，将正回报反转为负值！\n\n下方零依赖 Python 3 脚本生成 `N = 3,000` 样本（真实 $$\\beta = 0.08$$，$$\\gamma = 0.35$$），一次性验证长回归、短回归 OVB 恒等式、坏控制反转与纯测量误差衰减：\n\n```python\nimport random\n\nrng = random.Random(42)\nn, beta_true, gamma_a = 3000, 0.08, 0.35\nA = [rng.gauss(0.0, 1.0) for _ in range(n)]\nS = [12.0 + 1.2 * a + rng.gauss(0.0, 1.5) for a in A]\nY = [1.5 + beta_true * s + gamma_a * a + rng.gauss(0.0, 0.30) for s, a in zip(S, A)]\nOcc = [0.6 * s + 1.1 * a + rng.gauss(0.0, 0.50) for s, a in zip(S, A)]\nS_noisy = [s + rng.gauss(0.0, 1.2) for s in S]\n\ndef ols1(x, y):\n    mx, my = sum(x) / len(x), sum(y) / len(y)\n    return sum((a - mx) * (b - my) for a, b in zip(x, y)) / sum((a - mx) ** 2 for a in x)\n\ndef ols2(x1, x2, y):\n    m1, m2, my = sum(x1) / len(x1), sum(x2) / len(x2), sum(y) / len(y)\n    d1, d2, dy = [v - m1 for v in x1], [v - m2 for v in x2], [v - my for v in y]\n    s22 = sum(v * v for v in d2)\n    b12 = sum(a * b for a, b in zip(d1, d2)) / s22\n    by2 = sum(a * b for a, b in zip(dy, d2)) / s22\n    r1 = [a - b12 * b for a, b in zip(d1, d2)]\n    ry = [a - by2 * b for a, b in zip(dy, d2)]\n    b1 = sum(a * b for a, b in zip(r1, ry)) / sum(a * a for a in r1)\n    return b1, by2 - b1 * b12\n\nb_long, g_hat = ols2(S, A, Y)\nb_short, d_as = ols1(S, Y), ols1(S, A)\nb_bad, _ = ols2(S, Occ, Y)\nY_clean = [1.5 + beta_true * s + rng.gauss(0.0, 0.30) for s in S]\nb_ct, b_cn = ols1(S, Y_clean), ols1(S_noisy, Y_clean)\nvs = sum((s - sum(S) / n) ** 2 for s in S) / n\nvsn = sum((s - sum(S_noisy) / n) ** 2 for s in S_noisy) / n\n\nprint(f\"长回归(控A): beta={b_long:.4f}, gamma={g_hat:.4f} (真实=0.0800)\")\nprint(f\"短回归(漏A): beta={b_short:.4f}, 偏误={b_short - b_long:+.4f}, OVB={g_hat * d_as:+.4f}\")\nprint(f\"坏控制(控Occ): beta={b_bad:.4f} (符号反转!)\")\nprint(f\"测量误差衰减: 真实={b_ct:.4f}, 含噪={b_cn:.4f}, 理论比={vs / vsn:.3f}, 实测比={b_cn / b_ct:.3f}\")\n```\n\n| 回归设定 | 估计斜率 $$\\hat{\\beta}$$ | 相对基准偏差 | 实证诊断结论 |\n|---|---:|---:|---|\n| 长回归（控制能力 $$A$$） | `0.0849` | `+0.0049` | 阻断后门路径，紧贴真实回报 `0.0800` |\n| 短回归（遗漏能力 $$A$$） | `0.1976` | **`+0.1127`** | 精确等于 $$\\hat{\\gamma}\\hat{\\delta}_{AS} = 0.3385 \\times 0.3329 = +0.1127$$ |\n| 坏控制（控职业 `Occ`） | **`-0.0291`** | **`-0.1140`** | 中介截断叠加对撞偏误，将正回报反转为负值 |\n| 纯测量误差（含噪 $$S^{\\text{obs}}$$） | `0.0607` | `-0.0222` | 实测衰减比 `0.732`（对无噪 `0.0829`），贴近理论 `0.697` |\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 三、准自然实验识别策略地图：按政策制度匹配工具\n\n现实政策极少允许随机实验，实证经济学的核心是**寻找制度无意创造的外生变异，再匹配严密计量工具**。这张 **准自然实验识别策略地图** 是后续三节的总纲：\n\n| 识别策略 | 适用数据与制度条件 | 核心识别假设（命门） | 典型公共政策与宏观案例 |\n|---|---|---|---|\n| **面板双向固定效应（TWFE）** | 多地区多期面板，部分地区先受冲击 | 平行趋势；无同期区域特有混杂 | 最低工资调整、区域环保与税收试点 |\n| **工具变量（IV / 2SLS）** | 存在只经由政策影响结果的外部推力 $$Z$$ | 第一阶段足够强且严守排他性约束 | 义务教育出生季度、贸易移位份额 |\n| **断点回归（RDD）** | 政策按连续打分划定硬性门槛 $$c$$ | 门槛附近无精准凑分，协变量平滑 | 贫困县转移支付门槛、小微减税线 |\n| **合成控制法（SCM）** | 单一省/国实施重大改革且事前序列长 | 试点落在对照池凸包内且无跨区溢出 | 加州控烟税、单省碳税、区域关税 |\n\n**实战反例排雷**：某咨询报告评估高新区减税对企业创新的效果，拿当年截面报表一口气塞进 `18` 个同期指标（当年营收、员工数、银行贷款余额、利润率）并宣称“控制最全”。这些指标均在减税后产生且受减税驱动，属于典型“坏控制全家桶”；规范做法是只控制 **政策实施前**（Pre-treatment）基期特征，并依托面板或门槛转向准自然实验。\n\n依据：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 使用时注意\n\n- **先画因果图、再选控制项**：放进任何控制变量前先核对时间顺序，凡受政策本身影响的后置指标都须严防中介截断与对撞偏误。\n- **统计显著不等于因果成立**：大样本只会把有偏系数的标准误缩得很小，识别设计质量永远优先于样本量与 $$R^2$$。\n\n参考权威来源：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)。\n\n教学案例为合成实证计量研究情境，仅用于方法论训练，不构成具体公共政策或投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-1432-econometrics",
+        "version": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7",
+        "title": "MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Joshua Angrist",
+        "url": "https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Joshua Angrist 实证计量核心公开课，系统讲授潜在结果、遗漏变量偏误、面板固定效应与工具变量 2SLS/LATE 识别原理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mixtape-causal",
+        "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+        "title": "Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材",
+        "author": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Scott Cunningham 开源实证因果推断经典教材，覆盖有向无环图（DAG）、面板双向固定效应、工具变量、断点回归与合成控制法及政策案例。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nick Huntington-Klein 开源研究设计教科书，清晰梳理观测数据中的坏控制变量、聚类标准误、交错政策异质性与事件研究检验边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某研究收集全国 280 个地级市截面数据，把制造业全要素生产率（TFP）对「地方是否发放产业扶持补贴」做 OLS 回归，发现补贴系数为 `-0.08` 且显著。已知补贴优先向传统产业衰退、增长乏力的欠发达城市倾斜。哪项判断最准确？",
+    "options": [
+      "补贴政策存在严重负向选择偏误：拿补贴的城市本来底子更差，截面 OLS 会把「基期落后」误算成「补贴有害」，不能据此断言补贴拉低生产率。",
+      "既然样本覆盖 280 个城市且统计显著，就足以证明产业补贴必然导致企业效率下降 8%。",
+      "只要在回归里把补贴后各城市的「当年工业产值」和「当年企业利润」一并加入控制变量，就能完全消除选择偏误。"
+    ],
+    "correctIndex": 0,
+    "explanation": "这是典型的 **选择偏误** 与政策靶向内生性：未观测的地区衰退冲击与补贴正相关、与生产率负相关，依 **遗漏变量偏误公式 OVB** 必然产生负偏误。选项三把受补贴影响的「当年产值与利润」当控制变量，反而踩中 **坏控制变量与选择偏误** 陷阱。"
+  },
+  "concepts": [
+    "遗漏变量偏误公式 OVB",
+    "内生性三大来源",
+    "坏控制变量与选择偏误",
+    "准自然实验识别策略地图"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实证经济学与政策评估第 1 节编审：内置 OVB 与坏控制 10 分钟速通卡、内生性三源拆解、纯 Python 仿真、识别策略地图及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "mit-1432-econometrics": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7",
+      "mixtape-causal": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+    },
+    "sourceUrls": {
+      "mit-1432-econometrics": "https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/",
+      "mixtape-causal": "https://mixtape.scunning.com/",
+      "the-effect-book": "https://theeffectbook.net/"
+    },
+    "contractHash": "5a3e5ab010ac646c280779d1590719ebee6a7517ed7e30d36b195f3640fcbaea"
+  }
+}

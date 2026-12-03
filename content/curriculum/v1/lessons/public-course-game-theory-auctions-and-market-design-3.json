@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-game-theory-auctions-and-market-design-3",
+      "version": "3.0.0",
+      "title": "拍卖机制设计：一价/二价密封（Vickrey）、赢家诅咒与广告位 GSP/VCG 拍卖",
+      "subtitle": "内置二价密封拍卖 10 分钟速通卡：证明 Vickrey 拍卖说真话占优、推导一价拍卖报价折减与收入等价定理，并用纯 Python 仿真共同价值赢家诅咒与互联网搜索广告 GSP vs VCG 的防虚报机制。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-3-goal-1",
+          "statement": "证明二价密封拍卖（Vickrey）中如实报价是弱占优策略，并定量计算对称独立私有价值下一价拍卖的最优报价折减。",
+          "evidence": "分三种竞争者最高出价情形严密证明二价拍卖说真话弱占优，并核算出对称均匀分布下一价拍卖最优折减报价与收入等价期望收益。"
+        },
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-3-goal-2",
+          "statement": "区分私人价值与共同价值拍卖中的赢家诅咒，对比互联网搜索广告广义二价（GSP）与维克里-克拉克-格罗夫斯（VCG）的激励性质。",
+          "evidence": "运行纯 Python 仿真复现共同价值中标亏损随竞标人数恶化的规律，并通过 3 广告主 2 展位算例证明 GSP 不防虚报而 VCG 防虚报。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-3-start-1",
+          "statement": "熟悉占优策略、期望收益与条件期望基本直觉；对二价拍卖为何让人敢报真实心理价位不熟悉者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "如果一场密封拍卖规定“最高出价者中标，但只需按全场第二高的出价付款”，你心里对拍品的真实估值是 `100` 元，你应该故意压低报价到 `80` 元省钱，还是直接写 `100` 元？",
+          "ifUnknown": "先完成起点自测检验常见直觉，再展开「10 分钟速通卡」三分钟看懂二价密封拍卖的说真话证明。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 Vickrey 10 分钟速通卡、一价报价折减与收入等价推导、共同价值赢家诅咒、GSP vs VCG 广告拍卖纯 Python 仿真。"
+      },
+      "materials": [
+        {
+          "id": "yale-econ159-game",
+          "version": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914"
+        },
+        {
+          "id": "stanford-market-design",
+          "version": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1"
+        },
+        {
+          "id": "mit-1401-micro",
+          "version": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某搜索引擎同时拍卖某热门关键词的 2 个顶部广告位，每小时预期点击量分别为：黄金展位 1 获 `100` 次点击、次席展位 2 获 `60` 次点击（第 3 名及以后 `0` 点击）。现有 3 家广告主参与竞价，单次点击真实转化利润分别为：广告主 A 为 `12` 元、广告主 B 为 `9` 元、广告主 C 为 `4` 元。\n\n请完成三步推演：\n1. 在 **广义二价拍卖（GSP）** 下（按出价排名分配展位，第 $$k$$ 名按第 $$k+1$$ 名单次点击出价付款），若三家广告主都如实报价 `[12, 9, 4]`，计算广告主 A 的单小时总支出与净剩余；若 A 故意将报价压低到 `8` 元（跌至展位 2），A 的净剩余会增加还是减少？这说明 GSP 是否满足如实报价占优？\n2. 改用 **VCG（维克里-克拉克-格罗夫斯）机制**（每名中标者支付“自己的参与给其余所有人造成的社会总福利减少额”），在三家如实报价 `[12, 9, 4]` 下，精确计算广告主 A 与 B 各自的总支付金额与净剩余；\n3. 验证在 VCG 机制下，若 A 故意把报价压低到 `8` 元抢展位 2，A 的净剩余如何变化？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "GSP 如实报价时 A 拿 100 点击、每次付 B 的报价 `9` 元；压价至 `8` 元后 A 拿 60 点击、每次付 C 的报价 `4` 元。VCG 下算 A 的外部性：对比“没有 A 时 B 拿 100 点击 + C 拿 60 点击”与“有 A 时 B 拿 60 点击 + C 拿 0 点击”的差额。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **GSP 下的虚报诱因**：\n   - 如实报价 `[12, 9, 4]`：A 得展位 1（`100` 点击），单次付 `9` 元，总支付 `900` 元，净剩余 $$100 \\times (12 - 9) = 300$$ 元。\n   - A 压价至 `8` 元（排名变为 B、A、C）：A 得展位 2（`60` 点击），单次付 C 的 `4` 元，总支付 `240` 元，净剩余飙升至 $$60 \\times (12 - 4) = 480$$ 元（`480 > 300`）！因此 **GSP 不满足如实报价占优**，广告主有强烈动机向下虚报“卡位省钱”。\n2. **VCG 外部性定价**：\n   - 广告主 A 的外部性：无 A 时其余人总价值为 B 得展位 1 + C 得展位 2 = $$100 \\times 9 + 60 \\times 4 = 1{,}140$$ 元；有 A 时其余人仅 B 得展位 2 = $$60 \\times 9 = 540$$ 元。故 A 须支付外部性 $$1{,}140 - 540 = 600$$ 元（等效 `6.00` 元/点击），A 净剩余为 $$100 \\times 12 - 600 = 600$$ 元！\n   - 广告主 B 的外部性：无 B 时其余人（A 占 1、C 占 2）总价值 $$100 \\times 12 + 60 \\times 4 = 1{,}440$$ 元；有 B 时其余人（仅 A 占 1）总价值 $$100 \\times 12 = 1{,}200$$ 元。故 B 须支付 $$1{,}440 - 1{,}200 = 240$$ 元（`4.00` 元/点击），B 净剩余 $$60 \\times 9 - 240 = 300$$ 元。\n3. **VCG 防虚报检验**：若 A 压价到 `8` 元掉到展位 2，A 给 C 造成的外部性为 `60 × 4 = 240` 元，A 净剩余为 $$60 \\times 12 - 240 = 480$$ 元，严格低于如实报价的 `600` 元！在 VCG 下说真话始终是弱占优策略。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-game-theory-auctions-and-market-design-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-game-theory-auctions-and-market-design-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "如果一场密封拍卖规定“最高出价者中标，但只需按全场第二高的出价付款”，你心里对拍品的真实估值是 `100` 元，你应该故意压低报价到 `80` 元省钱，还是直接写 `100` 元？",
+      "transfer": {
+        "id": "public-course-game-theory-auctions-and-market-design-3-transfer",
+        "version": "3.0.0",
+        "prompt": "对比两类高额竞标场景的风险与规则设计：\n- **场景甲（艺术品私人收藏拍卖）**：`5` 位富豪各自独立喜欢一幅画（独立私有价值 $$v_i \\sim U[0, 100]$$ 万元），若采用一价密封拍卖，且所有竞拍者均显著 **风险厌恶**；\n- **场景乙（深海油气区块勘探权招标）**：地下储量真实市场价值 $$V$$ 对所有 `10` 家竞标油企完全相同（共同价值），但各家地质勘探报告均含独立测量误差。\n\n请结合 **一价拍卖报价折减与收入等价定理** 与 **共同价值与赢家诅咒** 回答：\n1. 在场景甲中，当所有买家从风险中性变为显著风险厌恶时，卖家选择一价密封拍卖还是二价密封拍卖期望收入更高？为什么？\n2. 在场景乙中，为什么竞标油企数量从 `3` 家暴增至 `10` 家时，理性的资深油企不仅不应盲目追高，反而往往需要把报价相对自家勘探报告 **进一步向下折减**？作为卖方（政府能源署），为何公开自家掌握的权威地质详勘报告反而能 **提高** 最终中标收入（Milgrom-Weber 关联原理）？",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的拍卖理论推导与机制比较",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "串谋、预算约束与现实拍卖边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **风险厌恶打破收入等价（一价胜二价）**：在二价密封拍卖中，无论买家多么厌恶风险，如实报价 $$b_i = v_i$$ 依然是弱占优策略，因此卖家期望收益不变；而在一价密封拍卖中，风险厌恶买家非常害怕“只差一点点就错失心爱画作”，愿意牺牲一点中标利润换取更高赢面（花钱买保险），于是 **报价折减幅度缩小、报价更激进**。结果打破了收入等价定理，风险厌恶环境下 **一价密封拍卖给卖家带来严格更高的期望收入**！\n2. **共同价值赢家诅咒与人数效应**：油田真实价值对所有人相同，中标意味着你的勘探误差恰好是全场 `10` 家中最乐观的极值（条件期望 $$E[V \\mid s_i = \\max_{j=1..10} s_j]$$ 远低于你的原始估计 $$s_i$$）。竞标人数越多，最高样本误差越极端，赢家诅咒越惨烈，因此理性老手在人多时反而要大幅向下修正报价以防中标即血亏。\n3. **信息公开提高收入（关联原理 Linkage Principle）**：政府免费公开权威地质报告能大幅缩小各家企业的估值噪声，减轻竞标者对赢家诅咒的恐惧和防御性折价，从而让所有油企敢于把出价贴近真实储量价值，最终反而推高政府拍卖总收入！",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "二价说真话证明、一价报价折减与收入等价边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误以为二价拍卖需要压低报价省钱，或以为一价拍卖也应该如实报出真实估值。"
+            },
+            {
+              "level": 1,
+              "description": "能背诵二价说真话和一价折减公式，但无法用分情况对比严谨证明弱占优，或说不清收入等价定理的失效条件。"
+            },
+            {
+              "level": 2,
+              "description": "完整证明 Vickrey 拍卖说真话弱占优，精准计算均匀分布下一价折减与期望收入，并阐明风险厌恶、非对称和关联价值对收入等价的打破。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」三情形证明与第 1 节一价折减推导，结合第 3 节 Python 蒙特卡洛输出核对收入等价数值。",
+          "goalIds": [
+            "public-course-game-theory-auctions-and-market-design-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "赢家诅咒诊断与广告位 GSP/VCG 机制对比",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把私人价值与共同价值混为一谈，或误以为谷歌式广义二价拍卖（GSP）像单物品二价拍卖一样满足如实报价占优。"
+            },
+            {
+              "level": 1,
+              "description": "理解赢家诅咒直觉，但未能定量区分 GSP 与 VCG 在多展位广告中的支付公式和虚报收益差。"
+            },
+            {
+              "level": 2,
+              "description": "透彻解释赢家诅咒随竞标人数加剧的统计本质与信息公开增收原理，熟练手算并验证 GSP 虚报动机与 VCG 外部性防虚报机制。"
+            }
+          ],
+          "remediation": "复跑第 3 节纯 Python 仿真脚本，逐行核对共同价值亏损恶化曲线以及 3 广告主 2 展位下 GSP 与 VCG 的净剩余差。",
+          "goalIds": [
+            "public-course-game-theory-auctions-and-market-design-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "拍卖机制与激励设计采用分项量规自评，程序检查提交完整度；教学示例均为合成参数，不构成真实广告投放竞价或招投标实务建议。"
+    },
+    "dataset": {
+      "id": "public-course-game-theory-auctions-and-market-design-3-scenario",
+      "version": "3.0.0",
+      "title": "IPV 收入等价、共同价值赢家诅咒与 GSP/VCG 广告拍卖三合一仿真情境",
+      "provenance": "基于耶鲁 ECON 159、Alvin Roth 市场设计讲义、Vickrey (1961) 与 Edelman-Ostrovsky-Schwarz (2007) 经典研究构建的教学合成情境。",
+      "purpose": "检验学习者对四大经典拍卖收入等价、共同价值赢家诅咒统计机制及互联网多展位 GSP/VCG 支付规则的定量辨析能力。",
+      "grain": "每档 20,000 次蒙特卡洛抽样覆盖 4 档竞标人数（2/3/5/10 与 2/5/10/15），以及 3 广告主 2 展位精确算例。",
+      "coverage": "覆盖理论期望收入、一价/二价模拟收入、天真中标者亏损额、GSP 与 VCG 如实报价及压价偏离后的支付与净剩余。",
+      "timeSemantics": "单轮静态密封拍卖与多展位实时广告竞价机制对照，无真实广告平台商业投放数据依赖。",
+      "limitations": [
+        "收入等价仿真假定竞标者对称、风险中性、无预算约束且独立私有估值；现实平台常叠加质量分加权与最低保留价。",
+        "共同价值模型假设信号误差独立同分布，真实油田或频谱竞拍中往往存在内幕信息不对称与多轮公开加价信号学习。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 拍卖机制设计：一价/二价密封（Vickrey）、赢家诅咒与广告位 GSP/VCG 拍卖\n\n从无线频谱、石油开采权、国债发行到你每次搜索弹出的互联网广告，全球万亿级高价值资产都在通过拍卖实时定价。依据耶鲁大学 ECON 159、斯坦福市场设计讲义与 MIT 14.01 教材，本节先通过速通卡揭示 **二价密封拍卖与说真话占优** 的巧妙机制，再推导 **一价拍卖报价折减与收入等价定理**、拆解 **共同价值与赢家诅咒**，并用纯 Python 仿真复现 **广告位 GSP 与 VCG 机制比较**。\n\n## 学完能做什么\n\n- 证明二价密封拍卖（Vickrey）中如实报价是弱占优策略，并定量计算对称独立私有价值下一价拍卖的最优报价折减。\n- 区分私人价值与共同价值拍卖中的赢家诅咒，对比互联网搜索广告广义二价（GSP）与维克里-克拉克-格罗夫斯（VCG）的激励性质。\n\n## 【10 分钟速通卡】为什么二价密封拍卖让你说真话最划算\n\n1961 年诺奖得主 William Vickrey 提出了一个反直觉的天才规则——**二价密封拍卖（Vickrey 拍卖）**：所有人把出价封进信封同时递交，**出价最高者赢得拍品，但只需支付全场第二高的报价**！\n\n假设这幅画在你心里真实值 $$v = 100$$ 元，其余所有对手的最高出价未知，记为 $$p$$。现在对比 **说真话（报 `100` 元）** 与任意谎报 $$b$$ 的结局：\n1. **想压价占便宜（报 `80` 元 < `100`）**：\n   - 若对手最高价 $$p < 80$$：报 `80` 和报 `100` 都以同样价格 $$p$$ 赢，**一分钱没省到**！\n   - 若对手最高价 $$p > 100$$：报 `80` 和报 `100` 都输，没区别。\n   - 若对手最高价刚好落在 $$80 < p < 100$$（比如 `90` 元）：报 `100` 本可花 `90` 买下净赚 `10` 元，报 `80` 却 **白白丢单赚 `0` 元**！\n2. **想虚高保稳赢（报 `120` 元 > `100`）**：\n   - 唯一改变结果的情形是 $$100 < p < 120$$（比如 `110` 元）：报 `100` 礼貌退出不亏钱，报 `120` 却 **被迫花 `110` 买只值 `100` 的东西净亏 `10` 元**！\n\n核心秘诀在于 **你的报价只决定“赢不赢”，绝不决定“赢了付多少钱”**（付款额由对手决定）！因此无论对手是天才还是疯子，**二价密封拍卖与说真话占优** 永远成立：直接报出真实估值 $$b = v$$ 是你的弱占优策略，彻底免去了猜忌对手的算计成本。\n\n依据：[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 一、一价拍卖报价折减与收入等价定理及共同价值赢家诅咒\n\n如果改成最常见的 **一价密封拍卖（FPSB，赢者按自己报价付款）**，你还敢说真话吗？绝对不行！若报 $$b = v$$，就算中标净剩余也是 $$v - v = 0$$。因此所有理性买家都会进行 **报价折减（Bid Shading）**，在“压价多赚差价”与“压太狠会输掉”间权衡。\n\n在经典的 **对称独立私有价值（IPV）** 框架下，设 $$n$$ 位风险中性买家的真实估值独立服从均匀分布 $$v_i \\sim U[0, V_{\\max}]$$，可严格解出对称贝叶斯纳什均衡折减公式：\n\n$$\nb^*(v_i) = \\frac{n - 1}{n} v_i\n$$\n\n买家越少，折价越狠（`2` 人竞价只报真值的 `50%`）；竞争越激烈，报价越逼近真值（`10` 人竞价报 `90%`）。更神奇的是 1981 年 Myerson 证明的 **收入等价定理（Revenue Equivalence Theorem）**：在对称、独立私有价值、风险中性且高效分配条件下，英国式增价、荷兰式减价、一价密封与二价密封四大标准拍卖给卖家带来的 **期望收入完全相等**！在 $$U[0, V_{\\max}]$$ 下均精确等于：\n\n$$\nE[R_{\\text{FPSB}}] = E[R_{\\text{SPSB}}] = \\frac{n - 1}{n + 1} V_{\\max}\n$$\n\n然而一旦打破假设，收入等价立刻失效（例如买家风险厌恶时一价收入高于二价）。更剧烈的颠覆发生在 **共同价值与赢家诅咒（Winner's Curse）**：在油田开采权、矿产探矿或 IPO 新股竞拍中，标的真实价值 $$V$$ 对所有人完全一致，但每人只拿到带噪声的独立评估信号 $$s_i = V + \\varepsilon_i$$。**如果你天真地按自家估测值 $$s_i$$ 出价并中了标，那意味着你恰好是全场误差最盲目乐观的冤大头**！条件期望满足 $$E[V \\mid s_i = \\max_j s_j] < s_i$$——中标本身就是坏消息，人数越多诅咒越深，理性买家必须按“假设自己中标”的条件期望大幅下调出价。\n\n依据：[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)；[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 二、互联网搜索广告的 GSP 与 VCG 机制比较\n\n当拍品从 1 件变成多个点击率（CTR）递减的搜索广告位（如黄金展位 1 获 `100` 点击、次席展位 2 获 `60` 点击），业界演化出两大主导架构——**广告位 GSP 与 VCG 机制比较**：\n- **广义二价拍卖（GSP，早期搜索引擎主流）**：按出价高低排座次，第 $$k$$ 名每次点击按第 $$k+1$$ 名的出价付款。许多人误以为 GSP 就是多展位版 Vickrey 拍卖，但 2007 年 Edelman-Ostrovsky-Schwarz 与 Varian 证明：**GSP 并不防虚报**！榜首广告主往往可以通过故意压价掉到第 2 名，换取低得多的下一名底价，从而获得更高的净剩余！\n- **VCG 机制（Vickrey-Clarke-Groves，现代信息流与社交广告广泛采用）**：按申报总价值最大化分配展位，但每位中标者 $$i$$ 的总付款不等于下一名出价，而精确等于 **因为 $$i$$ 的存在给其余所有人造成的社会总福利损失（外部性）**：\n\n$$\n\\begin{aligned}\nP_i^{\\text{VCG}} &= W_{-i}(\\text{无 } i \\text{ 时最优分配}) \\\\\n&\\quad - W_{-i}(\\text{有 } i \\text{ 时实际分配})\n\\end{aligned}\n$$\n\nVCG 让每个广告主的私人净收益与全社会总福利精准同向变动，从而把单物品二价拍卖的 **说真话占优** 完好无损地推广到了任意多展位、组合拍卖场景！\n\n依据：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 三、纯 Python 三合一仿真：收入等价、赢家诅咒与 GSP/VCG 验算\n\n下面用零依赖 Python 3 一次性验证本节全部三大定量核心：① 20,000 次抽样检验 IPV 一价折减 vs 二价如实报价的收入等价；② 共同价值下天真报价者的赢家诅咒亏损随竞标人数恶化；③ 3 广告主（点击价值 `[10, 7, 3]`）竞拍 2 展位（点击量 `[100, 60]`）时 GSP 的压价套利与 VCG 的防虚报证明：\n\n```python\nimport random\n\nrng = random.Random(42)\nN_sim = 20000\n\nprint(\"--- 1. IPV 收入等价验证: v_i ~ U[0, 100] ---\")\nfor n in [2, 3, 5, 10]:\n    r_fp = r_sp = 0.0\n    for _ in range(N_sim):\n        vs = sorted((rng.uniform(0, 100) for _ in range(n)), reverse=True)\n        r_fp += ((n - 1) / n) * vs[0]\n        r_sp += vs[1]\n    theo = 100.0 * (n - 1) / (n + 1)\n    print(f\"n={n:2d}: 理论均值={theo:5.2f} | 一价折减={r_fp/N_sim:5.2f} | 二价真报={r_sp/N_sim:5.2f}\")\n\nprint(\"\\n--- 2. 共同价值赢家诅咒: V ~ U[40,100], 误差 U[-20,+20] ---\")\nfor n in [2, 5, 10, 15]:\n    tv = tb = tp = 0.0\n    for _ in range(N_sim):\n        V = rng.uniform(40, 100)\n        win_bid = max(V + rng.uniform(-20, 20) for _ in range(n))\n        tv += V; tb += win_bid; tp += (V - win_bid)\n    print(f\"n={n:2d}: 真值均值={tv/N_sim:5.2f} | 赢家出价={tb/N_sim:5.2f} | 赢家净损益={tp/N_sim:+6.2f}\")\n\nprint(\"\\n--- 3. 搜索广告 GSP vs VCG (价值=[10,7,3], 点击=[100,60]) ---\")\nvals, ctrs = [10, 7, 3], [100, 60, 0]\ndef eval_ad(bids, mode):\n    order = sorted(range(len(bids)), key=lambda i: (-bids[i], i))\n    pay, surp = [0.0] * 3, [0.0] * 3\n    for rk, idx in enumerate(order[:2]):\n        if mode == \"GSP\":\n            pay[idx] = ctrs[rk] * bids[order[rk + 1]]\n        else:\n            w_with = sum(ctrs[r] * bids[order[r]] for r in range(2) if order[r] != idx)\n            others = [i for i in order if i != idx]\n            w_without = sum(ctrs[r] * bids[others[r]] for r in range(2))\n            pay[idx] = w_without - w_with\n        surp[idx] = ctrs[rk] * vals[idx] - pay[idx]\n    return pay, surp\n\nfor mode in [\"GSP\", \"VCG\"]:\n    p1, s1 = eval_ad([10, 7, 3], mode)\n    p2, s2 = eval_ad([6, 7, 3], mode)\n    print(f\"{mode} 如实报[10,7,3]: A付={p1[0]:3.0f} 净剩余={s1[0]:3.0f} | A压价[6,7,3]: A付={p2[0]:3.0f} 净剩余={s2[0]:3.0f}\")\n```\n\n| 实验模块与关键指标 | 仿真输出 | 核心结论验证 |\n|---|---|---|\n| IPV 收入等价（`n = 2 / 5 / 10`） | 一价 `33.38 / 66.70 / 81.82` vs 二价 `33.34 / 66.75 / 81.87` | 与理论 $$100(n-1)/(n+1)$$（`33.33 / 66.67 / 81.82`）高度吻合 |\n| 共同价值赢家诅咒（`n = 2 / 5 / 15`） | 赢家净损益 **`-6.75` → `-13.32` → `-17.46`** | 人越多中标者误差越极端，不折价必遭惨重亏损 |\n| **GSP 广告拍卖** | A 如实报剩 `300` vs **压价至 `6` 剩 `420`** | GSP 不防虚报，广告主有强烈压价卡位动机 |\n| **VCG 广告拍卖** | A 如实报剩 **`540`** vs 压价至 `6` 剩 `420` | VCG 外部性定价（付 `460`）令说真话严格更优 |\n\n依据：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 使用时注意\n\n- VCG 虽然在理论上完美防虚报，但在现实中也面临三类工程挑战：低价串谋漏洞（两家合谋极低出价可能让卖家收入近乎归零）、计算规则对中小企业不够直观透明，以及单展位竞价者存在日预算硬上限时不再严格占优。\n- 下一节我们将继续深入无价格匹配与双边市场设计，并在可选深读中严谨推导 Myerson 最优保留价定理。\n\n参考权威来源：[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)；[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)。\n\n教学案例与仿真参数均为合成研究情境，仅用于拍卖与机制设计方法论训练，不构成任何商业竞价或投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "yale-econ159-game",
+        "version": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914",
+        "title": "Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)",
+        "author": "Open Yale Courses · Ben Polak",
+        "url": "https://oyc.yale.edu/economics/econ-159",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统讲授二价密封拍卖说真话弱占优证明、一价报价折减、收入等价定理与共同价值赢家诅咒。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "stanford-market-design",
+        "version": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1",
+        "title": "Stanford Market Design & Matching Theory (Alvin Roth)",
+        "author": "Stanford University · Alvin Roth",
+        "url": "https://web.stanford.edu/~alroth/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供现代拍卖市场设计、互联网搜索广告 GSP 与 VCG 机制比较及现实工程权衡参考。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-1401-micro",
+        "version": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec",
+        "title": "MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)",
+        "author": "MIT OpenCourseWare · Jonathan Gruber",
+        "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供不完全信息下的定价、外部性内部化与机制效率评估基础框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在对称独立私有价值的单物品二价密封拍卖（Vickrey 拍卖）中，你对拍品的真实心理估值为 `100` 元，你完全不知道其他竞拍者的出价分布。哪一项出价策略在理论上对你最有利？",
+    "options": [
+      "严格如实报价 100 元——因为你的出价只决定能否中标而不决定中标后的付款金额，说真话是弱占优策略，压价可能白白丢单，加价可能亏损买贵。",
+      "把报价压低到 75 元，以便中标后少付 25 元扩大净剩余。",
+      "把报价虚高到 120 元以确保稳赢，反正只需按第二高价付款，绝不会亏损。"
+    ],
+    "correctIndex": 0,
+    "explanation": "在二价密封拍卖中，若对手最高出价为 $$p$$：压低报价至 `75` 元不会改变中标时的付款 $$p$$，却会在 $$75 < p < 100$$ 时白白错失净赚 $$100 - p$$ 的机会；虚高报价至 `120` 元则会在 $$100 < p < 120$$ 时被迫高价亏损买单。因此直接报出真实估值 `100` 元是弱占优策略。"
+  },
+  "concepts": [
+    "二价密封拍卖与说真话占优",
+    "一价拍卖报价折减与收入等价定理",
+    "共同价值与赢家诅咒",
+    "广告位 GSP 与 VCG 机制比较"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成策略博弈第 3 节原创编审：内置二价密封拍卖 10 分钟速通卡、一价报价折减与收入等价推导、共同价值赢家诅咒与 GSP/VCG 广告拍卖三合一纯 Python 仿真及 4 项核心概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "yale-econ159-game": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914",
+      "stanford-market-design": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1",
+      "mit-1401-micro": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec"
+    },
+    "sourceUrls": {
+      "yale-econ159-game": "https://oyc.yale.edu/economics/econ-159",
+      "stanford-market-design": "https://web.stanford.edu/~alroth/",
+      "mit-1401-micro": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/"
+    },
+    "contractHash": "94c8ff64dccfa9c1a4089318404d16b9dbc231b8af984985f6ff5c25b9a2f446"
+  }
+}

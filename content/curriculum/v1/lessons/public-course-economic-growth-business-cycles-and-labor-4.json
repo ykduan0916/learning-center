@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-economic-growth-business-cycles-and-labor-4",
+      "version": "3.0.0",
+      "title": "经济周期诊断：NBER 峰谷判定、库存周期、信用脉冲与资产负债表衰退",
+      "subtitle": "打破「连续两季 GDP 负增长即衰退」的粗糙标签：用 NBER 三维度与领先—同步—滞后指标矩阵精准定位周期坐标，并用纯 Python 联合仿真四象限库存牛鞭效应与信用脉冲—资产负债表去杠杆传导。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-4-goal-1",
+          "statement": "依据 NBER 深度、广度、持续期三原则拆解经济周期，区分领先（PMI新订单/社融信用脉冲）、同步与滞后（失业/核心CPI）指标。",
+          "evidence": "能够对照 NBER 六大月度同步指标判定衰退真实性，并用领先—同步—滞后时差排查拿滞后指标误判周期拐点的常见陷阱。"
+        },
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-4-goal-2",
+          "statement": "定量模拟主动补库—被动补库—主动去库—被动去库四象限及资产价格下跌诱发私人部门最小化负债的传导链条。",
+          "evidence": "能够运行纯 Python 仿真脚本量化供应链牛鞭放大倍数、信用存量正增但信用脉冲转负的减速悖论以及资产负债表衰退下财政托底的必要性。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-4-start-1",
+          "statement": "建议先完成本课程前三节及宏观经济中的货币传导与财政乘数内容；对信用脉冲二阶导直觉不熟悉者，可直接完成起点自测后展开正文。",
+          "checkPrompt": "某经济体广义信贷存量今年继续净增加 `+10` 万亿元（存量增速仍达 `+5.1%`），但低于去年的净新增 `+15` 万亿元（基准 GDP 为 `100` 万亿元）。从总需求边际拉动来看，今年该国的“信用脉冲（Credit Impulse）”是正还是负？",
+          "ifUnknown": "先通过起点自测暴露“存量增速 vs 新增变化”的直觉盲区，再在正文第 3—4 节用流量恒等式与 Python 仿真逐项验证。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 NBER 判定原则与三类指标矩阵、基钦四象限与牛鞭推演、信用脉冲与资产负债表去杠杆分析及纯 Python 联合仿真。"
+      },
+      "materials": [
+        {
+          "id": "nber-business-cycles",
+          "version": "f847606d1a670f53ac0f8835dc02892ad86fd5f9ddd9b5430bdd31fd418f9bc0"
+        },
+        {
+          "id": "bis-research-rss",
+          "version": "d1811c869229430972c49ada88fa16315153ec5c47f4615a04d6b06b2a7794bb"
+        },
+        {
+          "id": "nyfed-liberty-street",
+          "version": "a84a002abfae46b9ec139e40048bbb356b6919ccb561592fe3add3a0707a8b19"
+        },
+        {
+          "id": "imf-weo-overview",
+          "version": "b0de9861262115adcd8f3571769ccdc0ac00826fe86d37864e26e207c95e5123"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-economic-growth-business-cycles-and-labor-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某经济体最新季度监测数据出现四组信号：① 失业率仍维持 `3.8%` 的历史低位、核心 CPI 同比仍在 `3.1%`；② 但制造业 PMI 新订单已连续 4 个月跌破 `48`，而产成品库存指数升至 `53.5`；③ 广义社融存量同比虽仍有 `+5.1%`，但年度新增融资规模由去年 `15` 万亿元缩水至今年 `10` 万亿元（基准 GDP `100` 万亿元）；④ 商业地产估值暴跌 `30%` 后，大量资不抵债企业即便面对央行的低利率贷款仍拒绝扩产，转而把全部经营现金流用于提前还债。\n\n请完成三步周期诊断：\n1. 结合 **领先同步滞后宏观指标体系** 与 **基钦库存周期与牛鞭效应** ，判定当前经济正处于四象限中的哪一阶段，并说明为何不能因失业率 `3.8%` 就断言毫无衰退风险；\n2. 算出该国当前的信用脉冲数值，解释“信贷存量仍在增长却拖拽需求下滑”的流量算术；\n3. 针对第 ④ 条 **信用脉冲与资产负债表去杠杆** 信号，解释为何单纯降息难以重启私人信贷，并说明逆周期财政政策的宏观职能。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "需求转弱（PMI 新订单跌破荣枯线）叠加产成品库存走高（`53.5`）对应“被动补库”；信用脉冲为 $$(\\Delta C_t - \\Delta C_{t-1})/\\text{GDP}_{t-1} = (10 - 15)/100$$；再从“利润最大化 → 负债最小化”行为切换分析货币失灵。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **滞后幻觉与被动补库定位**：失业率与核心 CPI 属于典型滞后指标，往往在需求见顶 2–3 个季度后才开始走弱；而领先指标 PMI 新订单滑落至 `48` 以下、产成品库存反升至 `53.5`，精准指向库存周期中最危险的 **被动补库（需求跌、库存涨）** 阶段——前期在途排产持续变成积压库存，接下来极易触发大幅砍单与“主动去库”共振，经牛鞭效应把下游小幅走弱放大为上游剧烈衰退。\n2. **信用脉冲算术**：当年新增信贷 `10` 万亿元较上年 `15` 万亿元净少增 `5` 万亿元，信用脉冲为 $$(10 - 15)/100 = -5.0\\%$$ GDP。因为 GDP 是流量而信贷余额是存量，支出增速取决于新增借贷的变化量（二阶导），即便存量同比 `+5.1%`，净增量萎缩依然对当期总需求形成显著负向拖累。\n3. **资产负债表去杠杆与财政吸收**：资产重挫击穿净资产后，私人部门行为目标从“利润最大化”切换为“负债最小化”，零利率也无法撬动资不抵债企业借新钱，还债资金形成循环流漏出。此时必须由政府部门适度逆周期举债（如本节仿真中财政增发 `+6` 吸收私人 `-6` 还债漏出），守住名义总收入底盘直至私人资产负债表修复完毕。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-economic-growth-business-cycles-and-labor-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-economic-growth-business-cycles-and-labor-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某经济体广义信贷存量今年继续净增加 `+10` 万亿元（存量增速仍达 `+5.1%`），但低于去年的净新增 `+15` 万亿元（基准 GDP 为 `100` 万亿元）。从总需求边际拉动来看，今年该国的“信用脉冲（Credit Impulse）”是正还是负？",
+      "transfer": {
+        "id": "public-course-economic-growth-business-cycles-and-labor-4-transfer",
+        "version": "3.0.0",
+        "prompt": "对比两次看似都涉及“实际 GDP 短期转负”的宏观情境：\n- **情境甲**：因港口清关扰动与企业一次性缩减进口库存，某国连续两个季度实际 GDP 环比折年小幅负增长 `-0.6%` 与 `-0.4%`，但同期非农就业每月稳增 `30` 万人、剔除转移支付的实际个人收入与实际零售消费持续创历史新高；\n- **情境乙**：疫情封控导致经济全面停摆仅两个月，但工业产值、零售销售、就业与实际个人收入同步暴跌两位数，几乎波及全部服务与制造行业。\n\n请运用 **NBER 周期三维度判定** （深度、广度、持续期）论证：为何 NBER 商业周期测定委员会不会把情境甲定性为衰退，却会将仅持续两个月的情境乙正式认定为经济衰退？并说明该判例对投资与行业研究监控高频数据的启示。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的 NBER 三维度判定与指标拆解",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "数据修订滞后与误判风险边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **NBER 三维度权衡而非僵化两季法则**：NBER 定义衰退看重显著的整体经济活动下滑，并在 **深度（Depth）、广度（Diffusion）与持续期（Duration）** 之间允许极端深度部分替代较短持续期。情境甲虽满足民间“连续两季 GDP 负增”口诀，但波动仅来自净出口与存货等高噪音分项，就业、实际收入与终端消费全面扩张，既无深度亦无广度，因此不属于系统性衰退。\n2. **情境乙的极深极广压倒短持续期**：尽管情境乙只持续 `2` 个月，但其产出、就业与消费的下滑深度达到历史极端值，且跨行业扩散广度近乎 `100%`，完全满足 NBER 衰退标准。\n3. **高频行研启示**：季度 GDP 公布滞后且易被库存和贸易净值扭曲（并且事后常大幅修订），行研跟踪拐点必须以月度同步指标（就业、实际收入、工业产出、实际零售）为锚，并前置叠加 PMI 新订单减库存与信用脉冲等领先信号，严禁把单一季度 GDP 初值当成唯一裁判。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "NBER 三维度判定与领先—同步—滞后指标时差辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "机械照搬“两季 GDP 负增即衰退”口诀，或拿失业率、核心 CPI 等滞后指标当作周期见顶预警信号。"
+            },
+            {
+              "level": 1,
+              "description": "能说出深度、广度、持续期及三类指标名称，但无法结合具体月度分项解释 GDP 噪音与时差错位。"
+            },
+            {
+              "level": 2,
+              "description": "准确运用 NBER 三维度与六大月度同步指标辨析真假衰退，并依据领先、同步、滞后时差构建无前视偏差的周期监测面板。"
+            }
+          ],
+          "remediation": "重读第 1 节 NBER 三维度判定标准与三类指标对照表，复盘 2020 与 2022 两个经典反例为何推翻僵化两季规则。",
+          "goalIds": [
+            "public-course-economic-growth-business-cycles-and-labor-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "四象限库存周期、牛鞭放大与信用脉冲去杠杆量化",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆被动补库与主动补库，或误把正的信贷存量增速当成正的边际需求拉动。"
+            },
+            {
+              "level": 1,
+              "description": "能背诵四象限与信用脉冲定义，但未定量说明牛鞭放大机理及资产负债表衰退中货币政策失效的微观原因。"
+            },
+            {
+              "level": 2,
+              "description": "跑通库存四象限与信用脉冲 Python 仿真，精准量化牛鞭放大倍数、信贷二阶导转负及私人最小化负债下的财政吸收机制。"
+            }
+          ],
+          "remediation": "复核第 2—3 节牛鞭效应与信用脉冲公式，复跑第 4 节 Python 脚本核对 `1.55x` 放大倍数及 `T4` 财政托底前后的 GDP 路径差。",
+          "goalIds": [
+            "public-course-economic-growth-business-cycles-and-labor-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "经济周期与金融去杠杆诊断采用分项量规自评，程序核查提交完整度；教学示例为宏观合成周期情境，仅用于方法论训练，不构成任何大类资产配置或择时投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-economic-growth-business-cycles-and-labor-4-scenario",
+      "version": "3.0.0",
+      "title": "16 季度四象限库存牛鞭动态与 6 期信用脉冲—资产负债表去杠杆仿真情境",
+      "provenance": "基于 NBER 商业周期测定标准、BIS 金融周期工作论文、纽约联储 Liberty Street Economics 及 IMF《世界经济展望》构造的教学合成情境。",
+      "purpose": "检验学习者运用 NBER 三原则与指标时差定位周期坐标、识别四象限库存切换及定量推演信用脉冲与资产负债表衰退传导链的能力。",
+      "grain": "16 期季度终端需求—排产—库存序列，及 6 期宏观信贷存量、新增流量、信用脉冲与有无财政托底 GDP 对照序列。",
+      "coverage": "覆盖牛鞭波动放大倍数、四象限自动分类、信贷存量增速 vs 信用脉冲背离以及私人部门还债漏出下的财政对冲效果。",
+      "timeSemantics": "季度商业周期动态仿真与政策反事实对照，不含具体国家实盘数据预测。",
+      "limitations": [
+        "简化库存模型采用固定目标库销比与单一供应链层级，现实多级分销渠道叠加价格投机囤货时牛鞭放大倍数往往显著高于 `1.55x`。",
+        "信用脉冲对 GDP 的线性传导系数随金融结构、汇率制度与政府债务空间而异，实务应用须结合微观违约率与息差交叉验证。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 经济周期诊断：NBER 峰谷判定、库存周期、信用脉冲与资产负债表衰退\n\n为什么有时实际 GDP 连续两个季度微幅负增，经济体却并未真正陷入衰退？为什么有时社融余额同比还在增长，实体需求却突然失速？依据 NBER 商业周期测定方法、国际清算银行（BIS）金融周期研究、纽约联储研究库与 IMF《世界经济展望》，本节建立 **NBER 周期三维度判定** 与 **领先同步滞后宏观指标体系** ，再通过 **基钦库存周期与牛鞭效应** 和 **信用脉冲与资产负债表去杠杆** 的纯 Python 仿真，打通从高频数据到周期拐点的完整诊断闭环。\n\n## 学完能做什么\n\n- 依据 NBER 深度、广度、持续期三原则拆解经济周期，区分领先（PMI新订单/社融信用脉冲）、同步与滞后（失业/核心CPI）指标。\n- 定量模拟主动补库—被动补库—主动去库—被动去库四象限及资产价格下跌诱发私人部门最小化负债的传导链条。\n\n## 一、NBER 周期三维度判定与领先—同步—滞后指标坐标系\n\n宏观行研最容易踩的第一个坑，是把民间口诀“连续两个季度实际 GDP 负增长 = 衰退”当成铁律。美国国家经济研究局（NBER）商业周期测定委员会从不采用这一僵化规则，而是坚持 **NBER 周期三维度判定** ——**深度（Depth）、广度（Diffusion）与持续期（Duration）** ，并允许极端的深度与广度在一定程度上弥补较短的持续期。\n\n两个经典实证足以打破口诀：① `2020` 年春疫情冲击仅持续 `2` 个月，但就业、工业产出与零售几乎全行业垂直跌落两位数，NBER 毫不犹豫定性为衰退；② `2022` 年上半年受净出口与存货噪音拖累，实际 GDP 连续两季小幅转负，但同期非农就业、剔除转移支付的实际个人收入与实际消费稳步扩张，不具备广度与深度，故未被认定为衰退。NBER 聚焦六大月度同步硬指标（实际个人收入剔除转移支付、非农就业、家庭调查就业、实际个人消费、实际批零销售与工业产值），并将其嵌入 **领先同步滞后宏观指标体系** ：\n\n| 指标类别 | 相对周期拐点时差 | 核心监测指标 | 典型研究价值与误用排雷 |\n|---|---|---|---|\n| **领先指标（Leading）** | 提前 `2–4` 季度 | 制造业 PMI 新订单减库存、社融信用脉冲、10Y–3M 利差、新屋开工 | **提前预警拐点**；单月波动噪音大，须看 3–6 月趋势共振 |\n| **同步指标（Coincident）** | 与拐点同步 | 非农就业、工业增加值、实际消费支出、实际个人收入 | **确认当前坐标**；即 NBER 定标核心底座 |\n| **滞后指标（Lagging）** | 晚于拐点 `1–3` 季度 | 失业率均值、核心 CPI/服务通胀、企业不良贷款率、库销比顶点 | **验证周期出清**；**绝不能拿低失业率否认衰退正在迫近** |\n\n依据：[NBER Business Cycle Dating Committee: US Business Cycle Expansions & Contractions](https://www.nber.org/research/business-cycle-dating)；[Federal Reserve Bank of New York · Liberty Street Economics 金融市场研究库](https://libertystreeteconomics.newyorkfed.org/)\n\n## 二、基钦库存周期四象限与供应链牛鞭效应\n\n在 `3–4` 年的中短周期维度上，驱动制造业盈利与大宗商品价格剧烈起伏的核心引擎是 **基钦库存周期与牛鞭效应** 。只需把横纵坐标分别锚定为“需求/营收变化 $$\\Delta D$$”与“产成品库存变化 $$\\Delta I$$”，任何行业都能精准落入四个顺时针轮转的象限：\n\n1. **被动去库（$$\\Delta D > 0, \\Delta I < 0$$，复苏早期）**：终端需求率先回暖，工厂排产尚未提速，仓库存货被超预期买空——产能利用率跳升，往往对应周期股与工业品盈利弹性最强的拐点。\n2. **主动补库（$$\\Delta D > 0, \\Delta I > 0$$，繁荣扩张）**：企业确认景气，主动扩大排产并囤积原材料，形成量价齐升的正反馈。\n3. **被动补库（$$\\Delta D < 0, \\Delta I > 0$$，滞胀见顶）**：终端订单已经转冷，但前期在途原料与刚性产线仍源源不断入库，形成最危险的“营收放缓 + 库存积压”流动性与减值陷阱。\n4. **主动去库（$$\\Delta D < 0, \\Delta I < 0$$，衰退出清）**：企业被迫砍单减产、折价抛售回笼现金，价格承压但过剩供给加速出清，为下一轮被动去库埋下火种。\n\n为什么零售端区区 `8%` 的温和需求波动，传到上游工厂和芯片/钢铁原材料端往往变成 `+20%` 或 `-20%` 的过山车？这就是 **牛鞭效应（Bullwhip Effect）** ：企业通常按预测需求的固定倍数维持目标库存 $$I_t^* = k \\hat{D}_t$$，当需求上行 `1` 单位时，企业不仅要多生产 `1` 单位满足当期销售，还要额外多生产 $$k$$ 单位把安全库存补齐，排产方程 $$P_t = \\hat{D}_t + \\lambda (I_t^* - I_{t-1})$$ 把需求方差逐级放大。\n\n依据：[Federal Reserve Bank of New York · Liberty Street Economics 金融市场研究库](https://libertystreeteconomics.newyorkfed.org/)；[IMF World Economic Outlook 全球宏观与金融稳定展望](https://www.imf.org/en/Publications/WEO)\n\n## 三、信用脉冲（Credit Impulse）与资产负债表去杠杆机制\n\n库存周期解释了 `3–4` 年短波，而真正引发深度衰退与漫长低迷的大周期往往来自 **信用脉冲与资产负债表去杠杆** 。国际清算银行（BIS）与 Michael Biggs 提出的信用脉冲直击宏观流量算术的本质：GDP 是当期支出流量，信贷余额 $$C_t$$ 是存量，当年净新增信贷 $$\\Delta C_t = C_t - C_{t-1}$$ 才是直接支撑当期购买力的流量——因此，**决定总需求边际增速的是新增信贷的变化量（信贷存量的二阶导），记为信用脉冲 $$\\text{CI}_t$$** ：\n\n$$\n\\text{CI}_t = \\frac{\\Delta C_t - \\Delta C_{t-1}}{\\text{GDP}_{t-1}}\n$$\n\n这一公式彻底打破了“只要社融存量同比还在涨，信用就在刺激经济”的错觉：假如去年新增信贷 `15` 万亿元、今年回落至 `10` 万亿元，尽管信贷存量仍在净增 `+5.1%`，但当期靠借债驱动的新增购买力凭空少了 `5` 万亿元，信用脉冲立刻跌成 `-5.0%` GDP，实打实拖拽内需减速！\n\n更严峻的情形是 **资产负债表衰退（Balance Sheet Recession）** ：当房地产或股市泡沫破裂导致资产价格重挫、而名义债务刚性不变时，大批企业与家庭陷入技术性资不抵债。此时私人部门的行为目标被迫从“利润最大化”切换为 **“负债最小化”** ——即便央行把利率降到接近零，资不抵债的借方也拒绝新增借款，反而把全部营业利润与收入用来提前还债（$$\\Delta C_t < 0$$）。这些还回银行却无人再借出的资金从国民收入循环流中漏出，形成持续通缩螺旋；唯有政府部门逆周期举债承接过剩私人储蓄，才能在私人修表期间守住总产出底盘。\n\n依据：[BIS（国际清算银行）Working Papers 金融体系前沿研究流](https://www.bis.org/doclist/wppubls.rss)；[IMF World Economic Outlook 全球宏观与金融稳定展望](https://www.imf.org/en/Publications/WEO)\n\n## 四、纯 Python 仿真：四象限库存周期、牛鞭放大与信用脉冲—去杠杆冲击\n\n下方零依赖纯 Python 3 代码联合仿真：① 16 季度正弦终端需求（$$D_t = 100 + 8\\sin(2\\pi t/16)$$）下的目标库销比排产、牛鞭放大倍数与四象限自动标注；② 信贷增速放缓至私人部门转入资产负债表去杠杆时，有无逆周期财政托底的 GDP 路径分化：\n\n```python\nimport math, statistics\n\nT = 16\ndem = [100.0 + 8.0 * math.sin(2.0 * math.pi * t / T) for t in range(T + 1)]\ninv, d_hat, outs = 150.0, 100.0, []\nfor t in range(1, T + 1):\n    d_prev, d_now = dem[t - 1], dem[t]\n    d_hat = 0.65 * d_prev + 0.35 * d_hat\n    prod = d_hat + 0.65 * (1.5 * d_hat - inv)\n    inv_next = inv + prod - d_now\n    dd, di = d_now - d_prev, inv_next - inv\n    q = (\"被动去库\" if di < 0 else \"主动补库\") if dd >= 0 else (\"被动补库\" if di >= 0 else \"主动去库\")\n    outs.append(prod)\n    if t in (1, 4, 6, 8, 12, 14):\n        print(f\"Q{t:02d}: D={d_now:6.2f}({dd:+5.2f}) P={prod:6.2f} I={inv_next:6.2f}({di:+5.2f}) -> {q}\")\n    inv = inv_next\nprint(f\"牛鞭放大倍数 = {statistics.stdev(outs)/statistics.stdev(dem[1:]):.2f}x\")\n\nC = [180.0, 195.0, 205.0, 209.0, 203.0, 197.0]\ng_no, g_fy = 100.0, 100.0\nfor t in range(2, len(C)):\n    dc0, dc1 = C[t - 1] - C[t - 2], C[t] - C[t - 1]\n    f0, f1 = (6.0 if t == 5 else 0.0), (6.0 if t >= 4 else 0.0)\n    g_no += 2.0 + 0.45 * (dc1 - dc0)\n    g_fy += 2.0 + 0.45 * ((dc1 + f1) - (dc0 + f0))\n    print(f\"T{t}: C={C[t]:5.1f}({dc1/C[t-1]*100:+4.1f}%) dC={dc1:+5.1f} 脉冲={dc1-dc0:+5.1f}% | 无财政={g_no:5.1f} 托底={g_fy:5.1f}\")\n```\n\n两组仿真结果直接给出可落地的行研监测刻度：\n1. **库存周期与牛鞭放大**：单层级供应链仅因 `1.5` 倍目标库销比与适应性预期，就将需求标准差放大 **`1.55` 倍**——终端需求最高仅涨至 `108.00`、最低跌至 `92.00`，但工厂排产却从 `112.34` 骤跌至 `86.73`！且 `Q01/Q14`（被动去库）、`Q04`（主动补库）、`Q06`（被动补库，需求已转负 `-1.73` 但库存仍暴增 `+3.19`）与 `Q08/Q12`（主动去库）精准走完顺时针闭环。\n2. **信用脉冲背离与去杠杆财政托底（见下表）**：\n\n| 时期 | 信贷存量 $$C_t$$ | 存量增速 | 私人新增 $$\\Delta C_t$$ | **私人信用脉冲** | 无财政托底 GDP | **财政吸收托底 GDP** |\n|---|---:|---:|---:|---:|---:|---:|\n| `T2`（信用减速） | `205.0` | `+5.1%` | `+10.0` | **`-5.0%`** | `99.8` | `99.8` |\n| `T3`（深度减速） | `209.0` | `+2.0%` | `+4.0` | **`-6.0%`** | `99.0` | `99.0` |\n| **`T4`（去杠杆冲击）** | **`203.0`** | **`-2.9%`** | **`-6.0`** | **`-10.0%`** | **`96.5`** | **`99.2`** |\n| `T5`（去杠杆企稳） | `197.0` | `-3.0%` | `-6.0` | **`+0.0%`** | `98.5` | **`101.2`** |\n\n可见两重核心规律：`T2–T3` 信贷存量虽仍正增，但负信用脉冲已令 GDP 滑落至 `99.0`；`T4` 私人转入净还债 `-6.0` 时，若无财政介入 GDP 深跌至 `96.5`，而政府同步发债 `+6.0` 吸收私人盈余储蓄后，GDP 稳在 `99.2` 并在 `T5` 率先反弹至 `101.2`。\n\n依据：[BIS（国际清算银行）Working Papers 金融体系前沿研究流](https://www.bis.org/doclist/wppubls.rss)；[NBER Business Cycle Dating Committee: US Business Cycle Expansions & Contractions](https://www.nber.org/research/business-cycle-dating)\n\n## 使用时注意\n\n- 现实经济往往叠加朱格拉资本开支周期（7–10 年）、房地产金融周期（15–20 年）与基钦库存周期共振；财政逆周期托底亦受主权债务可持续性、通胀预期与外部汇率约束，须结合具体经济体的经常账户与利率结构综合评估。\n\n参考权威来源：[NBER Business Cycle Dating Committee: US Business Cycle Expansions & Contractions](https://www.nber.org/research/business-cycle-dating)；[BIS（国际清算银行）Working Papers 金融体系前沿研究流](https://www.bis.org/doclist/wppubls.rss)；[Federal Reserve Bank of New York · Liberty Street Economics 金融市场研究库](https://libertystreeteconomics.newyorkfed.org/)；[IMF World Economic Outlook 全球宏观与金融稳定展望](https://www.imf.org/en/Publications/WEO)。\n\n教学案例为合成宏观周期与金融研究情境，仅用于经济学原理与方法论训练，不构成任何宏观择时、公共政策或证券投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "nber-business-cycles",
+        "version": "f847606d1a670f53ac0f8835dc02892ad86fd5f9ddd9b5430bdd31fd418f9bc0",
+        "title": "NBER Business Cycle Dating Committee: US Business Cycle Expansions & Contractions",
+        "author": "National Bureau of Economic Research (NBER)",
+        "url": "https://www.nber.org/research/business-cycle-dating",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国国家经济研究局官方商业周期定标标准，确立深度、广度、持续期三维度及六大月度同步指标体系。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "bis-research-rss",
+        "version": "d1811c869229430972c49ada88fa16315153ec5c47f4615a04d6b06b2a7794bb",
+        "title": "BIS（国际清算银行）Working Papers 金融体系前沿研究流",
+        "author": "Bank for International Settlements",
+        "url": "https://www.bis.org/doclist/wppubls.rss",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际清算银行前沿工作论文，深入研究金融周期、信贷脉冲二阶导效应与私人部门去杠杆的宏观冲击。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyfed-liberty-street",
+        "version": "a84a002abfae46b9ec139e40048bbb356b6919ccb561592fe3add3a0707a8b19",
+        "title": "Federal Reserve Bank of New York · Liberty Street Economics 金融市场研究库",
+        "author": "Federal Reserve Bank of New York",
+        "url": "https://libertystreeteconomics.newyorkfed.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "纽约联储一线实证专栏，提供领先—同步—滞后指标时差分析、收益率利差预警与供应链库存牛鞭研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "imf-weo-overview",
+        "version": "b0de9861262115adcd8f3571769ccdc0ac00826fe86d37864e26e207c95e5123",
+        "title": "IMF World Economic Outlook 全球宏观与金融稳定展望",
+        "author": "IMF",
+        "url": "https://www.imf.org/en/Publications/WEO",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际货币基金组织全球周期监测报告，剖析跨国库存波动、资产负债表衰退与逆周期财政货币配合边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某经济体广义信贷存量今年继续净增加 `+10` 万亿元（存量增速仍达 `+5.1%`），但低于去年的净新增 `+15` 万亿元（基准 GDP 为 `100` 万亿元）。从总需求边际拉动来看，今年该国的“信用脉冲（Credit Impulse）”是正还是负？",
+    "options": [
+      "为负（-5.0% GDP）—— 因为 GDP 是支出流量，其增速取决于新增借贷的变化量（信贷存量的二阶导），新增信贷从 15 降至 10 对当期需求构成显著负向拖拽。",
+      "为正（+5.1% GDP）—— 只要广义信贷存量仍在正增长，金融体系就必然对当期 GDP 增速产生正向刺激。",
+      "严格为零 —— 因为信贷存量增长与新增规模放缓在宏观核算中会自动相互抵消。"
+    ],
+    "correctIndex": 0,
+    "explanation": "信用脉冲定义为新增信贷的同比或环比变化占上期 GDP 之比：$$\\text{Credit Impulse}_t = (\\Delta C_t - \\Delta C_{t-1})/\\text{GDP}_{t-1} = (10 - 15)/100 = -5.0\\%$$。尽管存量同比仍为 `+5.1%`，但当年靠借贷撬动的新增支出较去年减少了 `5` 万亿元，因而边际上拖拽内需下行。"
+  },
+  "concepts": [
+    "NBER 周期三维度判定",
+    "领先同步滞后宏观指标体系",
+    "基钦库存周期与牛鞭效应",
+    "信用脉冲与资产负债表去杠杆"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成经济周期与金融去杠杆第 4 节编审：涵盖 NBER 三维度与领先同步滞后指标体系、基钦四象限库存周期与牛鞭效应、信用脉冲二阶导与资产负债表衰退、纯 Python 联合仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:10:00.000Z",
+    "sourceHashes": {
+      "nber-business-cycles": "f847606d1a670f53ac0f8835dc02892ad86fd5f9ddd9b5430bdd31fd418f9bc0",
+      "bis-research-rss": "d1811c869229430972c49ada88fa16315153ec5c47f4615a04d6b06b2a7794bb",
+      "nyfed-liberty-street": "a84a002abfae46b9ec139e40048bbb356b6919ccb561592fe3add3a0707a8b19",
+      "imf-weo-overview": "b0de9861262115adcd8f3571769ccdc0ac00826fe86d37864e26e207c95e5123"
+    },
+    "sourceUrls": {
+      "nber-business-cycles": "https://www.nber.org/research/business-cycle-dating",
+      "bis-research-rss": "https://www.bis.org/doclist/wppubls.rss",
+      "nyfed-liberty-street": "https://libertystreeteconomics.newyorkfed.org/",
+      "imf-weo-overview": "https://www.imf.org/en/Publications/WEO"
+    },
+    "contractHash": "7dc8efacfac7f2209f512c0dc784ce1b1fcd7b11bd97c32cd5e4d36aee59f520"
+  }
+}

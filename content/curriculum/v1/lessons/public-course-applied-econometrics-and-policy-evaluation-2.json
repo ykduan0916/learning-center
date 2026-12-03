@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-2",
+      "version": "3.0.0",
+      "title": "面板数据、双向固定效应（TWFE）、聚类稳健标准误与政策自然实验",
+      "subtitle": "从组内去均值（Within）手写双向固定效应（TWFE），直面序列相关伪显著警钟，并用纯 Python 量化演示省级聚类标准误与交错政策负权重陷阱。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-2-goal-1",
+          "statement": "用纯 Python 实现组内去均值（Within）双向固定效应估计，剥离地区不随时间变化的禀赋差异与全国共同宏观冲击。",
+          "evidence": "能推导并编写纯 Python 平衡面板双去均值算法，剥离地区固定禀赋与全国共同宏观冲击。"
+        },
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-2-goal-2",
+          "statement": "定量演示忽略省/州层级序列相关聚类标准误如何令虚假政策 t 值虚高数倍，并核查交错政策下的动态事件趋势。",
+          "evidence": "能通过安慰剂仿真定量展示常规标准误的拒真率膨胀与省级聚类修正，并拆解交错实施动态异质性对静态 TWFE 的扭曲。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-2-start-1",
+          "statement": "建议先完成本课程第 1 节（OVB 与识别策略地图），理解遗漏变量偏误、辅助回归与横截面外生性条件。",
+          "checkPrompt": "某研究收集全国 30 个省份连续 12 年（360 个省-年观测值）的就业面板，评估省际最低工资政策。作者加入省份与年份双向固定效应后直接报告默认 OLS 标准误，得 $$t = 2.57$$（$$p = 0.01$$）并宣称显著。该推断最致命的隐患是什么？",
+          "ifUnknown": "先尝试起点自测检验序列相关与标准误直觉，再结合正文推导与纯 Python 面板脚本逐步实操。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含双向固定效应 Within 代数推导、聚类稳健方差公式、300 次安慰剂仿真与交错政策负权重算例。"
+      },
+      "materials": [
+        {
+          "id": "mixtape-causal",
+          "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        },
+        {
+          "id": "mit-1432-econometrics",
+          "version": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某区域研究追踪 `3` 类省份在 `10` 期（$$t = 0\\dots 9$$）的绿色制造产出增长（基础轨迹仅含固定禀赋 $$\\alpha_g$$ 与共因 $$\\lambda_t$$）：\n- **早批试点省（A 组）**：在 $$t = 3$$ 启动碳减排补贴，真实效应逐年放大，在 $$t = 3\\dots 9$$ 依次为 `+2, +4, +6, +8, +10, +12, +14`（均值 `+8.0`）；\n- **晚批试点省（B 组）**：在 $$t = 7$$ 启动相同补贴，真实效应在 $$t = 7, 8, 9$$ 为 `+2, +4, +6`（均值 `+4.0`）；\n- **从未试点省（C 组）**：全程效应恒为 `0`。\n\n请完成三步推演：\n1. 计算全部 10 个“受处理省-年”单元格的**真实平均处理效应（ATT）**；\n2. 静态 TWFE 隐含了把晚批 B 组与早已受处理的早批 A 组在 $$t \\in [3, 9]$$ 相减的「禁忌 $$2 \\times 2$$ 对比」（前段 $$t = 3\\dots 6$$，后段 $$t = 7\\dots 9$$）。手算该禁忌对比的精确值并解释为何竟为负数；\n3. 针对此类 **交错政策实施异质性检验** 场景，应改用何种稳健估计策略？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 1 步把早组 7 期与晚组 3 期效应相加除以 10。第 2 步：在 $$t \\in \\{3,4,5,6\\}$$，A 均 `+5`、B 为 `0`，$$B-A = -5$$；在 $$t \\in \\{7,8,9\\}$$，A 均 `+12`、B 均 `+4`，$$B-A = -8$$；后减前即 $$(-8) - (-5)$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **真实 ATT**：早组总和 `56`，晚组总和 `12`，跨 10 个处理单元格的真实均值 $$\\text{ATT} = (56 + 12) / 10 = 6.80$$。\n2. **禁忌对比手算**：晚组实施前（$$t = 3\\dots 6$$），早组 A 均值 `+5.0`、B 为 `0`，差值 `-5.0`；实施后（$$t = 7\\dots 9$$），A 爬坡至均值 `+12.0`（净增 `+7.0`）、B 为 `+4.0`，差值 `-8.0`。故禁忌对比 $$\\text{DID} = (-8.0) - (-5.0) = -3.0$$！静态 TWFE 误将仍在加速爬坡的早组当作对照组，从晚组收益 `+4.0` 中扣掉了早组斜率增量 `+7.0`，把静态 TWFE 整体拉低至 `4.18`（低估近四成）。\n3. **稳健修正**：用 Goodman-Bacon 分解排查禁忌权重，改用仅以“从未处理或尚未处理组”为洁净对照的 Callaway–Sant'Anna、Sun–Abraham 或堆叠 DID，汇报逐期动态事件效应。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-econometrics-and-policy-evaluation-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某研究收集全国 30 个省份连续 12 年（360 个省-年观测值）的就业面板，评估省际最低工资政策。作者加入省份与年份双向固定效应后直接报告默认 OLS 标准误，得 $$t = 2.57$$（$$p = 0.01$$）并宣称显著。该推断最致命的隐患是什么？",
+      "transfer": {
+        "id": "public-course-applied-econometrics-and-policy-evaluation-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某省评估“工业园区电价补贴”对地市制造业产出的影响。面板覆盖全省全部 `14` 个地级市 `10` 年数据，其中 `7` 市于 2019 年统一获补贴。研究算出双向固定效应 $$\\hat{\\tau} = +4.2\\%$$，按地级市聚类（$$G = 14$$）后大样本 $$t = 2.08 > 1.96$$，遂宣称“5% 水平显著有效”。\n\n请结合 **个体与时间双向固定效应** 的识别边界与 **聚类稳健标准误与序列相关** 的小聚类问题，指出该报告须补做的三项关键核查。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的实证识别推导与定量依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "识别假设、偏误方向与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **小聚类偏误（$$G = 14 < 30$$）**：标准聚类方差假设聚类数 $$G \\to \\infty$$。仅 14 个地级市时聚类标准误仍偏小，直接用 `1.96` 会令误报率超 10%；应采用 $$t(G-1)$$ 临界值并执行 **Wild Cluster Bootstrap** 重算精确 $$p$$ 值。\n2. **时变地市级混杂排查**：TWFE 无法剥离 2019 年同步落地的地方特有因素（如同期高铁通车、专项债或招商返税），须绘政策前 4–5 年动态事件研究图并排查并发地方政策。\n3. **省内跨市虹吸溢出**：获得电价补贴的 7 市可能抢走相邻 7 市的高耗能订单（负向溢出压低对照组产出），把省内转移误算为全省净增，须核查跨市订单与迁厂记录。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "双向固定效应组内变换原理与识别边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆混合 OLS 与面板固定效应，或误以为加固定效应就能消除一切时变内生性。"
+            },
+            {
+              "level": 1,
+              "description": "知道个体与时间固定效应分别吸收什么，但未能掌握双去均值推导或忽略时变混杂边界。"
+            },
+            {
+              "level": 2,
+              "description": "熟练推导组内去均值变换剥离静态禀赋与共同年份冲击，清晰界定时变混杂与预趋势检验边界。"
+            }
+          ],
+          "remediation": "重读第 1 节组内去均值公式推导，核对哪些扰动被消去、哪些残留。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "聚类稳健推断与交错政策负权重诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接用普通 OLS 标准误判显著性，或对交错政策直接照搬单一静态 TWFE 系数。"
+            },
+            {
+              "level": 1,
+              "description": "知道需要聚类标准误，但未说清 AR(1) 序列相关膨胀机理，或不会算交错禁忌对比偏误。"
+            },
+            {
+              "level": 2,
+              "description": "定量拆解序列相关膨胀拒真率、规范选定聚类层级并提示小聚类风险，准确识别交错动态禁忌对比与修正方案。"
+            }
+          ],
+          "remediation": "复跑第 3 节纯 Python 300 次安慰剂仿真与交错负权重脚本，复盘 Goodman-Bacon 分解。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "实证经济学与政策评估推演采用分项量规自评，程序核查提交完整度；教学示例均为公开方法论训练，不构成具体公共政策或投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-2-scenario",
+      "version": "3.0.0",
+      "title": "省际政策自然实验面板仿真与交错实施动态异质性情境",
+      "provenance": "基于 Causal Inference: The Mixtape、The Effect 与 MIT 14.32 面板计量框架构造的平衡面板教学仿真数据。",
+      "purpose": "定量演示双去均值 Within TWFE 估计、AR(1) 序列相关下常规 SE 与省级聚类 SE 的拒真率落差，以及动态增长效应下静态 TWFE 的禁忌对比偏误。",
+      "grain": "30 个省份 × 12 年（360 省-年）平衡面板（300 次蒙特卡洛重复）及 3 组 × 10 期交错政策面板。",
+      "coverage": "覆盖混合 OLS、双向固定效应 Within 估计、常规标准误、省级聚类稳健标准误与交错政策 ATT 分解。",
+      "timeSemantics": "年度省际面板合成仿真数据，固定随机种子确保完全可复现。",
+      "limitations": [
+        "平衡面板可直接采用一次双去均值；现实非平衡面板须采用交替投影或虚拟变量 Frisch–Waugh 投影。",
+        "聚类组数少于 30 时，大样本聚类渐近正态近似会变松，实战须结合 Wild Cluster Bootstrap。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 面板数据、双向固定效应（TWFE）、聚类稳健标准误与政策自然实验\n\n横截面政策回归最难跨越「先天底子不同」的鸿沟：沿海与内陆省份在港口区位、工业根基和制度惯性上存在海量不可观测差异。连续多年追踪同一批省份、城市或企业，就能以**同一个体政策前后的纵向变化**作自我对照，再剥离**全国同期共同宏观波动**——这正是政策自然实验主力框架 **个体与时间双向固定效应** （TWFE）。依据 *Causal Inference: The Mixtape*、*The Effect* 与 MIT 14.32，本节手写 **组内去均值变换** ，定量拆穿忽略 **聚类稳健标准误与序列相关** 的伪显著泡沫，并掌握 **交错政策实施异质性检验** 。\n\n## 学完能做什么\n\n- 用纯 Python 实现组内去均值（Within）双向固定效应估计，剥离地区不随时间变化的禀赋差异与全国共同宏观冲击。\n- 定量演示忽略省/州层级序列相关聚类标准误如何令虚假政策 t 值虚高数倍，并核查交错政策下的动态事件趋势。\n\n## 一、个体与时间双向固定效应与组内去均值变换\n\n对 $$G$$ 个省份连续 $$T$$ 年的平衡面板，基准双向固定效应模型为：\n\n$$\nY_{it} = \\alpha_i + \\lambda_t + \\tau D_{it} + \\varepsilon_{it}\n$$\n\n$$\\alpha_i$$ 吸收所有不随时间变化的省份禀赋（区位、工业底蕴）；$$\\lambda_t$$ 吸收全国同步生效的宏观年份冲击（利率周期、大宗商品涨跌）；$$D_{it} \\in \\{0, 1\\}$$ 指示省份 $$i$$ 在第 $$t$$ 年是否生效政策。\n\n依据 Frisch–Waugh–Lovell 定理，在平衡面板上，**个体与时间双向固定效应** 严格等价于先执行 **组内去均值变换** （Within Double Demeaning），再做一元无截距 OLS：\n\n$$\n\\begin{aligned}\n\\tilde{Y}_{it} &= Y_{it} - \\bar{Y}_i - \\bar{Y}_t + \\bar{Y} \\\\\n\\tilde{D}_{it} &= D_{it} - \\bar{D}_i - \\bar{D}_t + \\bar{D}\n\\end{aligned}\n$$\n\n代入原方程可见，省内均值 $$\\bar{Y}_i$$ 含 $$\\alpha_i + \\bar{\\lambda}$$，年度均值 $$\\bar{Y}_t$$ 含 $$\\bar{\\alpha} + \\lambda_t$$，总均值 $$\\bar{Y}$$ 含 $$\\bar{\\alpha} + \\bar{\\lambda}$$，加减后 $$\\alpha_i$$ 与 $$\\lambda_t$$ 精确抵消：\n\n$$\n\\begin{aligned}\n\\hat{\\tau}_{\\text{FE}} &= \\frac{\\sum_{i,t} \\tilde{D}_{it}\\tilde{Y}_{it}}{W} \\\\\nW &= \\sum_{i,t} \\tilde{D}_{it}^2\n\\end{aligned}\n$$\n\n牢记其**识别边界**：双去均值无法剔除与政策**同年落地的地方特有混杂**（如试点省恰好同年投产重大基建），须配合事前动态趋势排查。\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)\n\n## 二、聚类稳健标准误与序列相关：政策研究最常见的伪显著警钟\n\n2004 年 Bertrand、Duflo 与 Mullainathan 把随机虚构的“假最低工资法案”套在美国 50 州 20 年就业面板上，按普通 OLS 默认 SE 检验，竟有高达 **45%** 的假政策在 5% 水平“显著”！原因正是 **聚类稳健标准误与序列相关** 机制：\n1. **残差强自回归**：各省宏观扰动服从 $$\\varepsilon_{it} = \\rho \\varepsilon_{i,t-1} + \\eta_{it}$$（$$\\rho$$ 常达 `0.7–0.9`）。\n2. **政策持续存在**：政策落地后此后各年持续为 `1`，并非每年重抽。\n3. **有效样本幻觉**：常规 SE 把同省 12 年当 12 个独立样本，把标准误压低一半以上。\n\n正确解法是按 **政策出台最高层级**（如省级）计算 Liang–Zeger 聚类稳健方差，先把同省得分 $$S_g = \\sum_t \\tilde{D}_{gt}\\hat{e}_{gt}$$ 加总再平方，无参数容许省内任意序列相关：\n\n$$\n\\begin{aligned}\n\\widehat{V}_{\\text{CR}}(\\hat{\\tau}) &= c_G \\frac{\\sum_{g=1}^{G} S_g^2}{W^2} \\\\\nc_G &= \\frac{G}{G - 1} \\cdot \\frac{NT - 1}{NT - G - T}\n\\end{aligned}\n$$\n\n即便手里是 20 万家企业数据，只要政策在**省级**统一决策，就必须在**省级**聚类。\n\n依据：[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)\n\n## 三、纯 Python 仿真：Within TWFE、聚类 SE 对比与交错政策负权重\n\n下方零依赖 Python 3 脚本执行两组实验：① 在 `30 省 × 12 年` AR(1)（$$\\rho = 0.85$$）面板上做 `300` 次零效应安慰剂检验，对比常规 SE 与省级聚类 SE 误报率；② 构造早批（$$t \\ge 3$$）、晚批（$$t \\ge 7$$）与从未试点三组交错动态递增政策，演示静态 TWFE 如何被禁忌对比拖低：\n\n```python\nimport math, random\n\ndef within_twfe(panel):\n    G = max(r[0] for r in panel) + 1\n    T = max(r[1] for r in panel) + 1\n    dg, yg, dt, yt = [0.0] * G, [0.0] * G, [0.0] * T, [0.0] * T\n    da = sum(r[2] for r in panel) / len(panel)\n    ya = sum(r[3] for r in panel) / len(panel)\n    for g, t, d, y in panel:\n        dg[g] += d / T; yg[g] += y / T; dt[t] += d / G; yt[t] += y / G\n    td = [d - dg[g] - dt[t] + da for g, t, d, _ in panel]\n    ty = [y - yg[g] - yt[t] + ya for g, t, _, y in panel]\n    sxx = sum(x * x for x in td)\n    b = sum(x * y for x, y in zip(td, ty)) / sxx\n    res = [y - b * x for x, y in zip(td, ty)]\n    dof = len(panel) - G - T\n    se_o = math.sqrt((sum(e * e for e in res) / dof) / sxx)\n    sc = [0.0] * G\n    for (g, _, _, _), x, e in zip(panel, td, res):\n        sc[g] += x * e\n    cc = (G / (G - 1)) * ((len(panel) - 1) / dof)\n    se_c = math.sqrt(cc * sum(v * v for v in sc) / (sxx * sxx))\n    return b, se_o, se_c\n\nrng = random.Random(2025)\nG, T, rho = 30, 12, 0.85\nrej_o = rej_c = 0\nex = None\nfor rep in range(300):\n    al = [rng.gauss(0.0, 4.0) for _ in range(G)]\n    lam = [0.6 * t for t in range(T)]\n    panel = []\n    for g in range(G):\n        e = rng.gauss(0.0, 1.5)\n        for t in range(T):\n            e = rho * e + rng.gauss(0.0, 1.0)\n            d = 1.0 if (g < G // 2 and t >= 6) else 0.0\n            panel.append((g, t, d, al[g] + (3.5 if g < G // 2 else 0.0) + lam[t] + e))\n    b, so, sc = within_twfe(panel)\n    rej_o += int(abs(b / so) > 1.96); rej_c += int(abs(b / sc) > 1.96)\n    if ex is None and abs(b / so) > 2.4 and abs(b / sc) < 1.3:\n        md, my = sum(r[2] for r in panel) / len(panel), sum(r[3] for r in panel) / len(panel)\n        bp = sum((r[2] - md) * (r[3] - my) for r in panel) / sum((r[2] - md) ** 2 for r in panel)\n        ex = (rep, bp, b, so, sc)\n\nrep, bp, bt, so, sc = ex\nprint(f\"伪政策样本#{rep}(真tau=0): 混合OLS={bp:+.3f}, TWFE={bt:+.3f}\")\nprint(f\"  常规SE={so:.3f}(t={bt/so:+.2f}) vs 聚类SE={sc:.3f}(t={bt/sc:+.2f})\")\nprint(f\"300次安慰剂拒真率(名义5%): 常规SE={rej_o/300*100:.1f}%, 聚类SE={rej_c/300*100:.1f}%\")\n\nstag = [(g, t, 1.0 if (g == 0 and t >= 3) or (g == 1 and t >= 7) else 0.0,\n         10.0 * g + t + (2.0 * (t - 2) if g == 0 and t >= 3 else (2.0 * (t - 6) if g == 1 and t >= 7 else 0.0)))\n        for g in range(3) for t in range(10)]\nprint(f\"交错动态效应: 真实ATT=6.80 (早组=8.00, 晚组=4.00), 静态TWFE={within_twfe(stag)[0]:.2f}\")\n```\n\n| 诊断维度 | 常见误区做法 | 稳健面板做法 | 定量差距与统计解读 |\n|---|---|---|---|\n| **单次伪政策估计（抽样 #19，真 $$\\tau = 0$$）** | 混合 OLS：`+4.125` | Within TWFE：`+0.720` | 混合 OLS 把禀赋与趋势混入政策，严重高估 |\n| **同一伪政策 $$t$$ 值** | 常规 SE `0.280`（$$t = +2.57$$） | 省级聚类 SE `0.562`（$$t = +1.28$$） | 忽略序列相关令标准误腰斩、误判显著 |\n| **300 次安慰剂拒真率（名义 5%）** | 常规 SE：**`40.7%`** | 省级聚类 SE：**`7.7%`** | 常规 SE 误报率膨胀 8 倍；聚类大幅纠偏 |\n| **交错动态效应（真 ATT `6.80`）** | 静态 TWFE：**`4.18`** | 分组-时期动态 ATT：**`6.80`** | 静态 TWFE 混入禁忌对比 `-3.00`，低估近四成 |\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 四、交错政策实施异质性检验与实战排雷\n\n现实改革多为分批推进（如分批自贸区、分批碳试点）。Goodman-Bacon（2021）证明：交错实施下静态 TWFE 是所有 $$2 \\times 2$$ DID 块的加权平均，其中致命一类竟把**早已进入政策期的早批省份当成晚批省份的对照组**！一旦早批红利逐年递增（动态异质性），拿晚批减正在加速上升的早批会算出**虚假负值**（上例 `-3.00`），严重扭曲甚至反转静态系数。\n\n落地 **交错政策实施异质性检验** 须执行三步：① **画动态事件研究图**，以 $$k = -1$$ 为基准，同步检查事前趋势与事后爬坡；② **改用洁净对照估计量**（Callaway–Sant'Anna、Sun–Abraham 或堆叠 DID），严禁将已处理早组作对照；③ **守住小聚类红线**，若 $$G < 30$$，联用 Wild Cluster Bootstrap 稳健推断。\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 使用时注意\n\n- **组内变换会放大经典测量误差**：去均值扣除了大量稳定横截面信号，留下的组内变动噪声占比上升，粗略指标的衰减偏误可能比截面回归更明显。\n- **平行趋势对函数形式敏感**：原始产值平行不代表对数产值（增长率）也平行，汇报前须明确经济量纲并交叉检验水平与对数口径。\n\n参考权威来源：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)。\n\n教学案例为合成实证计量研究情境，仅用于方法论训练，不构成具体公共政策或投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mixtape-causal",
+        "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+        "title": "Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材",
+        "author": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Scott Cunningham 开源实证因果推断经典教材，覆盖有向无环图（DAG）、面板双向固定效应、工具变量、断点回归与合成控制法及政策案例。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nick Huntington-Klein 开源研究设计教科书，清晰梳理观测数据中的坏控制变量、聚类标准误、交错政策异质性与事件研究检验边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-1432-econometrics",
+        "version": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7",
+        "title": "MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Joshua Angrist",
+        "url": "https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Joshua Angrist 实证计量核心公开课，系统讲授潜在结果、遗漏变量偏误、面板固定效应与工具变量 2SLS/LATE 识别原理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某研究收集全国 30 个省份连续 12 年（360 个省-年观测值）的就业面板，评估省际最低工资政策。作者加入省份与年份双向固定效应后直接报告默认 OLS 标准误，得 $$t = 2.57$$（$$p = 0.01$$）并宣称显著。该推断最致命的隐患是什么？",
+    "options": [
+      "同一省份连续 12 年的宏观扰动与政策状态存在强序列相关，把 360 条记录当独立样本会严重低估标准误，必须按省份层级聚类，否则名义 5% 检验的真实误报率可达 35%–45%。",
+      "360 个省-年样本太少，只要把年度拆成月度扩充到 4,320 行，普通标准误就会自动完全准确。",
+      "既然已加入省份与年份固定效应，残差就不可能再有跨年相关性，因此默认标准误永远无偏。"
+    ],
+    "correctIndex": 0,
+    "explanation": "Bertrand–Duflo–Mullainathan（2004）证明：即便去除双固定效应，各省宏观冲击仍呈强 AR(1) 自相关，且政策落地后长期为 `1`。拆成月度不增加独立政策实验个数，反会加剧 $$t$$ 值泡沫；必须执行 **聚类稳健标准误与序列相关** 修正。"
+  },
+  "concepts": [
+    "个体与时间双向固定效应",
+    "组内去均值变换",
+    "聚类稳健标准误与序列相关",
+    "交错政策实施异质性检验"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实证经济学与政策评估第 2 节编审：含平衡面板双去均值推导、聚类稳健标准误推导、纯 Python 300 次安慰剂与交错负权重仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "mixtape-causal": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+      "mit-1432-econometrics": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7"
+    },
+    "sourceUrls": {
+      "mixtape-causal": "https://mixtape.scunning.com/",
+      "the-effect-book": "https://theeffectbook.net/",
+      "mit-1432-econometrics": "https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/"
+    },
+    "contractHash": "44e5c70b1dd75d28d60bdf842a7d1b3bf2cef37749025ea4d195d10e488d1029"
+  }
+}

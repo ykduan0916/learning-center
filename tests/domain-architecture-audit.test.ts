@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75–D81 领域体系评估 Skill CLI 对六大一级核心领域（本体/AI/软件数据库/数据分析/量化/金融）6/6 严格体检 0 缺陷且含双向折叠卡", async () => {
+test("D75–D82 领域体系评估 Skill CLI 对七大已升级领域（六大一级核心域 + 7 号经济）严格体检 0 缺陷且含双向折叠卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance", "economics"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -281,6 +281,25 @@ test("D75–D81 领域体系评估 Skill CLI 对六大一级核心领域（本�
     "public-course-financial-risk-3",
     "public-course-financial-markets-1",
     "public-course-financial-markets-4",
+    "public-course-economic-reasoning-1",
+    "public-course-pricing-elasticity-cost-curves-4",
+    "public-course-market-mechanisms-1",
+    "public-course-game-theory-auctions-and-market-design-1",
+    "public-course-game-theory-auctions-and-market-design-3",
+    "public-course-game-theory-auctions-and-market-design-4",
+    "public-course-macroeconomics-1",
+    "public-course-macroeconomics-2",
+    "public-course-macroeconomics-4",
+    "public-course-economic-growth-business-cycles-and-labor-1",
+    "public-course-economic-growth-business-cycles-and-labor-3",
+    "public-course-applied-econometrics-and-policy-evaluation-1",
+    "public-course-applied-econometrics-and-policy-evaluation-3",
+    "public-course-industry-research-2",
+    "public-course-industry-research-practice-and-sector-memos-1",
+    "public-course-industry-research-practice-and-sector-memos-2",
+    "public-course-international-economics-1",
+    "public-course-international-economics-3",
+    "public-course-international-economics-4",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
@@ -386,5 +405,57 @@ test("D75–D81 领域体系评估 Skill CLI 对六大一级核心领域（本�
   ]) {
     const src = registeredSources.find((s) => s.id === fSrcId);
     assert.ok(src, `missing D81 verified source ${fSrcId}`);
+  }
+
+  // Domain #7 (D82) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const eCourses = curriculum.courses.filter((c) => c.domainId === "economics");
+  assert.ok(eCourses.length >= 10, `expected >=10 economics courses, got ${eCourses.length}`);
+  assert.equal(
+    eCourses.reduce((n, c) => n + c.lessons.length, 0),
+    38,
+    "expected exactly 38 D82 economics lessons",
+  );
+  assert.equal(tracksInDomain("economics").length, 6, "expected 6 economics tracks incl. empirical-economics");
+  assert.equal(courseById("economic-reasoning")!.lessons.length, 3);
+  assert.equal(courseById("pricing-elasticity-cost-curves")!.lessons.length, 4);
+  assert.equal(courseById("market-mechanisms")!.lessons.length, 4);
+  assert.equal(courseById("game-theory-auctions-and-market-design")!.lessons.length, 4);
+  assert.equal(courseById("macroeconomics")!.lessons.length, 4);
+  assert.equal(courseById("economic-growth-business-cycles-and-labor")!.lessons.length, 4);
+  assert.equal(courseById("applied-econometrics-and-policy-evaluation")!.lessons.length, 4);
+  assert.equal(courseById("industry-research")!.lessons.length, 4);
+  assert.equal(courseById("industry-research-practice-and-sector-memos")!.lessons.length, 3);
+  assert.equal(courseById("international-economics")!.lessons.length, 4);
+  const eActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("economics") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    eActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in economics, got ${eActiveStreams.length}`,
+  );
+  for (const eSrcId of [
+    "core-econ-micro",
+    "core-econ-macro",
+    "openstax-micro-3e",
+    "openstax-macro-3e",
+    "mit-1401-micro",
+    "mit-1402-macro",
+    "yale-econ159-game",
+    "stanford-market-design",
+    "mit-1432-econometrics",
+    "mit-1454-trade",
+    "bea-gdp-handbook",
+    "bea-input-output",
+    "fed-monetary-rules",
+    "nber-business-cycles",
+    "ec-competition-mergers",
+    "wto-gvc-report",
+    "owid-economic-growth",
+    "voxeu-cepr-rss",
+    "openalex-econ-policy-io",
+  ]) {
+    const src = registeredSources.find((s) => s.id === eSrcId);
+    assert.ok(src, `missing D82 verified source ${eSrcId}`);
   }
 });

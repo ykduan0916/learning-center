@@ -2,199 +2,250 @@
   "snapshot": {
     "unit": {
       "id": "public-course-market-mechanisms-2",
-      "version": "2.0.0",
-      "title": "逆向选择与信息披露：从风险池到筛选方案",
-      "subtitle": "在已完成激励与委托代理判断的基础上，用风险池和预期损失推演逆向选择，再设计信息披露或筛选方案，并检验其成本、参与变化与失效边界。",
+      "version": "3.0.0",
+      "title": "逆向选择、柠檬市场、信号传递与保险筛选均衡",
+      "subtitle": "从阿克洛夫二手车柠檬市场与商业医保死亡螺旋出发，用纯 Python 复现高质量主体逐轮退出的市场坍缩，并对比卖方 Spence 信号传递与买方菜单筛选的分离均衡条件。",
       "domain": "经济与行业研究",
       "status": "internal-draft",
-      "author": "学习中心自动整理，维护者编辑核对",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
       "goals": [
         {
           "id": "public-course-market-mechanisms-2-goal-1",
-          "statement": "能按风险类型计算预期损失与统一保费下的参保结构变化，判断逆向选择是否发生，并把它与道德风险区分开。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "用阿克洛夫柠檬市场与医保死亡螺旋算例，定量复现信息不对称如何令高质量主体退出并导致市场萎缩。",
+          "evidence": "按风险分层精确计算统一保费下的逐轮退出均衡，并清晰辨析签约前逆向选择与签约后道德风险的边界。"
         },
         {
           "id": "public-course-market-mechanisms-2-goal-2",
-          "statement": "能针对信息劣势设计披露或筛选方案，计算核验成本对保费与参与的影响，并说明其失效边界和替代参与规则。",
-          "evidence": "完成本节练习与变式，保留判断及其依据。"
+          "statement": "区分卖方主动发出的高成本信号（单交叉条件）与买方设计的菜单筛选（免赔额/保费组合），识别混同与分离均衡。",
+          "evidence": "写出单交叉激励相容不等式并验证分离信号区间与保险免赔额菜单，同时评估强制披露、核验成本与监管边界。"
         }
       ],
       "prerequisites": [
         {
           "id": "public-course-market-mechanisms-2-start-1",
-          "statement": "经济学：用约束解释选择；基础概率与预期值计算",
-          "checkPrompt": "面对统一保费，哪些人更可能留下？赔付池会怎样变化？",
-          "ifUnknown": "先尝试起点问题，再按具体卡点补学；跳过不视为已掌握。"
+          "statement": "已完成委托代理与道德风险基础内容，能区分隐藏行动（签约后）与隐藏特征（签约前）的差异。",
+          "checkPrompt": "某二手车市场上好车与次品车各占一半，好车卖家底价 `8` 万元、买家愿出 `10` 万元，次品车卖家底价 `3` 万元、买家愿出 `4` 万元。若买家分不清车况，只能按期望价值统一出价，最终市场上会发生什么？",
+          "ifUnknown": "先完成起点测算体会“好车被均价挤出”的直觉，再进入正文系统拆解柠檬市场、死亡螺旋、信号传递与筛选菜单。"
         }
       ],
       "estimatedMinutes": {
-        "min": 20,
-        "max": 45,
-        "basis": "按阅读与练习量粗估，尚未真人试学验证。"
+        "min": 35,
+        "max": 50,
+        "basis": "含柠檬市场与医保死亡螺旋迭代推导、Spence 单交叉分离均衡证明、Rothschild-Stiglitz 筛选菜单与纯 Python 仿真。"
       },
       "materials": [
         {
+          "id": "core-econ-micro",
+          "version": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127"
+        },
+        {
+          "id": "openstax-micro-3e",
+          "version": "797abb68aeeeb91bbd8a5823fa8872b7f11b62f4bdfb7127385af2af094b0e17"
+        },
+        {
           "id": "economics-selection",
-          "version": "6bef62e4accc6f64aa4015bd56c89895ec15486fb9a5d1bc3ee9f066a9122677"
+          "version": "9b16a83ff35de24d0b88d6b912329292c233293c82f597f8329c0d209e461107"
+        },
+        {
+          "id": "economics-information",
+          "version": "65b6dd807d48de33b2fe5cdbc86dd708fdd04e63c7c7c6f9207866fccbde3bfd"
         }
       ],
       "activities": [
         {
           "id": "public-course-market-mechanisms-2-practice",
-          "version": "2.0.0",
+          "version": "3.0.0",
           "type": "scenario-judgment",
-          "instructions": "某保险公司面向 2,000 名申请人提供统一保费 350 美元的全额保险。申请人知道自己类型，公司观察不到。低风险者 1,400 人，年损失概率 0.004，损失额 25,000 美元；高风险者 600 人，概率 0.04，损失额 25,000 美元。假设低风险者除非极度厌恶风险，否则不会在 350 美元保费下参保；高风险者会参保。请：①算两类预期损失和全体平均预期损失；②判断若只剩高风险者，公司的预期收入、预期赔付和承保盈亏；③指出这是逆向选择还是道德风险；④设计一个完美核验的披露/筛选方案，核验成本 40 美元/人，计算分类保费和全体参保时的静态结果，并说明一个失效边界。\n\n人数与比例：低风险 1,400 人、高风险 600 人；概率：低风险 0.004、高风险 0.04；损失：25,000 美元；统一保费：350 美元；核验成本：40 美元/人；低风险者参保倾向：除非极度厌恶风险否则不买；高风险者会买。",
+          "instructions": "某招聘市场中，高生产率求职者（H 型，占比 `40%`）每年为企业创造净产出 `150` 万元，低生产率求职者（L 型，占比 `60%`）创造 `90` 万元。企业在面试阶段无法直接观测真实能力，只能看到求职者是否修完一项高难度专业认证（学习强度为 $$e$$ 年）。假设 H 型取得单位认证的边际成本为 $$c_H = 15$$ 万元/年，L 型由于基础薄弱，单位成本高达 $$c_L = 30$$ 万元/年；假设认证本身不直接提升生产率，仅起区分作用。\n\n请完成三步推演：\n1. 若市场上不存在任何信号认证，竞争企业只能给出统一的混同工资 $$w_{\\text{pool}}$$，该工资是多少？谁在补贴谁？\n2. 若企业规定“认证强度达到 $$e^*$$ 即支付 `150` 万元，否则支付 `90` 万元”，请联立 H 型与 L 型的激励相容约束，求出能够实现 **Spence 信号传递均衡**（分离均衡）的门槛区间 $$[\\underline{e}, \\overline{e}]$$；\n3. 如果认证培训机构大幅放水，令 L 型的认证成本也降至 $$c_L = 15$$ 万元/年，分离均衡还能成立吗？请用单交叉条件说明理由。",
           "hints": [
             {
               "id": "practice-hint",
-              "text": "先算每类预期损失，再比较保费与自身预期损失；不要把全体平均当作每个人的参保门槛。",
+              "text": "混同工资等于两类生产率的加权均值；分离均衡要求 H 型“考证不亏”（$$150 - c_H e^* \\ge 90$$）且 L 型“模仿不值”（$$90 \\ge 150 - c_L e^*$$）。",
               "kind": "hint"
             },
             {
               "id": "practice-reference",
-              "text": "低风险预期损失=0.004×25,000=100 美元；高风险=0.04×25,000=1,000 美元。全体平均=(1,400×100+600×1,000)/2,000=740,000/2,000=370 美元。统一保费 350 美元低于全体平均；若所有人都买，收入 700,000 美元，预期赔付 740,000 美元，静态亏损 40,000 美元。低风险者比较自身 100 美元与 350 美元，很可能退出；高风险者比较 1,000 美元与 350 美元，会买。只剩高风险者时，收入 600×350=210,000 美元，预期赔付 600×1,000=600,000 美元，预期承保亏损 390,000 美元。这是逆向选择，因为退出发生在参保前，不是参保后改变行为。完美核验成本 40 美元/人，共 80,000 美元；按预期损失加成本定价，低风险 140 美元，高风险 1,040 美元。若两类都参保，收入 1,400×140+600×1,040=196,000+624,000=820,000 美元，预期赔付 740,000 美元，核验成本 80,000 美元，静态打平，未计运营和资本费用。失效边界：低风险者仍可能认为 140 美元高于自身 100 美元而退出；误分类、隐私和无法负担分类保费的人也会限制效果；强制参保或补贴可维持池子，但会带来交叉补贴。",
+              "text": "1. **混同均衡工资**：$$w_{\\text{pool}} = 0.4 \\times 150 + 0.6 \\times 90 = 60 + 54 = 114$$ 万元。在此统一价格下，H 型比自身真实贡献少拿 `36` 万元，隐性交叉补贴了多拿 `24` 万元的 L 型。\n2. **分离均衡信号区间**：\n   - L 型不模仿条件：$$90 \\ge 150 - 30 e^* \\implies e^* \\ge \\frac{60}{30} = 2.0$$ 年；\n   - H 型愿考证条件：$$150 - 15 e^* \\ge 90 \\implies e^* \\le \\frac{60}{15} = 4.0$$ 年。\n   因此，任意 $$e^* \\in [2.0, 4.0]$$ 年均可构成有效分离均衡，其中 $$e^* = 2.0$$ 年是社会信号成本最低的帕累托最优分离点（H 型净收益 `120` 万元，高于混同工资 `114` 万元）。\n3. **认证放水的信号崩塌**：当 $$c_L$$ 降至与 $$c_H = 15$$ 相等时，单交叉条件（$$c_H < c_L$$）彻底失效——任何让 H 型觉得划算的门槛 $$e^* \\le 4.0$$ 都会让 L 型同样觉得划算并全面跟风考证，认证沦为无法区分能力的纯成本内卷，市场退回混同或效率更低的“全员考证混同”。",
               "kind": "reference"
             }
           ],
           "evaluation": {
             "id": "public-course-market-mechanisms-2-rubric",
-            "version": "2.0.0"
+            "version": "3.0.0"
           }
         }
       ]
     },
     "assessment": {
       "id": "public-course-market-mechanisms-2-rubric",
-      "version": "2.0.0",
-      "baselinePrompt": "面对统一保费，哪些人更可能留下？赔付池会怎样变化？",
+      "version": "3.0.0",
+      "baselinePrompt": "某二手车市场上好车与次品车各占一半，好车卖家底价 `8` 万元、买家愿出 `10` 万元，次品车卖家底价 `3` 万元、买家愿出 `4` 万元。若买家分不清车况，只能按期望价值统一出价，最终市场上会发生什么？",
       "transfer": {
         "id": "public-course-market-mechanisms-2-transfer",
-        "version": "2.0.0",
-        "prompt": "某行业协会为 1,000 家小餐馆统一投保“冷藏设备故障险”。A 类 800 家，年故障概率 0.01，损失 30,000 元，预期损失 300 元；B 类 200 家，年故障概率 0.10，损失 30,000 元，预期损失 3,000 元。协会先收统一保费 900 元，自愿参加；餐馆知道自己维护习惯，保险公司不知道。请：①若不披露，预测参保结构并算只剩 B 类时的收入、赔付和盈亏；②若协会强制所有会员参加，算统一保费 900 元下的收入和预期赔付；③若要求提交可核验的维修记录，核验成本 60 元/家，计算分类保费和全体参保时的静态结果，并说明一个失效边界。",
+        "version": "3.0.0",
+        "prompt": "某商业车险公司面对两类数量各半的车主：安全驾驶者（年出险概率 `2%`）与激进驾驶者（年出险概率 `10%`），一旦出险维修损失均为 `50,000` 元。监管法规禁止公司依据部分个人隐私维度直接拒保或差别定高价。公司现考虑三套应对机制：\n- **方案甲**：所有车主统一收 `3,200` 元全额车险保费，自愿投保；\n- **方案乙**：设计菜单 **筛选**——套餐一为“全额赔付、保费 `5,000` 元”，套餐二为“前 `20,000` 元免赔额、保费 `650` 元”；\n- **方案丙**：推动立法强制所有上路车辆购买基础交强险（统一风险池），并在商业险层引入车载行为数据（UBI）自愿折扣。\n\n请计算两类车主的期望赔付，诊断方案甲为何会陷入赔付亏损，并对比方案乙与方案丙在缓解 **逆向选择** 时的机理与局限。",
         "fields": [
           {
             "id": "reasoning",
-            "label": "你的判断与依据",
+            "label": "你的精算推演与机制对比",
             "type": "text"
           },
           {
             "id": "uncertainty",
-            "label": "适用边界与仍不确定的地方",
+            "label": "适用边界与隐私/公平权衡",
             "type": "text"
           }
         ],
-        "reference": "全体预期赔付=800×300+200×3,000=240,000+600,000=840,000 元，人均 840 元。自愿参保且统一保费 900 元时，A 类预期损失 300 元，远低于 900 元，可能退出；B 类预期损失 3,000 元，高于 900 元，会买。只剩 B 类时，收入 200×900=180,000 元，预期赔付 600,000 元，预期亏损 420,000 元。若强制所有会员参加，收入 1,000×900=900,000 元，预期赔付 840,000 元，静态余下 60,000 元，未计管理费用；这能维持池子，但低风险者在交叉补贴高风险者。维修记录核验成本 60 元/家，共 60,000 元；分类保费为 A 类 360 元、B 类 3,060 元。若两类都参保，收入 800×360+200×3,060=288,000+612,000=900,000 元，预期赔付 840,000 元，核验成本 60,000 元，静态打平。失效边界：B 类可能认为 3,060 元高于自身 3,000 元而退出；维修记录可能不完整或可操纵；若高风险者退出，低风险池虽可定价，但高风险者可能失去保障，强制参保仍是替代方案。",
-        "assistancePolicy": "查看示范后与独立作答分开记录。"
+        "reference": "1. **期望损失与方案甲失败**：安全车主期望赔付 $$0.02 \\times 50{,}000 = 1{,}000$$ 元，激进车主为 $$0.10 \\times 50{,}000 = 5{,}000$$ 元，全体均值 `3,000` 元。方案甲统一收 `3,200` 元时，安全车主面对 `3.2` 倍于自身预期损失的保费极易退出只留自保，池中仅剩激进车主，公司单均收 `3,200` 却要赔 `5,000`，单均亏 `1,800` 元。\n2. **方案乙（免赔额菜单筛选）机理与局限**：面对 `20,000` 元免赔额，安全车主因出险率极低，自担免赔额的期望成本仅 `400` 元（加保费 `650` 元共 `1,050` 元，远低于全额套餐 `5,000` 元），会自发选择低保费高免赔套餐；激进车主选高免赔套餐的期望总成本高达 $$650 + 0.10 \\times 20{,}000 = 2{,}650$$ 元且须承受 `20,000` 元巨额波动风险，在足够风险厌恶下更倾向选全额保障。其局限是低风险者被迫承担残余免赔风险，造成福利次优损耗。\n3. **方案丙（强制基础池 + UBI 信息披露）权衡**：强制交强险通过锁死低风险退出通道直接切断死亡螺旋，代价是安全车主交叉补贴激进车主；UBI 行驶数据把隐蔽特征转为可观测核验信号，既抑制逆向选择又顺带缓解道德风险，但面临数据隐私边界、硬件核验成本与算法误分类争议。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
       },
       "criteria": [
         {
           "id": "criterion-1",
-          "label": "风险分层与逆向选择推演",
+          "label": "逆向选择与医保死亡螺旋定量推演",
           "anchors": [
             {
               "level": 0,
-              "description": "不足：只比较统一保费与总平均，不按类型算预期损失；把参保前退出误判为道德风险。"
+              "description": "只看全体平均期望损失定价，忽略低风险主体退出对池子结构的破坏，或把逆向选择与道德风险混为一谈。"
             },
             {
               "level": 1,
-              "description": "部分：能算两类预期损失和全体平均，也能指出低风险可能退出，但没有重算退出后的赔付，或没有说明触发条件。"
+              "description": "能算出单一轮次低风险退出后的亏损，但未能把握多层级风险池逐轮涨价坍缩的动态反馈与终止条件。"
             },
             {
               "level": 2,
-              "description": "充分：能按类型和人数算预期损失、全体平均、退出后的收入与赔付，明确逆向选择与道德风险边界，并指出强制参与或风险厌恶等条件。"
+              "description": "熟练推导阿克洛夫柠檬市场与多层级保险死亡螺旋，准确区分签约前隐蔽特征与签约后隐蔽行动。"
             }
           ],
-          "remediation": "重做本节的五步流程，先用小人数表算清每类预期损失，再改变参保人数重算；用“参保前/参保后”两栏区分两类问题。",
+          "remediation": "重读第 1 节柠檬市场算例并复跑第 2 节五层级死亡螺旋脚本，对照每一轮平均赔付跃升与退出门槛。",
           "goalIds": [
             "public-course-market-mechanisms-2-goal-1"
           ]
         },
         {
           "id": "criterion-2",
-          "label": "披露与筛选方案及边界",
+          "label": "信号传递、菜单筛选与信息披露边界辨析",
           "anchors": [
             {
               "level": 0,
-              "description": "不足：只列“加强信息披露”口号，不说明披露什么、谁承担成本、如何改变保费与参与。"
+              "description": "混淆信号传递与筛选的行动主体，或认为只要发证书/做核验就能无成本消除信息不对称。"
             },
             {
               "level": 1,
-              "description": "部分：能提出病史核验、团体信号或体检等工具，并算部分成本，但未说明隐私、误分类或低风险仍退出的边界。"
+              "description": "能区分卖方发信号与买方设计菜单，但未严格验证单交叉条件或忽略筛选导致低风险保障不足的福利代价。"
             },
             {
               "level": 2,
-              "description": "充分：能把披露工具对应到具体信息缺口，计算核验成本对保费的影响，比较强制参保、补贴或风险分类等替代，并说明至少两个失效条件。"
+              "description": "精准应用单交叉不等式求解分离信号区间，能评估免赔额筛选菜单、强制参保与信息披露的成本、隐私和失效边界。"
             }
           ],
-          "remediation": "针对一个案例写出“信息缺口—披露工具—成本承担者—参与变化—失效条件”五栏表，再用练习中的数字复算。",
+          "remediation": "重做本节 Spence 认证练习与第 3 节机制对比表，检验单交叉条件失效时分离均衡为何瓦解。",
           "goalIds": [
             "public-course-market-mechanisms-2-goal-2"
           ]
         }
       ],
-      "judgment": "开放判断采用分项自评，程序只检查输入完整；未进行自动掌握认证或专家评分。"
+      "judgment": "信息不对称与市场筛选推演采用分项量规自评，程序检查提交完整度；教学示例均为合成参数，不构成商业保险精算或医疗监管建议。"
     },
     "dataset": {
       "id": "public-course-market-mechanisms-2-scenario",
-      "version": "2.0.0",
-      "title": "本节合成教学情境",
-      "provenance": "本站整理的合成情境，不是真实公司数据或真实投资结果。",
-      "purpose": "检验解释、判断与迁移",
-      "grain": "一个练习情境",
-      "coverage": "仅覆盖本节给定条件",
-      "timeSemantics": "教学情境，无实时时点数据",
+      "version": "3.0.0",
+      "title": "五层级商业医保死亡螺旋与 Spence 分离信号验证情境",
+      "provenance": "基于 Akerlof (1970)、Spence (1973)、Rothschild-Stiglitz (1976) 经典模型及 CORE Econ、OpenStax 微观教材构建的教学合成情境。",
+      "purpose": "检验学习者对逆向选择动态退出链条、单交叉分离信号区间与保险菜单筛选激励相容的定量推演能力。",
+      "grain": "1,000 名参保人跨越 5 个风险分层的逐轮重定价迭代，以及 3 档教育信号门槛的激励相容检验。",
+      "coverage": "覆盖每轮留存人数、池内均值赔付、保费跳升、退出层级、分离区间边界与免赔额菜单核验。",
+      "timeSemantics": "多轮静态重定价演化与单期信号博弈均衡，无真实保险机构理赔数据依赖。",
       "limitations": [
-        "只围绕健康保险材料中的风险池、逆向选择、雇主保险与既往症展开，不构成完整保险监管或精算定价教程。",
-        "例子和练习均为合成数值，用于推演，不代表任何真实公司、地区或政策效果。",
-        "未展开道德风险的完整模型、风险调整的具体公式，以及不同国家制度的比较；现实判断需结合具体合同、法规和数据验证。"
+        "死亡螺旋仿真采用确定性支付意愿倍数刻画风险厌恶，现实投保决策还受预算约束、雇主团险税收优惠与个体认知偏差影响。",
+        "Spence 基准模型假设信号本身零生产率增益，现实中学历与认证往往同时兼具人力资本提升与能力信号双重效应。"
       ],
       "fields": [],
       "files": []
     },
-    "lesson": "# 逆向选择与信息披露：从风险池到筛选方案\n\n在已完成激励与委托代理判断的基础上，用风险池和预期损失推演逆向选择，再设计信息披露或筛选方案，并检验其成本、参与变化与失效边界。\n\n## 学完能做什么\n\n- 能按风险类型计算预期损失与统一保费下的参保结构变化，判断逆向选择是否发生，并把它与道德风险区分开。\n- 能针对信息劣势设计披露或筛选方案，计算核验成本对保费与参与的影响，并说明其失效边界和替代参与规则。\n\n## 风险池、预期损失与保费的算术\n\n保险先把许多人的风险放进同一个池子：投保人付保费，发生约定损失时由承保方赔付。对单一风险，若损失为 L、发生概率为 p，则预期损失是\n\n$$\nE[L]=p\\times L\n$$\n\n若有若干类型 i，人数为 n_i，类型 i 的概率和损失分别为 p_i、L_i，统一保费下的全体人均预期赔付为\n\n$$\n\\bar{E}[L]=\\frac{\\sum_i n_i p_i L_i}{\\sum_i n_i}\n$$\n\n承保人定价至少要覆盖这个预期赔付，再加运营、资本和利润等项目。下面的合成表说明平均数的来源：\n\n| 类型 | 人数 | 概率 | 损失 | 预期损失 |\n|---|---:|---:|---:|---:|\n| 低风险 | 600 | 0.002 | 50,000 | 100 |\n| 高风险 | 400 | 0.02 | 50,000 | 1,000 |\n\n全体预期赔付为 600×100+400×1,000=460,000，人均 460。若统一保费是 460，且所有人都参保，静态上刚好覆盖预期赔付；这不是“必然盈利”，因为还没计费用，而且一旦参保结构变化，460 就不再等于留下人群的平均预期损失。\n\n依据：[Learning Objectives / #coopermicro-ch15_s02_p03](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_p03)；[Learning Objectives / #coopermicro-ch15_s02_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_p04)；[Learning Objectives / #coopermicro-ch15_s02_p05](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_p05)；[Health Insurance / #coopermicro-ch15_s02_p08](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_p08)；[Adverse Selection / #coopermicro-ch15_s02_s02_p02](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p02)；[Adverse Selection / #coopermicro-ch15_s02_s02_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p04)\n\n## 逆向选择如何发生，以及它和道德风险的分界\n\n逆向选择要同时具备几个条件：人群的风险类型不同；投保人比承保人更知道自己属于哪一类；合同不能按类型分别定价；参保是自愿的；低风险者有可接受的替代选择。满足这些条件时，统一或偏高的价格会先让低风险者觉得“我付得太多”而退出，留下更高赔付的类型，承保人再提价，可能继续推走次低风险者。用一组合成数字看：A 类预期损失 100 美元，B 类 1,000 美元，两类人数相等。若统一保费 550 美元，B 类会愿意买，因为保费低于其预期损失；A 类则可能觉得太贵而不买。承保人原本按两类都参保估算，收入 2,000×550=1,100,000 美元，预期赔付 11×100,000=1,100,000 美元；一旦 A 类退出，只剩 1,000 名 B 类，收入 550,000 美元，却要预期赔付 10×100,000=1,000,000 美元。这里的变化发生在参保之前，是“谁进入池子”的选择问题。道德风险不同：它发生在参保之后，指保障改变了预防、就医或索赔行为，例如有人因为保险而减少锻炼或增加就诊。两者都会推高赔付，但一个对应逆向选择，一个对应行为扭曲；干预点也不同。价格螺旋不是必然：如果参与规则让低风险者不能轻易退出，或低风险者足够厌恶风险，池子可能维持。\n\n依据：[Adverse Selection / #coopermicro-ch15_s02_s02_p01](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p01)；[Adverse Selection / #coopermicro-ch15_s02_s02_p02](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p02)；[Adverse Selection / #coopermicro-ch15_s02_s02_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p04)；[Adverse Selection / #coopermicro-ch15_s02_s02_p05](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p05)；[Adverse Selection / #coopermicro-ch15_s02_s02_p06](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p06)；[Adverse Selection / #coopermicro-ch15_s02_s02_p07](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p07)；[Key Takeaways / 结构块 35](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)；[Checking Your Understanding / 结构块 39](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)\n\n## 信息披露与筛选：把私人信息变成可定价信号\n\n承保人处在信息劣势时，披露与筛选的目标不是“知道得越多越好”，而是把影响定价和参与的关键私人信息变成可核验、可承担成本的信号。常见做法包括：核验病史、体检或家族史；利用可观察的群体特征作不完美推断，例如是否通过雇主团体投保；用既往症和理赔历史调整条款；在制度允许时按风险分类定价；或者用团体统一投保、等待期、强制参与、补贴等参与规则改变池子结构。每一步都要问四个问题：揭示的是什么信息？核验成本由谁承担？它会不会改变低风险者的参保决定？隐私、错误分类和公平代价是否可接受？雇主保险是一个具体例子：雇主团体成员资格可以当作健康风险的粗信号，而雇主缴费在税制上可能不计入员工应税收入，于是团体渠道更有吸引力。但这是不完美信号，也会带来换工作时的既往症问题：投保人在旧保单下已获保障的疾病，到新雇主的新承保人那里可能变成既往症，从而抬高跳槽成本。披露/筛选的边界很清楚：若低风险者仍认为分类后的保费高于自身预期损失，他们仍可能退出；若核验成本高，分类后的保费可能让一些人仍不买；若某些信息被限制使用，统一池子就需要其他参与规则来维持。\n\n依据：[Who Pays for Health Insurance? / #coopermicro-ch15_s02_s01_s01_p02](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s01_s01_p02)；[Who Pays for Health Insurance? / #coopermicro-ch15_s02_s01_s01_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s01_s01_p04)；[Adverse Selection / #coopermicro-ch15_s02_s02_p08](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p08)；[Adverse Selection / #coopermicro-ch15_s02_s02_p09](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p09)；[Adverse Selection / #coopermicro-ch15_s02_s02_p10](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p10)；[Key Takeaways / 结构块 36](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)\n\n## 分析步骤与失效边界\n\n处理一个逆向选择案例，可以按五步推演。第一步，列出风险类型、人数比例、损失额和发生概率，算每类预期损失与全体平均预期损失。第二步，写清承保人观察不到什么、投保人知道什么，合同是统一价还是可以按类型定价。第三步，在给定保费下判断谁愿意买：把保费与“自己的”预期损失比较，并结合风险厌恶程度；不要只用全体平均代替个人判断。第四步，让参保结构变化后重算收入和预期赔付，判断是局部退出、价格螺旋，还是池子仍能稳定。第五步，评估披露/筛选工具：它揭示什么、成本多少、由谁承担、是否改变参与，再比较强制参与、团体承保、补贴或风险分类等替代方案；最后检查隐私、公平和法律限制。失效边界也要写明：如果风险类型与损失无关，或所有人都必须参保，逆向选择压力会小得多；如果信息不对称主要改变参保后的行为，那是道德风险；如果低风险者的预期损失与保费差距不大，或者他们非常厌恶风险，统一池子也可能不瓦解。不要把“平均预期损失”误当成“每个人都愿意支付的保费”，也不要把一次静态盈亏当成长期均衡。\n\n依据：[Adverse Selection / #coopermicro-ch15_s02_s02_p03](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p03)；[Adverse Selection / #coopermicro-ch15_s02_s02_p06](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p06)；[Adverse Selection / #coopermicro-ch15_s02_s02_p07](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p07)；[Adverse Selection / #coopermicro-ch15_s02_s02_p08](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p08)；[Adverse Selection / #coopermicro-ch15_s02_s02_p10](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p10)；[Key Takeaways / 结构块 35](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)\n\n## 统一保费、退出与核验成本\n\n设一个合成保险池有 1,000 人：低风险 600 人，患病概率 0.002，损失 50,000 美元，预期损失 600×0.002×50,000=60,000，人均 100 美元；高风险 400 人，概率 0.02，损失 50,000 美元，预期损失 400×0.02×50,000=400,000，人均 1,000 美元。全体预期赔付 460,000 美元，人均 460 美元。承保人先收统一保费 500 美元。若所有人都买，收入 500,000 美元，预期赔付 460,000 美元，静态余下 40,000 美元；但低风险者知道自己只值 100 美元，若不算很厌恶风险，会觉得 500 美元太贵而退出。假设只剩高风险者，收入 400×500=200,000 美元，预期赔付 400×1,000=400,000 美元，预期承保亏损 200,000 美元。现在承保人引入一次完美分类的核验，每人成本 30 美元，共 30,000 美元；按“预期损失+核验成本”定价，低风险保费 130 美元，高风险保费 1,030 美元。假设两类人都足够厌恶风险，愿意在接近自身预期损失加成本的价格参保：收入为 600×130+400×1,030=78,000+412,000=490,000 美元，预期赔付 460,000 美元，核验成本 30,000 美元，静态打平，未计运营和资本费用。这个推演说明披露/筛选可以把保费拉回风险附近、恢复部分参保，但它不是免费午餐：核验成本、隐私、误分类，以及低风险者仍嫌 130 美元高而退出的可能，都会限制效果。\n\n依据：[Learning Objectives / #coopermicro-ch15_s02_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_p04)；[Learning Objectives / #coopermicro-ch15_s02_p05](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_p05)；[Adverse Selection / #coopermicro-ch15_s02_s02_p01](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p01)；[Adverse Selection / #coopermicro-ch15_s02_s02_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p04)；[Adverse Selection / #coopermicro-ch15_s02_s02_p05](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p05)；[Adverse Selection / #coopermicro-ch15_s02_s02_p06](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p06)；[Adverse Selection / #coopermicro-ch15_s02_s02_p07](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p07)；[Adverse Selection / #coopermicro-ch15_s02_s02_p08](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p08)；[Adverse Selection / #coopermicro-ch15_s02_s02_p09](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p09)；[Adverse Selection / #coopermicro-ch15_s02_s02_p10](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p10)\n\n## 把统一保费的全体平均当成稳赚\n\n某承保人看到全体平均预期损失是 460 美元，就把统一保费定为 500 美元，并预计“每人能赚 40 美元”。这个判断只对“所有人继续参保”成立。低风险者自己的预期损失只有 100 美元；在自愿参保且不很厌恶风险的条件下，他们会退出。留下高风险者后，人均预期赔付变成 1,000 美元，500 美元保费不是赚 40 美元，而是每单预期亏 500 美元。这里的问题是逆向选择，不是道德风险，因为低风险者的退出发生在参保之前，并没有在参保后改变预防或就医行为。反过来，如果参保是强制的，或者低风险者极度厌恶风险，上述退出路径就不会按这个方式发生；不能把“统一保费一定瓦解”当成无条件结论。\n\n依据：[Adverse Selection / #coopermicro-ch15_s02_s02_p03](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p03)；[Adverse Selection / #coopermicro-ch15_s02_s02_p04](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p04)；[Adverse Selection / #coopermicro-ch15_s02_s02_p05](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p05)；[Adverse Selection / #coopermicro-ch15_s02_s02_p06](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p06)；[Adverse Selection / #coopermicro-ch15_s02_s02_p07](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html#coopermicro-ch15_s02_s02_p07)；[Key Takeaways / 结构块 35](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)\n\n## 使用时注意\n\n- 只围绕健康保险材料中的风险池、逆向选择、雇主保险与既往症展开，不构成完整保险监管或精算定价教程。\n- 例子和练习均为合成数值，用于推演，不代表任何真实公司、地区或政策效果。\n- 未展开道德风险的完整模型、风险调整的具体公式，以及不同国家制度的比较；现实判断需结合具体合同、法规和数据验证。\n\n教学案例为虚构情境。内容已经编辑核对，尚未领域专家审核。",
+    "lesson": "# 逆向选择、柠檬市场、信号传递与保险筛选均衡\n\n上一节我们看到，签约后行动不可见会诱发道德风险；但在二手车、健康保险、企业招聘与信贷市场中，交易还没开始，一方就已经比另一方掌握更多关于商品质量或自身风险的私人底牌。依据 CORE Econ、OpenStax 微观教材与经典信息经济学文献，本节系统拆解签约前的 **信息不对称** 如何触发 **逆向选择** 与医保死亡螺旋，并用纯 Python 仿真复现市场逐轮萎缩，以及 **Spence 信号传递均衡**、买方菜单 **筛选** 与 **信息披露** 的破解之道。\n\n## 学完能做什么\n\n- 用阿克洛夫柠檬市场与医保死亡螺旋算例，定量复现信息不对称如何令高质量主体退出并导致市场萎缩。\n- 区分卖方主动发出的高成本信号（单交叉条件）与买方设计的菜单筛选（免赔额/保费组合），识别混同与分离均衡。\n\n## 一、柠檬市场与医保死亡螺旋：好主体为何被均价逐出\n\n首先划清两类信息问题的边界：**道德风险** 是“签约后的隐蔽行动”（买完车险后开车变鲁莽），而 **逆向选择**（Adverse Selection）是“签约前的隐蔽特征”（天生高风险人群或劣质卖家更积极进入市场，把优质主体挤跑）。\n\n1970 年诺奖得主 George Akerlof 用“二手车柠檬市场”给出了震撼直觉：假设市场上好车（桃子）与次品车（柠檬）各占 `50%`。好车车主底价 `8` 万元、买家愿出 `10` 万元（本来存在 `2` 万元双赢交易剩余）；次品车车主底价 `3` 万元、买家愿出 `4` 万元。若买家分不清车况，最多只愿按期望价值统一出价：\n\n$$\nE[V] = 0.5 \\times 10 + 0.5 \\times 4 = 7 \\text{ 万元}\n$$\n\n致命的连锁反应立刻启动：`7` 万元低于好车车主 `8` 万元的底价，于是所有好车集体撤出市场！买家随即看穿留下来的全是次品，出价瞬间跌至 `4` 万元——最终好车市场彻底消失，哪怕买卖双方原本都渴望以 `9` 万元成交。\n\n在自愿参保的商业健康险中，完全相同的机理会演变为 **死亡螺旋（Death Spiral）**：设人群分为若干风险层级 $$i$$，人数 $$n_i$$、年预期赔付 $$L_i$$。承保人若只能按留存池子的平均赔付叠加运营管理费 $$c_{\\text{admin}}$$ 设定统一保费 $$P_t$$：\n\n$$\n\\begin{aligned}\n\\bar{L}_t &= \\frac{\\sum_{i \\in A_t} n_i L_i}{\\sum_{i \\in A_t} n_i} \\\\\nP_t &= \\bar{L}_t + c_{\\text{admin}}\n\\end{aligned}\n$$\n\n只要低风险人群的最高支付意愿 $$\\text{WTP}_i$$ 低于 $$P_t$$，他们就会退保离场；次年池子均值赔付飙升，承保人被迫涨价 $$P_{t+1} > P_t$$，再逼走次低风险群体，如此循环直至保障池严重萎缩甚至全面崩溃。\n\n依据：[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)；[Health Insurance — Adverse Selection](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)\n\n## 二、Spence 信号传递均衡与买方菜单筛选：谁先动、靠什么分离\n\n市场并不会坐以待毙。面对 **信息不对称**，知情一方（卖方/求职者）与不知情一方（买方/保险公司）分别演化出两类截然不同的制度解法：\n\n1. **卖方主动出招：Spence 信号传递均衡（Signaling）**。1973 年 Michael Spence 指出，高能力求职者（真实产出 $$y_H$$）想把自己与低能力者（$$y_L < y_H$$）区分开，口头自夸毫无用处（廉价磋商会被全员模仿），必须发出一个 **昂贵且具有成本差异** 的可观测信号 $$e$$（如名校学位、高门槛职业资格或汽车原厂超长质保）。其核心铁律是 **单交叉条件（Single-Crossing Condition）**：高类型发出单位信号的边际成本必须严格低于低类型（$$c_H < c_L$$）。此时，只要信号门槛 $$e^*$$ 同时满足 H 型愿意考取且 L 型不愿模仿，就达成 **分离均衡**：\n\n$$\n\\begin{aligned}\ny_H - c_H e^* \\ge y_L &\\implies e^* \\le \\frac{y_H - y_L}{c_H} \\\\\ny_L \\ge y_H - c_L e^* &\\implies e^* \\ge \\frac{y_H - y_L}{c_L}\n\\end{aligned}\n$$\n\n这解释了为何“免费送的荣誉证书”毫无含金量，而“7 年 15 万公里原厂质保”能立刻提振二手车信任——次品车厂商跟进质保的返修成本极高（$$c_L \\gg c_H$$），根本模仿不起。\n\n2. **买方主动出招：菜单筛选（Screening，Rothschild-Stiglitz 模型）**。当不知情的保险公司先出牌时，它设计一份包含两档合约的菜单让客户“自我对号入座”：\n   - **套餐 A（高保费、零免赔全额赔付）**：专门吸引高风险人群；\n   - **套餐 B（低保费、高免赔额部分保障）**：专门吸引低风险人群。\n   由于高风险人群出险概率大，承担免赔额的期望痛苦远高于低风险人群，因此只要免赔额设得足够高，高风险人群便不敢冒充低风险去薅低保费羊毛，两类人群自动分离。但这种 **筛选** 存在效率代价：为了防冒充，低风险人群被迫忍受不充分的保险保障。\n\n| 治理维度 | Spence 信号传递 | 菜单筛选（Screening） | 强制信息披露 / 强制参保 |\n|---|---|---|---|\n| **谁先行动** | 知情方（卖方、求职者）主动发信号 | 不知情方（买方、险企）设计合约菜单 | 监管机构或平台强制规则 |\n| **核心依托** | 单交叉成本差（$$c_H < c_L$$） | 边际替代率差异（免赔额/保费组合） | 第三方审计、质检、法定强制风险池 |\n| **典型案例** | 学历认证、品牌质保、抵押品承诺 | 车险/医保多档免赔额、软件分级订阅 | 上市公司财报审计、交强险、雇主团险 |\n| **主要代价与边界** | 信号成本浪费、学历军备竞赛内卷 | 低风险保障残缺、高风险占比过低时无均衡 | 核验成本高、隐私争议、强制池隐性交叉补贴 |\n\n依据：[OpenStax: Principles of Microeconomics 3e](https://openstax.org/details/books/principles-microeconomics-3e)；[Imperfect Information](https://saylordotorg.github.io/text_principles-of-economics-v2.0/s09-03-market-failure.html)\n\n## 三、纯 Python 仿真：医保死亡螺旋迭代与 Spence 分离边界检验\n\n下面用零依赖 Python 3 同步复现两大核心机制：① `1,000` 人跨越 `5` 个风险层级的商业医保池（各 `200` 人，年预期赔付 `400` 至 `3,400` 元，支付意愿为自身期望赔付的 `1.35` 倍，管理费 `60` 元/人）在统一保费下的逐轮坍缩过程；② 高产出 `120` 万元与低产出 `60` 万元求职者在不同认证门槛 $$e^*$$ 下能否维持分离均衡。\n\n```python\ntiers = [\n    (\"T1极低\", 200, 400.0),\n    (\"T2低\",   200, 800.0),\n    (\"T3中\",   200, 1300.0),\n    (\"T4高\",   200, 2100.0),\n    (\"T5极高\", 200, 3400.0),\n]\nwtp_mult, admin = 1.35, 60.0\n\nprint(\"--- 商业医保五层级死亡螺旋模拟 ---\")\nactive, rd = list(tiers), 0\nwhile active:\n    rd += 1\n    tot_n = sum(n for _, n, _ in active)\n    avg_claim = sum(n * c for _, n, c in active) / tot_n\n    prem = avg_claim + admin\n    stay = [t for t in active if t[2] * wtp_mult >= prem]\n    exited = [t[0] for t in active if t[2] * wtp_mult < prem]\n    print(f\"第{rd}轮: 留存={tot_n:4d}人 均赔={avg_claim:6.1f} 保费={prem:6.1f} 退出={exited}\")\n    if len(stay) == len(active):\n        break\n    active = stay\n\nprint(\"\\n--- Spence 信号传递分离均衡核验 ---\")\nyH, yL, cH, cL = 120.0, 60.0, 10.0, 20.0\ne_min, e_max = (yH - yL) / cL, (yH - yL) / cH\nprint(f\"理论分离区间: e* in [{e_min:.1f}, {e_max:.1f}]\")\nfor e_star in [2.0, 4.0, 7.0]:\n    h_ok = (yH - cH * e_star) >= yL\n    l_ok = yL >= (yH - cL * e_star)\n    status = \"有效分离\" if (h_ok and l_ok) else (\"L型冒充崩溃\" if not l_ok else \"H型弃考崩溃\")\n    print(f\"e*={e_star:.1f}: H净得={yH - cH*e_star:5.1f} vs {yL:.0f}, L冒充={yH - cL*e_star:5.1f} vs {yL:.0f} -> {status}\")\n```\n\n| 演化轮次 | 池内留存人数 | 池内人均赔付（元） | 盈亏平衡保费（元） | 本轮退出层级及原因 |\n|---:|---:|---:|---:|---|\n| 第 1 轮 | `1,000` | `1,600.0` | `1,660.0` | `T1`（WTP `540`）、`T2`（WTP `1,080`）低于保费，率先退保 |\n| 第 2 轮 | `600` | `2,266.7` | `2,326.7` | 均赔跳涨 `41.7%`，`T3`（WTP `1,755`）被迫退出 |\n| 第 3 轮 | `400` | `2,750.0` | `2,810.0` | `T4`（WTP `2,835`）与 `T5`（WTP `4,590`）勉强稳住，池子萎缩 `60%` |\n\nSpence 检验同样清晰：`e* = 2.0` 门槛过低，L 型冒充可得 `80` 万元（高于本分拿 `60` 万元），分离失败；`e* = 7.0` 门槛过高，H 型考证净得跌至 `50` 万元（不如躺平拿 `60` 万元），H 型弃考；只有落入 `[3.0, 6.0]` 区间（如 `e* = 4.0`），才实现稳定分离。\n\n依据：[Health Insurance — Adverse Selection](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)；[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)\n\n## 四、信息披露的真实成本与制度边界\n\n在现实行业中，单纯依靠企业自发发信号或设菜单往往不够，还会引入 **信息披露** 与参与规则干预，但每类工具都有明确失效边界：\n1. **核验成本吞噬剩余**：体检、第三方车况检测、财务审计都需要真金白银。若单人核验费高于池内低风险者的风险溢价空间，即使完美分层定价，低风险人群仍会嫌“分类保费 + 核验费”太贵而退出。\n2. **雇主团险与就业锁定**：企业统一为员工买医保（且享受税前扣除优惠），把健康人群与亚健康人群捆绑在非健康目的组建的团体里，极大缓解逆向选择；但若法规允许新险企拒保“既往症（Pre-existing Conditions）”，员工跳槽就会失去保障，形成劳动力市场锁定摩擦。\n3. **隐私、公平与强制参保权衡**：若禁止险企使用基因或慢性病史歧视定价（社区统一费率），就必须配套 **强制参保** 或财政补贴才能保住健康人群不退保——这也是各国全民医保制度背后深层的经济学逻辑。\n\n依据：[OpenStax: Principles of Microeconomics 3e](https://openstax.org/details/books/principles-microeconomics-3e)；[Imperfect Information](https://saylordotorg.github.io/text_principles-of-economics-v2.0/s09-03-market-failure.html)\n\n## 使用时注意\n\n- 逆向选择并非必然演变为全市场归零：若低风险群体极度厌恶风险（支付意愿倍数远高于均值溢价）或存在强制参保与财政补贴，统一风险池依然可以稳定存续。\n- 本文算例为教学合成参数，现实精算定价还须纳入理赔道德风险、再保险分保与监管偿付能力要求。\n\n参考权威来源：[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)；[OpenStax: Principles of Microeconomics 3e](https://openstax.org/details/books/principles-microeconomics-3e)；[Health Insurance — Adverse Selection](https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html)；[Imperfect Information](https://saylordotorg.github.io/text_principles-of-economics-v2.0/s09-03-market-failure.html)。\n\n教学案例与仿真参数均为合成研究情境，仅用于信息经济学机制训练，不构成任何保险精算或金融监管决策建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
     "materials": [
       {
-        "id": "economics-selection",
-        "version": "6bef62e4accc6f64aa4015bd56c89895ec15486fb9a5d1bc3ee9f066a9122677",
-        "title": "Health Insurance",
-        "author": "saylordotorg.github.io",
-        "url": "https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html",
-        "locator": "各节末尾可查看对应出处",
-        "teachingUse": "用于核对本节的概念与方法",
+        "id": "core-econ-micro",
+        "version": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127",
+        "title": "CORE Econ: The Economy 2.0 — Microeconomics",
+        "author": "CORE Econ (UCL / Oxford Consortium)",
+        "url": "https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供信息不对称、隐藏特征市场失灵及信贷与保险筛选机制的现实案例。",
         "access": "公开网页",
-        "checkedAt": "2026-11-10"
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openstax-micro-3e",
+        "version": "797abb68aeeeb91bbd8a5823fa8872b7f11b62f4bdfb7127385af2af094b0e17",
+        "title": "OpenStax: Principles of Microeconomics 3e",
+        "author": "OpenStax · Rice University",
+        "url": "https://openstax.org/details/books/principles-microeconomics-3e",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "清晰阐释二手车柠檬市场、保险风险池、免赔额筛选、质保信号与强制参保机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "economics-selection",
+        "version": "9b16a83ff35de24d0b88d6b912329292c233293c82f597f8329c0d209e461107",
+        "title": "Health Insurance — Adverse Selection",
+        "author": "Saylor Academy Open Economics",
+        "url": "https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统推导健康保险风险池预期赔付、低风险退出、雇主团险与既往症锁定问题。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "economics-information",
+        "version": "65b6dd807d48de33b2fe5cdbc86dd708fdd04e63c7c7c6f9207866fccbde3bfd",
+        "title": "Imperfect Information",
+        "author": "Saylor Academy Open Economics",
+        "url": "https://saylordotorg.github.io/text_principles-of-economics-v2.0/s09-03-market-failure.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供不完全信息下的市场失灵机理、信息披露与政府干预边界参考。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
       }
     ],
     "files": {},
     "rulesVersion": "fixed-learning-v1"
   },
   "entryCheck": {
-    "question": "某保险池有 1,000 人：600 人预期损失 100 美元，400 人预期损失 1,000 美元。保险公司观察不到类型，先收统一保费 550 美元；低风险者知道自己类型，若保费明显高于预期损失就可能不买，高风险者会买。以下哪项判断最完整？",
+    "question": "某二手车市场上好车与次品车各占一半，好车卖家底价 `8` 万元、买家愿出 `10` 万元，次品车卖家底价 `3` 万元、买家愿出 `4` 万元。若买家分不清车况，只能按期望价值统一出价，最终会发生什么？",
     "options": [
-      "低风险者可能退出，赔付池向高风险者集中；可通过核验病史等披露或筛选改善定价，但要计算核验成本并考虑隐私和仍有人退出的边界。",
-      "这是道德风险，因为低风险者在参保后减少了预防。",
-      "550 美元高于全体平均预期损失 460 美元，因此即使低风险者退出，公司仍能盈利。"
+      "买卖双方会稳定以 7 万元成交，好车与次品车各成交一半，市场完全出清。",
+      "买家按期望价值最多出价 7 万元，低于好车卖家 8 万元底价，导致好车退出市场、买家识破后出价跌至 4 万元，市场萎缩为只剩次品车。",
+      "这是典型的签约后道德风险，只要让买家签订免责合同就能让好车继续以 9 万元成交。"
     ],
-    "correctIndex": 0,
-    "explanation": "全体平均预期损失=(600×100+400×1,000)/1,000=460 美元。550 美元高于 460，但这是全体参保时的平均；低风险者比较自己的 100 美元与 550 美元，可能退出。只剩 400 名高风险者时，预期赔付 400×1,000=400,000 美元，收入 400×550=220,000 美元，预期亏损 180,000 美元，因此不能因为 550 高于 460 就判断稳赚。选项 0 同时指出退出机制和披露/筛选及其成本边界；选项 1 把参保前选择误当参保后行为；选项 2 忽略了参保结构变化。"
+    "correctIndex": 1,
+    "explanation": "买家期望估值为 $$0.5 \\times 10 + 0.5 \\times 4 = 7$$ 万元，低于好车卖家的保留价 `8` 万元，因此好车率先退出；一旦好车退出，理性的买家知道留存全是次品，出价回落到 `4` 万元，原本存在 `2` 万元双赢空间的好车交易彻底瓦解。这是签约前隐藏质量特征引发的逆向选择，而非道德风险。"
   },
   "concepts": [
     "逆向选择",
     "信息不对称",
     "信息披露",
-    "筛选"
+    "筛选",
+    "Spence 信号传递均衡"
   ],
   "review": {
     "status": "editor-reviewed",
-    "note": "已完成结构、出处定位、目标任务评价对应及编辑修订；模型校对和维护者复核记录保留，未代替领域专家审核与真人试学。",
-    "reviewedAt": "2026-11-10T11:49:48.574Z",
+    "note": "已完成市场机制第 2 节重构编审：覆盖阿克洛夫柠檬市场、五层级商业医保死亡螺旋纯 Python 迭代仿真、Spence 单交叉信号传递均衡、Rothschild-Stiglitz 菜单筛选对比及 5 项核心概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
     "sourceHashes": {
-      "economics-selection": "6bef62e4accc6f64aa4015bd56c89895ec15486fb9a5d1bc3ee9f066a9122677"
+      "core-econ-micro": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127",
+      "openstax-micro-3e": "797abb68aeeeb91bbd8a5823fa8872b7f11b62f4bdfb7127385af2af094b0e17",
+      "economics-selection": "9b16a83ff35de24d0b88d6b912329292c233293c82f597f8329c0d209e461107",
+      "economics-information": "65b6dd807d48de33b2fe5cdbc86dd708fdd04e63c7c7c6f9207866fccbde3bfd"
     },
     "sourceUrls": {
-      "economics-selection": "https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html"
+      "core-econ-micro": "https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+      "openstax-micro-3e": "https://openstax.org/details/books/principles-microeconomics-3e",
+      "economics-selection": "https://saylordotorg.github.io/text_microeconomics-theory-through-applications/s19-02-health-insurance.html",
+      "economics-information": "https://saylordotorg.github.io/text_principles-of-economics-v2.0/s09-03-market-failure.html"
     },
-    "contractHash": "c6cfac77b1686c4df6acb2101ce24a331c7604e926dc4f57f3cb9a668bc911b6"
+    "contractHash": "3e3fee8e93a54fd3d2e4fec2cc8bcb82f75301461f53464f87fb90830c197a9b"
   }
 }

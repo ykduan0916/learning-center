@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-industry-research-4",
+      "version": "3.0.0",
+      "title": "反垄断与并购监管经济学：SSNIP 市场界定、单边涨价压力（GUPPI）与平台边界",
+      "subtitle": "穿透百亿并购案背后的反垄断硬核量化：掌握 SSNIP 假定垄断者临界损失测试、差异化合并单边涨价压力指数（GUPPI）与效率抵消阈值、纵向投入封锁算术及零价格双边平台监管难题，附纯 Python 完整核验。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-industry-research-4-goal-1",
+          "statement": "运用假定垄断者测试（SSNIP 5%–10% 小幅显著非临时涨价）临界损失法严谨划定相关产品与地理市场。",
+          "evidence": "能推导并计算 SSNIP 临界损失（CL）与实际流失率（AL）界定相关市场边界，识别玻璃纸谬误陷阱。"
+        },
+        {
+          "id": "public-course-industry-research-4-goal-2",
+          "statement": "用转流率（Diversion Ratio）与毛利率计算合并后的单边涨价压力指数（GUPPI），并辨析单边基准为何不能直接照搬至零价格双边平台。",
+          "evidence": "能用转流率与毛利率核算 GUPPI 与抵消涨价所需最小降本率 E*，完成纵向封锁算术并剖析双边平台单边测试为何失灵。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-industry-research-4-start-1",
+          "statement": "建议先完成本课程第 1–2 节（双重加价、HHI/ΔHHI 与差异化伯特兰竞争），理解需求价格弹性、毛利率与市场集中度概念。",
+          "checkPrompt": "两家定位相近的中高端功能饮料品牌 A 与 B 宣布合并。虽然两家合并后在整个“广义非酒精饮品市场”份额合计仅 `12%`，但消费者调研显示：当品牌 A 涨价 `5%` 时，流失的顾客中有 `35%` 直接转向买品牌 B（且 B 的边际毛利率高达 `45%`）。依据现代反垄断经济学，竞争监管机构为何仍可能高度警惕该并购？",
+          "ifUnknown": "先作答起点自测辨析“低总份额也可能触及涨价红线”直觉，再通读 SSNIP 与 GUPPI 推导并运行纯 Python 代码。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 SSNIP 临界损失法、GUPPI/UPP 效率抵消、纵向投入封锁算术、双边平台反垄断边界与纯 Python 仿真。"
+      },
+      "materials": [
+        {
+          "id": "ec-competition-mergers",
+          "version": "d65306d1f237d8d7ff0b14ff52defcfc0b4578eaca4f5fc14476bfa5da8119fa"
+        },
+        {
+          "id": "mit-1401-micro",
+          "version": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec"
+        },
+        {
+          "id": "stanford-market-design",
+          "version": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1"
+        },
+        {
+          "id": "openalex-econ-policy-io",
+          "version": "7bcdf04d3d63f69ce7f69b942b03f116ab70d8707a57157a6f428ef0613b734a"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-industry-research-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "反垄断经济顾问正协助监管机构评估两起大型并购案：\n\n- **案例甲（横向差异化品牌并购）**：品牌 1 售价 $$P_1 = 100$$ 元、边际成本 $$MC_1 = 60$$ 元；品牌 2 售价 $$P_2 = 110$$ 元、边际成本 $$MC_2 = 60.5$$ 元。消费者切换调研测得转流率 $$D_{1 \\to 2} = 0.35$$、$$D_{2 \\to 1} = 0.28$$。\n- **案例乙（纵向芯片商收购终端厂）**：上游芯片商每颗批发毛利 `30` 元，下游整机厂每台零售毛利 `90` 元。若合并后集团切断对竞争对手整机厂的芯片供应，上游将损失 `1,000` 颗批发销量。\n\n请完成三步推演：\n1. 针对案例甲，计算品牌 1 与品牌 2 的毛利率 $$m_1, m_2$$ 及各自的 **单边涨价压力指数（$$\\text{GUPPI}_1, \\text{GUPPI}_2$$）**；若监管机构以 `5%–10%` 为初筛警戒线，该并购是否亮红灯？\n2. 针对案例甲，两家公司辩称合并能带来生产协同降本。按净涨价压力 $$\\text{UPP}_1 = 0$$ 条件，精确算出需要把品牌 1 的边际成本降低多少百分比（$$E_1^*$$）才能彻底抵消单边涨价冲动，并评估该降本承诺是否现实；\n3. 针对案例乙，用 **纵向投入封锁算术** 算出令封锁有利可图的临界下游客群夺回率（Recapture Rate）；分别核算夺回率为 `20%` 与 `45%` 时的净损益并判断封锁动机。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 1 步先算 $$m_1 = (100-60)/100 = 40\\%$$、$$m_2 = (110-60.5)/110 = 45\\%$$，再代 $$\\text{GUPPI}_1 = D_{1 \\to 2} \\cdot m_2 \\cdot (P_2 / P_1)$$；第 2 步解 $$D_{1 \\to 2}(P_2 - MC_2) = E_1^* \\cdot MC_1$$；第 3 步临界夺回率等于上游单位毛利除以 downstream 单位毛利 `30 / 90`！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **GUPPI 定量筛查**：\n   - 品牌 1 毛利率 $$m_1 = 40.0\\%$$，品牌 2 毛利率 $$m_2 = 45.0\\%$$；\n   - $$\\text{GUPPI}_1 = 0.35 \\times 0.45 \\times (110 / 100) = 17.33\\%$$；\n   - $$\\text{GUPPI}_2 = 0.28 \\times 0.40 \\times (100 / 110) = 10.18\\%$$。\n   双双突破 `10%` 强警戒红线，揭示极强的单边提价冲动，必须进入深度合并审查。\n2. **抵消涨价所需协同降本 $$E_1^*$$**：由 $$\\text{UPP}_1 = D_{1 \\to 2}(P_2 - MC_2) - E_1^* \\cdot MC_1 = 0$$ 得 $$E_1^* = \\frac{0.35 \\times 49.5}{60} = 28.88\\%$$（品牌 2 亦需降本 $$E_2^* = 18.51\\%$$）。现实制造业合并几乎不可能在短期内将单位可变边际成本骤降近三成（且固定行政费节省不计入边际降本），因此“协同效率抗辩”难以推翻涨价隐患。\n3. **纵向投入封锁算术**：每断供 1 颗损失上游批发利润 `30` 元，而每从对手夺回 1 台整机赚取下游毛利 `90` 元，临界夺回率 $$= 30 / 90 = 33.3\\%$$。\n   - 若下游存在多家强劲第三方整机竞品分流，合并方仅能夺回 `20%` 订单：净损益 $$1,000 \\times (0.20 \\times 90 - 30) = -12,000$$ 元（封锁自损，无经济动机）；\n   - 若合并方与被断供者互为双寡头近邻，夺回率高达 `45%`：净收益 $$1,000 \\times (0.45 \\times 90 - 30) = +10,500$$ 元（具有强烈投入品封锁动机，构成严重反垄断风险）。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-industry-research-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-industry-research-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "两家定位相近的中高端功能饮料品牌 A 与 B 宣布合并。虽然两家合并后在整个“广义非酒精饮品市场”份额合计仅 `12%`，但消费者调研显示：当品牌 A 涨价 `5%` 时，流失的顾客中有 `35%` 直接转向买品牌 B（且 B 的边际毛利率高达 `45%`）。依据现代反垄断经济学，竞争监管机构为何仍可能高度警惕该并购？",
+      "transfer": {
+        "id": "public-course-industry-research-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某大型免费移动搜索与本地生活聚合平台（对消费者端收费恒为 `0` 元，对入驻商户收取搜索竞价广告费与交易抽佣）拟收购一家垂直点评社区。反垄断申诉方直接套用传统单边市场工具，提出两项指控：\n- 指控一：“对消费者端做 `5%` SSNIP 涨价测试，零价格涨 5% 仍是零，测试无解，所以搜索端不存在竞争约束”；\n- 指控二：“只需看合并后商户端广告费是否上涨，完全不需要管消费者端搜索质量或补贴是否改善”。\n\n请结合 **双边平台反垄断界定难题** 与 **SSNIP 假定垄断者测试** 边界，逐一评析这两项指控在经济逻辑上的片面性，并给出更严谨的双边平台评估替代工具。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的产业组织推导与定量依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "模型假设、竞争约束与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **评析指控一（零价格下传统 SSNIP 失灵）**：传统 SSNIP 以正向货币价格为基准，`0 × 5% = 0` 令公式直接崩溃，但这绝不意味着消费者端没有竞争约束——零价格平台上消费者用“注意力、隐私数据与容忍广告密度”支付隐性对价！严谨替代工具是 **SSNDQ 测试**（小幅显著非临时质量下降测试，例如在搜索结果中增加广告位、降低匹配精度或削弱隐私保护，观测用户流失率与转流率）。\n2. **评析指控二（割裂双边交叉网络外部性）**：双边平台（Rochet & Tirole；Alvin Roth 市场设计视角）的本质是**跨边间接网络效应**——单边提价会减少商户入驻，进而降低消费者体验并反向削弱广告价值；反之，若平台向商户适度收费并将部分收益补贴给消费者端以扩大双边匹配厚度，总交易福利可能反而上升。\n3. **规范审查框架**：对交易型双边平台，应以 **双边净总交易费**（商户费 + 消费者费）或联合纳入跨边反馈弹性的修正双边 GUPPI 进行综合评估，并同步审查平台是否通过“二选一”排他协议或自我优待实施生态封锁。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "SSNIP 临界损失市场界定与玻璃纸谬误识别",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "凭主观直觉宽泛划定相关市场，不会用临界损失公式定量检验 SSNIP 涨价盈利性。"
+            },
+            {
+              "level": 1,
+              "description": "能套用 CL = t/(t+m) 公式，但混淆 AL < CL 的判定方向或忽略玻璃纸谬误。"
+            },
+            {
+              "level": 2,
+              "description": "熟练推导并对比临界损失与实际流失率迭代界定最小相关市场，准确识别玻璃纸谬误。"
+            }
+          ],
+          "remediation": "重读第 1 节 SSNIP 临界损失推导，复跑第 4 节三层候选市场边界收敛仿真。",
+          "goalIds": [
+            "public-course-industry-research-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "GUPPI 涨价压力、纵向封锁算术与双边平台边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅凭 HHI 判断差异化并购风险，或把单边 SSNIP 机械照搬至零价格双边平台。"
+            },
+            {
+              "level": 1,
+              "description": "能算 GUPPI 数值，但未推演抵消涨价所需降本 E* 或未掌握纵向封锁能力—动机—效果检验。"
+            },
+            {
+              "level": 2,
+              "description": "精准量化 GUPPI、效率抵消阈值与纵向封锁临界夺回率，并系统阐明双边平台 SSNDQ 与跨边反馈界定难题。"
+            }
+          ],
+          "remediation": "复跑第 4 节纯 Python GUPPI 与纵向封锁算术脚本，复盘第 3 节双边平台网络外部性机理。",
+          "goalIds": [
+            "public-course-industry-research-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "产业组织与行业结构推演采用分项量规自评，程序核查提交完整度；教学示例均为公开方法论训练，不构成具体证券投资或商业并购建议。"
+    },
+    "dataset": {
+      "id": "public-course-industry-research-4-scenario",
+      "version": "3.0.0",
+      "title": "SSNIP 市场边界收敛、差异化并购 GUPPI 与纵向投入封锁算术情境",
+      "provenance": "基于欧盟委员会竞争总司合并控制框架、MIT 14.01、Stanford Market Design（Alvin Roth）与 OpenAlex 高引反垄断文献构造的教学量化模型。",
+      "purpose": "完整跑通从相关市场界定（SSNIP）、横向差异化涨价压力（GUPPI/UPP）到纵向封锁净收益算术的三步反垄断审查流程。",
+      "grain": "3 档候选市场弹性截面 + 2 品牌非对称横向并购参数 + 上下游纵向封锁夺回率敏感度测试。",
+      "coverage": "覆盖临界损失 CL、实际流失 AL、GUPPI、边际降本抵消阈值 E* 及纵向封锁临界夺回率。",
+      "timeSemantics": "合并审查事前预测静态量化情境，无随机噪声。",
+      "limitations": [
+        "初筛 GUPPI 忽略竞争对手的跟随涨价反馈与新进入者产能补位，深度审查常需进一步拟合结构化混合 Logit 需求系统进行全均衡价格模拟。",
+        "各国反垄断法对效率抗辩的举证标准与双边市场法律界定（单市场 vs 双关联市场）存在司法差异，须结合属地判例核查。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 反垄断与并购监管经济学：SSNIP 市场界定、单边涨价压力（GUPPI）与平台边界\n\n动辄数百亿美元的大型企业并购，为何有的闪电获批、有的历时两年被监管机构一票否决？现代反垄断审查早已不是拍脑袋争论“谁是大巨头”，而是建立在一套环环相扣的定量经济学工具之上：先划清竞争疆界，再测算合并后涨价冲动与纵向封锁动机，最后直面数字时代最棘手的平台边界难题。依据欧盟委员会竞争总司合并控制框架、MIT 14.01、Stanford Market Design（Alvin Roth）与 OpenAlex 反垄断高引文献，本节贯通 **SSNIP 假定垄断者测试** 、 **转流率与单边涨价压力 GUPPI** 、 **纵向封锁与排他性交易评估** 与 **双边平台反垄断界定难题** 。\n\n## 学完能做什么\n\n- 运用假定垄断者测试（SSNIP 5%–10% 小幅显著非临时涨价）临界损失法严谨划定相关产品与地理市场。\n- 用转流率（Diversion Ratio）与毛利率计算合并后的单边涨价压力指数（GUPPI），并辨析单边基准为何不能直接照搬至零价格双边平台。\n\n## 一、SSNIP 假定垄断者测试与临界损失分析\n\n任何份额或 HHI 测算都有一个先决问题：**相关市场究竟划多大？**把“高端旗舰手机”和“所有电子消费品”混为一谈，份额瞬间被稀释十倍。欧盟与美国合并指南确立了黄金标尺—— **SSNIP 假定垄断者测试** （Small but Significant and Non-transitory Increase in Price）：从最窄候选产品/地理集合出发，拷问一个假想垄断者若将该集合全部产品**永久涨价 $$t = 5\\%\\text{–}10\\%$$** 是否有利可图？\n\n设候选产品毛利率 $$m = (P - MC)/P$$，每涨价 $$t$$ 带来的销量流失率为 $$\\Delta Q / Q$$。涨价盈亏平衡的最大容忍流失率即 **临界损失**（Critical Loss, CL），与真实市场弹性对应的 **实际流失**（Actual Loss, AL）对比：\n\n$$\n\\text{CL} = \\frac{t}{t + m}, \\qquad \\text{AL} = t \\cdot |\\varepsilon_M|\n$$\n\n- 若 **$$\\text{AL} < \\text{CL}$$**：流失客户少于盈亏红线，假想垄断者涨价**赚钱** → 边界外的替代品约束不住它，当前集合构成**有效相关市场**！\n- 若 **$$\\text{AL} > \\text{CL}$$**：顾客大量逃往外部替代品令涨价亏本 → 必须把最紧密外部替代品纳入集合，扩大边界重测直至收敛！\n\n**警惕玻璃纸谬误（Cellophane Fallacy）**：若用 SSNIP 评估已有市场支配地位的企业（滥用市场支配地位案而非并购案），其现行价格早已被抬到垄断高位、需求弹性偏大，再加 `5%` 必然大亏，从而把相关市场错划得过宽、放跑真垄断者！\n\n依据：[European Commission: Competition Policy & Merger Control Framework](https://competition-policy.ec.europa.eu/mergers_en)；[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)\n\n## 二、转流率与单边涨价压力 GUPPI：超越 HHI 的差异化并购审查\n\n在高度差异化的消费品、软件或汽车赛道，即使两家并购方在宽口径市场份额不高，只要互为消费者心目中**第一与第二近邻替代品**，合并后依然会猛烈涨价！Salop 与 Moresi（2009）提出的 **转流率与单边涨价压力 GUPPI** （Gross Upward Pricing Pressure Index）绕开市场划界争议，直接测算合并内部化效应：\n\n- **转流率（$$D_{1 \\to 2}$$）**：当产品 1 涨价流失 `100` 名顾客时，改买并购伙伴产品 2 的比例。合并前这批客流属于纯粹损失；合并后他们留在同一集团口袋，为涨价提供了隐性回血！\n- **GUPPI 与净涨价压力（UPP）**：\n\n$$\n\\begin{aligned}\n\\text{GUPPI}_1 &= D_{1 \\to 2} \\cdot m_2 \\cdot \\frac{P_2}{P_1} \\\\\n\\text{UPP}_1 &= D_{1 \\to 2}(P_2 - MC_2) - E_1 \\cdot MC_1\n\\end{aligned}\n$$\n\n监管实战中，`GUPPI` 超过 `5%–10%` 即亮红灯！要想让净涨价压力 $$\\text{UPP}_1 \\le 0$$，合并必须实现至少 $$E_1^* = D_{1 \\to 2}(P_2 - MC_2)/MC_1$$ 的**单位边际成本协同下降**（注：仅裁员省固定总部费用不会拉低短期定价，无法计入有效抵消）。\n\n依据：[European Commission: Competition Policy & Merger Control Framework](https://competition-policy.ec.europa.eu/mergers_en)；[OpenAlex 高引学术流 · 宏观经济、产业组织、全球价值链、机制设计与劳动力市场](https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 三、纵向封锁与排他性交易评估，及双边平台反垄断界定难题\n\n1. **纵向封锁与排他性交易评估**：纵向并购虽可能消除双重加价，却也可能引发**投入品封锁**（断供或抬高对手采购成本 RRC）或**客户封锁**（排他性“二选一”）。欧盟非横向合并指南坚持 **能力—动机—效果** 三步严谨验核：\n\n| 纵向封锁审查步骤 | 核心拷问的问题 | 关键量化证据与抗辩边界 |\n|---|---|---|\n| **第一步：能力（Ability）** | 上游投入品是否属不可或缺的核心瓶颈且对手缺乏替代二供？ | 上游市占率、转换成本、技术专利与替代产能周期 |\n| **第二步：动机（Incentive）** | 断供对手赚到的下游新增利润，能否盖过上游损失的批发利润？ | 纵向封锁算术：下游客群夺回率须超过 $$m_{\\text{上游}} / m_{\\text{下游}}$$ |\n| **第三步：效果（Effect）** | 封锁是否实质性削弱下游有效竞争并推高最终消费者价格？ | 对比消除双重加价（EDM）降价红利 vs 抬高对手成本（RRC）净效应 |\n\n2. **双边平台反垄断界定难题**：面向消费者端免费（$$P_C = 0$$）、靠商户抽佣或广告变现的匹配平台（Alvin Roth 市场设计；Rochet & Tirole 双边市场理论；*Ohio v. American Express* 经典判例），直接击穿了传统单边工具：① **零价格令 SSNIP 失效**（`0 × 5% = 0`），须改用 **SSNDQ**（小幅显著非临时质量下降测试）观测广告密度提升或隐私削弱下的用户流失；② **跨边间接网络效应**使两侧定价高度耦合——向商户提价若削减商户丰富度，会反噬消费者留存并拖垮平台自身；③ **多栖（Multi-homing）约束**至关重要——若消费者和商户可零成本同时使用两三个竞品平台，看似高份额的单一平台实际上很难肆意提价，因此监管重点常指向限制多栖的排他“二选一”条款与算法自我优待。\n\n依据：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[European Commission: Competition Policy & Merger Control Framework](https://competition-policy.ec.europa.eu/mergers_en)\n\n## 四、纯 Python 仿真：SSNIP 边界收敛、GUPPI 与纵向封锁算术\n\n下方零依赖 Python 3 脚本贯通反垄断审查三大定量核验：① 3 档候选市场 `5%` SSNIP 临界损失对比；② 非对称差异化品牌并购的 `GUPPI` 与抵消涨价所需最小边际降本率 `E*`；③ 上下游纵向投入封锁临界夺回率与净损益测算：\n\n```python\nt = 0.05\ncands = [(\"狭窄市场(仅高端旗舰)\", 0.50, 2.8), (\"中等市场(中高端合并)\", 0.42, 1.8), (\"宽口径市场(全品类)\", 0.35, 1.1)]\nfor name, m, eps in cands:\n    cl, al = t / (t + m), t * eps\n    print(f\"SSNIP {name}: m={m*100:.0f}%, CL={cl*100:5.2f}%, AL={al*100:5.2f}% -> {'构成相关市场' if al < cl else '需扩大边界'}\")\n\np1, mc1, p2, mc2 = 100.0, 60.0, 110.0, 60.5\nm1, m2 = (p1 - mc1) / p1, (p2 - mc2) / p2\nd12, d21 = 0.35, 0.28\ng1, g2 = d12 * m2 * (p2 / p1), d21 * m1 * (p1 / p2)\ne1, e2 = (d12 * (p2 - mc2)) / mc1, (d21 * (p1 - mc1)) / mc2\nprint(f\"产品1: m1={m1*100:.1f}%, GUPPI1={g1*100:.2f}%, 零涨价需降本E1*={e1*100:.2f}%\")\nprint(f\"产品2: m2={m2*100:.1f}%, GUPPI2={g2*100:.2f}%, 零涨价需降本E2*={e2*100:.2f}%\")\n\nu_m, d_m, lost_q = 30.0, 90.0, 1000\nprint(f\"纵向封锁临界夺回率 = {u_m:.0f}/{d_m:.0f} = {u_m/d_m*100:.1f}%\")\nfor rec in [0.20, 0.45]:\n    net = lost_q * (rec * d_m - u_m)\n    print(f\"  夺回率={rec*100:.0f}%: 净收益={net:+,.0f}元 -> {'有封锁动机(高危)' if net > 0 else '封锁自损(无动机)'}\")\n```\n\n| 反垄断定量核验模块 | 核心参数设定 | 关键计算输出 | 监管判定结论 |\n|---|---|---|---|\n| **SSNIP 狭窄市场** | $$m = 50\\%, |\\varepsilon| = 2.8, t = 5\\%$$ | `CL = 9.09%` < `AL = 14.00%` | 涨价亏本，边界过窄须扩大 |\n| **SSNIP 中等市场** | $$m = 42\\%, |\\varepsilon| = 1.8, t = 5\\%$$ | `CL = 10.64%` > **`AL = 9.00%`** | **收敛！中高端合并构成最小相关市场** |\n| **横向合并 GUPPI** | `D12 = 0.35, m2 = 45%, P2/P1 = 1.1` | **`GUPPI1 = 17.33%`**, `GUPPI2 = 10.18%` | 双双破 `10%` 红线，须降本 `28.88% / 18.51%` 方可抵消 |\n| **纵向投入封锁** | 上游毛利 `30` vs 下游毛利 `90` | 临界夺回率 **`33.3%`** | 夺回 `20%` 亏 `12,000` 元（无动机）；夺回 `45%` 赚 **`+10,500` 元（高危）** |\n\n依据：[European Commission: Competition Policy & Merger Control Framework](https://competition-policy.ec.europa.eu/mergers_en)；[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)\n\n## 使用时注意\n\n- **GUPPI 只是初筛气压计而非最终涨价幅度**：它测算的是合并方在竞争对手价格不变时的边际激励，真实均衡涨价还取决于需求曲率（传导率 Pass-through）、竞争对手跟涨反应与新进入壁垒。\n- **反垄断评估重实质效果而非标签**：无论是横向并购还是生态平台监管，最终落脚点是消费者价格、质量、创新与长期竞争活力，须避免脱离具体数据空谈份额或阴谋论。\n\n参考权威来源：[European Commission: Competition Policy & Merger Control Framework](https://competition-policy.ec.europa.eu/mergers_en)；[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)；[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[OpenAlex 高引学术流 · 宏观经济、产业组织、全球价值链、机制设计与劳动力市场](https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成反垄断与产业组织研究情境，仅用于方法论训练，不构成具体法律或商业并购建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "ec-competition-mergers",
+        "version": "d65306d1f237d8d7ff0b14ff52defcfc0b4578eaca4f5fc14476bfa5da8119fa",
+        "title": "European Commission: Competition Policy & Merger Control Framework",
+        "author": "European Commission · DG Competition",
+        "url": "https://competition-policy.ec.europa.eu/mergers_en",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "欧盟委员会竞争总司合并控制框架与指南，提供横向合并 HHI/ΔHHI 门槛、SSNIP 相关市场界定、单边效应与纵向封锁评估标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-1401-micro",
+        "version": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec",
+        "title": "MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)",
+        "author": "MIT OpenCourseWare · Jonathan Gruber",
+        "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Jonathan Gruber 微观经济学核心公开课，严谨推导垄断定价、双重加价、古诺/伯特兰寡头博弈与反垄断福利分析。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "stanford-market-design",
+        "version": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1",
+        "title": "Stanford Market Design & Matching Theory (Alvin Roth)",
+        "author": "Stanford University · Alvin Roth",
+        "url": "https://web.stanford.edu/~alroth/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "斯坦福大学 Alvin Roth 市场设计公开课与研究体系，提供双边匹配、跨边网络外部性与现代数字平台监管经济学视角。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-econ-policy-io",
+        "version": "7bcdf04d3d63f69ce7f69b942b03f116ab70d8707a57157a6f428ef0613b734a",
+        "title": "OpenAlex 高引学术流 · 宏观经济、产业组织、全球价值链、机制设计与劳动力市场",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 高引学术文献检索流，持续追踪宏观政策评估、产业组织、贸易冲击与劳动力市场自然实验的最新高被引实证研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "两家定位相近的中高端功能饮料品牌 A 与 B 宣布合并。虽然两家合并后在整个“广义非酒精饮品市场”份额合计仅 `12%`，但消费者调研显示：当品牌 A 涨价 `5%` 时，流失的顾客中有 `35%` 直接转向买品牌 B（且 B 的边际毛利率高达 `45%`）。依据现代反垄断经济学，竞争监管机构为何仍可能高度警惕该并购？",
+    "options": [
+      "因为 A 与 B 互为最紧密替代品（高转流率 + 高毛利率），合并后原本流向 B 的客群被“内部化”留在集团口袋，产生高达 17% 以上的单边涨价压力（GUPPI），单看宽口径市场份额会严重低估涨价伤害。",
+      "因为只要总市场份额低于 15%，按照反垄断铁律任何横向并购都自动无条件豁免，监管机构不会看转流率。",
+      "因为合并后毛利率高的品牌会自动把售价降到边际成本，引发恶性价格战。"
+    ],
+    "correctIndex": 0,
+    "explanation": "在差异化品牌竞争中，单靠宽口径 HHI 极易漏判紧密替代品合并的涨价动机。现代欧美审查核心工具 **转流率与单边涨价压力 GUPPI** 直接测算合并内部化效应：只要转流率 $$D_{1 \to 2}$$ 与对手毛利率 $$m_2$$ 均高，即便总盘份额看似不大，合并后集团仍具强烈单边提价激励。"
+  },
+  "concepts": [
+    "SSNIP 假定垄断者测试",
+    "转流率与单边涨价压力 GUPPI",
+    "纵向封锁与排他性交易评估",
+    "双边平台反垄断界定难题"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成产业组织与行业结构第 4 节编审：含 SSNIP 临界损失与玻璃纸谬误、GUPPI 与 UPP 效率抵消、纵向封锁三步检验、双边平台反垄断边界、纯 Python 仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "ec-competition-mergers": "d65306d1f237d8d7ff0b14ff52defcfc0b4578eaca4f5fc14476bfa5da8119fa",
+      "mit-1401-micro": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec",
+      "stanford-market-design": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1",
+      "openalex-econ-policy-io": "7bcdf04d3d63f69ce7f69b942b03f116ab70d8707a57157a6f428ef0613b734a"
+    },
+    "sourceUrls": {
+      "ec-competition-mergers": "https://competition-policy.ec.europa.eu/mergers_en",
+      "mit-1401-micro": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/",
+      "stanford-market-design": "https://web.stanford.edu/~alroth/",
+      "openalex-econ-policy-io": "https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "3d30edb1e25af89ff4f38737f95293b0e2c8ed2e4a011a09fbb2da8ca3ce6d83"
+  }
+}

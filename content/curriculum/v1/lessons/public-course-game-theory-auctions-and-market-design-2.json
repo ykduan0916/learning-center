@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-game-theory-auctions-and-market-design-2",
+      "version": "3.0.0",
+      "title": "序贯博弈、子博弈精炼均衡（SPE）、可信承诺与重复博弈合作维持",
+      "subtitle": "用博弈树逆向归纳剔除含空头威胁的伪纳什均衡，拆解“破釜沉舟”如何把不可信威胁变为可信承诺，并用纯 Python 仿真斯塔克伯格先动优势、无限重复合谋门槛与含噪冷酷触发的崩塌。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-2-goal-1",
+          "statement": "用博弈树逆向归纳剔除含空头威胁的伪纳什均衡，求出唯一子博弈精炼均衡（SPE）并分析先动优势 vs 后动优势。",
+          "evidence": "能在市场进入阻挠与双寡头产量博弈中准确执行逆向归纳，识别不可信威胁并设计改变未来支付的可信承诺机制。"
+        },
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-2-goal-2",
+          "statement": "在无限重复博弈中推导冷酷触发（Grim Trigger）维持合谋或长期合作的临界贴现因子 δ*，并比较有限期逆向瓦解。",
+          "evidence": "精确推导临界贴现因子并运行含观测噪声的重复博弈仿真，说明为何有限期合作会逆向瓦解以及为何冷酷触发在噪声下脆弱。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-2-start-1",
+          "statement": "已完成静态博弈与纳什均衡基础，熟悉折现因子与等比数列求和公式。",
+          "checkPrompt": "某在位巨头放话“只要新对手敢进入我的市场，我就拼死打血亏价格战让你颗粒无收”，但真进入后，在位者选择“默许共存”能赚 `5` 亿而“打价格战”自己要倒亏 `2` 亿。新对手应该被这句狠话吓退吗？",
+          "ifUnknown": "先完成起点自测分辨口头狠话与子博弈精炼均衡，再深入学习动态博弈、可信承诺与重复博弈。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含市场进入阻挠博弈树、斯塔克伯格先动优势、无限重复冷酷触发临界贴现因子推导与纯 Python 含噪仿真。"
+      },
+      "materials": [
+        {
+          "id": "yale-econ159-game",
+          "version": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914"
+        },
+        {
+          "id": "core-econ-micro",
+          "version": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127"
+        },
+        {
+          "id": "nyu-quant-econ",
+          "version": "caf240b338bc6a269f4482ba11cb3ef9901768dcd19b923f1574385fb41d41de"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "两家航运巨头在某主干航线进行无限期重复博弈（每期折现因子均为 $$\\delta \\in (0, 1)$$）。每期市场若双方默契控运力维持高运价（合作），各得利润 $$\\pi_C = 100$$ 百万元；若一方偷偷降价抢单而另一方守约，背叛者当期暴赚 $$\\pi_D = 150$$ 百万元、守约者仅得 `30` 百万元；若双方陷入全面运价战（单期纳什均衡），各得 $$\\pi_N = 60$$ 百万元。\n\n请完成三步推导与政策诊断：\n1. 写出采用 **无限重复博弈与冷酷触发策略**（Grim Trigger：初始合作，一旦发现对方背叛则永远转为运价战）维持长期合作的激励相容不等式，求出临界 **贴现因子合作门槛** $$\\delta^*$$；\n2. 若行业进入高速萎缩期（每期继续运营的概率骤降至 `40%`），或者航运联盟被反垄断法强制要求每月公开运价明细且成员从 `2` 家扩增至 `5` 家（背叛一次可抢走全部 `4` 家对手的份额，令 $$\\pi_D$$ 飙升至 `220`），合作门槛 $$\\delta^*$$ 会如何变化？卡特尔合谋更稳固还是更易瓦解？\n3. 如果两家巨头提前签了明确终止日期的 `10` 年联营协议（有限期且完全信息），用逆向归纳预测第 `1` 年会发生什么？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "冷酷触发条件为合作现值 $$\\frac{\\pi_C}{1-\\delta} \\ge \\pi_D + \\frac{\\delta \\pi_N}{1-\\delta}$$，化简即得 $$\\delta^* = \\frac{\\pi_D - \\pi_C}{\\pi_D - \\pi_N}$$。有限期完全信息重复囚徒困境须从最后一期第 `10` 年倒推。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **临界贴现因子推导**：合作无限期现值为 $$\\frac{100}{1 - \\delta}$$，当期背叛并触发永久运价战的现值为 $$150 + \\frac{60 \\delta}{1 - \\delta}$$。令前者不小于后者：$$100 \\ge 150(1 - \\delta) + 60\\delta \\implies 90\\delta \\ge 50 \\implies \\delta^* = \\frac{150 - 100}{150 - 60} = \\frac{5}{9} \\approx 0.5556$$。只要贴现因子 $$\\delta \\ge 5/9$$，长期合作即可自我维持。\n2. **门槛变动与卡特尔瓦解**：\n   - 行业萎缩令继续博弈概率降至 `0.40 < 0.5556`，未来惩罚权重暴跌，两家公司立刻在当期抢跑降价；\n   - 成员扩增令背叛短期暴利 $$\\pi_D$$ 升至 `220` 时，新门槛飙升至 $$\\delta^* = \\frac{220 - 100}{220 - 60} = \\frac{120}{160} = 0.75$$，合谋难度大增（参与者越多，卡特尔越脆弱！）；而价格高度透明虽加快发现背叛的速度（降低延迟），但竞争监管往往利用扩大参与主体与“宽大举报免罚（Leniency Program）”瓦解合谋。\n3. **有限期逆向瓦解**：在第 `10` 年（最后一期）不存在未来惩罚，双方唯一占优策略是背叛；既然第 `10` 年注定背叛，第 `9` 年守约也换不来第 `10` 年的合作，于是第 `9` 年也背叛……一路倒推回第 `1` 年，合作彻底崩盘！这就是“终局效应（End-Game Effect）”——想维持长期合作，结束时点必须是不确定的。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-game-theory-auctions-and-market-design-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-game-theory-auctions-and-market-design-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某在位巨头放话“只要新对手敢进入我的市场，我就拼死打血亏价格战让你颗粒无收”，但真进入后，在位者选择“默许共存”能赚 `5` 亿而“打价格战”自己要倒亏 `2` 亿。新对手应该被这句狠话吓退吗？",
+      "transfer": {
+        "id": "public-course-game-theory-auctions-and-market-design-2-transfer",
+        "version": "3.0.0",
+        "prompt": "在区域电池制造市场上，在位者甲目前独享 `10` 亿元垄断利润，潜在对手乙正考虑是否建厂进入。若乙进入且甲选择“默许共存”，双方各赚 `4` 亿元；若甲发起“全面价格战”，甲亏 `1` 亿元、乙亏 `3` 亿元；若乙放弃进入，甲赚 `10` 亿、乙得 `0`。\n\n甲的顾问提出两套阻挠策略：\n- **方案一（发布会放狠话）**：召开盛大发布会宣称“不惜一切代价捍卫份额”；\n- **方案二（不可逆产能承诺）**：在乙做建厂决策之前，提前投入 `3` 亿元不可回收资本扩建超额专用产线，使得一旦乙进入，该产线低边际成本将让甲打价格战的后续经营利润从 `-1` 亿元跃升至 `+5` 亿元（扣除已沉没的 `3` 亿元投资，总净收益仍为 `+2` 亿；而若默许共存，受高额闲置折旧拖累，甲后续经营利润仅 `+3` 亿元）。\n\n请用 **逆向归纳与子博弈精炼均衡 SPE** 与 **不可信威胁与可信承诺** 对比两套方案的博弈树结果，并指出产能承诺在何种条件下反而会反噬在位者。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的博弈树逆向归纳与承诺机理推导",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "可信承诺的成本边界与反噬风险",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **方案一失效（不可信威胁）**：进入子博弈中，甲面对“默许赚 `4` 亿 vs 开战亏 `1` 亿”，理性选择必然是默许；口头狠话不改变事后支付，因此 `(放弃进入, 开战)` 虽然是静态纳什均衡，但绝不是子博弈精炼均衡（SPE）。乙一眼看穿并果断进入，唯一 SPE 为 `(进入, 默许)`，甲仅得 `4` 亿。\n2. **方案二生效（可信承诺重塑子博弈）**：提前砸下 `3` 亿沉没专用产线后，无论乙进不进入，这 `3` 亿都已沉没不影响事后边际决策。在乙进入后的子博弈里，甲比较事后经营利润：“开战 `+5` 亿 > 默许 `+3` 亿”！于是“一旦进入必开战”变成了绝对可信的理性选择。乙逆向归纳发现进入必亏 `3` 亿，理性选择“放弃进入”，甲最终独享 `10 - 3 = 7` 亿元净利润（严格高于不建厂被迫共存的 `4` 亿元）！\n3. **反噬边界**：可信承诺绝非无成本魔术。若行业技术迭代极快导致超额专用产线迅速过时，或竞争对手并未观看到甲的真实沉没成本（信息不透明），抑或对手因资金实力更强硬闯进入，甲不仅损失 `3` 亿沉没资本，还被自己绑死在惨烈价格战上无法脱身。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "博弈树逆向归纳、SPE 求解与可信承诺设计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把含空头威胁的静态纳什均衡当成序贯博弈真实预测，或误以为口头声明能改变事后子博弈决策。"
+            },
+            {
+              "level": 1,
+              "description": "能用逆向归纳剔除不可信威胁，但未能准确核算不可逆沉没投资如何翻转事后最优反应或区分先动/后动优势。"
+            },
+            {
+              "level": 2,
+              "description": "精准运用逆向归纳求解唯一子博弈精炼均衡（SPE），清晰论证“减少自身未来退路”的可信承诺逻辑与斯塔克伯格先动优势边界。"
+            }
+          ],
+          "remediation": "重读第 1 节市场进入阻挠与斯塔克伯格产能承诺对比，用博弈树末端向前倒推的方法重做两步转移练习。",
+          "goalIds": [
+            "public-course-game-theory-auctions-and-market-design-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "重复博弈合作门槛推导与含噪触发策略比较",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆有限期与无限期重复博弈结论，或不会建立现值不等式求解临界贴现因子。"
+            },
+            {
+              "level": 1,
+              "description": "能套用冷酷触发公式算出 δ*，但未理解不完全观测噪声为何会让永久惩罚策略崩溃。"
+            },
+            {
+              "level": 2,
+              "description": "完整推导临界贴现因子合作门槛并解释其比较静态，结合 Python 含噪仿真准确比较冷酷触发、以牙还牙与有限期宽容惩罚的稳健性。"
+            }
+          ],
+          "remediation": "复跑第 3 节重复博弈与 5% 观测噪声仿真脚本，对照冷酷触发与两期宽容策略的长期平均利润差距。",
+          "goalIds": [
+            "public-course-game-theory-auctions-and-market-design-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "动态博弈与重复合作推演采用分项量规自评，程序检查提交完整度；教学示例均为合成参数，不构成反垄断合规或企业竞争战略建议。"
+    },
+    "dataset": {
+      "id": "public-course-game-theory-auctions-and-market-design-2-scenario",
+      "version": "3.0.0",
+      "title": "双寡头古诺/斯塔克伯格对比与无限重复合谋含噪仿真情境",
+      "provenance": "基于耶鲁 ECON 159、CORE Econ 与 QuantEcon 动态博弈框架构建的教学合成情境。",
+      "purpose": "检验学习者对先动产能承诺、冷酷触发临界贴现因子以及观测噪声下触发策略稳健性的定量分析能力。",
+      "grain": "1 组线性需求双寡头（P=120-Q, MC=24）的 3 种竞争均衡，5 档贴现因子检验，以及 5% 观测噪声下 500 次×100 期蒙特卡洛对照。",
+      "coverage": "覆盖产量、单期利润、先动增利幅度、临界贴现因子 δ*=9/17、合作与背叛现值，以及三种触发策略的含噪均值利润。",
+      "timeSemantics": "序贯二阶段动态博弈与离散无限期重复博弈仿真，无实盘行业数据依赖。",
+      "limitations": [
+        "斯塔克伯格模型假定领导者产量承诺不可逆且被跟随者完全观测；若产量可事后暗中修改，先动优势立刻退回古诺均衡。",
+        "无名氏定理（Folk Theorem）说明高贴现因子下存在无穷多个合作均衡，无法仅凭理论唯一预测市场最终落在哪一档价格上。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 序贯博弈、子博弈精炼均衡（SPE）、可信承诺与重复博弈合作维持\n\n上一节的静态博弈假设双方蒙眼同时出牌；但真实商业竞争中，建厂扩产、价格宣战、供应链长协全都是 **有先后顺序且反复打交道** 的动态博弈。依据耶鲁大学 ECON 159 博弈论公开课、CORE Econ 与 QuantEcon 动态博弈框架，本节用 **逆向归纳与子博弈精炼均衡 SPE** 戳穿空头狠话，剖析 **不可信威胁与可信承诺** 如何重塑格局，并用纯 Python 仿真 **无限重复博弈与冷酷触发策略** 的 **贴现因子合作门槛** 及现实噪声下的策略演进。\n\n## 学完能做什么\n\n- 用博弈树逆向归纳剔除含空头威胁的伪纳什均衡，求出唯一子博弈精炼均衡（SPE）并分析先动优势 vs 后动优势。\n- 在无限重复博弈中推导冷酷触发（Grim Trigger）维持合谋或长期合作的临界贴现因子 δ*，并比较有限期逆向瓦解。\n\n## 一、逆向归纳与子博弈精炼均衡 SPE：拆穿空头威胁\n\n诺奖得主 Reinhard Selten 提出了一个直击商业灵魂的“市场进入阻挠博弈”：潜在进入者先决定“进入”或“放弃”；若进入，在位巨头再决定“打价格战”或“默许共存”。支付为：放弃得 `(0, 10)`；进入且默许得 `(4, 4)`；进入且开战得 `(-3, -1)`。\n\n如果硬把它写成静态支付矩阵，竟然存在两个纳什均衡：`(进入, 默许)` 与 `(放弃, 开战)`！为什么 `(放弃, 开战)` 会混进静态均衡？因为只要进入者被吓得不敢进，在位者“开战”的狠话永远不会被兑现检验，于是没人偏离。但在动态博弈树里，这句狠话是 **不可信威胁（Non-Credible Threat）**——一旦进入者真的进来了，在位者站在子博弈决策节点上，面对“默许赚 `4` vs 开战亏 `1`”，理性人绝不会自断手脚去打价格战！\n\n为此，Selten 提出 **逆向归纳与子博弈精炼均衡 SPE**：从博弈树最末端节点倒推，要求策略组合在 **每一个子博弈（包括均衡路径之外未到达的节点）上都必须构成纳什均衡**。倒推两步，空头均衡 `(放弃, 开战)` 被精准清除，唯一幸存的 SPE 是 `(进入, 默许)`。\n\n如何把 **不可信威胁与可信承诺** 翻转过来？答案是反直觉的 **“项羽破釜沉舟”法则——主动砍掉自己未来的退路，反而会提升你的博弈力量**！典型商业案例包括：\n- **不可逆产能投资（斯塔克伯格先动优势）**：在需求 $$P = 120 - Q$$、边际成本 $$c = 24$$ 的双寡头市场，同时决策（古诺均衡）下各产 `32`、各赚 `1,024`；但若先动者提前建好不可逆的 `48` 单位专用产线（斯塔克伯格领导者），后动者只能沿最优反应函数 $$q_2^*(q_1) = (96 - q_1)/2$$ 缩产至 `24`，结果先动者利润飙升至 `1,152`、后动者暴跌至 `576`！\n- **何时反而存在“后动优势”？** 并非永远先下手为强！在差异化产品价格竞争（伯特兰互补反应）或技术路线高度不确定的新市场里，先动者定价或研发投入会暴露底牌，后动者既能搭便车规避试错沉没成本，又能精准微调低价收割，形成显著的后动优势。\n\n依据：[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)；[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)\n\n## 二、有限期瓦解 vs 无限重复博弈与冷酷触发策略\n\n单次囚徒困境注定背叛，但如果两家企业长期反复打交道，能否靠“未来的报复预期”自发维持合作？答案严格取决于 **博弈有没有明确的终点**：\n1. **有限期重复博弈的逆向瓦解**：若双方确知只合作整整 `T` 期且信息完全，第 `T` 期没有明天，背叛是唯一占优解；于是第 `T-1` 期守约也无法换来第 `T` 期的善意，理性人提前在第 `T-1` 期抢跑背叛……一路倒推回第 `1` 期，合作彻底崩塌（职场“临近离职摆烂”和合同到期前违约激增正是此理）。\n2. **无限重复博弈与冷酷触发策略（Grim Trigger）**：只要每一期结束后都有概率 $$\\delta \\in (0, 1)$$ 继续下一轮交易（$$\\delta$$ 同时刻画耐心折现率与关系存续概率），**未来的阴影（Shadow of the Future）** 就能锁死背叛冲动！设合作单期赚 $$\\pi_C$$、单期偷跑背叛暴赚 $$\\pi_D$$、触发永久惩罚（回归单期纳什均衡）每期赚 $$\\pi_N$$（满足 $$\\pi_D > \\pi_C > \\pi_N$$）。冷酷触发要求长期合作的折现总现值不低于“捞一票就挨永久打压”的背叛现值：\n\n$$\n\\begin{aligned}\n\\frac{\\pi_C}{1 - \\delta} &\\ge \\pi_D + \\frac{\\delta \\pi_N}{1 - \\delta} \\\\\n\\delta &\\ge \\delta^* = \\frac{\\pi_D - \\pi_C}{\\pi_D - \\pi_N}\n\\end{aligned}\n$$\n\n这就是著名的 **贴现因子合作门槛** $$\\delta^*$$（无名氏定理 Folk Theorem 的核心定量形式）：市场越稳定、利率越低、交易频次越高（$$\\delta$$ 越接近 `1`），或背叛短期甜头 $$(\\pi_D - \\pi_C)$$ 越小、惩罚落差 $$(\\pi_D - \\pi_N)$$ 越狠，长期合作就越稳固。\n\n依据：[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)\n\n## 三、纯 Python 仿真：斯塔克伯格先动优势、合作门槛与噪声崩塌\n\n冷酷触发在完美观测下威慑力最强，但现实商业世界充满 **误判噪声**（例如一次普通的季节性需求下滑，可能被对手误读为“你在暗中降价抢单”）。下面用零依赖 Python 3 联合仿真：① 线性双寡头（$$P = 120 - Q, \\ c = 24$$）下的古诺、斯塔克伯格与合谋利润，算出精确临界贴现因子 $$\\delta^* = 9/17$$；② 模拟 `5%` 观测误差下，冷酷触发（Grim）、以牙还牙（TFT）与“两期有限惩罚后恢复合作”（宽容触发）的 100 期长期平均利润大比拼：\n\n```python\nimport random\n\nA, mc = 120.0, 24.0\nq_n = (A - mc) / 3.0\npi_N = (A - 2 * q_n - mc) * q_n\nq_L = (A - mc) / 2.0\nq_F = (A - mc - q_L) / 2.0\npi_L = (A - q_L - q_F - mc) * q_L\npi_F = (A - q_L - q_F - mc) * q_F\nq_c = (A - mc) / 4.0\npi_C = (A - 2 * q_c - mc) * q_c\nq_d = (A - q_c - mc) / 2.0\npi_D = (A - q_c - q_d - mc) * q_d\npi_sucker = (A - q_c - q_d - mc) * q_c\ndelta_star = (pi_D - pi_C) / (pi_D - pi_N)\n\nprint(f\"古诺均衡: q={q_n:.0f}, pi_N={pi_N:.0f}\")\nprint(f\"斯塔克伯格: 领导者 qL={q_L:.0f}(pi={pi_L:.0f}), 跟随者 qF={q_F:.0f}(pi={pi_F:.0f})\")\nprint(f\"合谋与背叛: qC={q_c:.0f}(pi_C={pi_C:.0f}), 背叛 qD={q_d:.0f}(pi_D={pi_D:.0f})\")\nprint(f\"冷酷触发临界贴现因子 delta* = {delta_star:.4f} (9/17)\")\n\nprint(\"\\n--- 不同贴现因子下的合作 vs 背叛现值 ---\")\nfor d in [0.40, 0.50, 0.55, 0.70, 0.85]:\n    pv_c = pi_C / (1.0 - d)\n    pv_d = pi_D + d * pi_N / (1.0 - d)\n    tag = \"合作稳固\" if pv_c >= pv_d else \"背叛占优\"\n    print(f\"delta={d:.2f}: PV(合作)={pv_c:7.1f} vs PV(背叛)={pv_d:7.1f} -> {tag}\")\n\nrng = random.Random(42)\ndef sim_noisy(mode, rounds=100, trials=500, noise=0.05):\n    total = 0.0\n    for _ in range(trials):\n        grim, punish_left, o1_prev, o2_prev = False, 0, \"C\", \"C\"\n        for _ in range(rounds):\n            if mode == \"Grim\":\n                a1 = a2 = \"D\" if grim else \"C\"\n            elif mode == \"Forgive2\":\n                a1 = a2 = \"D\" if punish_left > 0 else \"C\"\n            else:\n                a1, a2 = o2_prev, o1_prev\n            if a1 == \"C\" and a2 == \"C\": total += pi_C\n            elif a1 == \"D\" and a2 == \"C\": total += pi_D\n            elif a1 == \"C\" and a2 == \"D\": total += pi_sucker\n            else: total += pi_N\n            o1 = (\"D\" if a1 == \"C\" else \"C\") if rng.random() < noise else a1\n            o2 = (\"D\" if a2 == \"C\" else \"C\") if rng.random() < noise else a2\n            if mode == \"Grim\" and (o1 == \"D\" or o2 == \"D\"): grim = True\n            if mode == \"Forgive2\":\n                if punish_left > 0: punish_left -= 1\n                elif o1 == \"D\" or o2 == \"D\": punish_left = 2\n            o1_prev, o2_prev = o1, o2\n    return total / (trials * rounds)\n\nprint(\"\\n--- 5% 观测噪声下三类触发策略 100 期场均利润 ---\")\nfor m, label in [(\"Grim\", \"冷酷触发\"), (\"TFT\", \"以牙还牙\"), (\"Forgive2\", \"两期宽容\")]:\n    print(f\"{label} ({m}): 场均利润 = {sim_noisy(m):.1f}\")\n```\n\n| 重复博弈评估维度 | 数值结果 | 核心博弈洞见 |\n|---|---|---|\n| 斯塔克伯格先动增利 | `1,152` vs 古诺 `1,024`（`+12.5%`） | 不可逆扩产迫使后动者缩产至 `24`，利润腰斩至 `576` |\n| 临界贴现门槛 $$\\delta^*$$ | `0.5294`（$$9/17$$） | $$\\delta = 0.50$$ 时背叛现值 `2,320.0 > 2,304.0`；$$\\delta = 0.55$$ 反转合作稳固 |\n| 5% 噪声 · **冷酷触发** | 场均利润 **`1,038.4`** | 一次误判即永世价格战，几乎跌回纳什谷底 `1,024` |\n| 5% 噪声 · **以牙还牙** | 场均利润 `1,090.0` | 单次误判引发交替报复回声，损失一半合作红利 |\n| 5% 噪声 · **两期宽容** | 场均利润 **`1,131.7`** | 短期惩戒后自动重启合作，逼近理想合作上限 `1,152` |\n\n这正是诺奖级研究（Green & Porter 1984，Robert Axelrod 锦标赛）给现实商业与供应链治理的最深启示：**在充满噪声的真实市场里，好策略必须同时具备“善良（先合作）、可激怒（遇背叛立刻惩戒）、宽容（有限惩罚后给台阶恢复）与清晰（规则透明）”四大品格**；冷酷触发的永久拉黑反而最具自毁性。\n\n依据：[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)；[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 使用时注意\n\n- 重复博弈维持的合作是把双刃剑：在上下游供应链与团队协作中它创造信任红利，但在同业寡头间它演化为损害消费者的隐性价格卡特尔，因此各国反垄断法严厉打击价格合谋并通过“首位举报免罚”制度拉低合谋稳定性。\n- 有限期重复博弈在真实人类实验中往往在前中期依然维持相当比例的合作（声誉效应与不完全信息下的“疯子类型”），不要把完全信息逆向瓦解直接当成现实百分百发生的铁律。\n\n参考权威来源：[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)；[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)；[QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）](https://python.quantecon.org/intro.html)。\n\n教学案例与仿真参数均为合成研究情境，仅用于动态博弈论方法论训练，不构成企业定价合谋或反垄断合规建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "yale-econ159-game",
+        "version": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914",
+        "title": "Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)",
+        "author": "Open Yale Courses · Ben Polak",
+        "url": "https://oyc.yale.edu/economics/econ-159",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统讲授博弈树、逆向归纳、子博弈精炼均衡（SPE）、可信承诺、有限期瓦解与无限重复博弈冷酷触发策略。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "core-econ-micro",
+        "version": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127",
+        "title": "CORE Econ: The Economy 2.0 — Microeconomics",
+        "author": "CORE Econ (UCL / Oxford Consortium)",
+        "url": "https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "结合企业市场进入竞争、长期商业关系与反垄断案例阐释序贯决策与动态合作激励。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyu-quant-econ",
+        "version": "caf240b338bc6a269f4482ba11cb3ef9901768dcd19b923f1574385fb41d41de",
+        "title": "QuantEcon Python 量化经济与随机过程权威公开教材（Sargent & Stachurski）",
+        "author": "QuantEcon · Thomas Sargent & John Stachurski",
+        "url": "https://python.quantecon.org/intro.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供动态博弈、重复博弈折现现值递归求解与含随机噪声策略仿真的计算经济学范式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在市场进入阻挠序贯博弈中，潜在进入者进入后，在位者选择“默许共存”可赚 `4` 亿元，选择“打价格战”自己亏 `1` 亿元、进入者亏 `3` 亿元；若进入者放弃进入，在位者独享 `10` 亿元。若没有事前不可逆承诺，该博弈唯一的子博弈精炼均衡（SPE）是什么？",
+    "options": [
+      "（放弃进入，开战）——因为只要在位者放出狠话，进入者就会被吓退。",
+      "（进入，开战）——在位者为了维护面子一定会发起血亏价格战。",
+      "（进入，默许共存）——因为进入后的子博弈里，默许赚 4 亿严格优于开战亏 1 亿，口头开战属于不可信威胁，逆向归纳将其剔除。"
+    ],
+    "correctIndex": 2,
+    "explanation": "按逆向归纳法从进入后的子博弈倒推，在位者的理性最优反应是选择“默许共存”（`4 > -1`）；因此“若进入必开战”是不可信威胁，无法阻止理性对手进入。唯一子博弈精炼均衡是（进入，默许共存）；在位者唯有通过事前不可逆专用投资改变事后子博弈支付，才能将威胁转化为可信承诺。"
+  },
+  "concepts": [
+    "逆向归纳与子博弈精炼均衡 SPE",
+    "不可信威胁与可信承诺",
+    "无限重复博弈与冷酷触发策略",
+    "贴现因子合作门槛"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成策略博弈第 2 节原创编审：覆盖市场进入阻挠 SPE 推导、不可逆产能可信承诺与斯塔克伯格先动优势、无限重复冷酷触发临界贴现因子与 5% 噪声纯 Python 仿真及 4 项核心概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "yale-econ159-game": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914",
+      "core-econ-micro": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127",
+      "nyu-quant-econ": "caf240b338bc6a269f4482ba11cb3ef9901768dcd19b923f1574385fb41d41de"
+    },
+    "sourceUrls": {
+      "yale-econ159-game": "https://oyc.yale.edu/economics/econ-159",
+      "core-econ-micro": "https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+      "nyu-quant-econ": "https://python.quantecon.org/intro.html"
+    },
+    "contractHash": "d0cfc6e2703cbbcb442c89377f754693176898e9d6d64d413de8ae9d032412f7"
+  }
+}

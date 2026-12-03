@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-industry-research-practice-and-sector-memos-2",
+      "version": "3.0.0",
+      "title": "跨行业传导矩阵：列昂惕夫投入产出表（Leontief I-O）与上游成本转嫁率测算",
+      "subtitle": "内置列昂惕夫逆矩阵级数展开深读卡：用零依赖纯 Python 高斯-约当求逆穿透四部门直接消耗与完全消耗系数，量化能源涨价的 3.87 倍供应链间接乘数，并结合供需弹性比精准核算中游毛利压缩幅度。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-industry-research-practice-and-sector-memos-2-goal-1",
+          "statement": "用纯 Python 对多部门投入产出矩阵求列昂惕夫逆矩阵 (I - A)^(-1)，定量区分能源/算力涨价的直接冲击与供应链间接乘数。",
+          "evidence": "能够用纯 Python 编写高斯-约当求逆算法求解列昂惕夫逆矩阵，定量拆解上游能源或原材料涨价的直接首轮冲击与多轮供应链间接乘数。"
+        },
+        {
+          "id": "public-course-industry-research-practice-and-sector-memos-2-goal-2",
+          "statement": "结合下游供需价格弹性比计算成本转嫁率（Pass-Through），准确预判上游涨价究竟压缩中游毛利还是转嫁给终端消费者。",
+          "evidence": "能够运用供需弹性比计算不同市场结构下的成本转嫁率（Pass-Through），区分中游毛利被动稀释与终端涨价转嫁。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-industry-research-practice-and-sector-memos-2-start-1",
+          "statement": "建议具备基础矩阵乘法与微观供需价格弹性概念；想深入掌握列昂惕夫逆矩阵幂级数收敛条件者，可展开正文中的「可选深读」卡片。",
+          "checkPrompt": "某高端装备制造企业财报显示，其直接外购电力与燃料仅占营业收入的 `6%`。当全社会能源电力初始成本跳涨 `+20%` 时，为何该企业最终承受的综合成本推升往往接近 `+4.65%`（约是直觉估算 `6% × 20% = 1.20%` 的 `3.87` 倍）？",
+          "ifUnknown": "先作答起点自测题体会「表观电费占比低为何仍遭成本重创」的直觉偏差，再跟随正文矩阵与 Python 算例逐步拆解。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含直接消耗矩阵搭建、列昂惕夫逆矩阵可选深读、纯 Python 零依赖矩阵求逆与传导仿真、弹性转嫁率毛利压缩精算。"
+      },
+      "materials": [
+        {
+          "id": "bea-input-output",
+          "version": "e8d0eff1fc045b34f56816e34704e2513fb05073a850a70900d4177473ffb59a"
+        },
+        {
+          "id": "bea-gdp-handbook",
+          "version": "7ad1361bf78dea66baa097c428ee4649a69153b80f1e301ca220c7a3e6dc879f"
+        },
+        {
+          "id": "mit-1401-micro",
+          "version": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-industry-research-practice-and-sector-memos-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "考虑一个简化的双部门经济体系（部门 1：上游绿电与算力能源；部门 2：下游 AI 工业软件与制造），其 **直接消耗系数矩阵** 为：\n\n$$\nA = \\begin{pmatrix} 0.20 & 0.10 \\\\ 0.10 & 0.30 \\end{pmatrix}\n$$\n\n请完成三步推演：\n1. 手算矩阵 $$(I - A)$$ 及其 **列昂惕夫逆矩阵** $$L = (I - A)^{-1}$$（提示：二阶矩阵求逆公式为 $$\\frac{1}{ad-bc}\\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$$）；\n2. 若部门 1 发生 `+20%` 的外生初始要素涨价（$$\\Delta v = [0.20, 0]^{\\top}$$），分别计算部门 2 面临的 **直接首轮成本冲击** 、 **完全成本传导推升** $$\\Delta p_2$$ 以及间接放大倍数；\n3. 已知部门 2 基准单价 `100` 元、基准单位成本 `70` 元（基准毛利率 `30.0%`），若该市场短期供给弹性 $$\\varepsilon_S = 1.0$$、需求价格弹性绝对值 $$|\\varepsilon_D| = 1.5$$，求成本转嫁率 $$\\rho$$、新售价及冲击后的新毛利率。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "$$I - A = \\begin{pmatrix} 0.80 & -0.10 \\\\ -0.10 & 0.70 \\end{pmatrix}$$，行列式 $$\\det = 0.8 \\times 0.7 - 0.01 = 0.55$$；于是 $$L_{1,2} = 0.10 / 0.55 \\approx 0.1818$$；价格传导 $$\\Delta p_2 = 0.20 \\times L_{1,2}$$；转嫁率 $$\\rho = \\varepsilon_S / (\\varepsilon_S + |\\varepsilon_D|)$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **列昂惕夫逆矩阵**：$$I - A = \\begin{pmatrix} 0.80 & -0.10 \\\\ -0.10 & 0.70 \\end{pmatrix}$$，行列式 $$\\det(I - A) = 0.55$$，因此\n\n$$\nL = (I - A)^{-1} = \\frac{1}{0.55} \\begin{pmatrix} 0.70 & 0.10 \\\\ 0.10 & 0.80 \\end{pmatrix} \\approx \\begin{pmatrix} 1.2727 & 0.1818 \\\\ 0.1818 & 1.4545 \\end{pmatrix}\n$$\n\n2. **直接与完全传导对比**：部门 2 的直接首轮能源成本冲击仅为 $$0.10 \\times 20\\% = 2.00\\%$$；但计入自身循环与跨部门回传后的完全成本推升为 $$\\Delta p_2 = 0.20 \\times L_{1,2} = 0.20 \\times 0.1818 = 3.64\\%$$（绝对成本上升 `+3.64` 元），总冲击是直接冲击的 `1.82` 倍。\n3. **转嫁率与毛利核算**：$$\\rho = \\frac{1.0}{1.0 + 1.5} = 40.0\\%$$，即企业只能将 `40%` 成本转嫁给下游，新售价 $$P_1 = 100 + 0.40 \\times 3.64 = 101.46$$ 元，新成本 $$C_1 = 70 + 3.64 = 73.64$$ 元，单位毛利从 `30.00` 元降至 `27.82` 元，新毛利率跌至 $$27.82 / 101.46 = 27.42\\%$$（大幅压缩 `-258 bps`）。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-industry-research-practice-and-sector-memos-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-industry-research-practice-and-sector-memos-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某高端装备制造企业财报显示，其直接外购电力与燃料仅占营业收入的 `6%`。当全社会能源电力初始成本跳涨 `+20%` 时，为何该企业最终承受的综合成本推升往往接近 `+4.65%`（约是直觉估算 `6% × 20% = 1.20%` 的 `3.87` 倍）？",
+      "transfer": {
+        "id": "public-course-industry-research-practice-and-sector-memos-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某季度国际铜价与工业电价同步大涨 `25%`，两家同属中游制造的龙头企业财报却截然相反：\n- **企业甲**（特高压核心套管与高端电网变压器寡头，下游为国家电网刚性投资，交付认证周期长达 3 年）；\n- **企业乙**（通用家用小家电与普通线缆代工厂，同质化厂商超百家，面向价格敏感的电商消费者）。\n\n请综合运用 **列昂惕夫逆矩阵与完全消耗系数** 以及 **供需弹性决定的成本转嫁率** 框架，解释为何两家企业面对几乎相同的上游铜电涨价，企业甲反而在涨价周期实现净利增长，而企业乙则陷入毛利暴跌与亏损。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的经济与行研推导与核心依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "统计口径假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **完全消耗暴露度相近，但定价权决定归宿分化**：通过投入产出矩阵可知，两家企业不仅受直接采购铜材与电费影响，还共同承受上游绝缘材料、模具和运输的间接完全消耗传导。决定利润表分化的并非谁少买了铜，而是下游市场的 **成本转嫁率** $$\\rho = \\varepsilon_S / (\\varepsilon_S + |\\varepsilon_D|)$$。\n2. **企业甲的高转嫁与超额顺价**：特高压核心器件属于电网安全刚需，下游需求弹性 $$|\\varepsilon_D| \\to 0$$ 且竞争壁垒极高，因此 $$\\rho \\to 1$$ 甚至在供应偏紧时触发成本加成顺价机制（如合同内嵌铜价联动条款），不仅全额转嫁直接与间接涨价，还能借行业紧缺提升绝对单台毛利额。\n3. **企业乙的低转嫁与双向挤压**：通用小家电与低端线缆需求弹性大（$$|\\varepsilon_D| \\gg \\varepsilon_S$$）且退出产能慢，$$\\rho$$ 往往低于 `30%`；企业乙被迫自行吸收 `70%` 以上的上游完全消耗涨价，叠加渠道压价，导致单位毛利额与毛利率双杀。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "投入产出矩阵构建与完全消耗乘数求解",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅用目标行业直接外购原材料占比估算上游涨价影响，忽略跨行业二次、三次间接传导。"
+            },
+            {
+              "level": 1,
+              "description": "知道直接消耗与完全消耗的区别，但未能正确构建 (I - A) 逆矩阵或混淆价格传导方向。"
+            },
+            {
+              "level": 2,
+              "description": "准确构建直接消耗系数矩阵并求解列昂惕夫逆矩阵，定量拆分上游涨价的直接冲击与供应链间接乘数。"
+            }
+          ],
+          "remediation": "重读第 1 节矩阵定义与「可选深读」的诺伊曼级数展开，并独立复算练习题的二阶列昂惕夫逆矩阵。",
+          "goalIds": [
+            "public-course-industry-research-practice-and-sector-memos-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "供需弹性成本转嫁率与中游毛利敏感性评估",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "假设上游涨价会 100% 自动转嫁给消费者，或假设 100% 由中游自行吞下，忽视供需弹性结构。"
+            },
+            {
+              "level": 1,
+              "description": "能写出转嫁率公式，但未结合新售价与新成本核算毛利率稀释效应，或未区分寡头与红海行业。"
+            },
+            {
+              "level": 2,
+              "description": "精准运用供需弹性比测算转嫁率、单位毛利额受损与毛利率变动 bps，并结合竞争壁垒预判产业链利润再分配。"
+            }
+          ],
+          "remediation": "对照第 3 节三类行业转嫁率对照表与纯 Python 输出，重算刚需寡头与红海制造的毛利率变动差异。",
+          "goalIds": [
+            "public-course-industry-research-practice-and-sector-memos-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "行业研究与经济学推演采用分项量规自评，程序检查提交完整度；教学合成案例仅用于研究方法训练，不构成任何证券投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-industry-research-practice-and-sector-memos-2-scenario",
+      "version": "3.0.0",
+      "title": "四部门国民经济投入产出系数矩阵与上游能源涨价传导情境",
+      "provenance": "参照美国 BEA 国民投入产出表（Make/Use 框架）与 MIT 14.01 税收及成本转嫁理论构造的教学合成四部门经济模型。",
+      "purpose": "检验学习者利用列昂惕夫逆矩阵测算跨行业完全消耗传导，并结合供需价格弹性比核算下游中游毛利受损程度的能力。",
+      "grain": "4 个聚合经济部门（能源电力、基础材料、高端制造、消费服务）的投入产出系数矩阵与 3 类竞争格局截面。",
+      "coverage": "涵盖直接消耗系数、列昂惕夫逆矩阵、15 阶诺伊曼级数核验、直接与间接成本传导乘数及三档弹性下的转嫁率与毛利率变化。",
+      "timeSemantics": "短期固定技术系数（Leontief 固定比例生产函数）比较静态冲击测试。",
+      "limitations": [
+        "静态列昂惕夫模型假设各行业投入品配比固定（无短期技术替代），当能源涨价持续数年时企业会通过节能技改降低真实消耗系数。",
+        "转嫁率公式基于竞争性边际定价基准，若行业存在价格管制、长协锁价或寡头默契合谋，实际短期转嫁节奏将偏离静态弹性比。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 跨行业传导矩阵：列昂惕夫投入产出表（Leontief I-O）与上游成本转嫁率测算\n\n能源、金属或算力芯片涨价 `20%`，究竟会打疼哪几个下游行业？许多研究者的直觉是翻开年报看直接电费占比——“电费仅占 `6%`，涨价 `20%` 顶多影响 `1.2%` 毛利”。这种孤立看单个企业的直觉错得离谱，因为现代经济是环环相扣的中间品网络。依据美国 BEA 投入产出账户手册与 MIT 14.01 定价理论，本节构建 **直接消耗系数矩阵** 、求解 **列昂惕夫逆矩阵与完全消耗系数** 与 **上游原材料涨价价格传导模型** ，并结合 **供需弹性决定的成本转嫁率** 精算利润归宿。\n\n## 学完能做什么\n\n- 用纯 Python 对多部门投入产出矩阵求列昂惕夫逆矩阵 (I - A)^(-1)，定量区分能源/算力涨价的直接冲击与供应链间接乘数。\n- 结合下游供需价格弹性比计算成本转嫁率（Pass-Through），准确预判上游涨价究竟压缩中游毛利还是转嫁给终端消费者。\n\n## 一、从国民经济蛛网到直接消耗系数矩阵\n\n瓦西里·列昂惕夫将国民经济拆成 $$n$$ 个相互供货部门。按 BEA 投入产出表定义，设部门 $$j$$ 总产出为 $$x_j$$，生产中直接消耗部门 $$i$$ 的中间品为 $$z_{ij}$$，则 **直接消耗系数矩阵** $$A = (a_{ij})$$ 定义为：\n\n$$\na_{ij} = \\frac{z_{ij}}{x_j}, \\quad \\sum_{i=1}^{n} a_{ij} + v_j = 1\n$$\n\n其中 $$a_{ij}$$ 是部门 $$j$$ 每产出 `1` 元需直接向部门 $$i$$ 采购的中间品金额，$$v_j$$ 为部门 $$j$$ 增加值率（工资、折旧、税收与营业利润）。由此得到投入产出表两大对偶方程：\n\n1. **数量均衡（行方向）**：总产出 $$x$$ 等于中间使用 $$Ax$$ 加最终需求 $$y$$，即 $$x = (I - A)^{-1} y$$。\n2. **价格均衡（列方向）**：在竞争性成本定价基准下，单位价格 $$p_j$$ 等于直接中间品成本加单位增加值 $$v_j$$，即 $$p^{\\top} = v^{\\top} (I - A)^{-1}$$。\n\n价格恒等式正是 **上游原材料涨价价格传导模型** 的核心引擎：一旦任一上游初始要素成本外生跳涨 $$\\Delta v$$，全社会各部门均衡成本推升便由 **列昂惕夫逆矩阵与完全消耗系数** 唯一锁定：\n\n$$\n\\begin{aligned}\n\\Delta p^{\\top} &= \\Delta v^{\\top} (I - A)^{-1} \\\\\n\\Delta p &= (I - A^{\\top})^{-1} \\Delta v\n\\end{aligned}\n$$\n\n数量方程测算基建或算力投资能拉动上游多少产值，价格方程则测算能源或大宗涨价向各下游赛道注入多少成本通胀，两套方程共享同一张矩阵 $$A$$。\n\n依据：[U.S. BEA: Input-Output Accounts Data & Industry Tables](https://www.bea.gov/data/industries/input-output-accounts-data)；[U.S. BEA: Concepts and Methods of the U.S. National Income and Product Accounts (NIPA Handbook)](https://www.bea.gov/resources/methodologies/nipa-handbook)\n\n## 【可选深读】完全消耗系数矩阵与列昂惕夫逆矩阵 (I-A)^(-1) 级数展开推导\n\n为何 $$(I - A)^{-1}$$ 能囊括供应链里无穷多轮涨价回声？因各列中间投入占比严格小于 `1`（霍金斯-西蒙条件，谱半径 $$\\rho(A) < 1$$），故可严格展开为收敛的诺伊曼幂级数：\n\n$$\n\\begin{aligned}\nL &= (I - A)^{-1} = I + A + A^2 + A^3 + \\cdots \\\\\nB &= L - I = A + A^2 + A^3 + \\cdots\n\\end{aligned}\n$$\n\n每一项对应真实的产业链传导轮次：第 0 轮（$$I$$）是上游自身初始涨价；第 1 轮（$$A$$）是下游直接采购能源的首轮账面冲击；第 2 轮（$$A^2$$）是高端制造采购高耗能金属化工后承接的二次提价；第 3 轮及以后（$$A^3 + \\cdots$$）是物流与设备涨价反向推高发电成本的循环回声，至第 `15` 轮残差收敛至万分之一以内。**完全消耗系数矩阵** $$B = L - I$$ 精准量化了直接与间接总依赖度，$$B - A$$ 即隐蔽在供应链深处的间接风险。\n\n依据：[U.S. BEA: Input-Output Accounts Data & Industry Tables](https://www.bea.gov/data/industries/input-output-accounts-data)\n\n## 二、纯 Python 零依赖求解列昂惕夫逆矩阵与四部门涨价传导\n\n下面用零依赖纯 Python 高斯-约当列主元求逆，对四部门经济（能源电力、基础材料、高端制造、消费服务）求解 $$L = (I - A)^{-1}$$，核验 15 阶诺伊曼级数精度，模拟能源要素成本 `+20%` 涨价的完全传导与下游转嫁毛利变化：\n\n```python\nsectors = [\"能源电力\", \"基础材料\", \"高端制造\", \"消费服务\"]\nA = [\n    [0.12, 0.18, 0.06, 0.04],  # 能源电力\n    [0.08, 0.25, 0.28, 0.06],  # 基础材料\n    [0.10, 0.12, 0.22, 0.14],  # 高端制造\n    [0.06, 0.08, 0.12, 0.16],  # 消费服务\n]\nn = len(A)\n\ndef invert_matrix(M):\n    m = len(M)\n    aug = [M[i][:] + [1.0 if i == j else 0.0 for j in range(m)] for i in range(m)]\n    for col in range(m):\n        piv = max(range(col, m), key=lambda r: abs(aug[r][col]))\n        aug[col], aug[piv] = aug[piv], aug[col]\n        div = aug[col][col]\n        aug[col] = [x / div for x in aug[col]]\n        for r in range(m):\n            if r != col:\n                fac = aug[r][col]\n                aug[r] = [aug[r][c] - fac * aug[col][c] for c in range(2 * m)]\n    return [row[m:] for row in aug]\n\ndef mat_mul(X, Y):\n    m = len(X)\n    return [[sum(X[i][k] * Y[k][j] for k in range(m)) for j in range(m)] for i in range(m)]\n\nL = invert_matrix([[(1.0 if i == j else 0.0) - A[i][j] for j in range(n)] for i in range(n)])\nS = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]\nAk = [row[:] for row in S]\nfor _ in range(15):\n    Ak = mat_mul(Ak, A)\n    S = [[S[i][j] + Ak[i][j] for j in range(n)] for i in range(n)]\nprint(f\"15阶诺伊曼最大误差: {max(abs(S[i][j]-L[i][j]) for i in range(n) for j in range(n)):.6f}\")\n\ndv0 = 0.20\nfor j in range(n):\n    d = dv0 * (1.0 if j == 0 else A[0][j])\n    tot = dv0 * L[0][j]\n    print(f\"{sectors[j]}: 直接={d*100:5.2f}% 间接={(tot-d)*100:5.2f}% 完全={tot*100:5.2f}% ({tot/d:.2f}x)\")\n\ndc = 100.0 * dv0 * L[0][2]\nfor name, es, ed in [(\"刚需寡头\", 1.5, 0.4), (\"竞争中游\", 1.2, 1.2), (\"红海可选\", 0.8, 2.4)]:\n    rho = es / (es + ed)\n    p1, c1 = 100.0 + rho * dc, 75.0 + dc\n    gm1 = (p1 - c1) / p1 * 100.0\n    print(f\"{name}: rho={rho*100:5.1f}% P1={p1:6.2f} GM1={gm1:5.2f}% ({(gm1-25.0)*100:+.0f} bps)\")\n```\n\n| 经济部门 | 直接系数 $$a_{0j}$$ | 逆矩阵 $$L_{0j}$$ | 直接冲击 | 间接传导 | 完全推升 $$\\Delta p_j$$ | 放大倍数 |\n|---|---:|---:|---:|---:|---:|---:|\n| **能源电力** | `0.12` | `1.2017` | `20.00%` | `4.03%` | `24.03%` | `1.20x` |\n| **基础材料** | `0.18` | `0.3384` | `3.60%` | `3.17%` | `6.77%` | `1.88x` |\n| **高端制造** | `0.06` | `0.2324` | `1.20%` | `3.45%` | **4.65%** | **3.87x** |\n| **消费服务** | `0.04` | `0.1201` | `0.80%` | `1.60%` | `2.40%` | `3.00x` |\n\n重点看 **高端制造** ：直接电费系数仅 `0.06`（首轮直觉 `1.20%`），但因每产出 `1` 元需耗用 `0.28` 元高耗能基础材料与 `0.22` 元同业配套件，多层供应链传导把完全成本推升放大至 `4.65%`——整整是直接冲击的 `3.87` 倍！只看财报附注直接水电费必然严重低估上游大宗对高端装备与算力硬件的成本冲击。\n\n依据：[U.S. BEA: Input-Output Accounts Data & Industry Tables](https://www.bea.gov/data/industries/input-output-accounts-data)\n\n## 三、供需弹性决定的成本转嫁率：谁为上游涨价买单\n\n投入产出表锁定了高端制造 `+4.65` 元单位完全成本涨幅（基准价 `100` 元、成本 `75` 元、毛利率 `25.0%`）。但究竟由谁买单？依据 MIT 14.01 成本归宿定理， **供需弹性决定的成本转嫁率** $$\\rho$$ 取决于供给弹性 $$\\varepsilon_S$$ 与需求弹性绝对值 $$|\\varepsilon_D|$$ 之比（对称 $$N$$ 家古诺寡头线性需求下 $$\\rho_N = N/(N+1)$$）：\n\n$$\n\\begin{aligned}\n\\rho &= \\frac{\\Delta P}{\\Delta c} = \\frac{\\epsilon_S}{\\epsilon_S + |\\epsilon_D|} \\\\\n\\Delta P &= \\rho \\cdot \\Delta c, \\quad \\rho \\in [0, 1]\n\\end{aligned}\n$$\n\n| 竞争格局原型 | 弹性 $$(\\varepsilon_S, |\\varepsilon_D|)$$ | 转嫁率 $$\\rho$$ | 新售价（元） | 单位毛利变动 | 冲击后毛利率 | 毛利率变化 |\n|---|---:|---:|---:|---:|---:|---:|\n| **刚需寡头**（特高压核心件） | `(1.5, 0.4)` | `78.9%` | `103.67` | `25.00 → 24.02` | `23.17%` | `-183 bps` |\n| **竞争中游**（供需均衡） | `(1.2, 1.2)` | `50.0%` | `102.32` | `25.00 → 22.68` | `22.16%` | `-284 bps` |\n| **红海可选**（过剩代工） | `(0.8, 2.4)` | `25.0%` | `101.16` | `25.00 → 21.51` | `21.27%` | **-373 bps** |\n\n注意一个极易忽略的财务细节：哪怕企业转嫁率达 `100%`（售价涨至 `104.65` 元、单位毛利额分文未少守住 `25.00` 元），因营收分母膨胀，毛利率仍会从 `25.00%` 被动稀释至 `23.89%`（`-111 bps`）。原料涨价周期复盘中游财报，必须同时核对 **单位毛利额** （判断定价权）与 **毛利率** （防通胀分母误导）。\n\n依据：[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)\n\n## 使用时注意\n\n- 国家官方投入产出表通常每 `5` 年普查编制一次，用于当前行研时须结合最新价格指数做 RAS 双比例更新校准。\n- 本节四部门矩阵与三档弹性算例为教学合成模型，仅用于跨行业传导与转嫁率训练，不构成大宗或股票交易建议。\n\n参考权威来源：[U.S. BEA: Input-Output Accounts Data & Industry Tables](https://www.bea.gov/data/industries/input-output-accounts-data)；[U.S. BEA: Concepts and Methods of the U.S. National Income and Product Accounts (NIPA Handbook)](https://www.bea.gov/resources/methodologies/nipa-handbook)；[MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)](https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/)。\n\n教学案例为合成行业研究情境，仅用于方法论训练，不构成证券投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "bea-input-output",
+        "version": "e8d0eff1fc045b34f56816e34704e2513fb05073a850a70900d4177473ffb59a",
+        "title": "U.S. BEA: Input-Output Accounts Data & Industry Tables",
+        "author": "U.S. Bureau of Economic Analysis (BEA)",
+        "url": "https://www.bea.gov/data/industries/input-output-accounts-data",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国经济分析局投入产出表官方数据与编制方法，提供直接消耗系数矩阵、完全消耗系数与跨行业成本传导核算基础。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "bea-gdp-handbook",
+        "version": "7ad1361bf78dea66baa097c428ee4649a69153b80f1e301ca220c7a3e6dc879f",
+        "title": "U.S. BEA: Concepts and Methods of the U.S. National Income and Product Accounts (NIPA Handbook)",
+        "author": "U.S. Bureau of Economic Analysis (BEA)",
+        "url": "https://www.bea.gov/resources/methodologies/nipa-handbook",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国经济分析局国民收入与产出账户手册，严格界定个人消费支出（PCE）、增加值口径与消除重复计算的统计规则。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-1401-micro",
+        "version": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec",
+        "title": "MIT 14.01: Principles of Microeconomics (Jonathan Gruber, Fall 2023)",
+        "author": "MIT OpenCourseWare · Jonathan Gruber",
+        "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 14.01 微观经济学公开课，严谨推导供需价格弹性比决定的税收与上游成本转嫁率归宿公式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某高端装备制造企业财报显示，其直接外购电力与燃料仅占营业收入的 `6%`。当全社会能源电力初始成本跳涨 `+20%` 时，为何该企业最终承受的综合成本推升往往接近 `+4.65%`（约是直觉估算 `6% × 20% = 1.20%` 的 `3.87` 倍）？",
+    "options": [
+      "因为该企业重度采购的基础金属、化工材料与上游精密零部件自身耗能极高，能源涨价会沿供应链层层叠加传导，产生远超直接消耗的完全消耗乘数。",
+      "因为电力公司对该制造业企业单独加收了三倍惩罚性电价，与上游供应链无关。",
+      "因为会计准则要求企业把直接电费在利润表里重复计入制造费用与管理费用三次。"
+    ],
+    "correctIndex": 0,
+    "explanation": "直接电费占比 `6%` 仅刻画了 **直接消耗系数** $$a_{0,2}$$ 带来的首轮冲击（$$0.06 \\times 20\\% = 1.20\\%$$）；但该制造部门每产出 `1` 元还需采购 `0.28` 元高耗能基础材料与 `0.22` 元同业配套组件，这些上游环节同样面临电价和二次材料涨价。沿列昂惕夫逆矩阵 $$(I - A)^{-1}$$ 逐轮收敛累加后，综合成本推升放大至 `4.65%`，间接传导占总冲击的四分之三以上。"
+  },
+  "concepts": [
+    "直接消耗系数矩阵",
+    "列昂惕夫逆矩阵与完全消耗系数",
+    "上游原材料涨价价格传导模型",
+    "供需弹性决定的成本转嫁率"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成行业研究实战第 2 节编审：内置列昂惕夫逆矩阵级数展开可选深读卡、四部门投入产出建模、纯 Python 高斯-约当求逆与 3.87 倍间接传导测算、弹性转嫁率精算及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "bea-input-output": "e8d0eff1fc045b34f56816e34704e2513fb05073a850a70900d4177473ffb59a",
+      "bea-gdp-handbook": "7ad1361bf78dea66baa097c428ee4649a69153b80f1e301ca220c7a3e6dc879f",
+      "mit-1401-micro": "497cb7db817f997ba1717b2407dcc1dacf5470e362e76de6a4bcbedb8e7e84ec"
+    },
+    "sourceUrls": {
+      "bea-input-output": "https://www.bea.gov/data/industries/input-output-accounts-data",
+      "bea-gdp-handbook": "https://www.bea.gov/resources/methodologies/nipa-handbook",
+      "mit-1401-micro": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/"
+    },
+    "contractHash": "d763855db560d1b6ca5dde06c94de4fe6b2c742a34651428e2b2588190801029"
+  }
+}

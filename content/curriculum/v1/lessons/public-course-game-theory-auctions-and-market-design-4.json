@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-game-theory-auctions-and-market-design-4",
+      "version": "3.0.0",
+      "title": "无价格匹配与双边市场设计：Gale-Shapley 延迟接受算法与平台冷启动",
+      "subtitle": "内置 Myerson 最优保留价可选深读卡：用纯 Python 实现 Gale-Shapley 延迟接受稳定匹配算法，验证零阻塞对、提议方最优与接收方截断操纵，并拆解双边平台冷启动的交叉网络效应补贴结构。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-4-goal-1",
+          "statement": "用纯 Python 实现 Gale-Shapley 延迟接受算法，验证零阻塞对稳定性、提议方最优性及提议方如实填报偏好的防策略边界。",
+          "evidence": "编写并运行零依赖 Gale-Shapley 延迟接受代码，完成双向最优匹配对比、阻塞对核验与接收方截断策略操纵实验。"
+        },
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-4-goal-2",
+          "statement": "结合市场厚度、防拥堵与安全信任三支柱，解析双边平台为何对高弹性一侧零定价甚至倒贴、对刚性一侧收费。",
+          "evidence": "依据 Alvin Roth 市场设计三支柱与交叉网络效应定价公式，合理诊断真实双边平台的补贴侧、变现侧及冷启动治理方案。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-4-start-1",
+          "statement": "已完成静态/序贯博弈与拍卖机制设计基础，具备 Python 字典与列表循环的基础阅读能力。",
+          "checkPrompt": "在医学院毕业生与医院住院医匹配市场中，为什么不能像拍卖那样“谁出钱高就进协和医院”，而早期自由双选市场又为什么会陷入提前两三年抢跑签约的乱象？",
+          "ifUnknown": "先完成起点自测理解无价格匹配市场的提前抢跑危机，再系统学习稳定匹配、Gale-Shapley 算法、Myerson 深读与双边平台设计。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含稳定匹配与阻塞对定义、纯 Python Gale-Shapley 算法与截断操纵实证、Myerson 最优保留价深读卡及双边平台补贴结构。"
+      },
+      "materials": [
+        {
+          "id": "stanford-market-design",
+          "version": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1"
+        },
+        {
+          "id": "yale-econ159-game",
+          "version": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914"
+        },
+        {
+          "id": "core-econ-micro",
+          "version": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-game-theory-auctions-and-market-design-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某市公立高中择校系统有 3 名学生（A、B、C）和 3 所学校（X、Y、Z，每校各招 1 人），真实志愿排序与学校录取排序如下：\n- 学生志愿：A 为 `X > Y > Z`，B 为 `X > Y > Z`，C 为 `Y > X > Z`；\n- 学校偏好：X 为 `C > B > A`，Y 为 `A > B > C`，Z 为 `A > B > C`。\n\n请完成三步手工推演与机制对比：\n1. 按 **Gale-Shapley 延迟接受算法**（学生提议版）逐轮写出申请、暂留与拒绝过程，求最终匹配结果，并验证是否存在任何 **阻塞对**；\n2. 改用历史上臭名昭著的 **波士顿即时接受机制**（第一轮一旦匹配即刻锁死不再换人）：若三人均如实填报志愿，求最终匹配结果；检查其中是否存在阻塞对，并说明学生 A 为何在波士顿机制下有强烈动机放弃如实填报、故意把第二志愿 Y 提到第一志愿；\n3. 解释为什么美国纽约、波士顿及中国高考平行志愿改革的核心方向，都是从即时接受转向近似延迟接受的防策略机制。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "延迟接受第 1 轮：A、B 报 X（X 暂留 B 拒 A），C 报 Y（Y 暂留 C）；第 2 轮：被拒的 A 改报 Y，此时 Y 比较手里的 C 和新来的 A——因 Y 偏好 A > C，所以 Y 踢掉 C 暂留 A！被踢的 C 第 3 轮改报 X……继续推到结束即可。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **学生提议延迟接受（DA）逐轮推演**：\n   - 第 1 轮：A、B 申 X，C 申 Y；X 偏好 B > A，故 X 暂留 B、拒绝 A；Y 暂留 C。\n   - 第 2 轮：A 申第二志愿 Y；Y 偏好 A > C，故 Y 暂留 A、拒绝 C！\n   - 第 3 轮：C 申第二志愿 X；X 偏好 C > B，故 X 暂留 C、拒绝 B！\n   - 第 4 轮：B 申第二志愿 Y；Y 偏好 A > B，故拒绝 B。\n   - 第 5 轮：B 申第三志愿 Z；Z 暂留 B，算法终止！最终匹配为 **（A-Y, B-Z, C-X）**。\n   - 稳定性核验：A 唯一更偏爱 X，但 X 已拿第一偏好 C（不爱 A）；B 更偏爱 X、Y，但 X 持 C > B 且 Y 持 A > B；C 更偏爱 Y，但 Y 持 A > C。**零阻塞对，严格稳定！**\n2. **波士顿即时接受机制缺陷**：第 1 轮 A、B 报 X（X 立刻永久录取 B、拒 A），C 报 Y（Y 立刻永久录取 C）；第 2 轮无校可去的 A 只能掉进垫底校 Z，最终匹配为 **（A-Z, B-X, C-Y）**。此时（A, Y）构成严重 **阻塞对**（A 爱 Y 胜过 Z，且 Y 最爱 A 胜过 C）！于是老练家长发现：若 A 故意谎报第一志愿为 Y，第 1 轮就能轻松抢下 Y 把 C 挤走——诚实填报惨遭惩罚，逼迫所有家庭花大价钱博弈志愿策略。\n3. **平行志愿与 DA 改革价值**：延迟接受通过“暂留可替换”消除了博弈抢跑风险，把志愿填报从拼情报的赌博游戏还原为如实表达真实偏好的安全市场。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-game-theory-auctions-and-market-design-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-game-theory-auctions-and-market-design-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "在医学院毕业生与医院住院医匹配市场中，为什么不能像拍卖那样“谁出钱高就进协和医院”，而早期自由双选市场又为什么会陷入提前两三年抢跑签约的乱象？",
+      "transfer": {
+        "id": "public-course-game-theory-auctions-and-market-design-4-transfer",
+        "version": "3.0.0",
+        "prompt": "对比两家正在筹备冷启动的双边互联网平台，并设计它们的定价补贴与市场治理架构：\n- **平台甲（高端企业级软件开发者与 B 端采购平台）**：企业买家愿付高额订阅费寻找优质集成商，但对生态插件丰富度极度敏感；独立开发者开发插件的机会成本高、价格极其敏感且容易多栖转投竞品平台；\n- **平台乙（城市本地家政阿姨与家庭雇主撮合平台）**：上线初期平台向所有雇主展示全城 3,000 名阿姨联系方式并允许无限群发面试邀约，结果优质阿姨一天收到 80 条消息不堪重负纷纷下线，雇主发 30 条邀约石沉大海彻底流失。\n\n请运用 **双边平台交叉网络效应与补贴结构** 以及 Alvin Roth 市场设计三支柱（厚度、防拥堵、安全性），分别给出平台甲的定价补贴策略与平台乙的拥堵治理改造方案，并说明补贴失控与平台“去中介化（跳单）”的边界风险。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的双边平台定价与市场设计方案",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "补贴烧钱陷阱与跳单治理边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **平台甲的补贴侧与变现侧设计**：依据交叉网络效应定价逻辑，独立开发者既具有 **高价格弹性**（收费即流失且易多栖），又对 B 端买家产生 **极强的跨边正外部性**（插件越丰富、企业留存与付费意愿越高），因此应设为 **补贴侧**——零入驻费、开放免费开发工具、甚至提供初期流量扶持与分成让利；而 B 端大企业需求刚性强、支付能力高，设为 **变现侧**（收取席位订阅费与企业级安全增值费）。\n2. **平台乙的拥堵治理改造（Roth 第二、三支柱）**：平台乙虽有初始“厚度”，却死于严重的 **市场拥堵（Congestion）**——无限零成本群发令优质供给方无法筛选有效意向。改造方案包括：① 引入发信配额或意向信号机制（类似经济学博士求职市场的“有限信号”制度），限制雇主同时发起的有效邀约上限以传递真实诚意；② 建立实时档期日历与双向履约率信用分（保障 **安全性**），把沉睡供给清出推荐池。\n3. **补贴边界与防跳单**：若盲目用无门槛现金补贴买来羊毛党（低质量供给反而制造负跨边外部性），会破坏市场安全；同时家政属于高频熟人复购场景，极易首单成交后私下跳单，平台必须通过持续性的保险理赔、背景核验与替补保洁等履约增值绑定留存，而非单纯靠首单撮合抽佣。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Gale-Shapley 延迟接受实现、零阻塞对验证与防策略边界",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆阻塞对概念，或误以为 Gale-Shapley 算法能让提议方和接收方同时满足防策略（说真话占优）。"
+            },
+            {
+              "level": 1,
+              "description": "能手推或运行延迟接受算法，但未能准确验证提议方最优与接收方截断操纵机理，或说不清其与即时接受机制的区别。"
+            },
+            {
+              "level": 2,
+              "description": "熟练实现纯 Python Gale-Shapley 算法并检验零阻塞对，透彻阐明提议方最优性、提议方防策略性与接收方截断操纵的理论边界。"
+            }
+          ],
+          "remediation": "复跑第 2 节纯 Python Gale-Shapley 代码，逐行对照学生提议与医院提议的平均顺位差异及 H2 截断提权的连锁反应。",
+          "goalIds": [
+            "public-course-game-theory-auctions-and-market-design-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "双边平台交叉网络效应补贴结构与市场设计三支柱应用",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "套用传统单边成本加成逻辑主张对双边均等收费，忽略跨边网络外部性与市场拥堵问题。"
+            },
+            {
+              "level": 1,
+              "description": "能指出平台通常补贴一侧向另一侧收费，但未能把价格弹性、跨边外部性强度与 Roth 三支柱有机结合分析真实冷启动案例。"
+            },
+            {
+              "level": 2,
+              "description": "精准识别双边平台的补贴侧与变现侧，熟练运用厚度、防拥堵与安全性三支柱拆解冷启动与跳单治理，并理解可选深读中 Myerson 最优保留价的激励相容直觉。"
+            }
+          ],
+          "remediation": "重读第 3 节双边市场定价逻辑与 Roth 三支柱框架，并可按需展开「可选深读」核对 Myerson 虚拟估值与最优保留价条件。",
+          "goalIds": [
+            "public-course-game-theory-auctions-and-market-design-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "稳定匹配算法与双边市场设计采用分项量规自评，程序检查提交完整度；教学算例均为合成数据，不构成商业平台运营或招生政策建议。"
+    },
+    "dataset": {
+      "id": "public-course-game-theory-auctions-and-market-design-4-scenario",
+      "version": "3.0.0",
+      "title": "4×4 住院医延迟接受稳定匹配、双向最优与医院截断操纵验证情境",
+      "provenance": "基于 Gale & Shapley (1962)、Roth & Peranson (1999) NRMP 改革与 Stanford Market Design 课程构建的教学合成情境。",
+      "purpose": "检验学习者对延迟接受算法收敛性、零阻塞对核验、提议方最优/接收方最劣特征及接收方截断操纵的编程实证能力。",
+      "grain": "4 名医学院毕业生（S1–S4）与 4 家医院（H1–H4）完整偏好排序下的双边匹配状态与截断反事实检验。",
+      "coverage": "覆盖总申请轮次、最终匹配对、阻塞对数量、双边平均命中顺位以及医院 H2 截断志愿表前后的匹配跃迁。",
+      "timeSemantics": "单轮集中式匹配出清算法，无真实医疗或高校招生隐私数据依赖。",
+      "limitations": [
+        "一对一基础版本假定严格完全偏好与无夫妻联报约束；现实 NRMP 住院医市场因存在“夫妻同步匹配”等互补偏好，稳定匹配的存在性需引入启发式修正。",
+        "双边平台定价框架侧重静态跨边外部性权衡，真实平台竞争还受多栖行为（Multi-homing）、用户迁移成本与反垄断二选一规制约束。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 无价格匹配与双边市场设计：Gale-Shapley 延迟接受算法与平台冷启动\n\n高考录取、住院医分配、肾脏交换与网约车平台，要么因伦理法规 **禁止金钱竞价**，要么存在强烈的双向挑选与跨边网络效应。依据诺奖得主 Alvin Roth 斯坦福市场设计课程、耶鲁 ECON 159 与 CORE Econ，本节构建 **稳定匹配与阻塞对** 理论，用纯 Python 实战 **Gale-Shapley 延迟接受算法** 并检验 **提议方最优与防策略激励**，附 Myerson 最优保留价深读，最后拆解 **双边平台交叉网络效应与补贴结构**。\n\n## 学完能做什么\n\n- 用纯 Python 实现 Gale-Shapley 延迟接受算法，验证零阻塞对稳定性、提议方最优性及提议方如实填报偏好的防策略边界。\n- 结合市场厚度、防拥堵与安全信任三支柱，解析双边平台为何对高弹性一侧零定价甚至倒贴、对刚性一侧收费。\n\n## 一、无价格市场为什么会崩溃：稳定匹配与阻塞对\n\n20 世纪 40 年代美国住院医招聘曾陷入严重 **提前抢跑崩解（Unraveling）**：医院为抢生源提前两年发录用并逼迫学生 24 小时内拍板。1962 年 David Gale 与诺奖得主 Lloyd Shapley 精准诊断出病根——**不稳定的匹配必遭私下毁约**！在学生 $$M$$ 与医院 $$W$$ 的匹配 $$\\mu$$ 中，若存在未配对的 $$(m, w)$$ 同时满足 $$w \\succ_m \\mu(m)$$ 且 $$m \\succ_w \\mu(w)$$（双方宁愿彼此牵手也不愿维持现状），则 $$(m, w)$$ 构成一个 **阻塞对（Blocking Pair）**。**不存在任何阻塞对的匹配，称为稳定匹配**。\n\n二人发明了著名的 **Gale-Shapley 延迟接受算法（DA）**：\n1. 每轮由未配对的提议方（学生）向尚未拒绝过自己的最高顺位医院递交申请；\n2. 医院对比新申请与手里暂留者，**仅暂留** 最偏好的一位、拒绝其余（绝不即时锁死）；\n3. 被拒者下轮转向次优志愿，直至无人可申，所有暂留转为正式匹配。\n\n该算法满足三条核心定理：① 必收敛于零阻塞对的稳定匹配；② **提议方最优与防策略激励**：学生提议 DA 产出对所有学生同时最优、对医院同时最劣的稳定匹配，且提议方如实填报是弱占优策略（相比之下，历史上美国波士顿旧择校机制采用“首轮一旦匹配即刻永久锁死”的即时接受规则，会严重惩罚诚实填报第一志愿的普通家庭，迫使所有人耗费精力博弈志愿技巧）；③ **不可能定理**：无任何稳定机制能同时对双边防策略，接收方（医院）有时可通过截断尾部名单反向逼迫提议方重排，从而换取更优人选。\n\n依据：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 二、纯 Python 实战：Gale-Shapley 延迟接受算法、双向最优与截断操纵\n\n下面用零依赖 Python 3 完整实现 **Gale-Shapley 延迟接受算法** 与阻塞对核验，在 4 名学生（`S1–S4`）与 4 家医院（`H1–H4`）上实证双向最优差异与医院 `H2` 的截断操纵：\n\n```python\ndef gale_shapley(prop_prefs, recv_prefs):\n    free = list(prop_prefs)\n    nxt, held, props = {p: 0 for p in prop_prefs}, {}, 0\n    rk = {r: {p: i for i, p in enumerate(lst)} for r, lst in recv_prefs.items()}\n    while free:\n        p = free.pop(0)\n        if nxt[p] >= len(prop_prefs[p]): continue\n        r = prop_prefs[p][nxt[p]]; nxt[p] += 1; props += 1\n        if p not in rk[r]: free.append(p); continue\n        if r not in held: held[r] = p\n        elif rk[r][p] < rk[r][held[r]]: free.append(held[r]); held[r] = p\n        else: free.append(p)\n    return {p: r for r, p in held.items()}, held, props\n\ndef blocking_pairs(pm, rm, pp, rp):\n    bps = []\n    for p, lst in pp.items():\n        cur = lst.index(pm[p]) if p in pm else len(lst)\n        for r in lst[:cur]:\n            if p not in rp[r]: continue\n            rc = rp[r].index(rm[r]) if r in rm else len(rp[r])\n            if rp[r].index(p) < rc: bps.append((p, r))\n    return bps\n\nstudents = {\"S1\":[\"H1\",\"H2\",\"H3\",\"H4\"], \"S2\":[\"H1\",\"H3\",\"H2\",\"H4\"],\n            \"S3\":[\"H2\",\"H1\",\"H3\",\"H4\"], \"S4\":[\"H3\",\"H4\",\"H2\",\"H1\"]}\nhospitals = {\"H1\":[\"S3\",\"S1\",\"S2\",\"S4\"], \"H2\":[\"S1\",\"S2\",\"S3\",\"S4\"],\n             \"H3\":[\"S2\",\"S4\",\"S3\",\"S1\"], \"H4\":[\"S4\",\"S3\",\"S2\",\"S1\"]}\n\nsm, hm, n1 = gale_shapley(students, hospitals)\nhm2, sm2, n2 = gale_shapley(hospitals, students)\navg = lambda m, pf: sum(pf[k].index(m[k]) + 1 for k in pf) / len(pf)\nprint(f\"学生提议DA({n1}次): {sorted(sm.items())} | 阻塞对={len(blocking_pairs(sm,hm,students,hospitals))}\")\nprint(f\"  平均顺位: 学生={avg(sm,students):.2f}, 医院={avg(hm,hospitals):.2f}\")\nprint(f\"医院提议DA({n2}次): {sorted(sm2.items())} | 阻塞对={len(blocking_pairs(sm2,hm2,students,hospitals))}\")\nprint(f\"  平均顺位: 学生={avg(sm2,students):.2f}, 医院={avg(hm2,hospitals):.2f}\")\n\nfake_h = {**hospitals, \"H2\": [\"S1\", \"S2\"]}\nsf, hf, _ = gale_shapley(students, fake_h)\nprint(f\"H2截断后: {sorted(sf.items())} -> H2从{hm['H2']}(第3)升至{hf['H2']}(第1)\")\n```\n\n| 实验情形 | 匹配结果（S1–S4） | 阻塞对 | 学生均顺位 | 医院均顺位 |\n|---|---|---:|---:|---:|\n| **学生提议 DA（诚实）** | `(H1, H3, H2, H4)` | `0` | **`1.50`（最优）** | `1.75`（最劣） |\n| **医院提议 DA（诚实）** | `(H2, H3, H1, H4)` | `0` | `2.00`（最劣） | **`1.00`（最优）** |\n| **H2 截断 `[S1, S2]`** | `(H2, H3, H1, H4)` | — | `2.00` | `H2` 从第 `3` 升至第 `1` |\n\nH2 截断连锁反应一目了然：拒掉 `S3` 后，`S3` 转申 `H1` 挤走 `S1`，`S1` 顺势申 `H2` 令 H2 拿到首选！但在大型市场中核心集极窄，截断面临极高轮空风险，因此实务上 DA 依然高度稳健。\n\n依据：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)\n\n## 【可选深读】Myerson 最优保留价与激励相容证明\n\n回到定价拍卖：如何设计满足激励相容（IC）与参与约束（IR）且 **最大化卖家期望收入** 的最优机制？1981 年诺奖得主 Roger Myerson 通过 **显示原理** 证明，任意均衡机制等价于直接说真话机制 $$(Q(v), P(v))$$（$$Q(v)$$ 为中标概率，$$P(v)$$ 为期望付款）。由 $$U(v) = \\max_z [v Q(z) - P(z)]$$ 及包络定理 $$U'(v) = Q(v)$$，得 **Myerson 激励相容引理**（$$Q(v)$$ 单调非降且付款被分配唯一锁定）：\n\n$$\n\\begin{aligned}\nU(v) &= \\int_0^v Q(z)\\,dz \\\\\nP(v) &= v Q(v) - \\int_0^v Q(z)\\,dz\n\\end{aligned}\n$$\n\n对分布密度 $$f(v)$$ 分部积分，期望收入等于分配概率与 **虚拟估值** $$\\psi(v)$$ 之积的期望：\n\n$$\n\\begin{aligned}\nE[P(v)] &= E[\\psi(v) Q(v)] \\\\\n\\psi(v) &= v - \\frac{1 - F(v)}{f(v)}\n\\end{aligned}\n$$\n\n最优拍卖只把拍品分给虚拟估值最高且非负（$$\\psi(v) \\ge 0$$）的买家，令 $$\\psi(r^*) = 0$$ 即得 **最优保留价** $$r^*$$。在 $$v \\sim U[0, 100]$$ 下，$$\\psi(v) = 2v - 100 = 0 \\implies r^* = 50$$！即便卖家保留价值为 `0`，设定 `50` 元保留价也能把 2 人拍卖期望收入从 `33.33` 元推升至 `41.67` 元（`+25.0%`）——最优机制通过主动容忍少量流拍来压榨买方信息租金。\n\n依据：[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)\n\n## 三、双边平台交叉网络效应与市场设计三支柱\n\nAlvin Roth 将商业双边平台（信用卡、外卖、网约车、应用商店）冷启动提炼为 **三支柱**：① **厚度（Thickness）**：撮合池须在局部先聚足双边密度（划核心商圈发券，忌盲目撒网）；② **防拥堵（Congestion）**：通过发信配额、意向信号与算法精准匹配避免优质供给被垃圾邀约淹没；③ **安全性（Safety）**：以实名核验、资金托管与信用赔付消除跳单和欺诈。\n\n在定价上，**双边平台交叉网络效应与补贴结构** 打破了“价格高于边际成本”的传统信条：当 A 侧用户对 B 侧商户产生极强的跨边正外部性（A 侧每多一人，B 侧愿付金额显著跃升）且 A 侧价格弹性更高时，平台最优策略是对 **高弹性、高外部性的补贴侧实行零定价甚至现金倒贴**，再向 **需求刚性、支付能力强** 的变现侧集中收费：\n\n| 双边平台业态 | 补贴侧（零价/倒贴） | 变现侧（核心收费） | 跨边网络效应与冷启动抓手 |\n|---|---|---|---|\n| **信用卡清算网络** | 持卡消费者（免年费、积分返现） | 线下线上商户（刷卡手续费扣率） | 持卡人越多商户越不敢拒收，须先砸返现拉高消费端密度 |\n| **搜索引擎与内容流** | 普通搜索/阅读用户（完全免费） | 品牌与效果广告主（GSP/VCG 竞价） | 用户注意力规模决定广告转化，靠极致免费体验做厚流量池 |\n| **网约车与本地外卖** | 冷启动期动态补贴弹性更强一侧 | 高峰佣金、商户竞价排名与会员 | 严防局部运力稀疏，须分区划城先把单城接单时效压进阈值 |\n| **操作系统与应用商店** | 开发者工具/基础 SDK 免费开放 | 应用内抽佣与硬件终端溢价 | 以低门槛工具链吸引海量应用，反哺终端用户锁定壁垒 |\n\n依据：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)\n\n## 使用时注意\n\n- 若双边用户极易 **多栖（同时装多款软件比价）** 且无独家壁垒，盲目现金补贴会沦为无底洞；须用履约安全与生态沉淀锁住留存。\n- 真实匹配系统（如夫妻联报住院医、动态器官交换）须在基础 DA 上叠加互补偏好与时间窗约束。\n\n参考权威来源：[Stanford Market Design & Matching Theory (Alvin Roth)](https://web.stanford.edu/~alroth/)；[Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)](https://oyc.yale.edu/economics/econ-159)；[CORE Econ: The Economy 2.0 — Microeconomics](https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html)。\n\n教学案例与仿真代码均为合成研究情境，仅用于市场设计与匹配算法方法论训练，不构成商业平台运营或招生政策建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "stanford-market-design",
+        "version": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1",
+        "title": "Stanford Market Design & Matching Theory (Alvin Roth)",
+        "author": "Stanford University · Alvin Roth",
+        "url": "https://web.stanford.edu/~alroth/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "诺奖得主 Alvin Roth 市场设计核心资料，覆盖 Gale-Shapley 延迟接受算法、稳定匹配、防策略边界与市场厚度/防拥堵/安全性三支柱。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "yale-econ159-game",
+        "version": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914",
+        "title": "Yale ECON 159: Game Theory (Ben Polak, Open Yale Courses)",
+        "author": "Open Yale Courses · Ben Polak",
+        "url": "https://oyc.yale.edu/economics/econ-159",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供机制设计、显示原理、激励相容约束与最优拍卖保留价的严谨博弈论推导基础。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "core-econ-micro",
+        "version": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127",
+        "title": "CORE Econ: The Economy 2.0 — Microeconomics",
+        "author": "CORE Econ (UCL / Oxford Consortium)",
+        "url": "https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "提供网络外部性、数字双边平台定价与市场失灵制度设计的现实商业案例。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "在学生提议版的 Gale-Shapley 延迟接受算法（DA）下，关于稳定匹配结果与双方如实填报偏好的激励性质，哪一项描述最准确？",
+    "options": [
+      "最终匹配一定不存在阻塞对，但既不偏向学生也不偏向医院，且学生和医院都永远无法通过谎报偏好占到便宜。",
+      "最终匹配不存在任何阻塞对，在所有稳定匹配中对提议方（学生）同时最优、对接收方（医院）同时最劣；学生如实填报偏好是弱占优策略，但医院在理论上有时可通过截断偏好名单改善自身结果。",
+      "延迟接受算法与波士顿即时接受机制完全等价，都会严重惩罚如实填报第一志愿的学生。"
+    ],
+    "correctIndex": 1,
+    "explanation": "Gale-Shapley 延迟接受算法必然收敛到零阻塞对的稳定匹配，并且满足提议方最优（接收方最劣）定理。依据 Dubins-Freedman 与 Roth 不可能定理，提议方（学生）如实填报是弱占优策略，但没有任何稳定机制能同时对双边防策略——接收方（医院）在特定偏好环路下可通过截断名单策略性提权。"
+  },
+  "concepts": [
+    "稳定匹配与阻塞对",
+    "Gale-Shapley 延迟接受算法",
+    "提议方最优与防策略激励",
+    "双边平台交叉网络效应与补贴结构"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成策略博弈第 4 节原创编审：覆盖稳定匹配与阻塞对、完整可运行纯 Python Gale-Shapley 延迟接受与截断操纵实证、Myerson 最优保留价与激励相容可选深读卡、双边平台三支柱补贴结构及 4 项核心概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "stanford-market-design": "55c06bc8c0e18261ab890a72e8110462ae0197004c9e426605b52f27a2391cd1",
+      "yale-econ159-game": "2968c4d5e9bf952fd013fb7f8532e98641c62cb84835a6d2de5022c1ad914914",
+      "core-econ-micro": "5bc53db14ebc2f5d08eb8a46e55ec3622aa59f2486fbfcd1cba5087282c18127"
+    },
+    "sourceUrls": {
+      "stanford-market-design": "https://web.stanford.edu/~alroth/",
+      "yale-econ159-game": "https://oyc.yale.edu/economics/econ-159",
+      "core-econ-micro": "https://www.core-econ.org/the-economy/microeconomics/0-3-contents.html"
+    },
+    "contractHash": "90471bbee5450e3ba1d2b1162757fbb0025bcf1b55e0997f8b6d44ac69cf544f"
+  }
+}

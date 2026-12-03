@@ -1,0 +1,233 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-3",
+      "version": "3.0.0",
+      "title": "工具变量（IV/2SLS）、LATE 局部因果、弱工具检验与政策断点回归（RDD）",
+      "subtitle": "内置弱工具与 Bartik IV 可选深读卡：贯通工具变量（IV/2SLS）与 LATE 局部因果、弱工具第一阶段 F 检验、精确/模糊断点回归（RDD）与 McCrary 操纵密度检验，附纯 Python 仿真。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-3-goal-1",
+          "statement": "用纯 Python 跑通两阶段最小二乘（2SLS）与第一阶段 F 检验，证明弱工具下 IV 估计量反而偏向 OLS 且置信区间失效。",
+          "evidence": "能手写 2SLS 与第一阶段 F 统计量，结合蒙特卡洛结果解释弱工具为何偏向 OLS 且令置信区间崩溃，并准确界定 LATE 适用人群。"
+        },
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-3-goal-2",
+          "statement": "用精确/模糊断点回归（RDD）评估基于明确政策门槛（如补贴线/考核线）的局部效应，并执行 McCrary 操纵密度检验。",
+          "evidence": "能实现三角核局部线性 RDD 估计，对比带宽偏误—方差权衡，并完成 McCrary 门槛密度操纵检验。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-3-start-1",
+          "statement": "建议先完成本课程第 1–2 节，熟悉内生性三大来源、遗漏变量偏误与面板固定效应的识别边界。",
+          "checkPrompt": "某团队想估计「城市高铁开通」对「制造业产值」的因果效应。因高铁优先选址发达城市，研究员提议用「清代是否为重要驿站」作工具变量 $$Z$$。以下哪项若成立，将直接击穿**排他性约束**？",
+          "ifUnknown": "先作答起点自测辨析工具变量排他性直觉，再通读正文 2SLS/RDD 推导并按需展开「可选深读」卡片。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 2SLS/LATE 原理、弱工具与 Bartik IV 深读卡、Sharp/Fuzzy RDD 推导及纯 Python 综合仿真。"
+      },
+      "materials": [
+        {
+          "id": "mit-1432-econometrics",
+          "version": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7"
+        },
+        {
+          "id": "mixtape-causal",
+          "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某发展经济学研究评估「中小微企业数字化转型补贴」对劳动生产率（万元/人）的影响。制度规定纳税信用评分 $$R_i \\ge 50$$ 分自动获 30 万元补贴资格，低于 `50` 分原则上无资格：\n- **场景 A（模糊断点 / 2SLS）**：评分 $$\\ge 50$$ 分者有 `78%` 最终领到补贴，低于 `50` 分者经特批有 `18%` 领到补贴；在 `50` 分极小邻域内，跨过门槛使平均生产率跳跃提升 `+2.70` 万元/人（简约式跳跃）。\n- **场景 B（密度核查）**：`[47, 50)` 内有 `62` 家企业，而 `[50, 53)` 内骤增至 `112` 家（右左比 `1.81`）。\n\n请完成三步推演：\n1. 算第一阶段申领率跳跃，按模糊断点 Wald 比率求 **局部平均处理效应 LATE** ，并说明能否外推给 `90` 分龙头企业；\n2. 用 **McCrary 操纵密度检验** 逻辑诊断场景 B 为何摧毁 RDD 局部准随机前提；\n3. 若某工具变量第一阶段 $$F = 2.3$$，仅看 2SLS 点估计与常规 95% 置信区间有何致命风险？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 1 步第一阶段跳跃 $$\\Delta P = 0.78 - 0.18 = 0.60$$，再用 `+2.70 / 0.60` 得 LATE；第 2 步思考企业突击调账凑分跨过 `50` 分红线带来的选择偏误；第 3 步联系弱工具向 OLS 漂移与方差爆炸。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **模糊 RDD / LATE 核算**：第一阶段跳跃 $$0.78 - 0.18 = 0.60$$，$$\\widehat{\\text{LATE}} = 2.70 / 0.60 = +4.50$$ 万元/人。它仅代表紧邻 `50` 分且因跨线才改变决策的 **边缘依从企业**（Compliers）局部因果效应，绝不能直接外推给 `90` 分龙头企业。\n2. **McCrary 密度操纵诊断**：`[50, 53)` 样本较左侧激增 `81%`，表明企业得知红线后突击凑分或调账。一旦得分可被精准操纵，门槛右侧富集更精于财税筹划的企业，局部准随机前提彻底崩塌。\n3. **弱工具风险（$$F = 2.3$$）**：分母第一阶段斜率近零，微小排他瑕疵或抽样噪声被急剧放大，2SLS 四分位距暴涨近九倍、点估计向有偏 OLS 漂移，且常规 95% 置信区间严重失真。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-econometrics-and-policy-evaluation-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某团队想估计「城市高铁开通」对「制造业产值」的因果效应。因高铁优先选址发达城市，研究员提议用「清代是否为重要驿站」作工具变量 $$Z$$。以下哪项若成立，将直接击穿**排他性约束**？",
+      "transfer": {
+        "id": "public-course-applied-econometrics-and-policy-evaluation-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某市拟评估「高耗能工厂环保技改投入」对「单位产值碳排放」的效果：\n- **研究员甲**拟用「各地市当年极端高温天数」作技改投入的工具变量；\n- **研究员乙**发现「年能耗达 5,000 吨标准煤以上」须强制纳入重点减排考核，但嫌门槛附近样本少，拟拿能耗 `500` 至 `50,000` 吨全样本拟合 5 次全局多项式测算断点跳跃。\n\n请分别从 **工具变量相关性与排他性约束** 及 **精确与模糊断点回归 RDD** 角度剖析两方案的致命缺陷并给出修正方案。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的实证识别推导与定量依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "识别假设、偏误方向与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **甲方案（极端高温 IV）排雷**：高温直接推高冷却制冷电耗与碳排放（$$Z \\to Y$$ 直通，破坏排他性），且短期天气难以驱动跨年重资产技改（极易沦为弱工具）。应寻找环保督察随机抽签或跨省排污权准入时点等外生制度冲击。\n2. **乙方案（5 次全局多项式 RDD）排雷**：Gelman & Imbens（2019）证明高阶全局多项式会把远离断点的极端大厂权重异常放大，在门槛处制造虚假震荡跳跃。应改为门槛带宽内**三角核局部线性回归**并报告多带宽稳健性，同时做 **McCrary 密度检验** 排查企业故意压低能耗至 `4,990` 吨避监管的向左堆积，并验证基期协变量平滑。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "IV/2SLS 识别条件、LATE 边界与弱工具诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只看相关性忽略排他性，或把 2SLS 局部效应误当全社会平均效应。"
+            },
+            {
+              "level": 1,
+              "description": "能写两阶段流程，但忽略弱工具第一阶段 F 检验或混淆 LATE 与 ATE。"
+            },
+            {
+              "level": 2,
+              "description": "严谨审查相关性、排他性与单调性，量化识别弱工具漂移风险，精准界定 LATE 人群边界。"
+            }
+          ],
+          "remediation": "重读第 1–2 节 LATE 拆解及「可选深读」弱工具偏误，复跑第 4 节强弱工具仿真。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "RDD 局部线性实现、带宽权衡与操纵检验",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "直接用全样本或高阶全局多项式估断点，且未查驱动变量操纵。"
+            },
+            {
+              "level": 1,
+              "description": "会算精确/模糊 RDD 跳跃，但缺多带宽敏感度或漏掉 McCrary 密度检验。"
+            },
+            {
+              "level": 2,
+              "description": "熟练用三角核局部线性平衡偏误方差，算准模糊 RDD 比率并落实操纵与协变量平滑检验。"
+            }
+          ],
+          "remediation": "复跑第 4 节 Sharp RDD 多带宽与 McCrary 密度比仿真，观察宽带宽 `h=30` 如何被曲率击穿。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "实证经济学与政策评估推演采用分项量规自评，程序核查提交完整度；教学示例均为公开方法论训练，不构成具体公共政策或投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-3-scenario",
+      "version": "3.0.0",
+      "title": "强弱工具变量 2SLS 蒙特卡洛与政策门槛 RDD 局部线性仿真情境",
+      "provenance": "基于 MIT 14.32（Joshua Angrist）、Causal Inference: The Mixtape 与 The Effect 开源教材方法构造的综合实证仿真。",
+      "purpose": "直观对比强弱工具在第一阶段 F 值、估计量偏误及四分位距上的悬殊落差，并验证 RDD 带宽选择与 McCrary 密度操纵识别。",
+      "grain": "2SLS 每次抽样 N = 600（300 次蒙特卡洛重复）；RDD 样本 N = 1,600（门槛 c = 50，覆盖 [20, 80] 区间）。",
+      "coverage": "覆盖 OLS 基准、强/弱工具 2SLS、第一阶段 F 统计量、三角核局部线性 RDD 与窗口密度比检验。",
+      "timeSemantics": "横截面准自然实验合成仿真，固定随机种子确保完全可复现。",
+      "limitations": [
+        "2SLS 第二阶段手工代入预测值算出的 OLS 标准误错误，实务推断须基于真实残差计算稳健渐近方差。",
+        "真实 RDD 带宽常采用 Calonico–Cattaneo–Titiunik（CCT）偏差校正稳健置信区间。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 工具变量（IV/2SLS）、LATE 局部因果、弱工具检验与政策断点回归（RDD）\n\n面板固定效应能消去静态禀赋，却挡不住**时变且不可观测的混杂冲击**。面对此类内生性，实证经济学依靠两台“准随机发生器”：借力外部制度推力的**工具变量（IV）**，以及切开政策硬门槛的**断点回归（RDD）**。依据 MIT 14.32（Joshua Angrist）、*Causal Inference: The Mixtape* 与 *The Effect*，本节贯通 **工具变量相关性与排他性约束** 、 **两阶段最小二乘 2SLS 与弱工具 F 检验** 、 **局部平均处理效应 LATE** 与 **精确与模糊断点回归 RDD** 。\n\n## 学完能做什么\n\n- 用纯 Python 跑通两阶段最小二乘（2SLS）与第一阶段 F 检验，证明弱工具下 IV 估计量反而偏向 OLS 且置信区间失效。\n- 用精确/模糊断点回归（RDD）评估基于明确政策门槛（如补贴线/考核线）的局部效应，并执行 McCrary 操纵密度检验。\n\n## 一、工具变量相关性与排他性约束，及局部平均处理效应 LATE\n\n工具变量只从含杂解释变量 $$D$$ 中抽取由外部变量 $$Z$$ 驱动的那段**洁净外生变异**，必须严守 **工具变量相关性与排他性约束** ：\n1. **相关性**：$$\\text{Cov}(Z, D) \\neq 0$$，即 $$Z$$ 有力推动 $$D$$ 变动，可用第一阶段直接检验。\n2. **排他性约束**：$$\\text{Cov}(Z, u) = 0$$，即 $$Z$$ 只能经由 $$D$$ 唯一通道影响结果 $$Y$$。**排他性无法被数据直接证真，必须依靠制度背景与经济逻辑严密论证。**\n\n一元情形下，2SLS 与 Wald 估计量等于简约式斜率除以第一阶段斜率：\n\n$$\n\\begin{aligned}\n\\hat{\\beta}_{\\text{IV}} &= \\frac{\\text{Cov}(Z, Y)}{\\text{Cov}(Z, D)} \\\\\n&= \\frac{\\hat{\\pi}_{\\text{RF}}}{\\hat{\\pi}_{\\text{FS}}}\n\\end{aligned}\n$$\n\n当个体回报异质时，Imbens 与 Angrist（1994）证明，在独立性与 **单调性**（无反抗者）前提下，IV 识别的是 **局部平均处理效应 LATE** ——仅代表因 $$Z$$ 变动才改变决策的“依从者（Compliers）”，如受义务教育法“出生季度”推动多读一年书的边缘辍学者，而非天生立志读博的始终接受者。\n\n依据：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)\n\n## 二、两阶段最小二乘 2SLS 与弱工具 F 检验\n\n**两阶段最小二乘 2SLS 与弱工具 F 检验** 分两步：① 第一阶段用 $$Z$$ 和控制项 $$X$$ 预测 $$D_i$$，提取 $$\\hat{D}_i$$ 并算第一阶段 $$F$$ 值；② 第二阶段将 $$\\hat{D}_i$$ 代入结果方程求斜率（标准误须用真实 $$D_i$$ 的残差计算，绝不能抄第二步手工 OLS 标准误）。\n\n因分母是 $$\\hat{\\pi}_1$$，弱工具（$$\\pi_1 \\approx 0$$）会把微小噪声急剧放大。传统 Stock–Yogo 红线为 $$F > 10$$；Lee 等（2022）证明，若要单工具 5% 常规 $$t$$ 检验不失真，严谨阈值须达 $$F > 104.7$$，介于 `10` 与 `104.7` 之间宜用 Anderson–Rubin 稳健区间。\n\n依据：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 【可选深读】弱工具第一阶段 F 统计量偏误与移位份额 Bartik IV 构造\n\n多弱工具变量的有限样本中，2SLS 偏误与有偏 OLS 偏误 $$B_{\\text{OLS}}$$ 近似满足：\n\n$$\n\\begin{aligned}\nE[\\hat{\\beta}_{\\text{IV}} - \\beta] &\\approx \\frac{B_{\\text{OLS}}}{E[F]} \\\\\nB_{rt} &= \\sum_{k=1}^{K} s_{rk, t_0} \\cdot g_{kt}\n\\end{aligned}\n$$\n\n当 $$F = 2$$ 时，2SLS 保留近一半 OLS 偏误且方差暴涨，得不偿失。上式第二行是贸易与区域实证常用的 **移位份额 Bartik IV** ：以地区 $$r$$ 基期行业份额 $$s_{rk, t_0}$$ 加权各行业全国或海外冲击 $$g_{kt}$$。文献厘清两条护栏：Goldsmith–Pinkham 等（2020）指出靠份额外生须查高 Rotemberg 权重行业是否与地方趋势混杂；Borusyak 等（2022）证明靠海量独立冲击 $$g_{kt}$$ 识别时须做暴露度共享标准误修正。\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 三、精确与模糊断点回归 RDD：政策门槛处的准随机实验\n\n若政策按连续打分 $$R_i$$ 划定硬门槛 $$c$$（如贫困县线、企业减税线），且个体无法精准凑分，门槛紧邻两侧即构成局部准随机实验：\n- **精确断点（Sharp RDD）**：跨线概率从 `0` 跳至 `1`，因果效应即门槛右左极限差：\n\n$$\n\\begin{aligned}\n\\tau_{\\text{SRD}}\n&= \\lim_{r \\downarrow c} E[Y_i \\mid R_i = r] \\\\\n&\\quad - \\lim_{r \\uparrow c} E[Y_i \\mid R_i = r]\n\\end{aligned}\n$$\n\n- **模糊断点（Fuzzy RDD）**：跨线仅使概率跳升 $$\\Delta P < 1$$，等价于在带宽内以 $$\\mathbf{1}(R_i \\ge c)$$ 作工具的局部 Wald / 2SLS，识别门槛处依从者 LATE。\n\n执行 **精确与模糊断点回归 RDD** 严守三铁律：① **拒绝高阶全局多项式**，改用带宽 $$h$$ 内三角核局部线性回归并检验多带宽稳健性；② **执行 McCrary 密度检验** 排查凑分堆积；③ **核查基期协变量平滑性** 排除同期其他政策干扰。\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 四、纯 Python 仿真：强弱工具 2SLS 与精确 RDD 带宽及操纵核验\n\n下方零依赖 Python 3 脚本同时验证：① `300` 次蒙特卡洛对比强弱工具（真 $$\\beta = 2.0$$）；② 含三次非线性趋势的 Sharp RDD（`c = 50`，真跳跃 `4.5`）4 档带宽局部线性回归及 McCrary 窗口密度比：\n\n```python\nimport math, random\n\nrng = random.Random(101)\n\ndef run_iv(pi_t, reps=300, n=600):\n    ol, iv, fl = [], [], []\n    for _ in range(reps):\n        Z = [rng.gauss(0.0, 1.0) for _ in range(n)]\n        U = [rng.gauss(0.0, 1.0) for _ in range(n)]\n        D = [pi_t * z + 0.8 * u + rng.gauss(0.0, 0.8) for z, u in zip(Z, U)]\n        Y = [2.0 * d + 1.2 * u + rng.gauss(0.0, 1.0) for d, u in zip(D, U)]\n        mz, md, my = sum(Z) / n, sum(D) / n, sum(Y) / n\n        dz, dd, dy = [z - mz for z in Z], [d - md for d in D], [y - my for y in Y]\n        ol.append(sum(a * b for a, b in zip(dd, dy)) / sum(a * a for a in dd))\n        pi_h = sum(a * b for a, b in zip(dz, dd)) / sum(a * a for a in dz)\n        rf_h = sum(a * b for a, b in zip(dz, dy)) / sum(a * a for a in dz)\n        e1 = [d - pi_h * z for d, z in zip(dd, dz)]\n        se = math.sqrt((sum(e * e for e in e1) / (n - 2)) / sum(a * a for a in dz))\n        iv.append(rf_h / pi_h); fl.append((pi_h / se) ** 2)\n    iv.sort()\n    return sum(ol) / reps, sum(fl) / reps, iv[reps // 2], iv[int(reps * 0.75)] - iv[int(reps * 0.25)]\n\nfor lbl, pi in [(\"强工具(pi=0.50)\", 0.50), (\"弱工具(pi=0.05)\", 0.05)]:\n    mo, mf, med, iqr = run_iv(pi)\n    print(f\"{lbl}: OLS={mo:.3f}, F={mf:5.1f}, 2SLS中位={med:.3f}, IQR={iqr:.3f}\")\n\nR = [rng.uniform(20.0, 80.0) for _ in range(1600)]\nYr = [20.0 + 0.35 * (r - 50) + 0.002 * (r - 50) ** 2 + 0.0006 * (r - 50) ** 3\n      + (4.5 if r >= 50.0 else 0.0) + rng.gauss(0.0, 1.4) for r in R]\n\ndef loc_lin(xs, ys, h):\n    sw = swx = swx2 = swy = swxy = 0.0\n    for x, y in zip(xs, ys):\n        w = max(0.0, 1.0 - abs(x) / h)\n        if w > 0:\n            sw += w; swx += w * x; swx2 += w * x * x; swy += w * y; swxy += w * x * y\n    return (swx2 * swy - swx * swxy) / (sw * swx2 - swx * swx)\n\nfor h in [6.0, 10.0, 15.0, 30.0]:\n    lx = [r - 50 for r in R if 50 - h <= r < 50]; ly = [y for r, y in zip(R, Yr) if 50 - h <= r < 50]\n    rx = [r - 50 for r in R if 50 <= r <= 50 + h]; ry = [y for r, y in zip(R, Yr) if 50 <= r <= 50 + h]\n    print(f\"RDD h={h:4.1f}: N={len(lx)+len(rx):4d}, 跳跃={loc_lin(rx, ry, h) - loc_lin(lx, ly, h):.3f}\")\n\ncl, cr = sum(47 <= r < 50 for r in R), sum(50 <= r < 53 for r in R)\nRm = [r + 2.5 if (47.5 <= r < 50 and rng.random() < 0.45) else r for r in R]\nml, mr = sum(47 <= r < 50 for r in Rm), sum(50 <= r < 53 for r in Rm)\nprint(f\"McCrary密度比: 无操纵={cl}/{cr}({cr/cl:.2f}), 操纵={ml}/{mr}({mr/ml:.2f})\")\n```\n\n| 实证模块 | 设定场景 | 关键输出指标 | 对比真实值与诊断 |\n|---|---|---|---|\n| **2SLS 强工具** | $$\\pi = 0.50$$（OLS `2.629`） | $$F = 119.0$$，2SLS 中位 **`2.006`**，IQR `0.170` | 精准剥离偏误，贴近真实 `2.000` |\n| **2SLS 弱工具** | $$\\pi = 0.05$$（OLS `2.748`） | $$F = 2.3$$，2SLS 中位 `2.179`，IQR **`1.505`** | 离散度暴涨近 9 倍且向 OLS 漂移 |\n| **RDD 窄带宽** | `h = 6.0 / 10.0`（`346 / 548`） | 估计跳跃 **`4.495` / `4.507`** | 三角核局部线性精准还原 `4.500` |\n| **RDD 宽带宽** | `h = 15.0 / 30.0`（`817 / 1600`） | 估计跳跃 `4.296` / **`1.676`** | 过宽带宽被三次非线性趋势击穿 |\n| **McCrary 检验** | `[47, 50)` vs `[50, 53)` | 无操纵 `85/89`（`1.05`）；操纵 `62/112`（**`1.81`**） | 右侧堆积即刻暴露凑分操纵 |\n\n依据：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)\n\n## 使用时注意\n\n- **工具变量“巧合故事”极易失守排他性**：降雨量、港口距离或历史遗迹常关联几十条渠道，须在政策不可能生效的安慰剂样本上核验简约式是否为零。\n- **RDD 内部效度极高但仅限局部外推**：断点精准回答门槛边缘人群的净效应，推广到远离门槛的主体群体前须结合边际递减机理核查。\n\n参考权威来源：[MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)](https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/)；[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)。\n\n教学案例为合成实证计量研究情境，仅用于方法论训练，不构成具体公共政策或投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-1432-econometrics",
+        "version": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7",
+        "title": "MIT 14.32: Econometrics (Joshua Angrist, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Joshua Angrist",
+        "url": "https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院 Joshua Angrist 实证计量核心公开课，系统讲授潜在结果、遗漏变量偏误、面板固定效应与工具变量 2SLS/LATE 识别原理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mixtape-causal",
+        "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+        "title": "Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材",
+        "author": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Scott Cunningham 开源实证因果推断经典教材，覆盖有向无环图（DAG）、面板双向固定效应、工具变量、断点回归与合成控制法及政策案例。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nick Huntington-Klein 开源研究设计教科书，清晰梳理观测数据中的坏控制变量、聚类标准误、交错政策异质性与事件研究检验边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某团队想估计「城市高铁开通」对「制造业产值」的因果效应。因高铁优先选址发达城市，研究员提议用「清代是否为重要驿站」作工具变量 $$Z$$。以下哪项若成立，将直接击穿**排他性约束**？",
+    "options": [
+      "清代驿站多位于平坦水陆要道或历史商贸枢纽，即便今天不通高铁，这些地理与商贸优势仍会直接推高当地制造业产值。",
+      "清代驿站与今天高铁开通的第一阶段相关性极强，第一阶段 F 统计量高达 65。",
+      "并非每个清代驿站今天都通了高铁，也有非驿站新城开通了高铁。"
+    ],
+    "correctIndex": 0,
+    "explanation": "合法工具须同时满足 **工具变量相关性与排他性约束** 。选项二说明相关性极强；选项三说明是概率推进而非完全决定（对应 **局部平均处理效应 LATE** ）；唯独选项一揭露 $$Z$$ 绕开高铁直达产出 $$Y$$ 的通道，彻底破坏排他性。"
+  },
+  "concepts": [
+    "工具变量相关性与排他性约束",
+    "两阶段最小二乘 2SLS 与弱工具 F 检验",
+    "局部平均处理效应 LATE",
+    "精确与模糊断点回归 RDD"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实证经济学与政策评估第 3 节编审：含 2SLS/LATE 原理、弱工具与 Bartik IV 可选深读卡、Sharp/Fuzzy RDD 与 McCrary 检验、纯 Python 综合仿真及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "mit-1432-econometrics": "751741e9cc142fe48f87204727201ebf16fa76d00108c4f889d0c897782705d7",
+      "mixtape-causal": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+    },
+    "sourceUrls": {
+      "mit-1432-econometrics": "https://ocw.mit.edu/courses/14-32-econometrics-spring-2007/",
+      "mixtape-causal": "https://mixtape.scunning.com/",
+      "the-effect-book": "https://theeffectbook.net/"
+    },
+    "contractHash": "fca8655c7617b72432081e1441e36899d8833bbdd48d3d452f5b4aa1fdffebd5"
+  }
+}

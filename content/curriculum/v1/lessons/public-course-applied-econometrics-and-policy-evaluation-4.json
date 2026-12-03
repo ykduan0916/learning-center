@@ -1,0 +1,250 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-4",
+      "version": "3.0.0",
+      "title": "宏观与区域政策评估：合成控制（SCM）、事件研究法与一般均衡溢出边界",
+      "subtitle": "当重大宏观改革只落在单一省/国时，用纯 Python Frank–Wolfe 求解合成控制（SCM）稀疏凸权重并运行空间安慰剂 RMSPE 置换检验，厘清事件研究预趋势边界与一般均衡溢出陷阱。",
+      "domain": "经济与行业研究",
+      "status": "internal-draft",
+      "author": "学习中心 D82 一手权威来源与经济行研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-4-goal-1",
+          "statement": "用纯 Python 构造单省/单国政策冲击的合成控制权重组合，拟合事前轨迹并运行空间安慰剂 RMSPE 比值显著性检验。",
+          "evidence": "能推导并编写纯 Python 凸权重优化算法构造单一试点反事实轨迹，完成空间安慰剂 RMSPE 比值排序与精确置换 p 值计算。"
+        },
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-4-goal-2",
+          "statement": "辨析微观局部处理效应外推至全国推广时的价格、工资与要素流动一般均衡溢出（General Equilibrium Spillover）边界。",
+          "evidence": "能辨析局部试点向全国推广时的价格、工资、碳泄漏与跨区虹吸等一般均衡溢出边界。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-4-start-1",
+          "statement": "建议先完成本课程第 1–3 节，掌握面板双向固定效应、动态事件研究与准自然实验识别假设框架。",
+          "checkPrompt": "某国仅在「甲省」试点碳税（处理组仅 `1` 个省），其余 `9` 省未试点。研究员把其余 9 省等权平均作对照做 DID 并报告大样本标准误。为何**合成控制法（SCM）**与**安慰剂置换检验**显著优于传统等权 DID？",
+          "ifUnknown": "先作答起点自测辨析单一试点大样本推断误区，再精读合成控制法数学原理并复跑纯 Python 优化代码。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 SCM 凸权重数学模型、RMSPE 空间安慰剂置换推断、纯 Python Frank–Wolfe 求解器与一般均衡溢出排雷。"
+      },
+      "materials": [
+        {
+          "id": "mixtape-causal",
+          "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da"
+        },
+        {
+          "id": "the-effect-book",
+          "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783"
+        },
+        {
+          "id": "voxeu-cepr-rss",
+          "version": "03409907cc80e79ae1ee6fd8ea79d197576ed29a0e1c5134e5ff53d196a03919"
+        },
+        {
+          "id": "openalex-econ-policy-io",
+          "version": "7bcdf04d3d63f69ce7f69b942b03f116ab70d8707a57157a6f428ef0613b734a"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-applied-econometrics-and-policy-evaluation-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某团队用合成控制法评估「省 0」在第 `8` 年推出的工业碳税试点（事前 `8` 期 $$t = 0\\dots 7$$，事后 `6` 期 $$t = 8\\dots 13$$，对照池含省 1 至省 9 共 `9` 个省）。纯 Python Frank–Wolfe 求解结果如下：\n- 最优稀疏凸权重：`省 5 = 0.140`、`省 6 = 0.283`、`省 9 = 0.577`（其余 6 省均为 `0`）；\n- 事前 $$\\text{Pre-RMSPE} = 0.64$$，事后逐年缺口 `[-5.80, -11.15, -12.52, -12.44, -10.95, -10.65]`（均值 `-10.58`，$$\\text{Post-RMSPE} = 10.82$$）；\n- 空间安慰剂前三名 $$\\text{Post/Pre}$$ 比值：省 0（`16.96`）、省 8（`2.40`）、省 9（`2.31`）。\n\n请完成三步推演：\n1. 核验权重凸包约束，并解释为何用 $$\\text{Post/Pre RMSPE}$$ 比值排序比直接比原始 $$\\text{Post-RMSPE}$$ 更稳健；\n2. 算出本次精确置换 $$p$$ 值；若要求 $$p \\le 0.05$$，在仅 `1` 个试点省下至少需要多少个干净对照地区？\n3. 若调研发现重仓 `57.7%` 的「省 9」与省 0 接壤，碳税后省 0 多家高耗能企业迁往省 9（**碳泄漏溢出**），这会让 `-10.58` 的估计**高估**还是**低估**真实净减排？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "第 1 步校验权重非负且和为 `1.000`，思考事前拟合本就极差的离群安慰剂省事后误差必然也大；第 2 步置换 $$p = \\text{Rank} / (J + 1)$$；第 3 步产能外迁同时压低省 0 账面排放、抬高省 9 排放。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **凸包与比值稳健性**：权重全非负且总和为 `1.000`，严格落在凸包内。用 $$\\text{Post/Pre}$$ 比值可自动惩罚事前拟合差的离群对照省，避免把拟合失败误当成巨大安慰剂波动，凸显“事前紧贴、事后骤裂”的真实政策效应。\n2. **置换 $$p$$ 值与对照下限**：10 省排第 1 得 $$p = 1 / 10 = 0.10$$。要令 $$1 / (J + 1) \\le 0.05$$，至少需 `19` 个洁净可比对照省。\n3. **跨省碳泄漏导致严重高估**：高耗能产能迁往权重高达 `57.7%` 的邻省 9 时，省 0 账面排放额外下降，同时省 9 排放异常上升把“合成省 0”基准线拉高——两相相减令 `-10.58` **严重高估**真实净减排。应将受溢出污染的接壤省剔除出对照池并重算。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-applied-econometrics-and-policy-evaluation-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某国仅在「甲省」试点碳税（处理组仅 `1` 个省），其余 `9` 省未试点。研究员把其余 9 省等权平均作对照做 DID 并报告大样本标准误。为何**合成控制法（SCM）**与**安慰剂置换检验**显著优于传统等权 DID？",
+      "transfer": {
+        "id": "public-course-applied-econometrics-and-policy-evaluation-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某市在 3 个城区随机抽取 2,000 名失业青年发放“技能培训就业券”，评估显示受助青年半年再就业率比同城对照组高 `+12` 个百分点。市政府据此推算：“明年推广到全市 20 万失业青年，总就业就能净增 2.4 万人！”\n\n请结合 **局部均衡与一般均衡溢出边界** ，剖析线性外推到全市推广时会触发哪三条一般均衡抵消机制，以及研究设计应如何监测这类溢出。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的实证识别推导与定量依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "识别假设、偏误方向与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **劳动力市场挤出（Displacement）**：小试点帮少数持券者在有限岗位中抢跑，但全城 20 万人同时持券竞争存量岗位时，未受助者被挤出，微观 `+12%` 优势在总量上大幅缩水（Crépon 等 2013）。\n2. **培训通胀与质量稀释**：需求暴增 100 倍推高学费并稀释优质师资与实训设备，令规模化版本的人力资本增值低于精品试点。\n3. **财政融资成本与均衡工资调整**：大规模财政支出须靠税收或压缩他项开支融资，这类宏观成本在微观试点中不可见。\n4. **监测修正**：采用**两阶段聚类随机化**，跨不同劳动力市场随机设定 `0% / 25% / 75%` 处理密度，通过比较高密度区未受助者与纯对照区就业差直接量化挤出溢出。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "合成控制凸权重构造与空间安慰剂置换推断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把单省试点硬套等权 DID 或无约束权重回归，未做事前拟合与安慰剂推断。"
+            },
+            {
+              "level": 1,
+              "description": "能跑合成控制权重，但忽略凸包非负约束或误用大样本 t 检验。"
+            },
+            {
+              "level": 2,
+              "description": "严谨构建稀疏凸权重，准确执行空间/时间安慰剂 RMSPE 比值排序，清晰掌握对照数对最小 p 值的约束。"
+            }
+          ],
+          "remediation": "复跑第 3 节纯 Python Frank–Wolfe 合成控制与空间安慰剂代码，核查凸包权重与 RMSPE 比值排序。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "事件研究预趋势边界与一般均衡溢出诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "以为预趋势不显著即证平行趋势，并直接把局部试点效应线性放大为全国总效应。"
+            },
+            {
+              "level": 1,
+              "description": "知道看事前趋势与跨区溢出，但未讲清溢出双向扭曲机理或市场挤出机制。"
+            },
+            {
+              "level": 2,
+              "description": "规范运用动态事件研究（含检验功效警示），系统辨析跨区泄漏、市场挤出与价格调整等一般均衡溢出边界。"
+            }
+          ],
+          "remediation": "重读第 2 节事件研究边界与第 4 节跨区溢出及一般均衡排雷案例。",
+          "goalIds": [
+            "public-course-applied-econometrics-and-policy-evaluation-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "实证经济学与政策评估推演采用分项量规自评，程序核查提交完整度；教学示例均为公开方法论训练，不构成具体公共政策或投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-applied-econometrics-and-policy-evaluation-4-scenario",
+      "version": "3.0.0",
+      "title": "单一省份碳税试点合成控制（SCM）凸权重优化与空间安慰剂情境",
+      "provenance": "基于 Abadie–Diamond–Hainmueller 合成控制框架、Causal Inference: The Mixtape、The Effect 及 CEPR VoxEU 政策评估专栏构造的宏观区域仿真面板。",
+      "purpose": "演示 Frank–Wolfe 单纯形投影求解稀疏凸权重、逐年动态处理缺口追踪以及全池空间安慰剂 Post/Pre RMSPE 比值置换推断。",
+      "grain": "10 个省份（1 个试点省 + 9 个候选对照省）× 14 年（8 年事前 + 6 年事后）潜因子宏观面板。",
+      "coverage": "覆盖稀疏凸权重收敛、事前拟合缺口、事后动态减排轨迹、安慰剂 RMSPE 排序与精确置换 p 值。",
+      "timeSemantics": "年度宏观区域合成面板，固定随机种子确保完全可复现。",
+      "limitations": [
+        "教学示例以单指标事前轨迹最小化为主，实务常联合多个宏观协变量并通过嵌套交叉验证确定协变量权重矩阵 V。",
+        "若试点省处于全部候选省凸包之外，任何非负权重均难以贴合事前轨迹，须转向增广或去均值合成控制。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 宏观与区域政策评估：合成控制（SCM）、事件研究法与一般均衡溢出边界\n\n当重大改革只落在**单一国家或单一省份**（如加州控烟法案、两德统一、英国脱欧或单省碳税试点），常规面板方法立刻捉襟见肘：主观挑邻省易带偏见，把全国未试点省等权平均又会揉进结构迥异的地区。Abadie、Diamond 与 Hainmueller 提出的 **合成控制法 SCM 凸权重优化** 正是破解孤例政策评估的核心利器。依据 *Causal Inference: The Mixtape*、*The Effect*、CEPR VoxEU 与 OpenAlex 高引政策文献流，本节贯通凸权重求解、 **安慰剂置换推断检验** 、 **动态事件研究预趋势检验** 与 **局部均衡与一般均衡溢出边界** 。\n\n## 学完能做什么\n\n- 用纯 Python 构造单省/单国政策冲击的合成控制权重组合，拟合事前轨迹并运行空间安慰剂 RMSPE 比值显著性检验。\n- 辨析微观局部处理效应外推至全国推广时的价格、工资与要素流动一般均衡溢出（General Equilibrium Spillover）边界。\n\n## 一、合成控制法 SCM 凸权重优化：数据驱动的反事实构造\n\n设 `1` 个试点地区（$$j = 1$$）与 $$J$$ 个候选对照地区（$$j = 2, \\dots, J+1$$），跨越事前 $$T_0$$ 期与事后 $$T - T_0$$ 期。**合成控制法 SCM 凸权重优化** 寻找权重向量 $$\\mathbf{w}$$，使加权后的「合成反事实」在政策落地前精准复刻试点省轨迹：\n\n$$\n\\begin{aligned}\n\\min_{\\mathbf{w}} &\\; \\sum_{t=1}^{T_0} (Y_{1t} - \\hat{Y}_{1t})^2 \\\\\n\\hat{Y}_{1t} &= \\sum_{j=2}^{J+1} w_j Y_{jt} \\\\\n\\text{s.t.} &\\; w_j \\ge 0, \\quad \\sum_{j=2}^{J+1} w_j = 1\n\\end{aligned}\n$$\n\n为何死守 **非负且和为 1**（单纯形凸包）约束而不用无约束 OLS？无约束回归易生 `+2.8` 与 `-1.8` 这类极端外推权重，事后遇轻微结构变动即剧烈失真；凸包约束既**杜绝外推**，又天然得出**稀疏可解释**的少量核心对照省。事后第 $$t > T_0$$ 期动态处理缺口即：\n\n$$\n\\hat{\\tau}_{1t} = Y_{1t} - \\sum_{j=2}^{J+1} w_j^* Y_{jt}\n$$\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 二、安慰剂置换推断检验与动态事件研究预趋势检验\n\n面对 $$N_{\\text{treated}} = 1$$ 的孤例，大样本正态近似完全失效，须用 **安慰剂置换推断检验** 评估显著性：\n1. **空间安慰剂**：轮流假装每个未试点省在 $$T_0$$ 期实施假政策（安慰剂对照池须排除真正试点省 1），按**事后/事前 RMSPE 比值**从大到小排名计算精确置换 $$p$$ 值：\n\n$$\n\\begin{aligned}\nR_j &= \\frac{\\text{RMSPE}_{j,\\text{post}}}{\\text{RMSPE}_{j,\\text{pre}}} \\\\\np &= \\frac{1}{J+1} \\sum_{j=1}^{J+1} \\mathbf{1}(R_j \\ge R_1)\n\\end{aligned}\n$$\n\n用比值可自动过滤事前拟合本就极差的离群省。同时切记离散下限：仅有 `9` 个对照省时最小 $$p = 1/10 = 0.10$$；想达 `5%` 显著门槛至少需 `19` 个可比对照省。\n2. **时间安慰剂**：把政策时点人为前移至无政策年份重跑 SCM，检验“假事后”是否保持零缺口。\n3. **动态事件研究预趋势检验**：以 $$k = -1$$ 为基准逐期估计引导与滞后项 $$\\beta_k$$，监测政策前预期效应与事后节奏。牢记 Roth（2022）警示：**预趋势不显著不等于平行趋势成立**——小样本检验功效有限，平坦置信带内仍可能藏着隐性趋势斜率。\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[CEPR VoxEU 政策经济学、宏观周期与产业研究专栏流](https://cepr.org/rss/vox-content)\n\n## 三、纯 Python 仿真：Frank–Wolfe 求解 SCM 与空间安慰剂检验\n\n下方零依赖 Python 3 脚本模拟 10 省 14 年潜因子碳排放面板（省 0 第 8 年开征碳税，首年减 `-6`、次年起稳减 `-12`），以 **Frank–Wolfe 条件梯度法** 求解稀疏凸权重并运行全池空间安慰剂检验：\n\n```python\nimport math, random\n\nrng = random.Random(77)\nT_pre, T_tot, J = 8, 14, 9\nf1 = [100.0 + 2.2 * t + math.sin(t * 0.7) * 2.5 for t in range(T_tot)]\nf2 = [15.0 + 2.0 * math.cos(t * 0.6) - 0.5 * t for t in range(T_tot)]\nld = [(1.00, 1.00), (1.25, 0.70), (0.80, 1.35), (1.10, 1.10), (0.65, 0.85),\n      (1.35, 1.30), (0.90, 0.60), (0.75, 1.15), (1.20, 0.95), (0.95, 1.25)]\nY = [[a * f1[t] + b * f2[t] + (-12.0 * min(1.0, (t - T_pre + 1) / 2.0) if i == 0 and t >= T_pre else 0.0)\n      + rng.gauss(0.0, 0.50) for t in range(T_tot)] for i, (a, b) in enumerate(ld)]\n\ndef fit_scm(tid):\n    dn = [j for j in range(1, J + 1) if j != tid]\n    m = len(dn)\n    w = [0.0] * m\n    w[min(range(m), key=lambda k: sum((Y[dn[k]][t] - Y[tid][t]) ** 2 for t in range(T_pre)))] = 1.0\n    for _ in range(400):\n        pr = [sum(w[k] * Y[dn[k]][t] for k in range(m)) for t in range(T_pre)]\n        gr = [sum((pr[t] - Y[tid][t]) * Y[dn[k]][t] for t in range(T_pre)) for k in range(m)]\n        s = min(range(m), key=lambda k: gr[k])\n        num = sum((Y[tid][t] - pr[t]) * (Y[dn[s]][t] - pr[t]) for t in range(T_pre))\n        den = sum((Y[dn[s]][t] - pr[t]) ** 2 for t in range(T_pre))\n        st = max(0.0, min(1.0, num / den)) if den > 1e-12 else 0.0\n        w = [(1.0 - st) * wk + (st if k == s else 0.0) for k, wk in enumerate(w)]\n    gaps = [Y[tid][t] - sum(w[k] * Y[dn[k]][t] for k in range(m)) for t in range(T_tot)]\n    pre_r = math.sqrt(sum(g * g for g in gaps[:T_pre]) / T_pre)\n    post_r = math.sqrt(sum(g * g for g in gaps[T_pre:]) / (T_tot - T_pre))\n    return dn, w, gaps, pre_r, post_r, post_r / pre_r\n\ndn, ws, gaps, pr0, po0, rt0 = fit_scm(0)\nnz = \", \".join(f\"省{d}={wt:.3f}\" for d, wt in zip(dn, ws) if wt > 0.005)\nprint(f\"稀疏凸权重: {nz} (和={sum(ws):.3f})\")\nprint(f\"事后缺口: {[round(g, 2) for g in gaps[T_pre:]]}, 均值={sum(gaps[T_pre:])/6:.2f}\")\nres = sorted([(i, *fit_scm(i)[3:]) for i in range(J + 1)], key=lambda x: x[3], reverse=True)\nfor rk, (i, pr, po, rt) in enumerate(res[:5], 1):\n    print(f\"Rank {rk:2d} 省{i}: Pre={pr:5.2f}, Post={po:5.2f}, Ratio={rt:6.2f}\" + (\" <--试点\" if i == 0 else \"\"))\n```\n\n| 安慰剂排名 | 省份编号 | 事前 `Pre-RMSPE` | 事后 `Post-RMSPE` | `Post / Pre` 比值 | 推断解读 |\n|---:|:---:|---:|---:|---:|---|\n| **Rank 1** | **省 0（政策试点）** | **`0.64`** | **`10.82`** | **`16.96`** | 事前紧贴、事后均降 `-10.58`，稳居第 1 |\n| Rank 2 | 省 8（安慰剂） | `0.26` | `0.62` | `2.40` | 纯噪声波动，比值仅试点省 `1/7` |\n| Rank 3 | 省 9（安慰剂） | `0.64` | `1.49` | `2.31` | 事后无结构偏离 |\n| Rank 4 | 省 6（安慰剂） | `1.07` | `1.81` | `1.69` | 正常波动区间 |\n| Rank 5 | 省 3（安慰剂） | `0.40` | `0.66` | `1.64` | 精确置换 $$p = 1/10 = 0.10$$ |\n\n最优稀疏权重精确收敛于 `省 5 = 0.140`、`省 6 = 0.283`、`省 9 = 0.577`（其余 6 省归零，总和 `1.000`）；事后 6 年缺口 `[-5.80, -11.15, -12.52, -12.44, -10.95, -10.65]` 精准复现首年爬坡一半、次年达峰 `-12` 的结构。\n\n依据：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[OpenAlex 高引学术流 · 宏观经济、产业组织、全球价值链、机制设计与劳动力市场](https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 四、局部均衡与一般均衡溢出边界：试点有效不等于全国有效\n\n即使单点试点识别无懈可击，写进全国政策建议前仍须跨越 **局部均衡与一般均衡溢出边界** ：\n1. **跨区虹吸与对照污染**：某市发 `20%` 购车补贴令邻市居民跨城上牌，邻市销量跌、试点市销量涨，若邻市在对照池内就会把套利**双倍虚增**为净消费拉动；碳税引发高耗能迁往邻省（碳泄漏）同理。\n2. **均衡价格与工资反噬**：小试点不撼动全城物价；全国普发消费券或购房贴息时，短期供给刚性会推高通胀与房价，部分补贴借涨价流向上游或房东。\n3. **要素市场挤出**：小规模就业培训帮受助者在存量岗位抢跑；全盘铺开后竞争拉平，未受助者被挤出，宏观净增远低于微观试点增益。\n\n**排雷准则**：构建 SCM 对照池应先剔除接壤强套利邻区；推演全国效应须衔接一般均衡供给弹性与挤出系数，切忌把局部处理效应简单乘以全国人口。\n\n依据：[CEPR VoxEU 政策经济学、宏观周期与产业研究专栏流](https://cepr.org/rss/vox-content)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)\n\n## 使用时注意\n\n- **警惕凸包外溢与过拟合**：试点若位于全池最极端，非负权重无法贴合事前轨迹；事前过短而候选省过多又易对噪声过拟合，须用事前留出窗口或时间安慰剂复核。\n- **单列溢出与外推边界**：政策评估报告须诚实披露对照池剔除规则与一般均衡假设，区分局部净效应与全国福利效应。\n\n参考权威来源：[Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材](https://mixtape.scunning.com/)；[The Effect（Nick Huntington-Klein）研究设计与因果识别开源书](https://theeffectbook.net/)；[CEPR VoxEU 政策经济学、宏观周期与产业研究专栏流](https://cepr.org/rss/vox-content)；[OpenAlex 高引学术流 · 宏观经济、产业组织、全球价值链、机制设计与劳动力市场](https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成宏观与区域政策评估情境，仅用于方法论训练，不构成具体公共政策或投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mixtape-causal",
+        "version": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+        "title": "Causal Inference: The Mixtape（Scott Cunningham）开源因果推断教材",
+        "author": "Scott Cunningham",
+        "url": "https://mixtape.scunning.com/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Scott Cunningham 开源实证因果推断经典教材，覆盖有向无环图（DAG）、面板双向固定效应、工具变量、断点回归与合成控制法及政策案例。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "the-effect-book",
+        "version": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+        "title": "The Effect（Nick Huntington-Klein）研究设计与因果识别开源书",
+        "author": "Nick Huntington-Klein",
+        "url": "https://theeffectbook.net/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "Nick Huntington-Klein 开源研究设计教科书，清晰梳理观测数据中的坏控制变量、聚类标准误、交错政策异质性与事件研究检验边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "voxeu-cepr-rss",
+        "version": "03409907cc80e79ae1ee6fd8ea79d197576ed29a0e1c5134e5ff53d196a03919",
+        "title": "CEPR VoxEU 政策经济学、宏观周期与产业研究专栏流",
+        "author": "Centre for Economic Policy Research (CEPR VoxEU)",
+        "url": "https://cepr.org/rss/vox-content",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "欧洲经济政策研究中心（CEPR VoxEU）政策经济学专栏，提供宏观冲击、区域政策评估与一般均衡溢出效应的前沿实证讨论。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-econ-policy-io",
+        "version": "7bcdf04d3d63f69ce7f69b942b03f116ab70d8707a57157a6f428ef0613b734a",
+        "title": "OpenAlex 高引学术流 · 宏观经济、产业组织、全球价值链、机制设计与劳动力市场",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "OpenAlex 高引学术文献检索流，持续追踪宏观政策评估、产业组织、贸易冲击与劳动力市场自然实验的最新高被引实证研究。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某国仅在「甲省」试点碳税（处理组仅 `1` 个省），其余 `9` 省未试点。研究员把其余 9 省等权平均作对照做 DID 并报告大样本标准误。为何**合成控制法（SCM）**与**安慰剂置换检验**显著优于传统等权 DID？",
+    "options": [
+      "等权平均忽略各省产业结构悬殊，且单一试点不满足大样本渐近推断；SCM 用非负和为 1 的数据驱动凸权重精准匹配事前轨迹，再用空间安慰剂 RMSPE 比值排名做精确置换推断。",
+      "合成控制法允许赋予对照省任意正负权重（如 +3.5 与 -2.5），只要把事前误差压成 0 就能保证事后零误差。",
+      "只要有 9 个对照省，合成控制法的空间安慰剂检验就一定能算出低于 0.01 的极小 p 值。"
+    ],
+    "correctIndex": 0,
+    "explanation": "Abadie–Diamond–Hainmueller 提出 **合成控制法 SCM 凸权重优化** 的两大约束是 $$w_j \\ge 0$$ 且 $$\\sum w_j = 1$$（杜绝回归负权重外推），且因仅 1 个试点单位，必须用 **安慰剂置换推断检验** 取代大样本标准误——`9` 个对照加 `1` 个试点共 `10` 个单位，最小可能置换 $$p$$ 值只能达到 $$1/10 = 0.10$$。"
+  },
+  "concepts": [
+    "合成控制法 SCM 凸权重优化",
+    "安慰剂置换推断检验",
+    "动态事件研究预趋势检验",
+    "局部均衡与一般均衡溢出边界"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成实证经济学与政策评估第 4 节编审：含 SCM 凸权重优化、空间安慰剂 RMSPE 置换推断、事件研究预趋势边界、纯 Python Frank–Wolfe 仿真与一般均衡溢出排雷及 4 项概念锚点。",
+    "reviewedAt": "2026-12-03T10:00:00.000Z",
+    "sourceHashes": {
+      "mixtape-causal": "56e3e59b62984f532654f948e3184c69615f05bc188eb26206e41ba1706d87da",
+      "the-effect-book": "92b87da58150b2cafd87d5d2b90e95a9daecab65a6359840192fd8f60480d783",
+      "voxeu-cepr-rss": "03409907cc80e79ae1ee6fd8ea79d197576ed29a0e1c5134e5ff53d196a03919",
+      "openalex-econ-policy-io": "7bcdf04d3d63f69ce7f69b942b03f116ab70d8707a57157a6f428ef0613b734a"
+    },
+    "sourceUrls": {
+      "mixtape-causal": "https://mixtape.scunning.com/",
+      "the-effect-book": "https://theeffectbook.net/",
+      "voxeu-cepr-rss": "https://cepr.org/rss/vox-content",
+      "openalex-econ-policy-io": "https://api.openalex.org/works?filter=title.search:%22macroeconomic%22|%22industrial+organization%22|%22global+value+chain%22|%22international+trade%22|%22mechanism+design%22|%22labor+market%22|%22economic+growth%22|%22antitrust%22,cited_by_count:%3E25,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "af21d6a25d221864edbd8981ff9e2bd7ec8cad1ab4387b5fc51855b3f4e0d0cc"
+  }
+}
