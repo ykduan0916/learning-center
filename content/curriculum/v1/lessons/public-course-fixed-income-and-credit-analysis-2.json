@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-fixed-income-and-credit-analysis-2",
+      "version": "3.0.0",
+      "title": "利率风险计量与债券免疫：修正久期、凸性（Convexity）、关键利率久期（KRD）",
+      "subtitle": "内置二阶泰勒误差界与免疫充分条件可选深读卡：用修正久期加二阶凸性精准化解 ±200 bp 剧烈利率冲击下的线性失真，并以关键利率久期（KRD）揭示杠铃与子弹免疫组合在曲线扭转中的胜负逆转。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-2-goal-1",
+          "statement": "能用修正久期与凸性二阶泰勒展开精准估算利率大幅跃升 200 bp 时的债券价格涨跌，说明为何久期单线性近似会低估涨势、高估跌势。",
+          "evidence": "计算 10 年期 4% 国债在 ±200 bp 冲击下的精确重定价、单久期线性估算与久期加凸性二阶近似误差，解释正凸性弯折方向。"
+        },
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-2-goal-2",
+          "statement": "能用关键利率久期（KRD）度量收益率曲线陡峭化/平坦化扭转风险，并设计满足资产现值匹配、久期相等且资产凸性更大的免疫组合。",
+          "evidence": "对比 7 年期子弹组合与 2Y/12Y 杠铃组合在平行移动与陡峭化扭转下的盈余表现，并用 KRD 定量解释扭转亏损来源。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-2-start-1",
+          "statement": "建议已完成本课第 1 节债券现值折现与收益率曲线内容；若需推导泰勒展开余项误差界与 Redington 免疫充分条件，可展开正文「可选深读」卡片。",
+          "checkPrompt": "某 10 年期不可赎回平价固息国债（年票息 `4%`，当前 YTM = `4.00%`）的修正久期为 $$D_{\\text{mod}} = 8.11$$，正凸性为 $$C = 80.75$$。当市场收益率一口气暴涨 $$\\Delta y = +200\\text{ bp}$$（`+2.0%`）时，仅用一阶线性公式 $$-D_{\\text{mod}} \\Delta y$$ 估算出的跌幅为 `-16.22%`，这一线性估算与精确重定价结果相比会怎样？",
+          "ifUnknown": "先完成起点自测直面线性久期在大冲击下的系统性偏差，再通过泰勒几何直觉与纯 Python 重定价对照掌握二阶凸性。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含久期凸性 ±200 bp 对比、二阶误差界与免疫条件深读卡、KRD 非平行扭转仿真及可执行纯 Python 脚本。"
+      },
+      "materials": [
+        {
+          "id": "mit-15401-finance",
+          "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b"
+        },
+        {
+          "id": "cfa-research-foundation",
+          "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+        },
+        {
+          "id": "treasury-yield-curve",
+          "version": "74b3d9e53913094597696dfdd2a01795124cf2164f87c27ea6f7fc432cc1db98"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某养老金机构有一笔 7 年后到期的单期刚性负债，在平坦 `4.00%` 贴现曲线下现值为 `100` 亿元（修正久期 `6.731`，凸性 `51.78`）。风控团队拟定了两套现值同为 `100` 亿元、麦考利久期同为 `7.0` 年的国债免疫方案：\n- **子弹组合（Bullet）**：100% 买入 7 年期零息国债（凸性 `51.78`）；\n- **杠铃组合（Barbell）**：50% 买入 2 年期零息国债 + 50% 买入 12 年期零息国债（凸性 `74.89`）。\n\n请完成三项量化分析：\n1. **平行加息冲击**：当全曲线平行上升 `+150 bp` 时，用久期加凸性近似解释为何杠铃组合反而能相对 7 年期负债产生正向盈余；\n2. **非平行陡峭化冲击**：当曲线发生扭转（2 年期降 `-50 bp`、7 年期不变 `0 bp`、12 年期升 `+50 bp`）时，利用杠铃组合在 2Y/7Y/12Y 的关键利率久期（`KRD_2Y = 0.962`、`KRD_7Y = 0`、`KRD_12Y = 5.769`）估算杠铃组合的盈余损益，并对比子弹组合；\n3. **免疫实务结论**：既然杠铃凸性更高，为何追求“零缺口锁死单期负债”的机构不能盲目用宽杠铃替代子弹？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "平行冲击下两者久期完全抵消，盈余差额由凸性差主导：$$\\frac{1}{2}(C_{\\text{barbell}} - C_{\\text{liab}})(\\Delta y)^2$$；曲线陡峭扭转时则按各关键期限分别累加 $$-\\sum_k \\text{KRD}_k \\cdot \\Delta y_k$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **平行移动盈余**：杠铃与负债现值相同、久期相同，但杠铃凸性高出 `23.11`。平行 `+150 bp` 时，凸性溢价约为 $$\\frac{1}{2} \\times 23.11 \\times 0.015^2 = +0.26\\%$$（精确重定价盈余为 `+0.232` 亿元；平行 `-150 bp` 时盈余为 `+0.292` 亿元），双边皆赚。\n2. **陡峭化扭转亏损**：按关键利率久期一阶展开，杠铃组合涨跌约为 $$-0.962 \\times (-0.5\\%) - 5.769 \\times (+0.5\\%) = +0.481\\% - 2.885\\% = -2.404\\%$$（精确重定价亏损 `-2.312` 亿元），而子弹组合 7Y 利率未变、盈余精确为 `0`！\n3. **免疫边界**：Redington 经典免疫（资产凸性大于负债凸性）仅对 **平行小幅移动** 成立。拉宽杠铃虽然免费增加了凸性保护，却人为制造了巨大的曲线结构错配（KRD 集中于 2Y 与 12Y、在 7Y 处归零），一旦遭遇曲线陡峭化扭转或熊陡，凸性收益根本兜不住 KRD 错配造成的巨额结构性亏损。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-fixed-income-and-credit-analysis-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-fixed-income-and-credit-analysis-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某 10 年期不可赎回平价固息国债（年票息 `4%`，当前 YTM = `4.00%`）的修正久期为 $$D_{\\text{mod}} = 8.11$$，正凸性为 $$C = 80.75$$。当市场收益率一口气暴涨 $$\\Delta y = +200\\text{ bp}$$（`+2.0%`）时，仅用一阶线性公式 $$-D_{\\text{mod}} \\Delta y$$ 估算出的跌幅为 `-16.22%`，这一线性估算与精确重定价结果相比会怎样？",
+      "transfer": {
+        "id": "public-course-fixed-income-and-credit-analysis-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某银行用大量活期存款（有效久期接近 `0.5` 年）配置了 `100` 亿元 10 年期不可赎回固息国债（修正久期 `8.11`、凸性 `80.75`），银行自有核心资本为 `10` 亿元。若基准利率一年内暴力上行 `+200 bp`，且银行因储户挤兑被迫按市价抛售该批国债，请定量测算该笔国债的真实市值浮亏，并说明为何“国债零违约”以及“正凸性保护”都无法拯救期限错配带来的资本击穿。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的投研推演与量化依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "口径假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **市值浮亏测算**：用二阶泰勒展开估算涨跌幅为 $$-8.1109 \\times 0.02 + \\frac{1}{2} \\times 80.7543 \\times 0.02^2 = -16.222\\% + 1.615\\% = -14.607\\%$$（精确折现重定价为 `-14.720%`），即 `100` 亿元国债产生高达 **`14.72` 亿元** 市值浮亏。\n2. **为何零违约与正凸性均救不了**：信用零违约仅保证 10 年后到期还本，但在活期存款挤兑迫使今天市价变现时，资产与负债间高达 `7.6` 年的久期缺口将直接吞噬全部 `10` 亿元核心资本（资本金跌穿为 `-4.72` 亿）。正凸性虽然比线性估算少亏了约 `1.5` 亿元，但远不足以抵消一阶久期错配的巨额单向敞口；必须通过久期免疫、利率互换对冲或充足核心资本缓冲才能化解。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "修正久期与二阶凸性正保护精确测算",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆麦考利久期与修正久期，或在大额利率波动下仍只套用线性久期公式并忽视凸性方向。"
+            },
+            {
+              "level": 1,
+              "description": "能写出久期与凸性二阶展开式，但无法从价格-收益率曲线上凹几何解释为何线性近似总是低估涨势、高估跌势。"
+            },
+            {
+              "level": 2,
+              "description": "精确计算 ±200 bp 冲击下的线性与二阶近似误差，从几何切线与数学二阶导清晰阐明正凸性的双边保护效应。"
+            }
+          ],
+          "remediation": "重读正文第一节与「可选深读」的泰勒余项分析，复跑纯 Python 10 年期国债重定价代码对照误差缩小幅度。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "关键利率久期（KRD）与单期免疫组合权衡",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "以为只要资产与负债总久期相等就实现永久无风险免疫，忽略现值匹配、凸性条件与非平行扭转。"
+            },
+            {
+              "level": 1,
+              "description": "记住免疫三条件，但未量化对比子弹与杠铃在曲线陡峭化/平坦化时的 KRD 敞口差异。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用 KRD 分解曲线扭转损益，清楚界定 Redington 免疫的平行假设边界以及杠铃高凸性换取曲线风险的本质权衡。"
+            }
+          ],
+          "remediation": "复跑正文第三节子弹 vs 杠铃 4 种情景仿真，手算陡峭化情景下 KRD_2Y 与 KRD_12Y 的加权贡献。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "利率风险计量与久期免疫采用分项量规自评，程序核验提交完整度；教学算例仅用于风险模型训练，不构成具体债券配置建议。"
+    },
+    "dataset": {
+      "id": "public-course-fixed-income-and-credit-analysis-2-scenario",
+      "version": "3.0.0",
+      "title": "10 年期国债 ±200 bp 二阶重定价误差与 7 年期负债子弹/杠铃免疫仿真",
+      "provenance": "依据 MIT 15.401 Finance Theory I、CFA Institute 固定收益风险管理专题与美国财政部国债收益率曲线统计构造的教学合成情境。",
+      "purpose": "检验学习者对修正久期、正凸性二阶近似精度、Redington 免疫三条件以及非平行曲线扭转下 KRD 风险分解的定量掌握。",
+      "grain": "单只 10 年期 4% 国债 4 档利率冲击截面 + 7 年期单期负债下子弹与杠铃组合 4 种曲线情景对照。",
+      "coverage": "覆盖麦考利/修正久期、年化凸性、±200 bp 精确重定价误差、Redington 充分条件与 2Y/7Y/12Y 关键利率久期。",
+      "timeSemantics": "瞬时曲线冲击静态压力情景与免疫再平衡机制推演，严格限定于教学研究。",
+      "limitations": [
+        "免疫组合的久期与凸性会随时间流逝和利率变动持续漂移，实务中需定期动态再平衡，同时权衡换仓交易成本。",
+        "本节仅针对不含内嵌期权的常规固息债与零息债；含赎回权或提前还贷权债券的负凸性将在第 4 节专门拆解。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 利率风险计量与债券免疫：修正久期、凸性（Convexity）、关键利率久期（KRD）\n\n机构利率风控须回答两个硬核问题：**加息 `200 bp` 时债价到底跌多少？曲线发生陡峭化扭转时，总久期匹配的组合为何仍会巨亏？** 本节依次建立 **麦考利久期与修正久期**、**二阶凸性正保护效应**、**非平行移动与关键利率久期 KRD**、**单期负债久期免疫匹配** 及 **杠铃与子弹组合凸性权衡** 五大计量支柱。\n\n## 学完能做什么\n\n- 用修正久期与凸性二阶泰勒展开精准估算利率大幅跃升 200 bp 时的债券价格涨跌，说明为何久期单线性近似会低估涨势、高估跌势。\n- 用关键利率久期（KRD）度量收益率曲线陡峭化/平坦化扭转风险，并设计满足资产现值匹配、久期相等且资产凸性更大的免疫组合。\n\n## 一、麦考利久期与修正久期：一阶切线的直觉与边界\n\n不含权债券的价格函数 $$P(y) = \\sum_{t=1}^{N} \\text{CF}_t (1+y)^{-t}$$ 严格下倾且上凹。**麦考利久期** 是现金流现值加权平均回收年限；除以 $$(1+y)$$ 即得 **修正久期**，给出价格对收益率的一阶弹性（切线负斜率）：\n\n$$\nD_{\\text{mac}} = \\frac{1}{P} \\sum_{t=1}^{N} t \\cdot \\frac{\\text{CF}_t}{(1+y)^t}, \\qquad D_{\\text{mod}} = -\\frac{1}{P}\\frac{dP}{dy} = \\frac{D_{\\text{mac}}}{1+y}\n$$\n\n**麦考利久期与修正久期** 有三条核心直觉：零息债麦考利久期严格等于剩余期限 $$N$$；同期限票息越高、越早回款，久期越短；一阶近似 $$\\Delta P / P \\approx -D_{\\text{mod}} \\Delta y$$ 本质是用切线代替弯曲的价格曲线，利率微调 `5–10 bp` 时精准，一旦遭遇 `±200 bp` 剧烈冲击便迅速失真。\n\n依据：[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 二、二阶凸性正保护效应：为何线性久期总低估涨势、高估跌势\n\n常规债券的价格曲线严格悬在任意切线的 **上方**，因此切线总是给出更悲观的估计（利率跌时少算涨幅，利率涨时多算跌幅）。引入二阶导数 **凸性（Convexity）** 即得二阶泰勒近似：\n\n$$\nC = \\frac{1}{P}\\frac{d^2 P}{dy^2} = \\frac{1}{P(1+y)^2} \\sum_{t=1}^{N} t(t+1)\\frac{\\text{CF}_t}{(1+y)^t}, \\qquad \\frac{\\Delta P}{P} \\approx -D_{\\text{mod}} \\Delta y + \\frac{1}{2} C (\\Delta y)^2\n$$\n\n因 $$C > 0$$ 且 $$(\\Delta y)^2 > 0$$，无论利率暴涨或暴跌，**二阶凸性正保护效应** 恒在双向加分。以 10 年期、年息 `4%` 平价国债为例（$$D_{\\text{mac}} = 8.4353, \\; D_{\\text{mod}} = 8.1109, \\; C = 80.7543$$），四档冲击对比如下：\n\n| 收益率冲击 $$\\Delta y$$ | 精确重定价 | 单久期线性估算 | 线性误差 | 久期 + 凸性二阶 | 二阶误差 |\n|---:|---:|---:|---:|---:|---:|\n| `-200 bp` | `+17.965%` | `+16.222%` | **`-1.743%`（低估涨势）** | `+17.837%` | `-0.128%` |\n| `-100 bp` | `+8.530%` | `+8.111%` | `-0.419%` | `+8.515%` | `-0.016%` |\n| `+100 bp` | `-7.722%` | `-8.111%` | `-0.389%` | `-7.707%` | `+0.015%` |\n| `+200 bp` | `-14.720%` | `-16.222%` | **`-1.502%`（高估跌势）** | `-14.607%` | `+0.113%` |\n\n在 `+200 bp` 加息下，补上二阶凸性项 $$+\\frac{1}{2} \\times 80.7543 \\times 0.02^2 = +1.615\\%$$ 后，定价误差从 `-1.502%` 锐减至 `+0.113%`，一次性消除了 **92.5%** 的线性偏差！\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)；[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 【可选深读】二阶泰勒展开久期-凸性定价误差界与资产负债免疫充分条件\n\n由带拉格朗日余项的泰勒定理，二阶近似的相对截断误差受三阶导数 $$P'''(\\xi)$$ 严格约束：\n\n$$\n\\left|\\frac{\\Delta P}{P} - \\left(-D_{\\text{mod}}\\Delta y + \\frac{1}{2}C(\\Delta y)^2\\right)\\right| \\le \\frac{1}{6} \\cdot \\frac{\\max_{\\xi}|P'''(\\xi)|}{P} |\\Delta y|^3\n$$\n\n对 $$N$$ 年期零息债，三阶项量级约 $$N^3/(1+y)^3$$：10 年债在 $$|\\Delta y|=0.02$$ 时误差界约 `0.12%`（与上表 `0.113%–0.128%` 高度吻合），但 30 年超长债可达 `3%` 以上，大幅冲击须做全现金流精确重定价。\n\n进一步设资产现值 $$A(y)$$ 匹配负债现值 $$L(y)$$，盈余 $$S(y) = A(y) - L(y)$$。令 $$S(y_0) = 0$$ 成为平行移动下的局部极小值，即得 **Redington 免疫三条件**：\n\n$$\nA(y_0) = L(y_0), \\qquad D_{\\text{mod},A} = D_{\\text{mod},L}, \\qquad C_A > C_L\n$$\n\n现值匹配保期初足额、久期相等消一阶敞口、资产凸性更大保二阶盈余双边为正——但全部建立在“曲线仅平行平移”的前提之上。\n\n依据：[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 三、单期负债久期免疫匹配、杠铃与子弹组合凸性权衡及 KRD 扭转排雷\n\n针对 7 年期单期零息负债（平坦 `4%` 下现值 `100` 亿、久期 `7.0` 年、凸性 `51.78`）实施 **单期负债久期免疫匹配**，可用 100% 7Y 零息 **子弹组合（Bullet）** 或 50% 2Y + 50% 12Y **杠铃组合（Barbell，凸性高达 `74.89`）**。但现实曲线常发生陡峭化或平坦化扭转，须用 **非平行移动与关键利率久期 KRD** 按节点拆解敏感度：\n\n$$\n\\text{KRD}_k = -\\frac{1}{P}\\frac{\\partial P}{\\partial y_k}, \\qquad \\sum_{k} \\text{KRD}_k = D_{\\text{mod}}, \\qquad \\frac{\\Delta P}{P} \\approx -\\sum_{k} \\text{KRD}_k \\cdot \\Delta y_k\n$$\n\n以下纯 Python 程序同步验证 10Y 国债 `±200 bp` 二阶精度与 7Y 负债子弹/杠铃 4 种情景盈余：\n\n```python\npx = lambda cfs, y: sum(cf / ((1.0 + y) ** t) for t, cf in enumerate(cfs, 1))\ncfs, y0 = [4.0] * 9 + [104.0], 0.04\np0 = px(cfs, y0)\nd_mac = sum(t * cf / ((1.0 + y0) ** t) for t, cf in enumerate(cfs, 1)) / p0\nd_mod = d_mac / (1.0 + y0)\nconv = sum(t * (t + 1) * cf / ((1.0 + y0) ** (t + 2)) for t, cf in enumerate(cfs, 1)) / p0\nprint(f\"10Y 4% Par: D_mac={d_mac:.4f} D_mod={d_mod:.4f} Conv={conv:.4f}\")\nfor bp in [-200, -100, 100, 200]:\n    dy = bp / 10000.0\n    ex = (px(cfs, y0 + dy) - p0) / p0\n    lin, quad = -d_mod * dy, -d_mod * dy + 0.5 * conv * dy * dy\n    print(f\"dy={bp:+4d}bp | Exact={ex*100:+7.3f}% | Lin={lin*100:+7.3f}% | Quad={quad*100:+7.3f}% (err={(quad-ex)*100:+.3f}%)\")\n\nfv7, fv2, fv12 = 100.0 * (1.04 ** 7), 50.0 * (1.04 ** 2), 50.0 * (1.04 ** 12)\nprint(f\"Conv: Bullet={56/1.04**2:.2f} Barbell={0.5*(6+156)/1.04**2:.2f} | Barbell KRD=(2Y:{1/1.04:.3f}, 7Y:0.000, 12Y:{6/1.04:.3f})\")\nfor name, d2, d7, d12 in [\n    (\"Parallel +150bp\", 0.015, 0.015, 0.015),\n    (\"Parallel -150bp\", -0.015, -0.015, -0.015),\n    (\"Steepener (-50/0/+50)\", -0.005, 0.0, 0.005),\n    (\"Flattener (+50/0/-50)\", 0.005, 0.0, -0.005),\n]:\n    liab = fv7 / ((1.04 + d7) ** 7)\n    bar = fv2 / ((1.04 + d2) ** 2) + fv12 / ((1.04 + d12) ** 12)\n    print(f\"{name:22s} | Liab={liab:7.3f} | Bullet={0.0:+6.3f} | Barbell={bar-liab:+6.3f}\")\n```\n\n| 利率变动情景 | 7 年负债现值 | 子弹盈余 | 杠铃盈余 | 主导机理 |\n|---|---:|---:|---:|---|\n| 平行上移 `+150 bp` | `90.462` | `0.000` | **`+0.232`** | 久期抵消，杠铃正凸性占优 |\n| 平行下移 `-150 bp` | `110.705` | `0.000` | **`+0.292`** | 久期抵消，杠铃正凸性占优 |\n| 陡峭化（2Y `-50` / 7Y `0` / 12Y `+50 bp`） | `100.000` | `0.000` | **`-2.312`（惨亏）** | 12Y 高 `KRD = 5.769` 遭重创 |\n| 平坦化（2Y `+50` / 7Y `0` / 12Y `-50 bp`） | `100.000` | `0.000` | **`+2.499`（大赚）** | 12Y 高 `KRD = 5.769` 显著受益 |\n\n这揭示了 **杠铃与子弹组合凸性权衡** 的真相：杠铃用更高的凸性换取平行情景下 `0.23` 亿红利，代价却是把 7Y 久期（`6.731`）拆成 2Y `0.962` 与 12Y `5.769` 两根悬空支架。一旦曲线陡峭化扭转，12Y 长端利率上行引发的 `-2.312` 亿结构性亏损瞬间吞没凸性收益！严谨的免疫管理必须同时锚定总久期与各节点 KRD 分布。\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)；[U.S. Department of the Treasury 每日国债收益率曲线与实际利率官方基准](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics)\n\n## 使用时注意\n\n- 修正久期与年化凸性仅适用于不含权固息债；含赎回权或提前还贷权债券须改用有限差分计算有效久期与有效凸性。\n- 真实债券组合存在久期漂移，须定期动态再平衡并权衡交易成本；本节仿真严格限定于教学研究，不构成投资建议。\n\n参考权威来源：[MIT 15.401 Finance Theory I](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)；[CFA Institute 投研专题库](https://rpc.cfainstitute.org/)；[U.S. Treasury 每日国债收益率曲线基准](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics)。\n\n教学案例为合成金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-15401-finance",
+        "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+        "title": "MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Andrew Lo",
+        "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院金融理论核心课程，系统推导麦考利久期、修正久期、凸性二阶近似以及单期资产负债免疫数学条件。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cfa-research-foundation",
+        "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "CFA 协会研究与政策中心固定收益专题库，支撑关键利率久期（KRD）、收益率曲线非平行扭转及子弹/杠铃策略权衡。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "treasury-yield-curve",
+        "version": "74b3d9e53913094597696dfdd2a01795124cf2164f87c27ea6f7fc432cc1db98",
+        "title": "U.S. Department of the Treasury 每日国债收益率曲线与实际利率官方基准",
+        "author": "U.S. Department of the Treasury",
+        "url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国财政部每日国债期限结构官方基准，用于观察真实市场中曲线陡峭化、平坦化与关键期限利差变动。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某 10 年期不可赎回平价固息国债（年票息 `4%`，当前 YTM = `4.00%`）的修正久期为 $$D_{\\text{mod}} = 8.11$$，正凸性为 $$C = 80.75$$。当市场收益率一口气暴涨 $$\\Delta y = +200\\text{ bp}$$（`+2.0%`）时，仅用一阶线性公式 $$-D_{\\text{mod}} \\Delta y$$ 估算出的跌幅为 `-16.22%`，这一线性估算与精确重定价结果相比会怎样？",
+    "options": [
+      "高估了真实跌幅 —— 因为普通固息债具有正凸性，真实价格曲线位于切线上方，二阶项 +1.62% 缓冲了部分下跌，精确跌幅仅约 -14.72%。",
+      "低估了真实跌幅 —— 因为利率涨得越快，久期会越拉越长，导致真实跌幅超过 -17.8%。",
+      "与精确跌幅完全一致，凸性只在利率下跌时才产生影响。"
+    ],
+    "correctIndex": 0,
+    "explanation": "常规不含权债券的价格-收益率曲线严格向上凹（正凸性 $$C > 0$$），整条曲线始终位于任意一点切线的上方。因此无论利率大涨还是大跌，一阶切线都会给出更悲观的数值：利率暴跌时低估涨幅，利率暴涨时高估跌幅。加上 $$+\\frac{1}{2} \\times 80.75 \\times 0.02^2 = +1.615\\%$$ 的二阶凸性保护后，估算跌幅立刻从 `-16.22%` 修正至 `-14.61%`，紧贴精确跌幅 `-14.72%`。"
+  },
+  "concepts": [
+    "麦考利久期与修正久期",
+    "二阶凸性正保护效应",
+    "非平行移动与关键利率久期 KRD",
+    "单期负债久期免疫匹配",
+    "杠铃与子弹组合凸性权衡"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成固定收益第 2 节编审：内置二阶泰勒误差界与免疫充分条件可选深读卡、10Y 国债 ±200 bp 精确重定价对比、7Y 负债子弹/杠铃与 KRD 扭转纯 Python 仿真及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "mit-15401-finance": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+      "cfa-research-foundation": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+      "treasury-yield-curve": "74b3d9e53913094597696dfdd2a01795124cf2164f87c27ea6f7fc432cc1db98"
+    },
+    "sourceUrls": {
+      "mit-15401-finance": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/",
+      "treasury-yield-curve": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics"
+    },
+    "contractHash": "7963af719d86fe091b06d09860d6f39c30440ff4a76ae729d3af76dcc4eaa6b6"
+  }
+}

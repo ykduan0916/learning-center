@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-fixed-income-and-credit-analysis-3",
+      "version": "3.0.0",
+      "title": "企业信用分析与信用利差：PD / LGD、杠杆与利息覆盖、清偿顺位与高收益债排雷",
+      "subtitle": "依据巴塞尔协议 III 内部评级法（IRB）与 SEC 债券指南：把企业债信用利差拆解为期望违约损失（PD × LGD）与流动性/风险溢价，用利息保障与净杠杆穿透财务缓冲，并定量推演破产绝对优先清偿顺位与 Cov-Lite 高收益债排雷。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-3-goal-1",
+          "statement": "能基于近似关系 信用利差 ≈ PD × LGD + 流动性/风险溢价 拆解企业债收益率，并用 EBIT/利息与净债务/EBITDA 评估信用缓冲厚度。",
+          "evidence": "完成三档信用评级企业债的利差拆解与核心杠杆/覆盖率比对，区分期望违约损失与市场流动性溢价占比。"
+        },
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-3-goal-2",
+          "statement": "能对比优先担保债、优先无担保债、次级债与股权在破产清算中的绝对优先顺位与回收率落差，识别契约保护薄弱（Cov-Lite）的高收益债陷阱。",
+          "evidence": "通过资本结构绝对优先顺位瀑布仿真测算三档重整估值下的各层回收率与 LGD，并诊断堕落天使与 Cov-Lite 排雷要点。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-3-start-1",
+          "statement": "建议已完成财务报表分析与本课前两节国债利率定价内容，能区分无风险利率基准与企业信用风险溢价。",
+          "checkPrompt": "某破产重整企业的总债务面值为 `1,000` 亿元（其中优先担保债 `400` 亿、优先无担保债 `350` 亿、次级债 `250` 亿）。法院最终评估其重组企业价值（EV）为 `450` 亿元。在严格执行绝对优先清偿顺位（Absolute Priority Rule）时，优先无担保债的回收率是多少？",
+          "ifUnknown": "先完成起点自测感受“同为债券、顺位差一层回收率从 100% 跌到 14%”的断崖效应，再系统学习 PD/LGD 利差模型与信用排雷清单。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含巴塞尔 IRB 信用要素、三档发行人利差拆解、财务覆盖率红线、清偿瀑布纯 Python 仿真与 Cov-Lite 排雷。"
+      },
+      "materials": [
+        {
+          "id": "bis-basel-framework",
+          "version": "e04444f2e6b6f0d2888fea099e46308b67cac3a6726049306ab06ab1c814f30b"
+        },
+        {
+          "id": "investor-gov-bonds",
+          "version": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e"
+        },
+        {
+          "id": "openalex-finance-asset-pricing",
+          "version": "724b04935c989b65fd792d67f40cfe41dde0049184d5e7f39d3e25aa96519102"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "信用研究团队正在审阅一家处于投资级最末档（`BBB-`）的制造业发行人财报与二级市场债券报价：\n- 年度 `EBITDA = 600` 百万元，`EBIT = 420` 百万元，利息费用 `140` 百万元，自由现金流 `FCF = 145` 百万元；\n- 总有息债务 `2,600` 百万元，账面非受限现金 `320` 百万元；\n- 内部评级模型测算其 1 年期违约概率 $$\\text{PD} = 0.65\\%$$，历史同行业无担保债平均回收率 $$R = 40\\%$$；当前 5 年期优先无担保债相对同期限国债的信用利差为 `240 bp`。\n\n请完成三步信用研究与排雷：\n1. **财务缓冲与利差拆解**：计算 `EBIT / 利息`、`净债务 / EBITDA`、`FCF / 总债务`，并按 $$\\text{Spread} \\approx \\text{PD} \\times \\text{LGD} + \\text{流动性/风险溢价}$$ 拆分期望违约损失（EL）与非违约溢价；\n2. **堕落天使冲击评估**：若该公司因行业周期下行被评级机构从 `BBB-` 下调一档至 `BB+`（沦为高收益债），为何其二级市场信用利差往往瞬间跳升远超 `PD × LGD` 的增量？\n3. **条款防雷**：若该发行人新发一只 **弱保护契约（Cov-Lite）** 债，且在旧债之下新增大额优先担保银团贷款，对既有优先无担保债持有人的回收率会产生什么结构性打击？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "$$\\text{LGD} = 1 - R = 60\\%$$，所以期望违约损失 $$\\text{EL} = 0.65\\% \\times 60\\% = 39\\text{ bp}$$！对比 `240 bp` 的市场利差，剩余逾八成属于流动性与系统性信用风险溢价。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **财务指标与利差拆分**：\n   - `EBIT / 利息 = 420 / 140 = 3.00x`（处于投资级警戒边缘）；`净债务 / EBITDA = (2600 - 320) / 600 = 3.80x`；`FCF / 总债务 = 145 / 2600 = 5.6%`；\n   - $$\\text{LGD} = 1 - 40\\% = 60\\%$$，年化期望违约损失 $$\\text{EL} = 0.65\\% \\times 60\\% = 39.0\\text{ bp}$$；扣除 EL 后高达 `201.0 bp`（占总利差 `83.8%`）为流动性溢价与违约相关性风险溢价。\n2. **堕落天使流动性踩踏**：大量养老金、保险与投资级债券指数基金的章程严格禁止持有 `BB+` 及以下高收益债。一旦发生 `BBB- -> BB+` 降级，被迫同步抛售的机构筹码瞬间涌向深度有限的高收益债做市商，流动性溢价飙升造成的利差急扩远大于违约率本身的边际上升。\n3. **结构性次级化（Structural Subordination）与 Cov-Lite 陷阱**：Cov-Lite 缺失严格的资产抵押限制（Negative Pledge）与新增举债上限（Incurrence/Maintenance Covenants）。一旦发行人在现有无担保债上方插队引入优先担保贷款，核心经营资产被优先锁定，破产清算时既有无担保债被挤到瀑布后排，实际 LGD 会从 `60%` 骤升至 `85%–100%`。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-fixed-income-and-credit-analysis-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-fixed-income-and-credit-analysis-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某破产重整企业的总债务面值为 `1,000` 亿元（其中优先担保债 `400` 亿、优先无担保债 `350` 亿、次级债 `250` 亿）。法院最终评估其重组企业价值（EV）为 `450` 亿元。在严格执行绝对优先清偿顺位（Absolute Priority Rule）时，优先无担保债的回收率是多少？",
+      "transfer": {
+        "id": "public-course-fixed-income-and-credit-analysis-3-transfer",
+        "version": "3.0.0",
+        "prompt": "经济衰退期，历史统计显示高收益企业债的 **违约概率 PD** 与 **违约损失率 LGD** 往往同向飙升（例如 PD 从 `2%` 升至 `8%`，同时抵押品折价导致回收率从 `45%` 跌至 `25%`、LGD 从 `55%` 升至 `75%`）。\n\n请用乘法效应量化这一“戴维斯双杀”对期望违约损失（EL）的放大倍数，并结合巴塞尔协议 III 内部评级法（IRB）的 **经济下行 LGD（Downturn LGD）** 要求，说明为何用平静期历史平均回收率给信用债定价会在危机中严重低估风险。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的投研推演与量化依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "口径假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **PD 与 LGD 正相关的乘法双杀**：平静期 $$\\text{EL}_{\\text{calm}} = 2\\% \\times 55\\% = 1.10\\%$$（`110 bp`）；衰退期 $$\\text{EL}_{\\text{recession}} = 8\\% \\times 75\\% = 6.00\\%$$（`600 bp`）。PD 上升 `4` 倍叠加 LGD 上升 `1.36` 倍，使期望信用损失暴增 **`5.45` 倍**！原因在于衰退期全行业企业同步违约、集中抛售厂房/设备/商业地产等抵押品，资产变现价在最需要变现的时刻发生断崖折价。\n2. **巴塞尔 III Downturn LGD 启示**：正因 PD 与 LGD 存在强烈周期正相关性，巴塞尔协议 III IRB 框架明确禁止银行仅用跨周期均值估计 LGD，强制要求计入衰退期的 **Downturn LGD** 并在计算信用风险加权资产时引入资产相关性参数，防止在经济过热期系统性低估信用风险准备金。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "PD/LGD 信用利差拆解与财务覆盖率诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把企业债高于国债的全部利差都误解为纯违约率，或仅看账面利润而忽视利息保障与自由现金流覆盖。"
+            },
+            {
+              "level": 1,
+              "description": "能计算 PD × LGD 与净债务/EBITDA，但未能解释为何投资级与高收益债利差中流动性与风险溢价占比悬殊。"
+            },
+            {
+              "level": 2,
+              "description": "精准拆解期望违约损失与流动性/系统性风险溢价，并结合 EBIT/利息、净债务/EBITDA 与 FCF/总债务综合研判信用缓冲厚度。"
+            }
+          ],
+          "remediation": "重读正文第一、二节及纯 Python 信用评分卡输出，比对 A 级、BBB- 与 B 级三类发行人的利差构成差异。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "绝对优先清偿瀑布推演与高收益债排雷",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为同一家公司的所有债券在破产时按面值等比例受偿，不了解清偿顺位与 Cov-Lite 条款隐患。"
+            },
+            {
+              "level": 1,
+              "description": "理解清偿顺序大致由高到低，但无法算清不同 EV 情景下的断崖回收率，或说不清堕落天使的强制抛压机理。"
+            },
+            {
+              "level": 2,
+              "description": "精确计算三档 EV 下各层债权的回收率与 LGD，清晰识别堕落天使被迫抛售与 Cov-Lite 资产剥离/结构性次级化陷阱。"
+            }
+          ],
+          "remediation": "复跑正文第三节瀑布回收纯 Python 代码，重点观察 EV 从 650 亿降至 450 亿时优先无担保债回收率从 71.4% 暴跌至 14.3% 的断崖机制。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "企业信用分析与利差拆解采用分项量规自评，程序核验提交完整度；教学算例与信用评分框架仅用于投研方法论训练，不构成任何企业债评级背书或交易建议。"
+    },
+    "dataset": {
+      "id": "public-course-fixed-income-and-credit-analysis-3-scenario",
+      "version": "3.0.0",
+      "title": "三档评级企业债利差拆解评分卡与 1,000 亿债务绝对优先瀑布回收算例",
+      "provenance": "依据 BIS 巴塞尔协议 III IRB 信用风险监管框架、SEC Investor.gov 债券指南与高引信用利差实证研究构造的教学合成情境。",
+      "purpose": "训练学习者定量分解企业债信用利差中的违约与流动性成分、核验核心偿债覆盖率，并掌握破产清偿瀑布对回收率与 LGD 的非线性决定作用。",
+      "grain": "3 家不同信用等级发行人财务与利差截面 + 单一困境发行人 3 档重组 EV 下的 3 层债权瀑布回收明细。",
+      "coverage": "覆盖 PD/LGD/EL、信用利差溢价分解、EBIT/利息与净债务/EBITDA、绝对优先顺位瀑布及堕落天使/Cov-Lite 排雷。",
+      "timeSemantics": "年度财务截面指标与破产重整清偿时点静态推演，严格限定于教学研究。",
+      "limitations": [
+        "真实破产重整（如美国 Chapter 11）中偶有跨层级谈判让步导致轻微偏离绝对优先原则（APR Violations），实际回收还需扣除昂贵破产律师与重组费用。",
+        "近似式 Spread ≈ PD × LGD + 溢价适用于连续小概率简化；高违约概率下需采用风险中性违约强度（Hazard Rate）折现模型。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 企业信用分析与信用利差：PD / LGD、杠杆与利息覆盖、清偿顺位与高收益债排雷\n\n企业债在国债利率波动之上叠加了更致命的 **信用违约风险**，且在违约前就会因利差骤扩引发深度回撤。本节依据巴塞尔协议 III 内部评级法（IRB）与 SEC 债券指南，建立 **违约概率 PD 与违约损失率 LGD**、**信用利差与期望违约损失**、**利息保障与总债务/EBITDA 覆盖**、**资本结构清偿顺位与回收率** 及 **堕落天使与高收益债流动性陷阱** 五层排雷体系。\n\n## 学完能做什么\n\n- 基于近似关系 信用利差 ≈ PD × LGD + 流动性/风险溢价 拆解企业债收益率，并用 EBIT/利息与净债务/EBITDA 评估信用缓冲厚度。\n- 对比优先担保债、优先无担保债、次级债与股权在破产清算中的绝对优先顺位与回收率落差，识别契约保护薄弱（Cov-Lite）的高收益债陷阱。\n\n## 一、巴塞尔 IRB 核心要素：违约概率 PD 与违约损失率 LGD 及利差拆解\n\n在巴塞尔协议 III 内部评级法（IRB）框架下，信用期望损失（EL）由违约暴露（EAD）、1 年期 **违约概率（PD）** 与 **违约损失率（LGD = 1 − 回收率 R）** 共同决定：\n\n$$\n\\text{EL} = \\text{PD} \\times \\text{LGD} = \\text{PD} \\times (1 - R)\n$$\n\n企业债相对同期限国债的 **信用利差** 长期远高于历史均值 $$\\text{PD} \\times \\text{LGD}$$（学界称“信用利差之谜”），因为违约集中爆发于衰退与流动性枯竭期，市场还索取可观的流动性溢价与系统性违约风险溢价：\n\n$$\n\\text{Credit Spread} \\approx \\underbrace{\\text{PD} \\times \\text{LGD}}_{\\text{期望违约损失 EL}} + \\underbrace{\\text{Liquidity Premium} + \\text{Systemic Risk Premium}}_{\\text{非违约风险补偿}}\n$$\n\n厘清 **违约概率 PD 与违约损失率 LGD** 及 **信用利差与期望违约损失** 的分界，才能看穿“高利差白捡”的幻觉：例如 `A` 级债利差 `95 bp` 中期望违约损失仅 `6.6 bp`，其余 `88.4 bp` 是在为危机期买卖价差走阔和利差跳升的市值回撤提前买单。\n\n依据：[BIS Basel Framework 巴塞尔协议 III 官方监管框架（CET1 / LCR / IRB / FRTB）](https://www.bis.org/basel_framework/index.htm)；[OpenAlex 高引学术流 · 资产定价、公司金融、信用风险、盈余管理与行为金融](https://api.openalex.org/works?filter=title.search:%22asset+pricing%22|%22corporate+finance%22|%22earnings+management%22|%22credit+risk%22|%22monetary+policy%22|%22systemic+risk%22|%22behavioral+finance%22,cited_by_count:%3E20,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)\n\n## 二、信用缓冲体检：利息保障与总债务/EBITDA 覆盖\n\n债权人赔率天然不对称——企业大赚只拿固定票息，恶化则可能血本无归。机构评分卡紧盯 **利息保障与总债务/EBITDA 覆盖** 及自由现金流防线：\n1. **利息保障倍数（EBIT / 利息）**：检验营业利润覆盖付息的厚度，优质投资级常高于 `5x`，跌破 `2.0x` 进入警戒，低于 `1.5x` 属高危。\n2. **净杠杆倍数（净债务 / EBITDA）**：衡量经营现金流近似值偿债年限，超 `4.5x–6.0x` 且高资本开支的企业在再融资收紧期极易违约。\n3. **自由现金流覆盖率（FCF / 总债务）**：戳穿重资产行业“高 EBITDA 幻觉”——扣除维持性资本开支后若 `FCF / 总债务` 逼近 `1%` 甚至为负，企业只能依赖借新还旧续命。\n\n以下纯 Python 程序定量对比三档发行人的财务覆盖与利差拆分，并仿真 `1,000` 亿债务在三档重组 EV 下的绝对优先清偿瀑布：\n\n```python\nissuers = [\n    (\"A-Grade Prime\",   1200, 950,  95, 2200, 600, 480, 0.0012, 0.45, 0.0095),\n    (\"BBB- Borderline\",  600, 420, 140, 2600, 320, 145, 0.0065, 0.40, 0.0240),\n    (\"B Cov-Lite HY\",    400, 220, 165, 2500, 140,  25, 0.0420, 0.30, 0.0680),\n]\nfor name, ebitda, ebit, intr, debt, cash, fcf, pd, rec, spr in issuers:\n    el, non_el = pd * (1.0 - rec), spr - pd * (1.0 - rec)\n    print(f\"{name:16s} | ICR={ebit/intr:5.2f}x NetLev={(debt-cash)/ebitda:4.2f}x FCF/D={fcf/debt*100:4.1f}% \"\n          f\"| EL={el*1e4:5.1f}bp Spr={spr*1e4:4.0f}bp NonEL={non_el*1e4:5.1f}bp ({non_el/spr*100:4.1f}%)\")\n\ntranches = [(\"SeniorSecured\", 400.0), (\"SeniorUnsec\", 350.0), (\"Subordinated\", 250.0)]\nfor ev in [650.0, 450.0, 320.0]:\n    rem, out = ev, []\n    for tname, claim in tranches:\n        paid = min(rem, claim); rem -= paid\n        out.append(f\"{tname}:{paid/claim*100:5.1f}%(LGD={(1-paid/claim)*100:5.1f}%)\")\n    print(f\"EV={ev:5.0f} -> \" + \" | \".join(out))\n```\n\n| 发行人画像 | EBIT / 利息 | 净债务 / EBITDA | FCF / 总债务 | 年化 EL（PD × LGD） | 信用利差 | 流动性与风险溢价（占比） |\n|---|---:|---:|---:|---:|---:|---:|\n| `A` 级优质龙头 | `10.00x` | `1.33x` | `21.8%` | `6.6 bp` | `95 bp` | `88.4 bp`（`93.1%`） |\n| `BBB-` 准堕落天使 | `3.00x` | `3.80x` | `5.6%` | `39.0 bp` | `240 bp` | `201.0 bp`（`83.8%`） |\n| `B` 级弱契约高收益 | `1.33x` | `5.90x` | `1.0%` | `294.0 bp` | `680 bp` | `386.0 bp`（`56.8%`） |\n\n从 `A` 级滑向 `B` 级，利差由“流动性溢价主导（`93.1%`）”剧变为“真实期望违约损失主导（`294.0 bp`，占比 `43.2%`）”，且 `FCF / 总债务` 仅 `1.0%`，再融资窗口一关便面临断链。\n\n依据：[SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)；[BIS Basel Framework 巴塞尔协议 III 官方监管框架（CET1 / LCR / IRB / FRTB）](https://www.bis.org/basel_framework/index.htm)\n\n## 三、资本结构清偿顺位与回收率：破产瀑布下的断崖落差\n\n破产法确立的 **绝对优先清偿顺位（APR）** 规定，前一层 `100%` 全额受偿后余额才流向下一层：**优先担保债 -> 优先无担保债 -> 次级债 -> 优先股 -> 普通股**。观察上例 `1,000` 亿债务在三档重组 EV 下的 **资本结构清偿顺位与回收率** 断崖：\n\n| 破产重组企业价值（EV） | 优先担保债（`400` 亿）回收 / LGD | 优先无担保债（`350` 亿）回收 / LGD | 次级债（`250` 亿）回收 / LGD | 普通股 |\n|---:|---:|---:|---:|---:|\n| `650` 亿元 | **`100.0%`** / `0.0%` | `71.4%` / `28.6%` | `0.0%` / **`100.0%`** | 清零 |\n| `450` 亿元 | **`100.0%`** / `0.0%` | **`14.3%`** / `85.7%` | `0.0%` / `100.0%` | 清零 |\n| `320` 亿元 | `80.0%` / `20.0%` | `0.0%` / **`100.0%`** | `0.0%` / `100.0%` | 清零 |\n\n重组 EV 仅下降 `30.8%`（`650 -> 450` 亿），优先担保债依然全身而退（`100%`），紧随其后的优先无担保债回收率却垂直暴跌至 **`14.3%`**，次级债三档全灭。同样持有同一家企业的债券，只因资本结构前面多垫了一层 `400` 亿优先担保债，违约损失率 LGD 就瞬间从 `28.6%` 恶化到 `85.7%`！此外，集团型企业普遍存在 **结构性次级化（Structural Subordination）** 风险：当债券发行在顶层控股母公司、而核心经营资产与现金流留在下属运营子公司时，子公司债权人享有对运营资产的第一顺位求偿权，母公司债持有人实际上沦为“隐形次级债”。\n\n依据：[SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)\n\n## 四、堕落天使与高收益债流动性陷阱：Cov-Lite 契约排雷清单\n\n真实信用市场最惨烈的回撤常源自两类制度与契约地雷—— **堕落天使与高收益债流动性陷阱**：\n1. **堕落天使（Fallen Angels）强制抛售悬崖**：投资级（`BBB-` 及以上）与高收益级（`BB+` 及以下）之间横亘着刚性的机构合规墙。全球大量保险资金、主权养老金与投资级指数基金的章程严禁持有非投资级债券。一旦大盘 `BBB-` 债遭降级，被迫同步斩仓的机构抛盘瞬间击穿高收益债做市商承接深度，令流动性溢价剧烈跳升、价格大幅超跌。\n2. **弱保护契约（Cov-Lite）与资产剥离陷阱**：传统高收益债募集说明书包含维护性契约（定期检验杠杆红线）与限制性契约（禁止抵押核心资产、限制向股东分红）。宽松周期泛滥发行的 Cov-Lite 债大幅删减这些防线；企业陷入困境时，大股东与新债权人常利用契约漏洞将核心品牌与优质子公司划转至“非受限子公司”重新抵押举债，将旧债持有人彻底锁死在空壳主体里承受接近 `100%` 的 LGD。\n3. **经济下行期 PD 与 LGD 的乘法双杀**：巴塞尔协议 III 特别警示衰退期违约率飙升与抵押品变现折价同步发生——若 PD 从 `2%` 升至 `8%`、回收率从 `45%` 跌至 `25%`（LGD 升至 `75%`），期望违约损失 $$\\text{EL}$$ 会从 `110 bp` 暴增 `5.45` 倍至 `600 bp`！因此巴塞尔框架强制银行采用 **下行压力 LGD（Downturn LGD）** 计提信用风险资本。\n\n高收益信用排雷须严格执行三道闸门：评级距投资级底线的缓冲厚度、募集书反抵押与资产转移禁令条款，以及未来 `24` 个月到期债务墙（Maturity Wall）是否超过账面非受限现金加已承诺授信。\n\n依据：[OpenAlex 高引学术流 · 资产定价、公司金融、信用风险、盈余管理与行为金融](https://api.openalex.org/works?filter=title.search:%22asset+pricing%22|%22corporate+finance%22|%22earnings+management%22|%22credit+risk%22|%22monetary+policy%22|%22systemic+risk%22|%22behavioral+finance%22,cited_by_count:%3E20,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)；[BIS Basel Framework 巴塞尔协议 III 官方监管框架（CET1 / LCR / IRB / FRTB）](https://www.bis.org/basel_framework/index.htm)\n\n## 使用时注意\n\n- 外部信用评级常滞后于市场利差与 CDS 隐含违约率，且衰退期 PD 与 LGD 同向飙升，须参照巴塞尔框架采用下行压力 LGD（Downturn LGD）情景交叉核验。\n- 本节信用评分卡与清偿瀑布算例严格用于投研方法论训练，不构成任何发行人信用评级背书或投资建议。\n\n参考权威来源：[BIS Basel Framework 巴塞尔协议 III 监管框架](https://www.bis.org/basel_framework/index.htm)；[SEC Investor.gov 债券官方投教指南](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)；[OpenAlex 信用风险与公司金融高引学术流](https://api.openalex.org/works?filter=title.search:%22asset+pricing%22|%22corporate+finance%22|%22earnings+management%22|%22credit+risk%22|%22monetary+policy%22|%22systemic+risk%22|%22behavioral+finance%22,cited_by_count:%3E20,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club)。\n\n教学案例为合成金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "bis-basel-framework",
+        "version": "e04444f2e6b6f0d2888fea099e46308b67cac3a6726049306ab06ab1c814f30b",
+        "title": "BIS Basel Framework 巴塞尔协议 III 官方监管框架（CET1 / LCR / IRB / FRTB）",
+        "author": "Bank for International Settlements (BIS)",
+        "url": "https://www.bis.org/basel_framework/index.htm",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "国际清算银行巴塞尔协议 III 官方监管框架，确立信用风险内部评级法（IRB）下 PD、LGD、EAD 与衰退期下行 LGD 核心计量标准。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "investor-gov-bonds",
+        "version": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e",
+        "title": "SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）",
+        "author": "SEC Office of Investor Education (Investor.gov)",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国证券交易委员会官方债券指南，清晰界定投资级与高收益债分界、企业破产清偿优先顺位与违约回收风险。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openalex-finance-asset-pricing",
+        "version": "724b04935c989b65fd792d67f40cfe41dde0049184d5e7f39d3e25aa96519102",
+        "title": "OpenAlex 高引学术流 · 资产定价、公司金融、信用风险、盈余管理与行为金融",
+        "author": "OpenAlex Scholarly Graph",
+        "url": "https://api.openalex.org/works?filter=title.search:%22asset+pricing%22|%22corporate+finance%22|%22earnings+management%22|%22credit+risk%22|%22monetary+policy%22|%22systemic+risk%22|%22behavioral+finance%22,cited_by_count:%3E20,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "金融学高引前沿论文流，支撑信用利差之谜分解、流动性溢价实证及高收益债契约弱化（Cov-Lite）对回收率影响的学术依据。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某破产重整企业的总债务面值为 `1,000` 亿元（其中优先担保债 `400` 亿、优先无担保债 `350` 亿、次级债 `250` 亿）。法院最终评估其重组企业价值（EV）为 `450` 亿元。在严格执行绝对优先清偿顺位（Absolute Priority Rule）时，优先无担保债的回收率是多少？",
+    "options": [
+      "45.0% —— 所有债券持有人按总企业价值 450 亿除以总债务 1,000 亿等比例分摊受偿。",
+      "14.3% —— 优先担保债须先全额拿走 400 亿（100% 回收），仅剩 50 亿分给 350 亿优先无担保债，次级债与股权清零。",
+      "100.0% —— 只要名称带有“优先”二字，都与担保债并列全额优先受偿。"
+    ],
+    "correctIndex": 1,
+    "explanation": "绝对优先清偿顺位（APR）如同瀑布注水：只有最顶层的 `400` 亿优先担保债拿到 `100%` 清偿后，剩下的 `450 - 400 = 50` 亿元才会流入第二层的 `350` 亿优先无担保债，回收率仅为 `50 / 350 = 14.3%`（LGD 高达 `85.7%`）；第三层 `250` 亿次级债与普通股均获偿 `0`。"
+  },
+  "concepts": [
+    "违约概率 PD 与违约损失率 LGD",
+    "信用利差与期望违约损失",
+    "利息保障与总债务/EBITDA 覆盖",
+    "资本结构清偿顺位与回收率",
+    "堕落天使与高收益债流动性陷阱"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成固定收益第 3 节编审：涵盖巴塞尔 IRB PD/LGD 与信用利差拆分、三档企业财务覆盖率评分卡、绝对优先瀑布回收纯 Python 仿真、堕落天使与 Cov-Lite 排雷及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "bis-basel-framework": "e04444f2e6b6f0d2888fea099e46308b67cac3a6726049306ab06ab1c814f30b",
+      "investor-gov-bonds": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e",
+      "openalex-finance-asset-pricing": "724b04935c989b65fd792d67f40cfe41dde0049184d5e7f39d3e25aa96519102"
+    },
+    "sourceUrls": {
+      "bis-basel-framework": "https://www.bis.org/basel_framework/index.htm",
+      "investor-gov-bonds": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds",
+      "openalex-finance-asset-pricing": "https://api.openalex.org/works?filter=title.search:%22asset+pricing%22|%22corporate+finance%22|%22earnings+management%22|%22credit+risk%22|%22monetary+policy%22|%22systemic+risk%22|%22behavioral+finance%22,cited_by_count:%3E20,from_publication_date:2024-01-01,has_abstract:true&sort=cited_by_count:desc&per-page=8&select=id,doi,title,publication_date,cited_by_count,primary_location,authorships,abstract_inverted_index&mailto=ops@studylab.club"
+    },
+    "contractHash": "66bf0a6512e892b76610d0ae7b3ff4c2c652c8f78400b40f0b097b9552e02b9d"
+  }
+}

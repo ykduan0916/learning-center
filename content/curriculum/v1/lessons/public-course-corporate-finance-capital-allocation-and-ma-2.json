@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-2",
+      "version": "3.0.0",
+      "title": "资本配置与股东回报：分红 vs 股票回购何时创造或毁灭价值（拆穿 EPS 伪增厚错觉）",
+      "subtitle": "建立五级资本配置优先级阶梯，用精确公式与纯 Python 计算器证明股票回购内在价值红线，彻底拆穿高估回购制造的 EPS 伪增厚幻觉，并梳理分红粘性、SBC 假回购与顺周期高买低停排雷清单。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-2-goal-1",
+          "statement": "能用精确数值证明：当股价低于内在价值时回购把价值转给留守股东，而高于内在价值时即便 EPS 上涨也会实质毁灭留守股东财富。",
+          "evidence": "推导出回购后每股内在价值与 EPS 增厚临界市盈率公式，并通过纯 Python 算例验证高估区间“EPS 涨、价值跌”的精确背离。"
+        },
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-2-goal-2",
+          "statement": "能系统评估管理层在“高 ROIC 内生再投资、降杠杆、现金分红、股票回购与外延并购”五项资本配置选项间的优劣顺序。",
+          "evidence": "运用五级优先级阶梯与分红粘性/税务弹性原则，审计企业资本配置轨迹并识别高价回购、举债回购与 SBC 假回购风险。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-2-start-1",
+          "statement": "建议先完成本课第 1 节资本结构权衡，并熟悉自由现金流、ROIC 与基本每股收益（EPS）核算口径。",
+          "checkPrompt": "某无负债公司每股真实内在价值为 `100` 元，初始 EPS 为 `5.00` 元，闲置现金税后年化收益率为 `3%`。当前市场情绪狂热将股价推高至 `125` 元（市盈率 `25` 倍）。管理层宣称动用闲置现金以 `125` 元回购股票能把明年 EPS 增厚 `+2.17%`，因此“绝对有利于长期留守股东”。这一论断错在哪里？",
+          "ifUnknown": "先独立作答起点自测直面 EPS 幻觉，再结合正文精确推导与 Python 算例逐行验证。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 30,
+        "max": 50,
+        "basis": "含五级资本配置阶梯、回购价值转移闭式证明、纯 Python EPS 伪增厚对比表与三大反例审计。"
+      },
+      "materials": [
+        {
+          "id": "damodaran-corpfin",
+          "version": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f"
+        },
+        {
+          "id": "damodaran-blog-rss",
+          "version": "b02cfa2ea9c888341e114f17c2e28a7479eb0c896d6d22f5316e7f34277a7684"
+        },
+        {
+          "id": "cfa-research-foundation",
+          "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-2-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某软件服务企业经营资产真实内在价值为 `800` 亿元，账面闲置现金 `200` 亿元（税后现金收益率 `3%`），初始股本 `10` 亿股，年度经营净利润 `44` 亿元（含现金利息总净利润 `50` 亿元，初始 EPS `5.00` 元）。管理层计划动用 `100` 亿元现金回购股票。\n\n请完成三步审计：\n1. 分别核算当市场回购价为 `85` 元（$$P/V_0 = 0.85$$）与 `150` 元（$$P/V_0 = 1.50$$）时的回购后总股本、**新 EPS 变动幅度** 与 **留守股东每股内在价值变动幅度** ；\n2. 说明为什么 `150` 元高价回购依然能实现正 EPS 增厚，这一增厚门槛由哪一个财务比率决定；\n3. 审计发现该公司近三年累计回购 `90` 亿元，但同期向高管与员工发放了价值 `85` 亿元的股权激励（SBC），总股本几乎未降。研究员应如何修正对该公司的股东回报率与自由现金流评估？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "回购后总内在价值恒为 `800 + 100 = 900` 亿元，总净利润恒为 `44 + 100 × 3% = 47` 亿元；只需算出各自注销股数 $$100 / P$$ 与剩余股本 $$10 - 100 / P$$ 即可直接比较。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **精确核算**：\n   - **85 元折价回购**：注销 `100 / 85 = 1.176` 亿股，剩 `8.824` 亿股；新 EPS = `47 / 8.824 = 5.33` 元（`+6.53%`）；新每股内在价值 = `900 / 8.824 = 102.00` 元（**`+2.00%`**，真实创造留守价值）。\n   - **150 元溢价回购**：注销 `100 / 150 = 0.667` 亿股，剩 `9.333` 亿股；新 EPS = `47 / 9.333 = 5.04` 元（**`+0.71%`**，表面仍增厚）；新每股内在价值 = `900 / 9.333 = 96.43` 元（**`-3.57%`**，向离场者白送 `33.3` 亿元！）。\n2. **EPS 机械增厚门槛**：取决于回购市盈率是否低于现金税后收益率的倒数 $$1 / r_c = 1 / 0.03 = 33.3\\text{ 倍}$$。`150` 元对应 `30.0` 倍市盈率，低于 `33.3` 倍，所以分母收缩比例略超分子利息损失，造成伪增厚。\n3. **SBC 假回购修正**：该公司的回购实质上是用现金替股权激励买单（将员工薪酬伪装成资本返还），真实净股本缩减微乎其微。研究员应以 **稀释股本净缩减率** 衡量真实回购回报，并在计算自由现金流时把 SBC 视作真实经营人力成本予以扣除。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-corporate-finance-capital-allocation-and-ma-2-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-2-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某无负债公司每股真实内在价值为 `100` 元，初始 EPS 为 `5.00` 元，闲置现金税后年化收益率为 `3%`。当前市场情绪狂热将股价推高至 `125` 元（市盈率 `25` 倍）。管理层宣称动用闲置现金以 `125` 元回购股票能把明年 EPS 增厚 `+2.17%`，因此“绝对有利于长期留守股东”。这一论断错在哪里？",
+      "transfer": {
+        "id": "public-course-corporate-finance-capital-allocation-and-ma-2-transfer",
+        "version": "3.0.0",
+        "prompt": "某强周期矿业企业当年因金属价格暴涨实现创纪录自由现金流 `120` 亿元（平时正常年份仅 `25` 亿元），资产负债率已降至安全的 `18%`，当前股价处于周期高点（显著高于保守估算的中枢内在价值），且高回报新矿勘探短期受环保审批限制无法立刻落地。\n\n请按 **资本配置优先级阶梯** 与 **分红粘性** 原则，比较“大幅调高常规年度股息”“在周期高点大举回购股票”与“维持温和常规股息 + 派发一次性特别股息并保留部分逆周期现金”三种方案的优劣。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的资本配置推演与方案比较",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "假设前提与治理风险边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **否决大幅调高常规股息**：受 Lintner 分红粘性约束，常规股息一旦拉升到匹配景气顶点现金流的水平，两年后金属价格回落时必将面临减息危机，引发市场剧烈估值惩罚甚至被迫举债硬撑派息。\n2. **否决周期高点大举回购**：当前股价显著高于周期中枢内在价值（$$P > V_0$$），高价回购会把暴利期的宝贵现金转移给高位套现的离场者，违背回购内在价值红线，属于典型的“顺周期高买”错误。\n3. **推荐混合稳健方案**：保持与正常年份自由现金流匹配的温和常规股息，把超额景气利润通过 **明确标注非经常性的特别股息（Special Dividend）** 公平交还股东，同时保留适度逆周期现金弹性，待行业寒冬低谷时再以低价扩产、并购优质矿源或折价回购。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "股票回购内在价值红线与 EPS 伪增厚识别",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 EPS 上涨等同于股东价值创造，认为只要回购能增厚 EPS 就一定利好留守股东。"
+            },
+            {
+              "level": 1,
+              "description": "定性知道高价回购不好，但无法用数值拆穿 EPS 增厚门槛与内在价值损益的精确背离。"
+            },
+            {
+              "level": 2,
+              "description": "精确推导出回购价值转移公式与现金收益率门槛 P/E，用数字严格区分折价增值、公允中性与高估伪增厚毁灭价值。"
+            }
+          ],
+          "remediation": "重读第 2、3 节公式并运行纯 Python 回购脚本，重点比对 100 元、125 元与 150 元三行的 EPS 变动与留守价值变动方向。",
+          "goalIds": [
+            "public-course-corporate-finance-capital-allocation-and-ma-2-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "五级资本配置阶梯与分红/回购/SBC 治理审计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "孤立看待单一分红或回购动作，忽略 ROIC 门槛、债务安全或股权激励稀释对消。"
+            },
+            {
+              "level": 1,
+              "description": "能列举几种资本配置渠道，但未能结合商业周期波动、分红粘性与税务弹性给出系统排序。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用五级资本配置阶梯做动态排序，准确识别分红粘性风险、顺周期高买低停与 SBC 假回购红旗。"
+            }
+          ],
+          "remediation": "复盘第 1 节五级阶梯表与第 4 节三大反例，练习将周期企业超额现金流拆解为常规派息、特别股息与逆周期储备。",
+          "goalIds": [
+            "public-course-corporate-finance-capital-allocation-and-ma-2-goal-2"
+          ]
+        }
+      ],
+      "judgment": "资本配置与股东回报分析采用分项量规自评，程序检查提交完整度；教学算例仅用于研究方法训练，不构成任何证券投资建议。"
+    },
+    "dataset": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-2-scenario",
+      "version": "3.0.0",
+      "title": "不同估值倍数下股票回购 EPS 变动 vs 留守股东内在价值变动对照情境",
+      "provenance": "基于 Aswath Damodaran 公司金融公开课、Musings on Markets 专栏与 CFA 投研专题框架构造的教学合成情境。",
+      "purpose": "检验学习者对回购价值转移机理、EPS 机械增厚幻觉、资本配置优先级与分红/回购治理审计的定量与定性掌控力。",
+      "grain": "单一基准企业跨 6 档市场回购价格（P/V 从 0.70 至 1.80）的价值与 EPS 截面。",
+      "coverage": "覆盖经营资产价值、闲置现金利息机会成本、注销股数、新 EPS、留守每股内在价值与财富转移方向。",
+      "timeSemantics": "单期静态回购前后对比，无实盘行情依赖。",
+      "limitations": [
+        "算例假设回购后市场对公司经营资产的真实估值不变，未计入回购公告本身可能带来的短期信号效应或借债回购引起的 WACC 变动。",
+        "不同市场对股息税、资本利得税及回购消费税的具体税率存在差异，实际测算须按当地税法口径微调。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 资本配置与股东回报：分红 vs 股票回购何时创造或毁灭价值（拆穿 EPS 伪增厚错觉）\n\n一家企业经营出色、自由现金流丰沛，并不自动保证长期股东获得可观复利——若管理层把现金投向低回报盲目扩产、在泡沫高点高调回购股票，或高溢价跨界并购平庸业务，多年经营成果会在两三年内消耗殆尽。巴菲特与 Aswath Damodaran 均反复强调，资本配置（Capital Allocation）是管理层最关键却最少受过系统训练的职责。依据 Damodaran 公司金融公开课、Musings on Markets 专栏与 CFA 投研专题库，本节建立五级 **资本配置优先级阶梯** ，用代数与纯 Python 算例严格证明 **股票回购内在价值红线** ，彻底拆穿 **EPS 机械增厚错觉** ，并对比 **分红粘性与税务弹性对比** 及现实中的 **高价回购毁灭价值反例** 。\n\n## 学完能做什么\n\n- 能用精确数值证明：当股价低于内在价值时回购把价值转给留守股东，而高于内在价值时即便 EPS 上涨也会实质毁灭留守股东财富。\n- 能系统评估管理层在“高 ROIC 内生再投资、降杠杆、现金分红、股票回购与外延并购”五项资本配置选项间的优劣顺序。\n\n## 一、五级资本配置优先级阶梯与十年现金流审计\n\n企业每赚取 `1` 元自由现金流，管理层必须在五条去向之间按边际投入资本回报率（Incremental ROIC）与资金机会成本（WACC）严格排序，构成 **资本配置优先级阶梯** ：\n\n| 阶梯 | 配置方向 | 创造价值的硬门槛 | 典型失误与价值毁灭信号 |\n|---|---|---|---|\n| **第 1 级** | **高 ROIC 内生再投资** | 增量项目 $$\\text{ROIC}_{\\text{inc}} > \\text{WACC}$$ 且护城河稳固 | 为冲营收规模投向 $$\\text{ROIC} < \\text{WACC}$$ 的红海产能（帝国建造症） |\n| **第 2 级** | **主动降杠杆 / 补足缓冲** | 债务逼近评级悬崖或到期墙，还债消除高额困境损失 | 景气高点拒绝降债反而借钱派息，寒冬时被迫折价增发摊薄股东 |\n| **第 3 级** | **低估区间股票回购** | 市场股价严格低于每股真实内在价值（$$P < V_0$$） | 无视估值在历史高点机械回购，或仅用来抵消高管股权激励稀释 |\n| **第 4 级** | **现金分红**（常规/特别） | 缺乏高回报再投资且股价未低估时，公平交还股东 | 账面囤积巨额低息闲置现金，遭到市场 `20%–40%` 治理折价 |\n| **第 5 级** | **外延并购（M&A）** | 审慎折现的真实协同价值严格大于控制权溢价 | 高溢价跨界多元化并购，用股东真金白银为卖方买单 |\n\n成熟现金牛企业内生高回报空间自然收窄，此时把多余现金返还股东并非“缺乏进取心”，而是阻止管理层胡乱花钱的最高治理防线。实战审计时，研究员可直接汇总公司过去 `5–10` 年现金流量表，核算资本开支、债务净偿还、现金股息、净回购（扣除增发与股权激励）与并购支出各自占比，再对照同期 ROIC 与历史估值分位：凡是高 ROIC 且在估值低谷逆势回购、高估期改派特别股息的企业，往往拥有卓越资本配置基因。\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 二、股票回购内在价值红线与 EPS 机械增厚错觉\n\n股票回购既非无条件利好，也非毫无意义的账面游戏——它的数学本质是 **留守股东共同出资，按市价 $$P$$ 买断退出股东股份的零和财富再分配** 。设经营资产真实内在价值为 $$V_{\\text{op}}$$、账面闲置现金为 $$C$$、初始总股本为 $$N_0$$，则初始每股内在价值 $$V_0 = (V_{\\text{op}} + C) / N_0$$。动用现金 $$B$$ 以市价 $$P$$ 回购注销 $$\\Delta N = B / P$$ 股后，留守股东每股内在价值精确等于：\n\n$$\nV_{\\text{after}} = \\frac{V_{\\text{op}} + C - B}{N_0 - B / P} = V_0 + \\frac{B}{N_0 - B / P} \\cdot \\frac{V_0 - P}{P}\n$$\n\n右侧分子 $$(V_0 - P)$$ 划定了铁板钉钉的 **股票回购内在价值红线** ：\n- **$$P < V_0$$（折价回购）**：退出者让渡的折价直接按比例归全体留守股东所有，**$$V_{\\text{after}} > V_0$$（创造真实价值）**；\n- **$$P = V_0$$（公允价回购）**：$$V_{\\text{after}} = V_0$$，价值中性，经济效果等价于现金分红；\n- **$$P > V_0$$（高估回购）**：花高价买回低值股份，向离场卖方白送现金，**$$V_{\\text{after}} < V_0$$（实质毁灭留守股东价值）**！\n\n为什么现实中大量高管仍热衷在高估值区间鼓吹“回购显著增厚 EPS”？根源正是 **EPS 机械增厚错觉** ：回购牺牲的税后现金利息为 $$B \\cdot r_c$$，减少股本 $$B / P$$，只要每注销 `1` 股牺牲的税后利息低于原 EPS，分母收缩幅度就会盖过分子利息损失，**EPS 必然机械上涨——这与公司真实内在价值 $$V_0$$ 毫无关系**：\n\n$$\n\\text{EPS}_{\\text{after}} > \\text{EPS}_0 \\iff P \\cdot r_c < \\text{EPS}_0 \\iff \\frac{P}{\\text{EPS}_0} < \\frac{1}{r_c}\n$$\n\n若闲置现金税后收益率 $$r_c = 3\\%$$，门槛市盈率高达 `33.3` 倍！哪怕企业公允价值仅 `20` 倍（`100` 元），在 `25` 倍（`125` 元）或 `30` 倍（`150` 元）高价回购，EPS 依然漂亮上涨，留守股东真实财富却在暗中失血。\n\n### 纯 Python 数值验证：EPS 涨跌 vs 内在价值增减\n\n设公司 $$V_{\\text{op}} = 800$$ 亿元、闲置现金 `200` 亿元（$$r_c = 3\\%$$）、初始股本 `10` 亿股、经营净利润 `44` 亿元（含现金利息总净利 `50` 亿元，$$\\text{EPS}_0 = 5.00$$ 元，$$V_0 = 100.00$$ 元），动用 `100` 亿元现金在不同市价下回购：\n\n```python\nv_op, cash0, n0, op_ni, r_cash, buyback = 800.0, 200.0, 10.0, 44.0, 0.03, 100.0\nv0_ps = (v_op + cash0) / n0\neps0 = (op_ni + cash0 * r_cash) / n0\nni_after = op_ni + (cash0 - buyback) * r_cash\nv_tot_after = v_op + (cash0 - buyback)\n\nprint(f\"基准：内在价值={v0_ps:.2f}元 | 初始EPS={eps0:.2f}元 | 现金门槛P/E={1/r_cash:.1f}x\")\nprint(\" Price |  P/V |  P/E  | Retired | NewEPS |  dEPS%  |  NewV  |   dV%   | Verdict\")\nfor p in [70.0, 85.0, 100.0, 125.0, 150.0, 180.0]:\n    ret = buyback / p\n    na = n0 - ret\n    en, vn = ni_after / na, v_tot_after / na\n    de, dv = (en / eps0 - 1) * 100, (vn / v0_ps - 1) * 100\n    tag = \"真实增值\" if dv > 0.01 else (\"价值中性\" if abs(dv) <= 0.01 else (\"伪EPS增厚+毁灭价值\" if de > 0 else \"EPS与价值双杀\"))\n    print(f\"{p:6.1f} | {p/v0_ps:4.2f} | {p/eps0:4.1f}x | {ret:7.3f} | {en:6.2f} | {de:+6.2f}% | {vn:6.2f} | {dv:+6.2f}% | {tag}\")\n```\n\n| 回购股价 $$P$$ | $$P/V_0$$ | 市盈率 | 注销股数（亿） | 新 EPS | **EPS 变动** | 新内在价值 | **价值变动** | 实质判定 |\n|---:|---:|---:|---:|---:|---:|---:|---:|---|\n| `70.0` 元 | `0.70` | `14.0x` | `1.429` | `5.48` | `+9.67%` | `105.00` | **`+5.00%`** | 折价吸筹，真实增值 |\n| `85.0` 元 | `0.85` | `17.0x` | `1.176` | `5.33` | `+6.53%` | `102.00` | **`+2.00%`** | 温和低估，真实增值 |\n| `100.0` 元 | `1.00` | `20.0x` | `1.000` | `5.22` | `+4.44%` | `100.00` | **`0.00%`** | 中性（EPS 仍涨 `4.44%`） |\n| **`125.0` 元** | **`1.25`** | **`25.0x`** | **`0.800`** | **`5.11`** | **`+2.17%`** | **`97.83`** | **`-2.17%`** | **伪 EPS 增厚 + 毁灭价值！** |\n| **`150.0` 元** | **`1.50`** | **`30.0x`** | **`0.667`** | **`5.04`** | **`+0.71%`** | **`96.43`** | **`-3.57%`** | **伪 EPS 增厚 + 毁灭价值！** |\n| `180.0` 元 | `1.80` | `36.0x` | `0.556` | `4.98` | `-0.47%` | `95.29` | **`-4.71%`** | 超越门槛，双杀 |\n\n在 `125` 元与 `150` 元两行，EPS 依旧机械上涨（`+2.17%`、`+0.71%`），留守股东却分别白白向离场卖方输送了 `20` 亿元与 `33.3` 亿元内在财富。如果高管薪酬考核绑定 EPS 增速，极易诱发在高估区间挥霍现金的严重代理失灵。\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[Aswath Damodaran (NYU Stern) Musings on Markets 估值专栏流](https://aswathdamodaran.blogspot.com/feeds/posts/default)\n\n## 三、分红粘性与税务弹性对比，及高价回购毁灭价值反例\n\n在决定股东现金返还形式时，须权衡 **分红粘性与税务弹性对比** ：\n1. **分红粘性与减息惩罚**：John Lintner 经典实证表明，市场把常规现金股息视为管理层对长期稳态盈利的刚性承诺，一旦景气反转被迫削减常规分红往往引发剧烈估值重挫；因而周期型企业宜将常规股息锚定在低谷现金流水平，以 **一次性特别股息（Special Dividend）** 分配景气超额利润。\n2. **回购弹性与税务递延**：股票回购不绑定下年承诺，且仅卖出股东按资本利得缴税（可扣除成本基数），不卖股的长期留守股东自动实现递延纳税；即便部分法域开征如 `1%` 回购消费税略微收窄税差，其弹性与递延优势依然显著。\n\n### 高价回购毁灭价值反例：三大实战排雷清单\n\n审计上市公司回购历史时，遇到以下三类 **高价回购毁灭价值反例** 须高度警惕：\n- **顺周期“高买低停”**：景气顶点盈利与股价双高时高调宣布百亿回购，两年后行业寒冬股价跌入深度低估时却因现金吃紧停购甚至折价增发，完美演绎“高买低卖”。\n- **举债回购透支资产负债表**：自身自由现金流不足仍借债回购以托举短期 EPS 和高管期权行权价，利率上行后立刻跌向信用评级悬崖。\n- **SBC 假回购对消（稀释审计）**：名义公告每年回购 `30` 亿元，但同期向员工与高管发放 `28` 亿元股权激励（SBC），总股本五年纹丝不动。这实质上是把员工薪酬伪装成股东回报！研究员必须核算 **稀释股本净缩减率（Net Buyback Yield）** ，并在估值自由现金流中将 SBC 全额视作真实经营人力费用扣除。\n\n依据：[Aswath Damodaran (NYU Stern) Musings on Markets 估值专栏流](https://aswathdamodaran.blogspot.com/feeds/posts/default)；[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 使用时注意\n\n- 真实内在价值 $$V_0$$ 本身是区间而非单点，审慎回购纪律要求只在股价明显低于保守估值区间下沿时执行，估值模糊或偏高期优先以特别股息公平返还现金。\n- 本节算例为教学合成情境，仅用于资本配置与公司治理研究训练，不构成任何证券买卖建议。\n\n参考权威来源：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[Aswath Damodaran (NYU Stern) Musings on Markets 估值专栏流](https://aswathdamodaran.blogspot.com/feeds/posts/default)；[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)。\n\n教学案例为合成公司金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "damodaran-corpfin",
+        "version": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f",
+        "title": "NYU Stern Corporate Finance Online Class (Aswath Damodaran)",
+        "author": "NYU Stern · Aswath Damodaran",
+        "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统阐述公司现金返还政策、股利粘性实证、股票回购与分红等价性及资本配置效率评估框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "damodaran-blog-rss",
+        "version": "b02cfa2ea9c888341e114f17c2e28a7479eb0c896d6d22f5316e7f34277a7684",
+        "title": "Aswath Damodaran (NYU Stern) Musings on Markets 估值专栏流",
+        "author": "NYU Stern · Damodaran",
+        "url": "https://aswathdamodaran.blogspot.com/feeds/posts/default",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "一线实证专栏，深度剖析股票回购价值转移逻辑、EPS 增厚误区、SBC 稀释审计与回购税政策影响。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cfa-research-foundation",
+        "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "机构投研专题库，支撑资本配置治理评估、股东总收益率分析与高管激励对齐审查。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某无负债公司每股真实内在价值为 `100` 元，初始 EPS 为 `5.00` 元，闲置现金税后年化收益率为 `3%`。当前市场情绪狂热将股价推高至 `125` 元（市盈率 `25` 倍）。管理层宣称动用闲置现金以 `125` 元回购股票能把明年 EPS 增厚 `+2.17%`，因此“绝对有利于长期留守股东”。这一论断错在哪里？",
+    "options": [
+      "把会计上的 EPS 机械增厚混同于真实价值创造：只要回购市盈率低于现金收益率倒数（33.3 倍），EPS 就会上涨；但花 125 元买回只值 100 元的股票，实质上把留守股东每股内在价值从 100 元毁灭到了 97.83 元。",
+      "管理层算错了 EPS，只要股价高于内在价值，回购后的 EPS 必然下降。",
+      "股票回购本质上永远无法改变留守股东的每股内在价值，无论回购价格是 70 元还是 150 元结果都一样。"
+    ],
+    "correctIndex": 0,
+    "explanation": "回购后留守股东每股内在价值变动符号完全由 $$(V_0 - P)$$ 决定，与 EPS 增减无关。当 $$P = 125 > V_0 = 100$$ 且 $$P/E = 25 < 1/0.03 = 33.3$$ 时，会出现典型的“EPS 机械上涨 `+2.17%`、留守股东真实财富缩水 `-2.17%`”的伪增厚陷阱。"
+  },
+  "concepts": [
+    "资本配置优先级阶梯",
+    "股票回购内在价值红线",
+    "EPS 机械增厚错觉",
+    "分红粘性与税务弹性对比",
+    "高价回购毁灭价值反例"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成公司金融第 2 节编审：建立五级资本配置优先级阶梯、回购内在价值转移公式、纯 Python EPS 伪增厚对比仿真、分红粘性/SBC 假回购排雷及 5 项概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "damodaran-corpfin": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f",
+      "damodaran-blog-rss": "b02cfa2ea9c888341e114f17c2e28a7479eb0c896d6d22f5316e7f34277a7684",
+      "cfa-research-foundation": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+    },
+    "sourceUrls": {
+      "damodaran-corpfin": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html",
+      "damodaran-blog-rss": "https://aswathdamodaran.blogspot.com/feeds/posts/default",
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/"
+    },
+    "contractHash": "3fbaccccdae4b3c1343f72eb7418df37731b6a57addc423d997b0de675b283a0"
+  }
+}

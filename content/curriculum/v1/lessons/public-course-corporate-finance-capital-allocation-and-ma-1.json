@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-1",
+      "version": "3.0.0",
+      "title": "资本结构与最优负债率：MM 定理直觉、利息税盾 vs 财务困境成本权衡",
+      "subtitle": "内置 MM 切披萨 10 分钟速通卡与 Miller 个人税深读卡：拆解利息税盾与直接/间接财务困境成本博弈，用纯 Python 画出从 0% 到 80% 债务占比的 U 型 WACC 曲线与坠落天使评级悬崖。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-1-goal-1",
+          "statement": "能通过“切披萨不改变披萨总面积”的 MM 基准直觉，定位现实中决定最优负债率的真实摩擦：利息税盾、财务困境成本与代理冲突。",
+          "evidence": "结合 MM 命题 I/II 与 Miller 净税盾模型，准确辨析债务税盾上限、直接/间接困境成本及周期企业财务弹性边界。"
+        },
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-1-goal-2",
+          "statement": "能用 Python 模拟债务占比从 0% 到 80% 时合成信用利差跳升与 WACC 的 U 型曲线，算出企业最低资金成本对应的最优杠杆区间。",
+          "evidence": "运行并检验动态资本结构仿真脚本，定位最低 WACC 对应的最优杠杆、BBB→BB 评级悬崖与税盾耗竭拐点。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-1-start-1",
+          "statement": "建议先完成估值研究课程中关于 WACC、CAPM 与自由现金流折现的基础内容；对 Modigliani-Miller 定理直觉不熟悉者，可直接展开正文首张「10 分钟速通卡」。",
+          "checkPrompt": "某公司在完全无税、无破产成本且信息对称的理想世界里，初始 100% 股权融资，股权成本为 `10%`。管理层发现市场能以 `5%` 的利率借到无风险债务，于是借债替换掉一半股权（$$D/V = 50\\%$$）。重组后该公司的加权平均资本成本（WACC）和股权要求回报率 $$r_E$$ 分别是多少？",
+          "ifUnknown": "先完成起点自测暴露常见直觉误区，再通过「10 分钟速通卡」建立 MM 基准并深入现实摩擦与 Python 仿真。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含 MM 速通卡、Miller 个人税深读卡、直接/间接困境成本表、纯 Python 动态 WACC 曲线仿真与评级悬崖排雷。"
+      },
+      "materials": [
+        {
+          "id": "damodaran-corpfin",
+          "version": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f"
+        },
+        {
+          "id": "mit-15401-finance",
+          "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b"
+        },
+        {
+          "id": "openstax-corporate-finance",
+          "version": "bd0091c715cf6915e16636388dfd6aa40a13c2b00c62ce2c9e2d75ce1c510120"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某工业设备企业（无杠杆资产贝塔 $$\\beta_U = 0.90$$，法定公司税率 $$T_c = 25\\%$$，无风险利率 $$4.0\\%$$，股权风险溢价 $$5.5\\%$$）正常年份息税前利润 $$\\text{EBIT} = 78$$ 百万元，基准企业价值 `1,000` 百万元。董事会正讨论两套方案：\n- **方案甲**：将债务占比提至 `30%`（`300` 百万元，合成评级 `A`，税前利率 `5.15%`）；\n- **方案乙**：将债务占比提至 `50%`（`500` 百万元，因 `ICR` 跌至 `2.01` 触发 `BBB`→`BB` 悬崖，税前利率跃升至 `7.75%`）。\n\n请完成三步推演：\n1. 用 Hamada 方程与 WACC 公式分别核算出方案甲、方案乙的杠杆贝塔 $$\\beta_L$$、股权成本 $$k_e$$ 与 **加权平均资本成本 WACC** ；\n2. 从 **信用评级悬崖与流动性缓冲** 及 **直接与间接财务困境成本** 视角，解释为何方案乙增加税盾后企业总价值反而大幅缩水；\n3. 如果该企业处于强周期行业，低谷年份 `EBIT` 可能从 `78` 百万元腰斩至 `39` 百万元，你应如何修正方案甲的杠杆建议？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先用 $$\\beta_L = \\beta_U [1 + (1 - T_c)(D/E)]$$ 算出股权贝塔，再算 $$k_e = r_f + \\beta_L \\cdot \\text{ERP}$$ 与 $$\\text{WACC} = w_E k_e + w_D k_d (1 - T_c)$$。注意方案甲 $$D/E = 3/7 \\approx 0.4286$$，方案乙 $$D/E = 1.00$$。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **定量核算**：\n   - **方案甲（30% 债务）**：$$\\beta_L = 0.90 \\times (1 + 0.75 \\times 3/7) = 1.189$$，$$k_e = 4.0\\% + 1.189 \\times 5.5\\% = 10.54\\%$$，税后 $$k_d = 5.15\\% \\times 0.75 = 3.86\\%$$，$$\\text{WACC} = 0.7 \\times 10.54\\% + 0.3 \\times 3.86\\% = 8.54\\%$$（低于无杠杆 `8.95%`，估值增至 `1,074.5` 百万元）。\n   - **方案乙（50% 债务）**：$$\\beta_L = 0.90 \\times (1 + 0.75 \\times 1.0) = 1.575$$，$$k_e = 4.0\\% + 1.575 \\times 5.5\\% = 12.66\\%$$，税后 $$k_d = 7.75\\% \\times 0.75 = 5.81\\%$$，$$\\text{WACC} = 0.5 \\times 12.66\\% + 0.5 \\times 5.81\\% = 9.24\\%$$（反而高于无杠杆 `8.95%`，估值跌至 `953.9` 百万元）。\n2. **悬崖与间接成本机理**：从 `40%` 到 `50%` 跨越投资级红线后，机构债券买方受契约限制退出，税前利差骤跳 `+205 bps`，彻底吞噬新增税盾；同时工业设备客户高度依赖长期维保与备件供应，评级坠落将引发订单流失与供应商现款催收等高额间接困境成本。\n3. **周期低谷压力测试修正**：若低谷 `EBIT = 39` 百万元，方案甲下年利息为 `15.45` 百万元，低谷 `ICR` 降至 `2.52`（跌入 `BB` 悬崖边缘）。因此周期型工业设备企业应将目标债务占比下调至 `20%` 左右（低谷 `ICR > 4.0`），并拉长债务久期、保留足额现金及未动用授信额度。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-corporate-finance-capital-allocation-and-ma-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某公司在完全无税、无破产成本且信息对称的理想世界里，初始 100% 股权融资，股权成本为 `10%`。管理层发现市场能以 `5%` 的利率借到无风险债务，于是借债替换掉一半股权（$$D/V = 50\\%$$）。重组后该公司的加权平均资本成本（WACC）和股权要求回报率 $$r_E$$ 分别是多少？",
+      "transfer": {
+        "id": "public-course-corporate-finance-capital-allocation-and-ma-1-transfer",
+        "version": "3.0.0",
+        "prompt": "两家税率均为 `25%`、当前盈利规模相同的公司正在评估合理负债上限：\n- **公司 A**：稳定受监管的区域自来水与电网运营商，现金流波动率极低、厂网资产通用性强；\n- **公司 B**：前沿企业级基础软件与定制芯片研发商，客户签订 5 年运维合同，主要资产为研发团队与无形专利。\n\n请结合 **直接与间接财务困境成本** 、**债务积压（Debt Overhang）** 与 **税盾饱和** 三个维度，论证为什么公司 A 适合 `40%–50%` 负债率而公司 B 即使手握充裕税前利润也宜保持接近零净负债。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的公司金融推导与核心依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "模型假设与风险边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **间接困境成本悬殊**：公司 A 拥有区域自然垄断需求与通用实物管网，即便短暂重组，居民依然需要用水用电，客户不会逃离；公司 B 的企业级客户购买的是 5 年持续升级与安全运维承诺，一旦市场怀疑公司 B 财务吃紧，大客户立刻停单转投竞品、核心工程师批量离职，无形资产在困境中迅速归零。\n2. **债务积压与研发投资不足**：公司 B 价值高度依赖持续高强度研发投入，高负债会在低谷期迫使股东砍掉正 NPV 的长期研发项目（收益优先偿债），引发严重的债务积压损耗；公司 A 资本开支高度可预测且受费率管制保护。\n3. **非债务税盾与财务弹性**：公司 B 往往享有高额研发费用加计扣除或股权激励税前扣除等非债务税盾，边际债务税盾价值本来就低，保留净现金头寸反而能在行业低谷逆势研发或并购，创造远超利息税盾的战略期权价值。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "MM 基准直觉与现实摩擦诊断",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "误以为低利率债务可以直接拉低无摩擦 WACC，或把债务税盾当成无上限的免费午餐。"
+            },
+            {
+              "level": 1,
+              "description": "能复述 MM 定理和利息税盾概念，但忽略间接困境成本、客户逃离或个人税对净税盾的抵减。"
+            },
+            {
+              "level": 2,
+              "description": "准确运用 MM 基准定位真实摩擦，清晰辨析直接与间接困境成本、税盾饱和上限与不同商业模式的杠杆容量差异。"
+            }
+          ],
+          "remediation": "重读「10 分钟速通卡」的 MM 命题 II 抵消推导及第 1 节间接财务困境成本表，再用「可选深读」的 Miller 公式核验个人税影响。",
+          "goalIds": [
+            "public-course-corporate-finance-capital-allocation-and-ma-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "动态 WACC 曲线定量求解与评级悬崖风控",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "未能计算杠杆贝塔与税后债务成本，或直接拿行业景气顶点利润测算静态最优负债。"
+            },
+            {
+              "level": 1,
+              "description": "能算对单点 WACC，但未识别 BBB→BB 坠落天使利差跳变或未对低谷 EBIT 做压力测试。"
+            },
+            {
+              "level": 2,
+              "description": "完整算出动态 U 型 WACC 曲线，精准定位最低 WACC 区间、评级悬崖与税盾耗竭点，并结合周期低谷与债务期限留出流动性缓冲。"
+            }
+          ],
+          "remediation": "复跑第 2 节纯 Python 仿真脚本，重点观察 40%→50% 的利差跳变和 70%→80% 的有效税率折减，结合第 3 节周期低谷反例复盘。",
+          "goalIds": [
+            "public-course-corporate-finance-capital-allocation-and-ma-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "公司金融与资本结构推演采用分项量规自评，程序检查提交完整度；教学示例仅用于原理与模型训练，不构成任何证券投资或发债融资建议。"
+    },
+    "dataset": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-1-scenario",
+      "version": "3.0.0",
+      "title": "制造业企业 0%–80% 负债率动态 WACC 与合成信用评级扫描情境",
+      "provenance": "基于 NYU Stern Aswath Damodaran 公司金融公开课、MIT 15.401 资本结构讲义与 OpenStax 金融教材构造的教学合成情境。",
+      "purpose": "检验学习者对 MM 无关定理、利息税盾饱和、直接/间接困境成本及动态 WACC 曲线最优杠杆定位的理解与数值求解能力。",
+      "grain": "单一基准企业跨 9 档负债比例（0% 至 80%，步长 10%）的资本结构截面。",
+      "coverage": "覆盖合成利息保障倍数、信用评级映射、税盾耗竭折减、Hamada 杠杆贝塔、CAPM 股权成本、WACC 与隐含企业价值。",
+      "timeSemantics": "稳态基准经营年份与周期低谷压力测试对照，无实盘行情依赖。",
+      "limitations": [
+        "静态扫描假设经营现金流与资本规模基准固定，实务中须叠加动态违约破产清算概率与利息扣除法定上限。",
+        "不同国家与行业的合成评级利差表随宏观信用周期动态变化，须定期按市场利差曲线重校准。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 资本结构与最优负债率：MM 定理直觉、利息税盾 vs 财务困境成本权衡\n\n同业企业一家零负债、一家负债率高达 `75%`，究竟该如何确定最优债务比例？依据 Aswath Damodaran 公司金融公开课、MIT 15.401 金融理论底稿与 OpenStax 教科书，本节先以 **Modigliani-Miller 无关定理** 建立无摩擦基准，再拆解 **债务利息税盾现值** 与 **直接与间接财务困境成本** 博弈，并用纯 Python 仿真 `0%–80%` 债务占比下的 **动态权衡法最低 WACC** 曲线及 **信用评级悬崖与流动性缓冲** 。\n\n## 学完能做什么\n\n- 能通过“切披萨不改变披萨总面积”的 MM 基准直觉，定位现实中决定最优负债率的真实摩擦：利息税盾、财务困境成本与代理冲突。\n- 能用 Python 模拟债务占比从 0% 到 80% 时合成信用利差跳升与 WACC 的 U 型曲线，算出企业最低资金成本对应的最优杠杆区间。\n\n## 【10 分钟速通卡】切披萨不改变总面积：为什么理想世界里借债不增加公司总价值（MM 定理直觉）\n\n看到“债务利率 `5%` 低于股权成本 `10%`”，直觉容易误判“多借便宜债必能压低 WACC”。1958 年 Modigliani 与 Miller 用 **Modigliani-Miller 无关定理** 拆穿了这一错觉：把企业未来全部自由现金流看作一张面积固定的披萨。若无税收差异、无破产碎屑损耗且信息对称，无论切成“100% 股权”还是“40% 债 + 60% 股”，总面积不变（$$V_L = V_U = \\text{EBIT}/r_A$$）。\n\n原因在于债务享有优先受偿权，拿走了最稳妥现金流，剩余波动全部挤压到变薄的股权层，令股权要求回报率线性跳升（MM 命题 II）：\n\n$$\nr_E = r_A + \\frac{D}{E}(r_A - r_D), \\quad \\text{WACC} = \\frac{E}{V} r_E + \\frac{D}{V} r_D = r_A\n$$\n\n低息债务省下的成本精准转为股东风险溢价，否则投资者个人借钱自制杠杆即可无风险套利。MM 定理是一把诊断手术刀：**凡宣称融资创造价值，必须说清打破了哪条假设**（税收、困境成本或代理摩擦）。\n\n依据：[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)；[OpenStax Principles of Finance 开源权威金融教科书](https://openstax.org/details/books/principles-finance)\n\n## 一、债务利息税盾现值 vs 直接与间接财务困境成本\n\n回到现实世界，杠杆企业价值由税收红利与违约损耗共同决定：\n\n$$\nV_L = V_U + \\text{PV}(\\text{Tax Shield}) - \\text{PV}(\\text{Financial Distress Costs})\n$$\n\n1. **债务利息税盾现值与饱和天花板**：利息可税前扣除而股息须税后支付。永续债务 $$D$$ 在公司税率 $$T_c$$ 下的节税现值为 $$\\text{PV}(\\text{Tax Shield}) = T_c D$$。但它存在两道天花板：一是 **税盾饱和**（当 $$\\text{Interest} > \\text{EBIT}$$ 时，超额利息当期无法抵税，有效税率跌至 $$t_{\\text{eff}} = T_c \\cdot \\text{EBIT}/\\text{Interest}$$）；二是折旧与研发加计扣除等 **非债务税盾** 对抵税空间的挤占。\n2. **直接与间接财务困境成本**：真正制约杠杆的往往不是司法重整费用，而是远超法庭开销的间接运营瓦解：\n\n| 成本类别 | 核心传导机制 | 经验量级与高危行业 |\n|---|---|---|\n| **直接破产成本** | 律师、审计、资产评估与破产法庭耗时 | 约占企业价值的 `3%–5%` |\n| **客户与供应链逃离** | 担忧售后与运维断档停单，供应商改现款提货 | `10%–25%`；软件、高端装备、整车最脆弱 |\n| **折价甩卖（Fire Sales）** | 低谷期被迫贱卖专用厂房或优质资产偿债 | 专用资产折价常达 `30%–50%` |\n| **债务积压（Debt Overhang）** | 正 NPV 项目收益先救债权人，股东拒绝出资 | 研发密集型成长企业损伤最惨重 |\n| **资产替代（Risk Shifting）** | 濒临破产时股东倾向豪赌负 NPV 险招，推高事前利差 | 债股代理冲突极端化 |\n\n故稳定现金流与通用抵押物行业可配较高负债，轻资产高研发企业须严守低杠杆。\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 【可选深读】含公司税、个人税（Miller 模型）与财务困境期望损失的最优负债条件\n\n1977 年 Merton Miller 引入个人税率：设公司税率 $$T_c$$、股权综合个人税率 $$T_e$$、利息个人税率 $$T_d$$。每 `1` 元息税前利润走股权路径到手 $$(1 - T_c)(1 - T_e)$$，走债权路径到手 $$(1 - T_d)$$，得出 Miller 综合净税盾系数：\n\n$$\n\\tau^* = 1 - \\frac{(1 - T_c)(1 - T_e)}{1 - T_d}\n$$\n\n当资本利得税可递延（$$T_e = 15\\%$$）、利息按高档普通税率课征（$$T_d = 35\\%$$）且 $$T_c = 25\\%$$ 时，$$\\tau^* = 1 - (0.75 \\times 0.85)/0.65 = 1.92\\%$$——个人税负吞掉了九成以上公司税盾！结合违约概率 $$p(D)$$ 与困境损失率 $$\\phi$$，最优负债 $$D^*$$ 满足边际均衡条件：\n\n$$\n\\frac{\\partial \\, \\text{PV}(\\text{Net Tax Shield})}{\\partial D} = \\frac{\\partial \\left[ p(D) \\cdot \\phi \\cdot V_U \\right]}{\\partial D}\n$$\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)\n\n## 二、动态权衡法最低 WACC 曲线与纯 Python 仿真\n\nDamodaran 的 **动态权衡法最低 WACC** 在 $$w_D \\in [0\\%, 80\\%]$$ 上分三步迭代：① 由利息保障倍数 $$\\text{ICR} = \\text{EBIT}/(D \\cdot k_d)$$ 映射合成评级与利差直至收敛；② 利息超 EBIT 时折减 $$t_{\\text{eff}}$$，用 Hamada 方程 $$\\beta_L = \\beta_U [1 + (1 - t_{\\text{eff}})(D/E)]$$ 更新 $$k_e$$；③ 核算 WACC 与永续估值 $$V = \\text{FCFF}_1/(\\text{WACC} - g)$$。下方纯 Python 代码零依赖复现基准估值 `1,000` 百万元、$$\\text{EBIT} = 78$$ 百万元制造企业的完整扫描：\n\n```python\nimport math\n\nebit, fcff1, g, v_base = 78.0, 59.5, 0.030, 1000.0\nrf, erp, beta_u, tc_stat = 0.040, 0.055, 0.90, 0.25\nratings = [(8.5,\"AAA\",0.0065),(6.0,\"AA\",0.0085),(4.0,\"A\",0.0115),(2.8,\"BBB\",0.0170),\n           (1.8,\"BB\",0.0375),(1.25,\"B\",0.0600),(0.8,\"CCC\",0.0950),(-99,\"D\",0.1450)]\n\ndef grade_spread(icr):\n    for fl, gr, sp in ratings:\n        if icr >= fl: return gr, sp\n    return \"D\", 0.1450\n\nbest = None\nfor pct in range(0, 81, 10):\n    wd, we = pct / 100.0, 1.0 - pct / 100.0\n    de, debt = wd / we, v_base * wd\n    if debt == 0.0:\n        gr, kd, icr = \"AAA\", rf + 0.0065, float(\"inf\")\n    else:\n        kd = rf + 0.012\n        for _ in range(30):\n            icr = ebit / (debt * kd)\n            gr, sp = grade_spread(icr)\n            kd = rf + sp\n    intr = debt * kd\n    t_eff = tc_stat if intr <= ebit else tc_stat * (ebit / intr)\n    beta_l = beta_u * (1.0 + (1.0 - t_eff) * de)\n    ke = rf + beta_l * erp\n    wacc = we * ke + wd * kd * (1.0 - t_eff)\n    val = fcff1 / (wacc - g)\n    if best is None or wacc < best[0]: best = (wacc, pct, gr, val)\n    s_icr = \"  inf\" if math.isinf(icr) else f\"{icr:5.2f}\"\n    print(f\"{pct:2d}% ICR={s_icr} {gr:3s} Kd={kd*100:5.2f}% t={t_eff*100:4.1f}% bL={beta_l:4.2f} Ke={ke*100:5.2f}% WACC={wacc*100:5.2f}% V={val:6.1f}\")\nprint(f\"最优:{best[1]}%({best[2]}) WACC={best[0]*100:.2f}% V={best[3]:.1f}\")\n```\n\n| 债务占比 | `ICR` | 评级 | 税前 $$k_d$$ | $$t_{\\text{eff}}$$ | $$\\beta_L$$ | $$k_e$$ | **WACC** | **隐含估值（百万元）** |\n|---:|---:|:---:|---:|---:|---:|---:|---:|---:|\n| `0%` | `∞` | AAA | `4.65%` | `25.0%` | `0.90` | `8.95%` | `8.95%` | `1000.0` |\n| `10%` | `16.77` | AAA | `4.65%` | `25.0%` | `0.97` | `9.36%` | `8.78%` | `1030.3` |\n| `20%` | `8.04` | AA | `4.85%` | `25.0%` | `1.07` | `9.88%` | `8.63%` | `1056.8` |\n| **`30%`（最优）** | **`5.05`** | **A** | **`5.15%`** | **`25.0%`** | **`1.19`** | **`10.54%`** | **`8.54%`** | **`1074.5`** |\n| `40%` | `3.42` | BBB | `5.70%` | `25.0%` | `1.35` | `11.43%` | `8.57%` | `1069.2` |\n| **`50%`（悬崖）** | **`2.01`** | **BB** | **`7.75%`** | **`25.0%`** | **`1.57`** | **`12.66%`** | **`9.24%`** | **`953.9`** |\n| `60%` | `1.30` | B | `10.00%` | `25.0%` | `1.91` | `14.52%` | `10.31%` | `814.2` |\n| `70%` | `0.83` | CCC | `13.50%` | **`20.6%`** | `2.57` | `18.12%` | `12.94%` | `598.9` |\n| `80%` | `0.53` | D | `18.50%` | **`13.2%`** | `4.03` | `26.14%` | `18.08%` | `394.6` |\n\n结果呈鲜明 U 型：`0%→30%` 税盾压低 WACC 至 `8.54%`（`+74.5` 百万元）；`40%→50%` 跌入 `BB` 利差跳涨 `+205 bps` 令估值骤降 `115.3` 百万元；`70%→80%` 利息击穿 EBIT 致税盾耗竭，WACC 飙至 `18.08%`。\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)\n\n## 三、信用评级悬崖、期限错配与周期反例排雷\n\n实战决策必须守住 **信用评级悬崖与流动性缓冲** ：\n1. **坠落天使效应**：养老金与投资级债基契约禁止持有 `BB` 级债券，一旦降级即遭强制抛售与融资冻结，因此多数 CFO 将目标杠杆锚定在理论最优点左侧留出 1–2 档安全垫。\n2. **债务到期墙**：同样 `35%` 负债率，`7` 年期长债配 `18` 个月现金与授信可平稳过冬；`1` 年期短债滚投长周期产线（短债长投）会在信用紧缩季瞬间违约。\n3. **景气顶点反例**：周期企业在盈利高点按 `2.5` 倍常态 EBIT 算出可加杠杆至 `55%`，行业回落后瞬间跌破 `ICR < 0.8`。**压力测试必须用周期底部 EBIT 核验**。\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[OpenStax Principles of Finance 开源权威金融教科书](https://openstax.org/details/books/principles-finance)\n\n## 使用时注意\n\n- 本模型采用固定总资本近似与永续稳定假设，仅用于资本结构研究教学，不构成发债或证券投资建议；实务须叠加利息抵扣法定上限（如 EBITDA 的 `30%`）及租赁负债资本化（IFRS 16 / ASC 842）。\n\n参考权威来源：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)；[OpenStax Principles of Finance 开源权威金融教科书](https://openstax.org/details/books/principles-finance)。\n\n教学案例为合成公司金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "damodaran-corpfin",
+        "version": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f",
+        "title": "NYU Stern Corporate Finance Online Class (Aswath Damodaran)",
+        "author": "NYU Stern · Aswath Damodaran",
+        "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "纽约大学斯特恩商学院公司金融公开课，提供动态成本法求解最优资本结构、合成评级利差与财务困境权衡框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "mit-15401-finance",
+        "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+        "title": "MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Andrew Lo",
+        "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院金融理论核心公开课，严谨推导 Modigliani-Miller 命题 I/II、自制杠杆无套利证明及含税资本结构均衡。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "openstax-corporate-finance",
+        "version": "bd0091c715cf6915e16636388dfd6aa40a13c2b00c62ce2c9e2d75ce1c510120",
+        "title": "OpenStax Principles of Finance 开源权威金融教科书",
+        "author": "Rice University · OpenStax",
+        "url": "https://openstax.org/details/books/principles-finance",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "莱斯大学 OpenStax 开源金融教科书，提供资本成本、财务杠杆风险传递与资本结构权衡的清晰直觉桥接。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某公司在完全无税、无破产成本且信息对称的理想世界里，初始 100% 股权融资，股权成本为 `10%`。管理层发现市场能以 `5%` 的利率借到无风险债务，于是借债替换掉一半股权（$$D/V = 50\\%$$）。重组后该公司的加权平均资本成本（WACC）和股权要求回报率 $$r_E$$ 分别是多少？",
+    "options": [
+      "WACC 维持在 10.0% 不变，而股权要求回报率跳升至 15.0% —— 廉价债务把更多经营波动挤压到变薄的股权上，整体资金成本丝毫未降。",
+      "WACC 下降至 7.5%，股权要求回报率维持在 10.0% —— 因为一半资金换成了 5% 的便宜债务。",
+      "WACC 下降至 5.0%，股权要求回报率也随低利率债务同步下降至 5.0%。"
+    ],
+    "correctIndex": 0,
+    "explanation": "依据 Modigliani-Miller 命题 I 与 II：无税无摩擦世界里公司总价值与 WACC 恒等于资产回报率 $$r_A = 10\\%$$；而 $$D/E = 1$$ 使股权成本升至 $$r_E = 10\\% + 1 \\times (10\\% - 5\\%) = 15\\%$$，代入 $$\\text{WACC} = 0.5 \\times 15\\% + 0.5 \\times 5\\% = 10\\%$$ 精确抵消。"
+  },
+  "concepts": [
+    "Modigliani-Miller 无关定理",
+    "债务利息税盾现值",
+    "直接与间接财务困境成本",
+    "动态权衡法最低 WACC",
+    "信用评级悬崖与流动性缓冲"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成公司金融第 1 节编审：内置 MM 切披萨 10 分钟速通卡与 Miller 个人税可选深读卡、直接/间接困境成本拆解、纯 Python 动态 WACC 曲线仿真、评级悬崖排雷及 5 项概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "damodaran-corpfin": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f",
+      "mit-15401-finance": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+      "openstax-corporate-finance": "bd0091c715cf6915e16636388dfd6aa40a13c2b00c62ce2c9e2d75ce1c510120"
+    },
+    "sourceUrls": {
+      "damodaran-corpfin": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html",
+      "mit-15401-finance": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+      "openstax-corporate-finance": "https://openstax.org/details/books/principles-finance"
+    },
+    "contractHash": "7c1c397c1b89c36d9f47986af5f6433f14e73651544d28eeedbd38cffb44f2ee"
+  }
+}

@@ -115,12 +115,12 @@ test("D75 6 号与 1 号双域课纲架构与双主线先修 DAG 校验（RAG �
   assert.deepEqual(inference.prerequisiteCourseIds, ["deep-learning"]);
 });
 
-test("D75/D76/D77/D80 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、2 号软件数据库、5 号数据分析与 4 号量化五域严格体检 0 缺陷且含可折叠速通卡", async () => {
+test("D75–D81 领域体系评估 Skill CLI 对六大一级核心领域（本体/AI/软件数据库/数据分析/量化/金融）6/6 严格体检 0 缺陷且含双向折叠卡", async () => {
   const scriptPath = path.resolve(
     ".agents/skills/domain-curriculum-architecture-audit/scripts/audit-domain-architecture.mjs",
   );
 
-  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative"]) {
+  for (const domainId of ["ontology", "ai-agents", "software-databases", "data-analysis", "quantitative", "finance"]) {
     const raw = execFileSync(
       process.execPath,
       [scriptPath, "--domain", domainId, "--strict", "--json"],
@@ -267,6 +267,20 @@ test("D75/D76/D77/D80 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、
     "public-course-market-microstructure-2",
     "public-course-quant-ml-1",
     "public-course-quant-risk-sizing-and-strategy-lifecycle-1",
+    "public-course-financial-reading-1",
+    "public-course-earnings-quality-working-capital-3",
+    "public-course-valuation-research-1",
+    "public-course-multi-stage-dcf-reverse-implied-2",
+    "public-course-multi-stage-dcf-reverse-implied-5",
+    "public-course-corporate-finance-capital-allocation-and-ma-1",
+    "public-course-asset-allocation-1",
+    "public-course-asset-allocation-4",
+    "public-course-fixed-income-and-credit-analysis-1",
+    "public-course-fixed-income-and-credit-analysis-2",
+    "public-course-financial-risk-2",
+    "public-course-financial-risk-3",
+    "public-course-financial-markets-1",
+    "public-course-financial-markets-4",
   ]) {
     const pack = await readCoursePackage(lessonId);
     assert.ok(pack, `missing package ${lessonId}`);
@@ -326,5 +340,51 @@ test("D75/D76/D77/D80 领域体系评估 Skill CLI 对 6 号本体、1 号 AI、
   ]) {
     const src = registeredSources.find((s) => s.id === qSrcId);
     assert.ok(src, `missing D80 verified source ${qSrcId}`);
+  }
+
+  // Domain #3 (D81) structural, 6-ring closed-loop, 100% primary-source & 6 curated active streams invariants
+  const fCourses = curriculum.courses.filter((c) => c.domainId === "finance");
+  assert.ok(fCourses.length >= 9, `expected >=9 finance courses, got ${fCourses.length}`);
+  assert.equal(
+    fCourses.reduce((n, c) => n + c.lessons.length, 0),
+    34,
+    "expected exactly 34 D81 finance lessons",
+  );
+  assert.equal(courseById("financial-reading")!.lessons.length, 3);
+  assert.equal(courseById("earnings-quality-working-capital")!.lessons.length, 4);
+  assert.equal(courseById("valuation-research")!.lessons.length, 3);
+  assert.equal(courseById("multi-stage-dcf-reverse-implied")!.lessons.length, 5);
+  assert.equal(courseById("corporate-finance-capital-allocation-and-ma")!.lessons.length, 4);
+  assert.equal(courseById("asset-allocation")!.lessons.length, 4);
+  assert.equal(courseById("fixed-income-and-credit-analysis")!.lessons.length, 4);
+  assert.equal(courseById("financial-risk")!.lessons.length, 3);
+  assert.equal(courseById("financial-markets")!.lessons.length, 4);
+  const fActiveStreams = registeredSources.filter(
+    (s) => s.domainIds.includes("finance") && effectiveEvolutionMode(s) !== "off",
+  );
+  assert.equal(
+    fActiveStreams.length,
+    6,
+    `expected exactly 6 curated active evolution streams in finance, got ${fActiveStreams.length}`,
+  );
+  for (const fSrcId of [
+    "mit-15401-finance",
+    "yale-shiller-econ252",
+    "damodaran-corpfin",
+    "damodaran-equity-valuation",
+    "openstax-corporate-finance",
+    "ifrs-standards-list",
+    "sec-edgar-guide",
+    "sec-edgar-10k-fast",
+    "investor-gov-bonds",
+    "treasury-yield-curve",
+    "bis-basel-framework",
+    "fed-financial-stability",
+    "nyfed-liberty-street",
+    "nyfed-liberty-rss",
+    "openalex-finance-asset-pricing",
+  ]) {
+    const src = registeredSources.find((s) => s.id === fSrcId);
+    assert.ok(src, `missing D81 verified source ${fSrcId}`);
   }
 });

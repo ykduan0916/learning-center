@@ -139,11 +139,11 @@ test("6-domain flagship interactive labs, memory blocker persistence, workspace 
   });
 
   await page.goto("/courses?domain=finance");
-  await expect(page.locator("body")).toContainText("财报排雷进阶：自由现金流含金量、营运资本与表外承诺");
-  await expect(page.locator("body")).toContainText("估值实战进阶：多阶段折现、终值约束与市场隐含预期反推");
-  await expect(page.locator("body")).toContainText("资产配置：现代组合前沿、多因子风险平价与动态再平衡");
-  await expect(page.locator("body")).toContainText("风险管理与衍生品：债券久期凸性、期权 Greeks 与 VaR/ES 尾部风控");
-  await expect(page.locator("body")).toContainText("金融市场与制度：央行传导、银行流动性与危机传染机制");
+  await expect(page.locator("body")).toContainText("财报排雷与会计质量进阶：现金流含金量、营运资本、表外还原与造假预警");
+  await expect(page.locator("body")).toContainText("企业估值实战进阶：三阶段 DCF、WACC、相对估值、特殊资产与反向预期投资");
+  await expect(page.locator("body")).toContainText("大类资产配置、行为金融与长期再平衡：宏观象限、多因子、税务摩擦与偏误防线");
+  await expect(page.locator("body")).toContainText("衍生品定价、对冲与尾部风险管理：远期互换、期权 Greeks 与 VaR/ES 压测");
+  await expect(page.locator("body")).toContainText("金融市场、央行传导与系统性危机制度：利率走廊、巴塞尔 III、信披与危机复盘");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `${evidence}/M2-21A-金融课程矩阵.png`,

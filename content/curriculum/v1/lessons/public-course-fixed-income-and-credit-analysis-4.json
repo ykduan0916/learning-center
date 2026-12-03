@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-fixed-income-and-credit-analysis-4",
+      "version": "3.0.0",
+      "title": "含权债券与结构化固定收益陷阱：可赎回债 / MBS 负凸性提前还款与可转债双性估值",
+      "subtitle": "揭开高票息含权债的隐藏筹码：用二叉树与提前还贷 S 曲线定量还原可赎回债价格封顶、MBS 降息缩短/加息拉长的负凸性两头挨打，并用 OAS 剥离期权价值、拆解可转债纯债底与转股强赎博弈。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-4-goal-1",
+          "statement": "能定量解释利率大降时房主集中再融资导致 MBS 与可赎回债涨幅封顶、利率大升时久期反而拉长的“负凸性两头挨打”机制，并用 OAS 剔除内嵌期权做跨债比较。",
+          "evidence": "运行二叉树可赎回债定价与 MBS 提前还贷仿真，比较 Z-Spread 与 OAS 差额并验证负凸性下的非对称涨跌。"
+        },
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-4-goal-2",
+          "statement": "能将可转债拆解为“纯债底 + 看涨转股权 + 发行人强赎权”，核算纯债溢价率、转股溢价率与下修/强赎条款对不对称赔率的影响。",
+          "evidence": "计算不同正股价格下的转股平价、纯债底、转股溢价率与纯债溢价率，并判断高溢价可转债触发强赎时的强制压缩风险。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-4-start-1",
+          "statement": "建议已完成本课前 3 节，熟悉普通不含权债券的正凸性保护与企业信用利差定价逻辑。",
+          "checkPrompt": "某 30 年期、票息 `5.5%` 的住房抵押贷款支持证券（MBS）在基准房贷利率为 `5.5%` 时按平价 `100` 元交易。若市场利率发生对称波动——要么骤降 `-100 bp` 至 `4.5%`，要么骤升 `+100 bp` 至 `6.5%`——该 MBS 的价格涨跌幅最可能呈现何种非对称特征？",
+          "ifUnknown": "先完成起点自测感受“涨时被封顶、跌时被拉长”的负凸性反直觉，再结合二叉树与 MBS 提前还贷代码彻底吃透含权债定价。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含二叉树可赎回债定价、MBS 提前还贷 S 曲线负凸性仿真、OAS 与 Z-Spread 拆分及可转债估值纯 Python 代码。"
+      },
+      "materials": [
+        {
+          "id": "mit-15401-finance",
+          "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b"
+        },
+        {
+          "id": "investor-gov-bonds",
+          "version": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e"
+        },
+        {
+          "id": "cfa-research-foundation",
+          "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-4-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "债券交易台同时呈上两只信用评级完全相同的 10 年期 `5%` 固息债（当前基准无风险利率 `4.5%`）：\n- **债券 X（不可赎回纯债）**：Z-Spread = `35 bp`（不含任何内嵌期权，故 `OAS = 35 bp`）；\n- **债券 Y（第 3 年起可按 `101` 元赎回的可赎回债）**：二级市场报价 `99.20` 元，静态 Z-Spread 高达 `60.4 bp`，二叉树利率波动率 $$\\sigma_r = 16\\%$$ 下测算的内嵌看涨赎回权价值折合利差 `40.8 bp`。\n\n同时，权益衍生品组呈上一只 5 年期可转债（面值 `100` 元、年票息 `2%`、纯债底 `83.15` 元、转股比例 `2.5` 股/张、转股价 `40` 元、强赎触发价 `52` 元），当前正股价飙升至 `52` 元、可转债二级市场却炒作至 `158` 元。\n\n请完成三步排雷与估值决策：\n1. **OAS 跨债公允比较**：计算债券 Y 的 **期权调整利差（OAS）**，判断债券 Y 看似高出 `25.4 bp` 的名义利差究竟是“超额红利”还是“低价卖权陷阱”；\n2. **利率波动率冲击**：若未来央行政策分歧加剧导致利率波动率 $$\\sigma_r$$ 从 `16%` 飙升至 `24%`，对债券 Y 的公允价格与 OAS 有何影响？\n3. **可转债高溢价强赎排雷**：计算该可转债在 `S = 52` 元时的转股平价与转股溢价率；如果发行人随即宣布触发 `130%` 强赎条款按 `102` 元强制赎回，高价买入的投资者将面临多大瞬时亏损？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "对可赎回债有核心恒等式 $$\\text{OAS} = \\text{Z-Spread} - \\text{Option Cost}$$；对可转债，转股平价 = `正股价 × 转股比例`，一旦公告强赎，转债时间价值归零、市价被迫向转股平价回归！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **OAS 剥离真相**：债券 Y 的 $$\\text{OAS} = 60.4 - 40.8 = 19.6\\text{ bp}$$，显著低于同评级不可赎回纯债 X 的 `35 bp`！债券 Y 表面多给的 `25.4 bp` 静态利差根本不够覆盖投资者免费卖给发行人的赎回权成本（`40.8 bp`），属于典型的估值偏贵陷阱。\n2. **利率波动率飙升打击**：可赎回债等价于「买入普通纯债 − 卖出一张利率看涨（债券价格看涨）期权」。波动率飙升会显著抬高内嵌期权价值，导致可赎回债理论价格下跌；若市价不动，则其被期权吃掉的利差扩大、真实 OAS 进一步萎缩。\n3. **可转债强赎杀溢价**：在 `S = 52` 元时，转股平价 = `52 × 2.5 = 130.00` 元，市价 `158` 元对应的转股溢价率高达 `(158 - 130) / 130 = +21.54%`！一旦发行人公告启动强赎，持有者只能在截止日前转股拿 `130` 元股票或任由发行人按 `102` 元收走——市场价格会迅速抹平溢价向 `130` 元坍缩，追高 `158` 元买入者瞬时蒙受约 **`-17.7%`**（`28` 元/张）的纯溢价暴跌！",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-fixed-income-and-credit-analysis-4-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-fixed-income-and-credit-analysis-4-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "某 30 年期、票息 `5.5%` 的住房抵押贷款支持证券（MBS）在基准房贷利率为 `5.5%` 时按平价 `100` 元交易。若市场利率发生对称波动——要么骤降 `-100 bp` 至 `4.5%`，要么骤升 `+100 bp` 至 `6.5%`——该 MBS 的价格涨跌幅最可能呈现何种非对称特征？",
+      "transfer": {
+        "id": "public-course-fixed-income-and-credit-analysis-4-transfer",
+        "version": "3.0.0",
+        "prompt": "某债券投资经理在利率 `3.0%` 的低息环境重仓买入大批 `30` 年期、票息 `2.5%` 的机构 MBS（当时因房主提前还贷极快、模型测算的有效久期仅 `3.5` 年）。随后通胀爆发，基准利率在 18 个月内暴升至 `6.5%`。\n\n请用 MBS 的 **展期风险（Extension Risk）** 解释为什么该组合的实际跌幅远超“按初始 `3.5` 年久期估算”的幅度，并说明为什么银行用活期存款配长端低息 MBS 会在急剧加息周期遭受比普通国债更惨烈的资本击穿。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的投研推演与量化依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "口径假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **展期风险引发久期动态暴涨**：利率飙升至 `6.5%` 后，手握 `2.5%` 超低固定房贷的房主陷入强烈的“锁定效应（Lock-in Effect）”，提前还贷率（CPR）断崖冰冻至接近零，原本预计 `5–6` 年收回的本金被迫拖满 `10–15` 年以上，MBS 有效久期从初始 `3.5` 年一路被动拉长至 `7–8` 年以上！\n2. **负凸性叠加期限错配双杀**：普通正凸性国债随着加息久期会略微缩短、跌势趋缓；负凸性 MBS 恰恰相反——越跌久期越长、跌得越狠！当银行用短端活期存款持有巨额低息 MBS，急剧加息不仅在负凸性区间放大了市值浮亏，还会迫使对冲台不断追空国债期货补久期（凸性对冲放大市场抛压），最终击穿自有核心资本。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "可赎回债 / MBS 负凸性机理与 OAS 跨债剥离",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "以为高票息可赎回债或 MBS 必然比普通国债更划算，无法区分静态 Z-Spread 与期权调整利差 OAS。"
+            },
+            {
+              "level": 1,
+              "description": "知道利率下跌会被提前赎回，但未说清利率上涨时久期拉长的展期风险以及利率波动率对 OAS 的反向作用。"
+            },
+            {
+              "level": 2,
+              "description": "定量阐明价格封顶、收缩风险、展期风险与负凸性两头挨打机理，熟练运用 OAS = Z-Spread - Option Cost 做跨债公允比价。"
+            }
+          ],
+          "remediation": "复跑正文纯 Python 二叉树与 MBS 提前还贷代码，对照 `r=4.5%` 与 `r=6.5%` 时 MBS 的 WAL、有效久期与涨跌非对称比例。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "可转债双性拆解与溢价率/强赎博弈排雷",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把可转债当成无上限下跌保护的“包赚不赔彩票”，忽略高转股溢价率下的强赎杀溢价与信用债底塌陷风险。"
+            },
+            {
+              "level": 1,
+              "description": "能计算转股平价与转股溢价率，但未说清发行人强赎权如何压制顶部时间价值以及纯债底在信用恶化时的下移。"
+            },
+            {
+              "level": 2,
+              "description": "完整拆解「纯债底 + 看涨转股权 − 发行人强赎权」，量化区分偏债型、平衡型与偏股型区间，精准识别高溢价强赎风险。"
+            }
+          ],
+          "remediation": "重读正文第三节可转债分解表，对比正股从 `24` 元涨至 `60` 元过程中转股溢价率从 `+59.41%` 压缩至 `0.00%` 的演变轨迹。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "含权固定收益估值与条款排雷采用分项量规自评，程序核验提交完整度；教学算例仅用于定价机理与风险边界训练，不构成具体债券或可转债买卖建议。"
+    },
+    "dataset": {
+      "id": "public-course-fixed-income-and-credit-analysis-4-scenario",
+      "version": "3.0.0",
+      "title": "10Y 二叉树可赎回债、30Y 提前还贷 MBS 负凸性与 5Y 可转债双性分解仿真",
+      "provenance": "依据 MIT 15.401 Finance Theory I、SEC Investor.gov 债券赎回指南与 CFA Institute 固定收益含权债框架构造的教学合成情境。",
+      "purpose": "帮助学习者通过可执行代码直击可赎回债价格封顶、MBS 提前还贷 S 曲线负凸性、OAS 剥离及可转债纯债底/转股平价/强赎博弈的定量规律。",
+      "grain": "5 档利率下的 10Y 纯债 vs 可赎回债对照 + 5 档利率下的 30Y MBS 现金流重定价 + 5 档股价下的 5Y 可转债分解表。",
+      "coverage": "覆盖二叉树逆向归纳、有效久期与负凸性、Z-Spread vs OAS、MBS 收缩/展期风险及可转债双溢价率与强赎压缩。",
+      "timeSemantics": "无套利利率格点与静态股价情景截面估值，严格限定于教学研究。",
+      "limitations": [
+        "真实 MBS 提前还贷行为高度依赖历史路径（如疲劳效应 Burnout、季节性与房屋成交周期），需使用蒙特卡洛路径模拟而非单一静态 S 曲线求 OAS。",
+        "可转债定价在信用违约风险升高时，纯债底与股价往往同步下跌，需耦合信用利差与股价相关性模型。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 含权债券与结构化固定收益陷阱：可赎回债 / MBS 负凸性提前还款与可转债双性估值\n\n真实债市中占比极高的可赎回债、住房抵押贷款支持证券（MBS）与可转债都暗藏 **内嵌期权**——发行人、房主或持有人可在利率与股价变动时改写未来现金流。本节系统拆解 **可赎回债价格封顶机制**、**MBS 提前还款与负凸性陷阱**、**期权调整利差 OAS**，以及 **可转债纯债底与转股平价** 与 **转股溢价率与强赎条款博弈**。\n\n## 学完能做什么\n\n- 定量解释利率大降时房主集中再融资导致 MBS 与可赎回债涨幅封顶、利率大升时久期反而拉长的“负凸性两头挨打”机制，并用 OAS 剔除内嵌期权做跨债比较。\n- 将可转债拆解为“纯债底 + 看涨转股权 + 发行人强赎权”，核算纯债溢价率、转股溢价率与下修/强赎条款对不对称赔率的影响。\n\n## 一、可赎回债价格封顶机制与期权调整利差 OAS\n\n**可赎回债** 允许发行人在保护期满后按约定赎回价（如 `101` 元）提前买回债券，等价于「买入普通纯债 − 向发行人卖出一张利率看跌（债价看涨）期权」：\n\n$$\nV_{\\text{callable}} = V_{\\text{straight}} - V_{\\text{call option}}, \\qquad \\text{OAS} = \\text{Z-Spread} - \\text{Option Cost}\n$$\n\n这就是 **可赎回债价格封顶机制**：利率暴跌时纯债一路涨破 `112–122` 元，发行人却会果断按 `101` 元赎回再低息重发，将可赎回债压死在顶部；利率大涨债价跌破 `90` 元时，发行人绝不赎回，持有人独自咽下全部跌幅。\n\n为了剔除名义高利差中的卖权水分、实现跨债公允比价，机构利用二叉树或路径模拟剥离内嵌期权成本，求取 **期权调整利差 OAS**，并以有限差分计算有效久期 $$D_{\\text{eff}} = (P_- - P_+)/(2 P_0 \\Delta y)$$ 与有效凸性 $$C_{\\text{eff}} = (P_- + P_+ - 2 P_0)/(P_0 \\Delta y^2)$$。利率波动率越高，期权越贵、同一市价对应的真实 OAS 越薄：若可赎回债静态 Z-Spread 为 `60.4 bp`、内嵌期权成本 `40.8 bp`，真实 OAS 仅 `19.6 bp`，远逊于 OAS 为 `35 bp` 的同级纯债。\n\n依据：[SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)；[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 二、MBS 提前还款与负凸性陷阱：收缩与展期两头挨打\n\n机构 MBS 虽享有信用担保，却因房主握有免费提前还贷看涨期权，成为典型的 **MBS 提前还款与负凸性陷阱**：\n- **降息收缩风险（Contraction Risk）**：房贷利率大降触发集中再融资，年化提前还贷率（CPR）沿 S 曲线暴增，加权寿命（WAL）与有效久期剧缩，提前按面值还本封死涨幅。\n- **加息展期风险（Extension Risk）**：房贷利率飙升后房主死守低息旧贷，CPR 冰冻，WAL 与久期被动翻倍拉长，下跌通道里跌势反而加速！\n\n以下纯 Python 程序完整跑通 10Y 二叉树可赎回债、30Y MBS 提前还贷 S 曲线及 5Y 可转债双性估值：\n\n```python\nimport math\n\ndef tree_bond(T, cpn, r0, sig, call_s=None, call_px=101.0):\n    vals = [100.0 + cpn] * (T + 1)\n    for t in range(T - 1, -1, -1):\n        nxt = []\n        for j in range(t + 1):\n            rt = r0 * math.exp(sig * (2 * j - t) - 0.5 * sig * sig * t)\n            hold = 0.5 * (vals[j] + vals[j + 1]) / (1.0 + rt)\n            if call_s is not None and t >= call_s: hold = min(hold, call_px)\n            nxt.append(hold + (cpn if t > 0 else 0.0))\n        vals = nxt\n    return vals[0]\n\nsig, dr = 0.16, 0.0025\nfor r0 in [0.035, 0.045, 0.065]:\n    pb, pc = tree_bond(10, 5.0, r0, sig), tree_bond(10, 5.0, r0, sig, 3)\n    pu, pd = tree_bond(10, 5.0, r0 + dr, sig, 3), tree_bond(10, 5.0, r0 - dr, sig, 3)\n    print(f\"Call r={r0*100:.1f}% | Bul={pb:6.2f} Cal={pc:6.2f} Opt={pb-pc:4.2f} | Dur={(pd-pu)/(2*pc*dr):.2f} Conv={(pd+pu-2*pc)/(pc*dr*dr):+7.2f}\")\n\ndef price_mbs(rm, wac=0.055, n=30):\n    cpr = 0.06 + 0.34 / (1.0 + math.exp(-2.2 * ((wac - rm) * 100.0 - 0.5)))\n    bal, pv, wn, pt = 100.0, 0.0, 0.0, 0.0\n    for t in range(1, n + 1):\n        sched = bal * wac / (1.0 - (1.0 + wac) ** (-(n - t + 1))) - bal * wac\n        prin = sched + ((bal - sched) * cpr if t < n else 0.0)\n        pv += (bal * wac + prin) / ((1.0 + rm) ** t)\n        wn += t * prin; pt += prin; bal = max(0.0, bal - prin)\n    return pv, cpr, wn / pt\n\nfor rm in [0.045, 0.055, 0.065]:\n    pm, cpr, wal = price_mbs(rm)\n    pu, _, _ = price_mbs(rm + dr); pd, _, _ = price_mbs(rm - dr)\n    print(f\"MBS  r={rm*100:.1f}% | CPR={cpr*100:4.1f}% WAL={wal:4.2f}y Px={pm:6.2f} | Dur={(pd-pu)/(2*pm*dr):.2f} Conv={(pd+pu-2*pm)/(pm*dr*dr):+7.2f}\")\n\nncdf = lambda x: 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))\ndef bsm_c(S, K, T, r, v):\n    d1 = (math.log(S / K) + (r + 0.5 * v * v) * T) / (v * math.sqrt(T))\n    return S * ncdf(d1) - K * math.exp(-r * T) * ncdf(d1 - v * math.sqrt(T))\n\nfloor = sum(2.0 / (1.06 ** t) for t in range(1, 6)) + 100.0 / (1.06 ** 5)\nfor S in [24.0, 40.0, 52.0, 60.0]:\n    par = 2.5 * S\n    opt = 2.5 * bsm_c(S, floor / 2.5, 5.0, 0.035, 0.35) - 0.35 * 2.5 * bsm_c(S, 52.0, 5.0, 0.035, 0.35)\n    px = max(par, floor + opt)\n    print(f\"CB S={S:4.1f} | Par={par:6.2f} Floor={floor:5.2f} Px={px:6.2f} | ConvPrem={(px/par-1)*100:+5.2f}% BondPrem={(px/floor-1)*100:+5.2f}%\")\n```\n\n| 品种与市场利率 | CPR / 期权成本 | WAL / 有效久期 | 公允价格 | 有效凸性 | 风险直击 |\n|---|---|---|---:|---:|---|\n| 10Y 可赎回债（`r = 3.5%`） | 期权 `8.26` 元 | 久期 `3.63` | `104.62`（纯债 `112.88`） | **`-121.58`** | 降息涨幅被赎回价封死 |\n| 10Y 可赎回债（`r = 4.5%`） | 期权 `4.48` 元 | 久期 `4.91` | `100.07`（纯债 `104.55`） | **`-71.82`** | 贴近赎回线，负凸性陡峭 |\n| 10Y 可赎回债（`r = 6.5%`） | 期权 `1.12` 元 | 久期 `6.36` | `89.07`（纯债 `90.19`） | `+9.96` | 远离赎回价，照单全收跌幅 |\n| 30Y `5.5%` MBS（`r = 4.5%`） | `CPR 31.5%` | `3.07y` / `1.76` | **`102.70`（仅涨 `+2.70%`）** | `-17.04` | 降息收缩风险：提前还本封顶 |\n| 30Y `5.5%` MBS（`r = 5.5%`） | `CPR 14.5%` | `6.11y` / `4.61` | `100.00`（平价） | **`-508.02`** | 再融资临界区，负凸性极值 |\n| 30Y `5.5%` MBS（`r = 6.5%`） | `CPR 7.2%` | `9.89y` / `7.27` | **`93.70`（暴跌 `-6.30%`）** | `+68.57` | 加息展期风险：跌幅为涨幅 `2.33` 倍 |\n\n对称波动 `±100 bp` 下，MBS 降息仅涨 `+2.70%`、加息却狂跌 `-6.30%`（跌损是涨利的 **2.33 倍**），彻底印证负凸性“两头挨打”。\n\n依据：[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)；[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 三、可转债纯债底与转股平价、转股溢价率与强赎条款博弈\n\n**可转债** 赋予持有人转股看涨期权，同时发行人常保留正股大涨后的强赎权与大跌时的转股价下修权：\n\n$$\nV_{\\text{CB}} = V_{\\text{bond floor}} + V_{\\text{equity call}} - V_{\\text{issuer call}}, \\qquad \\text{转股平价} = S \\times \\text{转股比例}\n$$\n\n由 **可转债纯债底与转股平价** 衍生双溢价率标尺：**纯债溢价率** $$= P_{\\text{CB}} / V_{\\text{bond floor}} - 1$$ 度量向下距债底回撤空间，**转股溢价率** $$= P_{\\text{CB}} / \\text{转股平价} - 1$$ 度量跟涨正股弹性。对照上述 5Y `2%` 票息、纯债底 `83.15` 元、转股比例 `2.5`（转股价 `40` 元）的估值表：\n\n| 正股价 $$S$$ | 转股平价 | 纯债底 | 可转债公允价 | 转股溢价率 | 纯债溢价率 | 属性区间 |\n|---:|---:|---:|---:|---:|---:|---|\n| `24.0` 元 | `60.00` | `83.15` | `95.64` | `+59.41%` | `+15.02%` | **偏债型**：债底托举，抗跌弱弹性 |\n| `40.0` 元 | `100.00` | `83.15` | `117.00` | `+17.00%` | `+40.71%` | **平衡型**：正凸性甜蜜区 |\n| `52.0` 元 | `130.00` | `83.15` | `135.31` | `+4.08%` | `+62.72%` | **强赎临界区**：溢价迅速压缩 |\n| `60.0` 元 | `150.00` | `83.15` | `150.00` | **`0.00%`** | `+80.40%` | **强赎兑现区**：时间价值清零 |\n\n核心排雷聚焦 **转股溢价率与强赎条款博弈**：一旦正股触发 `130%`（`52` 元）强赎线且发行人公告强赎，高出转股平价的转股溢价瞬间归零，高溢价炒作盘将直接遭遇踩踏杀溢价；而在偏债区间亦不可迷信“债底铁板一块”，信用恶化引发的纯债贴现率飙升会令纯债底与正股同步下塌。\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)；[SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)\n\n## 使用时注意\n\n- OAS 高度依赖利率波动率与提前还贷路径假设，跨机构横向比较须核对模型口径；可转债投资须先用第 3 节信用排雷核验债底成色，再分析条款博弈。\n- 本节二叉树、MBS 与可转债仿真严格用于含权定价教学，不构成任何证券买卖建议。\n\n参考权威来源：[MIT 15.401 Finance Theory I](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)；[SEC Investor.gov 债券官方投教指南](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)；[CFA Institute 投研专题库](https://rpc.cfainstitute.org/)。\n\n教学案例为合成金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-15401-finance",
+        "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+        "title": "MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Andrew Lo",
+        "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院经典金融课程，系统阐述无套利二叉树逆向归纳、含权固收拆分及提前还贷对债券凸性的冲击机理。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "investor-gov-bonds",
+        "version": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e",
+        "title": "SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）",
+        "author": "SEC Office of Investor Education (Investor.gov)",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国证券交易委员会官方指南，重点提示可赎回债赎回风险、再投资风险及可转债转股/强赎条款边界。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cfa-research-foundation",
+        "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "CFA 协会研究专题库，提供期权调整利差（OAS）、MBS 负凸性对冲以及可转债双溢价率估值的机构级框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "某 30 年期、票息 `5.5%` 的住房抵押贷款支持证券（MBS）在基准房贷利率为 `5.5%` 时按平价 `100` 元交易。若市场利率发生对称波动——要么骤降 `-100 bp` 至 `4.5%`，要么骤升 `+100 bp` 至 `6.5%`——该 MBS 的价格涨跌幅最可能呈现何种非对称特征？",
+    "options": [
+      "涨得多、跌得少（正凸性特征），因为和国债一样，利率下降时长期现金流折现放大效应更显著。",
+      "涨得少、跌得多（负凸性特征，本例仅涨约 +2.7% 却跌约 -6.3%）—— 降息时房主集中再融资提前还本封顶了涨幅，加息时房主推迟还贷反而拉长了久期。",
+      "涨跌幅严格对称，因为 MBS 的底层资产由机构担保且没有信用违约风险。"
+    ],
+    "correctIndex": 1,
+    "explanation": "MBS 投资者实质上向房主卖出了一张随时可按面值提前还清贷款的看涨期权。利率下跌时房主集中再融资（收缩风险）令债价迅速触顶，仅涨 `+2.70%`；利率上涨时房主锁定低息旧贷绝不提前还款（展期风险），加权寿命从 `6.11` 年暴增至 `9.89` 年，债价深跌 `-6.30%`，呈现典型的负凸性“两头挨打”。"
+  },
+  "concepts": [
+    "可赎回债价格封顶机制",
+    "MBS 提前还款与负凸性陷阱",
+    "期权调整利差 OAS",
+    "可转债纯债底与转股平价",
+    "转股溢价率与强赎条款博弈"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成固定收益第 4 节编审：涵盖二叉树可赎回债封顶与 OAS 剥离、MBS 提前还贷 S 曲线负凸性仿真、可转债纯债底/平价/强赎博弈纯 Python 程序及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "mit-15401-finance": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+      "investor-gov-bonds": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e",
+      "cfa-research-foundation": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+    },
+    "sourceUrls": {
+      "mit-15401-finance": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+      "investor-gov-bonds": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds",
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/"
+    },
+    "contractHash": "eba7f1d599f07765e70c6e49195c11e101e2f939312d0f2a77dc5a67566f4083"
+  }
+}

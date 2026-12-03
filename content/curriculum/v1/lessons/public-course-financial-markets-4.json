@@ -1,0 +1,251 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-financial-markets-4",
+      "version": "2.0.0",
+      "title": "系统性金融危机传染与历史解剖：保证金去杠杆螺旋、美债基差踩踏与 2008 / 2023 SVB 复盘",
+      "subtitle": "内置 Brunnermeier-Pedersen 双螺旋固定点深读卡：定量拆解融资流动性与市场流动性相互吞噬的质押折扣（Haircut）去杠杆踩踏机制，透视高杠杆美债现金期货基差交易的平仓脆弱性，并横向复盘 2008 年影子银行回购挤兑与 2023 年硅谷银行（SVB）HTM 未实现亏损引爆数字挤兑的共同制度根源。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-financial-markets-4-goal-1",
+          "statement": "能构建 Brunnermeier-Pedersen 保证金与质押折扣（Haircut）反馈螺旋数值模型，解释看似高流动性的资产如何在集中去杠杆中瞬间丧失买盘。",
+          "evidence": "能推导并编码实现 Brunnermeier-Pedersen 保证金/质押折扣双螺旋固定点模型，定量对比固定折扣亏损螺旋与动态折扣飙升如何将 -3% 冲击放大至 3.5 倍并击穿权益。"
+        },
+        {
+          "id": "public-course-financial-markets-4-goal-2",
+          "statement": "能横向解剖 2008 年影子银行回购挤兑、2020/2023 年高杠杆美债基差交易脆弱性与 2023 年 SVB 持有至到期（HTM）未实现亏损引爆数字挤兑的共同根源。",
+          "evidence": "能系统对照 2008 年影子银行回购挤兑、2020/2023 年 40 倍杠杆美债基差交易踩踏与 2023 年 SVB 未实现亏损社交挤兑的传导链条与政策兜底差异。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-financial-markets-4-start-1",
+          "statement": "建议已完成本课前 3 节（熟悉央行利率走廊、商业银行巴塞尔 III 监管与资本市场微观结构）；对固定点放大乘数与雅可比失稳条件不熟悉者，正文内置了可按需展开的「可选深读」卡片。",
+          "checkPrompt": "2008 年雷曼危机爆发前夕，并未出现大批普通市民在投资银行网点门口排队取现的场景，但大型投行却在短短数周内陷入现金流断裂。根据 Gorton & Metrick 与美联储金融稳定研究，影子银行体系的「现代挤兑」究竟是以什么形式发生的？",
+          "ifUnknown": "先作答起点自测辨识回购质押折扣飙升为何等价于隐性挤兑，再依次解剖双螺旋动力学、美债基差交易与 2008/2023 两次历史大危机。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含 Brunnermeier-Pedersen 固定点可选深读卡、双螺旋三情境定量对比、美债基差交易拆解、2008 vs 2023 六维复盘表及可执行纯 Python 危机仿真脚本。"
+      },
+      "materials": [
+        {
+          "id": "fed-financial-stability",
+          "version": "ca3723c65f6697cf24d1e8ea6e9d440b50ff1bb8c7f3f81a1068b7eed403a4a3"
+        },
+        {
+          "id": "nyfed-liberty-rss",
+          "version": "d418585c0ae73a8b62249d15e5a4d6f6a6f3f270e1afacfb028dc03199b58cfa"
+        },
+        {
+          "id": "bis-research-rss",
+          "version": "d1811c869229430972c49ada88fa16315153ec5c47f4615a04d6b06b2a7794bb"
+        },
+        {
+          "id": "yale-shiller-econ252",
+          "version": "e41cad8ca9acfc4dccdeb20d3ee38a8f76198969560ded2d6f2b65637b85c842"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-financial-markets-4-practice",
+          "version": "2.0.0",
+          "type": "scenario-judgment",
+          "instructions": "某杠杆金融机构群体持有公允基准价 $$P_0 = 100.00$$ 美元的抵押债券组合，自有权益资本 $$E_0 = 10.00$$ 亿美元，隔夜回购初始质押折扣（Haircut）$$m_0 = 10.0\\%$$（满额 `10x` 杠杆，初始持仓规模 $$Q_0 = 1.00$$ 单位、名义市值 `100.00` 亿美元，回购负债 `90.00` 亿美元）。某日市场突发 `-3.00` 美元外生基本面冲击，且集中抛售会产生线性价格冲击 $$P = P_0 - 3.00 - \\lambda(Q_0 - Q)$$。与此同时，另一家商业银行（类似 2023 年区域银行结构）账面总权益 `16.0` 十亿美元，持有修正久期 `3.8` 年的可供出售（AFS）债券 `26.0` 十亿美元和修正久期 `6.2` 年的持有至到期（HTM）债券 `91.0` 十亿美元，负债端未受保存款高达 `152.0` 十亿美元。\n\n请完成三项系统性风险建模与危机复盘：\n1. **双螺旋去杠杆对比**：在冲击系数 $$\\lambda = 6.0$$ 下，对比「固定折扣（$$\\kappa = 0$$，纯亏损螺旋）」与「动态质押折扣飙升（$$\\kappa = 1.5$$，$$m(P) = m_0 + \\kappa(P_0-P)/P_0$$，**资金流动性与市场流动性螺旋**）」两套机制的最终均衡价 $$P^*$$、质押折扣 $$m^*$$、剩余权益 $$E^*$$ 与强平仓位比例，解释为何仅仅开启折扣上调就令权益再被腰斩；\n2. **高杠杆美债基差交易脆弱性**：某相对价值基金以 `2.5` 亿美元权益运行 `40x` 杠杆 **美债现金期货基差交易风险** 头寸（借隔夜回购做多 `100` 亿美元现券 + 做空 `100` 亿美元期货），计算现金-期货价格基差走阔 `150 bps` 与 `250 bps` 时的权益损耗，说明为何「无违约主权美债」也会在波动率飙升期发生流动性雪崩；\n3. **2008 vs 2023 危机对比**：列出 2008 年 **2008 次贷回购挤兑机理** 与 2023 年 **2023 SVB 未实现亏损与社交挤兑** 在底层资产信用质量、挤兑触发通道与央行紧急工具（2008 PDCF/QE vs 2023 BTFP 面值质押）上的核心异同，并算出上述银行在加息多少个基点时即实质陷入经济资不抵债。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "记住杠杆持仓上限恒等式 X_max = E / m！当权益 E 因跌价缩水且质押折扣 m 同步飙升时，分子缩小、分母放大构成双杀。算银行经济资不抵债阈值时，令总美元久期 (26×3.8 + 91×6.2) × Δy = 16.0 即可一步解出临界加息幅度！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **双螺旋量化对比**：`-3.00%` 外生冲击下（$$\\lambda = 6.0$$）：① 固定折扣（$$\\kappa = 0, m = 10\\%$$）收敛至 $$P^* = 92.83$$（总跌 `-7.17%`，放大 `2.39x`），剩余权益 `2.83` 亿，累计强平 `69.5%`；② 开启 **质押折扣 Haircut 飙升踩踏**（$$\\kappa = 1.5$$）后，折扣从 `10.0%` 跳涨至 `22.9%`，强平比例飙升至 **`93.3%`**，价格砸深至 $$P^* = 91.40$$（总跌 `-8.60%`，放大 `2.87x`），权益进一步腰斩至 **`1.40` 亿**！若市场更拥挤（$$\\lambda = 7.5, \\kappa = 2.0$$），仅 5 轮迭代即触发折扣 `31.0%`、价格 `89.50`、**权益归零 `0.00` 且 `100%` 强平爆仓**。\n2. **美债基差交易脆断**：`40x` 杠杆（`2.5` 亿权益撬动 `100` 亿名义多空）意味着价格基差仅走阔 `150 bps`（`1.50%`）即亏掉 `1.50` 亿（权益重挫 `-60%` 仅剩 `1.00` 亿），走阔 `250 bps`（`2.50%`）即 **`2.50` 亿权益彻底归零**。当 MOVE 波动率飙升触发 CME 期货追加保证金且回购市场收紧，拥挤平仓抛售老券会瞬间塞爆一级交易商受 SLR 约束的资产负债表，令最安全的美债也出现盘口断裂。\n3. **2008 vs 2023 异同与 SVB 破产阈值**：两者本质都是 **短期易逃资金供养长期/低流动性资产的期限错配 + 信心坍塌引发集中变现**；但 2008 年底层是含毒次贷信用资产、以影子银行隔夜回购折扣暴涨（`0%–2% -> 20%–50%+`）形式挤兑，而 2023 年 SVB 底层是几乎零违约的主权/机构债券、致命伤是利率久期错配 + HTM 屏蔽浮亏 + 社交网络一日 `420` 亿美元极速数字挤兑。算例中总美元久期 $$26 \\times 3.8 + 91 \\times 6.2 = 663.0$$ 十亿美元，临界破产加息阈值 $$\\Delta y^* = 16.0 / 663.0 = 2.413\\% \\approx \\mathbf{+241\\text{ bps}}$$，故在 `+300 bps` 时经济净值已达 `-3.89` 十亿美元（`+450 bps` 更跌至 `-13.84` 十亿美元）。美联储 2023 年推出 BTFP 按债券 **面值（Par Value）** 而非暴跌后的市值提供 1 年期抵押贷款，精准切断了「被迫低价割肉 HTM 债券」的传染引信。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-financial-markets-4-rubric",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-financial-markets-4-rubric",
+      "version": "2.0.0",
+      "baselinePrompt": "2008 年雷曼危机爆发前夕，并未出现大批普通市民在投资银行网点门口排队取现的场景，但大型投行却在短短数周内陷入现金流断裂。根据 Gorton & Metrick 与美联储金融稳定研究，影子银行体系的「现代挤兑」究竟是以什么形式发生的？",
+      "transfer": {
+        "id": "public-course-financial-markets-4-transfer",
+        "version": "2.0.0",
+        "prompt": "2023 年 3 月美联储推出银行定期融资计划（BTFP），允许银行以跌价后的国债和机构 MBS 按 **100% 账面面值（Par Value，而非市价）** 抵押获取最长 1 年期贷款，迅速稳住了区域性银行挤兑传染。有评论建议：「今后只要遇到任何资产泡沫破裂，央行都应当常态化承诺按账面原值无限兜底所有商业银行与对冲基金资产，这样金融危机就会永远消失。」\n\n请从 **道德风险（Moral Hazard）**、**中央银行信用风险与通胀边界** 以及 **「流动性救助 vs 资不抵债处置（Bagehot 白芝浩原则）」** 三个制度维度，剖析无限面值兜底为何会酿成下一轮更大的系统性危机，并说明审慎危机应对的制度边界。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的金融制度推演与量化依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "口径假设与适用边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **严重道德风险（Moral Hazard）**：若金融机构预期未来只要久期豪赌或高杠杆押注失手、央行就会按面值无条件接盘，则「赚了归股东高管、亏了由央行与纳税人兜底」的不对称激励将驱使全行业在繁荣期疯狂拉长久期错配、压低资本缓冲并无限叠加杠杆，直接制造规模更大的下一次系统性危机。\n2. **背离白芝浩原则（Bagehot's Dictum）**：经典央行最后贷款人原则要求「对 **有偿付能力但暂时缺流动性** 的机构，凭 **优质抵押品** 按 **惩罚性高利率** 自由放贷」，而对已深度资不抵债（Insolvent）的机构应通过有序接管、股东清零、管理层问责与次级债减记（Bail-in）出清，而不是靠长期补贴维持僵尸机构存活。\n3. **制度边界与事前防火墙**：BTFP 仅适用于无信用违约风险、到期必按面值兑付的主权及政府担保债券，且必须设为 **临时性紧急工具（2024 年 3 月已如期停止新发）** 并严防套利空间；真正治本之策在于事前制度修补——取消中型银行 AOCI 豁免、全面落实利率风险压测（IRRBB）、强化美债中央清算与对冲基金回购最低折扣底线，而非事后常态化无限兜底。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "Brunnermeier-Pedersen 双螺旋机制与高杠杆美债基差脆断建模",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "仅用单期静态跌价思考杠杆亏损，未理解质押折扣上升如何与价格下跌形成正反馈固定点螺旋，或误以为国债基差交易绝对无风险。"
+            },
+            {
+              "level": 1,
+              "description": "写出持仓上限 E/m 并定性描述双螺旋与美债基差交易，但未能定量对比固定折扣与动态折扣的均衡跌幅/强平落差，或未算清 40x 杠杆权益归零边界。"
+            },
+            {
+              "level": 2,
+              "description": "严谨掌握 Brunnermeier-Pedersen 固定点方程与放大失稳条件，精准量化三种情景下冲击如何从 2.39x 恶化到 3.50x 爆仓，并透彻拆解 40x 美债基差交易在保证金追缴与一级交易商 SLR 瓶颈下的去杠杆踩踏机理。"
+            }
+          ],
+          "remediation": "重读正文第一节及「可选深读」固定点模型推导，运行第四节纯 Python 双螺旋代码逐轮观察折扣飙升如何引爆 100% 强平。",
+          "goalIds": [
+            "public-course-financial-markets-4-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "2008 影子银行回购挤兑与 2023 SVB 数字挤兑横向制度解剖",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把 2008 与 2023 两次危机混为一谈，误认为 SVB 倒闭是因次贷信用违约，或无法计算 HTM 未实现浮亏击穿权益的加息临界点。"
+            },
+            {
+              "level": 1,
+              "description": "能列出 2008 回购挤兑与 2023 SVB 利率错配的主要区别，但在六维对比细节、+241 bps 经济破产阈值或 BTFP 面值抵押与道德风险边界上分析不完整。"
+            },
+            {
+              "level": 2,
+              "description": "精准完成 2008 影子银行回购挤兑与 2023 SVB 未实现亏损数字挤兑的六维结构对照，手算验证 +241 bps 经济破产阈值与 +450 bps 负净值，并能立足白芝浩原则评判央行紧急救助工具的制度边界。"
+            }
+          ],
+          "remediation": "重读正文第三节 2008 vs 2023 六维对比表与第四节 SVB 久期破产仿真输出，核对 AFS 与 HTM 在各加息档位下的经济净值演变。",
+          "goalIds": [
+            "public-course-financial-markets-4-goal-2"
+          ]
+        }
+      ],
+      "judgment": "金融制度分析与压力测试采用分项量规自评，程序检查提交完整度；所有算例仅用于金融机理教学与风控方法论训练，不构成投资建议、宏观择时信号或交易指令。"
+    },
+    "dataset": {
+      "id": "public-course-financial-markets-4-scenario",
+      "version": "2.0.0",
+      "title": "Brunnermeier-Pedersen 双螺旋固定点三情景、40x 美债基差压测与 SVB HTM 破产阈值仿真集",
+      "provenance": "依据美联储《金融稳定报告》（Financial Stability Report）、纽约联储 Liberty Street Economics 活跃研究专栏、国际清算银行（BIS）工作论文及耶鲁大学 Robert Shiller ECON 252 金融危机史底稿构建的教学合成情境。",
+      "purpose": "训练学习者通过定量固定点模型理解流动性蒸发与杠杆踩踏的非线性突变，掌握美债基差交易脆弱性与 2008/2023 两次里程碑式系统性危机的制度共性与演进差异。",
+      "grain": "3 组 Brunnermeier-Pedersen 杠杆去化固定点情境 + 3 档美债基差走阔压测 + 4 档加息幅度下的 SVB 风格资产负债表经济净值截面。",
+      "coverage": "覆盖融资/市场流动性双螺旋、固定点失稳雅可比条件、回购质押折扣（Haircut）冲击、美债现金期货基差交易、2008 影子银行回购挤兑、2023 SVB 数字挤兑与 BTFP 救助边界。",
+      "timeSemantics": "系统性风险制度解剖与历史金融危机定量复盘，严格限定于风险认知与宏观金融研究教学。",
+      "limitations": [
+        "固定点模型采用线性价格冲击与单资产代表性杠杆部门简化设定，真实危机中还存在跨资产相关性趋近 1 的传染外溢与对手方信用冻结。",
+        "SVB 风格资产负债表参数按公开监管报告量级做了教学风格化处理，未计入利率互换对冲解除时点与税收递延微调项。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 系统性金融危机传染与历史解剖：保证金去杠杆螺旋、美债基差踩踏与 2008 / 2023 SVB 复盘\n\n单家企业经营失败只是市场出清，为何局部亏损偶尔会瞬间演变成吞噬全球的系统性危机，甚至连最安全的美国国债也在 2020 年 3 月骤然冻结？根源在于金融体系的内生正反馈放大器——把「融资端抽水」与「交易端砸盘」死死锁成自我强化的恶性循环。\n\n本节依据美联储《金融稳定报告》、纽约联储实证专栏、国际清算银行（BIS）工作论文与耶鲁大学 Robert Shiller 公开课，系统拆解 **资金流动性与市场流动性螺旋**、**质押折扣 Haircut 飙升踩踏**、**美债现金期货基差交易风险**，并横向复盘 **2008 次贷回购挤兑机理** 与 **2023 SVB 未实现亏损与社交挤兑** 的共同基因。\n\n## 学完能做什么\n\n- 能构建 Brunnermeier-Pedersen 保证金与质押折扣（Haircut）反馈螺旋数值模型，解释看似高流动性的资产如何在集中去杠杆中瞬间丧失买盘。\n- 能横向解剖 2008 年影子银行回购挤兑、2020/2023 年高杠杆美债基差交易脆弱性与 2023 年 SVB 持有至到期（HTM）未实现亏损引爆数字挤兑的共同根源。\n\n## 一、资金流动性与市场流动性螺旋：质押折扣 Haircut 飙升踩踏\n\n分析危机传染必须严分两类流动性：**资金流动性（Funding Liquidity）** 衡量机构借钱与滚动隔夜回购的难易，核心参数是 **质押折扣（Haircut, $$m$$）**（质押 `100` 美元债券仅能借出 $$100(1-m)$$ 美元现金）；**市场流动性（Market Liquidity）** 衡量二级市场卖出资产时不砸穿成交价的承接力，核心参数是冲击系数 $$\\lambda$$。杠杆机构的最大持仓受铁律硬约束：\n\n$$\nX_{\\max} = \\frac{E}{m}, \\qquad L_{\\max} = \\frac{1}{m}\n$$\n\n遭遇 `-3%` 外生下跌冲击时，两条正反馈螺旋立刻共振放大：\n1. **亏损螺旋（固定 $$m$$）**：`10x` 杠杆（$$E_0=10$$ 亿、$$m_0=10\\%$$、持仓 `100` 亿）跌 `-3%` 即蒸发 `3` 亿权益至 `7` 亿，为守住 `10x` 红线被迫强平近 `30` 亿头寸，进一步砸低市价触发连环强平。\n2. **保证金螺旋**（即 **质押折扣 Haircut 飙升踩踏**）：波动率飙升倒逼回购出资方次日把折扣 $$m$$ 从 `10%` 拉高至 `16%–31%`。$$X_{\\max}=E/m$$ 遭遇「分子权益缩水 + 分母折扣暴涨」双杀，全市场杠杆机构同日同向倾销，彻底引爆 **资金流动性与市场流动性螺旋**。\n\n依据：[Federal Reserve Financial Stability Report 美联储金融稳定报告](https://www.federalreserve.gov/publications/financial-stability-report.htm)\n\n## 【可选深读】Brunnermeier-Pedersen 融资流动性与市场流动性双螺旋固定点模型\n\nBrunnermeier 与 Pedersen（2009）将双螺旋刻画为耦合固定点均衡。设初始满仓份额 $$Q_0 = E_0 / (m_0 P_0)$$，外生冲击 $$\\Delta F$$ 后，出清价 $$P$$ 同时满足四条方程：\n\n$$\nE(P) = \\max\\big(0,\\; E_0 - Q_0(P_0 - P)\\big), \\qquad m(P) = \\min\\left(m_{\\max},\\; m_0 + \\kappa \\frac{P_0 - P}{P_0}\\right)\n$$\n\n$$\nQ(P) = \\min\\left(Q_0,\\; \\frac{E(P)}{m(P) P}\\right), \\qquad P^* = P_0 - \\Delta F - \\lambda \\cdot \\big(Q_0 - Q(P^*)\\big)\n$$\n\n对映射 $$g(P) = P_0 - \\Delta F - \\lambda(Q_0 - Q(P))$$ 求导可得 **流动性断崖蒸发（Liquidity Dry-up）** 的失稳判据：\n\n$$\n\\left|\\frac{\\partial g}{\\partial P}\\right| = \\lambda \\cdot \\frac{\\partial Q}{\\partial P} = \\lambda \\left(\\underbrace{\\frac{Q_0}{m P}}_{\\text{亏损螺旋}} + \\underbrace{\\frac{E}{m^2 P} \\cdot \\frac{\\kappa}{P_0}}_{\\text{折扣飙升}} - \\frac{E}{m P^2}\\right)\n$$\n\n当 $$\\lambda \\cdot \\partial Q / \\partial P < 1$$ 时，冲击有限倍放大后收敛于正权益均衡；一旦低折扣 $$m$$、高冲击 $$\\lambda$$ 与敏感折扣 $$\\kappa$$ 共振使导数跨过 **`1.0`**，映射失稳并发生跳跃分岔——**买盘瞬间蒸发，极小外生冲击直接触发 `100%` 强平与权益归零！**\n\n依据：[BIS（国际清算银行）Working Papers 金融体系前沿研究流](https://www.bis.org/doclist/wppubls.rss)\n\n## 二、美债现金期货基差交易风险：40 倍杠杆震裂无风险锚\n\n美联储《金融稳定报告》与 BIS 重点预警的 **美债现金期货基差交易风险**，生动展示了双螺旋如何击穿全球最安全资产：资管机构偏爱用美债期货获取表外久期，令期货相对现货老券微幅溢价（年化基差仅 `20–50 bps`）。相对价值基金借近零折扣隔夜回购，以 **`30x–50x` 高杠杆**「买现货 + 卖期货」套利（例：`2.5` 亿权益撬动 `100` 亿多空）。\n\n一旦美债波动率（MOVE）飙升、CME 上调期货保证金且回购收紧，在 **`40x` 杠杆下，基差仅阶段性走阔 `150 bps` 即亏损 `1.50` 亿（权益重挫 `-60%`），走阔 `250 bps` 权益当场归零！** 2020 年 3 月「Dash for Cash」期间，拥挤平仓抛售老券撞上一级交易商受巴塞尔 SLR 约束的资产负债表上限，美债盘口瞬间断裂，倒逼美联储天量购债兜底。\n\n依据：[Federal Reserve Financial Stability Report 美联储金融稳定报告](https://www.federalreserve.gov/publications/financial-stability-report.htm)；[NY Fed Liberty Street Economics 金融市场与银行风险研究订阅流](https://libertystreeteconomics.newyorkfed.org/feed/)\n\n## 三、历史双镜解剖：2008 影子银行回购挤兑 vs 2023 SVB 数字挤兑\n\n| 对比维度 | **2008 次贷回购挤兑机理**（影子银行 / 雷曼） | **2023 SVB 未实现亏损与社交挤兑**（区域银行） |\n|---|---|---|\n| **底层资产信用** | **含毒信用资产**：次贷 MBS/CDO 违约失控、估值迷雾重重 | **近零违约主权/机构债**：美债与两房 MBS 到期必兑付 |\n| **核心致死漏洞** | 表外 `30x+` 高杠杆 + 信用定价崩塌 + 对手方猜疑 | **利率久期错配**（加息 `+450–500 bps` 酿巨额浮亏）+ **HTM 会计盲区** |\n| **挤兑触发形式** | 机构出资方把 **隔夜回购折扣从 `0%–2%` 骤拉至 `20%–50%+`** | 高度同质化风投/科企 **近 `90%` 未受保存款** 经社群共振一键转走 |\n| **挤兑爆发速度** | 数周至数月滚动引爆 | **数字化闪电战**：单日提现 **`420` 亿美元**，次日排队超 `1,000` 亿 |\n| **政策兜底工具** | PDCF、货基担保、TARP 注资与 QE | **系统性风险例外（全额保付）** + **BTFP 按面值（Par）质押借 1 年现金** |\n\n**核心共性**：2008 年盯紧了信用风险权重，2023 年却爆在低权重主权/机构债的利率久期与存款集中度上——只要 **易逃短期资金供养无对冲长久期资产**，危机就只是换了面具。\n\n依据：[Yale ECON 252: Financial Markets (Robert Shiller, Open Yale Courses)](https://oyc.yale.edu/economics/econ-252)；[NY Fed Liberty Street Economics 金融市场与银行风险研究订阅流](https://libertystreeteconomics.newyorkfed.org/feed/)\n\n## 四、纯 Python 仿真：双螺旋固定点与 SVB 破产加息阈值\n\n```python\n# 1. Brunnermeier-Pedersen 双螺旋固定点求解\ndef solve_bp(e0=10.0, p0=100.0, m0=0.10, shock=3.0, lam=6.0, kappa=0.0, m_max=0.45):\n    q0, p, steps = e0 / (m0 * p0), p0 - shock, []\n    for t in range(1, 30):\n        e = max(0.0, e0 - q0 * (p0 - p))\n        m = min(m_max, m0 + kappa * ((p0 - p) / p0))\n        q = min(q0, e / (m * p)) if (e > 0 and p > 0) else 0.0\n        sell = q0 - q\n        p_next = max(10.0, p0 - shock - lam * sell)\n        steps.append((t, p, m * 100.0, e, sell * 100.0))\n        if abs(p_next - p) < 1e-4:\n            break\n        p = p_next\n    return steps\n\nfor lb, lam, k in [(\"固定折扣亏损螺旋\", 6.0, 0.0), (\"动态折扣温和双螺旋\", 6.0, 1.5), (\"高冲击跨临界爆仓\", 7.5, 2.0)]:\n    t, p, mp, e, sp = solve_bp(lam=lam, kappa=k)[-1]\n    print(f\"[BP螺旋] {lb:10s} ({t:2d}轮) | P*={p:6.2f} ({(100 - p) / 3.0:.2f}x) | m*={mp:4.1f}% E*={e:4.2f} 强平={sp:5.1f}%\")\n\n# 2. 40x 美债基差压测 (权益 2.5 亿, 名义 100 亿)\nfor bw in [50, 150, 250]:\n    loss = 100.0 * (bw / 1e4)\n    print(f\"[基差40x] 走阔{bw:3d}bp => 亏{loss:.2f}亿, 剩余权益={2.5 - loss:+.2f}亿 ({(2.5 - loss) / 2.5 * 100:+.0f}%)\")\n\n# 3. SVB 风格银行 HTM/AFS 浮亏与经济破产临界加息幅度\neq0, afs, da, htm, dh = 16.0, 26.0, 3.8, 91.0, 6.2\nprint(f\"[SVB临界] 总美元久期={afs * da + htm * dh:.1f}B => 经济破产临界加息 = +{eq0 / (afs * da + htm * dh) * 1e4:.1f}bp\")\nfor bps in [100, 200, 300, 450]:\n    la, lh = afs * da * bps / 1e4, htm * dh * bps / 1e4\n    me = eq0 - la - lh\n    print(f\"[SVB加息] +{bps:3d}bp | AFS亏={la:4.2f}B HTM亏={lh:5.2f}B => 经济净值={me:+6.2f}B\")\n```\n\n| 双螺旋情景（同遇 `-3.00%` 冲击） | $$\\lambda,\\; \\kappa$$ | 轮次 | 出清价 $$P^*$$（放大） | 终态折扣 $$m^*$$ | 剩余权益 $$E^*$$ | **强平比例** |\n|---|---|---:|---:|---:|---:|---:|\n| 固定折扣亏损螺旋 | `6.0, 0.0` | `22` | `92.83`（`2.39x`） | `10.0%` | `2.83` 亿 | `69.5%` |\n| **动态折扣温和双螺旋** | **`6.0, 1.5`** | `11` | **`91.40`（`2.87x`）** | **`22.9%`** | **`1.40` 亿** | **`93.3%`** |\n| **高冲击跨临界爆仓** | **`7.5, 2.0`** | `5` | **`89.50`（`3.50x`）** | **`31.0%`** | **`0.00`（清零）** | **`100.0%`** |\n\n| SVB 风格银行加息压测（权益 `16.0B`，临界 `+241.3 bp`） | AFS 浮亏 | HTM 浮亏 | 合计浮亏 | **真实经济净值** | 状态诊断 |\n|---|---:|---:|---:|---:|---|\n| 加息 `+100 bp` / `+200 bp` | `0.99B` / `1.98B` | `5.64B` / `11.28B` | `6.63B` / `13.26B` | `+9.37B` / `+2.74B` | 充足 -> 薄冰脆弱 |\n| **加息 `+300 bp` / `+450 bp`** | `2.96B` / `4.45B` | `16.93B` / `25.39B` | `19.89B` / `29.84B` | **`-3.89B` / `-13.84B`** | **经济资不抵债（挤兑即破产）** |\n\n## 使用时注意\n\n- 本节模型严格用于揭示系统性去杠杆与期限错配的放大规律，不构成危机时点预测或交易建议；央行 BTFP 等临时救助须严守白芝浩原则防范道德风险。\n\n参考权威来源：[Fed 金融稳定报告](https://www.federalreserve.gov/publications/financial-stability-report.htm)；[NY Fed Liberty Street](https://libertystreeteconomics.newyorkfed.org/feed/)；[BIS Working Papers](https://www.bis.org/doclist/wppubls.rss)；[Yale ECON 252](https://oyc.yale.edu/economics/econ-252)。\n\n教学算例为合成系统性风险研究情境，仅用于金融稳定机理训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "fed-financial-stability",
+        "version": "ca3723c65f6697cf24d1e8ea6e9d440b50ff1bb8c7f3f81a1068b7eed403a4a3",
+        "title": "Federal Reserve Financial Stability Report 美联储金融稳定报告",
+        "author": "Board of Governors of the Federal Reserve System",
+        "url": "https://www.federalreserve.gov/publications/financial-stability-report.htm",
+        "locator": "参见正文对应章节末尾出处链接与文末权威参考来源",
+        "teachingUse": "美联储半年度《金融稳定报告》官方权威评估，系统监测估值压力、非银高杠杆（含美债现金期货基差交易）、融资挤兑风险与银行未实现证券浮亏脆弱性。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "nyfed-liberty-rss",
+        "version": "d418585c0ae73a8b62249d15e5a4d6f6a6f3f270e1afacfb028dc03199b58cfa",
+        "title": "NY Fed Liberty Street Economics 金融市场与银行风险研究订阅流",
+        "author": "Federal Reserve Bank of New York",
+        "url": "https://libertystreeteconomics.newyorkfed.org/feed/",
+        "locator": "参见正文对应章节末尾出处链接与文末权威参考来源",
+        "teachingUse": "纽约联储 Liberty Street Economics 活跃研究订阅流，一手追踪 2023 年硅谷银行挤兑微观支付流、国债市场流动性断裂与回购市场摩擦实证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "bis-research-rss",
+        "version": "d1811c869229430972c49ada88fa16315153ec5c47f4615a04d6b06b2a7794bb",
+        "title": "BIS（国际清算银行）Working Papers 金融体系前沿研究流",
+        "author": "Bank for International Settlements",
+        "url": "https://www.bis.org/doclist/wppubls.rss",
+        "locator": "参见正文对应章节末尾出处链接与文末权威参考来源",
+        "teachingUse": "国际清算银行（BIS）工作论文活跃研究流，提供全球杠杆去化螺旋、主权债基差交易保证金动态与宏观审慎监管前沿实证。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "yale-shiller-econ252",
+        "version": "e41cad8ca9acfc4dccdeb20d3ee38a8f76198969560ded2d6f2b65637b85c842",
+        "title": "Yale ECON 252: Financial Markets (Robert Shiller, Open Yale Courses)",
+        "author": "Open Yale Courses · Robert Shiller",
+        "url": "https://oyc.yale.edu/economics/econ-252",
+        "locator": "参见正文对应章节末尾出处链接与文末权威参考来源",
+        "teachingUse": "耶鲁大学 Robert Shiller 诺奖得主《Financial Markets》公开课，深入剖析 2008 年次贷泡沫、证券化链条脆弱性、挤兑心理传染与危机救助制度演进。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "2008 年雷曼危机爆发前夕，并未出现大批普通市民在投资银行网点门口排队取现的场景，但大型投行却在短短数周内陷入现金流断裂。根据 Gorton & Metrick 与美联储金融稳定研究，影子银行体系的「现代挤兑」究竟是以什么形式发生的？",
+    "options": [
+      "机构出资方在隔夜回购（Repo）续作时将抵押债券的质押折扣（Haircut）从 0%–2% 骤然拉升至 20%–50% 以上，瞬间抽干投行可借资金上限，等价于规模空前的批发端集中挤兑。",
+      "普通零售储户通过银行柜台集中取走了全部活期纸币现钞。",
+      "商业银行自动调高了法定存款准备金率，导致投行股票交易软件无法下单。"
+    ],
+    "correctIndex": 0,
+    "explanation": "在隔夜回购融资中，最大可融资头寸受限于 $$X_{\\max} = E / m$$。当货币基金与机构出资方将质押折扣（Haircut）从 `2%` 提高到 `25%` 甚至拒绝接受抵押品时，投行瞬间失去超过九成的续借能力，被迫折价甩卖资产引发跨市场火烧连营——这就是现代批发金融体系的「回购挤兑（Run on Repo）」。"
+  },
+  "concepts": [
+    "资金流动性与市场流动性螺旋",
+    "质押折扣 Haircut 飙升踩踏",
+    "美债现金期货基差交易风险",
+    "2008 次贷回购挤兑机理",
+    "2023 SVB 未实现亏损与社交挤兑"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成金融市场第 4 节深度编审：内置 Brunnermeier-Pedersen 双螺旋固定点可选深读卡、质押折扣飙升三情境定量对比、40x 美债现金期货基差交易脆弱性剖析、2008 影子银行回购挤兑 vs 2023 SVB 未实现亏损数字挤兑六维复盘与可执行纯 Python 仿真；全部算例经实机校验，尚未领域专家最终认证。",
+    "reviewedAt": "2026-12-03T06:15:00.000Z",
+    "sourceHashes": {
+      "fed-financial-stability": "ca3723c65f6697cf24d1e8ea6e9d440b50ff1bb8c7f3f81a1068b7eed403a4a3",
+      "nyfed-liberty-rss": "d418585c0ae73a8b62249d15e5a4d6f6a6f3f270e1afacfb028dc03199b58cfa",
+      "bis-research-rss": "d1811c869229430972c49ada88fa16315153ec5c47f4615a04d6b06b2a7794bb",
+      "yale-shiller-econ252": "e41cad8ca9acfc4dccdeb20d3ee38a8f76198969560ded2d6f2b65637b85c842"
+    },
+    "sourceUrls": {
+      "fed-financial-stability": "https://www.federalreserve.gov/publications/financial-stability-report.htm",
+      "nyfed-liberty-rss": "https://libertystreeteconomics.newyorkfed.org/feed/",
+      "bis-research-rss": "https://www.bis.org/doclist/wppubls.rss",
+      "yale-shiller-econ252": "https://oyc.yale.edu/economics/econ-252"
+    },
+    "contractHash": "8412e7ede72786c5a649186c7f14471be05ee13fdf3df582a00c05b807561fc0"
+  }
+}

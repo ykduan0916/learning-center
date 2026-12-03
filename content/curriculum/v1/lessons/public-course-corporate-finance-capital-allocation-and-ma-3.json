@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-3",
+      "version": "3.0.0",
+      "title": "并购估值（M&A）与协同效应排雷：控制权溢价、现金 vs 换股并购与伪 EPS 增厚陷阱",
+      "subtitle": "拆解经营与财务协同估值纪律，用纯 Python 撕开“高 P/E 吞并低 P/E”零协同却暴涨 EPS 的数学伪装，定量对比现金与换股并购的风险分担机制，并建立商誉减值与 SEC DEF 14A 代理文件排雷清单。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-3-goal-1",
+          "statement": "能严格区分“高市盈率收购方用换股吞并低市盈率标的”制造的纯数学 EPS 增厚幻觉与真实增量现金流协同（Synergy > Control Premium）。",
+          "evidence": "通过纯 Python 算例验证零协同下换股 EPS 大涨与每股内在价值下跌的背离，并用 NPV = Synergy - Premium 判定真实交易成败。"
+        },
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-3-goal-2",
+          "statement": "能拆解现金支付与换股支付在协同实现或失败时对收购方与被收购方股东的风险分配差异，审核并购交易代理文件（DEF 14A）核心风险。",
+          "evidence": "定量计算不同协同情景下现金与换股双方的财富分配，并识别商誉减值、投行成功费冲突与高管金色降落伞红旗。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-3-start-1",
+          "statement": "建议已完成本课前两节（资本结构权衡与股票回购价值红线），熟悉 DCF 估值、市盈率口径及基本股权稀释计算。",
+          "checkPrompt": "高估值公司 A（市盈率 `30` 倍，每股收益 `1.00` 元）以全换股方式高溢价收购低估值公司 B（独立市盈率 `12` 倍，收购报价市盈率 `16` 倍，控制权溢价 `33.3%`）。假设两家公司合并后**没有任何经营或财务协同效应**，交易完成后合并公司的 EPS 和 A 原股东每股真实内在价值分别会如何变化？",
+          "ifUnknown": "先独立作答起点自测识破直觉盲区，再结合正文推导与纯 Python 模拟彻底拆穿伪 EPS 增厚幻觉。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含协同估值分类表、伪 EPS 增厚与现金/换股纯 Python 模拟、商誉减值与 DEF 14A 排雷清单。"
+      },
+      "materials": [
+        {
+          "id": "damodaran-corpfin",
+          "version": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f"
+        },
+        {
+          "id": "damodaran-equity-valuation",
+          "version": "9ea08c122252a7b71b2bc64929d0d533c3a06cc689199c53b83cac151ab9e7fc"
+        },
+        {
+          "id": "sec-edgar-guide",
+          "version": "a7983c943ba287d525efbf24211e2cef8873cccd82058ecc520f7bff68e625f7"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-corporate-finance-capital-allocation-and-ma-3-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "收购方 A（独立价值 `3,000` 亿元、`100` 亿股、股价 `30` 元、净利 `100` 亿元，P/E `30` 倍）拟以 `800` 亿元报价收购标的 B（独立公允价值 `600` 亿元、净利 `50` 亿元，报价含 `200` 亿元控制权溢价）。\n\n请完成三步排雷推演：\n1. **零协同伪增厚校验**：若采用全换股支付（按 `30` 元发行 `26.67` 亿新股），在协同效应为 `0` 时，分别计算合并后新 EPS 变动百分比与每股真实内在价值变动，解释为何二者方向截然相反；\n2. **现金 vs 换股风险分担**：若并购后真实协同效应仅兑现 `100` 亿元（不及 `200` 亿元溢价），分别计算现金支付与换股支付下收购方 A 股东的真实财富损益；若协同超预期达到 `350` 亿元呢？\n3. **代理文件审计**：打开该交易的 `DEF 14A` 文件时，列出 3 项最核心的尽调排雷条款。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "换股后标的原股东占合并公司比例 $$\\alpha = 26.67 / 126.67 = 21.05\\%$$。现金交易中 A 独吞 `100%` 的（协同 − 溢价）；换股交易中 A 承担 $$(1 - \\alpha) = 78.95\\%$$ 的（协同 − 溢价）。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **零协同背离**：合并净利 `150` 亿元除以总股本 `126.67` 亿股，新 EPS 跳涨至 `1.1842` 元（**`+18.42%`**）；但合并内在价值仅为 `3,600` 亿元，每股真实价值从 `30.00` 元跌至 **`28.42` 元（`-5.26%`）**。EPS 上涨纯粹源于收购方用 `30` 倍高估值股票购买 `16` 倍低估值盈利的算术差额，并未创造一分钱增量现金流。\n2. **风险分担对照**：\n   - 协同仅 `100` 亿元（净毁灭 `-100` 亿元）：现金收购 A 独亏 **`-100.0` 亿元**；换股收购 A 亏损 **`-78.9` 亿元**（B 分摊了 `21.1` 亿元）。\n   - 协同达 `350` 亿元（净创造 `+150` 亿元）：现金收购 A 独享 **`+150.0` 亿元**；换股收购 A 仅得 **`+118.4` 亿元**（向 B 让渡 `31.6` 亿元）。\n3. **DEF 14A 核心排雷**：① 核查投行公平意见书是否存在高比例交割成功费冲突；② 拆解协同构成，剔除难以兑现的远期交叉销售收入幻觉，聚焦可审计的成本协同；③ 审查买方 CEO 薪酬是否挂钩规模/EPS 及标的方高管金色降落伞条款。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-corporate-finance-capital-allocation-and-ma-3-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-3-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "高估值公司 A（市盈率 `30` 倍，每股收益 `1.00` 元）以全换股方式高溢价收购低估值公司 B（独立市盈率 `12` 倍，收购报价市盈率 `16` 倍，控制权溢价 `33.3%`）。假设两家公司合并后没有任何经营或财务协同效应，交易完成后合并公司的 EPS 和 A 原股东每股真实内在价值分别会如何变化？",
+      "transfer": {
+        "id": "public-course-corporate-finance-capital-allocation-and-ma-3-transfer",
+        "version": "3.0.0",
+        "prompt": "某上市公司近 5 年保持 `25%` 的高市盈率，每年用增发股票收购两家 `10–12` 倍市盈率的地方细分小厂，账面每股收益连续 5 年以 `20%` 速度增长，商誉占净资产比例已升至 `68%`，但老业务内生收入增速仅 `2%`，含商誉投入资本回报率（ROIC）从 `16%` 持续下滑至 `7.5%`（低于 `9%` 的 WACC）。\n\n请剖析这种 **连续滚雪球并购（Roll-up）** 模式的数学脆弱性，说明一旦市场将其市盈率下杀至 `12` 倍、或某次并购引发商誉减值时会发生怎样的连锁崩塌。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的并购会计与估值拆解",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "财务审计红旗与风险边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **套利链条依赖高估值飞轮**：滚雪球并购的核心引擎不是经营效率提升，而是利用“自身 `25` 倍 P/E 股票收购 `11` 倍 P/E 资产”反复制造伪 EPS 增厚。含商誉 ROIC 跌破 WACC 证明每一笔新增收购实质上都在毁灭经济价值，只是被会计 EPS 增长掩盖。\n2. **戴维斯双杀与商誉炸雷**：一旦市场识破老业务有机停滞、将公司 P/E 压缩至 `12` 倍，高 P/E 换股魔术瞬间失效，后续并购立刻变为 EPS 稀释，外延增长引擎熄火；同时 `68%` 的巨额商誉在整合不及预期时触发集中减值，重创净利润与净资产并极易违约银行债务契约，引发估值与盈利双杀。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "真实协同估值与伪 EPS 增厚辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把并购后 EPS 上涨直接等同于交易创造价值，忽视控制权溢价和零协同下的内在价值稀释。"
+            },
+            {
+              "level": 1,
+              "description": "能定性指出高 P/E 买低 P/E 会制造 EPS 增厚，但未能用精准公式与数值区分会计 EPS 与真实 NPV。"
+            },
+            {
+              "level": 2,
+              "description": "熟练运用 NPV = Synergy - Premium - Integration 核算真实得失，定量拆穿伪 EPS 增厚并辨别成本协同与收入协同的可信度差异。"
+            }
+          ],
+          "remediation": "复跑第 2 节纯 Python 脚本，重点比对 Synergy=0 时 EPS（+18.42%）与每股真实价值（28.42 元）的反向背离。",
+          "goalIds": [
+            "public-course-corporate-finance-capital-allocation-and-ma-3-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "现金与换股风险分担及 DEF 14A/商誉审计",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "认为现金收购与换股收购只是支付工具差异，忽略协同成败的风险分配与信号含义。"
+            },
+            {
+              "level": 1,
+              "description": "能定性说出换股可分担风险，但未能定量算清标的比例 α 的损益分摊或缺少 DEF 14A 尽调排雷维度。"
+            },
+            {
+              "level": 2,
+              "description": "精确计算现金与换股在多情景下的双方财富损益，并系统掌握商誉减值机制与 DEF 14A 代理文件四大治理红旗。"
+            }
+          ],
+          "remediation": "重读第 2 节情景对照表与第 3 节 DEF 14A 排雷清单，梳理滚雪球并购的有机增速与含商誉 ROIC 审计指标。",
+          "goalIds": [
+            "public-course-corporate-finance-capital-allocation-and-ma-3-goal-2"
+          ]
+        }
+      ],
+      "judgment": "并购估值与治理排雷采用分项量规自评，程序检查提交完整度；教学示例仅用于研究方法训练，不构成任何证券投资或并购顾问建议。"
+    },
+    "dataset": {
+      "id": "public-course-corporate-finance-capital-allocation-and-ma-3-scenario",
+      "version": "3.0.0",
+      "title": "高 P/E 收购低 P/E 跨协同情景现金 vs 换股并购损益与 EPS 对照情境",
+      "provenance": "基于 Aswath Damodaran 并购估值课程底稿与 SEC EDGAR 公开并购代理披露结构构造的教学合成情境。",
+      "purpose": "检验学习者拆穿伪 EPS 增厚陷阱、核算现金与换股风险分担及审计并购商誉与治理风险的综合能力。",
+      "grain": "单笔并购交易在 4 档协同兑现情景（0、100、200、350 亿元）× 2 种支付方式下的股东财富矩阵。",
+      "coverage": "覆盖控制权溢价、固定换股持股占比、零协同 EPS 变动、买/卖方净财富损益与商誉审计要点。",
+      "timeSemantics": "并购交割前后静态估值与首年 EPS 对照，无实盘行情依赖。",
+      "limitations": [
+        "算例未计入并购交易税盾调整、并购会计公允价值重估新增折旧摊销（PPA 摊销）及融资杠杆变化引起的 WACC 波动。",
+        "实战分析须结合最新交易协议中的价格领子条款（Collar）与分手费条款逐条核验。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 并购估值（M&A）与协同效应排雷：控制权溢价、现金 vs 换股并购与伪 EPS 增厚陷阱\n\n资本市场上最昂贵的叙事往往诞生于并购发布会：“强强联合、协同效应显著、交易首年即可增厚每股收益（EPS）！”然而跨越数十年的大样本实证反复证明，大多数大型并购案最终把几乎全部价值让渡给了被收购方，收购方股东反而蒙受永久损失。依据 Aswath Damodaran 的公司金融与并购估值体系以及 SEC EDGAR 法定披露规范，本节逐层拆解 **经营协同与财务协同估值** 、 **控制权溢价与赢家诅咒** 、 **现金收购与换股收购风险分担** ，用纯 Python 数值证明 **P/E 差额导致的伪 EPS 增厚** 幻觉，并梳理 **并购整合失败与商誉减值** 及 `DEF 14A` 代理文件排雷红线。\n\n## 学完能做什么\n\n- 能严格区分“高市盈率收购方用换股吞并低市盈率标的”制造的纯数学 EPS 增厚幻觉与真实增量现金流协同（Synergy > Control Premium）。\n- 能拆解现金支付与换股支付在协同实现或失败时对收购方与被收购方股东的风险分配差异，审核并购交易代理文件（DEF 14A）核心风险。\n\n## 一、经营协同与财务协同估值，以及控制权溢价与赢家诅咒\n\n评估任何一笔并购对收购方股东究竟创造还是毁灭价值，只需要守住唯一的一条铁律方程：\n\n$$\n\\text{收购方净增值 } \\text{NPV}_A = \\text{PV}(\\text{协同效应}) - \\text{控制权溢价} - \\text{整合成本}\n$$\n\n其中，控制权溢价等于收购报价超出标的独立公允价值的部分（$$\\text{Offer} - V_B$$）。Damodaran 强调，协同效应必须通过“合并后企业独立现金流折现”减去“两家公司各自独立估值之和”来严谨核算（$$\\text{Synergy} = V_{A+B} - (V_A + V_B)$$），而不能把并购前本就存在的内生增长重复记账。\n\n### 1. 经营协同与财务协同估值辨析\n\n| 协同类别 | 核心来源 | 实现确定性与兑现周期 | 常见高估与估值陷阱 |\n|---|---|---|---|\n| **经营协同：成本端** | 采购规模议价、消除重叠总部/工厂/销售网点 | **较高**；通常在 `1–2` 年内可量化追踪 | 忽略遣散补偿、系统迁移与客户流失摩擦 |\n| **经营协同：收入端** | 交叉销售、互补产品打包、定价权提升 | **很低**；耗时 `3–5` 年且高度不确定 | 投行演示文稿里最常出现“曲棍球棒式”虚高预测 |\n| **财务协同：税盾与负债力** | 亏损结转抵税、合并后波动降低提升债能、现金余缺互补 | 须核查税法反避税限制（如美国 IRC 382 条款） | **纯粹跨界多元化不创造价值**：股东自己买两只股票即可免费分散！ |\n\n### 2. 控制权溢价与赢家诅咒\n\n公开市场收购通常需支付 `20%–40%` 的控制权溢价。若多家竞购方进入竞拍，对标的协同最乐观（往往也是高估误差最大）的买家会出最高价中标，落入 **控制权溢价与赢家诅咒** ——哪怕标的本身是好公司，只要出价提前把未来十年的全部协同红利一次性付给了卖方，买方股东的净回报依然为负。\n\n依据：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[NYU Stern Equity Valuation & Special Assets (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html)\n\n## 二、拆穿 P/E 差额导致的伪 EPS 增厚，对比现金与换股风险分担\n\n投行推介并购时最常用的说辞是“交易首年 EPS 增厚 `+18%`”。但这极可能只是 **P/E 差额导致的伪 EPS 增厚** ——只要高市盈率收购方用换股收购低市盈率标的（报价市盈率低于收购方自身市盈率），哪怕**真实协同效应严格为零**、且买方高付了 `33.3%` 的冤枉溢价，合并后 EPS 依然会神奇暴涨！\n\n设收购方 A（总价值 `3,000` 亿元、`100` 亿股、股价 `30` 元、净利 `100` 亿元，$$\\text{EPS}_A = 1.00$$ 元，**`30` 倍市盈率**）以 `800` 亿元报价收购标的 B（独立公允价值 `600` 亿元、净利 `50` 亿元、独立 `12` 倍市盈率，报价含 **`200` 亿元控制权溢价**，报价市盈率 `16` 倍）：\n- **换股收购**：A 以 `30` 元股价增发 `800 / 30 = 26.67` 亿新股，合并总股本 `126.67` 亿股，B 原股东持股比例 $$\\alpha = 26.67 / 126.67 = 21.05\\%$$。零协同下合并净利 `150` 亿元，新 EPS 竟飙升至 `150 / 126.67 = 1.1842` 元（**`+18.42%`**）！\n- **真实内在价值真相**：零协同下合并后企业总内在价值仍只是 `3,000 + 600 = 3,600` 亿元，每股真实价值从 `30.00` 元暴跌至 `3,600 / 126.67 = 28.42` 元！A 股东真实亏损 `-157.9` 亿元！\n\n再看 **现金收购与换股收购风险分担** 的本质区别：\n- **现金收购**：卖方 B 拿走固定现金 `800` 亿元（稳赚 `+200` 亿元溢价后离场），收购方 A 独自承担 **100%** 的协同成败风险——协同归零时 A 独亏 `-200` 亿元；协同高达 `350` 亿元时 A 独享 `+150` 亿元净收益；\n- **换股收购**：卖方 B 持有合并后公司 $$\\alpha = 21.05\\%$$ 股权，与买方共同分享协同超预期红利，也共同分担协同落空损失（协同归零时 B 实际仅赚 `+157.9` 亿元，帮 A 分摊了 `42.1` 亿元亏损）。用代数写出换股收购后买方原股东的真实净损益（设标的原股东占合并公司股权比例为 $$\\alpha$$），风险共担一目了然：\n\n$$\n\\Delta V_A^{\\text{stock}} = (1 - \\alpha)\\left(V_A + V_B + \\text{Synergy}\\right) - V_A = (1 - \\alpha)\\,\\text{Synergy} - \\left[\\alpha(V_A + V_B) - V_B\\right]\n$$\n\n当交易采用 **固定换股比例（Fixed Exchange Ratio）** 时，签约日至交割日之间的买方股价波动会直接传导给卖方；实战常引入 **价格领子条款（Collar）** 设定换股上下限以约束极端波动风险。同时，支付方式本身释放强烈市场信号：**管理层倾向在自认自家股价高估时动用换股支付，而在坚信协同丰厚且自家股价低估时优先支付现金**。\n\n### 纯 Python 验算：伪 EPS 增厚与现金/换股全情景财富分配\n\n```python\nv_a, n_a, ni_a = 3000.0, 100.0, 100.0   # A: 股价30元, EPS=1.00, P/E=30x\nv_b, ni_b, offer = 600.0, 50.0, 800.0   # B: 独立值600亿, 报价800亿(溢价200亿, 报价P/E=16x)\np_a, prem, r_fin = v_a / n_a, offer - v_b, 0.04\nnew_sh = offer / p_a\nn_comb = n_a + new_sh\nalpha_b = new_sh / n_comb\n\neps_stock0 = (ni_a + ni_b) / n_comb\neps_cash0 = (ni_a + ni_b - offer * r_fin) / n_a\nprint(f\"零协同伪EPS增厚：换股EPS={eps_stock0:.4f}({(eps_stock0-1)*100:+.2f}%) | 现金EPS={eps_cash0:.4f}({(eps_cash0-1)*100:+.2f}%)\")\nprint(f\"换股后标的持股占比 alpha = {alpha_b*100:.2f}%\\n\")\nprint(\"协同现值 | 交易净增值 | 现金A损益 | 现金B损益 | 换股A损益 | 换股B损益 | 换股后每股价值\")\nfor syn in [0.0, 100.0, 200.0, 350.0]:\n    v_comb = v_a + v_b + syn\n    p_new = v_comb / n_comb\n    ca, cb = syn - prem, prem\n    sa, sb = (1.0 - alpha_b) * v_comb - v_a, alpha_b * v_comb - v_b\n    print(f\"{syn:7.1f} | {syn-prem:+9.1f} | {ca:+9.1f} | {cb:+9.1f} | {sa:+9.1f} | {sb:+9.1f} | {p_new:10.2f} 元\")\n```\n\n| 真实协同现值（亿元） | 交易净增值 | 现金收购：A 损益 | 现金收购：B 损益 | 换股收购：A 损益 | 换股收购：B 损益 | 换股后每股真实价值 |\n|---:|---:|---:|---:|---:|---:|---:|\n| **`0.0`（协同落空）** | **`-200.0`** | **`-200.0`** | `+200.0` | **`-157.9`** | `+157.9` | **`28.42` 元（跌破 `30` 元！）** |\n| `100.0`（不及溢价） | `-100.0` | `-100.0` | `+200.0` | `-78.9` | `+178.9` | `29.21` 元 |\n| `200.0`（刚好打平） | `0.0` | `0.0` | `+200.0` | `0.0` | `+200.0` | `30.00` 元 |\n| **`350.0`（超额兑现）** | **`+150.0`** | **`+150.0`** | `+200.0` | **`+118.4`** | `+231.6` | **`31.18` 元** |\n\n表格把真相彻底摊开：零协同下换股 EPS 暴涨 `+18.42%`（现金借债按 `4%` 税后成本融资 EPS 也涨 `+18.00%`），却掩盖不了 A 股东每股内在价值蒸发至 `28.42` 元的硬伤；而且只要协同不及溢价（`< 200` 亿元），换股能把 `21.05%` 的损失转嫁给卖方，反之若协同超预期（`350` 亿元），换股会让出 `31.6` 亿元超额利润给卖方。\n\n依据：[NYU Stern Equity Valuation & Special Assets (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html)\n\n## 三、并购整合失败与商誉减值，及 DEF 14A 代理文件排雷\n\n即使纸面模型算得天衣无缝，现实中仍有大量并购倒在 **并购整合失败与商誉减值** ：收购报价减去标的可辨认净资产公允价值后的差额，会被记入资产负债表的 **商誉（Goodwill）** 。按 ASC 350 与 IAS 36 准则，商誉不再逐年摊销，而是至少每年进行一次减值测试。一旦并购后文化冲突、核心研发或客户团队流失、预期协同落空，巨额商誉减值会在某一年集中引爆利润表巨亏，并直接击穿银行贷款契约中的有形净资产底线。\n\n在评估公开市场并购案时，研究员必须直接调取 SEC EDGAR 平台上的 **并购代理声明（DEF 14A / Form S-4）** 逐项排查四大红旗：\n1. **财务顾问公平意见书（Fairness Opinion）利益冲突**：核查投行顾问费是否采用“仅在交易交割成功才支付大额成功费（Contingent Fee）”结构——此类安排天然激励顾问用乐观折现率替高溢价背书。\n2. **收入协同占比过高**：若交易盈利平衡高度依赖 `3` 年后的跨产品收入协同而非 `12` 个月内可审计的成本削减，安全边际极低。\n3. **高管薪酬与“金色降落伞”**：检查被收购方高管是否因控制权变更触发巨额期权加速归属，以及收购方 CEO 薪酬是否直接挂钩合并后总营收或调整后 EPS（诱发盲目做大规模的帝国建造症）。\n4. **连续滚雪球并购（Serial Acquirer）排雷**：对高频并购公司，必须剥离并购贡献单独追踪 **内生有机增速（Organic Growth）** 与 **含商誉投入资本回报率（ROIC including Goodwill）** ，谨防用不断买进低市盈率小公司来伪造 EPS 高增长假象。\n\n依据：[SEC EDGAR 官方上市公司法定披露检索平台（10-K / 10-Q / 8-K / DEF 14A）](https://www.sec.gov/edgar/searchedgar/companysearch)；[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)\n\n## 使用时注意\n\n- 本节算例假设收购方股票自身定价公允；若收购方股票本身被市场严重高估，高管用高估股票换取公允资产虽可能对留守股东有利，但高度依赖市场长期无效的脆弱前提。\n- 本节仅用于公司金融与基本面并购排雷方法论训练，不构成对任何真实并购重组交易或证券的投资建议。\n\n参考权威来源：[NYU Stern Corporate Finance Online Class (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html)；[NYU Stern Equity Valuation & Special Assets (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html)；[SEC EDGAR 官方上市公司法定披露检索平台（10-K / 10-Q / 8-K / DEF 14A）](https://www.sec.gov/edgar/searchedgar/companysearch)。\n\n教学案例为合成公司金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "damodaran-corpfin",
+        "version": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f",
+        "title": "NYU Stern Corporate Finance Online Class (Aswath Damodaran)",
+        "author": "NYU Stern · Aswath Damodaran",
+        "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "系统讲解并购作为资本配置选项的价值创造门槛、赢家诅咒与现金/换股支付信号机制。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "damodaran-equity-valuation",
+        "version": "9ea08c122252a7b71b2bc64929d0d533c3a06cc689199c53b83cac151ab9e7fc",
+        "title": "NYU Stern Equity Valuation & Special Assets (Aswath Damodaran)",
+        "author": "NYU Stern · Aswath Damodaran",
+        "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "权威估值底稿，详解经营协同与财务协同的独立 DCF 拆分法及收购方支付上限测算。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "sec-edgar-guide",
+        "version": "a7983c943ba287d525efbf24211e2cef8873cccd82058ecc520f7bff68e625f7",
+        "title": "SEC EDGAR 官方上市公司法定披露检索平台（10-K / 10-Q / 8-K / DEF 14A）",
+        "author": "U.S. Securities and Exchange Commission (SEC)",
+        "url": "https://www.sec.gov/edgar/searchedgar/companysearch",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国证监会法定信披平台，用于核查并购代理声明（DEF 14A）、公平意见书、商誉减值附注与高管薪酬条款。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "高估值公司 A（市盈率 `30` 倍，每股收益 `1.00` 元）以全换股方式高溢价收购低估值公司 B（独立市盈率 `12` 倍，收购报价市盈率 `16` 倍，控制权溢价 `33.3%`）。假设两家公司合并后没有任何经营或财务协同效应，交易完成后合并公司的 EPS 和 A 原股东每股真实内在价值分别会如何变化？",
+    "options": [
+      "合并 EPS 会因 P/E 差额机械大涨 +18.42%，但 A 原股东每股真实内在价值反而下跌 -5.26%（因无协同却支付了高额控制权溢价）。",
+      "既然没有协同效应，合并后 EPS 和每股真实内在价值必然同步下跌。",
+      "只要合并 EPS 大涨 +18.42%，A 原股东的每股真实内在价值也必然同步上涨 +18.42%。"
+    ],
+    "correctIndex": 0,
+    "explanation": "只要收购报价市盈率（`16` 倍）低于收购方市盈率（`30` 倍），全换股收购就必然在数学上拉高合并 EPS；但零协同下合并总价值并未增加，溢价部分实质上从 A 股东转移给了 B 股东，属于典型的“P/E 差额伪 EPS 增厚陷阱”。"
+  },
+  "concepts": [
+    "经营协同与财务协同估值",
+    "控制权溢价与赢家诅咒",
+    "现金收购与换股收购风险分担",
+    "P/E 差额导致的伪 EPS 增厚",
+    "并购整合失败与商誉减值"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成公司金融第 3 节编审：涵盖经营/财务协同估值、控制权溢价与赢家诅咒、纯 Python 伪 EPS 增厚与现金/换股全情景损益模拟、商誉减值与 SEC DEF 14A 排雷及 5 项概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "damodaran-corpfin": "218fc7c0f0ac2c03b0cb94c497ecc969ca102db81426c3d1cac40c79d025309f",
+      "damodaran-equity-valuation": "9ea08c122252a7b71b2bc64929d0d533c3a06cc689199c53b83cac151ab9e7fc",
+      "sec-edgar-guide": "a7983c943ba287d525efbf24211e2cef8873cccd82058ecc520f7bff68e625f7"
+    },
+    "sourceUrls": {
+      "damodaran-corpfin": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/corpfin.html",
+      "damodaran-equity-valuation": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html",
+      "sec-edgar-guide": "https://www.sec.gov/edgar/searchedgar/companysearch"
+    },
+    "contractHash": "f9af19cf1a7977291f7e742b736d8b90df7bbea8c20bfa711d26953734e1573d"
+  }
+}

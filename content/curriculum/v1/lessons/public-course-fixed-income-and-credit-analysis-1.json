@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-fixed-income-and-credit-analysis-1",
+      "version": "3.0.0",
+      "title": "债券定价、到期收益率（YTM）与利率期限结构：现金流折现与即期/远期曲线拔靴",
+      "subtitle": "内置 10 分钟速通卡：从净价/全价与应计利息拆解债券报价，直面到期收益率（YTM）再投资假定在陡峭曲线上的失真，用国债市价逐步拔靴零息即期利率与隐含远期利率曲线。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-1-goal-1",
+          "statement": "能手算附息债全价/净价与 YTM，指出 YTM 隐含“全部期间票息按同一利率再投资”在收益率曲线陡峭时的失真。",
+          "evidence": "完成附息债净价/全价结算推演、Newton 法 YTM 求解与陡峭曲线再投资路径对比，保留口径与失效边界。"
+        },
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-1-goal-2",
+          "statement": "能用国债市场价格逐步拔靴（Bootstrap）解出无套利零息即期利率曲线与隐含远期利率，解读利率曲线陡峭/倒挂的市场预期。",
+          "evidence": "用国债市场价格递推拔靴 1Y–4Y 零息贴现因子与隐含 1 年期远期利率，并辨析利率期限结构三假说。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-1-start-1",
+          "statement": "建议具备基础货币时间价值与现值折现直觉；对“利率上涨为何导致既有债券价格下跌”尚不熟悉的读者，可直接展开正文「10 分钟速通卡」快速补齐。",
+          "checkPrompt": "你在二级市场按到期收益率（YTM）为 `5.08%` 买入一只 4 年期、年付息 `6%` 的国债，并计划坚定持有至到期且发行人零违约。若随后 3 年市场短期利率始终停留在 `2.50%` 水平，你持有到期后实际实现（Realized）的年化复利收益率会怎样？",
+          "ifUnknown": "先完成起点自测暴露“买到期收益率等于锁定年化回报”的常见误区，再跟随净价全价拆解与拔靴代码逐步验证。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 35,
+        "max": 55,
+        "basis": "含债券利率反向速通卡、净价全价计算、YTM 再投资反例、国债拔靴与隐含远期纯 Python 求解。"
+      },
+      "materials": [
+        {
+          "id": "mit-15401-finance",
+          "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b"
+        },
+        {
+          "id": "treasury-yield-curve",
+          "version": "74b3d9e53913094597696dfdd2a01795124cf2164f87c27ea6f7fc432cc1db98"
+        },
+        {
+          "id": "investor-gov-bonds",
+          "version": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-fixed-income-and-credit-analysis-1-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "已知某无违约主权国债市场当前 3 只按年付息国债（面值 100 元）的实时全价如下：\n- **1 年期零息国债**：票息率 `0%`，市价 `97.5610` 元；\n- **2 年期附息国债**：票息率 `4.0%`，市价 `101.1700` 元；\n- **3 年期附息国债**：票息率 `4.5%`，市价 `100.4200` 元。\n\n请完成三步定价与曲线研判：\n1. **无套利即期利率拔靴**：依次求取 1 年、2 年、3 年期零息贴现因子 $$D(0,t)$$ 与零息即期利率 $$s_1, s_2, s_3$$；\n2. **隐含远期利率反推**：利用无套利恒等式 $$1 + f_{t-1,t} = \\frac{(1+s_t)^t}{(1+s_{t-1})^{t-1}}$$ 计算第 2 年隐含 1 年期远期利率 $$f_{1,2}$$ 与第 3 年隐含 1 年期远期利率 $$f_{2,3}$$；\n3. **YTM 再投资边界判断**：若市场另有一只 4 年期高息债（YTM = `5.08%`）与一只 4 年期零息债（YTM = `5.21%`），在未来短端利率维持低位时，哪一只的到期实际复利收益率不存在再投资偏差？原因是什么？",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "先由 1 年期零息债直接解出 $$D(0,1)=97.5610/100$$；再把 2 年期债首年 4 元票息用 $$D(0,1)$$ 折现扣除，剩余市值除以 104 即得 $$D(0,2)$$，以此类推！",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **逐步拔靴结果**：\n   - $$D(0,1) = 97.5610 / 100 = 0.975610$$，得 $$s_1 = 2.500\\%$$；\n   - $$D(0,2) = (101.1700 - 4 \\times 0.975610) / 104 = 0.935265$$，得 $$s_2 = (1/0.935265)^{1/2} - 1 = 3.403\\%$$；\n   - $$D(0,3) = (100.4200 - 4.5 \\times 0.975610 - 4.5 \\times 0.935265) / 104.5 = 0.878670$$，得 $$s_3 = (1/0.878670)^{1/3} - 1 = 4.406\\%$$。\n2. **隐含远期利率**：\n   - $$f_{1,2} = 1.03403^2 / 1.02500 - 1 = 4.314\\%$$；\n   - $$f_{2,3} = 1.04406^3 / 1.03403^2 - 1 = 6.441\\%$$。\n   隐含远期利率逐年大幅攀升，表明在纯粹预期假说下市场计价未来短端加息，或在流动性偏好假说下长端计入了显著期限溢价。\n3. **零息债无再投资偏差**：4 年期零息债期间没有任何票息流出，持有至到期的实际年化复利收益率严格锁定为买入时的 $$s_4 = 5.21\\%$$；高息债每年派发的票息必须按届时低利率再投资，实际复利收益会被拉低至 YTM 以下。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-fixed-income-and-credit-analysis-1-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-fixed-income-and-credit-analysis-1-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "你在二级市场按到期收益率（YTM）为 `5.08%` 买入一只 4 年期、年付息 `6%` 的国债，并计划坚定持有至到期且发行人零违约。若随后 3 年市场短期利率始终停留在 `2.50%` 水平，你持有到期后实际实现（Realized）的年化复利收益率会怎样？",
+      "transfer": {
+        "id": "public-course-fixed-income-and-credit-analysis-1-transfer",
+        "version": "3.0.0",
+        "prompt": "某日美国国债收益率曲线出现显著「倒挂」：1 年期零息即期利率 $$s_1 = 5.20\\%$$，2 年期零息即期利率 $$s_2 = 4.50\\%$$。有评论称“2 年期买国债比 1 年期利率还低 70 bp，一定是市场定价错误、存在无风险套利”。\n\n请先计算隐含的 1 年后开始的 1 年期远期利率 $$f_{1,2}$$，再用无套利定价原则与利率期限结构三假说反驳“倒挂必有套利”的误判。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的投研推演与量化依据",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "口径假设与失效边界",
+            "type": "text"
+          }
+        ],
+        "reference": "1. **隐含远期利率**：$$f_{1,2} = \\frac{1.045^2}{1.052} - 1 = 3.805\\%$$（仍严格为正，不存在负价格或违反贴现因子单调递减的无套利冲突）。\n2. **无套利检验**：检验套利看的是零息贴现因子是否满足 $$D(0,2) < D(0,1)$$ 且 $$f_{1,2} > 0$$（此处 $$D(0,1)=0.9506 > D(0,2)=0.9157$$），完全符合无套利条件。你无法用 1 年期锁定第 2 年的再投资利率——1 年后若央行降息至 3.80%，滚续 1 年期国债的两年总回报恰好等于今天直接锁定 2 年期 `4.50%`。\n3. **期限结构解读**：依据纯粹预期假说，倒挂反映市场预期未来经济降温、央行将在第 2 年大幅降息；依据市场分割/偏好栖息地假说，也可能是保险/养老金集中抢购长久期国债锁定长期收益、压低长端收益率所致。",
+        "assistancePolicy": "查看示范参考后与独立完成严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "净价/全价结算与 YTM 再投资边界识别",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆净价与全价，认为买入附息债持有到期必然严格赚到买入时的 YTM。"
+            },
+            {
+              "level": 1,
+              "description": "能计算应计利息与 YTM，但未量化指出陡峭曲线下不同票息再投资路径造成的实现收益偏移。"
+            },
+            {
+              "level": 2,
+              "description": "准确拆分净价/全价与应计利息，并用数值清晰证明 YTM 隐含恒定再投资假定在曲线陡峭或降息时会失真。"
+            }
+          ],
+          "remediation": "重读正文第一节与纯 Python 仿真结果，对比 4Y 6% 国债在 YTM、远期路径与 2.50% 低利率三种再投资假设下的期末终值差异。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-1-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "即期利率拔靴、隐含远期推演与期限结构解读",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "把附息债 YTM 直接当成零息即期利率，或误以为收益率曲线倒挂必然存在无风险套利。"
+            },
+            {
+              "level": 1,
+              "description": "能套用远期利率公式，但在由附息债市价递推剥离贴现因子时出错，或仅从单一假说解读曲线形态。"
+            },
+            {
+              "level": 2,
+              "description": "能严谨执行无套利拔靴算出零息即期曲线与隐含远期利率，并综合预期、流动性偏好与市场分割三假说解释陡峭与倒挂。"
+            }
+          ],
+          "remediation": "复跑正文第二节国债拔靴 Python 脚本，并核对倒挂曲线下贴现因子单调性与隐含远期利率的含义。",
+          "goalIds": [
+            "public-course-fixed-income-and-credit-analysis-1-goal-2"
+          ]
+        }
+      ],
+      "judgment": "固定收益定价与曲线建模采用分项量规自评，程序核验提交完整度；教学算例仅用于定价机理训练，不构成债券买卖建议或收益率承诺。"
+    },
+    "dataset": {
+      "id": "public-course-fixed-income-and-credit-analysis-1-scenario",
+      "version": "3.0.0",
+      "title": "1Y–4Y 国债市场报价拔靴、YTM 再投资路径与倒挂曲线隐含远期算例",
+      "provenance": "依据 MIT 15.401 Finance Theory I、美国财政部每日国债收益率曲线方法论与 SEC Investor.gov 债券指南构造的教学合成情境。",
+      "purpose": "训练学习者精准区分净价与全价、识别 YTM 再投资假定失效，并通过无套利拔靴由附息国债市价提取零息即期曲线与隐含远期利率。",
+      "grain": "4 只按年付息主权国债报价截面 + 1 只半年付息债券交割日应计利息明细。",
+      "coverage": "覆盖应计利息计算、Newton-Raphson YTM 求解、三种再投资路径对照、1Y–4Y 拔靴及倒挂曲线远期验证。",
+      "timeSemantics": "静态定价截面与持有至到期复利路径推演，严格限定于离线投研教学。",
+      "limitations": [
+        "教学拔靴采用整年付息国债简化模型；真实美债多为半年付息且采用 Actual/Actual 计息惯例，非关键期限需借助样条插值补点。",
+        "无套利远期利率在真实市场中还受回购融资成本、税收差异与交易买卖价差影响。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 债券定价、到期收益率（YTM）与利率期限结构：现金流折现与即期/远期曲线拔靴\n\n债券不是静态存单，而是价格随市场折现率实时波动的现金流合约。理解固定收益定价，须把报价拆清 **债券净价全价与应计利息**，识别 **到期收益率 YTM 再投资假定** 的隐性偏差，通过 **无套利即期利率拔靴 Bootstrapping** 提取 **隐含远期利率曲线**，并用 **利率期限结构三假说** 解读宏观预期。\n\n## 学完能做什么\n\n- 手算附息债全价/净价与 YTM，指出 YTM 隐含“全部期间票息按同一利率再投资”在收益率曲线陡峭时的失真。\n- 用国债市场价格逐步拔靴（Bootstrap）解出无套利零息即期利率曲线与隐含远期利率，解读利率曲线陡峭/倒挂的市场预期。\n\n## 【10 分钟速通卡】为什么市场利率一涨、手里已持有的债券价格就必须跌\n\n假设你去年按面值 `1,000` 元买入一只 5 年期国债，票面利率锁死 `3%`（年付息 `30` 元，到期还本 `1,000` 元）。今天央行加息，同期限新发国债票息升至 `5%`（年付息 `50` 元）。\n\n此时若想转让手里每年只给 `30` 元的旧债，新买家绝不会出 `1,000` 元——你必须一次性打折，把未来 4 年每年少拿的 `20` 元差额折现扣除（折价约 `71` 元、降至约 `929` 元），买家按 `929` 元买入后综合年化回报才能回到 `5%`。这就是固定收益铁律：**固息债分子的未来现金流早已写死，市场利率上涨推高分母折现率，债价必须下跌以匹配新市场回报**；反之降息时旧债溢价上涨。\n\n依据：[SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)\n\n## 一、债券净价全价与应计利息：看懂二级市场真实交割价\n\n在两付息日间交割债券时，卖方应获得自上期付息日至交割日累计的 **应计利息（Accrued Interest）**。为避免报价在付息日出现“锯齿跳空”，二级市场按 **净价（Clean Price）** 挂牌，实际结算按 **全价（Dirty Price）** 划款：\n\n$$\nP_{\\text{dirty}} = P_{\\text{clean}} + \\text{AI}, \\qquad \\text{AI} = C_{\\text{period}} \\times \\frac{\\text{已过天数}}{\\text{当期计息总天数}}\n$$\n\n例如一只面值 `100` 元、年息 `4.0%`、半年付息（每期 `2.00` 元）的国债：计息期 `182` 天，已过 `60` 天，屏幕净价 `98.5000` 元。则应计利息为 $$2.00 \\times 60 / 182 = 0.6593$$ 元，买方实付全价为 `99.1593` 元。厘清 **债券净价全价与应计利息** 的铁律在于：一切折现定价与 YTM 方程左侧代入的永远是买方实付全价。\n\n依据：[SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)\n\n## 二、现金流折现与到期收益率 YTM 再投资假定的隐性陷阱\n\n**到期收益率（YTM）** 是把全部未来票息 $$C_t$$ 与到期面值 $$M$$ 用同一个内部折现率 $$y$$ 折回全价的单一标尺：\n\n$$\nP_{\\text{dirty}} = \\sum_{t=1}^{N} \\frac{C_t}{(1 + y)^t} + \\frac{M}{(1 + y)^N}\n$$\n\n初学者常误以为“买一只 YTM 为 `5.08%` 的无违约国债持有到期，就稳赚年化 `5.08%` 复利”。这忽略了 **到期收益率 YTM 再投资假定** 的苛刻条件：除持有至到期外，中途每笔票息还必须恰好按同一 $$y$$ 再投资！在下方陡峭曲线上，一只 4 年期 `6%` 国债公允价 `103.2558` 元、YTM = `5.0801%`：\n- **恒定按 YTM 再投资**：4 年终值 `125.8916` 元，实现年化 `5.0801%`；\n- **按隐含远期升息路径再投资**：终值升至 `126.5060` 元，实现年化 **`5.2081%`**（严格等于 $$s_4$$，高出 YTM `+12.80 bp`）；\n- **短端停留在 `2.50%` 再投资**：终值跌至 `124.9151` 元，实现年化骤降至 **`4.8758%`**（低于 YTM `-20.44 bp`）。\n\n这组对照揭示了固定收益投研的第一道分水岭：除中途没有任何票息流出的零息债外，附息债的 YTM 仅仅是把跨期限现金流压缩成单一数字的报价速记符号，绝非承诺到手的复利回报率。当市场曲线陡峭或未来进入降息周期时，高票息债的再投资风险（Reinvestment Risk）会剧烈拉低最终实现收益——对跨期限无风险现金流真正严谨的折现标尺，必须是逐期独立的零息即期利率曲线。\n\n依据：[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 三、无套利即期利率拔靴 Bootstrapping 与隐含远期利率曲线\n\n按一价定律，同一时点到账的 `1` 元无风险现金流，无论来自 2 年期附息债的第 1 笔票息还是 1 年期零息国债的到期本金，在今天的现值必须完全相等，记作零息贴现因子 $$D(0,t) = (1 + s_t)^{-t}$$。由于中长期国债多为附息债，机构须采用 **无套利即期利率拔靴 Bootstrapping**，从最短期限开始由近及远逐层剥离 $$D(0,t)$$ 与零息即期利率 $$s_t$$；再由“直接买 $$t$$ 年零息债”与“买 $$t-1$$ 年零息债并锁定最后一年远期利率”终值必相等的无套利条件，反推 **隐含远期利率曲线** $$f_{t-1,t}$$：\n\n$$\nD(0,T) = \\frac{P_T - \\sum_{t=1}^{T-1} C_T D(0,t)}{M + C_T}, \\qquad 1 + f_{t-1,t} = \\frac{(1 + s_t)^t}{(1 + s_{t-1})^{t-1}} = \\frac{D(0,t-1)}{D(0,t)}\n$$\n\n以下纯 Python 脚本一站式完成应计利息核算、1Y–4Y 国债拔靴、隐含远期推导，以及 4Y `6%` 国债的 Newton YTM 与三路径再投资验证：\n\n```python\nface = 100.0\naccrued = (face * 0.04 / 2.0) * (60.0 / 182.0)\nprint(f\"Clean=98.5000 Accrued={accrued:.4f} Dirty={98.50 + accrued:.4f}\")\n\nbonds = [(1, 0.00, 97.5610), (2, 0.04, 101.1700), (3, 0.045, 100.4200), (4, 0.05, 99.6500)]\ndfs, spots = [], []\nfor T, cr, px in bonds:\n    c = face * cr\n    df_T = (px - sum(c * dfs[t] for t in range(T - 1))) / (face + c)\n    dfs.append(df_T); spots.append((1.0 / df_T) ** (1.0 / T) - 1.0)\n\nfwds = [spots[0]] + [((1 + spots[t]) ** (t + 1) / (1 + spots[t - 1]) ** t) - 1.0 for t in range(1, 4)]\nfor i in range(4):\n    print(f\"Y{i+1}: DF={dfs[i]:.6f} Spot={spots[i]*100:.3f}% Fwd={fwds[i]*100:.3f}%\")\n\nc6 = 6.0\npx6 = sum(c6 * dfs[t] for t in range(4)) + face * dfs[3]\ny = 0.045\nfor _ in range(30):\n    f = sum(c6 / (1 + y) ** (t + 1) for t in range(4)) + face / (1 + y) ** 4 - px6\n    df = sum(-(t + 1) * c6 / (1 + y) ** (t + 2) for t in range(4)) - 4 * face / (1 + y) ** 5\n    y -= f / df\n\nfv_ytm = sum(c6 * (1 + y) ** (3 - t) for t in range(4)) + face\nfv_fwd = face + sum(c6 * (dfs[t] / dfs[3]) for t in range(4))\nfv_low = sum(c6 * (1.025 ** (3 - t)) for t in range(4)) + face\nfor tag, fv in [(\"YTM\", fv_ytm), (\"Fwd\", fv_fwd), (\"Flat2.5%\", fv_low)]:\n    rcy = (fv / px6) ** 0.25 - 1.0\n    print(f\"{tag:8s}: FV={fv:.4f} Realized={rcy*100:.4f}% Diff={(rcy-y)*1e4:+.2f}bp\")\n```\n\n| 期限 | 市场附息国债报价 | 零息贴现因子 $$D(0,t)$$ | 零息即期利率 $$s_t$$ | 隐含 1 年远期 $$f_{t-1,t}$$ |\n|---:|---|---:|---:|---:|\n| 1 年期 | 0.0% 票息，市价 `97.5610` | `0.975610` | `2.500%` | `2.500%` |\n| 2 年期 | 4.0% 票息，市价 `101.1700` | `0.935265` | `3.403%` | `4.314%` |\n| 3 年期 | 4.5% 票息，市价 `100.4200` | `0.878670` | `4.406%` | `6.441%` |\n| 4 年期 | 5.0% 票息，市价 `99.6500` | `0.816212` | `5.208%` | `7.652%` |\n\n当即期曲线向上倾斜时，远期曲线必在其上方（边际增量拉高几何均值，如 $$f_{3,4} = 7.652\\% > s_4 = 5.208\\%$$）；一旦曲线 **倒挂**（如 `s_1 = 5.20% > s_2 = 4.50%`），隐含远期 $$f_{1,2} = 1.045^2 / 1.052 - 1 = 3.805\\%$$ 跌落至即期下方，但因贴现因子仍单调递减（`0.9506 > 0.9157`）且 $$f_{1,2} > 0$$，并不构成无风险套利。\n\n依据：[U.S. Department of the Treasury 每日国债收益率曲线与实际利率官方基准](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics)；[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 四、利率期限结构三假说：陡峭、平坦与倒挂背后的经济含义\n\n宏观投研通常借助 **利率期限结构三假说** 拆解收益率曲线形态的驱动力量：\n\n| 假说流派 | 核心机制 | 陡峭曲线解读 | 倒挂曲线解读 |\n|---|---|---|---|\n| **纯粹预期假说** | 远期利率等于未来短端利率的无偏预期，各期限可完全替代 | 市场预期经济走强或通胀回升、央行持续加息 | 市场预期经济衰退逼近、央行未来将被迫降息 |\n| **流动性偏好假说** | 长债利率敏感度高，投资者要求正 **期限溢价（Term Premium）** | 即使预期未来利率持平，正期限溢价也令常态曲线上倾 | 预期降息幅度大到压过正期限溢价，属强烈衰退信号 |\n| **市场分割 / 偏好栖息地** | 银行偏好短端、寿险养老金偏好长端，各段供需相对独立 | 短端流动性充裕而长端发债供给放量推高长端利率 | 长期机构集中抢购长债锁定久期或央行量化宽松压低长端 |\n\n由于期限溢价存在，常态远期利率系统性高于未来实现的短端利率；研判 10Y–2Y 倒挂时，须同步结合美国财政部 TIPS 实际利率与期限溢价拆分，避免单一路径误判。\n\n依据：[U.S. Department of the Treasury 每日国债收益率曲线与实际利率官方基准](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics)；[MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)\n\n## 使用时注意\n\n- 国债多用 `Actual/Actual`、公司债多用 `30/360` 计息惯例，实务折现须核对募集说明书的付息频次与计息基准；非标准期限与老券流动性折价需用样条或 Nelson-Siegel 模型平滑。\n- 本节国债报价与再投资算例仅用于定价机理教学，不构成债券买卖建议或收益承诺。\n\n参考权威来源：[MIT 15.401 Finance Theory I](https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/)；[U.S. Treasury 每日国债收益率曲线基准](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics)；[SEC Investor.gov 债券官方投教指南](https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds)。\n\n教学案例为合成金融研究情境，仅用于方法论训练，不构成投资建议。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "mit-15401-finance",
+        "version": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+        "title": "MIT 15.401: Finance Theory I (Andrew Lo, MIT OpenCourseWare)",
+        "author": "MIT OpenCourseWare · Andrew Lo",
+        "url": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "麻省理工学院经典金融理论公开课，系统讲授固定收益现金流折现、无套利一价定律、零息即期利率拔靴与隐含远期利率推导。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "treasury-yield-curve",
+        "version": "74b3d9e53913094597696dfdd2a01795124cf2164f87c27ea6f7fc432cc1db98",
+        "title": "U.S. Department of the Treasury 每日国债收益率曲线与实际利率官方基准",
+        "author": "U.S. Department of the Treasury",
+        "url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国财政部每日公布的国债平价收益率与实际利率官方统计基准，支撑即期/远期曲线拔靴与期限利差倒挂分析。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "investor-gov-bonds",
+        "version": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e",
+        "title": "SEC Investor.gov 固定收益与债券官方投教指南（定价、评级与赎回风险）",
+        "author": "SEC Office of Investor Education (Investor.gov)",
+        "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "美国证券交易委员会官方债券投资指南，阐明债券价格与利率反向关系、净价全价报价机制及再投资风险提示。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "你在二级市场按到期收益率（YTM）为 `5.08%` 买入一只 4 年期、年付息 `6%` 的国债，并计划坚定持有至到期且发行人零违约。若随后 3 年市场短期利率始终停留在 `2.50%` 水平，你持有到期后实际实现（Realized）的年化复利收益率会怎样？",
+    "options": [
+      "严格等于 5.08%，因为只要不提前卖出且发行人零违约，买入时的 YTM 就永久锁定了持有期年化复利回报。",
+      "显著低于 5.08%（本例跌至约 4.88%）—— 因为每年收到的 6% 票息只能按 2.50% 低利率再投资，打破了 YTM 隐含的恒定再投资假定。",
+      "高于 5.08%，因为市场利率下降会让债券二级市场价格上涨，从而自动抬高持有到期的复利收益。"
+    ],
+    "correctIndex": 1,
+    "explanation": "附息债的 YTM 隐含“中途全部票息均按同一 YTM 再投资至到期日”的苛刻假设。当未来短端利率停留在 2.50% 时，前 3 年派发的票息再投资收益大幅缩水，最终实现年化收益率从 5.08% 跌至 4.88%；二级市场中途价格上涨若不卖出并兑现，到期仍只按面值 100 偿还。"
+  },
+  "concepts": [
+    "债券净价全价与应计利息",
+    "到期收益率 YTM 再投资假定",
+    "无套利即期利率拔靴 Bootstrapping",
+    "隐含远期利率曲线",
+    "利率期限结构三假说"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成固定收益第 1 节编审：内置债券利率反向关系 10 分钟速通卡、净价全价与应计利息拆分、YTM 再投资失真反例、可执行纯 Python 拔靴与远期曲线程序及 5 项星图概念锚点。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "mit-15401-finance": "ca19097d42023155e035af9ff576e5efe54f3ce393e4cf43a101328d9e6f698b",
+      "treasury-yield-curve": "74b3d9e53913094597696dfdd2a01795124cf2164f87c27ea6f7fc432cc1db98",
+      "investor-gov-bonds": "37946deb2bb327107e236898764d2150b170ce59336a51e51f1068860db1aa3e"
+    },
+    "sourceUrls": {
+      "mit-15401-finance": "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+      "treasury-yield-curve": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+      "investor-gov-bonds": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds"
+    },
+    "contractHash": "ae40dd3b884c7498cb7a8ccd748d753cb66ae0de0343cb158fe67b3658f637e9"
+  }
+}

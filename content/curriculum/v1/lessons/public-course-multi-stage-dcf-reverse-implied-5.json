@@ -1,0 +1,234 @@
+{
+  "snapshot": {
+    "unit": {
+      "id": "public-course-multi-stage-dcf-reverse-implied-5",
+      "version": "3.0.0",
+      "title": "反向 DCF 与市场隐含预期投资：由股价倒推隐含增速边界，区分好公司与好价格",
+      "subtitle": "内置终值隐含稳态增长解析解深读卡：倒转 DCF 箭头把当下市值当已知输入，用二分法反解市场隐含的 10 年营收增速与利润率等值边界，对标行业历史基础比率量化真实安全边际。",
+      "domain": "金融与投资研究",
+      "status": "internal-draft",
+      "author": "学习中心 D81 一手权威来源与金融投研闭环深度精编",
+      "goals": [
+        {
+          "id": "public-course-multi-stage-dcf-reverse-implied-5-goal-1",
+          "statement": "能将当前市场价格作为已知输入，通过数值求解反推出股价背后隐含的未来 10 年营收增速与目标利润率组合。",
+          "evidence": "编写纯 Python 二分法反向 DCF 求解器，在给定市场 EV、WACC 与资本效率约束下，精确求解不同目标利润率对应的 10 年隐含营收复合增速边界。"
+        },
+        {
+          "id": "public-course-multi-stage-dcf-reverse-implied-5-goal-2",
+          "statement": "能把市场隐含预期与行业历史基础比率（Base Rate）比对，系统区分“基本面极好但预期打满的好公司”与“具真实安全边际的好价格”。",
+          "evidence": "将两类企业的市场隐含增速对标行业历史基础比率并运行 5,000 路径概率安全边际评估，定量划分好公司预期打满、好价格安全边际与价值陷阱三类格局。"
+        }
+      ],
+      "prerequisites": [
+        {
+          "id": "public-course-multi-stage-dcf-reverse-implied-5-start-1",
+          "statement": "建议已完成本课前 4 节，熟悉三阶段资本效率 DCF 与 WACC 参数体系；对稳态隐含增长代数解析解感兴趣者，可按需展开正文「可选深读」卡片。",
+          "checkPrompt": "两家基期营收同为 `50 亿元` 的制造科技企业：「耀光科技」质地极佳（预计未来 10 年中枢增速 `13%`、目标利润率 `22%`），但当前市场 EV 高达 `370 亿元`，反向 DCF 显示其隐含 10 年复合增速高达 `20.38%`；「稳健精密」质地稳健（预计中枢增速 `9%`、目标利润率 `18%`），市场 EV 仅 `115 亿元`，隐含增速仅 `6.31%`。按期望投资框架，哪家拥有更扎实的概率安全边际？",
+          "ifUnknown": "先完成起点判断直面「好公司不等于好价格」的预期差逻辑，再通过正文反向 DCF 求解器与基础比率对标彻底吃透。"
+        }
+      ],
+      "estimatedMinutes": {
+        "min": 40,
+        "max": 60,
+        "basis": "含反向 DCF 预期边界矩阵、终值隐含稳态增长解析解深读卡、历史基础比率 Base Rate 对标、好公司 vs 好价格四象限及纯 Python 二分求解与概率安全边际仿真。"
+      },
+      "materials": [
+        {
+          "id": "damodaran-equity-valuation",
+          "version": "9ea08c122252a7b71b2bc64929d0d533c3a06cc689199c53b83cac151ab9e7fc"
+        },
+        {
+          "id": "damodaran-blog-rss",
+          "version": "b02cfa2ea9c888341e114f17c2e28a7479eb0c896d6d22f5316e7f34277a7684"
+        },
+        {
+          "id": "cfa-research-foundation",
+          "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+        }
+      ],
+      "activities": [
+        {
+          "id": "public-course-multi-stage-dcf-reverse-implied-5-practice",
+          "version": "3.0.0",
+          "type": "scenario-judgment",
+          "instructions": "请运用反向 DCF 求解逻辑与期望投资思维，对两家基期营收同为 `50 亿元`（销售资本比 `2.2`、$$\\text{WACC} = 9.0\\%$$、永续增速 `3.0%`）的合成企业做预期差与安全边际评估：\n\n- **「耀光科技」**（行业公认明星龙头）：当前市场 EV `370 亿元`（市值 `380 亿元`、现金 `20 亿元`、债务 `10 亿元`），稳态 $$\\text{ROIC} = 15\\%$$。投研调研认为其未来 10 年最现实的经营轨迹是年化营收增速 `13% ± 3.5%`、目标营业利润率 `22% ± 2.5%`。\n- **「稳健精密」**（短期受板块冷落的隐形冠军）：当前市场 EV `115 亿元`（市值 `125 亿元`、现金 `25 亿元`、债务 `15 亿元`），稳态 $$\\text{ROIC} = 14\\%$$。调研认为其合理经营轨迹是年化营收增速 `9% ± 3.0%`、目标营业利润率 `18% ± 2.0%`。\n\n请完成三步投研推演：\n1. **反推市场隐含预期边界**：在给定目标利润率下（「耀光科技」`18%/22%/26%`；「稳健精密」`16%/18%/20%`），读出两家公司现价背后暗含的 10 年营收 CAGR 与第 10 年营收体量；\n2. **基础比率（Base Rate）核验**：对照成熟上市公司历史经验（营收达 `50 亿元` 体量后，能连续 10 年维持 `20%` 以上复合增速的公司不足前 `5%` 尾部），评估哪家公司的市场隐含预期近乎「完美定价」；\n3. **概率安全边际诊断**：结合 5,000 路径蒙特卡洛分布结果，说明为何「买对基本面极好的耀光科技」反而可能面临严重亏损，而「买质地略逊但预期偏低的稳健精密」拥有非对称赔率。",
+          "hints": [
+            {
+              "id": "practice-hint",
+              "text": "反向 DCF 不再猜股价，而是问「当下股价在赌公司未来做到什么程度」。把市场隐含增速与历史基础比率（Base Rate）比对，能极大抑制投研中只看故事不看赔率的乐观偏误。",
+              "kind": "hint"
+            },
+            {
+              "id": "practice-reference",
+              "text": "1. **市场隐含预期边界**：「耀光科技」按 `22%` 目标利润率倒推，现价 `370 亿元` 隐含 10 年营收复合增速高达 **`20.38%`**（第 10 年营收须暴涨至 `319.5 亿元`），即便利润率奇迹般升至 `26%` 仍需 `17.89%` 复利；而「稳健精密」按 `18%` 利润率倒推，现价 `115 亿元` 仅隐含 **`6.31%`** 复合增速（第 10 年营收仅需 `92.2 亿元`）。\n2. **基础比率对标**：`50 亿元` 基座连续 10 年跑出 `20%+` 复利处于历史统计极窄尾部（不足 `5%` 概率），「耀光科技」已把十年超常增长全部提前透支进股价，属于典型「好公司但预期打满」；「稳健精密」`6.31%` 的门槛甚至低于行业历史中位增速，容错空间充裕。\n3. **概率安全边际**：在各自现实经营先验下，5,000 路径仿真显示「耀光科技」内在价值中位数仅 `211.3 亿元`（中位下行 `-42.9%`），价值高于现价 `370 亿元` 的概率仅 **`2.7%`**；「稳健精密」内在价值中位数 `131.7 亿元`（中位上行 `+14.5%`），价值高于现价 `115 亿元` 的安全边际概率高达 **`71.5%`**。预期差而非绝对增速高低，才是回报的真正源泉。",
+              "kind": "reference"
+            }
+          ],
+          "evaluation": {
+            "id": "public-course-multi-stage-dcf-reverse-implied-5-rubric",
+            "version": "3.0.0"
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "id": "public-course-multi-stage-dcf-reverse-implied-5-rubric",
+      "version": "3.0.0",
+      "baselinePrompt": "两家基期营收同为 `50 亿元` 的制造科技企业：「耀光科技」质地极佳（预计未来 10 年中枢增速 `13%`、目标利润率 `22%`），但当前市场 EV 高达 `370 亿元`，反向 DCF 显示其隐含 10 年复合增速高达 `20.38%`；「稳健精密」质地稳健（预计中枢增速 `9%`、目标利润率 `18%`），市场 EV 仅 `115 亿元`，隐含增速仅 `6.31%`。按期望投资框架，哪家拥有更扎实的概率安全边际？",
+      "transfer": {
+        "id": "public-course-multi-stage-dcf-reverse-implied-5-transfer",
+        "version": "3.0.0",
+        "prompt": "传统百货企业「暮色百货」当前估值倍数极低（$$\\text{EV}/\\text{NOPAT}_1 = 9.5$$ 倍，低于市场无增长基准 $$1/\\text{WACC} = 1/0.09 = 11.11$$ 倍）。一位只看低倍数的投资者宣称「市场已经按负增长给它定价，只要营收还能保持 `+2%` 正增长就稳赚估值修复」。但财报拆解显示，该百货在电商冲击下真实稳态 $$\\text{ROIC}$$ 已跌至 `6.0%`（严格低于 $$\\text{WACC} = 9.0\\%$$）。\n\n请调用「可选深读」中的稳态隐含增长解析解，精准诊断为何这是一家典型的「价值陷阱」而非低估机会。",
+        "fields": [
+          {
+            "id": "reasoning",
+            "label": "你的解析解推导与价值陷阱机理",
+            "type": "text"
+          },
+          {
+            "id": "uncertainty",
+            "label": "促使价值陷阱反转的催化边界",
+            "type": "text"
+          }
+        ],
+        "reference": "把参数代入稳态隐含增长解析解 $$g^* = (M \\cdot \\text{WACC} - 1) / (M - 1/\\text{ROIC})$$，立刻看穿陷阱真相：\n1. **分子分母双负反转**：这里 $$M \\cdot \\text{WACC} - 1 = 9.5 \\times 0.09 - 1 = -0.145$$，而 $$M - 1/\\text{ROIC} = 9.5 - 16.6667 = -7.1667$$，两者相除恰得 $$g^* = +2.02\\%$$！\n2. **经济含义震撼反转**：当 $$\\text{ROIC} < \\text{WACC}$$ 时，企业每多做一分钱再投资都在做负 NPV 毁灭价值——市场给它 `9.5 倍` 折价（低于无增长的 `11.11 倍`），并不是在错误地给它定负增长，而是理性定价了「管理层仍把钱投进 `6%` 低回报业务去维持 `+2%` 规模扩张」带来的价值折损！\n3. **反转边界**：对这类价值陷阱，营收继续盲目扩张反而雪上加霜；真正能释放价值的催化不是追求增长，而是停止低回报再投资（把现金全部回购或分红，让 $$g \\to 0$$、倍数向 `11.11 倍` 靠拢）或彻底剥离低效资产修复 ROIC 至 WACC 之上。",
+        "assistancePolicy": "查看示范参考后与独立作答严格分开记录。"
+      },
+      "criteria": [
+        {
+          "id": "criterion-1",
+          "label": "反向 DCF 数值反解与等值预期边界构建",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "只会正向猜参数算单点目标价，不会将当前市场价格作为已知输入反解市场隐含预期。"
+            },
+            {
+              "level": 1,
+              "description": "理解反向 DCF 概念，但只反推单一增速而忽略利润率与资本效率的联合等值边界。"
+            },
+            {
+              "level": 2,
+              "description": "能用二分法数值求解完整「隐含营收增速 × 目标利润率」前沿，并熟练运用稳态解析解洞察不同 ROIC 区间下的隐含增长含义。"
+            }
+          ],
+          "remediation": "重读正文第一章与「可选深读」的稳态解析解，复跑纯 Python 二分法求解器核验两家企业的预期边界。",
+          "goalIds": [
+            "public-course-multi-stage-dcf-reverse-implied-5-goal-1"
+          ]
+        },
+        {
+          "id": "criterion-2",
+          "label": "基础比率对标、概率安全边际与价值陷阱辨析",
+          "anchors": [
+            {
+              "level": 0,
+              "description": "混淆「好公司」与「好价格」，或误以为表观倍数低就天然具备安全边际。"
+            },
+            {
+              "level": 1,
+              "description": "知道要对比预期差与安全边际，但缺乏行业历史基础比率（Base Rate）与概率量化依据，也未识别低 ROIC 价值陷阱。"
+            },
+            {
+              "level": 2,
+              "description": "能用历史 Base Rate 检验市场隐含增速的可达性，通过蒙特卡洛概率安全边际清晰划分好公司预期打满、好价格与价值陷阱三类格局。"
+            }
+          ],
+          "remediation": "复核正文第二、三章的「耀光科技 vs 稳健精密」概率分布对比表及「暮色百货」低 ROIC 陷阱剖析。",
+          "goalIds": [
+            "public-course-multi-stage-dcf-reverse-implied-5-goal-2"
+          ]
+        }
+      ],
+      "judgment": "基本面估值分析采用分项量规自评，程序核验关键作答完整度；所有算例均为教学合成情境，不构成任何证券投资建议或收益承诺。"
+    },
+    "dataset": {
+      "id": "public-course-multi-stage-dcf-reverse-implied-5-scenario",
+      "version": "3.0.0",
+      "title": "耀光科技、稳健精密与暮色百货反向 DCF 隐含预期前沿及概率安全边际情境",
+      "provenance": "基于 NYU Stern Aswath Damodaran 市场隐含估值框架、Michael Mauboussin《Expectations Investing》理念及 CFA Institute RPC 专题构造的教学合成情境。",
+      "purpose": "训练学习者倒转估值因果箭头，用数值二分法反推市场隐含增速与利润率边界，并对标基础比率量化概率安全边际。",
+      "grain": "两家企业 3 档利润率隐含 10 年 CAGR 前沿 + 4 组稳态解析解对照 + 5,000 路径概率安全边际仿真。",
+      "coverage": "覆盖反向 DCF 求解、隐含增速与利润率等值前沿、稳态增长解析解、基础比率 Base Rate、概率安全边际与价值陷阱辨析。",
+      "timeSemantics": "当前市场价格 T0 反推未来 10 年隐含复合增速与稳态终值，严格用于方法论训练。",
+      "limitations": [
+        "反向 DCF 依赖外部给定的 WACC 与销售资本比基准；若折现率设定本身存在偏差，反解出的隐含营收增速也会同步偏移。",
+        "历史行业基础比率反映的是过往样本分布，面对罕见的平台型技术范式革命时，极少数赢家确实可能突破历史 95% 分位，须结合微观护城河综合研判。"
+      ],
+      "fields": [],
+      "files": []
+    },
+    "lesson": "# 反向 DCF 与市场隐含预期投资：由股价倒推隐含增速边界，区分好公司与好价格\n\n传统正向 DCF 最大的软肋在于「确认偏误」：分析师一旦在心里喜欢上某家明星公司，总能不知不觉微调增速和利润率，直到算出一个高出市价 `30%` 的漂亮目标价。以 Michael Mauboussin 与 Alfred Rappaport 为代表的「**期望投资 Expectations Investing**」学派以及 Aswath Damodaran 的市场隐含估值方法，彻底倒转了这一箭头——不再从猜测参数推演股价，而是把**当下市场价格作为唯一客观的已知事实**，反过来追问：「市场今天出这个价钱，到底在赌这家公司未来十年做到多快、多赚？」本节带你搭建纯 Python「**反向 DCF 市场隐含预期**」求解器，用历史基础比率与概率分布划清好公司、好价格与价值陷阱的边界。\n\n## 学完能做什么\n\n本节立足 **期望投资 Expectations Investing** 视角：\n\n- 将当前市场价格作为已知输入，通过数值求解反推出股价背后隐含的未来 10 年营收增速与目标利润率组合。\n- 把市场隐含预期与行业历史基础比率（Base Rate）比对，系统区分“基本面极好但预期打满的好公司”与“具真实安全边际的好价格”。\n\n## 一、反向 DCF 市场隐含预期与隐含营收增速与利润率边界\n\n正向 DCF 回答的是 $$\\text{EV} = f(g_{10}, m_{\\text{target}}, \\text{WACC}, \\text{S2C})$$，而「**反向 DCF 市场隐含预期**」固定左端市场隐含企业价值 $$\\text{EV}_{\\text{mkt}} = \\text{总市值} + \\text{总债务} + \\text{少数股东权益} - \\text{非经营性现金}$$，在合理锚定资本成本与销售资本比后，用数值二分法求解满足 $$f(g^*, m_{\\text{target}}) = \\text{EV}_{\\text{mkt}}$$ 的等值前沿——即「**隐含营收增速与利润率边界**」。由于单个价格对应一整条「增速—利润率权衡曲线」，反解出的不是死板的一点，而是直观的等值前沿表。\n\n我们对比两家基期营收同为 `50 亿元`（$$\\text{WACC} = 9.0\\%$$、永续增速 `3.0%`、销售资本比 `2.2`、税率 `25%`）的合成企业：「耀光科技」（公认优质成长龙头，市场 EV `370 亿元`，稳态 $$\\text{ROIC} = 15\\%$$）与「稳健精密」（暂遭冷落的隐形冠军，市场 EV `115 亿元`，稳态 $$\\text{ROIC} = 14\\%$$）：\n\n| 对比维度 | 耀光科技（市场 EV `370 亿`） | 稳健精密（市场 EV `115 亿`） |\n|---|---|---|\n| 偏低利润率情景隐含 10Y CAGR | 目标利润率 `18%` -> **`23.54%`**（Y10 营收 `414.0 亿`） | 目标利润率 `16%` -> **`8.02%`**（Y10 营收 `108.2 亿`） |\n| **基准利润率情景隐含 10Y CAGR** | **目标利润率 `22%` -> `20.38%`**（Y10 营收 `319.5 亿`） | **目标利润率 `18%` -> `6.31%`**（Y10 营收 `92.2 亿`） |\n| 偏高利润率情景隐含 10Y CAGR | 目标利润率 `26%` -> **`17.89%`**（Y10 营收 `259.3 亿`） | 目标利润率 `20%` -> **`4.83%`**（Y10 营收 `80.1 亿`） |\n\n一经倒推，迷雾散尽：「耀光科技」现价要求它从 `50 亿元` 基座出发，即便营业利润率冲到 `22%`，仍须连续 10 年保持 **`20.38%`** 复合增速把规模翻逾六倍；而「稳健精密」在 `18%` 利润率下，现价只要求未来 10 年跑出 **`6.31%`** 复利即可回本。\n\n依据：[NYU Stern Equity Valuation & Special Assets (Aswath Damodaran)](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html)\n\n## 【可选深读】价值投资与期望投资视角下的终值隐含稳态增长解析解\n\n若想一眼穿透稳态倍数背后的增长预期，可从 ROIC 锁定下的企业价值恒等式直接求得解析解。令当前企业价值对明年税后经营利润倍数为 $$M = \\text{EV} / \\text{NOPAT}_1$$，由：\n\n$$\nM = \\frac{1 - g^* / \\text{ROIC}}{\\text{WACC} - g^*} \\implies M \\cdot \\text{WACC} - M g^* = 1 - \\frac{g^*}{\\text{ROIC}}\n$$\n\n移项整理即得**终值隐含稳态增长率精确解析解**：\n\n$$\ng^* = \\frac{M \\cdot \\text{WACC} - 1}{M - \\frac{1}{\\text{ROIC}}}\n$$\n\n这一简洁公式将「价值投资」与「期望投资」彻底统一起来，揭示出三大截然不同的定价区制（设 $$\\text{WACC} = 9.0\\%$$，无增长基准倍数 $$1/\\text{WACC} = 11.11$$ 倍）：\n\n1. **创造价值高增长区制（$$\\text{ROIC} = 15\\% > \\text{WACC}$$）**：当市场给予 `16.0 倍` 时，解析解得 $$g^* = +4.71\\%$$，市场正在为护城河内的价值创造支付高溢价；当倍数正好等于 `11.11 倍` 时，$$g^* = 0.00\\%$$（现价仅买到存量无增长价值，未来一切创造价值的增长相当于免费期权）；当倍数跌至 `9.0 倍` 时，$$g^* = -8.14\\%$$，市场已按大幅萎缩悲观定价。\n2. **无护城河中性区制（$$\\text{ROIC} = \\text{WACC}$$）**：分母与分子同步坍缩，无论增长多快，合理倍数严格锁死在 `11.11 倍`。\n3. **价值陷阱反转区制（$$\\text{ROIC} = 6\\% < \\text{WACC}$$）**：若某传统企业倍数跌至 `9.5 倍`（低于 `11.11 倍`），代入公式得分子 `-0.145`、分母 `-7.167`，相除竟得 $$g^* = +2.02\\%$$！表面看似便宜的 `9.5 倍` 并非悲观低估，而是理性惩罚管理层把钱继续投入低回报业务所造成的价值毁灭。\n\n依据：[CFA Institute Research and Policy Center 投研专题库](https://rpc.cfainstitute.org/)\n\n## 二、基础比率对标、安全边际概率量化与价值陷阱与预期差识别\n\n算出市场隐含增速后，第二步是引入外部视角——对照**行业历史基础比率（Base Rate）**。Mauboussin 对全球数千家上市公司数十年财务史的实证统计表明：营收达到一定规模（如 `50 亿元` 级）的企业，未来 10 年能够维持 `20%` 以上复合增速的样本落在极端尾部（通常不足 `5%`），绝大多数成长股在基数扩大后都会向 `6%–12%` 中枢均值回归。内部叙事往往盲目自信，而历史基础比率能强迫我们回答：凭什么这家公司能跻身历史前 `5%` 的奇迹？\n\n把「现实基本面先验分布」与「市场隐含价格」碰撞，就能完成「**安全边际概率量化**」与「**价值陷阱与预期差识别**」。价值投资的精髓从来不是「买增速最快的公司」，而是买入**市场隐含预期显著低于现实大概率轨迹**的标的。下面的纯 Python 脚本完整实现反向 DCF 二分法求解器、稳态解析解与 `5,000` 路径概率安全边际引擎：\n\n```python\nimport random\n\ndef forward_ev(rev0, cagr10, target_m, wacc=0.09, g_t=0.03, s2c=2.2, tax=0.25, roic_t=0.14):\n    rev, pv_exp = rev0, 0.0\n    for t in range(1, 11):\n        rev_n = rev * (1 + cagr10)\n        m_t = 0.16 + (target_m - 0.16) * (t / 10.0)\n        fcff = rev_n * m_t * (1 - tax) - (rev_n - rev) / s2c\n        pv_exp += fcff / ((1 + wacc) ** t); rev = rev_n\n    fcff11 = rev * (1 + g_t) * target_m * (1 - tax) * (1 - g_t / roic_t)\n    return pv_exp + (fcff11 / (wacc - g_t)) / ((1 + wacc) ** 10)\n\ndef solve_implied_cagr(target_ev, rev0, target_m, roic_t):\n    lo, hi = -0.15, 0.60\n    for _ in range(80):\n        mid = 0.5 * (lo + hi)\n        if forward_ev(rev0, mid, target_m, roic_t=roic_t) < target_ev: lo = mid\n        else: hi = mid\n    return 0.5 * (lo + hi)\n\n# 1. 反向 DCF 等值预期前沿 (耀光科技 vs 稳健精密)\nfor tag, ev_m, roic_t, ms in [(\"耀光科技\", 370.0, 0.15, [0.18, 0.22, 0.26]), (\"稳健精密\", 115.0, 0.14, [0.16, 0.18, 0.20])]:\n    res = [f\"m={m*100:.0f}%->g={solve_implied_cagr(ev_m, 50.0, m, roic_t)*100:.2f}%\" for m in ms]\n    print(f\"反向前沿 {tag}(EV={ev_m:.0f}亿) | \" + \" | \".join(res))\n\n# 2. 稳态解析解验证 g* = (M*WACC - 1) / (M - 1/ROIC)\nfor roic_s, M in [(0.15, 16.0), (0.15, 11.1111), (0.15, 9.0), (0.06, 9.5)]:\n    print(f\"解析解 | ROIC={roic_s*100:.0f}% M={M:5.2f}x -> 隐含稳态g*={(M*0.09-1)/(M-1/roic_s)*100:+.2f}%\")\n\n# 3. 5,000 路径概率安全边际 (现实经营先验 vs 市场价格)\nrng = random.Random(2026)\nfor tag, ev_m, mg, sg, mm, sm, rt in [(\"耀光科技\", 370.0, 0.13, 0.035, 0.22, 0.025, 0.15),\n                                      (\"稳健精密\", 115.0, 0.09, 0.030, 0.18, 0.020, 0.14)]:\n    evs = sorted(forward_ev(50.0, max(-0.02, min(0.30, rng.gauss(mg, sg))),\n                            max(0.08, min(0.32, rng.gauss(mm, sm))),\n                            wacc=max(0.075, min(0.115, rng.triangular(0.080, 0.105, 0.090))), roic_t=rt)\n                 for _ in range(5000))\n    p_mos = sum(v > ev_m for v in evs) / len(evs) * 100\n    print(f\"安全边际 {tag} | P10={evs[500]:.1f} P50={evs[2500]:.1f} P90={evs[4500]:.1f} | P(IV>现价)={p_mos:.1f}% 中位空间={(evs[2500]/ev_m-1)*100:+.1f}%\")\n```\n\n仿真结果把「好公司」与「好价格」的分野刻画得淋漓尽致：「耀光科技」基本面增速与利润率全面领先，但现实分布中位数仅 `211.3 亿元`（P90 也仅 `307.7 亿元`），内在价值跑赢现价 `370 亿元` 的概率只有 **`2.7%`**，中位空间为 **`-42.9%`**——任何轻微业绩不及预期都会触发杀估值戴维斯双杀；反观「稳健精密」，虽然绝对增速平实，但现价 `115 亿元` 显著低于现实分布中位数 `131.7 亿元`（P90 达 `179.4 亿元`），概率安全边际高达 **`71.5%`**，呈现出下行受限、上行打开的非对称预期差。同时牢记第三象限的「暮色百货」警示：低估值倍数若叠加 $$\\text{ROIC} < \\text{WACC}$$ 与持续盲目再投资，绝非好价格，而是典型的价值陷阱。\n\n依据：[Aswath Damodaran (NYU Stern) Musings on Markets 估值专栏流](https://aswathdamodaran.blogspot.com/feeds/posts/default)\n\n## 使用时注意\n\n- 反向 DCF 反解出的隐含增速强烈依赖外部设定的 WACC 与销售资本比；若错估折现率，倒推门槛也会整体漂移，实务中应同步测试多组 WACC 下的隐含边界。\n- 历史基础比率反映平均规律，极少数拥有强网络效应或范式级创新的企业确实可能跑进 95% 极端尾部，研究时须结合微观护城河证据而非机械否定一切高估值。\n- 概率安全边际是先验分布下的量化决策纪律，绝不构成投资收益承诺或具体证券买卖建议。\n\n参考权威来源：[NYU Stern Equity Valuation](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html)；[Musings on Markets](https://aswathdamodaran.blogspot.com/feeds/posts/default)；[CFA Institute Research and Policy Center](https://rpc.cfainstitute.org/)。\n\n教学案例为合成金融投研情境，仅用于估值方法论训练，不构成任何具体证券买卖建议或收益承诺。内容已按公开权威来源核对，尚未领域专家最终认证。",
+    "materials": [
+      {
+        "id": "damodaran-equity-valuation",
+        "version": "9ea08c122252a7b71b2bc64929d0d533c3a06cc689199c53b83cac151ab9e7fc",
+        "title": "NYU Stern Equity Valuation & Special Assets (Aswath Damodaran)",
+        "author": "NYU Stern · Aswath Damodaran",
+        "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "奠定资本效率约束下的多阶段企业估值函数与市场隐含参数反演底层公式。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "damodaran-blog-rss",
+        "version": "b02cfa2ea9c888341e114f17c2e28a7479eb0c896d6d22f5316e7f34277a7684",
+        "title": "Aswath Damodaran (NYU Stern) Musings on Markets 估值专栏流",
+        "author": "NYU Stern · Damodaran",
+        "url": "https://aswathdamodaran.blogspot.com/feeds/posts/default",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "大量一线公司案例演示如何从市场股价倒推隐含增速与利润率预期，区分优质企业与过热定价。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      },
+      {
+        "id": "cfa-research-foundation",
+        "version": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34",
+        "title": "CFA Institute Research and Policy Center 投研专题库",
+        "author": "CFA Institute RPC",
+        "url": "https://rpc.cfainstitute.org/",
+        "locator": "参见正文各章节出处与文末参考权威来源",
+        "teachingUse": "支撑期望投资（Expectations Investing）、行业基础比率（Base Rate）与安全边际量化分析框架。",
+        "access": "公开网页",
+        "checkedAt": "2026-12-03"
+      }
+    ],
+    "files": {},
+    "rulesVersion": "fixed-learning-v1"
+  },
+  "entryCheck": {
+    "question": "两家基期营收同为 `50 亿元` 的制造科技企业：「耀光科技」质地极佳（预计未来 10 年中枢增速 `13%`、目标利润率 `22%`），但当前市场 EV 高达 `370 亿元`，反向 DCF 显示其隐含 10 年复合增速高达 `20.38%`；「稳健精密」质地稳健（预计中枢增速 `9%`、目标利润率 `18%`），市场 EV 仅 `115 亿元`，隐含增速仅 `6.31%`。按期望投资框架，哪家拥有更扎实的概率安全边际？",
+    "options": [
+      "「稳健精密」拥有更扎实的概率安全边际——其市场隐含增速门槛（6.31%）显著低于现实中枢（9%），而「耀光科技」现价已透支远超现实的 20.38% 极端增速预期。",
+      "「耀光科技」拥有更高安全边际——因为好公司只要增速绝对值更高（13% > 9%），长期持有就一定跑赢稳健公司。",
+      "两家安全边际相同——因为有效市场已经完美定价了它们未来的全部成长性差异。"
+    ],
+    "correctIndex": 0,
+    "explanation": "期望投资的核心是区分「好公司」与「好价格」。本节 5,000 路径概率仿真显示，耀光科技内在价值跑赢现价 370 亿元的概率仅 2.7%（中位下行 -42.9%），而稳健精密跑赢现价 115 亿元的安全边际概率高达 71.5%（中位上行 +14.5%）。"
+  },
+  "concepts": [
+    "反向 DCF 市场隐含预期",
+    "隐含营收增速与利润率边界",
+    "期望投资 Expectations Investing",
+    "安全边际概率量化",
+    "价值陷阱与预期差识别"
+  ],
+  "review": {
+    "status": "editor-reviewed",
+    "note": "已完成进阶估值第 5 节创建：内置终值隐含稳态增长解析解可选深读卡、纯 Python 二分法反向 DCF 等值前沿求解器、历史基础比率 Base Rate 对标与 5,000 路径概率安全边际及价值陷阱解析，5 项星图概念全部精准锚定。",
+    "reviewedAt": "2026-12-03T06:30:00.000Z",
+    "sourceHashes": {
+      "damodaran-equity-valuation": "9ea08c122252a7b71b2bc64929d0d533c3a06cc689199c53b83cac151ab9e7fc",
+      "damodaran-blog-rss": "b02cfa2ea9c888341e114f17c2e28a7479eb0c896d6d22f5316e7f34277a7684",
+      "cfa-research-foundation": "814886b365f7ff8efd51cb25cf000bd1fc62d165cfb9ea5b5dd26dde6b398a34"
+    },
+    "sourceUrls": {
+      "damodaran-equity-valuation": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/equity.html",
+      "damodaran-blog-rss": "https://aswathdamodaran.blogspot.com/feeds/posts/default",
+      "cfa-research-foundation": "https://rpc.cfainstitute.org/"
+    },
+    "contractHash": "bdaa32aeb10cb4405f2ced930a80aaa65631cf1392800576ae9b8a56a685f3d0"
+  }
+}
