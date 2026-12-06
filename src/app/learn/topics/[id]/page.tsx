@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { lessonLocation } from "@/lib/curriculum/catalog";
 import { readCoursePackage } from "@/lib/curriculum/content";
+import { loadReadingGuidance } from "@/lib/curriculum/guidance";
 import { readRoutes } from "@/lib/routes/store";
 import { auth } from "@/lib/auth";
 import { loadLearningContent, publicContent } from "@/lib/learning/content";
@@ -11,6 +12,8 @@ import {
   LessonArticle,
   LessonContents,
 } from "@/components/learning/lesson-article";
+import { LessonContinueSection } from "@/components/learning/lesson-guidance";
+import { PrerequisiteCarryoverBanner } from "@/components/learning/prerequisite-banner";
 import { StartLesson } from "@/components/pathways/start";
 import { CollectLesson } from "@/components/knowledge/collect-lesson";
 import { LearningLayerPanel } from "@/components/learning/learning-layer-panel";
@@ -57,12 +60,18 @@ export default async function TopicPage({
   const publication = id.startsWith("public-")
     ? await publicationState(id)
     : null;
-  const [coursePackage, collectedId, personalCatalog, publishedDeltas] =
+  const [coursePackage, collectedId, personalCatalog, publishedDeltas, guidance] =
     await Promise.all([
       location ? readCoursePackage(id) : null,
       location ? collectedFrom(session.user.id, id) : null,
       readCatalog(session.user.id).catch(() => null),
       publishedDeltasForLesson(c.unit.id, location?.course.id, undefined, session.user.id),
+      location
+        ? loadReadingGuidance(id, {
+            entries: catalog.entries,
+            currentGoal: catalog.currentGoal,
+          }).catch(() => null)
+        : null,
     ]);
   const linkedNotes = personalCatalog
     ? (buildPublicToPrivateNoteMap(personalCatalog.nodes).byUnitId.get(id) ??
@@ -186,14 +195,29 @@ export default async function TopicPage({
           </div>
           <div className="lesson-desktop-contents">
             <h2>本节目录</h2>
-            <LessonContents source={c.lesson} unitId={c.unit.id} />
+            <LessonContents
+              source={c.lesson}
+              unitId={c.unit.id}
+              sectionBridges={guidance?.bridges.bySection}
+              extensionCount={guidance?.bridges.totalCount ?? 0}
+            />
           </div>
           <details className="lesson-mobile-contents">
             <summary>本节目录</summary>
-            <LessonContents source={c.lesson} unitId={c.unit.id} />
+            <LessonContents
+              source={c.lesson}
+              unitId={c.unit.id}
+              sectionBridges={guidance?.bridges.bySection}
+              extensionCount={guidance?.bridges.totalCount ?? 0}
+            />
           </details>
         </aside>
         <article className="study-reading">
+          {guidance && guidance.progression.prerequisites.length > 0 && (
+            <PrerequisiteCarryoverBanner
+              prerequisites={guidance.progression.prerequisites}
+            />
+          )}
           <FlagshipLab
             unitId={c.unit.id}
             userId={session.user.id}
@@ -212,39 +236,10 @@ export default async function TopicPage({
             source={c.lesson}
             unitId={c.unit.id}
             shownSummary={c.unit.subtitle}
+            sectionBridges={guidance?.bridges.bySection}
           />
           <LessonReferences materials={c.materials} />
           <LessonDeltas deltas={publishedDeltas} />
-          {location && (
-            <nav className="lesson-course-next" aria-label="课程前后单元">
-              {location.index > 0 ? (
-                <a
-                  href={`/learn/topics/${location.course.lessons[location.index - 1].id}`}
-                >
-                  <small>上一节</small>
-                  {location.course.lessons[location.index - 1].title}
-                </a>
-              ) : (
-                <a href={`/explore/${location.course.id}`}>
-                  <small>回到课程</small>
-                  {location.course.title}
-                </a>
-              )}
-              {location.index + 1 < location.course.lessons.length ? (
-                <a
-                  href={`/learn/topics/${location.course.lessons[location.index + 1].id}`}
-                >
-                  <small>下一节</small>
-                  {location.course.lessons[location.index + 1].title}
-                </a>
-              ) : (
-                <a href={`/explore/${location.course.id}`}>
-                  <small>本课最后一节</small>
-                  回到课程目录
-                </a>
-              )}
-            </nav>
-          )}
           <div className="lesson-reading-end">
             <h2>读完了，动手试一次</h2>
 
@@ -286,6 +281,7 @@ export default async function TopicPage({
               </div>
             )}
           </div>
+          <LessonContinueSection guidance={guidance} />
         </article>
       </div>
       <LearningLayerPanel unitId={c.unit.id} mode="reader" />

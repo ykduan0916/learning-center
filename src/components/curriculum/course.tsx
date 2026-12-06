@@ -16,6 +16,8 @@ import { useRouteWrite } from "../routes/use-route-write";
 import { StudyNavigation } from "../pathways/navigation";
 import { AuthForm } from "../auth-form";
 import { KnowledgeInline } from "../knowledge/markdown";
+import { CourseAfterSection } from "../learning/lesson-guidance";
+import type { CourseAfterGuidance } from "@/lib/curriculum/guidance";
 export function CoursePreview({
   path,
   userId,
@@ -24,6 +26,7 @@ export function CoursePreview({
   suggested,
   matched,
   fromStar = false,
+  afterGuidance,
 }: {
   path: Pathway;
   userId: string;
@@ -32,6 +35,7 @@ export function CoursePreview({
   suggested: EntryLevel;
   matched: boolean;
   fromStar?: boolean;
+  afterGuidance?: CourseAfterGuidance;
 }) {
   const [entry, setEntry] = useState<CourseEntry>(
       existing?.guidance?.entry ?? { level: suggested, answers: {} },
@@ -190,6 +194,7 @@ export function CoursePreview({
               </ol>
             </section>
           ))}
+          <CourseAfterSection afterGuidance={afterGuidance} />
           <details className="course-coverage">
             <summary>课程覆盖与依据</summary>
             <p>{path.limit}</p>

@@ -104,8 +104,8 @@ export const FLAGSHIP_KNOWLEDGE_POINTS: readonly KnowledgePoint[] = [
     relatedIds: ["kp:agent-task-boundary", "kp:data-grain-invariant"],
     unitIds: [
       "entity-identity",
-      "public-course-ontology-modeling-1",
-      "public-course-ontology-modeling-2",
+      "public-course-entity-resolution-1",
+      "public-course-cross-system-identity-reconciliation-1",
       "public-course-ontology-engineering-1",
       "public-course-ontology-engineering-2",
       "public-course-knowledge-modeling-1",
@@ -183,8 +183,8 @@ export const FLAGSHIP_KNOWLEDGE_POINTS: readonly KnowledgePoint[] = [
     relatedIds: ["kp:context-window-budget", "kp:tool-call-verification"],
     unitIds: [
       "agent-boundary",
-      "public-course-ai-engineering-1",
-      "public-course-ai-engineering-2",
+      "public-course-multi-agent-orchestration-safety-1",
+      "public-course-structured-prompt-contracts-2",
       "public-course-agent-engineering-1",
       "public-course-agent-engineering-2",
       "public-course-ai-foundations-1",
@@ -261,8 +261,8 @@ export const FLAGSHIP_KNOWLEDGE_POINTS: readonly KnowledgePoint[] = [
     prerequisiteIds: ["kp:agent-task-boundary"],
     relatedIds: ["kp:structured-output-schema", "kp:tool-call-verification"],
     unitIds: [
-      "public-course-ai-engineering-2",
-      "public-course-ai-engineering-3",
+      "public-course-agent-memory-and-protocols-1",
+      "public-course-rag-evidence-reranking-3",
       "public-course-agent-engineering-2",
       "public-course-agent-engineering-3",
     ],
@@ -333,8 +333,8 @@ export const FLAGSHIP_KNOWLEDGE_POINTS: readonly KnowledgePoint[] = [
     prerequisiteIds: ["kp:agent-task-boundary", "kp:context-window-budget"],
     relatedIds: ["kp:data-grain-invariant"],
     unitIds: [
-      "public-course-ai-engineering-3",
-      "public-course-ai-engineering-4",
+      "public-course-structured-prompt-contracts-1",
+      "public-course-structured-prompt-contracts-3",
       "public-course-agent-engineering-3",
       "public-course-backend-services-2",
     ],
@@ -443,7 +443,8 @@ export const FLAGSHIP_KNOWLEDGE_POINTS: readonly KnowledgePoint[] = [
     unitIds: [
       "plan-cardinality",
       "public-course-sql-foundations-3",
-      "public-course-database-internals-1",
+      "public-course-sql-engineering-3",
+      "public-course-database-internals-and-operations-1",
     ],
     externalMaterials: [
       {
@@ -736,9 +737,9 @@ export const FLAGSHIP_KNOWLEDGE_POINTS: readonly KnowledgePoint[] = [
       "research-question",
       "public-course-sales-foundations-2",
       "public-course-sales-foundations-3",
-      "public-course-user-research-1",
-      "public-course-user-research-2",
-      "public-course-user-research-3",
+      "public-course-product-discovery-1",
+      "public-course-product-discovery-2",
+      "public-course-product-discovery-3",
     ],
     externalMaterials: [
       {

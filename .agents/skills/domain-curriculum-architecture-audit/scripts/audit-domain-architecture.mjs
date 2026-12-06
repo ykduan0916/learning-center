@@ -12,13 +12,14 @@ const targetDomain = domainIdx >= 0 ? args[domainIdx + 1] : null;
 const auditAll = args.includes("--all");
 const strict = args.includes("--strict");
 const asJson = args.includes("--json");
+const checkBridges = args.includes("--bridges");
 const minCharsIdx = args.indexOf("--min-chars");
 const minChars = minCharsIdx >= 0 ? Number(args[minCharsIdx + 1]) : 4200;
 
 if (!targetDomain && !auditAll) {
   console.error(
-    "Usage: node audit-domain-architecture.mjs --domain <domainId> [--strict] [--json] [--min-chars 4200]\n" +
-      "   or: node audit-domain-architecture.mjs --all [--json]",
+    "Usage: node audit-domain-architecture.mjs --domain <domainId> [--strict] [--json] [--bridges] [--min-chars 4200]\n" +
+      "   or: node audit-domain-architecture.mjs --all [--json] [--bridges]",
   );
   process.exit(2);
 }
@@ -34,6 +35,7 @@ const CODE_REQUIRED_DOMAINS = new Set([
 const catalogPath = path.join(repoRoot, "content/curriculum/v1/catalog.json");
 const tracksPath = path.join(repoRoot, "content/curriculum/v1/tracks.json");
 const registryPath = path.join(repoRoot, "content/sources/registry.json");
+const lessonLinksPath = path.join(repoRoot, "content/curriculum/v1/lesson-links.json");
 const lessonsDir = path.join(repoRoot, "content/curriculum/v1/lessons");
 
 const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
@@ -41,6 +43,87 @@ const tracksRaw = JSON.parse(fs.readFileSync(tracksPath, "utf8"));
 const tracks = tracksRaw.tracks || tracksRaw;
 const registryRaw = JSON.parse(fs.readFileSync(registryPath, "utf8"));
 const sources = Array.isArray(registryRaw) ? registryRaw : registryRaw.sources || [];
+const lessonLinksRaw = fs.existsSync(lessonLinksPath)
+  ? JSON.parse(fs.readFileSync(lessonLinksPath, "utf8"))
+  : { links: [] };
+const allLessonLinks = Array.isArray(lessonLinksRaw.links) ? lessonLinksRaw.links : [];
+const lessonDomainMap = new Map();
+for (const c of catalog.courses) {
+  for (const l of c.lessons) lessonDomainMap.set(l.id, c.domainId);
+}
+const sectionTitlesCache = new Map();
+function getLessonSectionTitles(lessonId) {
+  if (sectionTitlesCache.has(lessonId)) return sectionTitlesCache.get(lessonId);
+  const p = path.join(lessonsDir, `${lessonId}.json`);
+  if (!fs.existsSync(p)) {
+    sectionTitlesCache.set(lessonId, null);
+    return null;
+  }
+  const pack = JSON.parse(fs.readFileSync(p, "utf8"));
+  const text = pack.snapshot?.lesson || "";
+  const titles = new Set(
+    text
+      .replace(/^# .*\r?\n/, "")
+      .split(/^## /m)
+      .slice(1)
+      .map((part) => {
+        const end = part.indexOf("\n");
+        return (end < 0 ? part : part.slice(0, end)).trim();
+      }),
+  );
+  sectionTitlesCache.set(lessonId, titles);
+  return titles;
+}
+function auditDomainBridges(domainId) {
+  const domainLessons = catalog.courses
+    .filter((c) => c.domainId === domainId)
+    .flatMap((c) => c.lessons.map((l) => l.id));
+  const domainLessonSet = new Set(domainLessons);
+  let outbound = 0;
+  let inbound = 0;
+  const peers = new Set();
+  const touched = new Set();
+  const broken = [];
+  for (const link of allLessonLinks) {
+    const fromIn = domainLessonSet.has(link.from);
+    const toIn = domainLessonSet.has(link.to);
+    if (!fromIn && !toIn) continue;
+    if (fromIn) {
+      outbound++;
+      touched.add(link.from);
+      const other = lessonDomainMap.get(link.to);
+      if (other && other !== domainId) peers.add(other);
+    }
+    if (toIn) {
+      inbound++;
+      touched.add(link.to);
+      const other = lessonDomainMap.get(link.from);
+      if (other && other !== domainId) peers.add(other);
+    }
+    if (!lessonDomainMap.has(link.from)) broken.push(`missing from lesson: ${link.from}`);
+    if (!lessonDomainMap.has(link.to)) broken.push(`missing to lesson: ${link.to}`);
+    if (link.fromSection) {
+      const titles = getLessonSectionTitles(link.from);
+      if (!titles || !titles.has(link.fromSection))
+        broken.push(`missing fromSection "${link.fromSection}" in ${link.from}`);
+    }
+    if (link.toSection) {
+      const titles = getLessonSectionTitles(link.to);
+      if (!titles || !titles.has(link.toSection))
+        broken.push(`missing toSection "${link.toSection}" in ${link.to}`);
+    }
+  }
+  const uncovered = domainLessons.filter((id) => !touched.has(id));
+  return {
+    outbound,
+    inbound,
+    coveredLessons: domainLessons.length - uncovered.length,
+    totalLessons: domainLessons.length,
+    peerDomains: [...peers].sort(),
+    broken,
+    uncovered,
+  };
+}
 
 let katex = null;
 try {
@@ -367,7 +450,11 @@ const domainIds = auditAll
   ? [...new Set(catalog.courses.map((c) => c.domainId))]
   : [targetDomain];
 
-const reports = domainIds.map(auditDomain);
+const reports = domainIds.map((id) => {
+  const rep = auditDomain(id);
+  if (checkBridges) rep.bridges = auditDomainBridges(id);
+  return rep;
+});
 
 if (asJson) {
   console.log(JSON.stringify(reports.length === 1 ? reports[0] : reports, null, 2));
@@ -384,7 +471,22 @@ if (asJson) {
     console.log(
       `Defects -> [A类 源有未整理]: ${s.defectCounts.typeA} | [B类 来源缺陷]: ${s.defectCounts.typeB} | [C类 教学/结构]: ${s.defectCounts.typeC} | Total: ${s.defectCounts.total}`,
     );
+    if (checkBridges && r.bridges) {
+      const b = r.bridges;
+      console.log(
+        `Bridges -> Out: ${b.outbound} | In: ${b.inbound} | Covered: ${b.coveredLessons}/${b.totalLessons} | Peer Domains (${b.peerDomains.length}): ${b.peerDomains.join(", ") || "none"} | Broken: ${b.broken.length}`,
+      );
+    }
     if (!auditAll) {
+      if (checkBridges && r.bridges) {
+        if (r.bridges.broken.length) {
+          console.log(`\n[Bridges] 断链 (${r.bridges.broken.length}):`);
+          for (const item of r.bridges.broken) console.log(`  * ${item}`);
+        }
+        if (r.bridges.uncovered.length) {
+          console.log(`\n[Bridges] 无推荐课节 (${r.bridges.uncovered.length}): ${r.bridges.uncovered.join(", ")}`);
+        }
+      }
       console.log("\nCourses:");
       for (const c of r.courses) {
         console.log(
@@ -405,7 +507,10 @@ if (asJson) {
   }
 }
 
-const totalDefects = reports.reduce((sum, r) => sum + r.summary.defectCounts.total, 0);
+const totalDefects = reports.reduce(
+  (sum, r) => sum + r.summary.defectCounts.total + (checkBridges && r.bridges ? r.bridges.broken.length : 0),
+  0,
+);
 if (strict && totalDefects > 0) {
   process.exit(1);
 }

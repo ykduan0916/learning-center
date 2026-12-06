@@ -1,5 +1,7 @@
 import {CoursePreview} from "@/components/curriculum/course";
 import {suggestEntry} from "@/lib/curriculum/entry";
+import {loadCourseAfterGuidance} from "@/lib/curriculum/guidance";
+import {readLearningCatalog} from "@/lib/learning/store";
 import "@/components/curriculum/curriculum.css";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -23,11 +25,34 @@ export default async function ExplorePage({
   if (!session) redirect("/login");
   const path = await readPathway((await params).id);
   if (!path) notFound();
-  const [record, routes] = await Promise.all([
+  const [record, routes, learningCatalog] = await Promise.all([
     readProfile(session.user.id),
     readRoutes(session.user.id),
+    path.course ? readLearningCatalog(session.user.id).catch(() => null) : null,
   ]);
-  if(path.course)return <CoursePreview fromStar={(await searchParams).from==='star-map'} path={path} userId={session.user.id} context={routes.context} matched={matchPathway(path,record.profile).matched} suggested={suggestEntry(path.course,record.profile)} existing={routes.routes.find(r=>r.guidance?.templateId===path.id&&r.guidance.templateVersion===path.version&&r.latestVersion)}/>;
+  if (path.course) {
+    const afterGuidance = loadCourseAfterGuidance(path.course.id, {
+      entries: learningCatalog?.entries,
+      currentGoal: learningCatalog?.currentGoal,
+    });
+    return (
+      <CoursePreview
+        fromStar={(await searchParams).from === "star-map"}
+        path={path}
+        userId={session.user.id}
+        context={routes.context}
+        matched={matchPathway(path, record.profile).matched}
+        suggested={suggestEntry(path.course, record.profile)}
+        afterGuidance={afterGuidance}
+        existing={routes.routes.find(
+          (r) =>
+            r.guidance?.templateId === path.id &&
+            r.guidance.templateVersion === path.version &&
+            r.latestVersion,
+        )}
+      />
+    );
+  }
   return (
     <PathPreview
       path={path}

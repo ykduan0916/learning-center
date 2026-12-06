@@ -176,7 +176,7 @@ export const AI_AGENT_OUTCOME_SLICE: OutcomeSliceSpec = {
           diagnosis: "把残缺上下文包装成确定结论是生产级 Agent 最危险的幻觉来源。",
         },
       ],
-      ifWrongBridgeLessonId: "public-course-ai-engineering-2",
+      ifWrongBridgeLessonId: "public-course-agent-engineering-2",
       ifWrongBridgeTitle: "补课短讲：上下文组装、证据预算与拒答边界",
     },
   ],
@@ -852,6 +852,7 @@ export function getOutcomeSliceForUnit(unitId: string): {
     unitId.startsWith("public-course-sales-") ||
     unitId.startsWith("public-course-complex-sales-") ||
     unitId.startsWith("public-course-user-research-") ||
+    unitId.startsWith("public-course-product-discovery-") ||
     unitId.startsWith("public-course-critical-reading-") ||
     unitId.startsWith("public-course-structured-communication-") ||
     domainId === "sales" ||

@@ -8,15 +8,19 @@ import "./reading.css";
 import { KnowledgeMarkdown } from "../knowledge/markdown";
 import { CostWalkthrough } from "./cost-walkthrough";
 import { NarrativeLessonContainer } from "./narrative-lesson";
+import { SectionExtensionStrip } from "./lesson-guidance";
+import type { RecommendedLessonRef } from "@/lib/curriculum/guidance";
 
 export function LessonArticle({
   source,
   unitId,
   shownSummary,
+  sectionBridges,
 }: {
   source: string;
   unitId: string;
   shownSummary?: string;
+  sectionBridges?: Record<string, RecommendedLessonRef[]>;
 }) {
   const { intro, chapters } = readingSections(source, unitId);
   const curated = getCuratedLessonRewrite(unitId);
@@ -147,6 +151,7 @@ export function LessonArticle({
               chapter.title === "一个具体例子：看一次完整计算" && (
                 <CostWalkthrough />
               )}
+            <SectionExtensionStrip items={sectionBridges?.[chapter.id]} />
           </section>
         );
       })}
@@ -167,9 +172,13 @@ export function LessonArticle({
 export function LessonContents({
   source,
   unitId = "",
+  sectionBridges,
+  extensionCount = 0,
 }: {
   source: string;
   unitId?: string;
+  sectionBridges?: Record<string, RecommendedLessonRef[]>;
+  extensionCount?: number;
 }) {
   const curated = getCuratedLessonRewrite(unitId);
   const chapters = curated
@@ -178,12 +187,30 @@ export function LessonContents({
   return (
     <nav aria-label="本节目录" className="lesson-toc">
       <ol>
-        {chapters.map((chapter) => (
-          <li key={chapter.id}>
-            <a href={`#${chapter.id}`}>{chapter.title}</a>
-          </li>
-        ))}
+        {chapters.map((chapter) => {
+          const hasExt =
+            !curated && (sectionBridges?.[chapter.id]?.length ?? 0) > 0;
+          return (
+            <li key={chapter.id}>
+              <a href={`#${chapter.id}`}>
+                <span>{chapter.title}</span>
+                {hasExt && (
+                  <span
+                    className="lesson-toc-ext-dot"
+                    title="含跨单元延伸"
+                    aria-label="含跨单元延伸"
+                  />
+                )}
+              </a>
+            </li>
+          );
+        })}
       </ol>
+      {extensionCount > 0 && (
+        <a href="#lesson-extensions" className="lesson-toc-ext-anchor">
+          本节延伸（{extensionCount}）
+        </a>
+      )}
     </nav>
   );
 }
