@@ -350,11 +350,14 @@ export function computeGraphCloud(
           ? `先修支撑关系：作为后续 ${prerequisiteOut} 项课程内容的先修基础`
           : undefined;
 
+    const isCuratedCrossCourseKp =
+      !!matchedKp && !matchedKp.id.startsWith("kp:course-");
+
     result.set(node.id, {
       id: node.id,
       canonicalId,
       isCanonicalPrimary,
-      crossCourseCount: matchedKp
+      crossCourseCount: isCuratedCrossCourseKp
         ? Math.max(crossCourseCount, matchedKp.unitIds.length)
         : crossCourseCount,
       sharedLessons,
@@ -371,12 +374,12 @@ export function computeGraphCloud(
       status,
       structureReason,
       cognitiveReason,
-      reusableKpId: matchedKp?.id,
-      reusableKpTitle: matchedKp?.title,
+      reusableKpId: isCuratedCrossCourseKp ? matchedKp?.id : undefined,
+      reusableKpTitle: isCuratedCrossCourseKp ? matchedKp?.title : undefined,
       masteryBand,
       masteryBandLabel: MASTERY_BAND_LABELS[masteryBand],
       auditBadge:
-        matchedKp?.audit.status === "approved"
+        isCuratedCrossCourseKp && matchedKp?.audit.status === "approved"
           ? "已人工审核跨课归并"
           : undefined,
       primaryExternalMaterial: primaryExt

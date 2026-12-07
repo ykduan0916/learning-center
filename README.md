@@ -4,7 +4,7 @@
 
 **面向成年人的跨领域持续学习工作台**
 
-将系统课程、浏览器实战实验室、3D 知识星图、个人知识库与持续演进的权威前沿来源整合为可验证的长期学习闭环。
+将系统课程、浏览器实战实验室、开放世界「知识大陆」地图与 3D 个人知识星图、个人知识库与持续演进的权威前沿来源整合为可验证的长期学习闭环。
 
 [![CI](https://github.com/ykduan0916/learning-center/actions/workflows/ci.yml/badge.svg)](https://github.com/ykduan0916/learning-center/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -79,9 +79,9 @@
 - 支持自定义领域、知识点、带类型关系（先修 / 相关 / 应用）和个人学习路线，公共内容引用与个人笔记副本严格分离，平台更新不会覆盖个人记录。
 - 支持将私人笔记关联至公共课程与跨课知识点，提供完整 JSON 独立导入导出与修订冲突保护。
 
-### 3. 3D 知识星图与动态权重词云
-- 使用 `Three.js` 与 `d3-force-3d` 构建交互式三维知识空间，区分先修、应用、相关与包含关系，提供搜索定位、焦点跳转、镜头返回与列表替代视图。
-- 联动公共星图、课程阅读页与个人知识库，既可浏览跨领域知识骨干，也可切换查看个人积累状态。
+### 3. 开放世界「知识大陆」地图与 3D 个人知识星图
+- 公共默认层（`/star-map`）采用 Canvas 2D 地形制图引擎构建 11 大一二级工作技能的「3 大陆 + 1 独立海岛」开放世界知识大陆（117 门课 · 414 节 · 13 座主高塔 · 6 条跨学科概念地脉），内置常驻战争迷雾与登塔拨雾波纹、4 档滚轮渐进 LOD（群岛 → 山峰 → 课节 → 微距笔记/卡点）、领地由古旧棕褐向生机水彩复苏动画、三组互斥叠层（探索与复苏 / 插旗远征 / 概念地脉）与无障碍知识列表。
+- 个人知识层（`/star-map?layer=personal`）保留基于 `Three.js` 与 `d3-force-3d` 的三维个人知识空间，并与公共地图、课程阅读页与个人知识库三端联动。
 
 ### 4. 开放学习者画像与双轨认知记忆
 - 首次进入采用可跳过的轻量六维画像引导（允许保留未知，不强制填表），后续结合学习证据生成开放学习者能力看板。
@@ -102,10 +102,10 @@
 | 层次 | 选用技术 |
 |---|---|
 | 前端与全栈框架 | Next.js 16 (App Router) · React 19 · TypeScript 5 · Tailwind CSS 4 |
-| 3D 知识星图 | Three.js · d3-force-3d |
+| 地图与 3D 星图 | Canvas 2D 程序化地形与 LOD 引擎（公共知识大陆）· Three.js + d3-force-3d（个人 3D 星图） |
 | 浏览器端实验运行 | `@duckdb/duckdb-wasm`（SQL 引擎）· `pyodide`（Python 运行时） |
 | 富文本与数学公式 | `react-markdown` · `remark-gfm` · `remark-math` · `KaTeX` |
-| 认证与数据持久层 | Better Auth（邮箱验证码注册、签名会话、独立管理登录）· PostgreSQL 17（51 表 / 16 迁移）· Zod 4 |
+| 认证与数据持久层 | Better Auth（邮箱验证码注册、签名会话、独立管理登录）· PostgreSQL 17（52 表 / 17 迁移）· Zod 4 |
 | AI 与语义能力 | OpenAI 兼容流式适配层（默认 DeepSeek）· 可选向量语义检索（DashScope） |
 | 测试与部署 | Node Test Runner · Playwright（真实 Chrome E2E）· Docker Compose · Vercel + Neon · GitHub Actions |
 
@@ -113,7 +113,7 @@
 flowchart LR
   subgraph Client["浏览器端（Next.js App Router）"]
     UI["工作台 / 课程库 / 笔记 / 更新 / 管理台"]
-    Star["3D 知识星图（Three.js + d3-force-3d）"]
+    Star["知识大陆地图（Canvas 2D）& 3D 个人星图（Three.js）"]
     Lab["交互实验室（DuckDB-Wasm + Pyodide）"]
     TutorUI["流式「小星助教」（SSE）"]
   end
@@ -126,7 +126,7 @@ flowchart LR
   end
 
   subgraph Infra["存储与外部服务"]
-    PG[("PostgreSQL 17 / Neon\n51 表 · 16 迁移")]
+    PG[("PostgreSQL 17 / Neon\n52 表 · 17 迁移")]
     LLM["OpenAI 兼容模型接口"]
     Sources["449 项权威公开源\n(OpenAlex / arXiv / GitHub / 官方文档)"]
   end
@@ -238,7 +238,7 @@ learning-center/
 ├── content/
 │   ├── curriculum/v1/    # 课程目录（catalog.json）、方向（tracks.json）与 525 篇结构化单元教材
 │   └── sources/          # 449 项权威公开来源注册表（registry.json）
-├── migrations/           # 16 份增量 PostgreSQL SQL 迁移脚本
+├── migrations/           # 17 份增量 PostgreSQL SQL 迁移脚本
 ├── scripts/              # 本地启停、迁移、备份/恢复校验、增量同步与云端部署脚本
 ├── tests/                # 单元/集成测试与 Playwright 真实浏览器 E2E 测试套件
 ├── docs/                 # 产品规格、技术方案、运行指南、展示资源（assets/）与阶段验收报告
@@ -254,10 +254,12 @@ learning-center/
 - [x] 个人账号认证、邮箱验证码注册、独立管理员安全控制台与双端部署（本机 + `studylab.club`）
 - [x] 17 领域 · 98 子方向 · 154 门课 · 525 单元分层课程体系（一级核心 6/6 域与二级专业延伸 5/5 域——合计 11/11 域 414 节全部完成 D75–D86 一手源闭环重铸与升级版零缺陷 Skill 体检，0 AST 星号泄漏）
 - [x] 17 套核心领域交互实战实验室 + DuckDB-Wasm / Pyodide 浏览器端复算工作区
-- [x] 3D 知识星图、动态权重词云与公共课/私人笔记三端联动
+- [x] 开放世界「知识大陆」公共地图（11 域 3 大陆 + 1 海岛 / 战争迷雾 / 4 档 LOD / 生态复苏 / 概念地脉）与 3D 个人知识星图、公共课/私人笔记三端联动
 - [x] 开放学习者画像、双轨认知记忆管理与全站流式 AI 助教「小星」
 - [x] 449 项权威源多协议增量引擎、双闸门治理、学习者自主核验闭环与升级版领域体系评估 Skill
-- [ ] 跨课程/跨领域三层阅读引导集中改造
+- [x] 跨课程/跨领域三层阅读引导与 570 条小节级跨单元关联推荐（D87）
+- [ ] 基于用户画像与初始设置智能推荐地图“出生点”
+- [ ] 中枢 Agent 编排 × 事件驱动语义记忆闭环 × 智能推荐与路线动态裁剪
 - [ ] 领域专家审校与外部真实学习者长期学习收益评测
 - [ ] 基于用户画像的个性化来源推荐与学习者自助上传/订阅来源
 - [ ] 学习驱动游戏玩法（`M4`）题材与最小闭环设计

@@ -93,6 +93,7 @@ try {
       "content_delta_patches",
       "content_source_governance",
       "user_delta_reviews",
+      "user_map_exploration",
     ]) {
       const existsA = (
         await pool.query("SELECT to_regclass($1) AS name", [table])

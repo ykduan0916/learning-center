@@ -313,15 +313,12 @@ test("M5-06：普通登录隐藏 admin、独立 /admin 控制台（概览/万级
   await expect(page.locator(".uam-notice")).toContainText("极光星尘");
   await page.screenshot({ path: `${report}/06-admin-preview-slim-popover.png` });
 
-  // Three.js WebGL2 超空间星图回归
+  // D88 开放世界知识大陆地图回归
   await page.goto("/star-map");
-  await expect(page.locator(".sgm-universe canvas")).toHaveAttribute(
-    "data-renderer",
-    "webgl",
-    { timeout: 20000 },
-  );
-  await expect(page.locator(".sgm-loading")).toHaveCount(0);
-  await page.waitForTimeout(600);
+  await expect(page.locator('canvas[data-renderer="world-canvas"]')).toBeVisible({
+    timeout: 20000,
+  });
+  await page.waitForTimeout(450);
 
   // 6. 防篡改校验：尝试传他人邮箱切号必须返回 400；随后通过白名单按钮安全一键切至本人学习账号
   const forgedSwitch = await page.request.post("/api/admin/switch-to-owner", {
