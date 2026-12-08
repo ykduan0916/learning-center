@@ -42,7 +42,10 @@ const d85Only = process.argv.includes("--d85-only");
 const d86Only = process.argv.includes("--d86-only");
 const d87Only = process.argv.includes("--d87-only");
 const d88Only = process.argv.includes("--d88-only");
-const suites = d88Only
+const d89Only = process.argv.includes("--d89-only");
+const suites = d89Only
+  ? ["d89-living-island.spec.ts", "d88-world-map.spec.ts"]
+  : d88Only
   ? ["d88-world-map.spec.ts"]
   : d87Only
   ? ["d87-lesson-guidance.spec.ts"]

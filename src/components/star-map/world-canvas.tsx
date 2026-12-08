@@ -2,7 +2,6 @@
 
 import { useEffect, useImperativeHandle, useRef, forwardRef } from "react";
 import type { WorldMapData } from "@/lib/star-map/world-layout";
-import type { MapTheme } from "@/lib/star-map/exploration-store";
 import type { ProgressState, WorldExpeditionPlan } from "@/lib/star-map/expedition";
 import { COAST_TH, WorldTerrainEngine } from "./terrain-engine";
 
@@ -33,7 +32,7 @@ export type WorldCanvasHandle = {
 type Props = {
   world: WorldMapData;
   mode: WorldMapMode;
-  theme: MapTheme;
+  theme: "day" | "night";
   unlockedDomainIds: readonly string[];
   courseProgress: Record<string, ProgressState>;
   lessonProgress: Record<string, ProgressState>;

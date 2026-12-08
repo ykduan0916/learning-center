@@ -5,7 +5,12 @@ import { readLearningCatalog } from "../learning/store";
 import { CORE_WORLD_DOMAIN_IDS } from "./world-layout";
 import type { ProgressState } from "./expedition";
 
-export type MapTheme = "day" | "night";
+export type MapTheme = "auto" | "day" | "night";
+
+function normalizeMapTheme(raw: string | undefined | null): MapTheme {
+  if (raw === "day" || raw === "night" || raw === "auto") return raw;
+  return "auto";
+}
 
 export type UserWorldExplorationState = {
   spawnDomainId: string | null;
@@ -32,7 +37,7 @@ export const explorationPatchSchema = z
     setSpawnDomainId: z.string().trim().min(1).max(80).optional(),
     expeditionTargetCourseId: z.string().trim().min(1).max(120).nullable().optional(),
     markSeenCompletedCourseIds: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
-    mapTheme: z.enum(["day", "night"]).optional(),
+    mapTheme: z.enum(["auto", "day", "night"]).optional(),
   })
   .strict();
 
@@ -163,7 +168,7 @@ export async function readWorldExplorationState(
     expeditionTargetCourseId: target,
     seenCompletedCourseIds: seenCompleted,
     newlyCompletedCourseIds,
-    mapTheme: row?.map_theme === "night" ? "night" : "day",
+    mapTheme: normalizeMapTheme(row?.map_theme),
     lessonProgress,
     courseProgress,
     updatedAt: row?.updated_at ? row.updated_at.toISOString() : null,
@@ -202,7 +207,7 @@ export async function patchWorldExplorationState(
       ? (prev!.seen_completed_course_ids as string[]).filter((c) => coreCourseSet.has(c))
       : [],
   );
-  let mapTheme: MapTheme = prev?.map_theme === "night" ? "night" : "day";
+  let mapTheme: MapTheme = normalizeMapTheme(prev?.map_theme);
 
   if (input.unlockDomainId && coreDomainSet.has(input.unlockDomainId)) {
     unlocked.add(input.unlockDomainId);

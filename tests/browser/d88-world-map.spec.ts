@@ -72,7 +72,7 @@ test("D88: 开放世界知识大陆常驻迷雾、出生点登塔同步、4 档�
 
   await page.setViewportSize({ width: 1360, height: 820 });
   await login(page);
-  await page.goto("/star-map");
+  await page.goto("/star-map?view=world");
 
   const canvas = page.locator('canvas[data-renderer="world-canvas"]');
   await expect(canvas).toBeVisible({ timeout: 15000 });
@@ -147,7 +147,7 @@ test("D88: 开放世界知识大陆常驻迷雾、出生点登塔同步、4 档�
       .getByRole("link", { name: "我的知识", exact: true })
       .click();
     await expect(page).toHaveURL(/\/star-map\?layer=personal$/);
-    await page.goto("/star-map");
+    await page.goto("/star-map?view=world");
     await expect(canvas).toBeVisible();
 
     // Mobile 390px responsiveness check (zero horizontal overflow!)

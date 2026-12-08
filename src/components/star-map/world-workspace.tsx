@@ -12,6 +12,9 @@ import {
   computeWorldExpedition,
   type ProgressState,
 } from "@/lib/star-map/expedition";
+import type { AiIslandData } from "@/lib/star-map/living-island-data";
+import { resolveSolarState } from "@/lib/star-map/solar-clock";
+import { LivingIslandWorkspace } from "./living-island/living-island-workspace";
 import {
   WorldCanvas,
   type LodBand,
@@ -24,6 +27,8 @@ import "./world-map.css";
 
 type Props = {
   world: WorldMapData;
+  aiIsland: AiIslandData;
+  initialView?: "island" | "world";
   initialExploration: UserWorldExplorationState;
   graphSignals: KnowledgeGraph;
   userId: string;
@@ -52,6 +57,8 @@ function statusLabel(st: ProgressState) {
 
 export function WorldMapWorkspace({
   world,
+  aiIsland,
+  initialView = "island",
   initialExploration,
   graphSignals,
   userId,
@@ -61,8 +68,11 @@ export function WorldMapWorkspace({
   const canvasRef = useRef<WorldCanvasHandle>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  const [activeView, setActiveView] = useState<"island" | "world">(initialView);
+  const [pendingWorldDomainId, setPendingWorldDomainId] = useState<string | null>(null);
   const [mode, setMode] = useState<WorldMapMode>("explore");
-  const [theme, setTheme] = useState<MapTheme>(initialExploration.mapTheme);
+  const [themePref, setThemePref] = useState<MapTheme>(initialExploration.mapTheme);
+  const [clockNow, setClockNow] = useState<Date | null>(null);
   const [unlockedDomainIds, setUnlockedDomainIds] = useState<string[]>(
     initialExploration.unlockedDomainIds,
   );
@@ -73,6 +83,23 @@ export function WorldMapWorkspace({
     initialExploration.expeditionTargetCourseId ??
       "operational-ontology-and-graphrag",
   );
+
+  // Sync map day/night atmosphere to the user's real local device clock every 30s
+  useEffect(() => {
+    setClockNow(new Date());
+    const timer = setInterval(() => setClockNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const solar = useMemo(
+    () => resolveSolarState(clockNow ?? new Date(2026, 0, 1, 12, 0, 0), themePref),
+    [clockNow, themePref],
+  );
+  const liveClockSolar = useMemo(
+    () => resolveSolarState(clockNow ?? new Date(2026, 0, 1, 12, 0, 0), "auto"),
+    [clockNow],
+  );
+  const theme = solar.effectiveTheme;
   const [activeVeinIdx, setActiveVeinIdx] = useState(0);
   const [selected, setSelected] = useState<WorldSelection>(null);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
@@ -191,14 +218,28 @@ export function WorldMapWorkspace({
     [userId],
   );
 
-  // Handle initial URL focus (?course= or ?focus=) + return-to-map automatic restoration replay!
+  // Handle initial URL focus (?course= or ?focus=) + return-to-map automatic restoration replay when World view mounts
   const didInitRef = useRef(false);
   useEffect(() => {
-    if (didInitRef.current) return;
-    didInitRef.current = true;
-
+    if (activeView !== "world") return;
     const handle = canvasRef.current;
     if (!handle) return;
+
+    if (pendingWorldDomainId) {
+      const prov = provinceById.get(pendingWorldDomainId);
+      setPendingWorldDomainId(null);
+      didInitRef.current = true;
+      if (prov) {
+        const rootId = prov.rootCourseIds[0];
+        if (rootId) setSelected({ type: "course", id: rootId });
+        handle.flyTo(prov.cx, prov.cy, 1.26, 520);
+        showToast(`⚓ 已跨海抵达「${prov.name}」行省`);
+        return;
+      }
+    }
+
+    if (didInitRef.current) return;
+    didInitRef.current = true;
 
     // 1. Check URL focus
     if (initialCourse && courseById.has(initialCourse)) {
@@ -249,6 +290,8 @@ export function WorldMapWorkspace({
       handle.flyTo(-0.02, 0.0, 0.76, 0);
     }
   }, [
+    activeView,
+    pendingWorldDomainId,
     courseById,
     lessonById,
     provinceById,
@@ -322,8 +365,48 @@ export function WorldMapWorkspace({
 
   const handleSwitchTheme = useCallback(
     (next: MapTheme) => {
-      setTheme(next);
+      setThemePref(next);
       void patchExploration({ mapTheme: next });
+    },
+    [patchExploration],
+  );
+
+  const handleSwitchView = useCallback(
+    (nextView: "island" | "world", focusDomainId?: string) => {
+      if (nextView === "world" && focusDomainId) {
+        setPendingWorldDomainId(focusDomainId);
+      }
+      setActiveView(nextView);
+      try {
+        const url = new URL(window.location.href);
+        if (nextView === "world") {
+          url.searchParams.set("view", "world");
+        } else {
+          url.searchParams.delete("view");
+        }
+        window.history.replaceState(null, "", url.toString());
+      } catch {
+        // Ignore history errors in restricted environments
+      }
+    },
+    [],
+  );
+
+  const handleUnlockAiFromIsland = useCallback(() => {
+    setUnlockedDomainIds((prev) =>
+      prev.includes("ai-agents") ? prev : [...prev, "ai-agents"],
+    );
+    if (!spawnDomainId) setSpawnDomainId("ai-agents");
+    void patchExploration({
+      unlockDomainId: "ai-agents",
+      ...(spawnDomainId ? {} : { setSpawnDomainId: "ai-agents" }),
+    });
+  }, [spawnDomainId, patchExploration]);
+
+  const handlePersistIslandWindTarget = useCallback(
+    (courseId: string) => {
+      setExpeditionTarget(courseId);
+      void patchExploration({ expeditionTargetCourseId: courseId });
     },
     [patchExploration],
   );
@@ -355,6 +438,36 @@ export function WorldMapWorkspace({
     initialExploration.lessonProgress,
   ).filter((v) => v >= 1).length;
 
+  if (activeView === "island") {
+    return (
+      <LivingIslandWorkspace
+        data={aiIsland}
+        solar={solar}
+        liveClockSolar={liveClockSolar}
+        clockReady={clockNow !== null}
+        themePref={themePref}
+        onSwitchTheme={handleSwitchTheme}
+        unlockedDomainIds={unlockedDomainIds}
+        onUnlockAiDomain={handleUnlockAiFromIsland}
+        courseProgress={initialExploration.courseProgress}
+        lessonProgress={initialExploration.lessonProgress}
+        expeditionTargetCourseId={expeditionTarget}
+        onPersistWindTarget={handlePersistIslandWindTarget}
+        signalsByLessonId={signalsByLessonId}
+        signalsByCourseId={signalsByCourseId}
+        linkedNotesByCourseId={linkedNotesByCourseId}
+        linkedNotesByLessonId={linkedNotesByLessonId}
+        reducedMotion={reducedMotion}
+        initialCourse={initialCourse}
+        initialFocus={initialFocus}
+        errorBanner={errorBanner}
+        onSwitchToWorld={(focusDomainId) =>
+          handleSwitchView("world", focusDomainId)
+        }
+      />
+    );
+  }
+
   return (
     <section className="wm-shell" aria-label="开放世界知识大陆工作台">
       {/* Clean Minimal Top Bar (Zero Fog Cheat Toggle!) */}
@@ -362,8 +475,20 @@ export function WorldMapWorkspace({
         <div className="wm-header-left">
           <h1 className="wm-brand">知识大陆</h1>
           <nav className="wm-scope-nav" aria-label="知识范围">
-            <Link href="/star-map" className="wm-scope-link" aria-current="page">
-              公共知识
+            <button
+              type="button"
+              className="wm-scope-link"
+              style={{ border: 0, background: "transparent", cursor: "pointer" }}
+              onClick={() => handleSwitchView("island")}
+            >
+              AI 活体岛
+            </button>
+            <Link
+              href="/star-map?view=world"
+              className="wm-scope-link"
+              aria-current="page"
+            >
+              世界群岛 (11省)
             </Link>
             <Link href="/star-map?layer=personal" className="wm-scope-link">
               我的知识
@@ -409,7 +534,20 @@ export function WorldMapWorkspace({
             <button
               type="button"
               className="wm-seg-btn"
-              data-active={theme === "day"}
+              data-active={themePref === "auto"}
+              title={
+                clockNow
+                  ? `跟随本机时间（${solar.clockText} · ${solar.phaseLabel}）`
+                  : "跟随本机时间"
+              }
+              onClick={() => handleSwitchTheme("auto")}
+            >
+              跟随时间
+            </button>
+            <button
+              type="button"
+              className="wm-seg-btn"
+              data-active={themePref === "day"}
               onClick={() => handleSwitchTheme("day")}
             >
               日光古图
@@ -417,7 +555,7 @@ export function WorldMapWorkspace({
             <button
               type="button"
               className="wm-seg-btn"
-              data-active={theme === "night"}
+              data-active={themePref === "night"}
               onClick={() => handleSwitchTheme("night")}
             >
               夜色海图
@@ -818,6 +956,26 @@ export function WorldMapWorkspace({
                             >
                               登塔同步
                             </button>
+                          ) : did === "ai-agents" ? (
+                            <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                              <button
+                                type="button"
+                                className="wm-btn"
+                                onClick={() => handleSwitchView("island")}
+                              >
+                                活体岛
+                              </button>
+                              <button
+                                type="button"
+                                className="wm-btn"
+                                onClick={() => {
+                                  canvasRef.current?.flyTo(prov.cx, prov.cy, 1.25);
+                                  if (root) setSelected({ type: "course", id: root.id });
+                                }}
+                              >
+                                定位
+                              </button>
+                            </div>
                           ) : (
                             <button
                               type="button"

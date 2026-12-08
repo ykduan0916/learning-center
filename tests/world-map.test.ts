@@ -6,6 +6,9 @@ import {
 } from "../src/lib/star-map/world-layout";
 import { computeWorldExpedition } from "../src/lib/star-map/expedition";
 import { resolveSpawnProvince } from "../src/lib/star-map/exploration-store";
+import { resolveSolarState } from "../src/lib/star-map/solar-clock";
+import { buildAiIslandData } from "../src/lib/star-map/living-island-data";
+import { FluidIslandSim } from "../src/components/star-map/living-island/fluid-sim";
 
 test("D88: 11 域群岛布局覆盖全部 117 课 414 节、13 座主塔且零断链/零重叠", () => {
   const world = buildWorldMapData();
@@ -131,4 +134,100 @@ test("D88: 新用户出生点不硬编码默认软件域，仅遵循已选出生
     }),
     "ai-agents",
   );
+});
+
+test("D89: 本机时钟昼夜解析覆盖晨曦/白昼/暮色/星夜四阶段与手动覆盖", () => {
+  const dawn = resolveSolarState(new Date(2026, 5, 1, 6, 30, 0), "auto");
+  assert.equal(dawn.phase, "dawn");
+  assert.equal(dawn.phaseLabel, "晨曦");
+  assert.equal(dawn.clockText, "06:30");
+  assert.ok(dawn.warmTwilight > 0.8);
+  assert.ok(dawn.nightFactor > 0.2 && dawn.nightFactor < 0.8);
+
+  const day = resolveSolarState(new Date(2026, 5, 1, 13, 15, 0), "auto");
+  assert.equal(day.phase, "day");
+  assert.equal(day.effectiveTheme, "day");
+  assert.equal(day.nightFactor, 0);
+  assert.equal(day.warmTwilight, 0);
+
+  const dusk = resolveSolarState(new Date(2026, 5, 1, 18, 15, 0), "auto");
+  assert.equal(dusk.phase, "dusk");
+  assert.equal(dusk.phaseLabel, "暮色");
+  assert.ok(dusk.warmTwilight > 0.8);
+
+  const night = resolveSolarState(new Date(2026, 5, 1, 1, 26, 0), "auto");
+  assert.equal(night.phase, "night");
+  assert.equal(night.effectiveTheme, "night");
+  assert.equal(night.nightFactor, 1);
+  assert.equal(night.clockText, "01:26");
+
+  // Manual overrides ignore clock phase while keeping clockText visible
+  const forcedDay = resolveSolarState(new Date(2026, 5, 1, 2, 0, 0), "day");
+  assert.equal(forcedDay.effectiveTheme, "day");
+  assert.equal(forcedDay.nightFactor, 0);
+  const forcedNight = resolveSolarState(new Date(2026, 5, 1, 12, 0, 0), "night");
+  assert.equal(forcedNight.effectiveTheme, "night");
+  assert.equal(forcedNight.nightFactor, 1);
+});
+
+test("D89: AI 活体岛真实数据加载覆盖 11 课 35 节、教材小节、原文双侧证据桥与 4 方港湾", async () => {
+  const island = await buildAiIslandData();
+  assert.equal(island.domainId, "ai-agents");
+  assert.equal(island.courses.length, 11);
+
+  const lessons = island.courses.flatMap((c) => c.lessons);
+  assert.equal(lessons.length, 35);
+
+  for (const c of island.courses) {
+    assert.ok(c.u > 0.05 && c.u < 0.95, `${c.id} u 坐标越界`);
+    assert.ok(c.v > 0.05 && c.v < 0.95, `${c.id} v 坐标越界`);
+    assert.ok(c.lessons.length >= 2, `${c.id} 应包含真实课节`);
+  }
+
+  for (const l of lessons) {
+    assert.ok(l.sections.length >= 2, `${l.id} 应解析出真实教材 ## 小节`);
+    assert.ok(l.sections.every((s) => s.title.length > 0 && s.snippet.length > 0));
+  }
+
+  assert.ok(island.links.length >= 100, `AI 原文证据桥数量不足: ${island.links.length}`);
+  assert.ok(
+    island.links.every((k) => k.evidence.from.length > 0 && k.evidence.to.length > 0),
+  );
+  assert.equal(island.ports.length, 4);
+  assert.ok(island.ports.every((p) => p.totalCount > 0 && p.samples.length > 0));
+});
+
+test("D89: Curl-Noise 引导之风与曲线河流流体模拟器数值稳定无 NaN", async () => {
+  const island = await buildAiIslandData();
+  const sim = new FluidIslandSim(2026);
+  const chain = sim.setRoute(
+    island.courses,
+    "multi-agent-orchestration-safety",
+    {},
+  );
+  assert.ok(chain.length >= 3);
+  assert.equal(
+    chain[chain.length - 1]!.id,
+    "multi-agent-orchestration-safety",
+  );
+  assert.equal(sim.windWisps.length, 36);
+  assert.equal(sim.windLeaves.length, 160);
+  assert.equal(sim.riverStreamlines.length, 16);
+
+  for (let i = 0; i < 30; i++) {
+    sim.step(0.016, i * 0.016);
+  }
+  let activeRibbonCount = 0;
+  for (const w of sim.windWisps) {
+    assert.ok(Number.isFinite(w.u) && Number.isFinite(w.v));
+    assert.ok(w.trail.length >= 1);
+    if (w.trail.length >= 8) activeRibbonCount++;
+    for (const [tu, tv] of w.trail) {
+      assert.ok(Number.isFinite(tu) && Number.isFinite(tv));
+    }
+  }
+  assert.ok(activeRibbonCount >= 24, `活跃风带数量偏少: ${activeRibbonCount}`);
+  for (const s of sim.riverStreamlines) {
+    assert.ok(Number.isFinite(s.s) && s.trail.length >= 1);
+  }
 });
