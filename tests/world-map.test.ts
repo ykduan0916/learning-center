@@ -187,7 +187,24 @@ test("D89: AI 活体岛真实数据加载覆盖 11 课 35 节、教材小节、�
   for (const l of lessons) {
     assert.ok(l.sections.length >= 2, `${l.id} 应解析出真实教材 ## 小节`);
     assert.ok(l.sections.every((s) => s.title.length > 0 && s.snippet.length > 0));
+    assert.ok(l.conceptNodes.length >= 2, `${l.id} 应包含真实核心知识概念节点`);
+    assert.ok(
+      l.conceptNodes.every((cn) => cn.title.length > 0 && cn.snippet.length > 0),
+    );
   }
+
+  assert.ok(
+    island.courseRelations.some((r) => r.kind === "prerequisite"),
+    "应包含真实课程先修关系",
+  );
+  assert.ok(
+    island.courseRelations.some((r) => r.kind === "application"),
+    "应包含真实跨课应用关系",
+  );
+  assert.ok(
+    island.courseRelations.some((r) => r.kind === "contrast"),
+    "应包含真实跨课对照关系",
+  );
 
   assert.ok(island.links.length >= 100, `AI 原文证据桥数量不足: ${island.links.length}`);
   assert.ok(

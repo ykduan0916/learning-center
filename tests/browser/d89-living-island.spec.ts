@@ -22,7 +22,7 @@ test.beforeAll(async () => {
       .createAuth(true)
       .api.signUpEmail({
         body: {
-          name: "D89手绘活体岛验收",
+          name: "D89知识地图验收",
           email,
           password: process.env.E2E_PASSWORD!,
         },
@@ -63,7 +63,7 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/(profile)?$/);
 }
 
-test("D89: AI 活体岛默认入口、实时本机时钟昼夜、四阶渐进缩放、东麓同步、风动路线与世界群岛切换", async ({
+test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试文案、真实课程概念与知识关系网络", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -80,39 +80,33 @@ test("D89: AI 活体岛默认入口、实时本机时钟昼夜、四阶渐进缩
   const hudCanvas = page.locator('canvas[data-renderer="living-island-hud"]');
   await expect(glCanvas).toBeVisible({ timeout: 15000 });
   await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(1000);
 
-  // Wait for hand-painted map textures to stream & settle
-  await page.waitForTimeout(1100);
+  // Strictly verify ZERO demo/debug copy & ZERO legacy World Map / Nebula controls exist
+  await expect(
+    page.getByText(
+      /地形细节显影|风草微距|希卡星盘|四阶手绘活体地图|持久化同步进度|重置云海|跟随时间|世界群岛|全站星图/,
+    ),
+  ).toHaveCount(0);
+  await expect(page.locator('canvas[data-renderer="world-canvas"]')).toHaveCount(0);
 
-  // Verify default solar clock mode is active and displays live HH:MM + phase label
-  const clockBadge = page.getByTestId("li-solar-clock");
-  await expect(clockBadge).toBeVisible();
-  await expect(clockBadge).toContainText(/\d{2}:\d{2} · (晨曦|白昼|暮色|星夜)/);
+  // Verify unified 2-tab top navigation (`公共知识` | `我的知识`) & relation legend
+  const pubTab = page.getByRole("button", { name: "公共知识", exact: true });
+  const personalTab = page.getByRole("button", { name: "我的知识", exact: true });
+  await expect(pubTab).toBeVisible();
+  await expect(personalTab).toBeVisible();
+  await expect(page.getByText("→ 先修")).toBeVisible();
+  await expect(page.getByText("→ 应用")).toBeVisible();
+  await expect(page.getByText("↔ 对照")).toBeVisible();
 
   if (process.env.E2E_PHASE !== "reopen") {
-    // 1. Capture live local-clock atmosphere on default entry
+    // 1. Clean public knowledge overview (all west courses + relation curves + real-time solar lighting)
     await page.screenshot({
-      path: `${reportDir}/01-island-auto-clock.png`,
+      path: `${reportDir}/01-public-overview.png`,
       fullPage: false,
     });
 
-    // 2. Switch to Daylight preview for sharp visual QA of watercolor textures
-    const [dayRes] = await Promise.all([
-      page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/api/star-map/exploration") &&
-          r.request().method() === "PATCH",
-      ),
-      page.getByRole("button", { name: "白昼", exact: true }).click(),
-    ]);
-    expect(dayRes.status()).toBe(200);
-    await page.waitForTimeout(900);
-    await page.screenshot({
-      path: `${reportDir}/02-island-day-overview.png`,
-      fullPage: false,
-    });
-
-    // 3. East-Ridge Tower Sync (persisted to PostgreSQL)
+    // 2. Unlock East Ridge courses (persisted to PostgreSQL)
     const syncBtn = page.getByTestId("li-sync-east-btn");
     await expect(syncBtn).toBeVisible();
     const [syncRes] = await Promise.all([
@@ -124,77 +118,61 @@ test("D89: AI 活体岛默认入口、实时本机时钟昼夜、四阶渐进缩
       syncBtn.click(),
     ]);
     expect(syncRes.status()).toBe(200);
-    await page.waitForTimeout(1600);
+    await page.waitForTimeout(1200);
     await page.screenshot({
-      path: `${reportDir}/03-island-east-synced.png`,
+      path: `${reportDir}/02-east-unlocked.png`,
       fullPage: false,
     });
 
-    // 4. Progressive Zoom Tier 3 (4.5x Agent Engineering + Lessons)
-    await page.getByRole("button", { name: "Agent 工程", exact: true }).click();
+    // 3. Open Agent Engineering course -> verify real lessons & real Knowledge Relationships
+    await page.getByRole("button", { name: "全部课程", exact: true }).click();
+    await page.getByTestId("li-course-item-agent-engineering").click();
+    await page.waitForTimeout(950);
+    await expect(page.getByText("知识关系", { exact: true })).toBeVisible();
+    await expect(page.getByText("包含课节（3 节）")).toBeVisible();
+    await page.screenshot({
+      path: `${reportDir}/03-course-relations.png`,
+      fullPage: false,
+    });
+
+    // 4. Open Lesson 3 -> verify REAL concept nodes (NO raw markdown "## 学完能做什么"!) + cross-course links
+    await page.getByRole("button", { name: /停止条件与端到端评测/ }).click();
     await page.waitForTimeout(1100);
-    await expect(page.getByTestId("li-stage-badge")).toContainText("3 · 超清地貌");
-    await expect(page.getByTestId("li-zoom-badge")).toContainText(/4\.\d\d×/);
+    await expect(page.getByText("核心知识概念（4）")).toBeVisible();
+    await expect(page.getByRole("button", { name: "端到端评测", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "环境反馈", exact: true })).toBeVisible();
+    await expect(page.getByText("学完能做什么")).toHaveCount(0);
     await page.screenshot({
-      path: `${reportDir}/04-island-zoom-45x-lessons.png`,
+      path: `${reportDir}/04-lesson-concepts.png`,
       fullPage: false,
     });
 
-    // 5. Progressive Zoom Tier 4 (7.5x Wind Micro + Sheikah Astrolabe)
-    await page.getByRole("button", { name: "风动微距", exact: true }).click();
-    await page.waitForTimeout(1100);
-    await expect(page.getByTestId("li-stage-badge")).toContainText("4 · 风动微距");
-    await expect(page.getByTestId("li-zoom-badge")).toContainText(/7\.\d\d×/);
-    await expect(page.getByRole("link", { name: /打开正文与练习/ })).toBeVisible();
+    // 5. Click concept node -> verify parent course attribution & direct anchor link
+    await page.getByRole("button", { name: "端到端评测", exact: true }).click();
+    await expect(page.getByText("所属课程：Agent 工程")).toBeVisible();
+    await expect(page.getByRole("link", { name: /阅读正文讲解/ })).toBeVisible();
+
+    // 6. Switch to `我的知识` -> stays on the EXACT SAME hand-painted living island (NO old nebula!)
+    await personalTab.click();
+    await page.waitForTimeout(600);
+    await expect(page).toHaveURL(/\/star-map\?layer=personal$/);
+    await expect(hudCanvas).toBeVisible();
+    await expect(page.getByText(/我的知识笔记/)).toBeVisible();
     await page.screenshot({
-      path: `${reportDir}/05-island-zoom-75x-micro.png`,
+      path: `${reportDir}/05-personal-layer-island.png`,
       fullPage: false,
     });
 
-    // 6. Starlit Night micro shot, then switch back to Auto real-clock mode & persist
-    const [nightRes] = await Promise.all([
-      page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/api/star-map/exploration") &&
-          r.request().method() === "PATCH",
-      ),
-      page.getByRole("button", { name: "星夜", exact: true }).click(),
-    ]);
-    expect(nightRes.status()).toBe(200);
-    await page.waitForTimeout(900);
-    await page.screenshot({
-      path: `${reportDir}/06-island-night-micro.png`,
-      fullPage: false,
-    });
-
-    // Return to overview & switch Guiding Wind route + restore Auto real-clock mode
-    await page.getByRole("button", { name: "返回总览", exact: true }).click();
-    await page.getByRole("button", { name: "全岛", exact: true }).click();
-    await page.waitForTimeout(450);
-
-    const routeSummary = page.getByTestId("li-route-summary");
+    // Switch back to `公共知识`, test drawer collapse + route switch
+    await pubTab.click();
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: "收起", exact: true }).click();
+    await expect(page.getByRole("button", { name: "课程与关系", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "课程与关系", exact: true }).click();
     await page.getByTestId("li-wind-preset-llm-engineering").click();
-    await expect(routeSummary).toContainText("大模型工程");
+    await expect(page.getByTestId("li-route-summary")).toContainText("大模型工程");
 
-    const [autoRes] = await Promise.all([
-      page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/api/star-map/exploration") &&
-          r.request().method() === "PATCH",
-      ),
-      page.getByRole("button", { name: /跟随时间/ }).click(),
-    ]);
-    expect(autoRes.status()).toBe(200);
-
-    // 7. Seamless switch to 11-Province World Archipelago and back to Living Island
-    await page.getByRole("button", { name: "世界群岛 (11省)" }).click();
-    await expect(
-      page.locator('canvas[data-renderer="world-canvas"]'),
-    ).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "AI 活体岛" }).click();
-    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-
-    // 8. Mobile 390px responsiveness check (0 horizontal overflow)
+    // 7. Mobile 390px responsiveness check (0 horizontal overflow)
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(450);
     const overflow = await page.evaluate(
@@ -202,22 +180,24 @@ test("D89: AI 活体岛默认入口、实时本机时钟昼夜、四阶渐进缩
     );
     expect(overflow).toBeLessThanOrEqual(1);
     await page.screenshot({
-      path: `${reportDir}/07-island-mobile-390.png`,
+      path: `${reportDir}/06-mobile-390.png`,
       fullPage: false,
     });
   } else {
-    // Reopen phase: verify PostgreSQL persistence across server restart
+    // Reopen phase: verify PostgreSQL persistence + direct /star-map?layer=personal entry
     const stateRes = await page.request.get("/api/star-map/exploration", {
       headers: { "X-Learning-User": userId },
     });
     expect(stateRes.status()).toBe(200);
     const st = await stateRes.json();
     expect(st.unlockedDomainIds).toContain("ai-agents");
-    expect(st.mapTheme).toBe("auto");
-    await expect(page.getByText("✓ 东麓云海已散开")).toBeVisible();
+    await expect(page.getByText("模型与底层（4 门）")).toBeVisible();
+
+    await page.goto("/star-map?layer=personal");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/我的知识笔记/)).toBeVisible();
   }
 
-  // API auth & multi-user isolation guards
   expect((await page.request.get("/api/star-map/exploration")).status()).toBe(
     403,
   );

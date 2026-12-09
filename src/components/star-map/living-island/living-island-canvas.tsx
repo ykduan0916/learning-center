@@ -8,9 +8,9 @@ import {
   useState,
 } from "react";
 import type { AiIslandData } from "@/lib/star-map/living-island-data";
+import type { KnowledgeGraph } from "@/lib/star-map/model";
 import type { ProgressState } from "@/lib/star-map/expedition";
 import type { SolarState } from "@/lib/star-map/solar-clock";
-import type { NodeSignals } from "../world-canvas";
 import {
   FluidIslandSim,
   ISLAND_ASPECT,
@@ -19,8 +19,10 @@ import {
 import {
   paintLivingIslandHud,
   type IslandHitNode,
+  type IslandPersonalNote,
   type IslandSelection,
   type MapRect,
+  type NodeSignals,
 } from "./hud-painter";
 import { LivingPaintingWebGL } from "./webgl-renderer";
 
@@ -43,6 +45,12 @@ type Props = {
   courseProgress: Record<string, ProgressState>;
   lessonProgress: Record<string, ProgressState>;
   signalsByLessonId: ReadonlyMap<string, NodeSignals>;
+  signalsByCourseId: ReadonlyMap<string, NodeSignals>;
+  layer: "public" | "personal";
+  personalNotes: readonly IslandPersonalNote[];
+  personalRelations: readonly KnowledgeGraph["relations"][number][];
+  showRelations: boolean;
+  drawerOpen: boolean;
   selected: IslandSelection;
   reducedMotion: boolean;
   onSelect: (sel: IslandSelection) => void;
@@ -60,6 +68,12 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       courseProgress,
       lessonProgress,
       signalsByLessonId,
+      signalsByCourseId,
+      layer,
+      personalNotes,
+      personalRelations,
+      showRelations,
+      drawerOpen,
       selected,
       reducedMotion,
       onSelect,
@@ -110,6 +124,12 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       courseProgress,
       lessonProgress,
       signalsByLessonId,
+      signalsByCourseId,
+      layer,
+      personalNotes,
+      personalRelations,
+      showRelations,
+      drawerOpen,
       selected,
       reducedMotion,
       onSelect,
@@ -124,6 +144,12 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       courseProgress,
       lessonProgress,
       signalsByLessonId,
+      signalsByCourseId,
+      layer,
+      personalNotes,
+      personalRelations,
+      showRelations,
+      drawerOpen,
       selected,
       reducedMotion,
       onSelect,
@@ -210,7 +236,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         hudCanvas.height = Math.round(viewH * dpr);
         glRenderer.resize(glCanvas.width, glCanvas.height);
 
-        const drawerInsetRight = viewW > 960 ? 372 : 0;
+        const drawerInsetRight =
+          viewW > 960 && propsRef.current.drawerOpen ? 368 : 0;
         const openW = viewW - drawerInsetRight;
         const openCenterX = openW * 0.5;
         const openCenterY = viewH * 0.51;
@@ -317,12 +344,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           p.onUnlockEast();
           return;
         }
-        if (hit.type === "section") {
+        if (hit.type === "concept") {
           p.onSelect({
-            type: "section",
+            type: "concept",
             id: hit.id,
             lessonId: hit.data.lesson.id,
-            idx: hit.data.idx,
           });
         } else {
           p.onSelect({ type: hit.type, id: hit.id } as IslandSelection);
@@ -344,6 +370,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         e.preventDefault();
         const [sx, sy] = toLocal(e);
         const l = layoutRef.current;
+        const desiredInset = l.viewW > 960 && propsRef.current.drawerOpen ? 368 : 0;
+        if (desiredInset !== l.drawerInsetRight) {
+          l.drawerInsetRight = desiredInset;
+          l.openCenterX = (l.viewW - desiredInset) * 0.5;
+        }
         const mr = computeRect();
         const mu = (sx - mr.x0) / mr.w;
         const mv = (sy - mr.y0) / mr.h;
@@ -411,6 +442,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         }
 
         const l = layoutRef.current;
+        const desiredInset = l.viewW > 960 && propsRef.current.drawerOpen ? 368 : 0;
+        if (desiredInset !== l.drawerInsetRight) {
+          l.drawerInsetRight = desiredInset;
+          l.openCenterX = (l.viewW - desiredInset) * 0.5;
+        }
         const mr = computeRect();
         const sim = simRef.current!;
 
@@ -464,6 +500,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           courseProgress: p.courseProgress,
           lessonProgress: p.lessonProgress,
           signalsByLessonId: p.signalsByLessonId,
+          signalsByCourseId: p.signalsByCourseId,
+          layer: p.layer,
+          personalNotes: p.personalNotes,
+          personalRelations: p.personalRelations,
+          showRelations: p.showRelations,
           selected: p.selected,
           hovered: hoveredRef.current,
         });
@@ -517,28 +558,35 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           >
             {hoverTip.node.type === "course" && (
               <>
-                <span className="li-tip-badge gold">{hoverTip.node.data.role}</span>
+                <span className="li-tip-badge gold">
+                  AI 与 Agent · 课程
+                </span>
                 <div className="li-tip-title">{hoverTip.node.data.title}</div>
                 <div className="li-tip-sub">
-                  点击查看详情或切换引导之风 · 双击俯冲至 4.5×
+                  共 {hoverTip.node.data.lessons.length} 节课 · 点击查看课节与知识关系
                 </div>
               </>
             )}
             {hoverTip.node.type === "lesson" && (
               <>
                 <span className="li-tip-badge cyan">
-                  {hoverTip.node.data.courseShort} · L{hoverTip.node.data.index}
+                  {hoverTip.node.data.courseShort} · 第 {hoverTip.node.data.index} 节
                 </span>
                 <div className="li-tip-title">{hoverTip.node.data.title}</div>
-                <div className="li-tip-sub">双击或滚轮推近至 7.5× 展开小节星盘</div>
+                <div className="li-tip-sub">
+                  核心概念：{hoverTip.node.data.concepts.slice(0, 3).join("、")}
+                </div>
               </>
             )}
-            {hoverTip.node.type === "section" && (
+            {hoverTip.node.type === "concept" && (
               <>
                 <span className="li-tip-badge gold">
-                  教材第 {hoverTip.node.data.idx} 小节
+                  {hoverTip.node.data.courseShort} · L{hoverTip.node.data.lesson.index} 核心概念
                 </span>
                 <div className="li-tip-title">{hoverTip.node.data.title}</div>
+                <div className="li-tip-sub">
+                  所属课节：{hoverTip.node.data.lesson.title}
+                </div>
               </>
             )}
             {hoverTip.node.type === "microLink" && (
@@ -546,22 +594,31 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
                 <span
                   className={`li-tip-badge ${hoverTip.node.data.kind === "application" ? "green" : "cyan"}`}
                 >
-                  {hoverTip.node.data.kind === "application" ? "工程应用" : "原理对照"}
+                  {hoverTip.node.data.kind === "application" ? "应用关系" : "对照关系"}
                 </span>
                 <div className="li-tip-title">
-                  {hoverTip.node.data.fromSection || hoverTip.node.data.fromLessonTitle}
+                  {hoverTip.node.data.fromCourseTitle} ↔ {hoverTip.node.data.toCourseTitle}
                 </div>
                 <div className="li-tip-sub">
-                  ↔ {hoverTip.node.data.toSection || hoverTip.node.data.toLessonTitle}
+                  {hoverTip.node.data.fromLessonTitle} ↔ {hoverTip.node.data.toLessonTitle}
                 </div>
               </>
             )}
             {hoverTip.node.type === "port" && (
               <>
-                <span className="li-tip-badge cyan">邻域跨岛港湾</span>
+                <span className="li-tip-badge cyan">跨领域关联</span>
                 <div className="li-tip-title">
-                  {hoverTip.node.data.name}（{hoverTip.node.data.totalCount} 条原文桥）
+                  {hoverTip.node.data.name}（{hoverTip.node.data.totalCount} 条跨领域关系）
                 </div>
+              </>
+            )}
+            {hoverTip.node.type === "personalNote" && (
+              <>
+                <span className="li-tip-badge cyan">
+                  我的知识 · {hoverTip.node.data.domainTitle}
+                </span>
+                <div className="li-tip-title">{hoverTip.node.data.title}</div>
+                <div className="li-tip-sub">点击查看笔记摘要、关系与原文</div>
               </>
             )}
           </div>

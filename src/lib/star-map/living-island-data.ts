@@ -3,6 +3,8 @@ import { readCoursePackage } from "../curriculum/content";
 import { lessonLinks, type LessonLink } from "../curriculum/links";
 import { getUnitExperimentSpec } from "../experiment/datasets";
 import { contentDomains } from "../content-pipeline/domains";
+import { readingSections } from "../learning/reading-presentation";
+import { conceptNodeId } from "./model";
 
 export type IslandRidge = "west" | "east";
 export type IslandLandmarkKind = "statue" | "domain" | "citadel" | "summit";
@@ -11,6 +13,26 @@ export type IslandLessonSection = {
   id: string;
   title: string;
   snippet: string;
+};
+
+export type IslandConceptNode = {
+  id: string;
+  title: string;
+  lessonId: string;
+  courseId: string;
+  courseShort: string;
+  anchor: string;
+  chapterTitle: string;
+  snippet: string;
+};
+
+export type IslandCourseRelation = {
+  id: string;
+  fromCourseId: string;
+  toCourseId: string;
+  kind: "prerequisite" | "application" | "contrast";
+  count: number;
+  linkIds: string[];
 };
 
 export type IslandLesson = {
@@ -26,6 +48,7 @@ export type IslandLesson = {
   v: number;
   seed: number;
   concepts: string[];
+  conceptNodes: IslandConceptNode[];
   sections: IslandLessonSection[];
 };
 
@@ -96,6 +119,7 @@ export type AiIslandData = {
   mapWidth: number;
   mapHeight: number;
   courses: IslandCourse[];
+  courseRelations: IslandCourseRelation[];
   links: IslandEvidenceLink[];
   ports: IslandDomainPort[];
 };
@@ -384,6 +408,29 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
           const md = pkg?.snapshot.lesson ?? "";
           const subtitle = pkg?.snapshot.unit.subtitle ?? "";
           const sections = md ? parseMarkdownSections(l.id, md) : [];
+          const concepts = pkg?.concepts?.length ? pkg.concepts : l.concepts;
+          const chapters = md ? readingSections(md, l.id).chapters : [];
+          const conceptNodes: IslandConceptNode[] = concepts.slice(0, 6).map((concept, cIdx2) => {
+            const matched =
+              chapters.find((ch) => `${ch.title} ${ch.body}`.includes(concept)) ??
+              chapters[cIdx2 % Math.max(1, chapters.length)];
+            const cleanSnippet = (matched?.body ?? subtitle ?? l.title)
+              .replace(/```[\s\S]*?```/g, " ")
+              .replace(/[#>*_`]/g, " ")
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 150);
+            return {
+              id: conceptNodeId(l.id, concept),
+              title: concept,
+              lessonId: l.id,
+              courseId: c.id,
+              courseShort: sp.shortLabel,
+              anchor: matched?.id ?? "",
+              chapterTitle: matched?.title ?? l.title,
+              snippet: cleanSnippet || subtitle || l.title,
+            };
+          });
 
           const a = startA + (idx / Math.max(1, n)) * Math.PI * 2;
           return {
@@ -398,7 +445,8 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
             u: sp.u + Math.cos(a) * ru,
             v: sp.v + Math.sin(a) * rv,
             seed: cIdx * 31 + idx * 7 + 3,
-            concepts: pkg?.concepts ?? l.concepts,
+            concepts,
+            conceptNodes,
             sections,
           };
         }),
@@ -518,11 +566,56 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
     },
   );
 
+  // Build real course-to-course knowledge relation graph (prerequisite + intra-AI application/contrast)
+  const courseRelations: IslandCourseRelation[] = [];
+  for (const c of courses) {
+    for (const pid of c.prereqs) {
+      courseRelations.push({
+        id: `rel-prereq:${pid}:${c.id}`,
+        fromCourseId: pid,
+        toCourseId: c.id,
+        kind: "prerequisite",
+        count: 1,
+        linkIds: [],
+      });
+    }
+  }
+  const crossCourseAgg = new Map<string, IslandCourseRelation>();
+  for (const lk of links) {
+    if (
+      lk.fromDomainId === "ai-agents" &&
+      lk.toDomainId === "ai-agents" &&
+      lk.fromCourseId !== lk.toCourseId
+    ) {
+      const kind = lk.kind === "application" ? "application" : "contrast";
+      const pairKey =
+        kind === "contrast"
+          ? [lk.fromCourseId, lk.toCourseId].sort().join("|") + ":contrast"
+          : `${lk.fromCourseId}|${lk.toCourseId}:application`;
+      const existing = crossCourseAgg.get(pairKey);
+      if (existing) {
+        existing.count += 1;
+        existing.linkIds.push(lk.id);
+      } else {
+        crossCourseAgg.set(pairKey, {
+          id: `rel-${kind}:${lk.fromCourseId}:${lk.toCourseId}`,
+          fromCourseId: lk.fromCourseId,
+          toCourseId: lk.toCourseId,
+          kind,
+          count: 1,
+          linkIds: [lk.id],
+        });
+      }
+    }
+  }
+  courseRelations.push(...crossCourseAgg.values());
+
   cachedData = {
     domainId: "ai-agents",
     mapWidth: 2466,
     mapHeight: 1372,
     courses,
+    courseRelations,
     links,
     ports,
   };

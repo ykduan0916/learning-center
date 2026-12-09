@@ -1,14 +1,14 @@
 import type {
   AiIslandData,
+  IslandConceptNode,
   IslandCourse,
   IslandDomainPort,
   IslandEvidenceLink,
   IslandLesson,
-  IslandLessonSection,
 } from "@/lib/star-map/living-island-data";
+import type { KnowledgeGraph } from "@/lib/star-map/model";
 import { AI_ISLAND_MEADOW_TUFTS } from "@/lib/star-map/ai-island-tufts";
 import type { ProgressState } from "@/lib/star-map/expedition";
-import type { NodeSignals } from "../world-canvas";
 import {
   ISLAND_ASPECT,
   PAINTED_RIVER_CTRL,
@@ -21,19 +21,41 @@ import {
   type FluidIslandSim,
 } from "./fluid-sim";
 
+export type NodeSignals = {
+  noteCount: number;
+  blockerCount: number;
+};
+
+export type IslandPersonalNote = {
+  id: string;
+  title: string;
+  summary: string;
+  domainId: string;
+  domainTitle: string;
+  noteLength: number;
+  sourceCount: number;
+  blockerCount: number;
+  linkedCourseId?: string;
+  linkedLessonId?: string;
+  u: number;
+  v: number;
+};
+
 export type IslandHitNode =
   | { type: "course"; id: string; data: IslandCourse; sx: number; sy: number; r: number; prio: number }
   | { type: "lesson"; id: string; data: IslandLesson; sx: number; sy: number; r: number; prio: number }
-  | { type: "section"; id: string; data: IslandLessonSection & { idx: number; lesson: IslandLesson }; sx: number; sy: number; r: number; prio: number }
+  | { type: "concept"; id: string; data: IslandConceptNode & { lesson: IslandLesson }; sx: number; sy: number; r: number; prio: number }
   | { type: "microLink"; id: string; data: IslandEvidenceLink; sx: number; sy: number; r: number; prio: number }
-  | { type: "port"; id: string; data: IslandDomainPort; sx: number; sy: number; r: number; prio: number };
+  | { type: "port"; id: string; data: IslandDomainPort; sx: number; sy: number; r: number; prio: number }
+  | { type: "personalNote"; id: string; data: IslandPersonalNote; sx: number; sy: number; r: number; prio: number };
 
 export type IslandSelection =
   | { type: "course"; id: string }
   | { type: "lesson"; id: string }
-  | { type: "section"; id: string; lessonId: string; idx: number }
+  | { type: "concept"; id: string; lessonId: string }
   | { type: "microLink"; id: string }
   | { type: "port"; id: string }
+  | { type: "personalNote"; id: string }
   | null;
 
 export type MapRect = { x0: number; y0: number; w: number; h: number };
@@ -629,9 +651,99 @@ export type PaintHudParams = {
   courseProgress: Record<string, ProgressState>;
   lessonProgress: Record<string, ProgressState>;
   signalsByLessonId: ReadonlyMap<string, NodeSignals>;
+  signalsByCourseId: ReadonlyMap<string, NodeSignals>;
+  layer: "public" | "personal";
+  personalNotes: readonly IslandPersonalNote[];
+  personalRelations: readonly KnowledgeGraph["relations"][number][];
+  showRelations: boolean;
   selected: IslandSelection;
   hovered: IslandHitNode | null;
 };
+
+function drawCurvedRelation(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  color: string,
+  width: number,
+  alpha: number,
+  dashed: boolean,
+  arrow: "single" | "double" | "none",
+  curveSign: number,
+  midLabel?: string,
+) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 18) return;
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const nx = -uy;
+  const ny = ux;
+  const bend = Math.min(48, dist * 0.18) * curveSign;
+  const cx = (x1 + x2) * 0.5 + nx * bend;
+  const cy = (y1 + y2) * 0.5 + ny * bend;
+
+  const pad = Math.min(20, dist * 0.22);
+  const sx = x1 + ux * pad;
+  const sy = y1 + uy * pad;
+  const ex = x2 - ux * pad;
+  const ey = y2 - uy * pad;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  if (dashed) ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cx, cy, ex, ey);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const drawHead = (px: number, py: number, tx: number, ty: number) => {
+    const tl = Math.hypot(tx, ty) || 1;
+    const fx = tx / tl;
+    const fy = ty / tl;
+    const sz = Math.max(5.5, width * 3.1);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - fx * sz - fy * sz * 0.55, py - fy * sz + fx * sz * 0.55);
+    ctx.lineTo(px - fx * sz + fy * sz * 0.55, py - fy * sz - fx * sz * 0.55);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  if (arrow === "single" || arrow === "double") {
+    drawHead(ex, ey, ex - cx, ey - cy);
+  }
+  if (arrow === "double") {
+    drawHead(sx, sy, sx - cx, sy - cy);
+  }
+
+  if (midLabel) {
+    const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+    const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+    ctx.font = "700 10px system-ui, sans-serif";
+    const tw = ctx.measureText(midLabel).width;
+    ctx.fillStyle = "rgba(12, 20, 30, 0.9)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(mx - tw * 0.5 - 6, my - 9, tw + 12, 18, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(midLabel, mx, my + 0.5);
+  }
+  ctx.restore();
+}
 
 export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
   const {
@@ -654,16 +766,48 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     courseProgress,
     lessonProgress,
     signalsByLessonId,
+    signalsByCourseId,
+    layer,
+    personalNotes,
+    personalRelations,
+    showRelations,
     selected,
     hovered,
   } = params;
+
+  const isPersonal = layer === "personal";
+  const personalNoteById = new Map(personalNotes.map((n) => [n.id, n]));
 
   const maxX = viewW - drawerInsetRight;
   const maxSafeX = viewW - drawerInsetRight - 22;
   const courseById = new Map(data.courses.map((c) => [c.id, c]));
   const allLessons = data.courses.flatMap((c) => c.lessons);
+  const lessonById = new Map(allLessons.map((l) => [l.id, l]));
 
-  // Nearest lesson for Tier-4 Sheikah Astrolabe
+  // Focused course / lesson for highlighting real knowledge relationships
+  const focusCourseId: string | null =
+    hovered?.type === "course"
+      ? hovered.id
+      : hovered?.type === "lesson"
+        ? hovered.data.courseId
+        : selected?.type === "course"
+          ? selected.id
+          : selected?.type === "lesson"
+            ? lessonById.get(selected.id)?.courseId ?? null
+            : selected?.type === "concept"
+              ? lessonById.get(selected.lessonId)?.courseId ?? null
+              : null;
+
+  const focusLessonId: string | null =
+    hovered?.type === "lesson"
+      ? hovered.id
+      : selected?.type === "lesson"
+        ? selected.id
+        : selected?.type === "concept"
+          ? selected.lessonId
+          : null;
+
+  // Nearest lesson for close-zoom concept orbital ring
   let activeMicroLesson: IslandLesson | null = null;
   let bestMD = 999;
   for (const l of allLessons) {
@@ -685,9 +829,8 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
   for (const c of data.courses) {
     const d = Math.hypot((c.u - camU) * ISLAND_ASPECT, c.v - camV);
     const boost = Math.max(0, 0.65 - d * 1.4);
-    const rStart =
-      c.rank === 0 ? 0.55 : c.rank === 1 ? 1.18 : c.rank === 2 ? 1.48 : 1.75;
-    const enter = smooth01(zoom + boost * 0.25, rStart, rStart + 0.38);
+    // Show ALL unlocked courses immediately from 1.0x so the real curriculum & relations are never hidden
+    const enter = 1;
     const childT = smooth01(zoom + boost, 2.85, 4.15);
     const parentIconA = enter * (1 - smooth01(childT, 0.22, 0.84));
     courseState.set(c.id, { enter, childT, parentIconA });
@@ -1292,7 +1435,175 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
   }
   ctx.restore();
 
-  // ---- INTERACTIVE LANDMARKS, WAYPOINTS & TIER-4 SHEIKAH ASTROLABE ----
+  // ---- PERSONAL KNOWLEDGE RELATIONS (when viewing `我的知识` on the living island) ----
+  if (isPersonal && showRelations && personalNotes.length > 0) {
+    const focusNoteId =
+      hovered?.type === "personalNote"
+        ? hovered.id
+        : selected?.type === "personalNote"
+          ? selected.id
+          : null;
+    personalRelations.forEach((rel, idx) => {
+      const fn = personalNoteById.get(rel.fromId);
+      const tn = personalNoteById.get(rel.toId);
+      if (!fn || !tn) return;
+      const [x1, y1] = uvToScreen(fn.u, fn.v, rect);
+      const [x2, y2] = uvToScreen(tn.u, tn.v, rect);
+      const hi = focusNoteId === fn.id || focusNoteId === tn.id;
+      const color =
+        rel.kind === "prerequisite"
+          ? "#e6c67c"
+          : rel.kind === "application"
+            ? "#4ade80"
+            : "#a78bfa";
+      const label = hi
+        ? rel.kind === "prerequisite"
+          ? "先修"
+          : rel.kind === "application"
+            ? "应用"
+            : "相关"
+        : undefined;
+      drawCurvedRelation(
+        ctx,
+        x1,
+        y1,
+        x2,
+        y2,
+        color,
+        hi ? 2.4 : 1.6,
+        hi ? 0.94 : 0.72,
+        rel.kind === "related",
+        rel.kind === "related" ? "none" : "single",
+        idx % 2 === 0 ? 1 : -1,
+        label,
+      );
+    });
+  }
+
+  // ---- REAL KNOWLEDGE RELATIONSHIP NETWORK (Course Prerequisite / Application / Contrast) ----
+  const courseRelFade = (1 - smooth01(zoom, 3.6, 5.2)) * (isPersonal ? 0.35 : 1);
+  if (showRelations && courseRelFade > 0.04) {
+    data.courseRelations.forEach((rel, idx) => {
+      const fromC = courseById.get(rel.fromCourseId);
+      const toC = courseById.get(rel.toCourseId);
+      if (!fromC || !toC) return;
+      if ((fromC.ridge === "east" || toC.ridge === "east") && !unlockedEast) {
+        return;
+      }
+      const [x1, y1] = uvToScreen(fromC.u, fromC.v, rect);
+      const [x2, y2] = uvToScreen(toC.u, toC.v, rect);
+      const isConnected =
+        focusCourseId !== null &&
+        (rel.fromCourseId === focusCourseId || rel.toCourseId === focusCourseId);
+      const color =
+        rel.kind === "prerequisite"
+          ? "#e6c67c"
+          : rel.kind === "application"
+            ? "#4ade80"
+            : "#5ce1e6";
+      const baseAlpha =
+        focusCourseId !== null
+          ? isConnected
+            ? 0.92
+            : 0.14
+          : rel.kind === "prerequisite"
+            ? 0.54
+            : 0.36;
+      const width = isConnected ? 2.4 : rel.kind === "prerequisite" ? 1.6 : 1.3;
+      const label = isConnected
+        ? rel.kind === "prerequisite"
+          ? "先修"
+          : rel.kind === "application"
+            ? "应用"
+            : "对照"
+        : undefined;
+      drawCurvedRelation(
+        ctx,
+        x1,
+        y1,
+        x2,
+        y2,
+        color,
+        width,
+        baseAlpha * courseRelFade,
+        rel.kind === "contrast",
+        rel.kind === "contrast" ? "double" : "single",
+        idx % 2 === 0 ? 1 : -1,
+        label,
+      );
+    });
+  }
+
+  // ---- LESSON-LEVEL KNOWLEDGE RELATIONSHIPS (Within-Course Progression + Cross-Course Application/Contrast) ----
+  const lessonRelVis = smooth01(zoom, 2.95, 4.1) * (1 - microT * 0.65);
+  if (showRelations && lessonRelVis > 0.04) {
+    // 1. Within-course lesson sequence (L1 -> L2 -> L3)
+    for (const c of data.courses) {
+      if (c.ridge === "east" && !unlockedEast) continue;
+      for (let i = 0; i < c.lessons.length - 1; i++) {
+        const a = c.lessons[i]!;
+        const b = c.lessons[i + 1]!;
+        const [x1, y1] = uvToScreen(a.u, a.v, rect);
+        const [x2, y2] = uvToScreen(b.u, b.v, rect);
+        if (
+          Math.max(x1, x2) < -40 ||
+          Math.min(x1, x2) > maxX + 40 ||
+          Math.max(y1, y2) < -40 ||
+          Math.min(y1, y2) > viewH + 40
+        ) {
+          continue;
+        }
+        const hi =
+          focusLessonId === a.id ||
+          focusLessonId === b.id ||
+          focusCourseId === c.id;
+        drawCurvedRelation(
+          ctx,
+          x1,
+          y1,
+          x2,
+          y2,
+          "#e6c67c",
+          hi ? 1.7 : 1.15,
+          (hi ? 0.68 : 0.34) * lessonRelVis,
+          false,
+          "single",
+          0.6,
+        );
+      }
+    }
+
+    // 2. Real intra-AI cross-lesson Application / Contrast arcs
+    data.links.forEach((lk, idx) => {
+      if (lk.fromDomainId !== "ai-agents" || lk.toDomainId !== "ai-agents") return;
+      const fl = lessonById.get(lk.fromLessonId);
+      const tl = lessonById.get(lk.toLessonId);
+      if (!fl || !tl) return;
+      if ((fl.ridge === "east" || tl.ridge === "east") && !unlockedEast) return;
+      const [x1, y1] = uvToScreen(fl.u, fl.v, rect);
+      const [x2, y2] = uvToScreen(tl.u, tl.v, rect);
+      const hi =
+        focusLessonId !== null &&
+        (lk.fromLessonId === focusLessonId || lk.toLessonId === focusLessonId);
+      const color = lk.kind === "application" ? "#4ade80" : "#5ce1e6";
+      drawCurvedRelation(
+        ctx,
+        x1,
+        y1,
+        x2,
+        y2,
+        color,
+        hi ? 2.4 : 1.25,
+        (hi ? 0.92 : focusLessonId ? 0.14 : 0.42) * lessonRelVis,
+        lk.kind !== "application",
+        lk.kind === "application" ? "single" : "double",
+        idx % 2 === 0 ? 1 : -1,
+        hi ? (lk.kind === "application" ? "应用" : "对照") : undefined,
+      );
+    });
+  }
+
+  // ---- INTERACTIVE LANDMARKS, WAYPOINTS & CLOSE-ZOOM REAL CONCEPT RING ----
   const hits: IslandHitNode[] = [];
   const placed: { x: number; y: number; w: number; h: number }[] = [];
 
@@ -1311,15 +1622,15 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       ctx.restore();
       drawPlaque(
         ctx,
-        `${pt.name} · ${pt.totalCount}桥`,
+        pt.name,
         sx,
         sy + 22,
         "600 10.5px system-ui, sans-serif",
         pt.color,
-        portA * 0.94,
+        portA * 0.92,
         placed,
         false,
-        true,
+        false,
       );
       hits.push({ type: "port", id: pt.domainId, data: pt, sx, sy, r: 18, prio: 8 });
     }
@@ -1330,7 +1641,12 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     const locked = c.ridge === "east" && !unlockedEast;
     if (locked && !c.isRoot) continue;
     const cs = courseState.get(c.id)!;
-    const iconA = locked ? 1 : cs.parentIconA;
+    const prog = courseProgress[c.id] ?? 0;
+    const cSig = signalsByCourseId.get(c.id);
+    const hasPersonalTouch =
+      prog >= 1 || (cSig?.noteCount ?? 0) > 0 || (cSig?.blockerCount ?? 0) > 0;
+    const personalDim = isPersonal && !hasPersonalTouch ? 0.36 : 1;
+    const iconA = (locked ? 1 : cs.parentIconA) * personalDim;
     if (iconA < 0.04) continue;
     const [sx, sy] = uvToScreen(c.u, c.v, rect);
     if (sx < 44 || sx > maxSafeX || sy < 74 || sy > viewH - 96) continue;
@@ -1357,7 +1673,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
 
     const lbl =
       locked && c.isRoot
-        ? `${c.shortLabel} · 点塔同步`
+        ? `${c.shortLabel} · 解锁东麓`
         : isWT
           ? `༄ ${c.shortLabel}`
           : c.shortLabel;
@@ -1366,12 +1682,12 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       lbl,
       sx,
       sy + (c.kind === "statue" ? 19 : 25),
-      "700 11.6px system-ui, sans-serif",
+      "700 11.4px system-ui, sans-serif",
       locked ? "#fdba74" : isWT ? "#7df9ff" : "#f6edd8",
       iconA,
       placed,
-      isWT || c.kind === "statue",
-      c.isRoot || isWT,
+      isWT || isSel || c.kind === "statue",
+      true,
     );
     hits.push({
       type: "course",
@@ -1445,26 +1761,28 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     }
   }
 
-  // Tier 4 Sheikah Astrolabe with real StudyLab `##` sections + real note/blocker signals + dual-side evidence portals
+  // Close-Zoom Real Concept Orbital Ring (real `lesson.concepts` + directional relationship rays to target courses/lessons)
   if (activeMicroLesson && microT > 0.05) {
     const l = activeMicroLesson;
     const [lcx, lcy] = uvToScreen(l.u, l.v, rect);
     const easeM = 1 - Math.pow(1 - microT, 2.3);
-    const rSec = 136 * easeM;
-    const rOut = 216 * easeM;
+    // Dynamically bound orbital radius so concept nodes NEVER clip against top HUD or bottom controls
+    const availR = Math.min(lcy - 88, viewH - lcy - 92, lcx - 72, maxX - lcx - 72);
+    const rSec = Math.max(78, Math.min(124, availR)) * easeM;
+    const rOut = Math.min(rSec + 68 * easeM, Math.max(rSec + 36, availR + 34));
     const lessonSig = signalsByLessonId.get(l.id);
 
     ctx.save();
     ctx.translate(lcx, lcy);
     ctx.globalAlpha = microT;
-    ctx.strokeStyle = "rgba(92,225,230,0.58)";
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "rgba(92,225,230,0.52)";
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(0, 0, rSec, 0, Math.PI * 2);
     ctx.stroke();
     ctx.save();
-    ctx.rotate(tSec * 0.16);
-    ctx.strokeStyle = "rgba(230,198,124,0.48)";
+    ctx.rotate(tSec * 0.14);
+    ctx.strokeStyle = "rgba(230,198,124,0.4)";
     ctx.setLineDash([7, 7]);
     ctx.beginPath();
     ctx.arc(0, 0, rOut, 0, Math.PI * 2);
@@ -1472,12 +1790,14 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     ctx.restore();
     ctx.restore();
 
-    const sections = l.sections.slice(0, 6);
-    const secNodes = sections.map((sec, idx) => {
-      const ang = -Math.PI / 2 + (idx / Math.max(1, sections.length)) * Math.PI * 2;
+    // Real knowledge concept nodes from `pack.concepts` (NEVER truncated raw `##` markdown titles!)
+    const concepts = l.conceptNodes.slice(0, 6);
+    const startOffset = concepts.length % 2 === 0 ? Math.PI / Math.max(2, concepts.length) : 0;
+    const conceptPts = concepts.map((cn, idx) => {
+      const ang =
+        -Math.PI / 2 + startOffset + (idx / Math.max(1, concepts.length)) * Math.PI * 2;
       return {
-        ...sec,
-        idx: idx + 1,
+        ...cn,
         lesson: l,
         ang,
         sx: lcx + Math.cos(ang) * rSec,
@@ -1485,70 +1805,99 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       };
     });
 
-    for (const sn of secNodes) {
+    for (const cp of conceptPts) {
       ctx.save();
-      ctx.strokeStyle = `rgba(230,198,124,${(0.76 * microT).toFixed(3)})`;
-      ctx.lineWidth = 1.45;
+      ctx.strokeStyle = `rgba(230,198,124,${(0.68 * microT).toFixed(3)})`;
+      ctx.lineWidth = 1.35;
       ctx.beginPath();
       ctx.moveTo(lcx, lcy);
-      ctx.lineTo(sn.sx, sn.sy);
+      ctx.lineTo(cp.sx, cp.sy);
       ctx.stroke();
       ctx.restore();
     }
 
+    // Real cross-lesson knowledge relationships pointing toward actual connected course/lesson direction
     const realLinks = data.links
       .filter((x) => x.fromLessonId === l.id || x.toLessonId === l.id)
-      .slice(0, 3);
+      .slice(0, 4);
+    const usedAngles: number[] = [];
     realLinks.forEach((lnk, idx) => {
       const isF = lnk.fromLessonId === l.id;
-      const tSecTxt = isF ? lnk.fromSection : lnk.toSection;
-      const anc =
-        secNodes.find(
-          (s) =>
-            tSecTxt &&
-            (s.title.includes(tSecTxt.slice(0, 6)) ||
-              tSecTxt.includes(s.title.slice(0, 6))),
-        ) ?? { sx: lcx, sy: lcy, ang: idx * 1.5 + 0.4 };
-      const ang = anc.ang + (idx % 2 === 0 ? 0.16 : -0.16);
+      const otherLessonId = isF ? lnk.toLessonId : lnk.fromLessonId;
+      const otherCourseId = isF ? lnk.toCourseId : lnk.fromCourseId;
+      const otherDomainId = isF ? lnk.toDomainId : lnk.fromDomainId;
+      const otherLesson = lessonById.get(otherLessonId);
+      const otherCourse = courseById.get(otherCourseId);
+      const otherPort = data.ports.find((p) => p.domainId === otherDomainId);
+
+      // Compute true geographic direction toward the connected lesson/course/port on the map!
+      let ang = idx * 1.45 + 0.55;
+      if (otherLesson) {
+        const [tx, ty] = uvToScreen(otherLesson.u, otherLesson.v, rect);
+        ang = Math.atan2(ty - lcy, tx - lcx);
+      } else if (otherCourse) {
+        const [tx, ty] = uvToScreen(otherCourse.u, otherCourse.v, rect);
+        ang = Math.atan2(ty - lcy, tx - lcx);
+      } else if (otherPort) {
+        const [tx, ty] = uvToScreen(otherPort.u, otherPort.v, rect);
+        ang = Math.atan2(ty - lcy, tx - lcx);
+      }
+      // De-collide nearby rays cleanly
+      for (const ua of usedAngles) {
+        if (Math.abs(Math.atan2(Math.sin(ang - ua), Math.cos(ang - ua))) < 0.48) {
+          ang += 0.52;
+        }
+      }
+      usedAngles.push(ang);
+
       const px = lcx + Math.cos(ang) * rOut;
       const py = lcy + Math.sin(ang) * rOut;
       const app = lnk.kind === "application";
+      const color = app ? "#4ade80" : "#5ce1e6";
+
+      drawCurvedRelation(
+        ctx,
+        lcx + Math.cos(ang) * (rSec * 0.28),
+        lcy + Math.sin(ang) * (rSec * 0.28),
+        px,
+        py,
+        color,
+        2.0,
+        0.92 * microT,
+        !app,
+        app ? "single" : "double",
+        0.3,
+      );
+
       ctx.save();
-      ctx.strokeStyle = app
-        ? `rgba(74,222,128,${(0.92 * microT).toFixed(3)})`
-        : `rgba(92,225,230,${(0.92 * microT).toFixed(3)})`;
-      ctx.lineWidth = 2.1;
-      ctx.beginPath();
-      ctx.moveTo(anc.sx, anc.sy);
-      ctx.lineTo(px, py);
-      ctx.stroke();
+      ctx.globalAlpha = microT;
       ctx.translate(px, py);
-      ctx.fillStyle = "rgba(14,24,36,0.95)";
-      ctx.strokeStyle = app ? "#4ade80" : "#5ce1e6";
-      ctx.lineWidth = 1.8;
+      ctx.fillStyle = "rgba(12,22,34,0.95)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.arc(0, 0, 13, 0, Math.PI * 2);
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = app ? "#4ade80" : "#5ce1e6";
-      ctx.font = "700 12px system-ui";
+      ctx.fillStyle = color;
+      ctx.font = "700 11px system-ui";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("⇄", 0, 0.5);
+      ctx.fillText(app ? "→" : "↔", 0, 0.5);
       ctx.restore();
 
-      const otherName = isF
-        ? lnk.toDomainId === "ai-agents"
-          ? courseById.get(lnk.toCourseId)?.shortLabel ?? lnk.toCourseTitle
-          : lnk.toDomainName
-        : lnk.fromDomainId === "ai-agents"
-          ? courseById.get(lnk.fromCourseId)?.shortLabel ?? lnk.fromCourseTitle
-          : lnk.fromDomainName;
+      const otherCourseLabel =
+        otherDomainId === "ai-agents"
+          ? otherCourse?.shortLabel ?? (isF ? lnk.toCourseTitle : lnk.fromCourseTitle)
+          : isF
+            ? lnk.toDomainName
+            : lnk.fromDomainName;
+      const otherLessonTag = otherLesson ? `·L${otherLesson.index}` : "";
       drawPlaque(
         ctx,
-        `${app ? "应用" : "对照"} ▸ ${otherName}`,
+        `${app ? "应用" : "对照"} · ${otherCourseLabel}${otherLessonTag}`,
         px,
-        py + 21,
+        py + 20,
         "700 10.5px system-ui, sans-serif",
         app ? "#86efac" : "#67e8f9",
         microT,
@@ -1559,46 +1908,37 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       hits.push({ type: "microLink", id: lnk.id, data: lnk, sx: px, sy: py, r: 19, prio: 22 });
     });
 
-    for (const sn of secNodes) {
-      const isSelSec = selected?.type === "section" && selected.id === sn.id;
+    for (const cp of conceptPts) {
+      const isSelConcept = selected?.type === "concept" && selected.id === cp.id;
       ctx.save();
       ctx.globalAlpha = microT;
-      ctx.translate(sn.sx, sn.sy);
-      ctx.fillStyle = "rgba(18,28,40,0.96)";
-      ctx.strokeStyle = isSelSec ? "#fff" : "#e6c67c";
-      ctx.lineWidth = isSelSec ? 2.1 : 1.7;
+      ctx.translate(cp.sx, cp.sy);
+      ctx.fillStyle = "rgba(14,24,36,0.96)";
+      ctx.strokeStyle = isSelConcept ? "#ffffff" : "#e6c67c";
+      ctx.lineWidth = isSelConcept ? 2.2 : 1.6;
       ctx.beginPath();
-      ctx.moveTo(0, -12);
-      ctx.lineTo(12, 0);
-      ctx.lineTo(0, 12);
-      ctx.lineTo(-12, 0);
-      ctx.closePath();
+      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#f6edd8";
-      ctx.font = "700 10.5px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(String(sn.idx), 0, 0.5);
+      ctx.fillStyle = isSelConcept ? "#7df9ff" : "#f4d996";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
-      const shortT = sn.title
-        .replace(/^【[^】]+】/, "")
-        .split("：")[0]!
-        .slice(0, 12);
       drawPlaque(
         ctx,
-        shortT,
-        sn.sx,
-        sn.sy + 21,
-        "600 10.8px system-ui, sans-serif",
-        "#f4efe4",
+        cp.title,
+        cp.sx,
+        cp.sy + 18,
+        "600 11px system-ui, sans-serif",
+        "#f6edd8",
         microT,
         placed,
-        isSelSec,
+        isSelConcept,
         true,
       );
-      hits.push({ type: "section", id: sn.id, data: sn, sx: sn.sx, sy: sn.sy, r: 19, prio: 20 });
+      hits.push({ type: "concept", id: cp.id, data: cp, sx: cp.sx, sy: cp.sy, r: 19, prio: 20 });
     }
 
     const badgeSuffix =
@@ -1607,7 +1947,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
         : "";
     drawPlaque(
       ctx,
-      `L${l.index} ${l.shortLabel}${badgeSuffix}`,
+      `${l.courseShort} · L${l.index} ${l.shortLabel}${badgeSuffix}`,
       lcx,
       lcy + 25,
       "700 11.5px system-ui, sans-serif",
@@ -1617,6 +1957,70 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       true,
       true,
     );
+  }
+
+  // ---- PERSONAL KNOWLEDGE BEACONS (rendered brightly in `我的知识` mode!) ----
+  if (isPersonal && personalNotes.length > 0) {
+    for (const pn of personalNotes) {
+      const [sx, sy] = uvToScreen(pn.u, pn.v, rect);
+      if (sx < 36 || sx > maxSafeX || sy < 68 || sy > viewH - 86) continue;
+      const isSel = selected?.type === "personalNote" && selected.id === pn.id;
+      const isHov = hovered?.type === "personalNote" && hovered.id === pn.id;
+      const pulse = 0.78 + Math.sin(tSec * 2.8 + sx * 0.03) * 0.22;
+
+      ctx.save();
+      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, isSel || isHov ? 28 : 20);
+      glow.addColorStop(0, `rgba(125, 249, 255, ${(0.55 * pulse).toFixed(3)})`);
+      glow.addColorStop(0.55, `rgba(167, 139, 250, ${(0.24 * pulse).toFixed(3)})`);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(sx, sy, isSel || isHov ? 28 : 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(sx, sy);
+      ctx.fillStyle = "rgba(14, 22, 36, 0.96)";
+      ctx.strokeStyle = isSel || isHov ? "#ffffff" : "#7df9ff";
+      ctx.lineWidth = isSel || isHov ? 2.4 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(0, 11);
+      ctx.lineTo(-10, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = pn.blockerCount > 0 ? "#fb7185" : "#a78bfa";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const shortTitle =
+        pn.title.length > 14 ? `${pn.title.slice(0, 14)}…` : pn.title;
+      drawPlaque(
+        ctx,
+        `${pn.domainTitle} · ${shortTitle}`,
+        sx,
+        sy + 21,
+        "700 11px system-ui, sans-serif",
+        "#e0f9ff",
+        0.98,
+        placed,
+        isSel || isHov,
+        true,
+      );
+      hits.push({
+        type: "personalNote",
+        id: pn.id,
+        data: pn,
+        sx,
+        sy,
+        r: 20,
+        prio: 24,
+      });
+    }
   }
 
   return hits;
