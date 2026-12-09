@@ -152,71 +152,84 @@ type CourseSpotSpec = {
   role: string;
   ridge: IslandRidge;
   shortLabel: string;
+  /** Painted-road / ridge ascent direction in isotropic (u*aspect, v) screen space */
+  trailDir: readonly [number, number];
 };
 
+const ISLAND_ASPECT_RATIO = 2466 / 1372;
+
+// Every AI course is anchored directly onto a real painted clearing, crossroads, plateau,
+// canyon basin, or snow summit on island-l0.jpg, climbing strictly South -> North by DAG rank.
 const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
   "ai-foundations": {
-    u: 0.345,
-    v: 0.775,
+    u: 0.348,
+    v: 0.772,
     rank: 0,
     kind: "statue",
     role: "应用主塔 · 起点",
     ridge: "west",
     shortLabel: "AI 应用",
+    trailDir: [-0.46, -0.89], // climbs NNW along Southern Cape dirt road toward crossroads
   },
   "structured-prompt-contracts": {
-    u: 0.235,
-    v: 0.565,
-    rank: 2,
+    u: 0.272,
+    v: 0.578,
+    rank: 1,
     kind: "citadel",
-    role: "契约要塞",
+    role: "契约十字驿站",
     ridge: "west",
     shortLabel: "结构化契约",
+    trailDir: [0.54, -0.84], // follows painted dirt crossroads NE uphill
   },
   "rag-evidence-reranking": {
-    u: 0.18,
-    v: 0.455,
+    u: 0.192,
+    v: 0.468,
     rank: 1,
     kind: "domain",
-    role: "秘境实验室",
+    role: "西坡草甸秘境",
     ridge: "west",
     shortLabel: "RAG 检索重排",
+    trailDir: [-0.52, -0.85], // sweeps NW across sunlit west meadow clearing
   },
   "agent-engineering": {
-    u: 0.36,
-    v: 0.445,
+    u: 0.356,
+    v: 0.428,
     rank: 1,
     kind: "domain",
-    role: "秘境实验室",
+    role: "高地台地秘境",
     ridge: "west",
     shortLabel: "Agent 工程",
+    trailDir: [0.42, -0.91], // climbs NNE right along upper sunlit plateau trail toward Memory
   },
   "ai-evaluation": {
-    u: 0.445,
-    v: 0.545,
+    u: 0.442,
+    v: 0.576,
     rank: 1,
     kind: "domain",
-    role: "河畔观星实验室",
+    role: "河口观星台地",
     ridge: "west",
     shortLabel: "AI 评测校准",
+    trailDir: [-0.36, -0.93], // rises NW from sunlit river-estuary meadow toward central ridge
   },
   "agent-memory-and-protocols": {
-    u: 0.395,
-    v: 0.21,
+    u: 0.376,
+    v: 0.232,
     rank: 2,
     kind: "citadel",
-    role: "北崖记忆圣所",
+    role: "北崖古道圣所",
     ridge: "west",
     shortLabel: "记忆与 MCP/A2A",
+    trailDir: [-0.66, -0.75], // follows northern highland trail WNW toward Multi-Agent summit
   },
   "multi-agent-orchestration-safety": {
-    u: 0.25,
-    v: 0.275,
+    u: 0.246,
+    v: 0.278,
     rank: 3,
     kind: "summit",
     role: "西北雪峰圣殿",
     ridge: "west",
     shortLabel: "多智能体编排",
+    trailDir: [-0.28, -0.96], // climbs right up the NW snow-peak ridge
   },
   "machine-learning": {
     u: 0.745,
@@ -226,33 +239,37 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     role: "原理主塔 · 起点",
     ridge: "east",
     shortLabel: "机器学习",
+    trailDir: [-0.32, -0.95], // climbs out of East Canyon basin toward terraced plateau
   },
   "deep-learning": {
     u: 0.695,
-    v: 0.395,
+    v: 0.392,
     rank: 1,
     kind: "summit",
     role: "东崖梯田主峰",
     ridge: "east",
     shortLabel: "深度学习",
+    trailDir: [0.18, -0.98], // ascends East green terraces toward high alpine summits
   },
   "llm-engineering": {
     u: 0.585,
-    v: 0.215,
+    v: 0.228,
     rank: 2,
     kind: "citadel",
-    role: "岩脊高原要塞",
+    role: "岩脊垭口要塞",
     ridge: "east",
     shortLabel: "大模型工程",
+    trailDir: [-0.35, -0.94], // climbs along rocky alpine pass
   },
   "mcp-and-llm-inference-systems": {
-    u: 0.79,
-    v: 0.235,
-    rank: 3,
-    kind: "domain",
-    role: "极北雪峰工坊",
+    u: 0.788,
+    v: 0.248,
+    rank: 2,
+    kind: "summit",
+    role: "极北雪巅工坊",
     ridge: "east",
     shortLabel: "推理系统与量化",
+    trailDir: [0.35, -0.94], // ascends final NE snow peak crest
   },
 };
 
@@ -407,31 +424,93 @@ function classifyConceptIcon(title: string): ConceptIconKind {
   return "lantern";
 }
 
-// 16 verified walkable scenic slots across West Ridge & East Ridge for all domains
-const WALKABLE_LAND_SLOTS: readonly {
+type TerrainSlot = {
   u: number;
   v: number;
   ridge: IslandRidge;
+  /** Geographic elevation tier: 0=Entry Coast, 1=Lowland Roads, 2=Highland Terraces, 3=Alpine Summits */
+  tier: 0 | 1 | 2 | 3;
   kind: IslandLandmarkKind;
   role: string;
-}[] = [
-  { u: 0.345, v: 0.765, ridge: "west", kind: "statue", role: "起点主塔" },
-  { u: 0.235, v: 0.565, ridge: "west", kind: "citadel", role: "西麓据点" },
-  { u: 0.365, v: 0.455, ridge: "west", kind: "domain", role: "林间圣所" },
-  { u: 0.445, v: 0.555, ridge: "west", kind: "domain", role: "河畔观台" },
-  { u: 0.185, v: 0.445, ridge: "west", kind: "domain", role: "松林营地" },
-  { u: 0.395, v: 0.225, ridge: "west", kind: "citadel", role: "北崖要塞" },
-  { u: 0.255, v: 0.285, ridge: "west", kind: "summit", role: "西北雪殿" },
-  { u: 0.735, v: 0.665, ridge: "east", kind: "statue", role: "东麓主塔" },
-  { u: 0.695, v: 0.405, ridge: "east", kind: "summit", role: "东崖梯田" },
-  { u: 0.595, v: 0.235, ridge: "east", kind: "citadel", role: "岩脊高原" },
-  { u: 0.785, v: 0.255, ridge: "east", kind: "domain", role: "极北雪峰" },
-  { u: 0.295, v: 0.655, ridge: "west", kind: "domain", role: "草坡驿站" },
-  { u: 0.635, v: 0.545, ridge: "east", kind: "domain", role: "东岸石台" },
-  { u: 0.315, v: 0.355, ridge: "west", kind: "citadel", role: "山谷工坊" },
-  { u: 0.755, v: 0.525, ridge: "east", kind: "citadel", role: "砾岩堡垒" },
-  { u: 0.585, v: 0.365, ridge: "east", kind: "domain", role: "明湖东岸" },
+};
+
+// 20 terrain-verified walkable scenic slots strictly organized by geographic elevation tier (South -> North)
+const TERRAIN_SLOTS: readonly TerrainSlot[] = [
+  // Tier 0: Coastal Entry Trailheads (Roots / Statues)
+  { u: 0.348, v: 0.772, ridge: "west", tier: 0, kind: "statue", role: "南岬起点主塔" },
+  { u: 0.745, v: 0.675, ridge: "east", tier: 0, kind: "statue", role: "东麓峡谷主塔" },
+
+  // Tier 1: Lowland Golden Dirt Roads & Foothill Terraces (Depth 1)
+  { u: 0.272, v: 0.578, ridge: "west", tier: 1, kind: "citadel", role: "西坡十字驿站" },
+  { u: 0.356, v: 0.432, ridge: "west", tier: 1, kind: "domain", role: "高地台地秘境" },
+  { u: 0.192, v: 0.468, ridge: "west", tier: 1, kind: "domain", role: "西麓草甸营地" },
+  { u: 0.442, v: 0.576, ridge: "west", tier: 1, kind: "domain", role: "河口观星台地" },
+  { u: 0.232, v: 0.682, ridge: "west", tier: 1, kind: "domain", role: "南松林驿站" },
+  { u: 0.635, v: 0.532, ridge: "east", tier: 1, kind: "domain", role: "东岸砾岩台地" },
+  { u: 0.768, v: 0.515, ridge: "east", tier: 1, kind: "domain", role: "东崖峭壁哨站" },
+  { u: 0.578, v: 0.442, ridge: "east", tier: 1, kind: "domain", role: "星语东岸林台" },
+
+  // Tier 2: Midland & Highland Plateaus (Depth 2)
+  { u: 0.378, v: 0.232, ridge: "west", tier: 2, kind: "citadel", role: "北崖古道圣所" },
+  { u: 0.312, v: 0.348, ridge: "west", tier: 2, kind: "citadel", role: "松脊工坊高台" },
+  { u: 0.422, v: 0.292, ridge: "west", tier: 2, kind: "domain", role: "明湖西崖观台" },
+  { u: 0.695, v: 0.392, ridge: "east", tier: 2, kind: "citadel", role: "东崖梯田主台" },
+  { u: 0.585, v: 0.228, ridge: "east", tier: 2, kind: "citadel", role: "岩脊垭口要塞" },
+  { u: 0.555, v: 0.335, ridge: "east", tier: 2, kind: "domain", role: "明湖东崖石台" },
+
+  // Tier 3: Crowning Alpine Ridges & Snow Peaks (Depth 3+ Capstones)
+  { u: 0.246, v: 0.278, ridge: "west", tier: 3, kind: "summit", role: "西北雪峰圣殿" },
+  { u: 0.788, v: 0.248, ridge: "east", tier: 3, kind: "summit", role: "极北雪巅圣殿" },
+  { u: 0.688, v: 0.238, ridge: "east", tier: 3, kind: "summit", role: "雪鞍高岭神祠" },
+  { u: 0.365, v: 0.158, ridge: "west", tier: 3, kind: "summit", role: "极北草岭峰台" },
 ];
+
+/** Approximate central river centerline u(v) for keeping lessons off river water */
+function riverCenterU(v: number): number {
+  if (v < 0.33) return 0.506;
+  if (v < 0.42) return 0.515 - ((v - 0.33) / 0.09) * 0.025;
+  if (v < 0.52) return 0.49 + ((v - 0.42) / 0.1) * 0.018;
+  return 0.508;
+}
+
+/** Gently keeps any lesson waypoint on safe dry land, away from ocean, lake, bay, and river */
+function clampToDryLand(u: number, v: number, ridge: IslandRidge): [number, number] {
+  let cu = Math.max(0.145, Math.min(0.845, u));
+  let cv = Math.max(0.155, Math.min(0.805, v));
+
+  // Keep outside the central Emerald Lake (0.498, 0.286)
+  const ldx = (cu - 0.498) / 0.062;
+  const ldy = (cv - 0.286) / 0.048;
+  const ld = Math.hypot(ldx, ldy);
+  if (ld < 1) {
+    cu = ridge === "west" ? Math.min(cu, 0.432) : Math.max(cu, 0.562);
+  }
+
+  // Keep outside the central river channel (v in 0.31..0.64)
+  if (cv >= 0.31 && cv <= 0.64) {
+    const ru = riverCenterU(cv);
+    if (ridge === "west" && cu > ru - 0.032) cu = ru - 0.032;
+    if (ridge === "east" && cu < ru + 0.034) cu = ru + 0.034;
+  }
+
+  // Keep outside the Southern Turquoise Bay (u in 0.39..0.64, v > 0.625)
+  if (cv > 0.625 && cu > 0.388 && cu < 0.645) {
+    if (ridge === "west") {
+      if (cv > 0.69) cu = Math.min(cu, 0.382);
+      else cv = Math.min(cv, 0.62);
+    } else {
+      cu = Math.max(cu, 0.652);
+    }
+  }
+
+  // Keep inside West / East coastal contours
+  if (ridge === "west" && cv > 0.72 && cu < 0.285) cu = 0.285;
+  if (ridge === "west" && cv < 0.24 && cu < 0.245) cu = 0.245;
+  if (ridge === "east" && cv > 0.66 && cu < 0.675) cu = 0.675;
+  if (ridge === "east" && cv < 0.26 && cu > 0.818) cu = 0.818;
+
+  return [cu, cv];
+}
 
 const COAST_BAYS = [
   { u: 0.145, v: 0.735, pierU: 0.165, pierV: 0.695, pierAngle: 2.35, color: "#60a5fa" },
@@ -468,15 +547,250 @@ function cleanCourseShort(title: string): string {
   return head.slice(0, 8).replace(/[与和及的、，,]$/, "");
 }
 
-// Organic winding-trail offsets for lessons inside a course territory (NEVER a rigid compass circle!)
-const ORGANIC_LESSON_PATH: readonly [number, number][] = [
-  [-0.036, 0.018],
-  [0.008, -0.029],
-  [0.039, 0.024],
-  [-0.024, -0.042],
-  [0.032, -0.036],
-  [-0.044, -0.012],
-];
+/**
+ * Computes exact topological DAG depth + wing lineage + elevation-tier scenic slot assignment
+ * for any domain so every course sits monotonically uphill of its prerequisites (South -> North).
+ */
+function assignDomainCourseSpots(
+  coursesRaw: readonly (typeof curriculum.courses)[number][],
+  isAi: boolean,
+): Map<string, CourseSpotSpec> {
+  const idSet = new Set(coursesRaw.map((c) => c.id));
+  const rawById = new Map(coursesRaw.map((c) => [c.id, c]));
+  const prereqsOf = (id: string) =>
+    (rawById.get(id)?.prerequisiteCourseIds ?? []).filter((p) => idSet.has(p));
+
+  // 1. Exact longest-path DAG depth
+  const depthMemo = new Map<string, number>();
+  const getDepth = (id: string, stack = new Set<string>()): number => {
+    if (depthMemo.has(id)) return depthMemo.get(id)!;
+    if (stack.has(id)) return 0;
+    stack.add(id);
+    const ps = prereqsOf(id);
+    const d = ps.length === 0 ? 0 : 1 + Math.max(...ps.map((p) => getDepth(p, stack)));
+    depthMemo.set(id, d);
+    return d;
+  };
+  for (const c of coursesRaw) getDepth(c.id);
+
+  // 2. Descendant counts (so main trunk branches get prime central road slots)
+  const childrenMap = new Map<string, string[]>();
+  for (const c of coursesRaw) {
+    for (const p of prereqsOf(c.id)) {
+      const arr = childrenMap.get(p) ?? [];
+      arr.push(c.id);
+      childrenMap.set(p, arr);
+    }
+  }
+  const descCount = (id: string): number => {
+    const visited = new Set<string>();
+    const dfs = (cur: string) => {
+      for (const ch of childrenMap.get(cur) ?? []) {
+        if (!visited.has(ch)) {
+          visited.add(ch);
+          dfs(ch);
+        }
+      }
+    };
+    dfs(id);
+    return visited.size;
+  };
+
+  // 3. Curated AI spots (with exact painted road tangents)
+  const assigned = new Map<string, CourseSpotSpec>();
+  if (isAi) {
+    for (const c of coursesRaw) {
+      const sp = COURSE_SPOTS[c.id];
+      if (sp) assigned.set(c.id, sp);
+    }
+    if (assigned.size === coursesRaw.length) return assigned;
+  }
+
+  // 4. Generic topological elevation-tier placement for all 16 other domains
+  const roots = coursesRaw
+    .filter((c) => prereqsOf(c.id).length === 0)
+    .sort((a, b) => descCount(b.id) - descCount(a.id));
+
+  // Assign preferred wing (west vs east) for multi-root domains (e.g., software-databases)
+  const wingPref = new Map<string, IslandRidge | null>();
+  if (roots.length >= 2) {
+    const westRoot = roots[0]!.id;
+    const eastRoot = roots[1]!.id;
+    const reachableFrom = (rootId: string) => {
+      const set = new Set<string>([rootId]);
+      const q = [rootId];
+      while (q.length) {
+        const cur = q.shift()!;
+        for (const ch of childrenMap.get(cur) ?? []) {
+          if (!set.has(ch)) {
+            set.add(ch);
+            q.push(ch);
+          }
+        }
+      }
+      return set;
+    };
+    const fromWest = reachableFrom(westRoot);
+    const fromEast = reachableFrom(eastRoot);
+    for (const c of coursesRaw) {
+      if (c.id === westRoot) wingPref.set(c.id, "west");
+      else if (c.id === eastRoot) wingPref.set(c.id, "east");
+      else if (fromEast.has(c.id) && !fromWest.has(c.id)) wingPref.set(c.id, "east");
+      else if (fromWest.has(c.id) && !fromEast.has(c.id)) wingPref.set(c.id, "west");
+      else wingPref.set(c.id, null); // shared cross-wing capstone
+    }
+  } else {
+    for (const c of coursesRaw) wingPref.set(c.id, null);
+  }
+
+  const maxDepth = Math.max(1, ...coursesRaw.map((c) => depthMemo.get(c.id) ?? 0));
+  const usedSlots = new Set<number>();
+
+  // Group by DAG depth strictly ascending (0 -> 1 -> 2 -> 3+)
+  const ordered = [...coursesRaw].sort((a, b) => {
+    const da = depthMemo.get(a.id) ?? 0;
+    const db = depthMemo.get(b.id) ?? 0;
+    if (da !== db) return da - db;
+    // Trunk courses with more descendants picked first so they claim prime road positions
+    return descCount(b.id) - descCount(a.id);
+  });
+
+  for (const c of ordered) {
+    const depth = depthMemo.get(c.id) ?? 0;
+    // Map DAG depth to geographic elevation tier (0..3)
+    const desiredTier: 0 | 1 | 2 | 3 =
+      depth === 0
+        ? 0
+        : maxDepth >= 3
+          ? (Math.min(3, depth) as 1 | 2 | 3)
+          : depth === maxDepth && descCount(c.id) === 0 && maxDepth >= 2
+            ? 2
+            : (Math.min(2, depth) as 1 | 2);
+
+    const prefWing = wingPref.get(c.id) ?? null;
+    const parentSpots = prereqsOf(c.id)
+      .map((pid) => assigned.get(pid))
+      .filter((s): s is CourseSpotSpec => Boolean(s));
+    const targetU =
+      parentSpots.length > 0
+        ? parentSpots.reduce((acc, s) => acc + s.u, 0) / parentSpots.length
+        : prefWing === "east"
+          ? 0.745
+          : 0.348;
+    const minParentV =
+      parentSpots.length > 0
+        ? Math.min(...parentSpots.map((s) => s.v))
+        : 0.85;
+
+    let bestIdx = -1;
+    let bestScore = Infinity;
+    for (let i = 0; i < TERRAIN_SLOTS.length; i++) {
+      if (usedSlots.has(i)) continue;
+      const sl = TERRAIN_SLOTS[i]!;
+      const tierPenalty = Math.abs(sl.tier - desiredTier) * 2.2;
+      const wingPenalty = prefWing && sl.ridge !== prefWing ? 1.4 : 0;
+      // Strongly prefer slots uphill (lower v) than prerequisite parent
+      const downhillPenalty = depth > 0 && sl.v > minParentV - 0.03 ? 1.8 : 0;
+      const horizDist = Math.abs(sl.u - targetU) * 1.15;
+      // Slightly favor spreading single-root Tier-1 branches evenly before jumping to Tier-2
+      const score = tierPenalty + wingPenalty + downhillPenalty + horizDist;
+      if (score < bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    const slot = TERRAIN_SLOTS[bestIdx >= 0 ? bestIdx : 0]!;
+    if (bestIdx >= 0) usedSlots.add(bestIdx);
+    const rank = Math.min(3, depth) as 0 | 1 | 2 | 3;
+    assigned.set(c.id, {
+      u: slot.u,
+      v: slot.v,
+      rank,
+      kind: depth === 0 ? "statue" : slot.kind,
+      role: depth === 0 ? "起点主塔" : slot.role,
+      ridge: slot.ridge,
+      shortLabel: cleanCourseShort(c.title),
+      trailDir: [0, -1], // Refined below once full course graph positions exist
+    });
+  }
+
+  return assigned;
+}
+
+/**
+ * Computes a course's geographic trail direction (in isotropic screen space)
+ * flowing smoothly from incoming prerequisite -> course -> outgoing successor.
+ */
+function resolveCourseTrailDir(
+  course: { id: string; u: number; v: number; prereqs: string[]; successors: string[] },
+  spotMap: ReadonlyMap<string, CourseSpotSpec>,
+  isAi: boolean,
+): [number, number] {
+  if (isAi && COURSE_SPOTS[course.id]) {
+    const [dx, dy] = COURSE_SPOTS[course.id]!.trailDir;
+    const l = Math.hypot(dx, dy) || 1;
+    return [dx / l, dy / l];
+  }
+
+  let vx = 0;
+  let vy = 0;
+  let count = 0;
+
+  if (course.prereqs.length > 0) {
+    let pu = 0;
+    let pv = 0;
+    let pc = 0;
+    for (const pid of course.prereqs) {
+      const p = spotMap.get(pid);
+      if (p) {
+        pu += p.u;
+        pv += p.v;
+        pc += 1;
+      }
+    }
+    if (pc > 0) {
+      const dx = (course.u - pu / pc) * ISLAND_ASPECT_RATIO;
+      const dy = course.v - pv / pc;
+      const l = Math.hypot(dx, dy) || 1;
+      vx += dx / l;
+      vy += dy / l;
+      count += 1;
+    }
+  }
+
+  if (course.successors.length > 0) {
+    let su = 0;
+    let sv = 0;
+    let sc = 0;
+    for (const sid of course.successors) {
+      const s = spotMap.get(sid);
+      if (s) {
+        su += s.u;
+        sv += s.v;
+        sc += 1;
+      }
+    }
+    if (sc > 0) {
+      const dx = (su / sc - course.u) * ISLAND_ASPECT_RATIO;
+      const dy = sv / sc - course.v;
+      const l = Math.hypot(dx, dy) || 1;
+      vx += dx / l;
+      vy += dy / l;
+      count += 1;
+    }
+  }
+
+  if (count === 0 || Math.hypot(vx, vy) < 0.15) {
+    // Default gentle uphill ascent biased slightly inward from coastal edges
+    const inwardX = course.u < 0.25 ? 0.28 : course.u > 0.76 ? -0.28 : 0.12;
+    const l = Math.hypot(inwardX, -0.95);
+    return [inwardX / l, -0.95 / l];
+  }
+
+  const len = Math.hypot(vx, vy) || 1;
+  return [vx / len, vy / len];
+}
 
 export function listIslandDomains(): IslandDomainSummary[] {
   const domainMeta = new Map(contentDomains.map((d) => [d.id, d.title]));
@@ -540,40 +854,51 @@ export async function buildDomainIslandData(
   const courseIdSet = new Set(coursesRaw.map((c) => c.id));
   const isAi = domainId === "ai-agents";
 
-  // Sort non-AI courses topologically so root courses land on prime watchtower slots
-  const orderedRaw = isAi
-    ? coursesRaw
-    : [...coursesRaw].sort(
-        (a, b) =>
-          a.prerequisiteCourseIds.filter((p) => courseIdSet.has(p)).length -
-          b.prerequisiteCourseIds.filter((p) => courseIdSet.has(p)).length,
-      );
+  // 1. Assign terrain-verified elevation-tier course positions strictly by DAG depth
+  const spotMap = assignDomainCourseSpots(coursesRaw, isAi);
+
+  // Pre-build in-domain prereq/successor adjacency so every lesson trail knows its uphill flow vector
+  const prereqsByCourse = new Map<string, string[]>();
+  const successorsByCourse = new Map<string, string[]>();
+  for (const c of coursesRaw) {
+    const ps = c.prerequisiteCourseIds.filter((pid) => courseIdSet.has(pid));
+    prereqsByCourse.set(c.id, ps);
+    if (!successorsByCourse.has(c.id)) successorsByCourse.set(c.id, []);
+  }
+  for (const c of coursesRaw) {
+    for (const pid of prereqsByCourse.get(c.id) ?? []) {
+      const arr = successorsByCourse.get(pid) ?? [];
+      arr.push(c.id);
+      successorsByCourse.set(pid, arr);
+    }
+  }
+
+  // Keep topological display order (roots -> advanced)
+  const orderedRaw = [...coursesRaw].sort(
+    (a, b) => (spotMap.get(a.id)?.rank ?? 0) - (spotMap.get(b.id)?.rank ?? 0),
+  );
 
   const courses: IslandCourse[] = await Promise.all(
     orderedRaw.map(async (c, cIdx) => {
-      const slot = WALKABLE_LAND_SLOTS[cIdx % WALKABLE_LAND_SLOTS.length]!;
-      const sp = (isAi ? COURSE_SPOTS[c.id] : undefined) ?? {
-        u: slot.u,
-        v: slot.v,
-        rank: (c.prerequisiteCourseIds.length === 0
-          ? 0
-          : cIdx < 5
-            ? 1
-            : cIdx < 10
-              ? 2
-              : 3) as 0 | 1 | 2 | 3,
-        kind: slot.kind,
-        role: slot.role,
-        ridge: slot.ridge,
-        shortLabel: cleanCourseShort(c.title),
-      };
+      const sp = spotMap.get(c.id)!;
+      const prereqs = prereqsByCourse.get(c.id) ?? [];
+      const successors = successorsByCourse.get(c.id) ?? [];
+
+      // True directional ascent vector along painted road / prerequisite -> successor flow
+      const [tx, ty] = resolveCourseTrailDir(
+        { id: c.id, u: sp.u, v: sp.v, prereqs, successors },
+        spotMap,
+        isAi,
+      );
+      const nx = -ty;
+      const ny = tx;
+      const totalLessons = c.lessons.length;
+      const stepIso =
+        totalLessons <= 3 ? 0.033 : totalLessons === 4 ? 0.0285 : 0.0245;
+      // Gentle natural mountain footpath S-curve (never erratic random zigzag!)
+      const curveSign = cIdx % 2 === 0 ? 1 : -1;
 
       let labTitle: string | null = null;
-      // Rotate organic lesson trail pattern gently per course so every cluster feels unique & terrain-hugging
-      const trailFlip = cIdx % 2 === 0 ? 1 : -1;
-      const rot = ((cIdx * 0.67) % 1.4) - 0.7;
-      const cosR = Math.cos(rot);
-      const sinR = Math.sin(rot);
 
       const lessons: IslandLesson[] = await Promise.all(
         c.lessons.map(async (l, idx) => {
@@ -616,10 +941,15 @@ export async function buildDomainIslandData(
               };
             });
 
-          const [ou, ov] =
-            ORGANIC_LESSON_PATH[idx % ORGANIC_LESSON_PATH.length]!;
-          const du = (ou * cosR - ov * 0.65 * sinR) * trailFlip;
-          const dv = (ou * sinR * 1.15 + ov * cosR) * 1.18;
+          // Monotonic sequential placement: L1 at incoming entry -> L2 -> L3 -> ... uphill toward successor!
+          const centered = idx - (totalLessons - 1) * 0.5;
+          const along = centered * stepIso;
+          const frac = totalLessons > 1 ? idx / (totalLessons - 1) : 0.5;
+          const sway = Math.sin((frac - 0.5) * Math.PI * 1.45) * 0.0082 * curveSign;
+          const rawU = sp.u + (tx * along + nx * sway) / ISLAND_ASPECT_RATIO;
+          const rawV = sp.v + (ty * along + ny * sway);
+          const [lu, lv] = clampToDryLand(rawU, rawV, sp.ridge);
+
           return {
             id: l.id,
             index: idx + 1,
@@ -629,8 +959,8 @@ export async function buildDomainIslandData(
             courseId: c.id,
             courseShort: sp.shortLabel,
             ridge: sp.ridge,
-            u: Math.max(0.11, Math.min(0.89, sp.u + du)),
-            v: Math.max(0.14, Math.min(0.86, sp.v + dv)),
+            u: lu,
+            v: lv,
             seed: cIdx * 31 + idx * 7 + 3,
             concepts,
             conceptNodes,
@@ -645,9 +975,9 @@ export async function buildDomainIslandData(
         shortLabel: sp.shortLabel,
         outcome: c.outcome,
         question: c.question,
-        isRoot: c.prerequisiteCourseIds.filter((pid) => courseIdSet.has(pid)).length === 0,
-        prereqs: c.prerequisiteCourseIds.filter((pid) => courseIdSet.has(pid)),
-        successors: [],
+        isRoot: prereqs.length === 0,
+        prereqs,
+        successors,
         labTitle,
         u: sp.u,
         v: sp.v,
@@ -660,14 +990,6 @@ export async function buildDomainIslandData(
       };
     }),
   );
-
-  const courseMap = new Map(courses.map((c) => [c.id, c]));
-  for (const c of courses) {
-    for (const pid of c.prereqs) {
-      const p = courseMap.get(pid);
-      if (p) p.successors.push(c.id);
-    }
-  }
 
   // Build real enriched cross-lesson links touching this domain
   const links: IslandEvidenceLink[] = [];

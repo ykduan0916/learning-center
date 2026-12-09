@@ -210,14 +210,28 @@ export function LivingIslandWorkspace({
     };
   }, [publicGraph.nodes]);
 
-  // Project personal knowledge notes onto clearings across the living island
+  // Project personal knowledge notes onto verified sunlit dry-land clearings
   const personalNotes: IslandPersonalNote[] = useMemo(() => {
     const domainTitleById = new Map(
       personalGraph.domains.map((d) => [d.id, d.title]),
     );
     const bucketCount = new Map<string, number>();
+    // Curated dry-land sunlit meadow clearings for unlinked personal notes (zero water/river overlap)
+    const CLEARINGS: readonly [number, number][] = [
+      [0.278, 0.548],
+      [0.348, 0.468],
+      [0.215, 0.495],
+      [0.365, 0.688],
+      [0.372, 0.275],
+      [0.295, 0.375],
+      [0.425, 0.562],
+      [0.685, 0.425],
+      [0.735, 0.625],
+      [0.605, 0.255],
+    ];
+    let unlinkedIdx = 0;
 
-    return personalGraph.nodes.map((node, idx) => {
+    return personalGraph.nodes.map((node) => {
       const domainTitle = domainTitleById.get(node.domainId) ?? "个人知识";
       const linked = noteLinkAnchorById.get(node.id);
       const linkedLesson = linked?.lessonId
@@ -227,18 +241,24 @@ export function LivingIslandWorkspace({
         ? courseById.get(linked.courseId)
         : undefined;
 
-      let baseU = 0.43;
-      let baseV = 0.46;
-      let bucketKey = "center";
+      let u: number;
+      let v: number;
 
-      if (linkedLesson) {
-        baseU = linkedLesson.u;
-        baseV = linkedLesson.v;
-        bucketKey = `lesson:${linkedLesson.id}`;
-      } else if (linkedCourse) {
-        baseU = linkedCourse.u;
-        baseV = linkedCourse.v;
-        bucketKey = `course:${linkedCourse.id}`;
+      if (linkedLesson || linkedCourse) {
+        const anchorU = linkedLesson ? linkedLesson.u : linkedCourse!.u;
+        const anchorV = linkedLesson ? linkedLesson.v : linkedCourse!.v;
+        const bucketKey = linkedLesson
+          ? `lesson:${linkedLesson.id}`
+          : `course:${linkedCourse!.id}`;
+        const slot = bucketCount.get(bucketKey) ?? 0;
+        bucketCount.set(bucketKey, slot + 1);
+        // Gentle orderly arc beside linked landmark (kept inland)
+        const side = anchorU < 0.48 ? -1 : 1;
+        const stepAngles = [-0.6, 0.6, -1.2, 1.2, -1.8, 1.8];
+        const ang = stepAngles[slot % stepAngles.length]! + Math.floor(slot / 6) * 0.35;
+        const dist = 0.026 + Math.floor(slot / 6) * 0.015;
+        u = Math.max(0.15, Math.min(0.84, anchorU + Math.cos(ang) * dist * side));
+        v = Math.max(0.16, Math.min(0.80, anchorV + Math.sin(ang) * dist * 1.15));
       } else {
         const matchedPort = data.ports.find(
           (p) =>
@@ -246,18 +266,20 @@ export function LivingIslandWorkspace({
             p.name.includes(domainTitle.slice(0, 2)),
         );
         if (matchedPort) {
-          baseU = matchedPort.pierU;
-          baseV = matchedPort.pierV;
-          bucketKey = `port:${matchedPort.domainId}`;
+          const bucketKey = `port:${matchedPort.domainId}`;
+          const slot = bucketCount.get(bucketKey) ?? 0;
+          bucketCount.set(bucketKey, slot + 1);
+          const inwardU = matchedPort.pierU < 0.5 ? 0.025 : -0.025;
+          u = Math.max(0.15, Math.min(0.84, matchedPort.pierU + inwardU + (slot % 3) * 0.018));
+          v = Math.max(0.16, Math.min(0.80, matchedPort.pierV - 0.015 - Math.floor(slot / 3) * 0.028));
+        } else {
+          const [cu, cv] = CLEARINGS[unlinkedIdx % CLEARINGS.length]!;
+          const ring = Math.floor(unlinkedIdx / CLEARINGS.length);
+          unlinkedIdx += 1;
+          u = Math.max(0.15, Math.min(0.84, cu + ring * 0.022));
+          v = Math.max(0.16, Math.min(0.80, cv - ring * 0.018));
         }
       }
-
-      const slot = bucketCount.get(bucketKey) ?? 0;
-      bucketCount.set(bucketKey, slot + 1);
-      const ang = slot * 2.39996 + idx * 0.41;
-      const dist = bucketKey === "center" ? 0.045 + slot * 0.02 : 0.032 + slot * 0.015;
-      const u = Math.max(0.11, Math.min(0.89, baseU + Math.cos(ang) * dist));
-      const v = Math.max(0.14, Math.min(0.86, baseV + Math.sin(ang) * dist * 1.2));
 
       return {
         id: node.id,
@@ -457,9 +479,12 @@ export function LivingIslandWorkspace({
     () => computeRouteChain(data.courses, windTargetCourseId),
     [data.courses, windTargetCourseId],
   );
-  const routeSummary = useMemo(
-    () => routeChain.map((c) => c.shortLabel).join(" → "),
-    [routeChain],
+  const activeRouteObjectiveId = useMemo(
+    () =>
+      routeChain.find(
+        (c) => (initialExploration.courseProgress[c.id] ?? 0) < 2,
+      )?.id ?? routeChain[0]?.id ?? null,
+    [routeChain, initialExploration.courseProgress],
   );
 
   const completedLessons = useMemo(
@@ -681,7 +706,26 @@ export function LivingIslandWorkspace({
               }}
             >
               <span className="li-route-ico">༄</span>
-              <span data-testid="li-route-summary">路线 · {routeSummary}</span>
+              <span data-testid="li-route-summary">
+                路线 ·{" "}
+                {routeChain.map((rc, i) => {
+                  const prog = initialExploration.courseProgress[rc.id] ?? 0;
+                  const state =
+                    prog === 2
+                      ? "done"
+                      : rc.id === activeRouteObjectiveId
+                        ? "current"
+                        : "upcoming";
+                  return (
+                    <span key={rc.id}>
+                      {i > 0 && <span className="li-route-sep"> → </span>}
+                      <span className="li-route-step" data-state={state}>
+                        {rc.shortLabel}
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
             </button>
           )}
         </div>

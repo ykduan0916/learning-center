@@ -231,6 +231,8 @@ export class FluidIslandSim {
   public riverStreamlines: RiverStreamline[];
   public lakeRipples: LakeRipple[];
   public activeRouteCourses: IslandCourse[] = [];
+  public activeRouteCourseIds: Set<string> = new Set();
+  public activeObjectiveCourseId: string | null = null;
 
   private rngState = 1337;
 
@@ -280,14 +282,31 @@ export class FluidIslandSim {
     dfs(targetCourseId);
     if (chain.length === 0 && courses.length > 0) chain.push(courses[0]!);
     this.activeRouteCourses = chain;
+    this.activeRouteCourseIds = new Set(chain.map((c) => c.id));
 
-    const ctrl: [number, number][] = chain.map((c) => [c.u, c.v]);
-    const last = chain[chain.length - 1];
-    if (last?.lessons.length) {
-      const nextLesson =
-        last.lessons.find((l) => (lessonProgress[l.id] ?? 0) < 2) ??
-        last.lessons[0]!;
-      ctrl.push([nextLesson.u, nextLesson.v]);
+    // Identify the exact first unmastered course on the active route (the learner's Next Actionable Objective)
+    const nextObjCourse =
+      chain.find((c) =>
+        c.lessons.length > 0
+          ? c.lessons.some((l) => (lessonProgress[l.id] ?? 0) < 2)
+          : true,
+      ) ?? chain[0];
+    this.activeObjectiveCourseId = nextObjCourse?.id ?? null;
+
+    // Weave the Guiding Wind spline smoothly through every course on the route AND
+    // along the ordered L1 -> L2 -> L3 stepping trail of the current actionable course!
+    const ctrl: [number, number][] = [];
+    for (const c of chain) {
+      if (c.id === this.activeObjectiveCourseId && c.lessons.length >= 2) {
+        const firstL = c.lessons[0]!;
+        const midL = c.lessons[Math.floor(c.lessons.length / 2)]!;
+        const lastL = c.lessons[c.lessons.length - 1]!;
+        ctrl.push([firstL.u, firstL.v]);
+        if (c.lessons.length >= 3) ctrl.push([midL.u, midL.v]);
+        ctrl.push([lastL.u, lastL.v]);
+      } else {
+        ctrl.push([c.u, c.v]);
+      }
     }
     if (ctrl.length < 2 && ctrl.length === 1) {
       ctrl.push([ctrl[0]![0] + 0.04, ctrl[0]![1] - 0.05]);

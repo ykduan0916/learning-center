@@ -392,42 +392,72 @@ function drawStatueSpire(
   sy: number,
   unlocked: boolean,
   hiT: number,
-  isWindTarget: boolean,
+  isPrimaryObjective: boolean,
+  prog: ProgressState,
   alpha: number,
   t: number,
 ): number {
-  const bob = Math.sin(t * 2.1 + sx * 0.03) * 2.4;
-  const floatH = 22 + bob + hiT * 7 + (isWindTarget ? 2 : 0);
-  const glowRgb = unlocked ? "108,238,248" : "251,182,92";
+  const bob = Math.sin(t * 2.1 + sx * 0.03) * (isPrimaryObjective ? 2.8 : 2.1);
+  const floatH = 22 + bob + hiT * 7 + (isPrimaryObjective ? 5 : 0);
+  const glowRgb = !unlocked
+    ? "251,182,92"
+    : isPrimaryObjective
+      ? "94,242,255"
+      : prog === 2
+        ? "246,214,122"
+        : "160,232,245";
 
-  drawElevationBase(ctx, sx, sy, floatH, 16, 6, glowRgb, hiT, true, alpha, t);
+  drawElevationBase(
+    ctx,
+    sx,
+    sy,
+    floatH,
+    isPrimaryObjective ? 19 : 15,
+    isPrimaryObjective ? 7 : 5.6,
+    glowRgb,
+    isPrimaryObjective ? Math.max(0.55, hiT) : hiT,
+    !unlocked || isPrimaryObjective,
+    alpha,
+    t,
+  );
 
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(sx, sy - floatH);
 
   const pulse = 0.72 + Math.sin(t * 2.4) * 0.28;
-  const beamH = unlocked ? 36 + hiT * 20 : 64;
+  const beamH = !unlocked ? 64 : isPrimaryObjective ? 66 + hiT * 18 : 24 + hiT * 18;
   const beam = ctx.createLinearGradient(0, -10, 0, -10 - beamH);
-  beam.addColorStop(0, `rgba(${glowRgb},${((unlocked ? 0.34 : 0.58) * pulse).toFixed(3)})`);
+  beam.addColorStop(
+    0,
+    `rgba(${glowRgb},${((!unlocked ? 0.56 : isPrimaryObjective ? 0.54 : 0.22) * pulse).toFixed(3)})`,
+  );
   beam.addColorStop(1, `rgba(${glowRgb},0)`);
   ctx.fillStyle = beam;
-  ctx.fillRect(unlocked ? -2.2 : -3.0, -10 - beamH, unlocked ? 4.4 : 6.0, beamH);
+  const bw = !unlocked || isPrimaryObjective ? 6.0 : 3.6;
+  ctx.fillRect(-bw * 0.5, -10 - beamH, bw, beamH);
 
-  const glowR = 28 + hiT * 10;
+  const glowR = (isPrimaryObjective ? 34 : 26) + hiT * 10;
   const glow = ctx.createRadialGradient(0, -6, 2, 0, -6, glowR);
-  glow.addColorStop(0, `rgba(${glowRgb},${(0.48 * pulse).toFixed(3)})`);
+  glow.addColorStop(0, `rgba(${glowRgb},${((isPrimaryObjective ? 0.56 : 0.36) * pulse).toFixed(3)})`);
   glow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(0, -6, glowR, 0, Math.PI * 2);
   ctx.fill();
 
-  const sc = 1 + hiT * 0.14;
+  const sc = (isPrimaryObjective ? 1.12 : 1.0) * (1 + hiT * 0.14);
   ctx.scale(sc, sc);
   ctx.lineJoin = "round";
 
-  const rimCol = hiT > 0.4 ? "#ffffff" : unlocked ? "#fcf6e8" : "#fbd088";
+  const rimCol =
+    hiT > 0.4
+      ? "#ffffff"
+      : !unlocked
+        ? "#fbd088"
+        : prog === 2
+          ? "#f8dc88"
+          : "#fcf6e8";
   ctx.strokeStyle = "#0e1722";
   ctx.lineWidth = 4.2;
   ctx.beginPath();
@@ -511,32 +541,45 @@ function drawDomainEmblem(
   prog: ProgressState,
   hasLab: boolean,
   hiT: number,
-  isWindTarget: boolean,
+  isPrimaryObjective: boolean,
+  isRouteGoal: boolean,
+  isFutureLocked: boolean,
   isResonant: boolean,
   alpha: number,
   t: number,
 ): number {
   const bob =
     Math.sin(t * 2.0 + sx * 0.025 + sy * 0.02) *
-    (prog >= 1 || hiT > 0.2 || isWindTarget ? 2.4 : 1.5);
-  const floatH = 25 + bob + hiT * 7 + (isResonant ? 4 : 0) + (isWindTarget ? 2.5 : 0);
+    (prog >= 1 || hiT > 0.2 || isPrimaryObjective ? 2.6 : isFutureLocked ? 0.9 : 1.5);
+  const floatH =
+    (isFutureLocked ? 21 : 25) +
+    bob +
+    hiT * 7 +
+    (isResonant ? 4 : 0) +
+    (isPrimaryObjective ? 5.5 : isRouteGoal ? 2 : 0);
   const glowRgb =
-    prog === 2
-      ? "246,214,122"
-      : prog === 1 || hiT > 0.2 || isWindTarget || isResonant
-        ? "94,242,255"
-        : "245,235,212";
+    isPrimaryObjective
+      ? "94,242,255"
+      : prog === 2
+        ? "246,214,122"
+        : prog === 1 || hiT > 0.2 || isResonant
+          ? "94,242,255"
+          : isRouteGoal
+            ? "248,220,136"
+            : isFutureLocked
+              ? "180,192,204"
+              : "245,235,212";
 
   drawElevationBase(
     ctx,
     sx,
     sy,
     floatH,
-    16,
-    6,
+    isPrimaryObjective ? 18.5 : isFutureLocked ? 13.5 : 16,
+    isPrimaryObjective ? 6.8 : isFutureLocked ? 5 : 6,
     glowRgb,
-    hiT,
-    prog === 1 || isWindTarget || isResonant,
+    isPrimaryObjective ? Math.max(0.5, hiT) : hiT,
+    prog === 1 || isPrimaryObjective || isResonant,
     alpha,
     t,
   );
@@ -545,20 +588,25 @@ function drawDomainEmblem(
   ctx.globalAlpha = alpha;
   ctx.translate(sx, sy - floatH);
 
-  // Subtle upward sky-beacon shimmer for current Guiding Wind destination
-  if (isWindTarget) {
-    const beam = ctx.createLinearGradient(0, -14, 0, -56);
-    beam.addColorStop(0, "rgba(108,242,255,0.44)");
+  // Radiant upward sky-beacon ONLY on the learner's single active Next Objective course
+  if (isPrimaryObjective) {
+    const pulse = 0.72 + Math.sin(t * 2.5) * 0.28;
+    const beam = ctx.createLinearGradient(0, -14, 0, -68);
+    beam.addColorStop(0, `rgba(108,242,255,${(0.56 * pulse).toFixed(3)})`);
     beam.addColorStop(1, "rgba(108,242,255,0)");
     ctx.fillStyle = beam;
-    ctx.fillRect(-2.2, -56, 4.4, 42);
+    ctx.fillRect(-2.8, -68, 5.6, 54);
   }
 
-  const glowR = 25 + hiT * 10;
+  const glowR = (isPrimaryObjective ? 32 : isFutureLocked ? 18 : 25) + hiT * 10;
   const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, glowR);
   glow.addColorStop(
     0,
-    `rgba(${glowRgb},${(0.22 + (prog >= 1 ? 0.14 : 0) + hiT * 0.22).toFixed(3)})`,
+    `rgba(${glowRgb},${(
+      (isPrimaryObjective ? 0.44 : isFutureLocked ? 0.1 : 0.22) +
+      (prog >= 1 ? 0.14 : 0) +
+      hiT * 0.24
+    ).toFixed(3)})`,
   );
   glow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glow;
@@ -566,16 +614,54 @@ function drawDomainEmblem(
   ctx.arc(0, 0, glowR, 0, Math.PI * 2);
   ctx.fill();
 
-  const sc = 1 + hiT * 0.15 + (isResonant ? 0.05 : 0);
+  const sc =
+    (isPrimaryObjective ? 1.12 : isFutureLocked ? 0.89 : 1.0) *
+    (1 + hiT * 0.15 + (isResonant ? 0.05 : 0));
   ctx.scale(sc, sc);
 
   const R = 15.5;
   const rimCol =
-    hiT > 0.5 ? "#ffffff" : prog === 2 ? "#f8dc88" : prog === 1 ? "#6cf2ff" : "#faf2df";
-  const coreTop = prog === 2 ? "#4d3912" : prog === 1 ? "#124b60" : "#223344";
-  const coreBot = prog === 2 ? "#211706" : prog === 1 ? "#092130" : "#0e1722";
+    hiT > 0.5
+      ? "#ffffff"
+      : isPrimaryObjective
+        ? "#7cf5ff"
+        : prog === 2
+          ? "#f8dc88"
+          : prog === 1
+            ? "#6cf2ff"
+            : isFutureLocked
+              ? "#c7c0ae"
+              : "#faf2df";
+  const coreTop =
+    isPrimaryObjective
+      ? "#14546b"
+      : prog === 2
+        ? "#4d3912"
+        : prog === 1
+          ? "#124b60"
+          : isFutureLocked
+            ? "#1c2834"
+            : "#223344";
+  const coreBot =
+    isPrimaryObjective
+      ? "#082435"
+      : prog === 2
+        ? "#211706"
+        : prog === 1
+          ? "#092130"
+          : "#0e1722";
   const jewelCol =
-    hiT > 0.5 ? "#ffffff" : prog === 2 ? "#fde68a" : prog === 1 ? "#7cf5ff" : "#ebd292";
+    hiT > 0.5
+      ? "#ffffff"
+      : isPrimaryObjective
+        ? "#8cf7ff"
+        : prog === 2
+          ? "#fde68a"
+          : prog === 1
+            ? "#7cf5ff"
+            : isFutureLocked
+              ? "#a7a194"
+              : "#ebd292";
 
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -653,7 +739,24 @@ function drawDomainEmblem(
     ctx.fill();
   }
 
-  if (hasLab) {
+  if (isRouteGoal && !isPrimaryObjective) {
+    // Subtle golden wind-destination summit crown star above crest (does not compete with Primary Objective pillar)
+    ctx.fillStyle = "#f8dc88";
+    ctx.strokeStyle = "#0a121b";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -R - 11);
+    ctx.lineTo(2.4, -R - 7.4);
+    ctx.lineTo(6.0, -R - 5.2);
+    ctx.lineTo(2.4, -R - 3.0);
+    ctx.lineTo(0, -R + 0.4);
+    ctx.lineTo(-2.4, -R - 3.0);
+    ctx.lineTo(-6.0, -R - 5.2);
+    ctx.lineTo(-2.4, -R - 7.4);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+  } else if (hasLab) {
     ctx.fillStyle = "#6cf2ff";
     ctx.strokeStyle = "#0a121b";
     ctx.lineWidth = 1.6;
@@ -682,24 +785,26 @@ function drawTeleportStar(
   hasBlocker: boolean,
   hiT: number,
   isHero: boolean,
+  isNextLesson: boolean,
   alpha: number,
   t: number,
 ): number {
-  const bob = Math.sin(t * 2.3 + sx * 0.03) * 2.5;
-  const floatH = (isHero ? 27 : 23) + bob + hiT * 7;
+  const activeCyan = isHero || isNextLesson || prog === 1;
+  const bob = Math.sin(t * 2.3 + sx * 0.03) * (activeCyan ? 2.6 : 1.8);
+  const floatH = (isHero ? 27 : isNextLesson ? 25 : 22) + bob + hiT * 7;
   const glowRgb =
-    prog === 2 ? "248,220,136" : prog === 1 || isHero ? "94,242,255" : "250,242,222";
+    prog === 2 ? "248,220,136" : activeCyan ? "94,242,255" : "245,235,212";
 
   drawElevationBase(
     ctx,
     sx,
     sy,
     floatH,
-    isHero ? 18 : 13.5,
-    isHero ? 6.5 : 5,
+    isHero ? 18 : isNextLesson ? 15.5 : 13,
+    isHero ? 6.5 : isNextLesson ? 5.8 : 4.8,
     glowRgb,
-    isHero ? Math.max(0.55, hiT) : hiT,
-    prog === 1 || isHero,
+    isHero ? Math.max(0.55, hiT) : isNextLesson ? Math.max(0.35, hiT) : hiT,
+    activeCyan,
     alpha,
     t,
   );
@@ -708,31 +813,44 @@ function drawTeleportStar(
   ctx.globalAlpha = alpha;
   ctx.translate(sx, sy - floatH);
 
-  if (isHero) {
-    const beam = ctx.createLinearGradient(0, -14, 0, -58);
-    beam.addColorStop(0, `rgba(${glowRgb}, 0.42)`);
+  if (isHero || isNextLesson) {
+    const beamH = isHero ? 58 : 40;
+    const beam = ctx.createLinearGradient(0, -14, 0, -beamH);
+    beam.addColorStop(0, `rgba(${glowRgb}, ${isHero ? 0.44 : 0.36})`);
     beam.addColorStop(1, `rgba(${glowRgb}, 0)`);
     ctx.fillStyle = beam;
-    ctx.fillRect(-2.4, -58, 4.8, 44);
+    ctx.fillRect(-2.2, -beamH, 4.4, beamH - 14);
   }
 
-  const grR = isHero ? 34 : 24 + hiT * 8;
+  const grR = isHero ? 34 : isNextLesson ? 28 : 22 + hiT * 8;
   const gr = ctx.createRadialGradient(0, -2, 2, 0, -2, grR);
-  gr.addColorStop(0, `rgba(${glowRgb},${isHero || hiT > 0.3 ? 0.5 : 0.34})`);
+  gr.addColorStop(0, `rgba(${glowRgb},${isHero || isNextLesson || hiT > 0.3 ? 0.5 : 0.28})`);
   gr.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = gr;
   ctx.beginPath();
   ctx.arc(0, -2, grR, 0, Math.PI * 2);
   ctx.fill();
 
-  const sc = (isHero ? 1.24 : 1.06) * (1 + hiT * 0.12);
+  const sc = (isHero ? 1.24 : isNextLesson ? 1.12 : prog === 2 ? 1.04 : 0.94) * (1 + hiT * 0.12);
   ctx.scale(sc, sc);
   ctx.lineJoin = "round";
 
   const leftCol =
-    hiT > 0.5 ? "#ffffff" : prog === 2 ? "#fff6cf" : prog === 1 ? "#d6fcff" : "#fffcf4";
+    hiT > 0.5
+      ? "#ffffff"
+      : prog === 2
+        ? "#fff6cf"
+        : activeCyan
+          ? "#d6fcff"
+          : "#f5efe0";
   const rightCol =
-    hiT > 0.5 ? "#d8f8ff" : prog === 2 ? "#e8bd58" : prog === 1 ? "#45d8f0" : "#cfc2a4";
+    hiT > 0.5
+      ? "#d8f8ff"
+      : prog === 2
+        ? "#e8bd58"
+        : activeCyan
+          ? "#45d8f0"
+          : "#bfb49b";
 
   ctx.beginPath();
   ctx.moveTo(0, -17);
@@ -1410,8 +1528,9 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  // 2. Macro Region Calligraphy
-  const macroA = (1 - smooth01(zoom, 1.25, 1.82)) * (1 - graphFocus * 0.55);
+  // 2. Macro Region Calligraphy (skip on narrow mobile screens where markers fill the island width)
+  const macroA =
+    viewW >= 720 ? (1 - smooth01(zoom, 1.25, 1.82)) * (1 - graphFocus * 0.55) : 0;
   if (macroA > 0.05) {
     ctx.save();
     ctx.font = "700 15px ui-serif, 'Songti SC', Georgia, serif";
@@ -1743,7 +1862,23 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     }
   }
 
-  // Course Floating Targets (Genshin Statue Spires + 3D Sculpted Floating Domain Crests)
+  // Determine the ONE immediate actionable objective course on the active Guiding Wind route
+  const activeObjectiveCourseId = !isPersonal
+    ? (sim.activeRouteCourses.find(
+        (rc) =>
+          !(data.hasEastFog && rc.ridge === "east" && !unlockedEast) &&
+          (courseProgress[rc.id] ?? 0) < 2,
+      )?.id ??
+      data.courses.find(
+        (c) =>
+          !(data.hasEastFog && c.ridge === "east" && !unlockedEast) &&
+          (courseProgress[c.id] ?? 0) < 2 &&
+          (c.isRoot || c.prereqs.every((pid) => (courseProgress[pid] ?? 0) >= 2)),
+      )?.id ??
+      windTargetCourseId)
+    : null;
+
+  // Course Floating Targets (Clear AAA Visual Priority: Primary Objective -> Ready/On-Route -> Calm Future)
   for (const c of data.courses) {
     const locked = data.hasEastFog && c.ridge === "east" && !unlockedEast;
     if (locked && !c.isRoot) continue;
@@ -1751,11 +1886,25 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     const prog = courseProgress[c.id] ?? 0;
     const isSel = selected?.type === "course" && selected.id === c.id;
     const isHov = hovered?.type === "course" && hovered.id === c.id;
-    const isWT = c.id === windTargetCourseId && !isPersonal;
+    const isPrimaryObj = !isPersonal && !locked && c.id === activeObjectiveCourseId;
+    const isRouteGoal = !isPersonal && !locked && c.id === windTargetCourseId;
+    const isOnRoute = !isPersonal && sim.activeRouteCourseIds.has(c.id);
+    const isReady = c.isRoot || c.prereqs.every((pid) => (courseProgress[pid] ?? 0) >= 2);
     const isResonant = Boolean(focusCourseId && connectedCourses.has(c.id) && !isSel && !isHov);
+    const isFutureLocked =
+      !isPersonal &&
+      !locked &&
+      !isPrimaryObj &&
+      !isReady &&
+      prog === 0 &&
+      !isSel &&
+      !isHov &&
+      !isResonant &&
+      graphFocus < 0.2;
 
     let dim = 1;
     if (isPersonal) dim = prog > 0 ? 0.28 : 0.18;
+    else if (isFutureLocked) dim *= isOnRoute ? 0.80 : 0.62;
     if (focusCourseId && !connectedCourses.has(c.id) && !isSel) dim *= 0.3;
 
     const iconA = (locked ? 1 : cs.parentIconA) * dim;
@@ -1766,7 +1915,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     const hiT = stepLift(markerLift, `course:${c.id}`, isSel || isHov ? 1 : 0);
     const fh =
       c.kind === "statue"
-        ? drawStatueSpire(ctx, sx, sy, !locked, hiT, isWT, iconA, tSec)
+        ? drawStatueSpire(ctx, sx, sy, !locked, hiT, isPrimaryObj, prog, iconA, tSec)
         : drawDomainEmblem(
             ctx,
             sx,
@@ -1774,27 +1923,52 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
             prog,
             Boolean(c.labTitle),
             hiT,
-            isWT,
+            isPrimaryObj,
+            isRouteGoal,
+            isFutureLocked,
             isResonant,
             iconA,
             tSec,
           );
 
     const lbl = locked && c.isRoot ? `${c.shortLabel} · 解锁东麓` : c.shortLabel;
-    const lblCol = locked ? "#fbd088" : isWT || isResonant ? "#aef8ff" : "#fbf4e2";
-    const forceLbl = !isPersonal && (c.isRoot || isSel || isHov || isWT || isResonant);
+    const lblCol = locked
+      ? "#fbd088"
+      : isPrimaryObj || isResonant
+        ? "#a6f8ff"
+        : prog === 2
+          ? "#fae29c"
+          : isFutureLocked
+            ? "#dcd5c4"
+            : "#fbf4e2";
+    const forceLbl = !isPersonal && (c.isRoot || isSel || isHov || isPrimaryObj || isRouteGoal || isResonant);
     drawCartoLabel(
       ctx,
       lbl,
       sx,
       sy + 16,
-      "700 12.6px system-ui, sans-serif",
+      isPrimaryObj ? "700 13.2px system-ui, sans-serif" : "700 12.4px system-ui, sans-serif",
       lblCol,
       iconA,
       placed,
       hiT,
       forceLbl,
     );
+    if (isPrimaryObj && !focusCourseId && cs.parentIconA > 0.45) {
+      const cue = prog === 1 ? "继续推进" : c.isRoot ? "当前起点" : "下一站";
+      drawCartoLabel(
+        ctx,
+        cue,
+        sx,
+        sy + 31.5,
+        "600 10.6px system-ui, sans-serif",
+        "#f6d884",
+        iconA * 0.94,
+        placed,
+        0,
+        true,
+      );
+    }
     hits.push({
       type: "course",
       id: c.id,
@@ -1802,17 +1976,17 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       sx,
       sy: sy - fh,
       r: 26,
-      prio: c.kind === "statue" ? 14 : 11,
+      prio: isPrimaryObj ? 16 : c.kind === "statue" ? 14 : 11,
     });
   }
 
-  // Lesson Floating Teleport Crystals (3.0x+)
+  // Lesson Floating Teleport Crystals (3.0x+ — Ordered L1 -> L2 -> L3 along terrain ascent trail)
   for (const c of data.courses) {
     const cs = courseState.get(c.id)!;
     if ((data.hasEastFog && c.ridge === "east" && !unlockedEast) || cs.childT < 0.14) continue;
     const childA = smooth01(cs.childT, 0.14, 0.78);
     const [cx, cy] = uvToPx(c.u, c.v, r);
-    const wmY = cy - 0.068 * r.h;
+    const wmY = cy - 0.075 * r.h;
     if (
       cx > 50 &&
       cx < viewW - 50 &&
@@ -1834,13 +2008,19 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         false,
       );
     }
+    const nextLessonId =
+      c.lessons.find((ls) => (lessonProgress[ls.id] ?? 0) < 2)?.id ?? null;
+
     for (const l of c.lessons) {
       const [lx, ly] = uvToPx(l.u, l.v, r);
       if (lx < 36 || lx > viewW - 36 || ly < 70 || ly > viewH - 76 || inCornerHud(lx, ly)) continue;
       const isMicro = Boolean(microLesson && microLesson.id === l.id && microT > 0.08);
-      const la = isMicro ? 1 : childA * (1 - microVisA * 0.76);
-      if (la < 0.06) continue;
       const lp = lessonProgress[l.id] ?? 0;
+      const isNextL = !isPersonal && l.id === nextLessonId && lp < 2;
+      const baseVis = lp === 2 || isNextL ? 1 : 0.84;
+      const siblingFade = 1 - smooth01(microVisA, 0.06, 0.42);
+      const la = isMicro ? 1 : childA * siblingFade * baseVis;
+      if (la < 0.06) continue;
       const sig = signalsByLessonId.get(l.id);
       const hasNote = (sig?.noteCount ?? 0) > 0;
       const hasBlocker = (sig?.blockerCount ?? 0) > 0;
@@ -1857,6 +2037,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         hasBlocker,
         hiT,
         isMicro && microVisA > 0.35,
+        isNextL,
         la,
         tSec,
       );
@@ -1867,12 +2048,12 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
           `L${l.index} ${l.shortLabel}`,
           lx,
           ly + 16,
-          "700 12px system-ui, sans-serif",
-          "#fbf4e2",
+          isNextL ? "700 12.4px system-ui, sans-serif" : "700 11.8px system-ui, sans-serif",
+          lp === 2 ? "#fae29c" : isNextL ? "#a6f8ff" : "#fbf4e2",
           la,
           placed,
           hiT,
-          isHi,
+          isHi || isNextL,
         );
       }
       hits.push({
@@ -1882,25 +2063,26 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         sx: lx,
         sy: ly - fh,
         r: 25,
-        prio: 15,
+        prio: isNextL ? 17 : 15,
       });
     }
   }
 
-  // Close-Zoom Elevated Floating Reliquary Concept Medallions (Crisp bright readability + collision-free clearing layout!)
+  // Close-Zoom Elevated Floating Reliquary Concept Medallions
+  // Strictly Left-to-Right Ordered Semicircular Gallery Arch matching lesson chapter progression (1 -> N)
   if (microLesson && microVisA > 0.05) {
     const l = microLesson;
     const [lcx, lcy] = uvToPx(l.u, l.v, r);
-    // Keep wide separation even during early bloom (0.80 -> 1.0) so medallions never bunch over the center beacon
-    const easeM = 0.8 + 0.2 * (1 - Math.pow(1 - microT, 2.4));
+    // Keep wide separation even during early bloom (0.82 -> 1.0) so medallions never bunch over the center beacon
+    const easeM = 0.82 + 0.18 * (1 - Math.pow(1 - microT, 2.4));
     const count = Math.min(6, l.conceptNodes.length);
     const layoutsByCount: Record<number, [number, number][]> = {
-      1: [[-182, -46]],
-      2: [[-184, -42], [184, -42]],
-      3: [[-184, -72], [184, -72], [0, 146]],
-      4: [[-186, -86], [186, -86], [-164, 114], [164, 114]],
-      5: [[-184, -98], [184, -98], [218, 42], [-212, 42], [-12, 152]],
-      6: [[-194, -102], [194, -102], [228, 34], [-228, 34], [-138, 152], [138, 152]],
+      1: [[0, -138]],
+      2: [[-158, -96], [158, -96]],
+      3: [[-196, -68], [0, -142], [196, -68]],
+      4: [[-216, -32], [-92, -134], [92, -134], [216, -32]],
+      5: [[-214, 62], [-168, -88], [0, -146], [168, -88], [214, 62]],
+      6: [[-222, 72], [-198, -66], [-84, -144], [84, -144], [198, -66], [222, 72]],
     };
     const basePockets = layoutsByCount[count] ?? layoutsByCount[5]!;
     const allKinds: ConceptIconKind[] = [
@@ -1913,14 +2095,12 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       "lantern",
     ];
     const usedKinds = new Set<ConceptIconKind>();
+    const maxSafeX = Math.max(240, viewW - drawerInsetRight - 96);
 
     const cPts = l.conceptNodes.slice(0, 6).map((cn, i) => {
       const [ox, oy] = basePockets[i % basePockets.length]!;
-      // Subtle organic jitter (±12px) while preserving wide collision-free clearance
-      const jx = (hash1(l.seed * 31 + i * 17) - 0.5) * 24;
-      const jy = (hash1(l.seed * 47 + i * 29) - 0.5) * 22;
-      const sx = Math.max(108, Math.min(viewW - 108, lcx + (ox + jx) * easeM));
-      const sy = Math.max(126, Math.min(viewH - 102, lcy + (oy + jy) * easeM));
+      const sx = Math.max(108, Math.min(maxSafeX, lcx + ox * easeM));
+      const sy = Math.max(122, Math.min(viewH - 102, lcy + oy * easeM));
       let iconKind: ConceptIconKind = cn.iconKind;
       if (usedKinds.has(iconKind)) {
         iconKind = allKinds.find((k) => !usedKinds.has(k)) ?? iconKind;
@@ -1946,7 +2126,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       );
       drawCartoLabel(
         ctx,
-        cp.title,
+        `${cp.idx + 1} · ${cp.title}`,
         cp.sx,
         cp.sy + 17,
         "700 12.8px system-ui, sans-serif",
