@@ -1264,9 +1264,14 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       microLesson = l;
     }
   }
-  const microT = microLesson
-    ? smooth01(zoom + Math.max(0, 0.72 - bestD * 4.5), 5.3, 6.75)
-    : 0;
+  // Game-grade LOD hysteresis (Genshin/Zelda pattern): once triggered, smoothly animates ALL THE WAY to 1.0
+  // so stopping the scroll wheel at any intermediate zoom NEVER leaves ghostly dim half-faded concept labels!
+  const effMicroZoom = microLesson ? zoom + Math.max(0, 0.72 - bestD * 4.5) : 0;
+  const prevMicroOn = (markerLift.get("__microOn") ?? 0) > 0.5;
+  const microOn = Boolean(microLesson) && (prevMicroOn ? effMicroZoom >= 4.85 : effMicroZoom >= 5.35);
+  markerLift.set("__microOn", microOn ? 1 : 0);
+  const microT = stepLift(markerLift, "__microAnim", microOn ? 1 : 0);
+  const microVisA = microT;
 
   const courseState = new Map<string, { childT: number; parentIconA: number }>();
   for (const c of data.courses) {
@@ -1833,7 +1838,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       const [lx, ly] = uvToPx(l.u, l.v, r);
       if (lx < 36 || lx > viewW - 36 || ly < 70 || ly > viewH - 76 || inCornerHud(lx, ly)) continue;
       const isMicro = Boolean(microLesson && microLesson.id === l.id && microT > 0.08);
-      const la = isMicro ? 1 : childA * (1 - microT * 0.76);
+      const la = isMicro ? 1 : childA * (1 - microVisA * 0.76);
       if (la < 0.06) continue;
       const lp = lessonProgress[l.id] ?? 0;
       const sig = signalsByLessonId.get(l.id);
@@ -1851,11 +1856,12 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         hasNote,
         hasBlocker,
         hiT,
-        isMicro && microT > 0.35,
+        isMicro && microVisA > 0.35,
         la,
         tSec,
       );
-      if (!(isMicro && microT > 0.35)) {
+      // Single clean label handoff (ZERO double-exposed overlapping labels!)
+      if (!(isMicro && microVisA > 0.25)) {
         drawCartoLabel(
           ctx,
           `L${l.index} ${l.shortLabel}`,
@@ -1881,22 +1887,22 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     }
   }
 
-  // Close-Zoom Elevated Floating Reliquary Concept Medallions (ZERO spiderweb lines! ZERO cutting arrows!)
-  if (microLesson && microT > 0.05) {
+  // Close-Zoom Elevated Floating Reliquary Concept Medallions (Crisp bright readability + collision-free clearing layout!)
+  if (microLesson && microVisA > 0.05) {
     const l = microLesson;
     const [lcx, lcy] = uvToPx(l.u, l.v, r);
-    const easeM = 1 - Math.pow(1 - microT, 2.2);
-    const pockets: [number, number][] = [
-      [-176, -64],
-      [158, -92],
-      [178, 52],
-      [-148, 98],
-      [14, -154],
-      [-180, 28],
-    ];
-    const rot = ((l.seed * 0.43) % 0.48) - 0.24;
-    const csR = Math.cos(rot);
-    const snR = Math.sin(rot);
+    // Keep wide separation even during early bloom (0.80 -> 1.0) so medallions never bunch over the center beacon
+    const easeM = 0.8 + 0.2 * (1 - Math.pow(1 - microT, 2.4));
+    const count = Math.min(6, l.conceptNodes.length);
+    const layoutsByCount: Record<number, [number, number][]> = {
+      1: [[-182, -46]],
+      2: [[-184, -42], [184, -42]],
+      3: [[-184, -72], [184, -72], [0, 146]],
+      4: [[-186, -86], [186, -86], [-164, 114], [164, 114]],
+      5: [[-184, -98], [184, -98], [218, 42], [-212, 42], [-12, 152]],
+      6: [[-194, -102], [194, -102], [228, 34], [-228, 34], [-138, 152], [138, 152]],
+    };
+    const basePockets = layoutsByCount[count] ?? layoutsByCount[5]!;
     const allKinds: ConceptIconKind[] = [
       "scale",
       "shield",
@@ -1909,9 +1915,12 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     const usedKinds = new Set<ConceptIconKind>();
 
     const cPts = l.conceptNodes.slice(0, 6).map((cn, i) => {
-      const [ox, oy] = pockets[i % pockets.length]!;
-      const sx = Math.max(96, Math.min(viewW - 96, lcx + (ox * csR - oy * snR) * easeM));
-      const sy = Math.max(118, Math.min(viewH - 96, lcy + (ox * snR + oy * csR) * easeM));
+      const [ox, oy] = basePockets[i % basePockets.length]!;
+      // Subtle organic jitter (±12px) while preserving wide collision-free clearance
+      const jx = (hash1(l.seed * 31 + i * 17) - 0.5) * 24;
+      const jy = (hash1(l.seed * 47 + i * 29) - 0.5) * 22;
+      const sx = Math.max(108, Math.min(viewW - 108, lcx + (ox + jx) * easeM));
+      const sy = Math.max(126, Math.min(viewH - 102, lcy + (oy + jy) * easeM));
       let iconKind: ConceptIconKind = cn.iconKind;
       if (usedKinds.has(iconKind)) {
         iconKind = allKinds.find((k) => !usedKinds.has(k)) ?? iconKind;
@@ -1925,15 +1934,24 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         (selected?.type === "concept" && selected.id === cp.id) ||
         (hovered?.type === "concept" && hovered.id === cp.id);
       const hiT = stepLift(markerLift, `concept:${cp.id}`, isHi ? 1 : 0);
-      const fh = drawConceptMedallion(ctx, cp.sx, cp.sy, cp.iconKind, hiT, microT, tSec, cp.idx);
+      const fh = drawConceptMedallion(
+        ctx,
+        cp.sx,
+        cp.sy,
+        cp.iconKind,
+        hiT,
+        microVisA,
+        tSec,
+        cp.idx,
+      );
       drawCartoLabel(
         ctx,
         cp.title,
         cp.sx,
         cp.sy + 17,
-        "700 12.6px system-ui, sans-serif",
-        "#fff9eb",
-        microT,
+        "700 12.8px system-ui, sans-serif",
+        "#ffffff",
+        microVisA,
         placed,
         hiT,
         true,
@@ -1949,18 +1967,20 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       });
     }
 
-    drawCartoLabel(
-      ctx,
-      `${l.courseShort} · L${l.index} ${l.shortLabel}`,
-      lcx,
-      lcy + 18,
-      "700 13.2px system-ui, sans-serif",
-      "#f8dc88",
-      microT,
-      placed,
-      1,
-      true,
-    );
+    if (microVisA > 0.25) {
+      drawCartoLabel(
+        ctx,
+        `${l.courseShort} · L${l.index} ${l.shortLabel}`,
+        lcx,
+        lcy + 18,
+        "700 13.2px system-ui, sans-serif",
+        "#f8dc88",
+        1,
+        placed,
+        1,
+        true,
+      );
+    }
   }
 
   return hits;

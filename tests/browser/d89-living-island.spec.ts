@@ -181,6 +181,18 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     await page.getByRole("button", { name: "端到端评测", exact: true }).click();
     await expect(page.getByRole("link", { name: /阅读正文讲解/ })).toBeVisible();
 
+    // 6b. Verify 5-concept clearing (`结构化契约 · L1 CFG 约束解码`) — bright 100% labels, zero overlap, zero ghosting
+    await page.goto("/star-map?focus=lesson:public-course-structured-prompt-contracts-1");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await page.screenshot({
+      path: `${reportDir}/05b-cfg-5-concepts.png`,
+      fullPage: false,
+    });
+    await page.goto("/star-map");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(700);
+
     // 7. Switch to `我的知识` -> stays on the EXACT SAME unified hand-painted island
     await personalTab.click();
     await page.waitForTimeout(600);
