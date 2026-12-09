@@ -24,6 +24,7 @@ import type {
 import "./living-island.css";
 
 type LinkedNote = NonNullable<KnowledgeGraph["nodes"][number]["linkedNotes"]>[number];
+type SheetMode = "inspect" | "atlas" | null;
 
 type Props = {
   data: AiIslandData;
@@ -90,6 +91,7 @@ export function LivingIslandWorkspace({
 }: Props) {
   const router = useRouter();
   const canvasRef = useRef<LivingIslandCanvasHandle>(null);
+  const sheetBodyRef = useRef<HTMLDivElement>(null);
 
   const [layer, setLayer] = useState<"public" | "personal">(initialLayer);
   const [unlockedDomainIds, setUnlockedDomainIds] = useState<string[]>(
@@ -102,6 +104,7 @@ export function LivingIslandWorkspace({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [errorBanner, setErrorBanner] = useState("");
   const [toast, setToast] = useState("");
+  const [atlasQuery, setAtlasQuery] = useState("");
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -110,7 +113,7 @@ export function LivingIslandWorkspace({
     toastTimerRef.current = setTimeout(() => setToast(""), 2600);
   }, []);
 
-  // Silent, minute-accurate real local device clock for automatic day/night atmosphere
+  // Silent, minute-accurate real local clock for automatic solar atmosphere (Dawn / Day / Dusk / Night)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const sync = () => {
@@ -160,7 +163,7 @@ export function LivingIslandWorkspace({
     [data.ports],
   );
 
-  // Extract linked private notes & memory blocker signals from publicGraph
+  // Linked private notes & memory blocker signals from publicGraph
   const {
     signalsByLessonId,
     signalsByCourseId,
@@ -207,7 +210,7 @@ export function LivingIslandWorkspace({
     };
   }, [publicGraph.nodes]);
 
-  // Project personal knowledge notes onto meaningful positions on the living island
+  // Project personal knowledge notes onto clearings across the living island
   const personalNotes: IslandPersonalNote[] = useMemo(() => {
     const domainTitleById = new Map(
       personalGraph.domains.map((d) => [d.id, d.title]),
@@ -251,8 +254,8 @@ export function LivingIslandWorkspace({
 
       const slot = bucketCount.get(bucketKey) ?? 0;
       bucketCount.set(bucketKey, slot + 1);
-      const ang = (slot * 2.39996) + (idx * 0.41);
-      const dist = bucketKey === "center" ? 0.045 + slot * 0.02 : 0.028 + slot * 0.014;
+      const ang = slot * 2.39996 + idx * 0.41;
+      const dist = bucketKey === "center" ? 0.045 + slot * 0.02 : 0.032 + slot * 0.015;
       const u = Math.max(0.11, Math.min(0.89, baseU + Math.cos(ang) * dist));
       const v = Math.max(0.14, Math.min(0.86, baseV + Math.sin(ang) * dist * 1.2));
 
@@ -317,7 +320,6 @@ export function LivingIslandWorkspace({
     [userId],
   );
 
-  // Build dynamic learning route presets for the active domain (curated for AI, auto-derived terminal/deepest courses for all other 16 domains)
   const routePresets = useMemo(() => {
     if (data.domainId === "ai-agents") {
       return ROUTE_PRESETS.filter((p) => courseById.has(p.id));
@@ -343,7 +345,6 @@ export function LivingIslandWorkspace({
 
   const [windTargetCourseId, setWindTargetCourseId] =
     useState<string>(initialWindTarget);
-  // Keep wind route reset cleanly when navigating to another domain island
   useEffect(() => {
     if (!courseById.has(windTargetCourseId)) {
       setWindTargetCourseId(routePresets[0]?.id ?? data.courses[0]?.id ?? "");
@@ -372,10 +373,35 @@ export function LivingIslandWorkspace({
         hasEastProgress,
     );
   }, [data.hasEastFog, data.domainId, unlockedDomainIds, hasEastProgress]);
-  const [showRelations, setShowRelations] = useState<boolean>(true);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+
+  // Exploration defaults: 100% fullscreen clean map (sheetMode = null) & zero-line mode (graphFocus = false)!
+  const [graphFocus, setGraphFocus] = useState<boolean>(false);
+  const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const [selected, setSelected] = useState<IslandSelection>(null);
+
+  // Latch last rendered sheet content so closing animation smoothly glides out with content intact
+  const [latchedMode, setLatchedMode] = useState<"inspect" | "atlas">("atlas");
+  const [latchedSelected, setLatchedSelected] = useState<IslandSelection>(null);
+
+  useEffect(() => {
+    if (sheetMode) setLatchedMode(sheetMode);
+  }, [sheetMode]);
+
+  useEffect(() => {
+    if (selected) setLatchedSelected(selected);
+  }, [selected]);
+
+  // Esc key smoothly dismisses slide-out sheet
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSheetMode(null);
+        setSelected(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (unlockedDomainIds.includes("ai-agents")) {
@@ -394,6 +420,7 @@ export function LivingIslandWorkspace({
       const pn = personalNoteById.get(initialFocus)!;
       setLayer("personal");
       setSelected({ type: "personalNote", id: pn.id });
+      setSheetMode("inspect");
       handle.flyTo(pn.u, pn.v, 2.8);
       return;
     }
@@ -401,6 +428,7 @@ export function LivingIslandWorkspace({
       const c = courseById.get(initialCourse)!;
       if (c.ridge === "east") setUnlockedEast(true);
       setSelected({ type: "course", id: c.id });
+      setSheetMode("inspect");
       handle.flyTo(c.u, c.v, 4.4);
       return;
     }
@@ -410,6 +438,7 @@ export function LivingIslandWorkspace({
         const c = courseById.get(cleanCourse)!;
         if (c.ridge === "east") setUnlockedEast(true);
         setSelected({ type: "course", id: c.id });
+        setSheetMode("inspect");
         handle.flyTo(c.u, c.v, 4.4);
         return;
       }
@@ -418,6 +447,7 @@ export function LivingIslandWorkspace({
         const l = lessonById.get(cleanLesson)!;
         if (l.ridge === "east") setUnlockedEast(true);
         setSelected({ type: "lesson", id: l.id });
+        setSheetMode("inspect");
         handle.flyTo(l.u, l.v, 7.2);
       }
     }
@@ -439,6 +469,9 @@ export function LivingIslandWorkspace({
       ).length,
     [allLessons, initialExploration.lessonProgress],
   );
+  const explorePct = Math.round(
+    (completedLessons / Math.max(1, allLessons.length)) * 100,
+  );
 
   const studiedCourses = useMemo(
     () =>
@@ -451,18 +484,19 @@ export function LivingIslandWorkspace({
     [data.courses, initialExploration.courseProgress, signalsByCourseId],
   );
 
-  const westCourses = useMemo(
-    () => data.courses.filter((c) => c.ridge === "west"),
-    [data.courses],
-  );
-  const eastCourses = useMemo(
-    () => data.courses.filter((c) => c.ridge === "east"),
-    [data.courses],
-  );
+  const filteredDomains = useMemo(() => {
+    const q = atlasQuery.trim().toLowerCase();
+    if (!q) return domains;
+    return domains.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) || d.id.toLowerCase().includes(q),
+    );
+  }, [domains, atlasQuery]);
 
   const handleSwitchLayer = useCallback((next: "public" | "personal") => {
     setLayer(next);
     setSelected(null);
+    setSheetMode(null);
     canvasRef.current?.resetView();
     try {
       const url = new URL(window.location.href);
@@ -488,6 +522,7 @@ export function LivingIslandWorkspace({
     if (ml) {
       canvasRef.current?.flyTo(ml.u, ml.v, 2.2);
       setSelected({ type: "course", id: ml.id });
+      setSheetMode("inspect");
     }
     showToast("已解锁东麓模型与底层课程");
     void patchExploration({
@@ -509,18 +544,16 @@ export function LivingIslandWorkspace({
         });
       }
       setWindTargetCourseId(courseId);
+      setSheetMode(null);
       void patchExploration({ expeditionTargetCourseId: courseId });
-      showToast(`已切换学习路线：${c.shortLabel}`);
+      showToast(`引导之风已指向「${c.shortLabel}」`);
     },
     [courseById, unlockedEast, spawnDomainId, patchExploration, showToast],
   );
 
   const handleSelectOnCanvas = useCallback((sel: IslandSelection) => {
     setSelected(sel);
-    if (sel) {
-      setDrawerOpen(true);
-      setMobileDrawerOpen(true);
-    }
+    setSheetMode(sel ? "inspect" : null);
   }, []);
 
   const handleSwitchDomain = useCallback(
@@ -534,21 +567,39 @@ export function LivingIslandWorkspace({
     [layer, router],
   );
 
-  const drawerEyebrow = !selected
-    ? layer === "personal"
-      ? `我的知识 · ${personalNotes.length} 条笔记`
-      : `${data.domainTitle} · ${completedLessons}/${allLessons.length} 节`
-    : selected.type === "course"
-      ? `课程 · ${courseById.get(selected.id)?.shortLabel ?? ""}`
-      : selected.type === "lesson"
-        ? `${lessonById.get(selected.id)?.courseShort ?? ""} · 第 ${lessonById.get(selected.id)?.index ?? ""} 节`
-        : selected.type === "concept"
-          ? `核心概念 · ${lessonById.get(selected.lessonId)?.courseShort ?? ""}`
-          : selected.type === "microLink"
-            ? "知识关系详情"
-            : selected.type === "personalNote"
-              ? `我的笔记 · ${personalNoteById.get(selected.id)?.domainTitle ?? ""}`
-              : "跨领域关联";
+  const activeMode = sheetMode ?? latchedMode;
+  const activeSel = selected ?? latchedSelected;
+  const contentKey =
+    activeMode === "atlas"
+      ? `atlas:${layer}:${data.domainId}`
+      : activeSel
+        ? `${activeSel.type}:${activeSel.id}`
+        : "empty";
+
+  useEffect(() => {
+    if (sheetBodyRef.current) {
+      sheetBodyRef.current.scrollTop = 0;
+    }
+  }, [contentKey]);
+
+  const sheetEyebrow =
+    activeMode === "atlas"
+      ? layer === "personal"
+        ? `我的知识 · ${personalNotes.length} 条笔记`
+        : "区域图集与学习路线"
+      : !activeSel
+        ? data.domainTitle
+        : activeSel.type === "course"
+          ? `${data.domainTitle} · 课程`
+          : activeSel.type === "lesson"
+            ? `${lessonById.get(activeSel.id)?.courseShort ?? ""} · 第 ${lessonById.get(activeSel.id)?.index ?? ""} 节`
+            : activeSel.type === "concept"
+              ? `核心概念 · ${lessonById.get(activeSel.lessonId)?.courseShort ?? ""}`
+              : activeSel.type === "microLink"
+                ? "知识关系详情"
+                : activeSel.type === "personalNote"
+                  ? `我的知识 · ${personalNoteById.get(activeSel.id)?.domainTitle ?? ""}`
+                  : "跨领域港湾";
 
   return (
     <section
@@ -556,7 +607,8 @@ export function LivingIslandWorkspace({
       aria-label="知识地图"
       data-layer={layer}
       data-solar-phase={solar.phase}
-      data-drawer-open={drawerOpen}
+      data-drawer-open={Boolean(sheetMode)}
+      data-graph-focus={graphFocus}
     >
       <LivingIslandCanvas
         ref={canvasRef}
@@ -571,8 +623,8 @@ export function LivingIslandWorkspace({
         layer={layer}
         personalNotes={personalNotes}
         personalRelations={personalGraph.relations}
-        showRelations={showRelations}
-        drawerOpen={drawerOpen}
+        showRelations={graphFocus}
+        drawerOpen={Boolean(sheetMode)}
         selected={selected}
         reducedMotion={reducedMotion}
         onSelect={handleSelectOnCanvas}
@@ -580,22 +632,24 @@ export function LivingIslandWorkspace({
         onZoomChange={() => {}}
       />
 
-      {/* Clean Unified Top Bar: `公共知识 | 我的知识` + Domain Selector + Active Route + Relation Toggle */}
-      <div className="li-top-hud">
-        <nav className="li-view-pill" aria-label="知识范围">
+      {/* Soft Top-Left Corner Feather (guarantees bare serif legibility over snow peaks) */}
+      <div className="li-tl-vignette" aria-hidden="true" />
+
+      {/* Top-Left Whisper-Quiet Cartographic HUD */}
+      <div className="li-tl-hud">
+        <nav className="li-layer-switch" aria-label="知识范围">
           <button
             type="button"
-            className="li-view-tab"
+            className="li-layer-btn"
             data-active={layer === "public"}
             aria-current={layer === "public" ? "page" : undefined}
             onClick={() => handleSwitchLayer("public")}
           >
-            <span className="li-brand-dot" />
-            <span>公共知识</span>
+            公共知识
           </button>
           <button
             type="button"
-            className="li-view-tab"
+            className="li-layer-btn"
             data-active={layer === "personal"}
             aria-current={layer === "personal" ? "page" : undefined}
             onClick={() => handleSwitchLayer("personal")}
@@ -604,63 +658,52 @@ export function LivingIslandWorkspace({
           </button>
         </nav>
 
-        <select
-          className="li-domain-select"
-          aria-label="切换知识领域"
-          data-testid="li-domain-select"
-          value={data.domainId}
-          onChange={(e) => handleSwitchDomain(e.target.value)}
-        >
-          {domains.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.title}（{d.courseCount}课）
-            </option>
-          ))}
-        </select>
-
-        {layer === "public" && (
-          <button
-            type="button"
-            className="li-wind-pill"
-            title="点击切换学习路线"
-            onClick={() => {
-              setSelected(null);
-              setDrawerOpen(true);
-              setMobileDrawerOpen(true);
-            }}
-          >
-            <span>༄ 路线：</span>
-            <strong data-testid="li-route-summary">{routeSummary}</strong>
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="li-toggle-btn"
-          data-active={showRelations}
-          aria-pressed={showRelations}
-          onClick={() => setShowRelations((v) => !v)}
-        >
-          关系连线
-        </button>
+        <div className="li-region-stamp">
+          <div className="li-region-row">
+            <div className="li-region-name">
+              {layer === "personal" ? "我的知识" : data.domainTitle}
+            </div>
+            <div className="li-region-progress">
+              {layer === "personal"
+                ? `${personalNotes.length} 条笔记 · ${personalGraph.relations.length} 条关系`
+                : `探索度 ${explorePct}%`}
+            </div>
+          </div>
+          <div className="li-region-rule" />
+          {layer === "public" && (
+            <button
+              type="button"
+              className="li-route-whisper"
+              title="点击切换学习路线"
+              onClick={() => {
+                setSelected(null);
+                setSheetMode("atlas");
+              }}
+            >
+              <span className="li-route-ico">༄</span>
+              <span data-testid="li-route-summary">路线 · {routeSummary}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Minimal Bottom-Left Relation Legend & Zoom Controls */}
-      <div className="li-bottom-controls">
-        {showRelations && (
-          <div className="li-legend-pill" aria-label="关系图例">
-            <span className="li-legend-gold">→ 先修</span>
-            <span className="li-legend-green">→ 应用</span>
-            <span className="li-legend-cyan">
-              {layer === "personal" ? "— 相关" : "↔ 对照"}
-            </span>
-          </div>
-        )}
-        <div className="li-zoom-pill" aria-label="缩放控制">
+      {/* Bottom-Left Minimal Game Controls + Outer-Wilds `✦ 关系全景` Lens */}
+      <div className="li-bl-hud">
+        <div className="li-zoom-stack" aria-label="缩放">
+          <button
+            type="button"
+            className="li-zbtn"
+            aria-label="放大地图"
+            title="放大"
+            onClick={() => canvasRef.current?.zoomBy(1.38)}
+          >
+            +
+          </button>
           <button
             type="button"
             className="li-zbtn"
             aria-label="缩小地图"
+            title="缩小"
             onClick={() => canvasRef.current?.zoomBy(0.72)}
           >
             −
@@ -668,86 +711,112 @@ export function LivingIslandWorkspace({
           <button
             type="button"
             className="li-zbtn"
-            aria-label="放大地图"
-            onClick={() => canvasRef.current?.zoomBy(1.38)}
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="li-zbtn li-zbtn-text"
+            aria-label="重置视角"
+            title="重置全岛"
             onClick={() => {
               setSelected(null);
+              setSheetMode(null);
               canvasRef.current?.resetView();
             }}
           >
-            复位
+            ⌖
           </button>
+        </div>
+
+        <button
+          type="button"
+          className="li-graph-btn"
+          data-testid="li-graph-lens-btn"
+          data-active={graphFocus}
+          aria-pressed={graphFocus}
+          onClick={() => setGraphFocus((v) => !v)}
+        >
+          <span>✦</span>
+          <span>关系全景</span>
+        </button>
+
+        <div
+          className="li-legend-inline"
+          data-show={graphFocus}
+          aria-hidden={!graphFocus}
+        >
+          <span className="li-lg-gold">→ 先修</span>
+          <span className="li-lg-green">→ 应用</span>
+          <span className="li-lg-cyan">
+            {layer === "personal" ? "— 相关" : "↔ 对照"}
+          </span>
         </div>
       </div>
 
-      {!drawerOpen && (
-        <button
-          type="button"
-          className="li-reopen-btn"
-          onClick={() => setDrawerOpen(true)}
-        >
-          {layer === "personal" ? "我的知识" : "课程与关系"}
-        </button>
-      )}
-
+      {/* Bottom-Right Genshin-Style Region Atlas Compass Button */}
       <button
         type="button"
-        className="li-mobile-toggle"
-        onClick={() => setMobileDrawerOpen((o) => !o)}
+        className="li-br-atlas"
+        data-testid="li-atlas-btn"
+        data-open={sheetMode === "atlas"}
+        onClick={() =>
+          setSheetMode((m) => (m === "atlas" ? null : "atlas"))
+        }
       >
-        {mobileDrawerOpen ? "收起面板" : layer === "personal" ? "我的知识" : "课程与关系"}
+        <svg className="li-atlas-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.4" opacity="0.65" />
+          <path d="M12 2.8L14.5 9.5L21.2 12L14.5 14.5L12 21.2L9.5 14.5L2.8 12L9.5 9.5L12 2.8Z" stroke="currentColor" strokeWidth="1.4" fill="rgba(235,208,138,0.18)" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+        </svg>
+        <span>{layer === "personal" ? "笔记目录" : "区域图集"}</span>
       </button>
 
-      {/* Right Collapsible Panel */}
-      {drawerOpen && (
-        <aside
-          className="li-drawer"
-          data-mobile-open={mobileDrawerOpen}
-          aria-label="知识详情面板"
-        >
-          <div className="li-drawer-head">
-            <span className="li-drawer-eyebrow">{drawerEyebrow}</span>
-            <div className="li-drawer-actions">
-              {selected && (
-                <button
-                  type="button"
-                  className="li-drawer-clear"
-                  onClick={() => setSelected(null)}
-                >
-                  {layer === "personal" ? "全部笔记" : "全部课程"}
-                </button>
-              )}
+      {/* Graceful Always-Mounted Slide-Out Inspect / Atlas Sheet (Zero abrupt snapping!) */}
+      <aside
+        className="li-sheet"
+        data-open={Boolean(sheetMode)}
+        aria-label="知识详情面板"
+        aria-hidden={!sheetMode}
+      >
+        <div className="li-sheet-head">
+          <span className="li-sheet-eyebrow">{sheetEyebrow}</span>
+          <div className="li-sheet-head-actions">
+            {activeMode === "inspect" && (
               <button
                 type="button"
-                className="li-drawer-clear"
+                className="li-sheet-back"
                 onClick={() => {
-                  setDrawerOpen(false);
-                  setMobileDrawerOpen(false);
+                  setSelected(null);
+                  setSheetMode("atlas");
                 }}
               >
-                收起
+                {layer === "personal" ? "全部笔记" : "区域图集"}
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              className="li-sheet-close"
+              aria-label="关闭面板"
+              onClick={() => {
+                setSelected(null);
+                setSheetMode(null);
+              }}
+            >
+              ×
+            </button>
           </div>
+        </div>
 
-          <div className="li-drawer-body">
-            {/* 1A. PERSONAL OVERVIEW (`我的知识` on the exact same hand-painted island) */}
-            {!selected && layer === "personal" && (
+        <div className="li-sheet-body" ref={sheetBodyRef}>
+          <div key={contentKey} className="li-sheet-content">
+            {/* 1A. ATLAS SHEET — PERSONAL (`我的知识`) */}
+            {activeMode === "atlas" && layer === "personal" && (
               <>
-                <div className="li-card">
-                  <h3>我的知识笔记（{personalNotes.length}）</h3>
+                <div className="li-sec-block">
+                  <h3 className="li-sec-title">
+                    私人知识星标（{personalNotes.length}）
+                  </h3>
                   {personalNotes.length === 0 ? (
-                    <p className="li-desc">
-                      还没有记录私人知识点。学习过程中随时沉淀笔记，就会直接点亮在地图上并连出你的知识关系网。
+                    <p className="li-sheet-desc">
+                      还没有记录私人知识点。学习过程中随时沉淀笔记，就会直接浮现在地图上并连出你的个人知识关系网。
                     </p>
                   ) : (
-                    <div className="li-rel-list">
+                    <div className="li-item-list">
                       {personalNotes.map((pn) => {
                         const relCount = personalGraph.relations.filter(
                           (r) => r.fromId === pn.id || r.toId === pn.id,
@@ -756,23 +825,20 @@ export function LivingIslandWorkspace({
                           <button
                             key={pn.id}
                             type="button"
-                            className="li-rel-item"
+                            className="li-item-row"
                             onClick={() => {
                               setSelected({ type: "personalNote", id: pn.id });
+                              setSheetMode("inspect");
                               canvasRef.current?.flyTo(pn.u, pn.v, 2.8);
                             }}
                           >
-                            <div className="li-rel-top">
-                              <span className="li-rel-target">{pn.title}</span>
-                              <span className="li-badge cyan">
-                                {pn.domainTitle}
-                              </span>
+                            <div className="li-item-top">
+                              <span className="li-item-name">{pn.title}</span>
+                              <span className="li-badge cyan">{pn.domainTitle}</span>
                             </div>
-                            <div className="li-rel-sub">
+                            <div className="li-item-desc">
                               {relCount} 条关系
-                              {pn.blockerCount > 0
-                                ? ` · ${pn.blockerCount} 处卡点`
-                                : ""}
+                              {pn.blockerCount > 0 ? ` · ${pn.blockerCount} 处卡点` : ""}
                             </div>
                           </button>
                         );
@@ -784,14 +850,12 @@ export function LivingIslandWorkspace({
                   </Link>
                 </div>
 
-                <div className="li-card">
-                  <h3>已点亮课程足迹（{studiedCourses.length}）</h3>
-                  {studiedCourses.length === 0 ? (
-                    <p className="li-desc">
-                      暂未开始课程学习，可切回「公共知识」选择路线开始探索。
-                    </p>
-                  ) : (
-                    <div className="li-rel-list">
+                {studiedCourses.length > 0 && (
+                  <div className="li-sec-block">
+                    <h3 className="li-sec-title">
+                      已点亮课程足迹（{studiedCourses.length}）
+                    </h3>
+                    <div className="li-item-list">
                       {studiedCourses.map((c) => {
                         const sb = statusBadge(
                           initialExploration.courseProgress[c.id] ?? 0,
@@ -801,41 +865,39 @@ export function LivingIslandWorkspace({
                           <button
                             key={c.id}
                             type="button"
-                            className="li-rel-item"
+                            className="li-item-row"
                             onClick={() => {
                               setSelected({ type: "course", id: c.id });
+                              setSheetMode("inspect");
                               canvasRef.current?.flyTo(c.u, c.v, 4.2);
                             }}
                           >
-                            <div className="li-rel-top">
-                              <span className="li-rel-target">{c.shortLabel}</span>
+                            <div className="li-item-top">
+                              <span className="li-item-name">{c.shortLabel}</span>
                               <span className={`li-badge ${sb.cls}`}>{sb.label}</span>
                             </div>
-                            <div className="li-rel-sub">
+                            <div className="li-item-desc">
                               {cSig && cSig.noteCount > 0
                                 ? `${cSig.noteCount} 条关联笔记`
                                 : `${c.lessons.length} 节课`}
-                              {cSig && cSig.blockerCount > 0
-                                ? ` · ${cSig.blockerCount} 处卡点`
-                                : ""}
                             </div>
                           </button>
                         );
                       })}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </>
             )}
 
-            {/* 1B. PUBLIC OVERVIEW (`公共知识`) */}
-            {!selected && layer === "public" && (
+            {/* 1B. ATLAS SHEET — PUBLIC (`公共知识`: 17 Domains + Learning Routes + Course Directory) */}
+            {activeMode === "atlas" && layer === "public" && (
               <>
                 {data.hasEastFog && !unlockedEast && (
-                  <div className="li-card">
-                    <h3>模型与底层课程区</h3>
-                    <p className="li-desc">
-                      包含机器学习、深度学习、大模型工程与推理系统 4 门课程。
+                  <div className="li-sec-block">
+                    <h3 className="li-sec-title">东麓 · 模型与底层雪峰</h3>
+                    <p className="li-sheet-desc">
+                      云海下藏有机器学习、深度学习、大模型工程与推理系统 4 门原理课程。
                     </p>
                     <button
                       type="button"
@@ -843,14 +905,44 @@ export function LivingIslandWorkspace({
                       data-testid="li-sync-east-btn"
                       onClick={handleUnlockEast}
                     >
-                      点亮「机器学习」解锁东麓课程
+                      点亮「机器学习」驱散东麓云海
                     </button>
                   </div>
                 )}
 
-                <div className="li-card">
-                  <h3>学习路线</h3>
-                  <div className="li-rel-list">
+                <div className="li-sec-block">
+                  <h3 className="li-sec-title">
+                    知识领域（{domains.length}）
+                  </h3>
+                  <input
+                    type="search"
+                    className="li-atlas-search"
+                    placeholder="搜索全部 17 个知识领域…"
+                    value={atlasQuery}
+                    onChange={(e) => setAtlasQuery(e.target.value)}
+                  />
+                  <div className="li-item-list">
+                    {filteredDomains.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className="li-item-row"
+                        data-testid={`li-domain-item-${d.id}`}
+                        data-active={d.id === data.domainId}
+                        onClick={() => handleSwitchDomain(d.id)}
+                      >
+                        <div className="li-item-top">
+                          <span className="li-item-name">{d.title}</span>
+                          <span className="li-badge gold">{d.courseCount} 课</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="li-sec-block">
+                  <h3 className="li-sec-title">引导之风 · 学习路线</h3>
+                  <div className="li-item-list">
                     {routePresets.map((preset) => {
                       const c = courseById.get(preset.id);
                       if (!c) return null;
@@ -859,13 +951,13 @@ export function LivingIslandWorkspace({
                         <button
                           key={preset.id}
                           type="button"
-                          className="li-rel-item"
+                          className="li-item-row"
                           data-testid={`li-wind-preset-${preset.id}`}
                           data-active={active}
                           onClick={() => handleSelectWindRoute(preset.id)}
                         >
-                          <div className="li-rel-top">
-                            <span className="li-rel-target">
+                          <div className="li-item-top">
+                            <span className="li-item-name">
                               {active ? "༄ " : ""}
                               {c.shortLabel}
                             </span>
@@ -873,169 +965,55 @@ export function LivingIslandWorkspace({
                               {c.lessons.length} 节
                             </span>
                           </div>
-                          <div className="li-rel-sub">{preset.sub}</div>
+                          <div className="li-item-desc">{preset.sub}</div>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {data.domainId === "ai-agents" ? (
-                  <>
-                    <div className="li-card">
-                      <h3>应用与 Agent（{westCourses.length} 门）</h3>
-                      <div className="li-rel-list">
-                        {westCourses.map((c) => {
-                          const sb = statusBadge(
-                            initialExploration.courseProgress[c.id] ?? 0,
-                          );
-                          const relCount = data.courseRelations.filter(
-                            (r) =>
-                              r.fromCourseId === c.id || r.toCourseId === c.id,
-                          ).length;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              className="li-rel-item"
-                              data-testid={`li-course-item-${c.id}`}
-                              onClick={() => {
-                                setSelected({ type: "course", id: c.id });
-                                canvasRef.current?.flyTo(c.u, c.v, 4.2);
-                              }}
-                            >
-                              <div className="li-rel-top">
-                                <span className="li-rel-target">
-                                  {c.shortLabel}
-                                </span>
-                                <span className={`li-badge ${sb.cls}`}>
-                                  {sb.label}
-                                </span>
-                              </div>
-                              <div className="li-rel-sub">
-                                {c.lessons.length} 节课 · {relCount} 条课程关系
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {unlockedEast && (
-                      <div className="li-card">
-                        <h3>模型与底层（{eastCourses.length} 门）</h3>
-                        <div className="li-rel-list">
-                          {eastCourses.map((c) => {
-                            const sb = statusBadge(
-                              initialExploration.courseProgress[c.id] ?? 0,
-                            );
-                            const relCount = data.courseRelations.filter(
-                              (r) =>
-                                r.fromCourseId === c.id ||
-                                r.toCourseId === c.id,
-                            ).length;
-                            return (
-                              <button
-                                key={c.id}
-                                type="button"
-                                className="li-rel-item"
-                                data-testid={`li-course-item-${c.id}`}
-                                onClick={() => {
-                                  setSelected({ type: "course", id: c.id });
-                                  canvasRef.current?.flyTo(c.u, c.v, 4.2);
-                                }}
-                              >
-                                <div className="li-rel-top">
-                                  <span className="li-rel-target">
-                                    {c.shortLabel}
-                                  </span>
-                                  <span className={`li-badge ${sb.cls}`}>
-                                    {sb.label}
-                                  </span>
-                                </div>
-                                <div className="li-rel-sub">
-                                  {c.lessons.length} 节课 · {relCount} 条课程关系
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="li-card">
-                    <h3>
-                      {data.domainTitle}（{data.courses.length} 门）
-                    </h3>
-                    <div className="li-rel-list">
-                      {data.courses.map((c) => {
-                        const sb = statusBadge(
-                          initialExploration.courseProgress[c.id] ?? 0,
-                        );
-                        const relCount = data.courseRelations.filter(
-                          (r) =>
-                            r.fromCourseId === c.id || r.toCourseId === c.id,
-                        ).length;
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            className="li-rel-item"
-                            data-testid={`li-course-item-${c.id}`}
-                            onClick={() => {
-                              setSelected({ type: "course", id: c.id });
-                              canvasRef.current?.flyTo(c.u, c.v, 4.2);
-                            }}
-                          >
-                            <div className="li-rel-top">
-                              <span className="li-rel-target">
-                                {c.shortLabel}
-                              </span>
-                              <span className={`li-badge ${sb.cls}`}>
-                                {sb.label}
-                              </span>
-                            </div>
-                            <div className="li-rel-sub">
-                              {c.lessons.length} 节课 · {relCount} 条课程关系
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div className="li-card">
-                  <h3>跨领域关联</h3>
-                  <div className="li-rel-list">
-                    {data.ports.map((pt) => (
-                      <button
-                        key={pt.domainId}
-                        type="button"
-                        className="li-rel-item"
-                        onClick={() => {
-                          setSelected({ type: "port", id: pt.domainId });
-                          canvasRef.current?.flyTo(pt.u, pt.v, 2.2);
-                        }}
-                      >
-                        <div className="li-rel-top">
-                          <span className="li-rel-target">{pt.name}</span>
-                          <span className="li-badge cyan">
-                            {pt.totalCount} 条关系
-                          </span>
-                        </div>
-                      </button>
-                    ))}
+                <div className="li-sec-block">
+                  <h3 className="li-sec-title">
+                    本岛课程目录（{data.courses.length} 门）
+                  </h3>
+                  <div className="li-item-list">
+                    {data.courses.map((c) => {
+                      if (data.hasEastFog && c.ridge === "east" && !unlockedEast) {
+                        return null;
+                      }
+                      const sb = statusBadge(
+                        initialExploration.courseProgress[c.id] ?? 0,
+                      );
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className="li-item-row"
+                          data-testid={`li-course-item-${c.id}`}
+                          onClick={() => {
+                            setSelected({ type: "course", id: c.id });
+                            setSheetMode("inspect");
+                            canvasRef.current?.flyTo(c.u, c.v, 4.2);
+                          }}
+                        >
+                          <div className="li-item-top">
+                            <span className="li-item-name">{c.shortLabel}</span>
+                            <span className={`li-badge ${sb.cls}`}>{sb.label}</span>
+                          </div>
+                          <div className="li-item-desc">{c.title}</div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </>
             )}
 
-            {/* 2. SELECTED PERSONAL NOTE */}
-            {selected?.type === "personalNote" &&
+            {/* 2. INSPECT — PERSONAL NOTE */}
+            {activeMode === "inspect" &&
+              activeSel?.type === "personalNote" &&
               (() => {
-                const pn = personalNoteById.get(selected.id);
+                const pn = personalNoteById.get(activeSel.id);
                 if (!pn) return null;
                 const rels = personalGraph.relations.filter(
                   (r) => r.fromId === pn.id || r.toId === pn.id,
@@ -1049,7 +1027,8 @@ export function LivingIslandWorkspace({
 
                 return (
                   <>
-                    <div className="li-card">
+                    <div className="li-hero-block">
+                      <h2 className="li-sheet-title">{pn.title}</h2>
                       <div className="li-meta-row">
                         <span className="li-badge cyan">{pn.domainTitle}</span>
                         {pn.sourceCount > 0 && (
@@ -1063,8 +1042,9 @@ export function LivingIslandWorkspace({
                           </span>
                         )}
                       </div>
-                      <h2>{pn.title}</h2>
-                      {pn.summary && <p className="li-desc">{pn.summary}</p>}
+                      {pn.summary && (
+                        <p className="li-sheet-desc">{pn.summary}</p>
+                      )}
                       <div className="li-cta-row">
                         <Link
                           href={`/knowledge/${encodeURIComponent(pn.id)}?view=read&from=star-map`}
@@ -1078,14 +1058,10 @@ export function LivingIslandWorkspace({
                             className="li-cta cyan"
                             onClick={() => {
                               setSelected({ type: "lesson", id: linkedLesson.id });
-                              canvasRef.current?.flyTo(
-                                linkedLesson.u,
-                                linkedLesson.v,
-                                7.2,
-                              );
+                              canvasRef.current?.flyTo(linkedLesson.u, linkedLesson.v, 7.1);
                             }}
                           >
-                            查看对应课节
+                            定位对应课节
                           </button>
                         ) : linkedCourse ? (
                           <button
@@ -1093,27 +1069,25 @@ export function LivingIslandWorkspace({
                             className="li-cta cyan"
                             onClick={() => {
                               setSelected({ type: "course", id: linkedCourse.id });
-                              canvasRef.current?.flyTo(
-                                linkedCourse.u,
-                                linkedCourse.v,
-                                4.2,
-                              );
+                              canvasRef.current?.flyTo(linkedCourse.u, linkedCourse.v, 4.2);
                             }}
                           >
-                            查看对应课程
+                            定位对应课程
                           </button>
                         ) : null}
                       </div>
                     </div>
 
-                    <div className="li-card">
-                      <h3>个人知识关系（{rels.length}）</h3>
+                    <div className="li-sec-block">
+                      <h3 className="li-sec-title">
+                        个人知识关系（{rels.length}）
+                      </h3>
                       {rels.length === 0 ? (
-                        <p className="li-desc">
-                          该笔记尚未登记与其他个人笔记的关系，可前往笔记页建立「先修 / 应用 / 相关」连接。
+                        <p className="li-sheet-desc">
+                          尚未登记与其他个人笔记的连接，可前往笔记页建立「先修 / 应用 / 相关」关系。
                         </p>
                       ) : (
-                        <div className="li-rel-list">
+                        <div className="li-item-list">
                           {rels.map((r) => {
                             const isOut = r.fromId === pn.id;
                             const other = personalNoteById.get(
@@ -1125,17 +1099,14 @@ export function LivingIslandWorkspace({
                               <button
                                 key={r.id}
                                 type="button"
-                                className="li-rel-item"
+                                className="li-item-row"
                                 onClick={() => {
-                                  setSelected({
-                                    type: "personalNote",
-                                    id: other.id,
-                                  });
+                                  setSelected({ type: "personalNote", id: other.id });
                                   canvasRef.current?.flyTo(other.u, other.v, 2.8);
                                 }}
                               >
-                                <div className="li-rel-top">
-                                  <span className="li-rel-target">
+                                <div className="li-item-top">
+                                  <span className="li-item-name">
                                     {isOut ? "→ " : "← "}
                                     {other.title}
                                   </span>
@@ -1144,7 +1115,7 @@ export function LivingIslandWorkspace({
                                   </span>
                                 </div>
                                 {r.reason && (
-                                  <div className="li-rel-sub">{r.reason}</div>
+                                  <div className="li-item-desc">{r.reason}</div>
                                 )}
                               </button>
                             );
@@ -1156,10 +1127,11 @@ export function LivingIslandWorkspace({
                 );
               })()}
 
-            {/* 3. SELECTED COURSE */}
-            {selected?.type === "course" &&
+            {/* 3. INSPECT — COURSE */}
+            {activeMode === "inspect" &&
+              activeSel?.type === "course" &&
               (() => {
-                const c = courseById.get(selected.id);
+                const c = courseById.get(activeSel.id);
                 if (!c) return null;
                 const sb = statusBadge(
                   initialExploration.courseProgress[c.id] ?? 0,
@@ -1174,8 +1146,8 @@ export function LivingIslandWorkspace({
 
                 return (
                   <>
-                    <div className="li-card">
-                      <h2>{c.title}</h2>
+                    <div className="li-hero-block">
+                      <h2 className="li-sheet-title">{c.title}</h2>
                       <div className="li-meta-row">
                         <span className={`li-badge ${sb.cls}`}>{sb.label}</span>
                         <span className="li-badge gold">{c.lessons.length} 节课</span>
@@ -1188,7 +1160,9 @@ export function LivingIslandWorkspace({
                           </span>
                         )}
                       </div>
-                      {c.question && <p className="li-desc">{c.question}</p>}
+                      {c.question && (
+                        <p className="li-sheet-desc">{c.question}</p>
+                      )}
                       <div className="li-cta-row">
                         <Link
                           href={`/explore/${encodeURIComponent(c.id)}?from=star-map`}
@@ -1199,16 +1173,26 @@ export function LivingIslandWorkspace({
                         <button
                           type="button"
                           className="li-cta cyan"
-                          onClick={() => handleSelectWindRoute(c.id)}
+                          onClick={() => {
+                            canvasRef.current?.flyTo(c.u, c.v, 4.4);
+                            setSheetMode(null);
+                          }}
                         >
-                          设为学习路线
+                          展开本课锚点
                         </button>
                       </div>
+                      <button
+                        type="button"
+                        className="li-cta cyan"
+                        onClick={() => handleSelectWindRoute(c.id)}
+                      >
+                        ༄ 设为引导之风目标
+                      </button>
                     </div>
 
-                    <div className="li-card">
-                      <h3>包含课节（{c.lessons.length} 节）</h3>
-                      <div className="li-rel-list">
+                    <div className="li-sec-block">
+                      <h3 className="li-sec-title">包含课节</h3>
+                      <div className="li-item-list">
                         {c.lessons.map((l) => {
                           const lsb = statusBadge(
                             initialExploration.lessonProgress[l.id] ?? 0,
@@ -1218,22 +1202,22 @@ export function LivingIslandWorkspace({
                             <button
                               key={l.id}
                               type="button"
-                              className="li-rel-item"
+                              className="li-item-row"
                               onClick={() => {
                                 setSelected({ type: "lesson", id: l.id });
-                                canvasRef.current?.flyTo(l.u, l.v, 7.2);
+                                canvasRef.current?.flyTo(l.u, l.v, 7.1);
                               }}
                             >
-                              <div className="li-rel-top">
-                                <span className="li-rel-target">
+                              <div className="li-item-top">
+                                <span className="li-item-name">
                                   L{l.index} · {l.title}
                                 </span>
                                 <span className={`li-badge ${lsb.cls}`}>
                                   {lsb.label}
                                 </span>
                               </div>
-                              <div className="li-rel-sub">
-                                概念：{l.concepts.slice(0, 3).join("、")}
+                              <div className="li-item-desc">
+                                {l.conceptNodes.map((n) => n.title).join(" · ")}
                                 {lSig && lSig.noteCount > 0
                                   ? ` · ${lSig.noteCount} 条笔记`
                                   : ""}
@@ -1247,9 +1231,9 @@ export function LivingIslandWorkspace({
                     {(c.prereqs.length > 0 ||
                       c.successors.length > 0 ||
                       crossLinks.length > 0) && (
-                      <div className="li-card">
-                        <h3>知识关系</h3>
-                        <div className="li-rel-list">
+                      <div className="li-sec-block">
+                        <h3 className="li-sec-title">知识关系</h3>
+                        <div className="li-item-list">
                           {c.prereqs.map((pid) => {
                             const p = courseById.get(pid);
                             if (!p) return null;
@@ -1257,16 +1241,18 @@ export function LivingIslandWorkspace({
                               <button
                                 key={`pre-${pid}`}
                                 type="button"
-                                className="li-rel-item"
+                                className="li-item-row"
                                 onClick={() => {
+                                  if (p.ridge === "east" && !unlockedEast) {
+                                    setUnlockedEast(true);
+                                    canvasRef.current?.triggerEastUnlockAnim();
+                                  }
                                   setSelected({ type: "course", id: p.id });
-                                  canvasRef.current?.flyTo(p.u, p.v, 4.2);
+                                  canvasRef.current?.flyTo(p.u, p.v, 2.6);
                                 }}
                               >
-                                <div className="li-rel-top">
-                                  <span className="li-rel-target">
-                                    ← {p.shortLabel}
-                                  </span>
+                                <div className="li-item-top">
+                                  <span className="li-item-name">← {p.shortLabel}</span>
                                   <span className="li-badge gold">先修</span>
                                 </div>
                               </button>
@@ -1279,45 +1265,38 @@ export function LivingIslandWorkspace({
                               <button
                                 key={`suc-${sid}`}
                                 type="button"
-                                className="li-rel-item"
+                                className="li-item-row"
                                 onClick={() => {
+                                  if (s.ridge === "east" && !unlockedEast) {
+                                    setUnlockedEast(true);
+                                    canvasRef.current?.triggerEastUnlockAnim();
+                                  }
                                   setSelected({ type: "course", id: s.id });
-                                  canvasRef.current?.flyTo(s.u, s.v, 4.2);
+                                  canvasRef.current?.flyTo(s.u, s.v, 2.6);
                                 }}
                               >
-                                <div className="li-rel-top">
-                                  <span className="li-rel-target">
-                                    → {s.shortLabel}
-                                  </span>
+                                <div className="li-item-top">
+                                  <span className="li-item-name">→ {s.shortLabel}</span>
                                   <span className="li-badge gold">后续</span>
                                 </div>
                               </button>
                             );
                           })}
-                          {crossLinks.slice(0, 8).map((lk) => {
+                          {crossLinks.slice(0, 6).map((lk) => {
                             const isOut = lk.fromCourseId === c.id;
-                            const otherCourseName = isOut
-                              ? lk.toCourseTitle
-                              : lk.fromCourseTitle;
-                            const otherLessonTitle = isOut
-                              ? lk.toLessonTitle
-                              : lk.fromLessonTitle;
-                            const otherDomain = isOut
-                              ? lk.toDomainName
-                              : lk.fromDomainName;
                             return (
                               <button
                                 key={lk.id}
                                 type="button"
-                                className="li-rel-item"
+                                className="li-item-row"
                                 onClick={() =>
                                   setSelected({ type: "microLink", id: lk.id })
                                 }
                               >
-                                <div className="li-rel-top">
-                                  <span className="li-rel-target">
+                                <div className="li-item-top">
+                                  <span className="li-item-name">
                                     {isOut ? "→ " : "← "}
-                                    {otherCourseName}
+                                    {isOut ? lk.toCourseTitle : lk.fromCourseTitle}
                                   </span>
                                   <span
                                     className={`li-badge ${lk.kind === "application" ? "green" : "cyan"}`}
@@ -1325,8 +1304,9 @@ export function LivingIslandWorkspace({
                                     {lk.kind === "application" ? "应用" : "对照"}
                                   </span>
                                 </div>
-                                <div className="li-rel-sub">
-                                  {otherDomain} · {otherLessonTitle}
+                                <div className="li-item-desc">
+                                  {isOut ? lk.toDomainName : lk.fromDomainName} ·{" "}
+                                  {isOut ? lk.toLessonTitle : lk.fromLessonTitle}
                                 </div>
                               </button>
                             );
@@ -1336,17 +1316,17 @@ export function LivingIslandWorkspace({
                     )}
 
                     {notes.length > 0 && (
-                      <div className="li-card">
-                        <h3>关联笔记（{notes.length}）</h3>
-                        <div className="li-rel-list">
+                      <div className="li-sec-block">
+                        <h3 className="li-sec-title">关联笔记（{notes.length}）</h3>
+                        <div className="li-item-list">
                           {notes.map((n) => (
                             <Link
                               key={n.id}
                               href={`/knowledge/${encodeURIComponent(n.id)}?view=read&from=star-map`}
-                              className="li-rel-item"
+                              className="li-item-row"
                             >
-                              <div className="li-rel-top">
-                                <span className="li-rel-target">{n.title}</span>
+                              <div className="li-item-top">
+                                <span className="li-item-name">{n.title}</span>
                                 <span className="li-badge gold">{n.roleLabel}</span>
                               </div>
                             </Link>
@@ -1358,10 +1338,11 @@ export function LivingIslandWorkspace({
                 );
               })()}
 
-            {/* 4. SELECTED LESSON */}
-            {selected?.type === "lesson" &&
+            {/* 4. INSPECT — LESSON */}
+            {activeMode === "inspect" &&
+              activeSel?.type === "lesson" &&
               (() => {
-                const l = lessonById.get(selected.id);
+                const l = lessonById.get(activeSel.id);
                 if (!l) return null;
                 const parentCourse = courseById.get(l.courseId);
                 const sb = statusBadge(
@@ -1375,12 +1356,12 @@ export function LivingIslandWorkspace({
 
                 return (
                   <>
-                    <div className="li-card">
-                      <h2>{l.title}</h2>
+                    <div className="li-hero-block">
+                      <h2 className="li-sheet-title">{l.title}</h2>
                       <div className="li-meta-row">
                         <span className={`li-badge ${sb.cls}`}>{sb.label}</span>
                         <span className="li-badge gold">
-                          所属课程：{l.courseShort} · L{l.index}
+                          {l.courseShort} · L{l.index}
                         </span>
                         {lSig && lSig.blockerCount > 0 && (
                           <span className="li-badge rose">
@@ -1388,7 +1369,9 @@ export function LivingIslandWorkspace({
                           </span>
                         )}
                       </div>
-                      {l.subtitle && <p className="li-desc">{l.subtitle}</p>}
+                      {l.subtitle && (
+                        <p className="li-sheet-desc">{l.subtitle}</p>
+                      )}
                       <div className="li-cta-row">
                         <Link
                           href={`/learn/topics/${encodeURIComponent(l.id)}?from=star-map`}
@@ -1396,27 +1379,23 @@ export function LivingIslandWorkspace({
                         >
                           打开正文与练习 →
                         </Link>
-                        {parentCourse && (
-                          <button
-                            type="button"
-                            className="li-cta cyan"
-                            onClick={() => {
-                              setSelected({ type: "course", id: parentCourse.id });
-                              canvasRef.current?.flyTo(
-                                parentCourse.u,
-                                parentCourse.v,
-                                4.2,
-                              );
-                            }}
-                          >
-                            所属课程
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className="li-cta cyan"
+                          onClick={() => {
+                            canvasRef.current?.flyTo(l.u, l.v, 7.1);
+                            setSheetMode(null);
+                          }}
+                        >
+                          微距概念图章
+                        </button>
                       </div>
                     </div>
 
-                    <div className="li-card">
-                      <h3>核心知识概念（{l.conceptNodes.length}）</h3>
+                    <div className="li-sec-block">
+                      <h3 className="li-sec-title">
+                        核心知识概念（{l.conceptNodes.length}）
+                      </h3>
                       <div className="li-chip-wrap">
                         {l.conceptNodes.map((cn) => (
                           <button
@@ -1437,38 +1416,31 @@ export function LivingIslandWorkspace({
                       </div>
                     </div>
 
-                    <div className="li-card">
-                      <h3>关联课程与课节（{relLinks.length}）</h3>
+                    <div className="li-sec-block">
+                      <h3 className="li-sec-title">
+                        关联课节与跨领域证据（{relLinks.length}）
+                      </h3>
                       {relLinks.length === 0 ? (
-                        <p className="li-desc">
-                          属于「{parentCourse?.title ?? l.courseShort}」第 {l.index} 节，可点击上方「所属课程」查看完整先修链。
+                        <p className="li-sheet-desc">
+                          属于「{parentCourse?.title ?? l.courseShort}」第 {l.index} 节。
                         </p>
                       ) : (
-                        <div className="li-rel-list">
+                        <div className="li-item-list">
                           {relLinks.map((lk) => {
                             const isOut = lk.fromLessonId === l.id;
-                            const otherCourse = isOut
-                              ? lk.toCourseTitle
-                              : lk.fromCourseTitle;
-                            const otherLesson = isOut
-                              ? lk.toLessonTitle
-                              : lk.fromLessonTitle;
-                            const otherDomain = isOut
-                              ? lk.toDomainName
-                              : lk.fromDomainName;
                             return (
                               <button
                                 key={lk.id}
                                 type="button"
-                                className="li-rel-item"
+                                className="li-item-row"
                                 onClick={() =>
                                   setSelected({ type: "microLink", id: lk.id })
                                 }
                               >
-                                <div className="li-rel-top">
-                                  <span className="li-rel-target">
+                                <div className="li-item-top">
+                                  <span className="li-item-name">
                                     {isOut ? "→ " : "← "}
-                                    {otherLesson}
+                                    {isOut ? lk.toLessonTitle : lk.fromLessonTitle}
                                   </span>
                                   <span
                                     className={`li-badge ${lk.kind === "application" ? "green" : "cyan"}`}
@@ -1476,8 +1448,9 @@ export function LivingIslandWorkspace({
                                     {lk.kind === "application" ? "应用" : "对照"}
                                   </span>
                                 </div>
-                                <div className="li-rel-sub">
-                                  {otherDomain} · {otherCourse}
+                                <div className="li-item-desc">
+                                  {isOut ? lk.toDomainName : lk.fromDomainName} ·{" "}
+                                  {isOut ? lk.toCourseTitle : lk.fromCourseTitle}
                                 </div>
                               </button>
                             );
@@ -1487,17 +1460,17 @@ export function LivingIslandWorkspace({
                     </div>
 
                     {notes.length > 0 && (
-                      <div className="li-card">
-                        <h3>关联笔记（{notes.length}）</h3>
-                        <div className="li-rel-list">
+                      <div className="li-sec-block">
+                        <h3 className="li-sec-title">关联笔记（{notes.length}）</h3>
+                        <div className="li-item-list">
                           {notes.map((n) => (
                             <Link
                               key={n.id}
                               href={`/knowledge/${encodeURIComponent(n.id)}?view=read&from=star-map`}
-                              className="li-rel-item"
+                              className="li-item-row"
                             >
-                              <div className="li-rel-top">
-                                <span className="li-rel-target">{n.title}</span>
+                              <div className="li-item-top">
+                                <span className="li-item-name">{n.title}</span>
                                 <span className="li-badge gold">{n.roleLabel}</span>
                               </div>
                             </Link>
@@ -1509,24 +1482,24 @@ export function LivingIslandWorkspace({
                 );
               })()}
 
-            {/* 5. SELECTED REAL CONCEPT */}
-            {selected?.type === "concept" &&
+            {/* 5. INSPECT — CORE CONCEPT */}
+            {activeMode === "inspect" &&
+              activeSel?.type === "concept" &&
               (() => {
-                const l = lessonById.get(selected.lessonId);
-                const cn = l?.conceptNodes.find((x) => x.id === selected.id);
+                const l = lessonById.get(activeSel.lessonId);
+                const cn = l?.conceptNodes.find((x) => x.id === activeSel.id);
                 const parentCourse = l ? courseById.get(l.courseId) : undefined;
                 if (!l || !cn) return null;
                 return (
-                  <div className="li-card">
+                  <div className="li-hero-block">
+                    <h2 className="li-sheet-title">{cn.title}</h2>
                     <div className="li-meta-row">
                       <span className="li-badge gold">
-                        所属课程：{parentCourse?.shortLabel ?? l.courseShort}
+                        {parentCourse?.shortLabel ?? l.courseShort}
                       </span>
-                      <span className="li-badge cyan">第 {l.index} 节</span>
+                      <span className="li-badge cyan">L{l.index} · {l.shortLabel}</span>
                     </div>
-                    <h2>{cn.title}</h2>
-                    <p className="li-desc">所在课节：{l.title}</p>
-                    <div className="li-quote-box gold">
+                    <div className="li-quote-box">
                       <div className="li-quote-label">{cn.chapterTitle}</div>
                       {cn.snippet}
                     </div>
@@ -1549,15 +1522,19 @@ export function LivingIslandWorkspace({
                 );
               })()}
 
-            {/* 6. SELECTED KNOWLEDGE RELATIONSHIP */}
-            {selected?.type === "microLink" &&
+            {/* 6. INSPECT — KNOWLEDGE RELATIONSHIP */}
+            {activeMode === "inspect" &&
+              activeSel?.type === "microLink" &&
               (() => {
-                const lk = linkById.get(selected.id);
+                const lk = linkById.get(activeSel.id);
                 if (!lk) return null;
-                const fromInAi = lessonById.has(lk.fromLessonId);
-                const toInAi = lessonById.has(lk.toLessonId);
+                const fromInDomain = lessonById.has(lk.fromLessonId);
+                const toInDomain = lessonById.has(lk.toLessonId);
                 return (
-                  <div className="li-card">
+                  <div className="li-hero-block">
+                    <h2 className="li-sheet-title">
+                      {lk.fromLessonTitle} ↔ {lk.toLessonTitle}
+                    </h2>
                     <div className="li-meta-row">
                       <span
                         className={`li-badge ${lk.kind === "application" ? "green" : "cyan"}`}
@@ -1568,9 +1545,6 @@ export function LivingIslandWorkspace({
                         {lk.fromDomainName} ↔ {lk.toDomainName}
                       </span>
                     </div>
-                    <h2>
-                      {lk.fromLessonTitle} ↔ {lk.toLessonTitle}
-                    </h2>
 
                     <div className="li-quote-box cyan">
                       <div className="li-quote-label">
@@ -1589,17 +1563,17 @@ export function LivingIslandWorkspace({
                     </div>
 
                     <div className="li-cta-row">
-                      {fromInAi ? (
+                      {fromInDomain ? (
                         <button
                           type="button"
                           className="li-cta cyan"
                           onClick={() => {
                             const fl = lessonById.get(lk.fromLessonId)!;
                             setSelected({ type: "lesson", id: fl.id });
-                            canvasRef.current?.flyTo(fl.u, fl.v, 7.2);
+                            canvasRef.current?.flyTo(fl.u, fl.v, 7.1);
                           }}
                         >
-                          查看出发课
+                          定位出发课
                         </button>
                       ) : (
                         <Link
@@ -1610,17 +1584,17 @@ export function LivingIslandWorkspace({
                         </Link>
                       )}
 
-                      {toInAi ? (
+                      {toInDomain ? (
                         <button
                           type="button"
                           className="li-cta"
                           onClick={() => {
                             const tl = lessonById.get(lk.toLessonId)!;
                             setSelected({ type: "lesson", id: tl.id });
-                            canvasRef.current?.flyTo(tl.u, tl.v, 7.2);
+                            canvasRef.current?.flyTo(tl.u, tl.v, 7.1);
                           }}
                         >
-                          查看目标课
+                          定位目标课
                         </button>
                       ) : (
                         <Link
@@ -1635,48 +1609,47 @@ export function LivingIslandWorkspace({
                 );
               })()}
 
-            {/* 7. SELECTED CROSS-DOMAIN PORT */}
-            {selected?.type === "port" &&
+            {/* 7. INSPECT — CROSS-DOMAIN HARBOR */}
+            {activeMode === "inspect" &&
+              activeSel?.type === "port" &&
               (() => {
-                const pt = portById.get(selected.id);
+                const pt = portById.get(activeSel.id);
                 if (!pt) return null;
                 return (
                   <>
-                    <div className="li-card">
+                    <div className="li-hero-block">
+                      <h2 className="li-sheet-title">{pt.name}</h2>
                       <div className="li-meta-row">
-                        <span className="li-badge cyan">跨领域知识关系</span>
-                        <span className="li-badge gold">
-                          {pt.totalCount} 条关联
+                        <span className="li-badge cyan">
+                          {pt.totalCount} 条跨领域关联
                         </span>
                       </div>
-                      <h2>{pt.name}</h2>
                       <button
                         type="button"
                         className="li-cta"
                         data-testid="li-port-sail-btn"
                         onClick={() => handleSwitchDomain(pt.domainId)}
                       >
-                        登岛探索「{pt.name}」地图 →
+                        跨海前往「{pt.name}」地图 →
                       </button>
                     </div>
 
-                    <div className="li-card">
-                      <h3>典型跨领域课节关联</h3>
-                      <div className="li-rel-list">
+                    <div className="li-sec-block">
+                      <h3 className="li-sec-title">代表性跨领域关联</h3>
+                      <div className="li-item-list">
                         {pt.samples.map((sp, i) => (
                           <Link
                             key={`${sp.aiLessonId}-${i}`}
                             href={`/learn/topics/${encodeURIComponent(sp.otherLessonId)}?from=star-map`}
-                            className="li-rel-item"
+                            className="li-item-row"
                           >
-                            <div className="li-rel-top">
-                              <span className="li-rel-target">
+                            <div className="li-item-top">
+                              <span className="li-item-name">
                                 {sp.aiLessonTitle} ↔ {sp.otherCourseTitle}
                               </span>
                             </div>
-                            <div className="li-rel-sub">
-                              {sp.evidence.from.slice(0, 68)}
-                              {sp.evidence.from.length > 68 ? "…" : ""}
+                            <div className="li-item-desc">
+                              {sp.evidence.from}
                             </div>
                           </Link>
                         ))}
@@ -1686,8 +1659,8 @@ export function LivingIslandWorkspace({
                 );
               })()}
           </div>
-        </aside>
-      )}
+        </div>
+      </aside>
 
       {toast && (
         <div className="li-toast" role="status" aria-live="polite">

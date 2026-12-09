@@ -32,6 +32,7 @@ function buildFragmentShader(hasDeriv: boolean): string {
     uniform float uGust;
     uniform vec2 uWindDir;
     uniform vec3 uBiomeTint;
+    uniform float uGraphFocus;
 
     float hash21(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -70,8 +71,9 @@ function buildFragmentShader(hasDeriv: boolean): string {
       vec2 uv = (cssPx - uMapOrigin) / uMapSize;
 
       vec2 clUv = clamp(uv, vec2(0.004), vec2(0.996));
-      float borderX = smoothstep(-0.02, 0.025, uv.x) * smoothstep(1.02, 0.975, uv.x);
-      float borderY = smoothstep(-0.02, 0.025, uv.y) * smoothstep(1.02, 0.975, uv.y);
+      // Wide C1-smooth perimeter feather (ZERO rectangular seam at any pan, zoom, dusk, or midnight!)
+      float borderX = smoothstep(-0.02, 0.085, uv.x) * smoothstep(1.02, 0.915, uv.x);
+      float borderY = smoothstep(-0.02, 0.085, uv.y) * smoothstep(1.02, 0.915, uv.y);
       float inBounds = borderX * borderY;
 
       vec4 flowTex = texture2D(uFlow, clUv);
@@ -112,8 +114,20 @@ function buildFragmentShader(hasDeriv: boolean): string {
       vec2 sampleUv = clamp(clUv - treeShift + oceanShift, vec2(0.004), vec2(0.996));
       vec3 mapCol = sampleProgressiveMap(sampleUv, l1Blend, sharpAmt);
 
-      float seaVar = fbm3(aspectUv * 7.5 + vec2(uTime * 0.06, -uTime * 0.04));
-      vec3 outerOcean = mix(vec3(0.20, 0.44, 0.51), vec3(0.25, 0.50, 0.57), seaVar);
+      // Color-matched infinite ocean derived from the same progressive L0/L1 blend + wide smooth fade (zero seam, zero streaks!)
+      vec2 periUv = clamp(uv, vec2(0.018), vec2(0.982));
+      vec3 periSea = sampleProgressiveMap(periUv, l1Blend, 0.0);
+      vec3 cornerSea = (
+        sampleProgressiveMap(vec2(0.02, 0.02), l1Blend, 0.0) +
+        sampleProgressiveMap(vec2(0.98, 0.02), l1Blend, 0.0) +
+        sampleProgressiveMap(vec2(0.02, 0.98), l1Blend, 0.0) +
+        sampleProgressiveMap(vec2(0.98, 0.98), l1Blend, 0.0)
+      ) * 0.25;
+      float outDist = length(uv - periUv);
+      vec3 baseSea = mix(periSea, cornerSea, smoothstep(0.0, 0.12, outDist));
+      float seaVar = fbm3(aspectUv * 7.2 + vec2(uTime * 0.07, -uTime * 0.05));
+      float seaVar2 = fbm3(aspectUv * 15.0 + vec2(-uTime * 0.06, uTime * 0.07) + 3.4);
+      vec3 outerOcean = baseSea * (0.94 + 0.11 * seaVar) + vec3(0.018, 0.032, 0.038) * smoothstep(0.58, 0.86, seaVar2);
       vec3 col = mix(outerOcean, mapCol, inBounds);
 
       // 3. Hydrodynamic curvilinear river & alpine lake
@@ -189,18 +203,46 @@ function buildFragmentShader(hasDeriv: boolean): string {
         col += vec3(paper);
       }
 
-      // 8. Domain biome watercolor grading + Real-time Local Solar Atmosphere!
-      float landTintWeight = (1.0 - oceanMask) * 0.72 + oceanMask * 0.28;
+      // 8. AAA Figure-Ground Value Compression (Genshin / Zelda BotW-TotK Spec)
+      // Calm the watercolor backdrop & lift harsh ink darks so floating targets command 100% focus!
+      float baseLuma = dot(col, vec3(0.299, 0.587, 0.114));
+      float microVeil = smoothstep(3.6, 6.0, uZoom);
+      float satKeep = mix(0.66, 0.50, microVeil);
+      col = mix(vec3(baseLuma), col, satKeep);
+
+      vec3 calmMist = mix(vec3(0.24, 0.35, 0.38), vec3(0.10, 0.18, 0.27), uNight);
+      col = mix(col, calmMist, mix(0.14, 0.28, microVeil) * (1.0 - oceanMask * 0.45));
+      col = col * mix(0.84, 0.78, microVeil) + vec3(0.072, 0.088, 0.090) * (1.0 - uNight * 0.68);
+      float landTintWeight = (1.0 - oceanMask) * 0.55 + oceanMask * 0.22;
       col *= mix(vec3(1.0), uBiomeTint, landTintWeight);
+
+      // Soft diorama edge vignette at close zoom to spotlight floating clearing targets
+      float distCenter = length((vScreenUv - vec2(0.5)) * vec2(1.12, 1.0));
+      col *= 1.0 - smoothstep(0.30, 0.88, distCenter) * (0.12 + 0.20 * microVeil);
+
+      // Real-time Local Solar Atmosphere (Rich Golden Dusk/Dawn + Serene Starlit Night)
       if (uWarmTwilight > 0.005) {
-        vec3 twilightTint = col * vec3(1.12, 0.91, 0.76) + vec3(0.07, 0.03, 0.01) * (1.0 - oceanMask * 0.5);
-        col = mix(col, twilightTint, uWarmTwilight * 0.68);
+        float dl = dot(col, vec3(0.299, 0.587, 0.114));
+        float hiSun = smoothstep(0.32, 0.86, dl);
+        vec3 warmHigh = col * vec3(1.24, 0.90, 0.60) + vec3(0.11, 0.048, 0.008) * hiSun;
+        vec3 coolShad = col * vec3(0.76, 0.64, 0.74) + vec3(0.035, 0.015, 0.045) * (1.0 - hiSun);
+        vec3 twilightTint = mix(coolShad, warmHigh, smoothstep(0.16, 0.64, dl));
+        float seaGlint = smoothstep(0.55, 0.85, fbm3(vec2(aspectUv.x * 10.0 + uTime * 0.12, aspectUv.y * 12.0 - uTime * 0.06)));
+        twilightTint += vec3(0.20, 0.11, 0.04) * (oceanMask * 0.45 + riverMask * 0.85) * seaGlint;
+        col = mix(col, twilightTint, uWarmTwilight * 0.88);
       }
       if (uNight > 0.005) {
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
-        vec3 moonCol = col * vec3(0.32, 0.48, 0.66) + vec3(0.01, 0.04, 0.08) * (1.0 - lum);
-        moonCol += vec3(0.05, 0.22, 0.28) * (riverMask * 0.75 + oceanMask * 0.12);
+        vec3 moonCol = col * vec3(0.34, 0.49, 0.67) + vec3(0.014, 0.042, 0.082) * (1.0 - lum);
+        moonCol += vec3(0.045, 0.20, 0.26) * (riverMask * 0.72 + oceanMask * 0.10);
         col = mix(col, moonCol, uNight);
+      }
+
+      // 9. Outer Wilds / Zelda Hero's Path Relation Panorama Lens (uGraphFocus)
+      if (uGraphFocus > 0.005) {
+        float gl = dot(col, vec3(0.299, 0.587, 0.114));
+        vec3 mutedSlate = mix(vec3(gl), col, 0.34) * vec3(0.42, 0.48, 0.56);
+        col = mix(col, mutedSlate, uGraphFocus);
       }
 
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -275,6 +317,7 @@ export class LivingPaintingWebGL {
       "uGust",
       "uWindDir",
       "uBiomeTint",
+      "uGraphFocus",
     ]) {
       this.uLoc[name] = gl.getUniformLocation(prog, name);
     }
@@ -436,6 +479,7 @@ export class LivingPaintingWebGL {
     gust: number;
     windDir: [number, number];
     biomeTint?: [number, number, number];
+    graphFocus?: number;
   }) {
     const gl = this.gl;
     if (!gl || !this.program) return;
@@ -451,6 +495,7 @@ export class LivingPaintingWebGL {
     gl.uniform2f(this.uLoc.uWindDir ?? null, params.windDir[0], params.windDir[1]);
     const bt = params.biomeTint ?? [1, 1, 1];
     gl.uniform3f(this.uLoc.uBiomeTint ?? null, bt[0], bt[1], bt[2]);
+    gl.uniform1f(this.uLoc.uGraphFocus ?? null, params.graphFocus ?? 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 

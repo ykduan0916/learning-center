@@ -15,7 +15,6 @@ import {
   PAINTED_RIVER_CTRL,
   breathingGust,
   clamp01,
-  fbm2D,
   hash1,
   sampleCatmullRom2D,
   smooth01,
@@ -61,6 +60,38 @@ export type IslandSelection =
 
 export type MapRect = { x0: number; y0: number; w: number; h: number };
 
+type LabelBox = { x: number; y: number; w: number; h: number };
+
+export type HudPaintParams = {
+  ctx: CanvasRenderingContext2D;
+  data: AiIslandData;
+  sim: FluidIslandSim;
+  rect: MapRect;
+  viewW: number;
+  viewH: number;
+  drawerInsetRight: number;
+  camU: number;
+  camV: number;
+  zoom: number;
+  tSec: number;
+  nowMs: number;
+  isNight: boolean;
+  graphFocus: number;
+  unlockedEast: boolean;
+  eastUnlockAnim: { start: number; dur: number } | null;
+  windTargetCourseId: string;
+  courseProgress: Record<string, ProgressState>;
+  lessonProgress: Record<string, ProgressState>;
+  signalsByLessonId: ReadonlyMap<string, NodeSignals>;
+  signalsByCourseId: ReadonlyMap<string, NodeSignals>;
+  layer: "public" | "personal";
+  personalNotes: readonly IslandPersonalNote[];
+  personalRelations: readonly KnowledgeGraph["relations"][number][];
+  selected: IslandSelection;
+  hovered: IslandHitNode | null;
+  markerLift: Map<string, number>;
+};
+
 const RIVER_BRIDGES = [
   { u: 0.513, v: 0.392, angle: 0.34, spanU: 0.022 },
   { u: 0.509, v: 0.548, angle: -0.2, spanU: 0.025 },
@@ -75,19 +106,6 @@ const GEO_SUBLABELS = [
   { u: 0.68, v: 0.465, text: "赤岩梯田", ridge: "east" },
   { u: 0.772, v: 0.29, text: "极北雪巅", ridge: "east" },
 ] as const;
-
-const SECONDARY_TRAILS: readonly (readonly [number, number][])[] = [
-  [[0.36, 0.445], [0.405, 0.488], [0.445, 0.545], [0.485, 0.55], [0.509, 0.548]],
-  [[0.36, 0.445], [0.388, 0.345], [0.395, 0.21]],
-  [[0.395, 0.21], [0.46, 0.18], [0.525, 0.175], [0.585, 0.215]],
-  [[0.511, 0.392], [0.595, 0.39], [0.695, 0.395]],
-  [[0.695, 0.395], [0.735, 0.525], [0.745, 0.675]],
-  [[0.695, 0.395], [0.755, 0.305], [0.79, 0.235]],
-  [[0.235, 0.565], [0.205, 0.51], [0.18, 0.455]],
-  [[0.18, 0.455], [0.22, 0.36], [0.25, 0.275]],
-];
-
-const TRAIL_SPLINES = SECONDARY_TRAILS.map((pts) => sampleCatmullRom2D(pts, 12));
 
 const RIVER_REEDS: { u: number; v: number; seed: number }[] = (() => {
   const out: { u: number; v: number; seed: number }[] = [];
@@ -113,938 +131,976 @@ const RIVER_REEDS: { u: number; v: number; seed: number }[] = (() => {
   return out;
 })();
 
-const EAST_CLOUDS = Array.from({ length: 34 }, (_, i) => {
-  const a = i * 2.39996;
-  const rad = Math.sqrt((i + 0.5) / 34);
-  const u = 0.72 + Math.cos(a) * rad * 0.21;
-  const v = 0.45 + Math.sin(a) * rad * 0.34;
+const EAST_CLOUDS = Array.from({ length: 24 }, (_, i) => {
+  const u = 0.56 + hash1(i * 17 + 3) * 0.26;
+  const v = 0.23 + hash1(i * 29 + 11) * 0.49;
   return {
     u,
     v,
-    r: 0.135 + (i % 5) * 0.025,
-    phase: i * 0.85,
+    r: 0.105 + hash1(i * 41) * 0.095,
+    phase: hash1(i * 53) * 6.28,
     dist: Math.hypot((u - 0.745) * ISLAND_ASPECT, v - 0.675),
   };
 });
 
 let cachedCloudSprite: HTMLCanvasElement | null = null;
-function getCloudSprite(): HTMLCanvasElement {
+function getCloudSprite(): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
   if (cachedCloudSprite) return cachedCloudSprite;
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
+  c.width = 160;
+  c.height = 140;
   const g = c.getContext("2d");
-  if (g) {
-    for (const [px, py, pr, pa] of [
-      [0.5, 0.52, 0.34, 0.88],
-      [0.32, 0.56, 0.26, 0.78],
-      [0.68, 0.55, 0.26, 0.78],
-      [0.45, 0.38, 0.25, 0.72],
-      [0.6, 0.4, 0.23, 0.68],
-    ] as const) {
-      const gr = g.createRadialGradient(px * 256, py * 256, 0, px * 256, py * 256, pr * 256);
-      gr.addColorStop(0, `rgba(255,253,248,${pa})`);
-      gr.addColorStop(0.55, `rgba(238,245,252,${pa * 0.5})`);
-      gr.addColorStop(1, "rgba(238,245,252,0)");
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(px * 256, py * 256, pr * 256, 0, Math.PI * 2);
-      g.fill();
-    }
+  if (!g) return null;
+  const puffs: [number, number, number][] = [
+    [80, 74, 56],
+    [52, 78, 40],
+    [112, 78, 42],
+    [72, 54, 36],
+    [96, 58, 34],
+  ];
+  for (const [x, y, r] of puffs) {
+    const rg = g.createRadialGradient(x, y - r * 0.2, 4, x, y, r);
+    rg.addColorStop(0, "rgba(248,250,252,0.52)");
+    rg.addColorStop(0.65, "rgba(232,240,248,0.24)");
+    rg.addColorStop(1, "rgba(220,234,246,0)");
+    g.fillStyle = rg;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
   }
   cachedCloudSprite = c;
   return c;
 }
 
-function uvToScreen(u: number, v: number, rect: MapRect): [number, number] {
-  return [rect.x0 + u * rect.w, rect.y0 + v * rect.h];
+function uvToPx(u: number, v: number, r: MapRect): [number, number] {
+  return [r.x0 + u * r.w, r.y0 + v * r.h];
 }
 
-function drawPlaque(
+function stepLift(map: Map<string, number>, key: string, target: number): number {
+  const prev = map.get(key) ?? 0;
+  const next = prev + (target - prev) * 0.16;
+  const clamped = Math.abs(next - target) < 0.004 ? target : next;
+  map.set(key, clamped);
+  return clamped;
+}
+
+// =========================================================================
+// 1. PILL-FREE 3-PASS HALOED CARTOGRAPHIC TYPOGRAPHY (ZERO BLACK STICKERS!)
+// =========================================================================
+function drawCartoLabel(
   ctx: CanvasRenderingContext2D,
   text: string,
-  sx: number,
-  sy: number,
+  x: number,
+  y: number,
   font: string,
-  fg: string,
+  color: string,
   alpha: number,
-  placed: { x: number; y: number; w: number; h: number }[],
-  accent = false,
+  placed: LabelBox[],
+  highlightT = 0,
   force = false,
 ): boolean {
-  if (alpha < 0.06) return false;
+  if (alpha < 0.05) return false;
   ctx.save();
   ctx.font = font;
-  const pw = ctx.measureText(text).width + 14;
-  const ph = 20;
-  const box = { x: sx - pw / 2, y: sy - ph / 2, w: pw, h: ph };
-  if (
-    !force &&
-    placed.some(
-      (o) =>
-        !(
-          box.x + box.w < o.x ||
-          box.x > o.x + o.w ||
-          box.y + box.h < o.y ||
-          box.y > o.y + o.h
-        ),
-    )
-  ) {
-    ctx.restore();
-    return false;
+  const tw = ctx.measureText(text).width;
+  const box: LabelBox = { x: x - tw * 0.5 - 5, y: y - 9, w: tw + 10, h: 18 };
+  if (!force) {
+    for (const b of placed) {
+      if (
+        box.x < b.x + b.w &&
+        box.x + box.w > b.x &&
+        box.y < b.y + b.h &&
+        box.y + box.h > b.y
+      ) {
+        ctx.restore();
+        return false;
+      }
+    }
   }
   placed.push(box);
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = "rgba(14, 20, 29, 0.86)";
-  ctx.strokeStyle = accent
-    ? "rgba(230,198,124,0.72)"
-    : "rgba(219,194,142,0.30)";
-  ctx.lineWidth = accent ? 1.25 : 0.9;
-  ctx.beginPath();
-  ctx.roundRect(box.x, box.y, box.w, box.h, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = fg;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, sx, sy + 0.5);
+  ctx.lineJoin = "round";
+
+  // Pass 1: Soft warm-ink atmospheric halo
+  ctx.shadowColor = "rgba(9, 15, 22, 0.88)";
+  ctx.shadowBlur = 7;
+  ctx.strokeStyle = "rgba(12, 19, 28, 0.72)";
+  ctx.lineWidth = 3.5;
+  ctx.strokeText(text, x, y);
+
+  // Pass 2: Crisp hairline ink contour
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(13, 20, 29, 0.90)";
+  ctx.lineWidth = 1.45;
+  ctx.strokeText(text, x, y);
+
+  // Pass 3: Luminous ivory/gold core glyph
+  ctx.fillStyle = highlightT > 0.4 ? "#ffffff" : color;
+  ctx.fillText(text, x, y);
+
+  // Smoothly expanding tapered antique-gold underline on hover/selection
+  if (highlightT > 0.04) {
+    const hw = Math.min(50, tw * 0.52) * highlightT;
+    const g = ctx.createLinearGradient(x - hw, 0, x + hw, 0);
+    g.addColorStop(0, "rgba(235,208,138,0)");
+    g.addColorStop(0.5, `rgba(235,208,138,${(0.95 * highlightT).toFixed(3)})`);
+    g.addColorStop(1, "rgba(235,208,138,0)");
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x - hw, y + 10.5);
+    ctx.lineTo(x + hw, y + 10.5);
+    ctx.stroke();
+
+    ctx.globalAlpha = alpha * highlightT;
+    ctx.fillStyle = "#f4d88e";
+    ctx.beginPath();
+    ctx.moveTo(x, y + 8);
+    ctx.lineTo(x + 2.6, y + 10.5);
+    ctx.lineTo(x, y + 13);
+    ctx.lineTo(x - 2.6, y + 10.5);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
   return true;
 }
 
-function drawDomainCrestPort(
+// =========================================================================
+// 2. TRUE 3-LAYER Z-ELEVATION PHYSICS (Ground Shadow + Air Gap + Floating Token)
+// =========================================================================
+function drawElevationBase(
   ctx: CanvasRenderingContext2D,
   sx: number,
   sy: number,
-  domainId: string,
-  color: string,
-  isHi: boolean,
+  floatH: number,
+  rx: number,
+  ry: number,
+  glowRgb: string,
+  hiT: number,
+  isPulse: boolean,
+  alpha: number,
+  t: number,
 ) {
   ctx.save();
-  ctx.translate(sx, sy);
-  ctx.fillStyle = "rgba(15,22,32,0.92)";
-  ctx.strokeStyle = isHi ? "#fff" : color;
-  ctx.lineWidth = isHi ? 2.2 : 1.7;
+  ctx.globalAlpha = alpha;
+  const liftRatio = Math.max(0, (floatH - 14) / 16);
+  const sRx = rx * (1 + liftRatio * 0.24);
+  const sRy = ry * (1 + liftRatio * 0.24);
+
+  // Layer A: Soft diffused ground-cast drop shadow anchored ON the terrain plane (+2.5px sun offset)
+  const sg = ctx.createRadialGradient(sx + 2.5, sy + 1.5, 1, sx + 2.5, sy + 1.5, sRx);
+  sg.addColorStop(0, `rgba(6, 12, 18, ${(0.58 - liftRatio * 0.12).toFixed(3)})`);
+  sg.addColorStop(0.55, `rgba(8, 15, 22, ${(0.30 - liftRatio * 0.06).toFixed(3)})`);
+  sg.addColorStop(1, "rgba(8, 15, 22, 0)");
+  ctx.save();
+  ctx.translate(sx + 2.5, sy + 1.5);
+  ctx.scale(1, sRy / sRx);
+  ctx.fillStyle = sg;
   ctx.beginPath();
-  ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, sRx, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  if (domainId === "law") {
+  ctx.restore();
+
+  // Expanding ground anchor ripple on active / resonant / hovered targets
+  if (hiT > 0.08 || isPulse) {
+    const p = (t * 0.85 + sx * 0.01) % 1;
+    const baseOp = hiT > 0.08 ? 0.44 + hiT * 0.28 : 0.42;
+    ctx.strokeStyle = `rgba(${glowRgb},${((1 - p) * baseOp).toFixed(3)})`;
+    ctx.lineWidth = 1.1 + hiT * 0.45;
     ctx.beginPath();
-    ctx.moveTo(0, -7.2);
-    ctx.lineTo(0, 6.2);
-    ctx.moveTo(-4.2, 6.2);
-    ctx.lineTo(4.2, 6.2);
-    ctx.moveTo(-7.2, -4.4);
-    ctx.lineTo(7.2, -4.4);
+    ctx.ellipse(
+      sx,
+      sy,
+      rx * 0.45 + p * rx * 1.15,
+      ry * 0.45 + p * ry * 1.15,
+      0,
+      0,
+      Math.PI * 2,
+    );
     ctx.stroke();
-    ctx.lineWidth = 1.25;
+  }
+
+  // Ground contact anchor pin sparkle
+  ctx.fillStyle = `rgba(${glowRgb}, ${(0.68 + hiT * 0.28).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.ellipse(sx, sy, 2.7, 1.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Layer B: Whisper-thin vertical altitude light filament spanning the visible ~12px air gap
+  const tetherTop = sy - floatH + 12;
+  if (tetherTop < sy - 2) {
+    const tether = ctx.createLinearGradient(sx, tetherTop, sx, sy);
+    tether.addColorStop(0, `rgba(${glowRgb}, ${(0.44 + hiT * 0.30).toFixed(3)})`);
+    tether.addColorStop(1, `rgba(${glowRgb}, 0.08)`);
+    ctx.strokeStyle = tether;
+    ctx.lineWidth = 1.15 + hiT * 0.45;
     ctx.beginPath();
-    ctx.moveTo(-7.2, -4.4);
-    ctx.lineTo(-9.2, 0.6);
-    ctx.lineTo(-5.2, 0.6);
-    ctx.closePath();
-    ctx.moveTo(7.2, -4.4);
-    ctx.lineTo(5.2, 0.6);
-    ctx.lineTo(9.2, 0.6);
-    ctx.closePath();
-    ctx.stroke();
-  } else if (domainId === "ontology") {
-    const pts = [
-      [0, -6.5],
-      [-6.2, 4.2],
-      [6.2, 4.2],
-    ] as const;
-    ctx.beginPath();
-    ctx.moveTo(0, -6.5);
-    ctx.lineTo(-6.2, 4.2);
-    ctx.lineTo(6.2, 4.2);
-    ctx.closePath();
-    for (const [x, y] of pts) {
-      ctx.moveTo(0, 0.5);
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    for (const [x, y] of pts) {
-      ctx.beginPath();
-      ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(0, 0.5, 2.1, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (domainId === "data-analysis") {
-    ctx.fillRect(-6.8, 1.5, 2.8, 5.2);
-    ctx.fillRect(-1.6, -2, 2.8, 8.7);
-    ctx.fillRect(3.6, -5.2, 2.8, 11.9);
-    ctx.strokeStyle = "#fde68a";
-    ctx.beginPath();
-    ctx.moveTo(-6.8, -1.2);
-    ctx.quadraticCurveTo(-0.5, -5.8, 6.2, -7.2);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.ellipse(0, -4.6, 6.4, 2.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-6.4, -4.6);
-    ctx.lineTo(-6.4, 4.8);
-    ctx.moveTo(6.4, -4.6);
-    ctx.lineTo(6.4, 4.8);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(0, 0.2, 6.4, 2.3, 0, 0, Math.PI);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(0, 4.8, 6.4, 2.5, 0, 0, Math.PI);
+    ctx.moveTo(sx, tetherTop);
+    ctx.lineTo(sx, sy);
     ctx.stroke();
   }
   ctx.restore();
 }
 
-function drawWatchtowerSpire(
+// Smoothly animating Zelda TotK 4-Corner Targeting Reticle (ONLY on hover/selection!)
+function drawTargetingReticle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rad: number,
+  color: string,
+  alpha: number,
+  hiT: number,
+  t: number,
+) {
+  if (hiT < 0.04) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * hiT;
+  ctx.translate(x, y);
+  const breathe = rad * (1.28 - 0.28 * hiT) + Math.sin(t * 4.2) * 1.5;
+  const arm = 5.5;
+  const drawCorners = () => {
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.rotate(i * Math.PI * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(-breathe, -breathe + arm);
+      ctx.lineTo(-breathe, -breathe);
+      ctx.lineTo(-breathe + arm, -breathe);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#0b131c";
+  ctx.lineWidth = 3.4;
+  drawCorners();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.65;
+  drawCorners();
+  ctx.restore();
+}
+
+// Tier 0: Floating Genshin Statue Winged Crystal Obelisk (Root Course)
+function drawStatueSpire(
   ctx: CanvasRenderingContext2D,
   sx: number,
   sy: number,
   unlocked: boolean,
-  isSel: boolean,
-  tSec: number,
-) {
+  hiT: number,
+  isWindTarget: boolean,
+  alpha: number,
+  t: number,
+): number {
+  const bob = Math.sin(t * 2.1 + sx * 0.03) * 2.4;
+  const floatH = 22 + bob + hiT * 7 + (isWindTarget ? 2 : 0);
+  const glowRgb = unlocked ? "108,238,248" : "251,182,92";
+
+  drawElevationBase(ctx, sx, sy, floatH, 16, 6, glowRgb, hiT, true, alpha, t);
+
   ctx.save();
-  ctx.translate(sx, sy);
-  const col = unlocked ? "#5ce1e6" : "#fb923c";
-  const glow = ctx.createRadialGradient(0, -10, 2, 0, -10, 26);
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy - floatH);
+
+  const pulse = 0.72 + Math.sin(t * 2.4) * 0.28;
+  const beamH = unlocked ? 36 + hiT * 20 : 64;
+  const beam = ctx.createLinearGradient(0, -10, 0, -10 - beamH);
+  beam.addColorStop(0, `rgba(${glowRgb},${((unlocked ? 0.34 : 0.58) * pulse).toFixed(3)})`);
+  beam.addColorStop(1, `rgba(${glowRgb},0)`);
+  ctx.fillStyle = beam;
+  ctx.fillRect(unlocked ? -2.2 : -3.0, -10 - beamH, unlocked ? 4.4 : 6.0, beamH);
+
+  const glowR = 28 + hiT * 10;
+  const glow = ctx.createRadialGradient(0, -6, 2, 0, -6, glowR);
+  glow.addColorStop(0, `rgba(${glowRgb},${(0.48 * pulse).toFixed(3)})`);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, -6, glowR, 0, Math.PI * 2);
+  ctx.fill();
+
+  const sc = 1 + hiT * 0.14;
+  ctx.scale(sc, sc);
+  ctx.lineJoin = "round";
+
+  const rimCol = hiT > 0.4 ? "#ffffff" : unlocked ? "#fcf6e8" : "#fbd088";
+  ctx.strokeStyle = "#0e1722";
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.moveTo(-13, 1);
+  ctx.quadraticCurveTo(-7.5, -10, -3.2, -16);
+  ctx.moveTo(13, 1);
+  ctx.quadraticCurveTo(7.5, -10, 3.2, -16);
+  ctx.stroke();
+  ctx.strokeStyle = rimCol;
+  ctx.lineWidth = 2.0;
+  ctx.stroke();
+
+  // 3D dual-facet crystal obelisk
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(7.5, -8);
+  ctx.lineTo(9.2, 6);
+  ctx.lineTo(0, 10.5);
+  ctx.lineTo(-9.2, 6);
+  ctx.lineTo(-7.5, -8);
+  ctx.closePath();
+  ctx.strokeStyle = "#0d1620";
+  ctx.lineWidth = 3.8;
+  ctx.stroke();
+
+  ctx.fillStyle = unlocked ? "#ffffff" : "#fde3b0";
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(0, 10.5);
+  ctx.lineTo(-9.2, 6);
+  ctx.lineTo(-7.5, -8);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = unlocked ? "#bce8f2" : "#e7a554";
+  ctx.beginPath();
+  ctx.moveTo(0, -26);
+  ctx.lineTo(7.5, -8);
+  ctx.lineTo(9.2, 6);
+  ctx.lineTo(0, 10.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = unlocked ? "#43ebfc" : "#fb923c";
+  ctx.beginPath();
+  ctx.moveTo(0, -16.5);
+  ctx.lineTo(3.8, -6.5);
+  ctx.lineTo(0, 3.2);
+  ctx.lineTo(-3.8, -6.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(0, -12.5);
+  ctx.lineTo(1.8, -6.5);
+  ctx.lineTo(0, -1.5);
+  ctx.lineTo(-1.8, -6.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+  drawTargetingReticle(
+    ctx,
+    sx,
+    sy - floatH - 5,
+    22,
+    unlocked ? "#7cf5ff" : "#fbd088",
+    alpha,
+    hiT,
+    t,
+  );
+  return floatH;
+}
+
+// Tier 1: Elevated 3D Sculpted Genshin Domain Crest (Course Target)
+function drawDomainEmblem(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  prog: ProgressState,
+  hasLab: boolean,
+  hiT: number,
+  isWindTarget: boolean,
+  isResonant: boolean,
+  alpha: number,
+  t: number,
+): number {
+  const bob =
+    Math.sin(t * 2.0 + sx * 0.025 + sy * 0.02) *
+    (prog >= 1 || hiT > 0.2 || isWindTarget ? 2.4 : 1.5);
+  const floatH = 25 + bob + hiT * 7 + (isResonant ? 4 : 0) + (isWindTarget ? 2.5 : 0);
+  const glowRgb =
+    prog === 2
+      ? "246,214,122"
+      : prog === 1 || hiT > 0.2 || isWindTarget || isResonant
+        ? "94,242,255"
+        : "245,235,212";
+
+  drawElevationBase(
+    ctx,
+    sx,
+    sy,
+    floatH,
+    16,
+    6,
+    glowRgb,
+    hiT,
+    prog === 1 || isWindTarget || isResonant,
+    alpha,
+    t,
+  );
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy - floatH);
+
+  // Subtle upward sky-beacon shimmer for current Guiding Wind destination
+  if (isWindTarget) {
+    const beam = ctx.createLinearGradient(0, -14, 0, -56);
+    beam.addColorStop(0, "rgba(108,242,255,0.44)");
+    beam.addColorStop(1, "rgba(108,242,255,0)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(-2.2, -56, 4.4, 42);
+  }
+
+  const glowR = 25 + hiT * 10;
+  const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, glowR);
   glow.addColorStop(
     0,
-    unlocked ? "rgba(92,225,230,0.42)" : "rgba(251,146,60,0.45)",
+    `rgba(${glowRgb},${(0.22 + (prog >= 1 ? 0.14 : 0) + hiT * 0.22).toFixed(3)})`,
   );
   glow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(0, -10, 26, 0, Math.PI * 2);
+  ctx.arc(0, 0, glowR, 0, Math.PI * 2);
   ctx.fill();
-  if (unlocked) {
-    const bg = ctx.createLinearGradient(0, -18, 0, -92);
-    bg.addColorStop(0, "rgba(92,225,230,0.24)");
-    bg.addColorStop(1, "rgba(92,225,230,0)");
-    ctx.fillStyle = bg;
-    ctx.fillRect(-5, -92, 10, 74);
-  }
-  ctx.fillStyle = "#182332";
-  ctx.strokeStyle = isSel ? "#fff" : "#e6c67c";
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, -24);
-  ctx.lineTo(8, 4);
-  ctx.lineTo(12, 8);
-  ctx.lineTo(-12, 8);
-  ctx.lineTo(-8, 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  const bob = Math.sin(tSec * 2.8) * 2.2;
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.moveTo(0, -22 + bob);
-  ctx.lineTo(4.6, -13 + bob);
-  ctx.lineTo(0, -4 + bob);
-  ctx.lineTo(-4.6, -13 + bob);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath();
-  ctx.arc(0, -13 + bob, 1.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
 
-function drawCourseCrest(
-  ctx: CanvasRenderingContext2D,
-  sx: number,
-  sy: number,
-  courseId: string,
-  hasLab: boolean,
-  prog: ProgressState,
-  isSel: boolean,
-  scale = 1,
-) {
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.scale(scale, scale);
-  const glowCol = prog === 2 ? "#4ade80" : prog === 1 ? "#5ce1e6" : "#e6c67c";
-  const ringCol = prog === 2 ? "#4ade80" : prog === 1 ? "#38bdf8" : "#d8bc82";
-  ctx.fillStyle = "rgba(8,14,22,0.42)";
-  ctx.beginPath();
-  ctx.arc(0, 3, 16.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(17,24,34,0.92)";
-  ctx.strokeStyle = isSel ? "#fff" : ringCol;
-  ctx.lineWidth = isSel ? 2.4 : 1.75;
-  ctx.beginPath();
-  ctx.arc(0, 0, 15.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  if (prog > 0) {
-    ctx.beginPath();
-    ctx.arc(
-      0,
-      0,
-      19,
-      -Math.PI / 2,
-      -Math.PI / 2 + (prog === 2 ? Math.PI * 2 : Math.PI * 1.18),
-    );
-    ctx.strokeStyle = glowCol;
-    ctx.lineWidth = 2.3;
-    ctx.lineCap = "round";
-    ctx.stroke();
-  }
-  ctx.lineCap = "round";
+  const sc = 1 + hiT * 0.15 + (isResonant ? 0.05 : 0);
+  ctx.scale(sc, sc);
+
+  const R = 15.5;
+  const rimCol =
+    hiT > 0.5 ? "#ffffff" : prog === 2 ? "#f8dc88" : prog === 1 ? "#6cf2ff" : "#faf2df";
+  const coreTop = prog === 2 ? "#4d3912" : prog === 1 ? "#124b60" : "#223344";
+  const coreBot = prog === 2 ? "#211706" : prog === 1 ? "#092130" : "#0e1722";
+  const jewelCol =
+    hiT > 0.5 ? "#ffffff" : prog === 2 ? "#fde68a" : prog === 1 ? "#7cf5ff" : "#ebd292";
+
   ctx.lineJoin = "round";
-  if (courseId === "agent-engineering") {
-    ctx.strokeStyle = "#5ce1e6";
-    ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(0, -R);
+  ctx.lineTo(R, 0);
+  ctx.lineTo(0, R);
+  ctx.lineTo(-R, 0);
+  ctx.closePath();
+  const bg = ctx.createLinearGradient(0, -R, 0, R);
+  bg.addColorStop(0, coreTop);
+  bg.addColorStop(1, coreBot);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  // Top-left sunlit bevel sheen
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.beginPath();
+  ctx.moveTo(0, -R);
+  ctx.lineTo(R, 0);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(-R, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(0, -R);
+  ctx.lineTo(R, 0);
+  ctx.lineTo(0, R);
+  ctx.lineTo(-R, 0);
+  ctx.closePath();
+  ctx.strokeStyle = "#0a121b";
+  ctx.lineWidth = 4.6;
+  ctx.stroke();
+  ctx.strokeStyle = rimCol;
+  ctx.lineWidth = 2.25;
+  ctx.stroke();
+
+  const Ri = 9.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -Ri);
+  ctx.lineTo(Ri, 0);
+  ctx.lineTo(0, Ri);
+  ctx.lineTo(-Ri, 0);
+  ctx.closePath();
+  ctx.strokeStyle = `rgba(${glowRgb}, 0.55)`;
+  ctx.lineWidth = 1.15;
+  ctx.stroke();
+
+  ctx.fillStyle = jewelCol;
+  if (prog === 2) {
     ctx.beginPath();
-    ctx.arc(0, 0, 7.6, -2.5, 0.35);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, 7.6, 0.65, 3.5);
-    ctx.stroke();
-    ctx.fillStyle = "#fcd34d";
-    ctx.beginPath();
-    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI * 0.5 + (i * Math.PI) / 4;
+      const rr = i % 2 === 0 ? 6.2 : 2.3;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
     ctx.fill();
-  } else if (courseId === "rag-evidence-reranking" || /rag|search|research|discovery|retrieval/.test(courseId)) {
-    ctx.strokeStyle = "#67e8f9";
-    ctx.lineWidth = 1.7;
+  } else {
     ctx.beginPath();
-    ctx.arc(-2, -2, 5.6, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.moveTo(0, -5.2);
+    ctx.lineTo(4.2, 0);
+    ctx.lineTo(0, 5.2);
+    ctx.lineTo(-4.2, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.moveTo(2.4, 2.4);
-    ctx.lineTo(7.4, 7.4);
-    ctx.stroke();
-  } else if (courseId === "ai-evaluation" || /eval|test|quality|audit|verif|calibrat/.test(courseId)) {
-    ctx.strokeStyle = "#fbbf24";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 7.4, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = "#4ade80";
-    ctx.lineWidth = 1.9;
-    ctx.beginPath();
-    ctx.moveTo(-3.2, 0.2);
-    ctx.lineTo(-0.8, 2.8);
-    ctx.lineTo(3.8, -2.6);
-    ctx.stroke();
-  } else if (courseId === "structured-prompt-contracts" || /security|safety|law|compliance|contract|risk|governance|privacy/.test(courseId)) {
-    ctx.strokeStyle = "#e6c67c";
+    ctx.moveTo(0, -2.6);
+    ctx.lineTo(2.0, 0);
+    ctx.lineTo(0, 2.6);
+    ctx.lineTo(-2.0, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (hasLab) {
+    ctx.fillStyle = "#6cf2ff";
+    ctx.strokeStyle = "#0a121b";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(0, -9);
-    ctx.lineTo(7.5, -5.5);
-    ctx.lineTo(6.8, 1.8);
-    ctx.quadraticCurveTo(5.6, 6.8, 0, 9.5);
-    ctx.quadraticCurveTo(-5.6, 6.8, -6.8, 1.8);
-    ctx.lineTo(-7.5, -5.5);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.fillStyle = "#fef3c7";
-    ctx.font = "700 9px ui-monospace, monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(courseId.includes("prompt") ? "{}" : "✦", 0, 0.5);
-  } else if (/sql|database|storage|warehouse|ledger/.test(courseId)) {
-    ctx.strokeStyle = "#60a5fa";
-    ctx.fillStyle = "rgba(96,165,250,0.22)";
-    ctx.lineWidth = 1.45;
-    for (const dy of [-4.2, 0.4, 5.0]) {
-      ctx.beginPath();
-      ctx.ellipse(0, dy, 6.8, 2.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  } else if (courseId === "agent-memory-and-protocols" || /memory|protocol|container|cloud|kuber|backend|infra|architecture|delivery|devops/.test(courseId)) {
-    ctx.strokeStyle = "#c4b5fd";
-    ctx.fillStyle = "rgba(196,181,253,0.22)";
-    ctx.lineWidth = 1.4;
-    for (const dy of [-4.8, 0, 4.8]) {
-      ctx.beginPath();
-      ctx.moveTo(0, dy - 3.2);
-      ctx.lineTo(7.6, dy);
-      ctx.lineTo(0, dy + 3.2);
-      ctx.lineTo(-7.6, dy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-  } else if (courseId === "multi-agent-orchestration-safety" || /multi-agent|distributed|network|ontology|graph|semantic|knowledge|system/.test(courseId)) {
-    const pts = [
-      [0, -6.8],
-      [-6.6, 4.6],
-      [6.6, 4.6],
-    ] as const;
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, -6.8);
-    ctx.lineTo(-6.6, 4.6);
-    ctx.lineTo(6.6, 4.6);
-    ctx.closePath();
-    ctx.stroke();
-    pts.forEach(([px, py], i) => {
-      ctx.fillStyle = i === 0 ? "#fde68a" : "#5ce1e6";
-      ctx.beginPath();
-      ctx.arc(px, py, 2.7, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  } else if (courseId === "deep-learning" || /learning|neural|ai|ml|causal|model|stat|quant|forecast|pricing/.test(courseId)) {
-    const L = [[-6.5, -5], [-6.5, 0], [-6.5, 5]] as const;
-    const M = [[0, -3.5], [0, 3.5]] as const;
-    const R = [[6.5, -5], [6.5, 0], [6.5, 5]] as const;
-    ctx.strokeStyle = "rgba(244,198,118,0.55)";
-    ctx.lineWidth = 1.05;
-    for (const a of L) for (const b of M) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
-    for (const a of M) for (const b of R) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
-    for (const p of [...L, ...R]) { ctx.fillStyle = "#fcd34d"; ctx.beginPath(); ctx.arc(p[0], p[1], 1.8, 0, Math.PI * 2); ctx.fill(); }
-    for (const p of M) { ctx.fillStyle = "#5ce1e6"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.3, 0, Math.PI * 2); ctx.fill(); }
-  } else if (courseId === "llm-engineering" || /web|frontend|mobile|desktop|ui|product|design|writing|comm/.test(courseId)) {
-    ctx.strokeStyle = "#f4c97a";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(-7.2, -5.8, 14.4, 11.6, 2.5);
-    ctx.stroke();
-    ctx.strokeStyle = "#93c5fd";
-    ctx.beginPath();
-    ctx.moveTo(-4.4, -2.4);
-    ctx.lineTo(4.4, -2.4);
-    ctx.moveTo(-4.4, 0.4);
-    ctx.lineTo(2.4, 0.4);
-    ctx.moveTo(-4.4, 3.2);
-    ctx.lineTo(4.4, 3.2);
-    ctx.stroke();
-  } else if (/data|finance|econ|market|sales|invest|analysis/.test(courseId)) {
-    ctx.fillStyle = "#34d399";
-    ctx.fillRect(-6.2, 1.2, 3.1, 5.2);
-    ctx.fillStyle = "#5ce1e6";
-    ctx.fillRect(-1.5, -2.2, 3.1, 8.6);
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(3.2, -5.6, 3.1, 12.0);
-  } else {
-    ctx.strokeStyle = "#67e8f9";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(-6.2, -6.2, 12.4, 12.4, 2);
-    ctx.stroke();
-    ctx.fillStyle = "#fde047";
-    ctx.beginPath();
-    ctx.moveTo(1.2, -4.5);
-    ctx.lineTo(-2.8, 0.6);
-    ctx.lineTo(0.2, 0.6);
-    ctx.lineTo(-1.2, 4.5);
-    ctx.lineTo(2.8, -0.6);
-    ctx.lineTo(-0.2, -0.6);
+    ctx.moveTo(0, -R - 7.5);
+    ctx.lineTo(3.2, -R - 4.3);
+    ctx.lineTo(0, -R - 1.1);
+    ctx.lineTo(-3.2, -R - 4.3);
     ctx.closePath();
     ctx.fill();
-  }
-  if (hasLab) {
-    ctx.fillStyle = "#0e2230";
-    ctx.strokeStyle = "#5ce1e6";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(11.5, -11.5, 4.8, 0, Math.PI * 2);
-    ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "#5ce1e6";
-    ctx.beginPath();
-    ctx.moveTo(11.5, -14.2);
-    ctx.lineTo(13.6, -9.8);
-    ctx.lineTo(9.4, -9.8);
-    ctx.closePath();
-    ctx.fill();
   }
   ctx.restore();
+
+  drawTargetingReticle(ctx, sx, sy - floatH, 21, rimCol, alpha, hiT, t);
+  return floatH;
 }
 
-function drawLessonWaypoint(
+// Tier 2: Floating 3D-Faceted Genshin Teleport Waypoint Crystal (Lesson Target)
+function drawTeleportStar(
   ctx: CanvasRenderingContext2D,
   sx: number,
   sy: number,
   prog: ProgressState,
-  sig: NodeSignals | undefined,
-  isSel: boolean,
-  isHi: boolean,
+  hasNote: boolean,
+  hasBlocker: boolean,
+  hiT: number,
+  isHero: boolean,
   alpha: number,
-  tSec: number,
-) {
+  t: number,
+): number {
+  const bob = Math.sin(t * 2.3 + sx * 0.03) * 2.5;
+  const floatH = (isHero ? 27 : 23) + bob + hiT * 7;
+  const glowRgb =
+    prog === 2 ? "248,220,136" : prog === 1 || isHero ? "94,242,255" : "250,242,222";
+
+  drawElevationBase(
+    ctx,
+    sx,
+    sy,
+    floatH,
+    isHero ? 18 : 13.5,
+    isHero ? 6.5 : 5,
+    glowRgb,
+    isHero ? Math.max(0.55, hiT) : hiT,
+    prog === 1 || isHero,
+    alpha,
+    t,
+  );
+
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.translate(sx, sy);
+  ctx.translate(sx, sy - floatH);
 
-  const col = prog === 2 ? "#4ade80" : prog === 1 ? "#5ce1e6" : "#f3dca2";
+  if (isHero) {
+    const beam = ctx.createLinearGradient(0, -14, 0, -58);
+    beam.addColorStop(0, `rgba(${glowRgb}, 0.42)`);
+    beam.addColorStop(1, `rgba(${glowRgb}, 0)`);
+    ctx.fillStyle = beam;
+    ctx.fillRect(-2.4, -58, 4.8, 44);
+  }
 
-  // Soft natural ground shadow anchoring the shrine monument to the terrain (no flat radar ring!)
-  ctx.fillStyle = "rgba(14, 24, 18, 0.36)";
-  ctx.beginPath();
-  ctx.ellipse(0, 8, 12.5, 4.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Warm ambient aura
-  const gr = ctx.createRadialGradient(0, -4, 1, 0, -4, 20);
-  gr.addColorStop(
-    0,
-    prog === 2
-      ? "rgba(74,222,128,0.34)"
-      : prog === 1
-        ? "rgba(92,225,230,0.38)"
-        : "rgba(245,227,184,0.28)",
-  );
+  const grR = isHero ? 34 : 24 + hiT * 8;
+  const gr = ctx.createRadialGradient(0, -2, 2, 0, -2, grR);
+  gr.addColorStop(0, `rgba(${glowRgb},${isHero || hiT > 0.3 ? 0.5 : 0.34})`);
   gr.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = gr;
   ctx.beginPath();
-  ctx.arc(0, -4, 20, 0, Math.PI * 2);
+  ctx.arc(0, -2, grR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Stepped carved stone pedestal (Genshin/Zelda waypoint base)
-  ctx.fillStyle = "#3a4552";
-  ctx.strokeStyle = "#101822";
-  ctx.lineWidth = 1.25;
+  const sc = (isHero ? 1.24 : 1.06) * (1 + hiT * 0.12);
+  ctx.scale(sc, sc);
+  ctx.lineJoin = "round";
+
+  const leftCol =
+    hiT > 0.5 ? "#ffffff" : prog === 2 ? "#fff6cf" : prog === 1 ? "#d6fcff" : "#fffcf4";
+  const rightCol =
+    hiT > 0.5 ? "#d8f8ff" : prog === 2 ? "#e8bd58" : prog === 1 ? "#45d8f0" : "#cfc2a4";
+
   ctx.beginPath();
-  ctx.moveTo(-9.5, 7.5);
-  ctx.lineTo(-7, 2.5);
-  ctx.lineTo(7, 2.5);
-  ctx.lineTo(9.5, 7.5);
+  ctx.moveTo(0, -17);
+  ctx.quadraticCurveTo(2.8, -6.5, 9.8, -4.2);
+  ctx.quadraticCurveTo(3.0, -1.6, 0, 9.2);
+  ctx.quadraticCurveTo(-3.0, -1.6, -9.8, -4.2);
+  ctx.quadraticCurveTo(-2.8, -6.5, 0, -17);
+  ctx.closePath();
+  ctx.strokeStyle = "#0b131d";
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+
+  ctx.fillStyle = leftCol;
+  ctx.beginPath();
+  ctx.moveTo(0, -17);
+  ctx.lineTo(0, 9.2);
+  ctx.quadraticCurveTo(-3.0, -1.6, -9.8, -4.2);
+  ctx.quadraticCurveTo(-2.8, -6.5, 0, -17);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
 
-  ctx.fillStyle = "#596878";
+  ctx.fillStyle = rightCol;
   ctx.beginPath();
-  ctx.roundRect(-6.2, 0.5, 12.4, 3.2, 1.2);
-  ctx.fill();
-  ctx.stroke();
-
-  const bob = prog >= 1 ? Math.sin(tSec * 2.5 + sx * 0.04) * 1.7 : 0;
-
-  if (prog === 2) {
-    // Mastered: Blossoming Golden-Emerald Sanctuary Crest
-    ctx.fillStyle = "#122620";
-    ctx.strokeStyle = isSel || isHi ? "#ffffff" : "#4ade80";
-    ctx.lineWidth = isSel ? 2.0 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, -17 + bob);
-    ctx.quadraticCurveTo(8, -11 + bob, 6.5, -2 + bob);
-    ctx.lineTo(0, 1.5 + bob);
-    ctx.lineTo(-6.5, -2 + bob);
-    ctx.quadraticCurveTo(-8, -11 + bob, 0, -17 + bob);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#86efac";
-    ctx.beginPath();
-    ctx.moveTo(0, -13 + bob);
-    ctx.lineTo(3.4, -7 + bob);
-    ctx.lineTo(0, -2.2 + bob);
-    ctx.lineTo(-3.4, -7 + bob);
-    ctx.closePath();
-    ctx.fill();
-  } else if (prog === 1) {
-    // In progress: Luminous Floating Teleport Crystal + Twin Shards
-    ctx.fillStyle = "#0e2230";
-    ctx.strokeStyle = isSel || isHi ? "#ffffff" : "#5ce1e6";
-    ctx.lineWidth = isSel ? 2.0 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, -18 + bob);
-    ctx.lineTo(6.2, -7.5 + bob);
-    ctx.lineTo(0, 1 + bob);
-    ctx.lineTo(-6.2, -7.5 + bob);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#7df9ff";
-    ctx.beginPath();
-    ctx.moveTo(0, -14 + bob);
-    ctx.lineTo(2.8, -7.5 + bob);
-    ctx.lineTo(0, -2.5 + bob);
-    ctx.lineTo(-2.8, -7.5 + bob);
-    ctx.closePath();
-    ctx.fill();
-
-    // Mini floating side shards
-    ctx.fillStyle = "#a5f3fc";
-    ctx.beginPath();
-    ctx.arc(-8.5, -9 - bob * 0.6, 1.6, 0, Math.PI * 2);
-    ctx.arc(8.5, -6.5 + bob * 0.7, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    // Unvisited: Carved Rune Obelisk Stele with golden inlay
-    ctx.fillStyle = "#2b3644";
-    ctx.strokeStyle = isSel || isHi ? "#ffffff" : "#e6c67c";
-    ctx.lineWidth = isSel ? 2.0 : 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, -17);
-    ctx.lineTo(5.6, -11.5);
-    ctx.lineTo(4.6, 1);
-    ctx.lineTo(-4.6, 1);
-    ctx.lineTo(-5.6, -11.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Carved golden rune spine inside obelisk
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.moveTo(0, -12.5);
-    ctx.lineTo(0, -2.5);
-    ctx.stroke();
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(0, -10.5);
-    ctx.lineTo(2.4, -7.8);
-    ctx.lineTo(0, -5.1);
-    ctx.lineTo(-2.4, -7.8);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Real StudyLab personal note & memory blocker corner charms
-  if (sig && sig.noteCount > 0) {
-    ctx.fillStyle = "#38bdf8";
-    ctx.beginPath();
-    ctx.arc(10, -11, 4.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#09131d";
-    ctx.font = "700 7.5px system-ui";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("记", 10, -10.5);
-  }
-  if (sig && sig.blockerCount > 0) {
-    ctx.fillStyle = "#f59e0b";
-    ctx.beginPath();
-    ctx.arc(-10, -11, 4.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#09131d";
-    ctx.font = "700 7.5px system-ui";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("!", -10, -10.5);
-  }
-  ctx.restore();
-}
-
-/**
- * Hand-crafted miniature RPG map landmarks for core concepts (ZERO plain dots or numbered rings!).
- */
-function drawConceptLandmark(
-  ctx: CanvasRenderingContext2D,
-  sx: number,
-  sy: number,
-  iconKind: ConceptIconKind,
-  isSel: boolean,
-  isHi: boolean,
-  alpha: number,
-  tSec: number,
-) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(sx, sy);
-
-  // Soft natural terrain shadow
-  ctx.fillStyle = "rgba(12, 22, 16, 0.36)";
-  ctx.beginPath();
-  ctx.ellipse(0, 9.5, 11.5, 4.2, 0, 0, Math.PI * 2);
+  ctx.moveTo(0, -17);
+  ctx.quadraticCurveTo(2.8, -6.5, 9.8, -4.2);
+  ctx.quadraticCurveTo(3.0, -1.6, 0, 9.2);
+  ctx.closePath();
   ctx.fill();
 
-  const strokeMain = isSel || isHi ? "#ffffff" : "#f3dca2";
-  const ink = "#101822";
-
-  if (iconKind === "shield") {
-    // Ornate Ward / Contract Shield
-    ctx.fillStyle = "#1b2c3d";
-    ctx.strokeStyle = strokeMain;
-    ctx.lineWidth = isSel ? 2.1 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.lineTo(9.5, -7);
-    ctx.lineTo(8.5, 1.5);
-    ctx.quadraticCurveTo(0, 10, 0, 10);
-    ctx.quadraticCurveTo(0, 10, -8.5, 1.5);
-    ctx.lineTo(-9.5, -7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = "#5ce1e6";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(0, -6.5);
-    ctx.lineTo(0, 5);
-    ctx.moveTo(-4.8, -1.5);
-    ctx.lineTo(4.8, -1.5);
-    ctx.stroke();
-  } else if (iconKind === "scroll") {
-    // Unrolled Ancient Parchment Scroll
-    ctx.fillStyle = "#f2dfb5";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.roundRect(-8.5, -6.5, 17, 13, 2);
-    ctx.fill();
-    ctx.stroke();
-    // Wooden scroll rollers
-    ctx.fillStyle = "#8a5a32";
-    ctx.fillRect(-10.5, -8.2, 21, 3.2);
-    ctx.strokeRect(-10.5, -8.2, 21, 3.2);
-    ctx.fillRect(-10.5, 5.2, 21, 3.2);
-    ctx.strokeRect(-10.5, 5.2, 21, 3.2);
-    // Crisp ink lines on parchment
-    ctx.strokeStyle = "#4b3621";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(-5, -2);
-    ctx.lineTo(5, -2);
-    ctx.moveTo(-5, 1.5);
-    ctx.lineTo(3.5, 1.5);
-    ctx.stroke();
-    if (isSel || isHi) {
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(-11.2, -9, 22.4, 18.2);
-    }
-  } else if (iconKind === "scale") {
-    // Brass Evaluation Balance Scales
-    ctx.fillStyle = "#182432";
-    ctx.strokeStyle = strokeMain;
-    ctx.lineWidth = isSel ? 2.0 : 1.45;
-    ctx.beginPath();
-    ctx.moveTo(0, -10.5);
-    ctx.lineTo(10.5, 0);
-    ctx.lineTo(0, 10.5);
-    ctx.lineTo(-10.5, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = "#f4d58d";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(0, -6);
-    ctx.lineTo(0, 5.5);
-    ctx.moveTo(-5.8, -2.5);
-    ctx.lineTo(5.8, -2.5);
-    ctx.moveTo(-5.8, -2.5);
-    ctx.lineTo(-7.2, 2);
-    ctx.lineTo(-4.4, 2);
-    ctx.closePath();
-    ctx.moveTo(5.8, -2.5);
-    ctx.lineTo(7.2, 2);
-    ctx.lineTo(4.4, 2);
-    ctx.closePath();
-    ctx.stroke();
-  } else if (iconKind === "gear") {
-    // Sculpted Brass Alchemy Gear
-    ctx.fillStyle = "#223042";
-    ctx.strokeStyle = strokeMain;
-    ctx.lineWidth = isSel ? 2.0 : 1.45;
-    ctx.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const r = i % 2 === 0 ? 10.2 : 7.4;
-      const px = Math.cos(a) * r;
-      const py = Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#5ce1e6";
-    ctx.beginPath();
-    ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (iconKind === "vortex") {
-    // Swirling Flow / Loop Compass Crest
-    ctx.fillStyle = "#142733";
-    ctx.strokeStyle = strokeMain;
-    ctx.lineWidth = isSel ? 2.0 : 1.5;
-    ctx.beginPath();
-    ctx.roundRect(-9.5, -9.5, 19, 19, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = "#7df9ff";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 5.2, -0.4, Math.PI * 1.15);
-    ctx.stroke();
-    ctx.strokeStyle = "#f4d58d";
-    ctx.beginPath();
-    ctx.arc(0, 0, 5.2, Math.PI - 0.4, Math.PI * 2.15);
-    ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (iconKind === "crystal") {
-    // Multi-Faceted Luminous Crystal Cluster
-    const shimmer = 0.85 + Math.sin(tSec * 3.1 + sx * 0.05) * 0.15;
-    ctx.fillStyle = "#38bdf8";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.25;
-    // Left shard
-    ctx.beginPath();
-    ctx.moveTo(-8.5, 6);
-    ctx.lineTo(-9.5, -3);
-    ctx.lineTo(-4.5, -7);
-    ctx.lineTo(-2, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Right shard
-    ctx.fillStyle = "#7dd3fc";
-    ctx.beginPath();
-    ctx.moveTo(2, 6);
-    ctx.lineTo(5.5, -6);
-    ctx.lineTo(9.5, -1.5);
-    ctx.lineTo(8, 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Center tall prism
-    ctx.fillStyle = isSel || isHi ? "#ffffff" : `rgba(186, 244, 255, ${shimmer.toFixed(2)})`;
-    ctx.strokeStyle = strokeMain;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-4, 7.5);
-    ctx.lineTo(-4.8, -5.5);
-    ctx.lineTo(0, -12.5);
-    ctx.lineTo(4.8, -5.5);
-    ctx.lineTo(4, 7.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    // Wayfarer Glowing Lantern
-    const flicker = 0.85 + Math.sin(tSec * 4.2 + sy * 0.05) * 0.15;
-    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 15 * flicker);
-    glow.addColorStop(0, "rgba(255, 226, 138, 0.55)");
-    glow.addColorStop(1, "rgba(255, 200, 90, 0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 0, 15 * flicker, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#3b2c1e";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(-5.5, -9.5, 11, 2.6);
-    ctx.strokeRect(-5.5, -9.5, 11, 2.6);
-    ctx.fillRect(-5.5, 6.2, 11, 2.6);
-    ctx.strokeRect(-5.5, 6.2, 11, 2.6);
-
-    ctx.fillStyle = "#fde68a";
-    ctx.strokeStyle = strokeMain;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(-6.2, -6.8, 12.4, 13, 3.2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#fffbeb";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 2.6, 4.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.restore();
-}
-
-/**
- * Hand-drawn wooden RPG trail signpost for cross-lesson relationship links.
- */
-function drawRelationSignpost(
-  ctx: CanvasRenderingContext2D,
-  sx: number,
-  sy: number,
-  isApp: boolean,
-  alpha: number,
-) {
-  const color = isApp ? "#4ade80" : "#5ce1e6";
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(sx, sy);
-
-  // Soft ground shadow
-  ctx.fillStyle = "rgba(10, 20, 16, 0.36)";
+  ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.ellipse(0, 10, 9, 3.4, 0, 0, Math.PI * 2);
+  ctx.moveTo(0, -8.5);
+  ctx.lineTo(2.4, -4.2);
+  ctx.lineTo(0, 0.2);
+  ctx.lineTo(-2.4, -4.2);
+  ctx.closePath();
   ctx.fill();
 
-  // Wooden post
-  ctx.fillStyle = "#6e4b2c";
-  ctx.strokeStyle = "#1d140c";
-  ctx.lineWidth = 1.2;
-  ctx.fillRect(-2, -9, 4, 19);
-  ctx.strokeRect(-2, -9, 4, 19);
-
-  // Pointed directional sign plank
-  ctx.fillStyle = "#152331";
-  ctx.strokeStyle = color;
+  ctx.fillStyle = leftCol;
+  ctx.strokeStyle = "#0b131d";
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(-10, -7);
-  ctx.lineTo(7, -7);
-  ctx.lineTo(12, -1.5);
-  ctx.lineTo(7, 4);
-  ctx.lineTo(-10, 4);
+  ctx.arc(0, -21.5, 2.2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fill();
+
+  if (hasNote) {
+    ctx.fillStyle = "#6cf2ff";
+    ctx.strokeStyle = "#0b131d";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(10.5, -12, 3.0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fill();
+  }
+  if (hasBlocker) {
+    ctx.fillStyle = "#fb7185";
+    ctx.strokeStyle = "#0b131d";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(-10.5, -12, 3.0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  drawTargetingReticle(ctx, sx, sy - floatH - 3, isHero ? 24 : 18, "#8cf6ff", alpha, hiT, t);
+  return floatH;
+}
+
+// Tier 3: Elevated Floating Zelda Reliquary Concept Medallion
+function drawConceptMedallion(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  kind: ConceptIconKind,
+  hiT: number,
+  alpha: number,
+  t: number,
+  phaseIdx: number,
+): number {
+  const bob = Math.sin(t * 2.1 + phaseIdx * 1.15) * 2.5;
+  const floatH = 27 + bob + hiT * 7;
+  const glowRgb = hiT > 0.3 ? "120,246,255" : "248,226,162";
+
+  drawElevationBase(ctx, sx, sy, floatH, 16, 6, glowRgb, hiT, false, alpha, t);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy - floatH);
+
+  const auraR = 25 + hiT * 9;
+  const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, auraR);
+  aura.addColorStop(0, `rgba(${glowRgb},${(0.24 + hiT * 0.22).toFixed(3)})`);
+  aura.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+  ctx.fill();
+
+  const sc = 1 + hiT * 0.14;
+  ctx.scale(sc, sc);
+
+  const R = 16.2;
+  const c = 6.8;
+  const traceOct = () => {
+    ctx.beginPath();
+    ctx.moveTo(-c, -R);
+    ctx.lineTo(c, -R);
+    ctx.lineTo(R, -c);
+    ctx.lineTo(R, c);
+    ctx.lineTo(c, R);
+    ctx.lineTo(-c, R);
+    ctx.lineTo(-R, c);
+    ctx.lineTo(-R, -c);
+    ctx.closePath();
+  };
+
+  ctx.lineJoin = "round";
+  traceOct();
+  const face = ctx.createLinearGradient(0, -R, 0, R);
+  face.addColorStop(0, hiT > 0.4 ? "#1b364a" : "#1d2d3a");
+  face.addColorStop(1, hiT > 0.4 ? "#0c1c29" : "#0e1720");
+  ctx.fillStyle = face;
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(255, 250, 232, 0.11)";
+  ctx.beginPath();
+  ctx.moveTo(-c, -R);
+  ctx.lineTo(c, -R);
+  ctx.lineTo(R, -c);
+  ctx.lineTo(R, 0);
+  ctx.lineTo(-R, 0);
+  ctx.lineTo(-R, -c);
   ctx.closePath();
   ctx.fill();
+
+  traceOct();
+  ctx.strokeStyle = "#081018";
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+  ctx.strokeStyle = hiT > 0.4 ? "#98f7ff" : "#f1d796";
+  ctx.lineWidth = 2.0;
   ctx.stroke();
 
-  ctx.fillStyle = color;
-  ctx.font = "700 10.5px system-ui";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(isApp ? "→" : "↔", -0.5, -1.2);
+  const col = hiT > 0.4 ? "#ffffff" : "#fcf5e3";
+  const ink = (drawPath: () => void) => {
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    drawPath();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.05;
+    ctx.stroke();
+  };
+
+  if (kind === "shield") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, -8.5);
+      ctx.lineTo(6.8, -5.4);
+      ctx.lineTo(6.0, 1.8);
+      ctx.quadraticCurveTo(0, 8.2, 0, 8.2);
+      ctx.quadraticCurveTo(0, 8.2, -6.0, 1.8);
+      ctx.lineTo(-6.8, -5.4);
+      ctx.closePath();
+    });
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, -4.5);
+      ctx.lineTo(0, 3.8);
+      ctx.moveTo(-3.4, -0.8);
+      ctx.lineTo(3.4, -0.8);
+    });
+  } else if (kind === "scroll") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.roundRect(-6.4, -6.0, 12.8, 12.0, 1.8);
+      ctx.moveTo(-8.2, -6.0);
+      ctx.lineTo(8.2, -6.0);
+      ctx.moveTo(-8.2, 6.0);
+      ctx.lineTo(8.2, 6.0);
+      ctx.moveTo(-3.4, -1.6);
+      ctx.lineTo(3.4, -1.6);
+      ctx.moveTo(-3.4, 1.9);
+      ctx.lineTo(2.2, 1.9);
+    });
+  } else if (kind === "scale") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, -7.8);
+      ctx.lineTo(0, 7.0);
+      ctx.moveTo(-3.8, 7.0);
+      ctx.lineTo(3.8, 7.0);
+      ctx.moveTo(-6.8, -4.2);
+      ctx.lineTo(6.8, -4.2);
+      ctx.moveTo(-6.8, -4.2);
+      ctx.lineTo(-8.8, 1.4);
+      ctx.lineTo(-4.8, 1.4);
+      ctx.closePath();
+      ctx.moveTo(6.8, -4.2);
+      ctx.lineTo(8.8, 1.4);
+      ctx.lineTo(4.8, 1.4);
+      ctx.closePath();
+    });
+  } else if (kind === "gear") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.moveTo(Math.cos(a) * 5.4, Math.sin(a) * 5.4);
+        ctx.lineTo(Math.cos(a) * 8.5, Math.sin(a) * 8.5);
+      }
+    });
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === "vortex") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.8, -0.35, Math.PI * 1.08);
+      ctx.moveTo(Math.cos(Math.PI - 0.35) * 6.8, Math.sin(Math.PI - 0.35) * 6.8);
+      ctx.arc(0, 0, 6.8, Math.PI - 0.35, Math.PI * 2.08);
+    });
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === "crystal") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, -9.2);
+      ctx.lineTo(5.0, -1.2);
+      ctx.lineTo(3.3, 6.8);
+      ctx.lineTo(-3.3, 6.8);
+      ctx.lineTo(-5.0, -1.2);
+      ctx.closePath();
+      ctx.moveTo(0, -9.2);
+      ctx.lineTo(0, 6.8);
+    });
+  } else {
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, -9.0);
+      ctx.quadraticCurveTo(6.2, -2.5, 4.6, 4.0);
+      ctx.quadraticCurveTo(0, 8.4, 0, 8.4);
+      ctx.quadraticCurveTo(0, 8.4, -4.6, 4.0);
+      ctx.quadraticCurveTo(-6.2, -2.5, 0, -9.0);
+      ctx.closePath();
+    });
+    ctx.fillStyle = "#f6d882";
+    ctx.beginPath();
+    ctx.arc(0, 1.0, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  drawTargetingReticle(ctx, sx, sy - floatH, 22, "#98f7ff", alpha, hiT, t);
+  return floatH;
+}
+
+// Tier 4: Floating Zelda Luminous Star Pin (Personal Knowledge Note)
+function drawPersonalStarPin(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  hasBlocker: boolean,
+  hiT: number,
+  alpha: number,
+  t: number,
+): number {
+  const bob = Math.sin(t * 2.4 + sx * 0.04) * 2.6;
+  const floatH = 26 + bob + hiT * 7;
+  const glowRgb = hasBlocker ? "251,146,168" : "108,238,248";
+
+  drawElevationBase(ctx, sx, sy, floatH, 15, 5.5, glowRgb, hiT, true, alpha, t);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy - floatH);
+
+  const beam = ctx.createLinearGradient(0, -8, 0, -40);
+  beam.addColorStop(0, `rgba(${glowRgb}, 0.42)`);
+  beam.addColorStop(1, `rgba(${glowRgb}, 0)`);
+  ctx.fillStyle = beam;
+  ctx.fillRect(-1.8, -40, 3.6, 32);
+
+  const grR = 22 + hiT * 9;
+  const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, grR);
+  gr.addColorStop(0, `rgba(${glowRgb}, 0.56)`);
+  gr.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(0, 0, grR, 0, Math.PI * 2);
+  ctx.fill();
+
+  const r1 = 12.2 + hiT * 2.4;
+  const r2 = 3.8;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI * 0.5 + (i * Math.PI) / 4;
+    const r = i % 2 === 0 ? r1 : r2;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = "#0b131e";
+  ctx.lineWidth = 4.0;
+  ctx.stroke();
+  ctx.fillStyle = hiT > 0.5 ? "#ffffff" : hasBlocker ? "#fda4af" : "#9df6fc";
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  drawTargetingReticle(
+    ctx,
+    sx,
+    sy - floatH,
+    20,
+    hasBlocker ? "#fda4af" : "#9df6fc",
+    alpha,
+    hiT,
+    t,
+  );
+  return floatH;
+}
+
+// Peripheral Coastal Harbor Anchor
+function drawHarborCompass(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  hiT: number,
+  alpha: number,
+) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy - hiT * 3);
+  const col = hiT > 0.4 ? "#ffffff" : "#ebd08a";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  const drawAnchor = () => {
+    ctx.beginPath();
+    ctx.arc(0, -6.5, 2.6, 0, Math.PI * 2);
+    ctx.moveTo(0, -3.8);
+    ctx.lineTo(0, 7.2);
+    ctx.moveTo(-4.8, -1.2);
+    ctx.lineTo(4.8, -1.2);
+    ctx.moveTo(-6.8, 3.2);
+    ctx.quadraticCurveTo(0, 9.8, 6.8, 3.2);
+  };
+  drawAnchor();
+  ctx.strokeStyle = "rgba(10, 18, 26, 0.9)";
+  ctx.lineWidth = 4.0;
+  ctx.stroke();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.75;
+  ctx.stroke();
   ctx.restore();
 }
 
-export type PaintHudParams = {
-  ctx: CanvasRenderingContext2D;
-  data: AiIslandData;
-  sim: FluidIslandSim;
-  rect: MapRect;
-  viewW: number;
-  viewH: number;
-  drawerInsetRight: number;
-  camU: number;
-  camV: number;
-  zoom: number;
-  tSec: number;
-  nowMs: number;
-  isNight: boolean;
-  unlockedEast: boolean;
-  eastUnlockAnim: { start: number; dur: number } | null;
-  windTargetCourseId: string;
-  courseProgress: Record<string, ProgressState>;
-  lessonProgress: Record<string, ProgressState>;
-  signalsByLessonId: ReadonlyMap<string, NodeSignals>;
-  signalsByCourseId: ReadonlyMap<string, NodeSignals>;
-  layer: "public" | "personal";
-  personalNotes: readonly IslandPersonalNote[];
-  personalRelations: readonly KnowledgeGraph["relations"][number][];
-  showRelations: boolean;
-  selected: IslandSelection;
-  hovered: IslandHitNode | null;
-};
-
-function drawCurvedRelation(
+// Curved Knowledge Relationship Arc (ONLY drawn when `✦ 关系全景` is toggled ON!)
+function drawRelArc(
   ctx: CanvasRenderingContext2D,
   x1: number,
   y1: number,
@@ -1054,23 +1110,22 @@ function drawCurvedRelation(
   width: number,
   alpha: number,
   dashed: boolean,
-  arrow: "single" | "double" | "none",
-  curveSign: number,
+  arrow: "none" | "single" | "double",
+  sign: number,
   midLabel?: string,
 ) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const dist = Math.hypot(dx, dy);
-  if (dist < 18) return;
+  if (dist < 20) return;
   const ux = dx / dist;
   const uy = dy / dist;
   const nx = -uy;
   const ny = ux;
-  const bend = Math.min(48, dist * 0.18) * curveSign;
+  const bend = Math.min(46, dist * 0.17) * sign;
   const cx = (x1 + x2) * 0.5 + nx * bend;
   const cy = (y1 + y2) * 0.5 + ny * bend;
-
-  const pad = Math.min(20, dist * 0.22);
+  const pad = Math.min(20, dist * 0.2);
   const sx = x1 + ux * pad;
   const sy = y1 + uy * pad;
   const ex = x2 - ux * pad;
@@ -1081,60 +1136,56 @@ function drawCurvedRelation(
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.lineCap = "round";
+  ctx.shadowColor = color;
+  ctx.shadowBlur = width > 2 ? 7 : 3;
   if (dashed) ctx.setLineDash([5, 5]);
   ctx.beginPath();
   ctx.moveTo(sx, sy);
   ctx.quadraticCurveTo(cx, cy, ex, ey);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.shadowBlur = 0;
 
   const drawHead = (px: number, py: number, tx: number, ty: number) => {
     const tl = Math.hypot(tx, ty) || 1;
     const fx = tx / tl;
     const fy = ty / tl;
-    const sz = Math.max(5.5, width * 3.1);
+    const sz = Math.max(6, width * 3.0);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(px, py);
-    ctx.lineTo(px - fx * sz - fy * sz * 0.55, py - fy * sz + fx * sz * 0.55);
-    ctx.lineTo(px - fx * sz + fy * sz * 0.55, py - fy * sz - fx * sz * 0.55);
+    ctx.lineTo(px - fx * sz - fy * sz * 0.52, py - fy * sz + fx * sz * 0.52);
+    ctx.lineTo(px - fx * sz + fy * sz * 0.52, py - fy * sz - fx * sz * 0.52);
     ctx.closePath();
     ctx.fill();
   };
-
-  if (arrow === "single" || arrow === "double") {
-    drawHead(ex, ey, ex - cx, ey - cy);
-  }
-  if (arrow === "double") {
-    drawHead(sx, sy, sx - cx, sy - cy);
-  }
+  if (arrow === "single" || arrow === "double") drawHead(ex, ey, ex - cx, ey - cy);
+  if (arrow === "double") drawHead(sx, sy, sx - cx, sy - cy);
 
   if (midLabel) {
     const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
     const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
-    ctx.font = "700 10px system-ui, sans-serif";
-    const tw = ctx.measureText(midLabel).width;
-    ctx.fillStyle = "rgba(12, 20, 30, 0.9)";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(mx - tw * 0.5 - 6, my - 9, tw + 12, 18, 9);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = color;
+    ctx.font = "700 10.5px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(midLabel, mx, my + 0.5);
+    ctx.strokeStyle = "rgba(8, 14, 22, 0.94)";
+    ctx.lineWidth = 3.6;
+    ctx.strokeText(midLabel, mx, my);
+    ctx.fillStyle = color;
+    ctx.fillText(midLabel, mx, my);
   }
   ctx.restore();
 }
 
-export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
+// =========================================================================
+// MAIN 60FPS HUD PAINTER
+// =========================================================================
+export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   const {
     ctx,
     data,
     sim,
-    rect,
+    rect: r,
     viewW,
     viewH,
     drawerInsetRight,
@@ -1143,33 +1194,29 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     zoom,
     tSec,
     nowMs,
-    isNight,
+    graphFocus,
     unlockedEast,
     eastUnlockAnim,
     windTargetCourseId,
     courseProgress,
     lessonProgress,
     signalsByLessonId,
-    signalsByCourseId,
     layer,
     personalNotes,
     personalRelations,
-    showRelations,
     selected,
     hovered,
-  } = params;
+    markerLift,
+  } = p;
 
+  const isNight = p.isNight || graphFocus >= 0.55;
   const isPersonal = layer === "personal";
-  const personalNoteById = new Map(personalNotes.map((n) => [n.id, n]));
+  const cMap = new Map(data.courses.map((c) => [c.id, c]));
+  const lessons = data.courses.flatMap((c) => c.lessons);
+  const lMap = new Map(lessons.map((l) => [l.id, l]));
+  const pNoteMap = new Map(personalNotes.map((n) => [n.id, n]));
 
-  const maxX = viewW - drawerInsetRight;
-  const maxSafeX = viewW - drawerInsetRight - 22;
-  const courseById = new Map(data.courses.map((c) => [c.id, c]));
-  const allLessons = data.courses.flatMap((c) => c.lessons);
-  const lessonById = new Map(allLessons.map((l) => [l.id, l]));
-
-  // Focused course / lesson for highlighting real knowledge relationships
-  const focusCourseId: string | null =
+  const focusCourseId =
     hovered?.type === "course"
       ? hovered.id
       : hovered?.type === "lesson"
@@ -1177,12 +1224,12 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
         : selected?.type === "course"
           ? selected.id
           : selected?.type === "lesson"
-            ? lessonById.get(selected.id)?.courseId ?? null
+            ? lMap.get(selected.id)?.courseId ?? null
             : selected?.type === "concept"
-              ? lessonById.get(selected.lessonId)?.courseId ?? null
+              ? lMap.get(selected.lessonId)?.courseId ?? null
               : null;
 
-  const focusLessonId: string | null =
+  const focusLessonId =
     hovered?.type === "lesson"
       ? hovered.id
       : selected?.type === "lesson"
@@ -1191,171 +1238,95 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
           ? selected.lessonId
           : null;
 
-  // Nearest lesson for close-zoom concept orbital ring
-  let activeMicroLesson: IslandLesson | null = null;
-  let bestMD = 999;
-  for (const l of allLessons) {
-    if (l.ridge === "east" && !unlockedEast) continue;
-    const d = Math.hypot((l.u - camU) * ISLAND_ASPECT, l.v - camV);
-    if (d < bestMD) {
-      bestMD = d;
-      activeMicroLesson = l;
+  const focusNoteId =
+    hovered?.type === "personalNote"
+      ? hovered.id
+      : selected?.type === "personalNote"
+        ? selected.id
+        : null;
+
+  const connectedCourses = new Set<string>();
+  if (focusCourseId) {
+    connectedCourses.add(focusCourseId);
+    for (const rel of data.courseRelations) {
+      if (rel.fromCourseId === focusCourseId) connectedCourses.add(rel.toCourseId);
+      if (rel.toCourseId === focusCourseId) connectedCourses.add(rel.fromCourseId);
     }
   }
-  const microT = activeMicroLesson
-    ? smooth01(zoom + Math.max(0, 0.75 - bestMD * 4.5), 5.25, 6.75)
+
+  let microLesson: IslandLesson | null = null;
+  let bestD = 999;
+  for (const l of lessons) {
+    if (data.hasEastFog && l.ridge === "east" && !unlockedEast) continue;
+    const d = Math.hypot((l.u - camU) * ISLAND_ASPECT, l.v - camV);
+    if (d < bestD) {
+      bestD = d;
+      microLesson = l;
+    }
+  }
+  const microT = microLesson
+    ? smooth01(zoom + Math.max(0, 0.72 - bestD * 4.5), 5.3, 6.75)
     : 0;
 
-  const courseState = new Map<
-    string,
-    { enter: number; childT: number; parentIconA: number }
-  >();
+  const courseState = new Map<string, { childT: number; parentIconA: number }>();
   for (const c of data.courses) {
     const d = Math.hypot((c.u - camU) * ISLAND_ASPECT, c.v - camV);
-    const boost = Math.max(0, 0.65 - d * 1.4);
-    // Show ALL unlocked courses immediately from 1.0x so the real curriculum & relations are never hidden
-    const enter = 1;
+    const boost = Math.max(0, 0.62 - d * 1.35);
     const childT = smooth01(zoom + boost, 2.85, 4.15);
-    const parentIconA = enter * (1 - smooth01(childT, 0.22, 0.84));
-    courseState.set(c.id, { enter, childT, parentIconA });
+    const parentIconA = 1 - smooth01(childT, 0.22, 0.84);
+    courseState.set(c.id, { childT, parentIconA });
   }
 
-  // ---- TIER 2: Fine Dotted Trails, Organic River Streamlines, Arched Stone Bridges, Shoreline Piers & Boats, Sub-Zone Names ----
-  const tier2A = smooth01(zoom, 1.55, 2.35);
-  if (tier2A > 0.04) {
-    ctx.save();
-    ctx.globalAlpha = tier2A * 0.62;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = isNight
-      ? "rgba(135, 200, 210, 0.36)"
-      : "rgba(68, 48, 28, 0.42)";
-    ctx.lineWidth = 1.35;
-    ctx.setLineDash([3.5, 6.5]);
-    for (let tIdx = 0; tIdx < TRAIL_SPLINES.length; tIdx++) {
-      if (tIdx >= 3 && tIdx <= 5 && !unlockedEast) continue;
-      const pts = TRAIL_SPLINES[tIdx]!;
-      ctx.beginPath();
-      pts.forEach(([u, v], i) => {
-        const [x, y] = uvToScreen(u, v, rect);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  // Organic Ghibli river streamlines & expanding lake ripples
-  const waterVis = smooth01(zoom, 1.35, 2.35);
+  // 1. Living Scenery (River streamlines, lake ripples, stone bridges, swaying reeds & grass tufts)
+  const sceneryFade = 1 - graphFocus * 0.75;
+  const waterVis = smooth01(zoom, 1.35, 2.35) * sceneryFade;
   if (waterVis > 0.03) {
     ctx.save();
     for (const rs of sim.riverStreamlines) {
       if (rs.trail.length < 4) continue;
       const env = Math.sin(clamp01(rs.age / rs.life) * Math.PI);
       if (env < 0.04) continue;
-      const pts = rs.trail.map(([u, v]) => uvToScreen(u, v, rect));
-      const head = pts[pts.length - 1]!;
-      if (head[0] < -40 || head[0] > maxX + 40 || head[1] < -40 || head[1] > viewH + 40)
-        continue;
-      const left: [number, number][] = [];
-      const right: [number, number][] = [];
-      const maxW = (0.7 + 0.22 * Math.min(zoom, 5.0)) * env;
-      for (let i = 0; i < pts.length; i++) {
-        const frac = i / (pts.length - 1);
-        const p0 = pts[Math.max(0, i - 1)]!;
-        const p1 = pts[Math.min(pts.length - 1, i + 1)]!;
-        const dx = p1[0] - p0[0];
-        const dy = p1[1] - p0[1];
-        const l = Math.hypot(dx, dy) || 1;
-        const nx = -dy / l;
-        const ny = dx / l;
-        const hw = maxW * Math.sin(frac * Math.PI);
-        left.push([pts[i]![0] + nx * hw, pts[i]![1] + ny * hw]);
-        right.push([pts[i]![0] - nx * hw, pts[i]![1] - ny * hw]);
-      }
-      const grad = ctx.createLinearGradient(pts[0]![0], pts[0]![1], head[0], head[1]);
-      const a = (isNight ? 0.34 : 0.44) * waterVis * env;
-      grad.addColorStop(0, "rgba(255,255,255,0)");
-      grad.addColorStop(
-        0.55,
-        isNight
-          ? `rgba(125,228,244,${(a * 0.85).toFixed(3)})`
-          : `rgba(242,252,255,${a.toFixed(3)})`,
-      );
-      grad.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = grad;
+      const pts = rs.trail.map(([u, v]) => uvToPx(u, v, r));
+      ctx.strokeStyle = isNight
+        ? `rgba(125,228,244,${(0.30 * waterVis * env).toFixed(3)})`
+        : `rgba(244,252,255,${(0.38 * waterVis * env).toFixed(3)})`;
+      ctx.lineWidth = 1.2 + 0.16 * Math.min(zoom, 4.5);
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(left[0]![0], left[0]![1]);
-      for (let i = 1; i < left.length; i++) ctx.lineTo(left[i]![0], left[i]![1]);
-      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i]![0], right[i]![1]);
-      ctx.closePath();
-      ctx.fill();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
     }
     for (const lr of sim.lakeRipples) {
       const t = clamp01(lr.age / lr.life);
-      const a = Math.sin(t * Math.PI) * (isNight ? 0.24 : 0.32) * waterVis;
+      const a = Math.sin(t * Math.PI) * 0.26 * waterVis;
       if (a < 0.02) continue;
-      const [sx, sy] = uvToScreen(lr.u, lr.v, rect);
-      if (sx < -40 || sx > maxX + 40 || sy < -40 || sy > viewH + 40) continue;
-      const rad = (2.5 + t * 14.0) * (0.55 + 0.25 * Math.min(zoom, 4.5));
-      ctx.strokeStyle = isNight
-        ? `rgba(128,224,242,${a.toFixed(3)})`
-        : `rgba(244,252,255,${a.toFixed(3)})`;
-      ctx.lineWidth = 1.05 * (1 - t * 0.4);
+      const [sx, sy] = uvToPx(lr.u, lr.v, r);
+      const rad = (2.5 + t * 14) * (0.55 + 0.24 * Math.min(zoom, 4.5));
+      ctx.strokeStyle = `rgba(240,250,255,${a.toFixed(3)})`;
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.ellipse(sx, sy, rad, rad * 0.58, 0.15, 0, Math.PI * 2);
+      ctx.ellipse(sx, sy, rad, rad * 0.56, 0.14, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  // Hand-inked arched stone river bridges
+  const tier2A = smooth01(zoom, 1.55, 2.35) * sceneryFade;
   if (tier2A > 0.04) {
     ctx.save();
-    ctx.globalAlpha = tier2A * 0.9;
+    ctx.globalAlpha = tier2A * 0.82;
     for (const br of RIVER_BRIDGES) {
-      const [sx, sy] = uvToScreen(br.u, br.v, rect);
-      if (sx < -60 || sx > maxX + 60 || sy < -60 || sy > viewH + 60) continue;
-      const len = br.spanU * rect.w;
+      const [sx, sy] = uvToPx(br.u, br.v, r);
+      const len = br.spanU * r.w;
       const wid = Math.max(7, len * 0.34);
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(br.angle);
-      ctx.fillStyle = "rgba(14, 34, 48, 0.38)";
-      ctx.beginPath();
-      ctx.roundRect(-len * 0.52 + 3, -wid * 0.45 + 4, len * 1.04, wid * 0.96, 4);
-      ctx.fill();
       ctx.fillStyle = isNight ? "#485664" : "#decda8";
       ctx.strokeStyle = isNight ? "#121c26" : "#3a2b1d";
-      ctx.lineWidth = Math.max(1.1, len * 0.032);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(-len * 0.54, -wid * 0.48);
-      ctx.quadraticCurveTo(0, -wid * 0.64, len * 0.54, -wid * 0.48);
-      ctx.lineTo(len * 0.54, wid * 0.48);
-      ctx.quadraticCurveTo(0, wid * 0.32, -len * 0.54, wid * 0.48);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = isNight ? "rgba(18,28,38,0.65)" : "rgba(62,46,30,0.52)";
-      ctx.lineWidth = 0.9;
-      for (let i = 1; i < 6; i++) {
-        const tx = -len * 0.46 + (i / 6) * len * 0.92;
-        ctx.beginPath();
-        ctx.moveTo(tx, -wid * 0.44);
-        ctx.lineTo(tx, wid * 0.4);
-        ctx.stroke();
-      }
-      ctx.fillStyle = isNight ? "#5d6e7e" : "#efe2c2";
-      ctx.strokeStyle = isNight ? "#111a24" : "#3b2c1e";
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.roundRect(-len * 0.54, -wid * 0.56, len * 1.08, wid * 0.22, 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(-len * 0.54, wid * 0.34, len * 1.08, wid * 0.22, 2);
+      ctx.roundRect(-len * 0.52, -wid * 0.46, len * 1.04, wid * 0.92, 3);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -1363,295 +1334,118 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  // Shoreline wooden piers & bobbing sailboats
-  const pierA = tier2A * (1 - smooth01(zoom, 4.2, 5.5));
-  if (pierA > 0.04) {
+  const subA = smooth01(zoom, 1.6, 2.2) * (1 - smooth01(zoom, 3.3, 4.3)) * sceneryFade;
+  if (subA > 0.04) {
     ctx.save();
-    ctx.globalAlpha = pierA * 0.92;
-    data.ports.forEach((pt, i) => {
-      const [sx, sy] = uvToScreen(pt.pierU, pt.pierV, rect);
-      if (sx < -60 || sx > maxX + 60 || sy < -60 || sy > viewH + 60) return;
-      const sc = Math.min(1.85, 0.45 + 0.3 * zoom);
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(pt.pierAngle);
-      ctx.fillStyle = "rgba(10,30,42,0.30)";
-      ctx.fillRect(-4 * sc + 2, -3.2 * sc + 2, 22 * sc, 6.4 * sc);
-      ctx.fillStyle = isNight ? "#4f4338" : "#a98356";
-      ctx.strokeStyle = isNight ? "#181410" : "#3a291a";
-      ctx.lineWidth = 0.95;
-      ctx.fillRect(-4 * sc, -3.2 * sc, 22 * sc, 6.4 * sc);
-      ctx.strokeRect(-4 * sc, -3.2 * sc, 22 * sc, 6.4 * sc);
-      for (let k = 0; k <= 16; k += 4) {
-        ctx.beginPath();
-        ctx.moveTo(k * sc, -3.2 * sc);
-        ctx.lineTo(k * sc, 3.2 * sc);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const bobY = Math.sin(tSec * 2.1 + i * 1.9) * 1.6;
-      const rock = Math.sin(tSec * 1.6 + i * 2.4) * 0.08;
-      const bx = sx + Math.cos(pt.pierAngle + 0.35) * 26 * sc;
-      const by = sy + Math.sin(pt.pierAngle + 0.35) * 22 * sc + bobY;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(rock);
-      ctx.strokeStyle = isNight ? "rgba(120,210,230,0.35)" : "rgba(255,255,255,0.48)";
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.ellipse(0, 3 * sc, 8.5 * sc, 2.8 * sc, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = isNight ? "#5a4232" : "#8c5c36";
-      ctx.strokeStyle = "#2b1d12";
-      ctx.beginPath();
-      ctx.moveTo(-6.5 * sc, 0);
-      ctx.lineTo(6.5 * sc, 0);
-      ctx.lineTo(4.2 * sc, 3.2 * sc);
-      ctx.lineTo(-4.2 * sc, 3.2 * sc);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = isNight ? "#cbd5e1" : "#faf4e2";
-      ctx.beginPath();
-      ctx.moveTo(0, -10.5 * sc);
-      ctx.quadraticCurveTo(5.5 * sc, -4.8 * sc, 0.5 * sc, -0.5 * sc);
-      ctx.lineTo(-1 * sc, -0.5 * sc);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    });
-    ctx.restore();
-  }
-
-  // Classic geographic sub-zone names (1.55x -> 4.4x)
-  const subLabelA = smooth01(zoom, 1.55, 2.15) * (1 - smooth01(zoom, 3.35, 4.45));
-  if (subLabelA > 0.04) {
-    ctx.save();
-    ctx.font = "600 12.5px ui-serif, Georgia, 'Songti SC', serif";
+    ctx.font = "italic 600 12px ui-serif, 'Songti SC', Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const lb of GEO_SUBLABELS) {
-      if (lb.ridge === "east" && !unlockedEast) continue;
-      const [sx, sy] = uvToScreen(lb.u, lb.v, rect);
-      if (sx < 50 || sx > maxSafeX || sy < 72 || sy > viewH - 94) continue;
-      ctx.globalAlpha = subLabelA * 0.76;
-      ctx.lineWidth = 3.0;
-      ctx.strokeStyle = isNight ? "rgba(8, 16, 26, 0.78)" : "rgba(248, 240, 218, 0.72)";
+      if (data.hasEastFog && lb.ridge === "east" && !unlockedEast) continue;
+      const [sx, sy] = uvToPx(lb.u, lb.v, r);
+      ctx.globalAlpha = subA * 0.58;
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = isNight ? "rgba(8,16,24,0.72)" : "rgba(248,240,218,0.62)";
       ctx.strokeText(lb.text, sx, sy);
-      ctx.fillStyle = isNight ? "#9ad8e6" : "#3b2c1a";
+      ctx.fillStyle = isNight ? "#98d4e0" : "#3f3222";
       ctx.fillText(lb.text, sx, sy);
     }
     ctx.restore();
   }
 
-  // ---- ORGANIC FOOTPATHS BETWEEN COURSE TERRITORY AND ITS LESSONS (ZERO mechanical radar rings/crosshairs!) ----
-  for (const c of data.courses) {
-    if (data.hasEastFog && c.ridge === "east" && !unlockedEast) continue;
-    const cs = courseState.get(c.id)!;
-    const plazaA = smooth01(cs.childT, 0.08, 0.75) * (1 - microT * 0.5);
-    if (plazaA < 0.04) continue;
-    const [cx, cy] = uvToScreen(c.u, c.v, rect);
-    if (cx < -320 || cx > maxX + 320 || cy < -320 || cy > viewH + 320) continue;
-
-    ctx.save();
-    ctx.globalAlpha = plazaA * 0.72;
-    ctx.lineCap = "round";
-    for (let i = 0; i < c.lessons.length - 1; i++) {
-      const a = c.lessons[i]!;
-      const b = c.lessons[i + 1]!;
-      const [ax, ay] = uvToScreen(a.u, a.v, rect);
-      const [bx, by] = uvToScreen(b.u, b.v, rect);
-      const dx = bx - ax;
-      const dy = by - ay;
-      const dist = Math.hypot(dx, dy) || 1;
-      const bend = ((a.seed + i) % 2 === 0 ? 1 : -1) * 0.16 * dist;
-      const mx = (ax + bx) * 0.5 - (dy / dist) * bend;
-      const my = (ay + by) * 0.5 + (dx / dist) * bend;
-      ctx.strokeStyle = isNight ? "rgba(130, 224, 232, 0.36)" : "rgba(74, 52, 28, 0.44)";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.quadraticCurveTo(mx, my, bx, by);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  // ---- SOFT WARM FIREFLY GLOW UNDER FOCUSED MICRO LESSON (ZERO rotating radar rings!) ----
-  if (activeMicroLesson && microT > 0.04) {
-    const [lcx, lcy] = uvToScreen(activeMicroLesson.u, activeMicroLesson.v, rect);
-    ctx.save();
-    ctx.globalAlpha = microT * (isNight ? 0.55 : 0.34);
-    const vg = ctx.createRadialGradient(lcx, lcy, 12, lcx, lcy, 175);
-    vg.addColorStop(0, isNight ? "rgba(92, 225, 230, 0.24)" : "rgba(255, 236, 174, 0.28)");
-    vg.addColorStop(0.55, isNight ? "rgba(10, 24, 36, 0.18)" : "rgba(30, 44, 28, 0.08)");
-    vg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = vg;
-    ctx.beginPath();
-    ctx.arc(lcx, lcy, 175, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // ---- LIVING FLORA: River Reeds, Verified Swaying Meadow Grass & Wildflowers, Drifting Motes ----
-  const reedA = smooth01(zoom, 2.8, 4.8);
-  if (reedA > 0.03) {
-    ctx.save();
-    ctx.lineCap = "round";
-    for (const rd of RIVER_REEDS) {
-      const [sx, sy] = uvToScreen(rd.u, rd.v, rect);
-      if (sx < -20 || sx > maxX + 20 || sy < -20 || sy > viewH + 20) continue;
-      const sway = Math.sin(tSec * 2.8 + rd.seed * 0.7) * 3.8 + sim.windDir[0] * 3.5;
-      const sc = 0.65 + 0.16 * Math.min(zoom, 6.5);
-      ctx.globalAlpha = reedA * 0.78;
-      ctx.strokeStyle = isNight ? "#2a6b60" : "#446e2b";
-      ctx.lineWidth = 1.25;
-      for (let b = -1; b <= 1; b++) {
-        const bx = sx + b * 2.4 * sc;
-        const h = (9.5 + (b === 0 ? 3 : 0)) * sc;
-        ctx.beginPath();
-        ctx.moveTo(bx, sy);
-        ctx.quadraticCurveTo(bx + sway * 0.4, sy - h * 0.55, bx + sway + b * 2.5, sy - h);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-
-  const tuftA = smooth01(zoom, 2.9, 5.1);
-  if (tuftA > 0.02) {
+  const tuftA = smooth01(zoom, 3.0, 5.2) * sceneryFade;
+  if (tuftA > 0.03) {
     const gEnv = breathingGust(tSec);
     ctx.save();
     ctx.lineCap = "round";
     for (let i = 0; i < AI_ISLAND_MEADOW_TUFTS.length; i++) {
       const [tu, tv, kind] = AI_ISLAND_MEADOW_TUFTS[i]!;
-      const sx = rect.x0 + tu * rect.w;
-      const sy = rect.y0 + tv * rect.h;
-      if (sx < -20 || sx > maxX + 20 || sy < -20 || sy > viewH + 20) continue;
-      const frontW = fbm2D(tu * ISLAND_ASPECT * 4.8 + tSec * 0.08, tv * 4.8 - tSec * 0.06) * 1.35;
+      const sx = r.x0 + tu * r.w;
+      const sy = r.y0 + tv * r.h;
+      if (sx < -20 || sx > viewW + 20 || sy < -20 || sy > viewH + 20) continue;
       const gust =
-        (Math.sin(
-          (tu * ISLAND_ASPECT * sim.windDir[0] + tv * sim.windDir[1]) * 15.0 +
-            frontW * 4.2 -
-            tSec * 1.75,
-        ) *
+        (Math.sin((tu * ISLAND_ASPECT * sim.windDir[0] + tv * sim.windDir[1]) * 15 - tSec * 1.75) *
           0.5 +
           0.5) *
         (0.45 + 0.65 * gEnv);
-      const flutter = (fbm2D(tu * 36 + tSec * 1.9, tv * 36 - tSec * 1.3) - 0.5) * 0.9;
-      const scale = clamp01((zoom - 2.4) / 4.2) * 0.9 + 0.45;
-      const hBase = (6.8 + kind * 5.2) * scale;
-      const leanX = sim.windDir[0] * (2.6 + gust * 8.6 + flutter * 2.2) * scale;
-      const leanY = sim.windDir[1] * (1.4 + gust * 3.8) * scale;
-
-      ctx.globalAlpha = tuftA * (0.52 + 0.3 * gust);
-      ctx.strokeStyle = isNight
-        ? kind > 0.5 ? "#3b8078" : "#285d5c"
-        : kind > 0.62 ? "#4a7626" : kind > 0.28 ? "#63902c" : "#3a5c22";
-      ctx.lineWidth = 1.1;
+      const sc = clamp01((zoom - 2.6) / 4.2) * 0.82 + 0.42;
+      const hBase = (6.0 + kind * 4.5) * sc;
+      const lx = sim.windDir[0] * (2.2 + gust * 7.6) * sc;
+      const ly = sim.windDir[1] * (1.1 + gust * 3.2) * sc;
+      ctx.globalAlpha = tuftA * (0.36 + 0.22 * gust);
+      ctx.strokeStyle = isNight ? "#326d6b" : kind > 0.55 ? "#527c2e" : "#406526";
+      ctx.lineWidth = 1.0;
       for (let b = -1; b <= 1; b++) {
-        const bx = sx + b * 2.8 * scale;
+        const bx = sx + b * 2.4 * sc;
         const bh = hBase * (b === 0 ? 1.1 : 0.82);
         ctx.beginPath();
         ctx.moveTo(bx, sy);
         ctx.quadraticCurveTo(
-          bx + leanX * 0.35 + b * 0.9,
+          bx + lx * 0.35,
           sy - bh * 0.58,
-          bx + leanX + b * 2.2 * scale,
-          sy - bh + leanY * 0.35,
+          bx + lx + b * 2 * sc,
+          sy - bh + ly * 0.3,
         );
         ctx.stroke();
       }
-      if (kind > 0.74) {
-        const fx = sx + leanX * 1.05;
-        const fy = sy - hBase * 1.12 + leanY * 0.35;
-        ctx.fillStyle = isNight
-          ? "#7dd3fc"
-          : kind > 0.9 ? "#fffbeb" : kind > 0.82 ? "#fde047" : "#bae6fd";
-        ctx.beginPath();
-        ctx.arc(fx, fy, 1.65 * scale, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
-    ctx.restore();
-  }
-
-  const moteA = smooth01(zoom, 4.6, 6.4);
-  if (moteA > 0.03) {
-    ctx.save();
-    for (let i = 0; i < 38; i++) {
-      const mx =
-        (hash1(i * 19 + 1) * maxX +
-          tSec * (14 + (i % 5) * 4) * (sim.windDir[0] || 0.4) +
-          maxX * 4) %
-        Math.max(1, maxX);
-      const my =
-        (hash1(i * 31 + 7) * viewH +
-          tSec * (10 + (i % 4) * 3) * (sim.windDir[1] || -0.6) +
-          Math.sin(tSec * 1.8 + i) * 18 +
-          viewH * 4) %
-        Math.max(1, viewH);
-      const pulse = 0.45 + Math.sin(tSec * 3.4 + i * 1.7) * 0.45;
-      ctx.globalAlpha = moteA * pulse * (isNight ? 0.85 : 0.62);
-      ctx.fillStyle = isNight ? "#9ef9e0" : "#fef3c7";
+    // Swaying riverside reeds
+    for (const rd of RIVER_REEDS) {
+      const [sx, sy] = uvToPx(rd.u, rd.v, r);
+      if (sx < -20 || sx > viewW + 20 || sy < -20 || sy > viewH + 20) continue;
+      const sway = Math.sin(tSec * 2.1 + rd.seed) * 2.8;
+      ctx.globalAlpha = tuftA * 0.42;
+      ctx.strokeStyle = isNight ? "#2f6b69" : "#456b2e";
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.arc(mx, my, isNight ? 2.6 : 1.9, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + sway * 0.5, sy - 6, sx + sway, sy - 11);
+      ctx.stroke();
     }
     ctx.restore();
   }
 
-  // ---- TIER 1 MACRO REGION CALLIGRAPHY ----
-  const macroTitleA = 1 - smooth01(zoom, 1.3, 1.85);
-  if (macroTitleA > 0.05) {
+  // 2. Macro Region Calligraphy
+  const macroA = (1 - smooth01(zoom, 1.25, 1.82)) * (1 - graphFocus * 0.55);
+  if (macroA > 0.05) {
     ctx.save();
-    ctx.font = "700 15px ui-serif, Georgia, 'Songti SC', serif";
+    ctx.font = "700 15px ui-serif, 'Songti SC', Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const labels =
       data.domainId === "ai-agents"
         ? [
-            { u: 0.275, v: 0.655, text: "西 脉 · 应 用 绿 洲", show: true },
-            { u: 0.725, v: 0.495, text: "东 脉 · 原 理 雪 峰", show: unlockedEast },
+            { u: 0.275, v: 0.658, t: "西 脉 · 应 用 绿 洲", s: true },
+            { u: 0.725, v: 0.498, t: "东 脉 · 原 理 雪 峰", s: unlockedEast },
           ]
-        : [
-            {
-              u: 0.5,
-              v: 0.85,
-              text: data.domainTitle.split("").join(" "),
-              show: true,
-            },
-          ];
+        : [{ u: 0.5, v: 0.84, t: data.domainTitle.split("").join(" "), s: true }];
     for (const rt of labels) {
-      if (!rt.show) continue;
-      const [rx, ry] = uvToScreen(rt.u, rt.v, rect);
-      ctx.globalAlpha = macroTitleA * 0.85;
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = "rgba(16, 24, 34, 0.72)";
-      ctx.strokeText(rt.text, rx, ry);
-      ctx.fillStyle = "#f4dfb2";
-      ctx.fillText(rt.text, rx, ry);
+      if (!rt.s) continue;
+      const [rx, ry] = uvToPx(rt.u, rt.v, r);
+      ctx.globalAlpha = macroA * 0.78;
+      ctx.shadowColor = "rgba(8,14,22,0.88)";
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = "rgba(12,20,30,0.68)";
+      ctx.strokeText(rt.t, rx, ry);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#f4e1b8";
+      ctx.fillText(rt.t, rx, ry);
     }
     ctx.restore();
   }
 
-  // ---- VOLUMETRIC EAST-RIDGE CLOUD SEA (only on domains with east fog gate) ----
-  if (data.hasEastFog && (!unlockedEast || eastUnlockAnim)) {
+  // 3. East-Ridge Volumetric Cloud Sea
+  const cloudSprite = getCloudSprite();
+  if (cloudSprite && data.hasEastFog && (!unlockedEast || eastUnlockAnim)) {
     let wp = 0;
     if (eastUnlockAnim) {
-      const p = Math.min(1, (nowMs - eastUnlockAnim.start) / eastUnlockAnim.dur);
-      wp = 1 - Math.pow(1 - p, 2.2);
+      const prog = Math.min(1, (nowMs - eastUnlockAnim.start) / eastUnlockAnim.dur);
+      wp = 1 - Math.pow(1 - prog, 2.2);
     }
-    const cloudSprite = getCloudSprite();
     ctx.save();
     for (const ec of EAST_CLOUDS) {
-      const driftU = Math.sin(tSec * 0.35 + ec.phase) * 0.006;
-      const driftV = Math.cos(tSec * 0.3 + ec.phase) * 0.005;
-      let a = isNight ? 0.62 : 0.9;
+      let a = (isNight ? 0.56 : 0.84) * (1 - graphFocus * 0.45);
       let pu = 0;
       let pv = 0;
       if (wp > 0) {
@@ -1662,661 +1456,247 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
         pv = Math.sin(ang) * pass * 0.14;
       }
       if (a < 0.02) continue;
-      const [sx, sy] = uvToScreen(ec.u + driftU + pu, ec.v + driftV + pv, rect);
-      const sz = ec.r * rect.w;
+      const [sx, sy] = uvToPx(
+        ec.u + Math.sin(tSec * 0.35 + ec.phase) * 0.005 + pu,
+        ec.v + Math.cos(tSec * 0.3 + ec.phase) * 0.004 + pv,
+        r,
+      );
+      const sz = ec.r * r.w;
       ctx.globalAlpha = a;
       ctx.drawImage(cloudSprite, sx - sz * 0.5, sy - sz * 0.44, sz, sz * 0.88);
     }
     ctx.restore();
   }
 
-  // ---- CURL-NOISE FLUID GUIDING WIND RIBBONS & FALLING HAND-INKED LEAVES ----
-  ctx.save();
-  for (const w of sim.windWisps) {
-    if (w.age <= 0 || w.trail.length < 5) continue;
-    const ratio = clamp01(w.age / w.life);
-    const lifeEnv = Math.sin(ratio * Math.PI);
-    if (lifeEnv < 0.03) continue;
-    const pts = w.trail.map(([u, v]) => uvToScreen(u, v, rect));
-    const head = pts[pts.length - 1]!;
-    if (head[0] < -120 || head[0] > maxX + 120 || head[1] < -120 || head[1] > viewH + 120)
-      continue;
-
-    const left: [number, number][] = [];
-    const right: [number, number][] = [];
-    const widthScale = (0.82 + 0.15 * Math.min(zoom, 5.0)) * lifeEnv;
-    for (let i = 0; i < pts.length; i++) {
-      const frac = i / (pts.length - 1);
-      const p0 = pts[Math.max(0, i - 1)]!;
-      const p1 = pts[Math.min(pts.length - 1, i + 1)]!;
-      const dx = p1[0] - p0[0];
-      const dy = p1[1] - p0[1];
-      const l = Math.hypot(dx, dy) || 1;
-      const nx = -dy / l;
-      const ny = dx / l;
-      const profile = Math.pow(Math.sin(frac * Math.PI), 0.9) * (0.35 + 0.65 * frac);
-      const hw = w.maxW * profile * widthScale;
-      left.push([pts[i]![0] + nx * hw, pts[i]![1] + ny * hw]);
-      right.push([pts[i]![0] - nx * hw, pts[i]![1] - ny * hw]);
-    }
-    const pStart = pts[0]!;
-    const grad = ctx.createLinearGradient(pStart[0], pStart[1], head[0], head[1]);
-    const peakA = (isNight ? 0.8 : 0.76) * Math.pow(lifeEnv, 0.72);
-    if (w.tint === "aqua" || isNight) {
-      grad.addColorStop(0.0, "rgba(180,248,255,0)");
-      grad.addColorStop(0.42, `rgba(175,244,252,${(peakA * 0.64).toFixed(3)})`);
-      grad.addColorStop(0.84, `rgba(246,254,255,${peakA.toFixed(3)})`);
-      grad.addColorStop(1.0, "rgba(255,255,255,0)");
-    } else {
-      grad.addColorStop(0.0, "rgba(255,253,240,0)");
-      grad.addColorStop(0.42, `rgba(248,253,246,${(peakA * 0.62).toFixed(3)})`);
-      grad.addColorStop(0.84, `rgba(255,255,252,${peakA.toFixed(3)})`);
-      grad.addColorStop(1.0, "rgba(255,255,255,0)");
-    }
+  // 4. Curl-Noise Guiding Wind (Pure Ghost-of-Tsushima Wayfinding — Sole Route Force in Exploration!)
+  const windVis = (isPersonal ? 0.22 : 1) * (1 - graphFocus * 0.82);
+  if (windVis > 0.04) {
     ctx.save();
-    ctx.shadowColor = isNight ? "rgba(92,225,230,0.38)" : "rgba(255,255,246,0.38)";
-    ctx.shadowBlur = 4.5;
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(left[0]![0], left[0]![1]);
-    for (let i = 1; i < left.length; i++) ctx.lineTo(left[i]![0], left[i]![1]);
-    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i]![0], right[i]![1]);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  for (const lf of sim.windLeaves) {
-    const env = Math.sin(clamp01(lf.age / lf.life) * Math.PI);
-    if (env < 0.04) continue;
-    const [sx, sy] = uvToScreen(lf.u, lf.v, rect);
-    if (sx < -20 || sx > maxX + 20 || sy < -20 || sy > viewH + 20) continue;
-    const sz = lf.size * (0.68 + 0.14 * Math.min(zoom, 6.0)) * (0.55 + 0.45 * env);
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(lf.rot);
-    ctx.scale(1, Math.max(0.24, Math.abs(Math.cos(lf.rot * 1.15 + lf.flipPhase))));
-    ctx.globalAlpha = 0.86 * env;
-    ctx.fillStyle = isNight ? "#86efac" : lf.color;
-    ctx.strokeStyle = isNight ? "rgba(15,40,42,0.55)" : "rgba(42,58,24,0.52)";
-    ctx.lineWidth = 0.75;
-    ctx.beginPath();
-    ctx.moveTo(-sz, 0);
-    ctx.quadraticCurveTo(0, -sz * 0.54, sz, 0);
-    ctx.quadraticCurveTo(0, sz * 0.54, -sz, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
-
-  // ---- PERSONAL KNOWLEDGE RELATIONS (when viewing `我的知识` on the living island) ----
-  if (isPersonal && showRelations && personalNotes.length > 0) {
-    const focusNoteId =
-      hovered?.type === "personalNote"
-        ? hovered.id
-        : selected?.type === "personalNote"
-          ? selected.id
-          : null;
-    personalRelations.forEach((rel, idx) => {
-      const fn = personalNoteById.get(rel.fromId);
-      const tn = personalNoteById.get(rel.toId);
-      if (!fn || !tn) return;
-      const [x1, y1] = uvToScreen(fn.u, fn.v, rect);
-      const [x2, y2] = uvToScreen(tn.u, tn.v, rect);
-      const hi = focusNoteId === fn.id || focusNoteId === tn.id;
-      const color =
-        rel.kind === "prerequisite"
-          ? "#e6c67c"
-          : rel.kind === "application"
-            ? "#4ade80"
-            : "#a78bfa";
-      const label = hi
-        ? rel.kind === "prerequisite"
-          ? "先修"
-          : rel.kind === "application"
-            ? "应用"
-            : "相关"
-        : undefined;
-      drawCurvedRelation(
-        ctx,
-        x1,
-        y1,
-        x2,
-        y2,
-        color,
-        hi ? 2.4 : 1.6,
-        hi ? 0.94 : 0.72,
-        rel.kind === "related",
-        rel.kind === "related" ? "none" : "single",
-        idx % 2 === 0 ? 1 : -1,
-        label,
+    for (const w of sim.windWisps) {
+      if (w.age < 0 || w.trail.length < 5) continue;
+      const env = Math.sin(clamp01(w.age / w.life) * Math.PI);
+      if (env < 0.04) continue;
+      const pts = w.trail.map(([u, v]) => uvToPx(u, v, r));
+      const left: [number, number][] = [];
+      const right: [number, number][] = [];
+      const ws = (0.76 + 0.14 * Math.min(zoom, 5)) * env;
+      for (let i = 0; i < pts.length; i++) {
+        const f = i / (pts.length - 1);
+        const p0 = pts[Math.max(0, i - 1)]!;
+        const p1 = pts[Math.min(pts.length - 1, i + 1)]!;
+        const dx = p1[0] - p0[0];
+        const dy = p1[1] - p0[1];
+        const l = Math.hypot(dx, dy) || 1;
+        const nx = -dy / l;
+        const ny = dx / l;
+        const hw = w.maxW * Math.pow(Math.sin(f * Math.PI), 0.9) * (0.35 + 0.65 * f) * ws;
+        left.push([pts[i]![0] + nx * hw, pts[i]![1] + ny * hw]);
+        right.push([pts[i]![0] - nx * hw, pts[i]![1] - ny * hw]);
+      }
+      const pFirst = pts[0]!;
+      const pLast = pts[pts.length - 1]!;
+      const grad = ctx.createLinearGradient(pFirst[0], pFirst[1], pLast[0], pLast[1]);
+      const pk = 0.9 * Math.pow(env, 0.72) * windVis;
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(
+        0.45,
+        w.tint === "aqua" || isNight
+          ? `rgba(164,248,255,${(pk * 0.72).toFixed(3)})`
+          : `rgba(255,253,242,${(pk * 0.68).toFixed(3)})`,
       );
-    });
+      grad.addColorStop(0.84, `rgba(255,255,252,${pk.toFixed(3)})`);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.save();
+      ctx.shadowColor =
+        w.tint === "aqua" || isNight ? "rgba(108,232,240,0.42)" : "rgba(24,54,58,0.28)";
+      ctx.shadowBlur = 5;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(left[0]![0], left[0]![1]);
+      for (let i = 1; i < left.length; i++) ctx.lineTo(left[i]![0], left[i]![1]);
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i]![0], right[i]![1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const lf of sim.windLeaves) {
+      if (lf.age < 0) continue;
+      const env = Math.sin(clamp01(lf.age / lf.life) * Math.PI);
+      if (env < 0.04) continue;
+      const [sx, sy] = uvToPx(lf.u, lf.v, r);
+      const sz = lf.size * (0.68 + 0.13 * Math.min(zoom, 5));
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(lf.rot);
+      ctx.globalAlpha = 0.78 * env * windVis;
+      ctx.fillStyle = isNight ? "#86efac" : lf.color;
+      ctx.beginPath();
+      ctx.moveTo(-sz, 0);
+      ctx.quadraticCurveTo(0, -sz * 0.52, sz, 0);
+      ctx.quadraticCurveTo(0, sz * 0.52, -sz, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
-  // ---- REAL KNOWLEDGE RELATIONSHIP NETWORK (Course Prerequisite / Application / Contrast) ----
-  const courseRelFade = (1 - smooth01(zoom, 3.6, 5.2)) * (isPersonal ? 0.35 : 1);
-  if (showRelations && courseRelFade > 0.04) {
+  // 5. PURE ZERO-LINE EXPLORATION MODE!
+  // Relationship arcs ONLY appear when the user explicitly toggles `✦ 关系全景` (`graphFocus > 0.03`).
+  const courseRelFade = (1 - smooth01(zoom, 3.5, 5.0)) * graphFocus;
+  if (!isPersonal && courseRelFade > 0.03) {
     data.courseRelations.forEach((rel, idx) => {
-      const fromC = courseById.get(rel.fromCourseId);
-      const toC = courseById.get(rel.toCourseId);
-      if (!fromC || !toC) return;
-      if (data.hasEastFog && (fromC.ridge === "east" || toC.ridge === "east") && !unlockedEast) {
+      const fc = cMap.get(rel.fromCourseId);
+      const tc = cMap.get(rel.toCourseId);
+      if (!fc || !tc) return;
+      if (data.hasEastFog && (fc.ridge === "east" || tc.ridge === "east") && !unlockedEast) {
         return;
       }
-      const [x1, y1] = uvToScreen(fromC.u, fromC.v, rect);
-      const [x2, y2] = uvToScreen(toC.u, toC.v, rect);
-      const isConnected =
-        focusCourseId !== null &&
+      const [x1, y1] = uvToPx(fc.u, fc.v, r);
+      const [x2, y2] = uvToPx(tc.u, tc.v, r);
+      const isConn =
+        Boolean(focusCourseId) &&
         (rel.fromCourseId === focusCourseId || rel.toCourseId === focusCourseId);
       const color =
         rel.kind === "prerequisite"
-          ? "#e6c67c"
+          ? "#f2d07b"
           : rel.kind === "application"
-            ? "#4ade80"
-            : "#5ce1e6";
-      const baseAlpha =
-        focusCourseId !== null
-          ? isConnected
-            ? 0.92
-            : 0.14
-          : rel.kind === "prerequisite"
-            ? 0.54
-            : 0.36;
-      const width = isConnected ? 2.4 : rel.kind === "prerequisite" ? 1.6 : 1.3;
-      const label = isConnected
+            ? "#6ee7b7"
+            : "#7dd3fc";
+      const alpha = focusCourseId
+        ? isConn
+          ? 0.94
+          : 0.14
+        : rel.kind === "prerequisite"
+          ? 0.78
+          : 0.64;
+      const width = isConn ? 2.5 : rel.kind === "prerequisite" ? 1.85 : 1.45;
+      const lbl = isConn
         ? rel.kind === "prerequisite"
           ? "先修"
           : rel.kind === "application"
             ? "应用"
             : "对照"
         : undefined;
-      drawCurvedRelation(
+      drawRelArc(
         ctx,
         x1,
-        y1,
+        y1 - 24,
         x2,
-        y2,
+        y2 - 24,
         color,
         width,
-        baseAlpha * courseRelFade,
+        alpha * courseRelFade,
         rel.kind === "contrast",
         rel.kind === "contrast" ? "double" : "single",
         idx % 2 === 0 ? 1 : -1,
-        label,
+        lbl,
       );
     });
   }
 
-  // ---- LESSON-LEVEL KNOWLEDGE RELATIONSHIPS (Within-Course Progression + Cross-Course Application/Contrast) ----
-  const lessonRelVis = smooth01(zoom, 2.95, 4.1) * (1 - microT * 0.65);
-  if (showRelations && lessonRelVis > 0.04) {
-    // 1. Within-course lesson sequence (L1 -> L2 -> L3)
-    for (const c of data.courses) {
-      if (c.ridge === "east" && !unlockedEast) continue;
-      for (let i = 0; i < c.lessons.length - 1; i++) {
-        const a = c.lessons[i]!;
-        const b = c.lessons[i + 1]!;
-        const [x1, y1] = uvToScreen(a.u, a.v, rect);
-        const [x2, y2] = uvToScreen(b.u, b.v, rect);
-        if (
-          Math.max(x1, x2) < -40 ||
-          Math.min(x1, x2) > maxX + 40 ||
-          Math.max(y1, y2) < -40 ||
-          Math.min(y1, y2) > viewH + 40
-        ) {
-          continue;
-        }
-        const hi =
-          focusLessonId === a.id ||
-          focusLessonId === b.id ||
-          focusCourseId === c.id;
-        drawCurvedRelation(
-          ctx,
-          x1,
-          y1,
-          x2,
-          y2,
-          "#e6c67c",
-          hi ? 1.7 : 1.15,
-          (hi ? 0.68 : 0.34) * lessonRelVis,
-          false,
-          "single",
-          0.6,
-        );
-      }
-    }
-
-    // 2. Real intra-domain cross-lesson Application / Contrast arcs
-    data.links.forEach((lk, idx) => {
-      if (lk.fromDomainId !== data.domainId || lk.toDomainId !== data.domainId) return;
-      const fl = lessonById.get(lk.fromLessonId);
-      const tl = lessonById.get(lk.toLessonId);
-      if (!fl || !tl) return;
-      if (data.hasEastFog && (fl.ridge === "east" || tl.ridge === "east") && !unlockedEast) return;
-      const [x1, y1] = uvToScreen(fl.u, fl.v, rect);
-      const [x2, y2] = uvToScreen(tl.u, tl.v, rect);
-      const hi =
-        focusLessonId !== null &&
-        (lk.fromLessonId === focusLessonId || lk.toLessonId === focusLessonId);
-      const color = lk.kind === "application" ? "#4ade80" : "#5ce1e6";
-      drawCurvedRelation(
+  if (isPersonal && graphFocus > 0.03 && personalNotes.length) {
+    personalRelations.forEach((rel, idx) => {
+      const fn = pNoteMap.get(rel.fromId);
+      const tn = pNoteMap.get(rel.toId);
+      if (!fn || !tn) return;
+      const [x1, y1] = uvToPx(fn.u, fn.v, r);
+      const [x2, y2] = uvToPx(tn.u, tn.v, r);
+      const isConn =
+        Boolean(focusNoteId) && (rel.fromId === focusNoteId || rel.toId === focusNoteId);
+      const color =
+        rel.kind === "prerequisite"
+          ? "#f2d07b"
+          : rel.kind === "application"
+            ? "#6ee7b7"
+            : "#7dd3fc";
+      const alpha = (focusNoteId ? (isConn ? 0.96 : 0.2) : 0.88) * graphFocus;
+      const lbl =
+        rel.kind === "prerequisite" ? "先修" : rel.kind === "application" ? "应用" : "相关";
+      drawRelArc(
         ctx,
         x1,
-        y1,
+        y1 - 26,
         x2,
-        y2,
+        y2 - 26,
         color,
-        hi ? 2.4 : 1.25,
-        (hi ? 0.92 : focusLessonId ? 0.14 : 0.42) * lessonRelVis,
+        isConn ? 2.6 : 1.9,
+        alpha,
+        rel.kind === "related",
+        rel.kind === "related" ? "none" : "single",
+        idx % 2 === 0 ? 1 : -1,
+        lbl,
+      );
+    });
+  }
+
+  const lessonRelA = smooth01(zoom, 2.95, 4.1) * (1 - microT * 0.7) * graphFocus;
+  if (lessonRelA > 0.03) {
+    data.links.forEach((lk, idx) => {
+      if (lk.fromDomainId !== data.domainId || lk.toDomainId !== data.domainId) return;
+      const fl = lMap.get(lk.fromLessonId);
+      const tl = lMap.get(lk.toLessonId);
+      if (!fl || !tl) return;
+      const isConn =
+        Boolean(focusLessonId) &&
+        (lk.fromLessonId === focusLessonId || lk.toLessonId === focusLessonId);
+      const [x1, y1] = uvToPx(fl.u, fl.v, r);
+      const [x2, y2] = uvToPx(tl.u, tl.v, r);
+      const color = lk.kind === "application" ? "#6ee7b7" : "#7dd3fc";
+      drawRelArc(
+        ctx,
+        x1,
+        y1 - 22,
+        x2,
+        y2 - 22,
+        color,
+        isConn ? 2.3 : 1.5,
+        (isConn ? 0.94 : 0.55) * lessonRelA,
         lk.kind !== "application",
         lk.kind === "application" ? "single" : "double",
         idx % 2 === 0 ? 1 : -1,
-        hi ? (lk.kind === "application" ? "应用" : "对照") : undefined,
+        isConn ? (lk.kind === "application" ? "应用" : "对照") : undefined,
       );
     });
   }
 
-  // ---- INTERACTIVE LANDMARKS, WAYPOINTS & CLOSE-ZOOM REAL CONCEPT RING ----
+  // 6. INTERACTIVE FLOATING TARGET LANDMARKS (TARGET-FIRST HIERARCHY!)
   const hits: IslandHitNode[] = [];
-  const placed: { x: number; y: number; w: number; h: number }[] = [];
-
-  // 4 Neighboring Domain Ports
-  const portA = 1 - smooth01(zoom, 2.1, 3.0);
-  if (portA > 0.06) {
-    for (const pt of data.ports) {
-      const [sx, sy] = uvToScreen(pt.u, pt.v, rect);
-      if (sx < 40 || sx > maxSafeX || sy < 72 || sy > viewH - 96) continue;
-      const isHi =
-        (hovered?.type === "port" && hovered.id === pt.domainId) ||
-        (selected?.type === "port" && selected.id === pt.domainId);
-      ctx.save();
-      ctx.globalAlpha = portA;
-      drawDomainCrestPort(ctx, sx, sy, pt.domainId, pt.color, isHi);
-      ctx.restore();
-      drawPlaque(
-        ctx,
-        pt.name,
-        sx,
-        sy + 22,
-        "600 10.5px system-ui, sans-serif",
-        pt.color,
-        portA * 0.92,
-        placed,
-        false,
-        false,
-      );
-      hits.push({ type: "port", id: pt.domainId, data: pt, sx, sy, r: 18, prio: 8 });
-    }
+  const placed: LabelBox[] = [
+    { x: 0, y: 0, w: 360, h: 124 },
+    { x: 0, y: viewH - 80, w: 380, h: 80 },
+    { x: viewW - 290, y: viewH - 84, w: 290, h: 84 },
+  ];
+  if (drawerInsetRight > 0) {
+    placed.push({ x: viewW - drawerInsetRight, y: 0, w: drawerInsetRight, h: viewH });
   }
 
-  // Tier 1 & 2 Course Crests & Watchtower Spires
-  for (const c of data.courses) {
-    const locked = data.hasEastFog && c.ridge === "east" && !unlockedEast;
-    if (locked && !c.isRoot) continue;
-    const cs = courseState.get(c.id)!;
-    const prog = courseProgress[c.id] ?? 0;
-    const cSig = signalsByCourseId.get(c.id);
-    const hasPersonalTouch =
-      prog >= 1 || (cSig?.noteCount ?? 0) > 0 || (cSig?.blockerCount ?? 0) > 0;
-    const personalDim = isPersonal && !hasPersonalTouch ? 0.36 : 1;
-    const iconA = (locked ? 1 : cs.parentIconA) * personalDim;
-    if (iconA < 0.04) continue;
-    const [sx, sy] = uvToScreen(c.u, c.v, rect);
-    if (sx < 44 || sx > maxSafeX || sy < 74 || sy > viewH - 96) continue;
-    const isSel = selected?.type === "course" && selected.id === c.id;
-    const isWT = c.id === windTargetCourseId;
+  const inCornerHud = (x: number, y: number) =>
+    (x < 340 && y < 118) ||
+    (x < 350 && y > viewH - 84) ||
+    (x > viewW - 285 && y > viewH - 84);
 
-    ctx.save();
-    ctx.globalAlpha = iconA;
-    if (c.kind === "statue") {
-      drawWatchtowerSpire(ctx, sx, sy, !locked, isSel || isWT, tSec);
-    } else {
-      drawCourseCrest(
-        ctx,
-        sx,
-        sy,
-        c.id,
-        Boolean(c.labTitle),
-        courseProgress[c.id] ?? 0,
-        isSel || isWT,
-        0.84 + 0.16 * iconA,
-      );
-    }
-    ctx.restore();
-
-    const lbl =
-      locked && c.isRoot
-        ? `${c.shortLabel} · 解锁东麓`
-        : isWT
-          ? `༄ ${c.shortLabel}`
-          : c.shortLabel;
-    drawPlaque(
-      ctx,
-      lbl,
-      sx,
-      sy + (c.kind === "statue" ? 19 : 25),
-      "700 11.4px system-ui, sans-serif",
-      locked ? "#fdba74" : isWT ? "#7df9ff" : "#f6edd8",
-      iconA,
-      placed,
-      isWT || isSel || c.kind === "statue",
-      true,
-    );
-    hits.push({
-      type: "course",
-      id: c.id,
-      data: c,
-      sx,
-      sy,
-      r: 22,
-      prio: c.kind === "statue" ? 14 : 11,
-    });
-  }
-
-  // Tier 3 Lesson Waypoints & Receded Territory Watermarks
-  for (const c of data.courses) {
-    const cs = courseState.get(c.id)!;
-    if ((data.hasEastFog && c.ridge === "east" && !unlockedEast) || cs.childT < 0.14) continue;
-    const childA = smooth01(cs.childT, 0.14, 0.78);
-    const [cx, cy] = uvToScreen(c.u, c.v, rect);
-    const wmY = cy - 0.072 * rect.h;
-    if (
-      cx > 60 &&
-      cx < maxSafeX &&
-      wmY > 74 &&
-      wmY < viewH - 94 &&
-      childA * (1 - microT * 0.72) > 0.1
-    ) {
-      ctx.save();
-      ctx.globalAlpha = 0.88 * childA * (1 - microT * 0.72);
-      ctx.font = "700 13.5px ui-serif, Georgia, system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = "rgba(14,20,28,0.78)";
-      ctx.strokeText(`〔 ${c.shortLabel} 〕`, cx, wmY);
-      ctx.fillStyle = "#f4dfb0";
-      ctx.fillText(`〔 ${c.shortLabel} 〕`, cx, wmY);
-      ctx.restore();
-    }
-    for (const l of c.lessons) {
-      const [lx, ly] = uvToScreen(l.u, l.v, rect);
-      if (lx < 40 || lx > maxSafeX || ly < 74 || ly > viewH - 96) continue;
-      const isMicro =
-        activeMicroLesson !== null && activeMicroLesson.id === l.id && microT > 0.08;
-      const la = isMicro ? 1 : childA * (1 - microT * 0.68);
-      if (la < 0.08) continue;
-      drawLessonWaypoint(
-        ctx,
-        lx,
-        ly,
-        lessonProgress[l.id] ?? 0,
-        signalsByLessonId.get(l.id),
-        selected?.type === "lesson" && selected.id === l.id,
-        hovered?.type === "lesson" && hovered.id === l.id,
-        la,
-        tSec,
-      );
-      if (!(isMicro && microT > 0.35)) {
-        drawPlaque(
-          ctx,
-          `L${l.index} ${l.shortLabel}`,
-          lx,
-          ly + 21,
-          "700 11.2px system-ui, sans-serif",
-          "#f6edd8",
-          la,
-          placed,
-          selected?.type === "lesson" && selected.id === l.id,
-          isMicro,
-        );
-      }
-      hits.push({ type: "lesson", id: l.id, data: l, sx: lx, sy: ly, r: 20, prio: 15 });
-    }
-  }
-
-  // Close-Zoom Organic Terrain-Scattered Concept Landmarks & Wooden Signpost Bridges (ZERO mechanical radar rings!)
-  if (activeMicroLesson && microT > 0.05) {
-    const l = activeMicroLesson;
-    const [lcx, lcy] = uvToScreen(l.u, l.v, rect);
-    const easeM = 1 - Math.pow(1 - microT, 2.2);
-    const lessonSig = signalsByLessonId.get(l.id);
-
-    // Organic asymmetric meadow/trail pocket offsets (varied distances & angles, NEVER a symmetric circle!)
-    const organicPockets: readonly [number, number][] = [
-      [-118, -52],
-      [96, -78],
-      [134, 34],
-      [-92, 74],
-      [26, -124],
-      [-136, 18],
-    ];
-    const seedRot = ((l.seed * 0.43) % 0.7) - 0.35;
-    const cosS = Math.cos(seedRot);
-    const sinS = Math.sin(seedRot);
-
-    const concepts = l.conceptNodes.slice(0, 6);
-    const conceptPts = concepts.map((cn, idx) => {
-      const [ox, oy] = organicPockets[idx % organicPockets.length]!;
-      const rx = (ox * cosS - oy * sinS) * easeM;
-      const ry = (ox * sinS + oy * cosS) * easeM;
-      // Gently clamp inside viewport safe area so NO landmark or plaque ever clips
-      const sx = Math.max(76, Math.min(maxSafeX - 58, lcx + rx));
-      const sy = Math.max(88, Math.min(viewH - 96, lcy + ry));
-      return {
-        ...cn,
-        lesson: l,
-        sx,
-        sy,
-      };
-    });
-
-    // Organic curved hand-inked footpaths linking the lesson shrine to each concept landmark (NO straight spokes, NO circle!)
-    for (let idx = 0; idx < conceptPts.length; idx++) {
-      const cp = conceptPts[idx]!;
-      const dx = cp.sx - lcx;
-      const dy = cp.sy - lcy;
-      const dist = Math.hypot(dx, dy) || 1;
-      const bend = (idx % 2 === 0 ? 1 : -1) * Math.min(28, dist * 0.22);
-      const mx = (lcx + cp.sx) * 0.5 - (dy / dist) * bend;
-      const my = (lcy + cp.sy) * 0.5 + (dx / dist) * bend;
-
-      ctx.save();
-      ctx.globalAlpha = microT * 0.72;
-      ctx.strokeStyle = isNight ? "rgba(130, 224, 232, 0.55)" : "rgba(78, 56, 30, 0.58)";
-      ctx.lineWidth = 1.65;
-      ctx.lineCap = "round";
-      ctx.setLineDash([4.5, 5.5]);
-      ctx.beginPath();
-      ctx.moveTo(lcx, lcy);
-      ctx.quadraticCurveTo(mx, my, cp.sx, cp.sy);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-
-    // Real cross-lesson knowledge relationships drawn as organic wooden RPG signposts pointing toward target course/lesson
-    const realLinks = data.links
-      .filter((x) => x.fromLessonId === l.id || x.toLessonId === l.id)
-      .slice(0, 3);
-    const usedAngles: number[] = [];
-    realLinks.forEach((lnk, idx) => {
-      const isF = lnk.fromLessonId === l.id;
-      const otherLessonId = isF ? lnk.toLessonId : lnk.fromLessonId;
-      const otherCourseId = isF ? lnk.toCourseId : lnk.fromCourseId;
-      const otherDomainId = isF ? lnk.toDomainId : lnk.fromDomainId;
-      const otherLesson = lessonById.get(otherLessonId);
-      const otherCourse = courseById.get(otherCourseId);
-      const otherPort = data.ports.find((p) => p.domainId === otherDomainId);
-
-      let ang = idx * 1.45 + 0.35;
-      if (otherLesson) {
-        const [tx, ty] = uvToScreen(otherLesson.u, otherLesson.v, rect);
-        ang = Math.atan2(ty - lcy, tx - lcx);
-      } else if (otherCourse) {
-        const [tx, ty] = uvToScreen(otherCourse.u, otherCourse.v, rect);
-        ang = Math.atan2(ty - lcy, tx - lcx);
-      } else if (otherPort) {
-        const [tx, ty] = uvToScreen(otherPort.u, otherPort.v, rect);
-        ang = Math.atan2(ty - lcy, tx - lcx);
-      }
-      for (const ua of usedAngles) {
-        if (Math.abs(Math.atan2(Math.sin(ang - ua), Math.cos(ang - ua))) < 0.55) {
-          ang += 0.6;
-        }
-      }
-      usedAngles.push(ang);
-
-      let signDist = 192 * easeM;
-      let px = Math.max(84, Math.min(maxSafeX - 72, lcx + Math.cos(ang) * signDist));
-      let py = Math.max(92, Math.min(viewH - 96, lcy + Math.sin(ang) * signDist));
-      // Keep wooden signpost comfortably separated from nearby concept landmarks
-      for (const cp of conceptPts) {
-        if (Math.hypot(px - cp.sx, py - cp.sy) < 68) {
-          signDist += 44;
-          px = Math.max(84, Math.min(maxSafeX - 72, lcx + Math.cos(ang) * signDist));
-          py = Math.max(92, Math.min(viewH - 96, lcy + Math.sin(ang) * signDist));
-        }
-      }
-      const app = lnk.kind === "application";
-      const color = app ? "#4ade80" : "#5ce1e6";
-
-      drawCurvedRelation(
-        ctx,
-        lcx,
-        lcy,
-        px,
-        py,
-        color,
-        2.0,
-        0.88 * microT,
-        !app,
-        app ? "single" : "double",
-        0.35,
-      );
-      drawRelationSignpost(ctx, px, py, app, microT);
-
-      const otherCourseLabel =
-        otherDomainId === data.domainId
-          ? otherCourse?.shortLabel ?? (isF ? lnk.toCourseTitle : lnk.fromCourseTitle)
-          : isF
-            ? lnk.toDomainName
-            : lnk.fromDomainName;
-      const otherLessonTag = otherLesson ? `·L${otherLesson.index}` : "";
-      drawPlaque(
-        ctx,
-        `${app ? "应用" : "对照"} · ${otherCourseLabel}${otherLessonTag}`,
-        px,
-        py + 21,
-        "700 10.5px system-ui, sans-serif",
-        app ? "#86efac" : "#67e8f9",
-        microT,
-        placed,
-        true,
-        true,
-      );
-      hits.push({ type: "microLink", id: lnk.id, data: lnk, sx: px, sy: py, r: 19, prio: 22 });
-    });
-
-    for (const cp of conceptPts) {
-      const isSelConcept = selected?.type === "concept" && selected.id === cp.id;
-      const isHiConcept = hovered?.type === "concept" && hovered.id === cp.id;
-      drawConceptLandmark(
-        ctx,
-        cp.sx,
-        cp.sy,
-        cp.iconKind,
-        isSelConcept,
-        isHiConcept,
-        microT,
-        tSec,
-      );
-
-      drawPlaque(
-        ctx,
-        cp.title,
-        cp.sx,
-        cp.sy + 21,
-        "600 11px system-ui, sans-serif",
-        "#f6edd8",
-        microT,
-        placed,
-        isSelConcept || isHiConcept,
-        true,
-      );
-      hits.push({ type: "concept", id: cp.id, data: cp, sx: cp.sx, sy: cp.sy, r: 20, prio: 20 });
-    }
-
-    const badgeSuffix =
-      lessonSig && (lessonSig.noteCount > 0 || lessonSig.blockerCount > 0)
-        ? ` · ${lessonSig.noteCount > 0 ? `${lessonSig.noteCount}记` : ""}${lessonSig.noteCount > 0 && lessonSig.blockerCount > 0 ? " " : ""}${lessonSig.blockerCount > 0 ? `${lessonSig.blockerCount}卡` : ""}`
-        : "";
-    drawPlaque(
-      ctx,
-      `${l.courseShort} · L${l.index} ${l.shortLabel}${badgeSuffix}`,
-      lcx,
-      lcy + 25,
-      "700 11.5px system-ui, sans-serif",
-      "#f6edd8",
-      microT,
-      placed,
-      true,
-      true,
-    );
-  }
-
-  // ---- PERSONAL KNOWLEDGE BEACONS (rendered brightly in `我的知识` mode!) ----
-  if (isPersonal && personalNotes.length > 0) {
+  // Personal Knowledge Star Beacons (primary floating focus in `我的知识`)
+  if (isPersonal && personalNotes.length) {
     for (const pn of personalNotes) {
-      const [sx, sy] = uvToScreen(pn.u, pn.v, rect);
-      if (sx < 36 || sx > maxSafeX || sy < 68 || sy > viewH - 86) continue;
-      const isSel = selected?.type === "personalNote" && selected.id === pn.id;
-      const isHov = hovered?.type === "personalNote" && hovered.id === pn.id;
-      const pulse = 0.78 + Math.sin(tSec * 2.8 + sx * 0.03) * 0.22;
-
-      ctx.save();
-      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, isSel || isHov ? 28 : 20);
-      glow.addColorStop(0, `rgba(125, 249, 255, ${(0.55 * pulse).toFixed(3)})`);
-      glow.addColorStop(0.55, `rgba(167, 139, 250, ${(0.24 * pulse).toFixed(3)})`);
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(sx, sy, isSel || isHov ? 28 : 20, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.translate(sx, sy);
-      ctx.fillStyle = "rgba(14, 22, 36, 0.96)";
-      ctx.strokeStyle = isSel || isHov ? "#ffffff" : "#7df9ff";
-      ctx.lineWidth = isSel || isHov ? 2.4 : 1.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -11);
-      ctx.lineTo(10, 0);
-      ctx.lineTo(0, 11);
-      ctx.lineTo(-10, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = pn.blockerCount > 0 ? "#fb7185" : "#a78bfa";
-      ctx.beginPath();
-      ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      const shortTitle =
-        pn.title.length > 14 ? `${pn.title.slice(0, 14)}…` : pn.title;
-      drawPlaque(
+      const [sx, sy] = uvToPx(pn.u, pn.v, r);
+      if (sx < 36 || sx > viewW - 36 || sy < 72 || sy > viewH - 72 || inCornerHud(sx, sy)) continue;
+      const isHi =
+        (selected?.type === "personalNote" && selected.id === pn.id) ||
+        (hovered?.type === "personalNote" && hovered.id === pn.id);
+      const hiT = stepLift(markerLift, `pn:${pn.id}`, isHi ? 1 : 0);
+      const fh = drawPersonalStarPin(ctx, sx, sy, pn.blockerCount > 0, hiT, 1, tSec);
+      const st = pn.title.length > 14 ? `${pn.title.slice(0, 14)}…` : pn.title;
+      drawCartoLabel(
         ctx,
-        `${pn.domainTitle} · ${shortTitle}`,
+        st,
         sx,
-        sy + 21,
-        "700 11px system-ui, sans-serif",
-        "#e0f9ff",
-        0.98,
+        sy + 16,
+        "600 12.2px system-ui, sans-serif",
+        "#dcfcff",
+        1,
         placed,
-        isSel || isHov,
+        hiT,
         true,
       );
       hits.push({
@@ -2324,11 +1704,263 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
         id: pn.id,
         data: pn,
         sx,
-        sy,
-        r: 20,
-        prio: 24,
+        sy: sy - fh,
+        r: 26,
+        prio: 25,
       });
     }
+  }
+
+  // Coastal Harbors (quiet tertiary peripheral anchors)
+  const portA = (1 - smooth01(zoom, 2.0, 2.9)) * (isPersonal ? 0.24 : 0.78);
+  if (portA > 0.05) {
+    for (const pt of data.ports) {
+      const [sx, sy] = uvToPx(pt.u, pt.v, r);
+      if (sx < 36 || sx > viewW - 36 || sy < 68 || sy > viewH - 76 || inCornerHud(sx, sy)) continue;
+      const isHi =
+        (hovered?.type === "port" && hovered.id === pt.domainId) ||
+        (selected?.type === "port" && selected.id === pt.domainId);
+      const hiT = stepLift(markerLift, `port:${pt.domainId}`, isHi ? 1 : 0);
+      drawHarborCompass(ctx, sx, sy, hiT, portA);
+      drawCartoLabel(
+        ctx,
+        pt.name,
+        sx,
+        sy + 19,
+        "600 10.8px system-ui, sans-serif",
+        "#d8c494",
+        portA * 0.88,
+        placed,
+        hiT,
+        false,
+      );
+      hits.push({ type: "port", id: pt.domainId, data: pt, sx, sy, r: 19, prio: 8 });
+    }
+  }
+
+  // Course Floating Targets (Genshin Statue Spires + 3D Sculpted Floating Domain Crests)
+  for (const c of data.courses) {
+    const locked = data.hasEastFog && c.ridge === "east" && !unlockedEast;
+    if (locked && !c.isRoot) continue;
+    const cs = courseState.get(c.id)!;
+    const prog = courseProgress[c.id] ?? 0;
+    const isSel = selected?.type === "course" && selected.id === c.id;
+    const isHov = hovered?.type === "course" && hovered.id === c.id;
+    const isWT = c.id === windTargetCourseId && !isPersonal;
+    const isResonant = Boolean(focusCourseId && connectedCourses.has(c.id) && !isSel && !isHov);
+
+    let dim = 1;
+    if (isPersonal) dim = prog > 0 ? 0.28 : 0.18;
+    if (focusCourseId && !connectedCourses.has(c.id) && !isSel) dim *= 0.3;
+
+    const iconA = (locked ? 1 : cs.parentIconA) * dim;
+    if (iconA < 0.05) continue;
+    const [sx, sy] = uvToPx(c.u, c.v, r);
+    if (sx < 40 || sx > viewW - 40 || sy < 72 || sy > viewH - 76 || inCornerHud(sx, sy)) continue;
+
+    const hiT = stepLift(markerLift, `course:${c.id}`, isSel || isHov ? 1 : 0);
+    const fh =
+      c.kind === "statue"
+        ? drawStatueSpire(ctx, sx, sy, !locked, hiT, isWT, iconA, tSec)
+        : drawDomainEmblem(
+            ctx,
+            sx,
+            sy,
+            prog,
+            Boolean(c.labTitle),
+            hiT,
+            isWT,
+            isResonant,
+            iconA,
+            tSec,
+          );
+
+    const lbl = locked && c.isRoot ? `${c.shortLabel} · 解锁东麓` : c.shortLabel;
+    const lblCol = locked ? "#fbd088" : isWT || isResonant ? "#aef8ff" : "#fbf4e2";
+    const forceLbl = !isPersonal && (c.isRoot || isSel || isHov || isWT || isResonant);
+    drawCartoLabel(
+      ctx,
+      lbl,
+      sx,
+      sy + 16,
+      "700 12.6px system-ui, sans-serif",
+      lblCol,
+      iconA,
+      placed,
+      hiT,
+      forceLbl,
+    );
+    hits.push({
+      type: "course",
+      id: c.id,
+      data: c,
+      sx,
+      sy: sy - fh,
+      r: 26,
+      prio: c.kind === "statue" ? 14 : 11,
+    });
+  }
+
+  // Lesson Floating Teleport Crystals (3.0x+)
+  for (const c of data.courses) {
+    const cs = courseState.get(c.id)!;
+    if ((data.hasEastFog && c.ridge === "east" && !unlockedEast) || cs.childT < 0.14) continue;
+    const childA = smooth01(cs.childT, 0.14, 0.78);
+    const [cx, cy] = uvToPx(c.u, c.v, r);
+    const wmY = cy - 0.068 * r.h;
+    if (
+      cx > 50 &&
+      cx < viewW - 50 &&
+      wmY > 70 &&
+      wmY < viewH - 80 &&
+      !inCornerHud(cx, wmY) &&
+      childA * (1 - microT * 0.75) > 0.08
+    ) {
+      drawCartoLabel(
+        ctx,
+        `〔 ${c.shortLabel} 〕`,
+        cx,
+        wmY,
+        "700 14.5px ui-serif, 'Songti SC', Georgia, serif",
+        "#f5e2b5",
+        childA * (1 - microT * 0.75) * 0.9,
+        placed,
+        0,
+        false,
+      );
+    }
+    for (const l of c.lessons) {
+      const [lx, ly] = uvToPx(l.u, l.v, r);
+      if (lx < 36 || lx > viewW - 36 || ly < 70 || ly > viewH - 76 || inCornerHud(lx, ly)) continue;
+      const isMicro = Boolean(microLesson && microLesson.id === l.id && microT > 0.08);
+      const la = isMicro ? 1 : childA * (1 - microT * 0.76);
+      if (la < 0.06) continue;
+      const lp = lessonProgress[l.id] ?? 0;
+      const sig = signalsByLessonId.get(l.id);
+      const hasNote = (sig?.noteCount ?? 0) > 0;
+      const hasBlocker = (sig?.blockerCount ?? 0) > 0;
+      const isHi =
+        (selected?.type === "lesson" && selected.id === l.id) ||
+        (hovered?.type === "lesson" && hovered.id === l.id);
+      const hiT = stepLift(markerLift, `lesson:${l.id}`, isHi ? 1 : 0);
+      const fh = drawTeleportStar(
+        ctx,
+        lx,
+        ly,
+        lp,
+        hasNote,
+        hasBlocker,
+        hiT,
+        isMicro && microT > 0.35,
+        la,
+        tSec,
+      );
+      if (!(isMicro && microT > 0.35)) {
+        drawCartoLabel(
+          ctx,
+          `L${l.index} ${l.shortLabel}`,
+          lx,
+          ly + 16,
+          "700 12px system-ui, sans-serif",
+          "#fbf4e2",
+          la,
+          placed,
+          hiT,
+          isHi,
+        );
+      }
+      hits.push({
+        type: "lesson",
+        id: l.id,
+        data: l,
+        sx: lx,
+        sy: ly - fh,
+        r: 25,
+        prio: 15,
+      });
+    }
+  }
+
+  // Close-Zoom Elevated Floating Reliquary Concept Medallions (ZERO spiderweb lines! ZERO cutting arrows!)
+  if (microLesson && microT > 0.05) {
+    const l = microLesson;
+    const [lcx, lcy] = uvToPx(l.u, l.v, r);
+    const easeM = 1 - Math.pow(1 - microT, 2.2);
+    const pockets: [number, number][] = [
+      [-176, -64],
+      [158, -92],
+      [178, 52],
+      [-148, 98],
+      [14, -154],
+      [-180, 28],
+    ];
+    const rot = ((l.seed * 0.43) % 0.48) - 0.24;
+    const csR = Math.cos(rot);
+    const snR = Math.sin(rot);
+    const allKinds: ConceptIconKind[] = [
+      "scale",
+      "shield",
+      "scroll",
+      "gear",
+      "vortex",
+      "crystal",
+      "lantern",
+    ];
+    const usedKinds = new Set<ConceptIconKind>();
+
+    const cPts = l.conceptNodes.slice(0, 6).map((cn, i) => {
+      const [ox, oy] = pockets[i % pockets.length]!;
+      const sx = Math.max(96, Math.min(viewW - 96, lcx + (ox * csR - oy * snR) * easeM));
+      const sy = Math.max(118, Math.min(viewH - 96, lcy + (ox * snR + oy * csR) * easeM));
+      let iconKind: ConceptIconKind = cn.iconKind;
+      if (usedKinds.has(iconKind)) {
+        iconKind = allKinds.find((k) => !usedKinds.has(k)) ?? iconKind;
+      }
+      usedKinds.add(iconKind);
+      return { ...cn, iconKind, lesson: l, sx, sy, idx: i };
+    });
+
+    for (const cp of cPts) {
+      const isHi =
+        (selected?.type === "concept" && selected.id === cp.id) ||
+        (hovered?.type === "concept" && hovered.id === cp.id);
+      const hiT = stepLift(markerLift, `concept:${cp.id}`, isHi ? 1 : 0);
+      const fh = drawConceptMedallion(ctx, cp.sx, cp.sy, cp.iconKind, hiT, microT, tSec, cp.idx);
+      drawCartoLabel(
+        ctx,
+        cp.title,
+        cp.sx,
+        cp.sy + 17,
+        "700 12.6px system-ui, sans-serif",
+        "#fff9eb",
+        microT,
+        placed,
+        hiT,
+        true,
+      );
+      hits.push({
+        type: "concept",
+        id: cp.id,
+        data: cp,
+        sx: cp.sx,
+        sy: cp.sy - fh,
+        r: 26,
+        prio: 20,
+      });
+    }
+
+    drawCartoLabel(
+      ctx,
+      `${l.courseShort} · L${l.index} ${l.shortLabel}`,
+      lcx,
+      lcy + 18,
+      "700 13.2px system-ui, sans-serif",
+      "#f8dc88",
+      microT,
+      placed,
+      1,
+      true,
+    );
   }
 
   return hits;

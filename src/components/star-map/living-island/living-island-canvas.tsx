@@ -101,7 +101,9 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
     const solarAnimRef = useRef({
       night: solar.nightFactor,
       twilight: solar.warmTwilight,
+      graphFocus: showRelations ? 1 : 0,
     });
+    const markerLiftRef = useRef<Map<string, number>>(new Map());
     const eastAnimRef = useRef<{ start: number; dur: number } | null>(null);
     const hitsRef = useRef<IslandHitNode[]>([]);
     const hoveredRef = useRef<IslandHitNode | null>(null);
@@ -111,9 +113,10 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       dpr: 1,
       baseMapW: 1000,
       baseMapH: 556,
-      openCenterX: 440,
+      openCenterX: 600,
+      targetCenterX: 600,
       openCenterY: 380,
-      drawerInsetRight: 372,
+      drawerInsetRight: 0,
     });
 
     const propsRef = useRef({
@@ -237,12 +240,12 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         glRenderer.resize(glCanvas.width, glCanvas.height);
 
         const drawerInsetRight =
-          viewW > 960 && propsRef.current.drawerOpen ? 368 : 0;
-        const openW = viewW - drawerInsetRight;
-        const openCenterX = openW * 0.5;
-        const openCenterY = viewH * 0.51;
-        const fitW = openW * 1.02;
-        const fitH = (viewH - 80) * 1.02;
+          viewW > 960 && propsRef.current.drawerOpen ? 356 : 0;
+        const targetCenterX = (viewW - drawerInsetRight) * 0.5;
+        const openCenterY = viewH * 0.505;
+        // Always fit to 100% fullscreen viewport so opening a slide-out card glides camera rather than shrinking the world
+        const fitW = viewW * 1.03;
+        const fitH = viewH * 1.03;
         let baseMapW: number;
         let baseMapH: number;
         if (fitW / fitH > ISLAND_ASPECT) {
@@ -258,7 +261,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           dpr,
           baseMapW,
           baseMapH,
-          openCenterX,
+          openCenterX: targetCenterX,
+          targetCenterX,
           openCenterY,
           drawerInsetRight,
         };
@@ -370,11 +374,6 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         e.preventDefault();
         const [sx, sy] = toLocal(e);
         const l = layoutRef.current;
-        const desiredInset = l.viewW > 960 && propsRef.current.drawerOpen ? 368 : 0;
-        if (desiredInset !== l.drawerInsetRight) {
-          l.drawerInsetRight = desiredInset;
-          l.openCenterX = (l.viewW - desiredInset) * 0.5;
-        }
         const mr = computeRect();
         const mu = (sx - mr.x0) / mr.w;
         const mv = (sy - mr.y0) / mr.h;
@@ -419,15 +418,17 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           simRef.current?.step(dt, tSec);
         }
 
-        // Smooth real-time solar lighting interpolation
+        // Smooth real-time solar lighting & Outer-Wilds relation panorama interpolation
         solarAnimRef.current.night +=
           (p.solar.nightFactor - solarAnimRef.current.night) * 0.06;
         solarAnimRef.current.twilight +=
           (p.solar.warmTwilight - solarAnimRef.current.twilight) * 0.06;
+        solarAnimRef.current.graphFocus +=
+          ((p.showRelations ? 1 : 0) - solarAnimRef.current.graphFocus) * 0.10;
 
-        camRef.current.u += (tgtRef.current.u - camRef.current.u) * 0.14;
-        camRef.current.v += (tgtRef.current.v - camRef.current.v) * 0.14;
-        camRef.current.zoom += (tgtRef.current.zoom - camRef.current.zoom) * 0.14;
+        camRef.current.u += (tgtRef.current.u - camRef.current.u) * 0.13;
+        camRef.current.v += (tgtRef.current.v - camRef.current.v) * 0.13;
+        camRef.current.zoom += (tgtRef.current.zoom - camRef.current.zoom) * 0.13;
 
         if (Math.abs(camRef.current.zoom - lastZoomReport) > 0.012) {
           lastZoomReport = camRef.current.zoom;
@@ -441,11 +442,14 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           eastAnimRef.current = null;
         }
 
+        // Smooth camera reframing when the slide-out inspect sheet glides open/closed
         const l = layoutRef.current;
-        const desiredInset = l.viewW > 960 && propsRef.current.drawerOpen ? 368 : 0;
-        if (desiredInset !== l.drawerInsetRight) {
-          l.drawerInsetRight = desiredInset;
-          l.openCenterX = (l.viewW - desiredInset) * 0.5;
+        const desiredInset = l.viewW > 960 && propsRef.current.drawerOpen ? 356 : 0;
+        l.drawerInsetRight = desiredInset;
+        l.targetCenterX = (l.viewW - desiredInset) * 0.5;
+        l.openCenterX += (l.targetCenterX - l.openCenterX) * 0.12;
+        if (Math.abs(l.targetCenterX - l.openCenterX) < 0.25) {
+          l.openCenterX = l.targetCenterX;
         }
         const mr = computeRect();
         const sim = simRef.current!;
@@ -465,6 +469,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
             gust: breathingGust(tSec),
             windDir: sim.windDir,
             biomeTint: p.data.biomeTint,
+            graphFocus: solarAnimRef.current.graphFocus,
           });
         }
 
@@ -495,6 +500,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           tSec,
           nowMs,
           isNight: solarAnimRef.current.night >= 0.5,
+          graphFocus: solarAnimRef.current.graphFocus,
           unlockedEast: p.unlockedEast,
           eastUnlockAnim: eastAnimRef.current,
           windTargetCourseId: p.windTargetCourseId,
@@ -505,9 +511,9 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           layer: p.layer,
           personalNotes: p.personalNotes,
           personalRelations: p.personalRelations,
-          showRelations: p.showRelations,
           selected: p.selected,
           hovered: hoveredRef.current,
+          markerLift: markerLiftRef.current,
         });
 
         hctx.restore();

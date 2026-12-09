@@ -63,7 +63,7 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/(profile)?$/);
 }
 
-test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试文案、真实课程概念与知识关系网络", async ({
+test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索、关系全景与丝滑动效", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -72,7 +72,7 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
     if (m.type() === "error") errors.push(m.text());
   });
 
-  await page.setViewportSize({ width: 1360, height: 820 });
+  await page.setViewportSize({ width: 1440, height: 860 });
   await login(page);
   await page.goto("/star-map");
 
@@ -82,31 +82,60 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
   await expect(hudCanvas).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(1000);
 
-  // Strictly verify ZERO demo/debug copy & ZERO legacy World Map / Nebula controls exist
+  // Strictly verify ZERO demo/debug copy, ZERO legacy views, ZERO native <select> dropdown, 100% fullscreen default
   await expect(
     page.getByText(
       /地形细节显影|风草微距|希卡星盘|四阶手绘活体地图|持久化同步进度|重置云海|跟随时间|世界群岛|全站星图/,
     ),
   ).toHaveCount(0);
   await expect(page.locator('canvas[data-renderer="world-canvas"]')).toHaveCount(0);
+  await expect(page.locator("select")).toHaveCount(0);
+  await expect(page.locator(".li-sheet")).toHaveAttribute("data-open", "false");
 
-  // Verify unified 2-tab top navigation (`公共知识` | `我的知识`) & relation legend
   const pubTab = page.getByRole("button", { name: "公共知识", exact: true });
   const personalTab = page.getByRole("button", { name: "我的知识", exact: true });
+  const graphLensBtn = page.getByTestId("li-graph-lens-btn");
+  const atlasBtn = page.getByTestId("li-atlas-btn");
   await expect(pubTab).toBeVisible();
   await expect(personalTab).toBeVisible();
-  await expect(page.getByText("→ 先修")).toBeVisible();
-  await expect(page.getByText("→ 应用")).toBeVisible();
-  await expect(page.getByText("↔ 对照")).toBeVisible();
+  await expect(graphLensBtn).toBeVisible();
+  await expect(atlasBtn).toBeVisible();
 
   if (process.env.E2E_PHASE !== "reopen") {
-    // 1. Clean public knowledge overview (all west courses + relation curves + real-time solar lighting)
+    // 1. 100% Fullscreen Exploration Overview (zero sidebar, zero lines, floating targets)
     await page.screenshot({
-      path: `${reportDir}/01-public-overview.png`,
+      path: `${reportDir}/01-fullscreen-explore.png`,
       fullPage: false,
     });
 
-    // 2. Unlock East Ridge courses (persisted to PostgreSQL)
+    // 1b. Pan island downward to inspect northern ocean perimeter (verify zero rectangular border seam!)
+    await page.mouse.move(720, 420);
+    await page.mouse.down();
+    await page.mouse.move(720, 620, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    await page.screenshot({
+      path: `${reportDir}/01b-pan-ocean-border.png`,
+      fullPage: false,
+    });
+    await page.getByRole("button", { name: "重置视角" }).click();
+    await page.waitForTimeout(550);
+
+    // 2. Toggle `✦ 关系全景` -> dark slate constellation mode + inline legend appears
+    await graphLensBtn.click();
+    await expect(graphLensBtn).toHaveAttribute("data-active", "true");
+    await page.waitForTimeout(650);
+    await page.screenshot({
+      path: `${reportDir}/02-graph-panorama.png`,
+      fullPage: false,
+    });
+    await graphLensBtn.click();
+    await page.waitForTimeout(450);
+
+    // 3. Open Genshin-style `区域图集` slide-out drawer & unlock East Ridge (persisted to PostgreSQL)
+    await atlasBtn.click();
+    await expect(page.locator(".li-sheet")).toHaveAttribute("data-open", "true");
+    await page.waitForTimeout(500);
     const syncBtn = page.getByTestId("li-sync-east-btn");
     await expect(syncBtn).toBeVisible();
     const [syncRes] = await Promise.all([
@@ -118,24 +147,25 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
       syncBtn.click(),
     ]);
     expect(syncRes.status()).toBe(200);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1100);
     await page.screenshot({
-      path: `${reportDir}/02-east-unlocked.png`,
+      path: `${reportDir}/03-east-unlocked.png`,
       fullPage: false,
     });
 
-    // 3. Open Agent Engineering course -> verify real lessons & real Knowledge Relationships
-    await page.getByRole("button", { name: "全部课程", exact: true }).click();
+    // 4. Open Agent Engineering course -> verify graceful slide-out card + real lessons & Knowledge Relationships
+    await atlasBtn.click();
+    await page.waitForTimeout(450);
     await page.getByTestId("li-course-item-agent-engineering").click();
-    await page.waitForTimeout(950);
+    await page.waitForTimeout(900);
     await expect(page.getByText("知识关系", { exact: true })).toBeVisible();
-    await expect(page.getByText("包含课节（3 节）")).toBeVisible();
+    await expect(page.getByText("包含课节", { exact: true })).toBeVisible();
     await page.screenshot({
-      path: `${reportDir}/03-course-relations.png`,
+      path: `${reportDir}/04-course-inspect.png`,
       fullPage: false,
     });
 
-    // 4. Open Lesson 3 -> verify REAL concept nodes (NO raw markdown "## 学完能做什么"!) + cross-course links
+    // 5. Open Lesson 3 -> verify REAL concept chips (NO raw markdown "## 学完能做什么"!) + floating micro medallions
     await page.getByRole("button", { name: /停止条件与端到端评测/ }).click();
     await page.waitForTimeout(1100);
     await expect(page.getByText("核心知识概念（4）")).toBeVisible();
@@ -143,51 +173,49 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
     await expect(page.getByRole("button", { name: "环境反馈", exact: true })).toBeVisible();
     await expect(page.getByText("学完能做什么")).toHaveCount(0);
     await page.screenshot({
-      path: `${reportDir}/04-lesson-concepts.png`,
+      path: `${reportDir}/05-lesson-micro-concepts.png`,
       fullPage: false,
     });
 
-    // 5. Click concept node -> verify parent course attribution & direct anchor link
+    // 6. Click concept chip -> verify smooth cascade to concept detail & direct anchor link
     await page.getByRole("button", { name: "端到端评测", exact: true }).click();
-    await expect(page.getByText("所属课程：Agent 工程")).toBeVisible();
     await expect(page.getByRole("link", { name: /阅读正文讲解/ })).toBeVisible();
 
-    // 6. Switch to `我的知识` -> stays on the EXACT SAME hand-painted living island (NO old nebula!)
+    // 7. Switch to `我的知识` -> stays on the EXACT SAME unified hand-painted island
     await personalTab.click();
     await page.waitForTimeout(600);
     await expect(page).toHaveURL(/\/star-map\?layer=personal$/);
     await expect(hudCanvas).toBeVisible();
-    await expect(page.getByText(/我的知识笔记/)).toBeVisible();
     await page.screenshot({
-      path: `${reportDir}/05-personal-layer-island.png`,
+      path: `${reportDir}/06-personal-explore.png`,
       fullPage: false,
     });
 
-    // Switch back to `公共知识`, test drawer collapse + route switch
+    // Switch back to `公共知识`, test learning route switch via Region Atlas
     await pubTab.click();
-    await page.waitForTimeout(500);
-    await page.getByRole("button", { name: "收起", exact: true }).click();
-    await expect(page.getByRole("button", { name: "课程与关系", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "课程与关系", exact: true }).click();
+    await page.waitForTimeout(450);
+    await atlasBtn.click();
+    await page.waitForTimeout(450);
     await page.getByTestId("li-wind-preset-llm-engineering").click();
     await expect(page.getByTestId("li-route-summary")).toContainText("大模型工程");
 
-    // 7. Switch domain directly on the unified living island (AI -> 软件与数据库)
-    await page.getByTestId("li-domain-select").selectOption("software-databases");
+    // 8. Switch domain directly via Region Atlas (AI -> 软件与数据库)
+    await atlasBtn.click();
+    await page.waitForTimeout(450);
+    await page.getByTestId("li-domain-item-software-databases").click();
     await expect(page).toHaveURL(/domain=software-databases/);
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText("软件与数据库（15 门）")).toBeVisible();
     await page.waitForTimeout(900);
     await page.screenshot({
-      path: `${reportDir}/06-software-domain-island.png`,
+      path: `${reportDir}/07-software-domain.png`,
       fullPage: false,
     });
 
     // Return to AI domain for mobile viewport verification
-    await page.getByTestId("li-domain-select").selectOption("ai-agents");
+    await page.goto("/star-map");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
 
-    // 8. Mobile 390px responsiveness check (0 horizontal overflow)
+    // 9. Mobile 390px responsiveness check (0 horizontal overflow)
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(450);
     const overflow = await page.evaluate(
@@ -195,7 +223,7 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
     );
     expect(overflow).toBeLessThanOrEqual(1);
     await page.screenshot({
-      path: `${reportDir}/07-mobile-390.png`,
+      path: `${reportDir}/08-mobile-390.png`,
       fullPage: false,
     });
   } else {
@@ -206,11 +234,10 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
     expect(stateRes.status()).toBe(200);
     const st = await stateRes.json();
     expect(st.unlockedDomainIds).toContain("ai-agents");
-    await expect(page.getByText("模型与底层（4 门）")).toBeVisible();
 
     await page.goto("/star-map?layer=personal");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/我的知识笔记/)).toBeVisible();
+    await expect(page.locator(".li-region-name")).toHaveText("我的知识");
   }
 
   expect((await page.request.get("/api/star-map/exploration")).status()).toBe(
