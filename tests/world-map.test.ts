@@ -7,7 +7,11 @@ import {
 import { computeWorldExpedition } from "../src/lib/star-map/expedition";
 import { resolveSpawnProvince } from "../src/lib/star-map/exploration-store";
 import { resolveSolarState } from "../src/lib/star-map/solar-clock";
-import { buildAiIslandData } from "../src/lib/star-map/living-island-data";
+import {
+  buildAiIslandData,
+  buildDomainIslandData,
+  listIslandDomains,
+} from "../src/lib/star-map/living-island-data";
 import { FluidIslandSim } from "../src/components/star-map/living-island/fluid-sim";
 
 test("D88: 11 域群岛布局覆盖全部 117 课 414 节、13 座主塔且零断链/零重叠", () => {
@@ -212,6 +216,18 @@ test("D89: AI 活体岛真实数据加载覆盖 11 课 35 节、教材小节、�
   );
   assert.equal(island.ports.length, 4);
   assert.ok(island.ports.every((p) => p.totalCount > 0 && p.samples.length > 0));
+
+  const domains = listIslandDomains();
+  assert.equal(domains.length, 17);
+  const swIsland = await buildDomainIslandData("software-databases");
+  assert.equal(swIsland.domainId, "software-databases");
+  assert.equal(swIsland.courses.length, 15);
+  assert.ok(swIsland.courseRelations.some((r) => r.kind === "prerequisite"));
+  assert.ok(
+    swIsland.courses.every((c) =>
+      c.lessons.every((l) => l.conceptNodes.every((cn) => Boolean(cn.iconKind))),
+    ),
+  );
 });
 
 test("D89: Curl-Noise 引导之风与曲线河流流体模拟器数值稳定无 NaN", async () => {

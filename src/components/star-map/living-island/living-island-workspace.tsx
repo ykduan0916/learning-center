@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AiIslandData, IslandCourse } from "@/lib/star-map/living-island-data";
+import type {
+  AiIslandData,
+  IslandCourse,
+  IslandDomainSummary,
+} from "@/lib/star-map/living-island-data";
 import type { UserWorldExplorationState } from "@/lib/star-map/exploration-store";
 import type { KnowledgeGraph } from "@/lib/star-map/model";
 import type { ProgressState } from "@/lib/star-map/expedition";
@@ -22,6 +27,7 @@ type LinkedNote = NonNullable<KnowledgeGraph["nodes"][number]["linkedNotes"]>[nu
 
 type Props = {
   data: AiIslandData;
+  domains: IslandDomainSummary[];
   initialExploration: UserWorldExplorationState;
   publicGraph: KnowledgeGraph;
   personalGraph: KnowledgeGraph;
@@ -73,6 +79,7 @@ function computeRouteChain(
 
 export function LivingIslandWorkspace({
   data,
+  domains,
   initialExploration,
   publicGraph,
   personalGraph,
@@ -81,6 +88,7 @@ export function LivingIslandWorkspace({
   initialCourse,
   initialFocus,
 }: Props) {
+  const router = useRouter();
   const canvasRef = useRef<LivingIslandCanvasHandle>(null);
 
   const [layer, setLayer] = useState<"public" | "personal">(initialLayer);
@@ -309,14 +317,39 @@ export function LivingIslandWorkspace({
     [userId],
   );
 
+  // Build dynamic learning route presets for the active domain (curated for AI, auto-derived terminal/deepest courses for all other 16 domains)
+  const routePresets = useMemo(() => {
+    if (data.domainId === "ai-agents") {
+      return ROUTE_PRESETS.filter((p) => courseById.has(p.id));
+    }
+    const ranked = [...data.courses]
+      .map((c) => ({
+        course: c,
+        chainLen: computeRouteChain(data.courses, c.id).length,
+      }))
+      .sort((a, b) => b.chainLen - a.chainLen || b.course.lessons.length - a.course.lessons.length)
+      .slice(0, 6);
+    return ranked.map(({ course, chainLen }) => ({
+      id: course.id,
+      sub: chainLen > 1 ? `共 ${chainLen} 门先修串联` : `${course.lessons.length} 节主线课程`,
+    }));
+  }, [data.domainId, data.courses, courseById]);
+
   const initialWindTarget =
     initialExploration.expeditionTargetCourseId &&
     courseById.has(initialExploration.expeditionTargetCourseId)
       ? initialExploration.expeditionTargetCourseId
-      : "multi-agent-orchestration-safety";
+      : routePresets[0]?.id ?? data.courses[0]?.id ?? "";
 
   const [windTargetCourseId, setWindTargetCourseId] =
     useState<string>(initialWindTarget);
+  // Keep wind route reset cleanly when navigating to another domain island
+  useEffect(() => {
+    if (!courseById.has(windTargetCourseId)) {
+      setWindTargetCourseId(routePresets[0]?.id ?? data.courses[0]?.id ?? "");
+    }
+  }, [courseById, windTargetCourseId, routePresets, data.courses]);
+
   const hasEastProgress = useMemo(
     () =>
       data.courses.some(
@@ -327,8 +360,18 @@ export function LivingIslandWorkspace({
     [data.courses, initialExploration.courseProgress],
   );
   const [unlockedEast, setUnlockedEast] = useState<boolean>(
-    () => unlockedDomainIds.includes("ai-agents") || hasEastProgress,
+    () =>
+      !data.hasEastFog ||
+      unlockedDomainIds.includes(data.domainId) ||
+      hasEastProgress,
   );
+  useEffect(() => {
+    setUnlockedEast(
+      !data.hasEastFog ||
+        unlockedDomainIds.includes(data.domainId) ||
+        hasEastProgress,
+    );
+  }, [data.hasEastFog, data.domainId, unlockedDomainIds, hasEastProgress]);
   const [showRelations, setShowRelations] = useState<boolean>(true);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
@@ -480,10 +523,21 @@ export function LivingIslandWorkspace({
     }
   }, []);
 
+  const handleSwitchDomain = useCallback(
+    (nextDomainId: string) => {
+      const qs = new URLSearchParams();
+      if (nextDomainId !== "ai-agents") qs.set("domain", nextDomainId);
+      if (layer === "personal") qs.set("layer", "personal");
+      const q = qs.toString();
+      router.push(q ? `/star-map?${q}` : "/star-map");
+    },
+    [layer, router],
+  );
+
   const drawerEyebrow = !selected
     ? layer === "personal"
       ? `我的知识 · ${personalNotes.length} 条笔记`
-      : `AI 与 Agent · ${completedLessons}/${allLessons.length} 节`
+      : `${data.domainTitle} · ${completedLessons}/${allLessons.length} 节`
     : selected.type === "course"
       ? `课程 · ${courseById.get(selected.id)?.shortLabel ?? ""}`
       : selected.type === "lesson"
@@ -526,7 +580,7 @@ export function LivingIslandWorkspace({
         onZoomChange={() => {}}
       />
 
-      {/* Clean Unified Top Bar: ONLY `公共知识 | 我的知识` + Active Route + Relation Toggle */}
+      {/* Clean Unified Top Bar: `公共知识 | 我的知识` + Domain Selector + Active Route + Relation Toggle */}
       <div className="li-top-hud">
         <nav className="li-view-pill" aria-label="知识范围">
           <button
@@ -549,6 +603,20 @@ export function LivingIslandWorkspace({
             我的知识
           </button>
         </nav>
+
+        <select
+          className="li-domain-select"
+          aria-label="切换知识领域"
+          data-testid="li-domain-select"
+          value={data.domainId}
+          onChange={(e) => handleSwitchDomain(e.target.value)}
+        >
+          {domains.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.title}（{d.courseCount}课）
+            </option>
+          ))}
+        </select>
 
         {layer === "public" && (
           <button
@@ -763,7 +831,7 @@ export function LivingIslandWorkspace({
             {/* 1B. PUBLIC OVERVIEW (`公共知识`) */}
             {!selected && layer === "public" && (
               <>
-                {!unlockedEast && (
+                {data.hasEastFog && !unlockedEast && (
                   <div className="li-card">
                     <h3>模型与底层课程区</h3>
                     <p className="li-desc">
@@ -783,94 +851,150 @@ export function LivingIslandWorkspace({
                 <div className="li-card">
                   <h3>学习路线</h3>
                   <div className="li-rel-list">
-                    {ROUTE_PRESETS.filter((p) => courseById.has(p.id)).map(
-                      (preset) => {
-                        const c = courseById.get(preset.id)!;
-                        const active = windTargetCourseId === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            className="li-rel-item"
-                            data-testid={`li-wind-preset-${preset.id}`}
-                            data-active={active}
-                            onClick={() => handleSelectWindRoute(preset.id)}
-                          >
-                            <div className="li-rel-top">
-                              <span className="li-rel-target">
-                                {active ? "༄ " : ""}
-                                {c.shortLabel}
-                              </span>
-                              <span className="li-badge cyan">
-                                {c.lessons.length} 节
-                              </span>
-                            </div>
-                            <div className="li-rel-sub">{preset.sub}</div>
-                          </button>
-                        );
-                      },
-                    )}
-                  </div>
-                </div>
-
-                <div className="li-card">
-                  <h3>应用与 Agent（{westCourses.length} 门）</h3>
-                  <div className="li-rel-list">
-                    {westCourses.map((c) => {
-                      const sb = statusBadge(
-                        initialExploration.courseProgress[c.id] ?? 0,
-                      );
-                      const relCount = data.courseRelations.filter(
-                        (r) => r.fromCourseId === c.id || r.toCourseId === c.id,
-                      ).length;
+                    {routePresets.map((preset) => {
+                      const c = courseById.get(preset.id);
+                      if (!c) return null;
+                      const active = windTargetCourseId === preset.id;
                       return (
                         <button
-                          key={c.id}
+                          key={preset.id}
                           type="button"
                           className="li-rel-item"
-                          data-testid={`li-course-item-${c.id}`}
-                          onClick={() => {
-                            setSelected({ type: "course", id: c.id });
-                            canvasRef.current?.flyTo(c.u, c.v, 4.2);
-                          }}
+                          data-testid={`li-wind-preset-${preset.id}`}
+                          data-active={active}
+                          onClick={() => handleSelectWindRoute(preset.id)}
                         >
                           <div className="li-rel-top">
-                            <span className="li-rel-target">{c.shortLabel}</span>
-                            <span className={`li-badge ${sb.cls}`}>{sb.label}</span>
+                            <span className="li-rel-target">
+                              {active ? "༄ " : ""}
+                              {c.shortLabel}
+                            </span>
+                            <span className="li-badge cyan">
+                              {c.lessons.length} 节
+                            </span>
                           </div>
-                          <div className="li-rel-sub">
-                            {c.lessons.length} 节课 · {relCount} 条课程关系
-                          </div>
+                          <div className="li-rel-sub">{preset.sub}</div>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {unlockedEast && (
+                {data.domainId === "ai-agents" ? (
+                  <>
+                    <div className="li-card">
+                      <h3>应用与 Agent（{westCourses.length} 门）</h3>
+                      <div className="li-rel-list">
+                        {westCourses.map((c) => {
+                          const sb = statusBadge(
+                            initialExploration.courseProgress[c.id] ?? 0,
+                          );
+                          const relCount = data.courseRelations.filter(
+                            (r) =>
+                              r.fromCourseId === c.id || r.toCourseId === c.id,
+                          ).length;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className="li-rel-item"
+                              data-testid={`li-course-item-${c.id}`}
+                              onClick={() => {
+                                setSelected({ type: "course", id: c.id });
+                                canvasRef.current?.flyTo(c.u, c.v, 4.2);
+                              }}
+                            >
+                              <div className="li-rel-top">
+                                <span className="li-rel-target">
+                                  {c.shortLabel}
+                                </span>
+                                <span className={`li-badge ${sb.cls}`}>
+                                  {sb.label}
+                                </span>
+                              </div>
+                              <div className="li-rel-sub">
+                                {c.lessons.length} 节课 · {relCount} 条课程关系
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {unlockedEast && (
+                      <div className="li-card">
+                        <h3>模型与底层（{eastCourses.length} 门）</h3>
+                        <div className="li-rel-list">
+                          {eastCourses.map((c) => {
+                            const sb = statusBadge(
+                              initialExploration.courseProgress[c.id] ?? 0,
+                            );
+                            const relCount = data.courseRelations.filter(
+                              (r) =>
+                                r.fromCourseId === c.id ||
+                                r.toCourseId === c.id,
+                            ).length;
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                className="li-rel-item"
+                                data-testid={`li-course-item-${c.id}`}
+                                onClick={() => {
+                                  setSelected({ type: "course", id: c.id });
+                                  canvasRef.current?.flyTo(c.u, c.v, 4.2);
+                                }}
+                              >
+                                <div className="li-rel-top">
+                                  <span className="li-rel-target">
+                                    {c.shortLabel}
+                                  </span>
+                                  <span className={`li-badge ${sb.cls}`}>
+                                    {sb.label}
+                                  </span>
+                                </div>
+                                <div className="li-rel-sub">
+                                  {c.lessons.length} 节课 · {relCount} 条课程关系
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
                   <div className="li-card">
-                    <h3>模型与底层（{eastCourses.length} 门）</h3>
+                    <h3>
+                      {data.domainTitle}（{data.courses.length} 门）
+                    </h3>
                     <div className="li-rel-list">
-                      {eastCourses.map((c) => {
+                      {data.courses.map((c) => {
                         const sb = statusBadge(
                           initialExploration.courseProgress[c.id] ?? 0,
                         );
                         const relCount = data.courseRelations.filter(
-                          (r) => r.fromCourseId === c.id || r.toCourseId === c.id,
+                          (r) =>
+                            r.fromCourseId === c.id || r.toCourseId === c.id,
                         ).length;
                         return (
                           <button
                             key={c.id}
                             type="button"
                             className="li-rel-item"
+                            data-testid={`li-course-item-${c.id}`}
                             onClick={() => {
                               setSelected({ type: "course", id: c.id });
                               canvasRef.current?.flyTo(c.u, c.v, 4.2);
                             }}
                           >
                             <div className="li-rel-top">
-                              <span className="li-rel-target">{c.shortLabel}</span>
-                              <span className={`li-badge ${sb.cls}`}>{sb.label}</span>
+                              <span className="li-rel-target">
+                                {c.shortLabel}
+                              </span>
+                              <span className={`li-badge ${sb.cls}`}>
+                                {sb.label}
+                              </span>
                             </div>
                             <div className="li-rel-sub">
                               {c.lessons.length} 节课 · {relCount} 条课程关系
@@ -1526,13 +1650,14 @@ export function LivingIslandWorkspace({
                         </span>
                       </div>
                       <h2>{pt.name}</h2>
-                      <Link
-                        href={`/courses?domain=${encodeURIComponent(pt.domainId)}`}
+                      <button
+                        type="button"
                         className="li-cta"
                         data-testid="li-port-sail-btn"
+                        onClick={() => handleSwitchDomain(pt.domainId)}
                       >
-                        浏览「{pt.name}」全部课程 →
-                      </Link>
+                        登岛探索「{pt.name}」地图 →
+                      </button>
                     </div>
 
                     <div className="li-card">

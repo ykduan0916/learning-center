@@ -1,5 +1,6 @@
 import type {
   AiIslandData,
+  ConceptIconKind,
   IslandConceptNode,
   IslandCourse,
   IslandDomainPort,
@@ -418,7 +419,7 @@ function drawCourseCrest(
     ctx.beginPath();
     ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
     ctx.fill();
-  } else if (courseId === "rag-evidence-reranking") {
+  } else if (courseId === "rag-evidence-reranking" || /rag|search|research|discovery|retrieval/.test(courseId)) {
     ctx.strokeStyle = "#67e8f9";
     ctx.lineWidth = 1.7;
     ctx.beginPath();
@@ -428,7 +429,7 @@ function drawCourseCrest(
     ctx.moveTo(2.4, 2.4);
     ctx.lineTo(7.4, 7.4);
     ctx.stroke();
-  } else if (courseId === "ai-evaluation") {
+  } else if (courseId === "ai-evaluation" || /eval|test|quality|audit|verif|calibrat/.test(courseId)) {
     ctx.strokeStyle = "#fbbf24";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -441,7 +442,7 @@ function drawCourseCrest(
     ctx.lineTo(-0.8, 2.8);
     ctx.lineTo(3.8, -2.6);
     ctx.stroke();
-  } else if (courseId === "structured-prompt-contracts") {
+  } else if (courseId === "structured-prompt-contracts" || /security|safety|law|compliance|contract|risk|governance|privacy/.test(courseId)) {
     ctx.strokeStyle = "#e6c67c";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -457,8 +458,18 @@ function drawCourseCrest(
     ctx.font = "700 9px ui-monospace, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("{}", 0, 0.5);
-  } else if (courseId === "agent-memory-and-protocols") {
+    ctx.fillText(courseId.includes("prompt") ? "{}" : "✦", 0, 0.5);
+  } else if (/sql|database|storage|warehouse|ledger/.test(courseId)) {
+    ctx.strokeStyle = "#60a5fa";
+    ctx.fillStyle = "rgba(96,165,250,0.22)";
+    ctx.lineWidth = 1.45;
+    for (const dy of [-4.2, 0.4, 5.0]) {
+      ctx.beginPath();
+      ctx.ellipse(0, dy, 6.8, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (courseId === "agent-memory-and-protocols" || /memory|protocol|container|cloud|kuber|backend|infra|architecture|delivery|devops/.test(courseId)) {
     ctx.strokeStyle = "#c4b5fd";
     ctx.fillStyle = "rgba(196,181,253,0.22)";
     ctx.lineWidth = 1.4;
@@ -472,7 +483,7 @@ function drawCourseCrest(
       ctx.fill();
       ctx.stroke();
     }
-  } else if (courseId === "multi-agent-orchestration-safety") {
+  } else if (courseId === "multi-agent-orchestration-safety" || /multi-agent|distributed|network|ontology|graph|semantic|knowledge|system/.test(courseId)) {
     const pts = [
       [0, -6.8],
       [-6.6, 4.6],
@@ -492,7 +503,7 @@ function drawCourseCrest(
       ctx.arc(px, py, 2.7, 0, Math.PI * 2);
       ctx.fill();
     });
-  } else if (courseId === "deep-learning") {
+  } else if (courseId === "deep-learning" || /learning|neural|ai|ml|causal|model|stat|quant|forecast|pricing/.test(courseId)) {
     const L = [[-6.5, -5], [-6.5, 0], [-6.5, 5]] as const;
     const M = [[0, -3.5], [0, 3.5]] as const;
     const R = [[6.5, -5], [6.5, 0], [6.5, 5]] as const;
@@ -502,7 +513,7 @@ function drawCourseCrest(
     for (const a of M) for (const b of R) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
     for (const p of [...L, ...R]) { ctx.fillStyle = "#fcd34d"; ctx.beginPath(); ctx.arc(p[0], p[1], 1.8, 0, Math.PI * 2); ctx.fill(); }
     for (const p of M) { ctx.fillStyle = "#5ce1e6"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.3, 0, Math.PI * 2); ctx.fill(); }
-  } else if (courseId === "llm-engineering") {
+  } else if (courseId === "llm-engineering" || /web|frontend|mobile|desktop|ui|product|design|writing|comm/.test(courseId)) {
     ctx.strokeStyle = "#f4c97a";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -517,6 +528,13 @@ function drawCourseCrest(
     ctx.moveTo(-4.4, 3.2);
     ctx.lineTo(4.4, 3.2);
     ctx.stroke();
+  } else if (/data|finance|econ|market|sales|invest|analysis/.test(courseId)) {
+    ctx.fillStyle = "#34d399";
+    ctx.fillRect(-6.2, 1.2, 3.1, 5.2);
+    ctx.fillStyle = "#5ce1e6";
+    ctx.fillRect(-1.5, -2.2, 3.1, 8.6);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(3.2, -5.6, 3.1, 12.0);
   } else {
     ctx.strokeStyle = "#67e8f9";
     ctx.lineWidth = 1.4;
@@ -567,67 +585,433 @@ function drawLessonWaypoint(
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(sx, sy);
-  const col = prog === 2 ? "#4ade80" : prog === 1 ? "#5ce1e6" : "#f5e3b8";
-  const gr = ctx.createRadialGradient(0, -3, 1, 0, -3, 18);
+
+  const col = prog === 2 ? "#4ade80" : prog === 1 ? "#5ce1e6" : "#f3dca2";
+
+  // Soft natural ground shadow anchoring the shrine monument to the terrain (no flat radar ring!)
+  ctx.fillStyle = "rgba(14, 24, 18, 0.36)";
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 12.5, 4.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Warm ambient aura
+  const gr = ctx.createRadialGradient(0, -4, 1, 0, -4, 20);
   gr.addColorStop(
     0,
     prog === 2
       ? "rgba(74,222,128,0.34)"
       : prog === 1
-        ? "rgba(92,225,230,0.36)"
-        : "rgba(245,227,184,0.30)",
+        ? "rgba(92,225,230,0.38)"
+        : "rgba(245,227,184,0.28)",
   );
   gr.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = gr;
   ctx.beginPath();
-  ctx.arc(0, -3, 18, 0, Math.PI * 2);
+  ctx.arc(0, -4, 20, 0, Math.PI * 2);
   ctx.fill();
 
-  const bob = Math.sin(tSec * 2.6 + sx * 0.04) * 1.8;
-  ctx.fillStyle = "rgba(14,22,33,0.92)";
-  ctx.strokeStyle = isSel || isHi ? "#fff" : col;
-  ctx.lineWidth = isSel ? 2.0 : 1.5;
+  // Stepped carved stone pedestal (Genshin/Zelda waypoint base)
+  ctx.fillStyle = "#3a4552";
+  ctx.strokeStyle = "#101822";
+  ctx.lineWidth = 1.25;
   ctx.beginPath();
-  ctx.moveTo(0, -16 + bob);
-  ctx.lineTo(7.2, -4 + bob);
-  ctx.lineTo(0, 5 + bob);
-  ctx.lineTo(-7.2, -4 + bob);
+  ctx.moveTo(-9.5, 7.5);
+  ctx.lineTo(-7, 2.5);
+  ctx.lineTo(7, 2.5);
+  ctx.lineTo(9.5, 7.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = col;
+  ctx.fillStyle = "#596878";
   ctx.beginPath();
-  ctx.moveTo(0, -11.5 + bob);
-  ctx.lineTo(3.6, -4 + bob);
-  ctx.lineTo(0, 1.4 + bob);
-  ctx.lineTo(-3.6, -4 + bob);
-  ctx.closePath();
+  ctx.roundRect(-6.2, 0.5, 12.4, 3.2, 1.2);
   ctx.fill();
+  ctx.stroke();
 
-  // Real StudyLab personal note & memory blocker corner pips
+  const bob = prog >= 1 ? Math.sin(tSec * 2.5 + sx * 0.04) * 1.7 : 0;
+
+  if (prog === 2) {
+    // Mastered: Blossoming Golden-Emerald Sanctuary Crest
+    ctx.fillStyle = "#122620";
+    ctx.strokeStyle = isSel || isHi ? "#ffffff" : "#4ade80";
+    ctx.lineWidth = isSel ? 2.0 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -17 + bob);
+    ctx.quadraticCurveTo(8, -11 + bob, 6.5, -2 + bob);
+    ctx.lineTo(0, 1.5 + bob);
+    ctx.lineTo(-6.5, -2 + bob);
+    ctx.quadraticCurveTo(-8, -11 + bob, 0, -17 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#86efac";
+    ctx.beginPath();
+    ctx.moveTo(0, -13 + bob);
+    ctx.lineTo(3.4, -7 + bob);
+    ctx.lineTo(0, -2.2 + bob);
+    ctx.lineTo(-3.4, -7 + bob);
+    ctx.closePath();
+    ctx.fill();
+  } else if (prog === 1) {
+    // In progress: Luminous Floating Teleport Crystal + Twin Shards
+    ctx.fillStyle = "#0e2230";
+    ctx.strokeStyle = isSel || isHi ? "#ffffff" : "#5ce1e6";
+    ctx.lineWidth = isSel ? 2.0 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -18 + bob);
+    ctx.lineTo(6.2, -7.5 + bob);
+    ctx.lineTo(0, 1 + bob);
+    ctx.lineTo(-6.2, -7.5 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#7df9ff";
+    ctx.beginPath();
+    ctx.moveTo(0, -14 + bob);
+    ctx.lineTo(2.8, -7.5 + bob);
+    ctx.lineTo(0, -2.5 + bob);
+    ctx.lineTo(-2.8, -7.5 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mini floating side shards
+    ctx.fillStyle = "#a5f3fc";
+    ctx.beginPath();
+    ctx.arc(-8.5, -9 - bob * 0.6, 1.6, 0, Math.PI * 2);
+    ctx.arc(8.5, -6.5 + bob * 0.7, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Unvisited: Carved Rune Obelisk Stele with golden inlay
+    ctx.fillStyle = "#2b3644";
+    ctx.strokeStyle = isSel || isHi ? "#ffffff" : "#e6c67c";
+    ctx.lineWidth = isSel ? 2.0 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -17);
+    ctx.lineTo(5.6, -11.5);
+    ctx.lineTo(4.6, 1);
+    ctx.lineTo(-4.6, 1);
+    ctx.lineTo(-5.6, -11.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Carved golden rune spine inside obelisk
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(0, -12.5);
+    ctx.lineTo(0, -2.5);
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, -10.5);
+    ctx.lineTo(2.4, -7.8);
+    ctx.lineTo(0, -5.1);
+    ctx.lineTo(-2.4, -7.8);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Real StudyLab personal note & memory blocker corner charms
   if (sig && sig.noteCount > 0) {
     ctx.fillStyle = "#38bdf8";
     ctx.beginPath();
-    ctx.arc(9.5, -10.5, 4.5, 0, Math.PI * 2);
+    ctx.arc(10, -11, 4.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#09131d";
     ctx.font = "700 7.5px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("记", 9.5, -10);
+    ctx.fillText("记", 10, -10.5);
   }
   if (sig && sig.blockerCount > 0) {
     ctx.fillStyle = "#f59e0b";
     ctx.beginPath();
-    ctx.arc(-9.5, -10.5, 4.5, 0, Math.PI * 2);
+    ctx.arc(-10, -11, 4.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#09131d";
     ctx.font = "700 7.5px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("!", -9.5, -10);
+    ctx.fillText("!", -10, -10.5);
   }
+  ctx.restore();
+}
+
+/**
+ * Hand-crafted miniature RPG map landmarks for core concepts (ZERO plain dots or numbered rings!).
+ */
+function drawConceptLandmark(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  iconKind: ConceptIconKind,
+  isSel: boolean,
+  isHi: boolean,
+  alpha: number,
+  tSec: number,
+) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy);
+
+  // Soft natural terrain shadow
+  ctx.fillStyle = "rgba(12, 22, 16, 0.36)";
+  ctx.beginPath();
+  ctx.ellipse(0, 9.5, 11.5, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const strokeMain = isSel || isHi ? "#ffffff" : "#f3dca2";
+  const ink = "#101822";
+
+  if (iconKind === "shield") {
+    // Ornate Ward / Contract Shield
+    ctx.fillStyle = "#1b2c3d";
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = isSel ? 2.1 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(9.5, -7);
+    ctx.lineTo(8.5, 1.5);
+    ctx.quadraticCurveTo(0, 10, 0, 10);
+    ctx.quadraticCurveTo(0, 10, -8.5, 1.5);
+    ctx.lineTo(-9.5, -7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#5ce1e6";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(0, -6.5);
+    ctx.lineTo(0, 5);
+    ctx.moveTo(-4.8, -1.5);
+    ctx.lineTo(4.8, -1.5);
+    ctx.stroke();
+  } else if (iconKind === "scroll") {
+    // Unrolled Ancient Parchment Scroll
+    ctx.fillStyle = "#f2dfb5";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.roundRect(-8.5, -6.5, 17, 13, 2);
+    ctx.fill();
+    ctx.stroke();
+    // Wooden scroll rollers
+    ctx.fillStyle = "#8a5a32";
+    ctx.fillRect(-10.5, -8.2, 21, 3.2);
+    ctx.strokeRect(-10.5, -8.2, 21, 3.2);
+    ctx.fillRect(-10.5, 5.2, 21, 3.2);
+    ctx.strokeRect(-10.5, 5.2, 21, 3.2);
+    // Crisp ink lines on parchment
+    ctx.strokeStyle = "#4b3621";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-5, -2);
+    ctx.lineTo(5, -2);
+    ctx.moveTo(-5, 1.5);
+    ctx.lineTo(3.5, 1.5);
+    ctx.stroke();
+    if (isSel || isHi) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(-11.2, -9, 22.4, 18.2);
+    }
+  } else if (iconKind === "scale") {
+    // Brass Evaluation Balance Scales
+    ctx.fillStyle = "#182432";
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = isSel ? 2.0 : 1.45;
+    ctx.beginPath();
+    ctx.moveTo(0, -10.5);
+    ctx.lineTo(10.5, 0);
+    ctx.lineTo(0, 10.5);
+    ctx.lineTo(-10.5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#f4d58d";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(0, 5.5);
+    ctx.moveTo(-5.8, -2.5);
+    ctx.lineTo(5.8, -2.5);
+    ctx.moveTo(-5.8, -2.5);
+    ctx.lineTo(-7.2, 2);
+    ctx.lineTo(-4.4, 2);
+    ctx.closePath();
+    ctx.moveTo(5.8, -2.5);
+    ctx.lineTo(7.2, 2);
+    ctx.lineTo(4.4, 2);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (iconKind === "gear") {
+    // Sculpted Brass Alchemy Gear
+    ctx.fillStyle = "#223042";
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = isSel ? 2.0 : 1.45;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const r = i % 2 === 0 ? 10.2 : 7.4;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#5ce1e6";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (iconKind === "vortex") {
+    // Swirling Flow / Loop Compass Crest
+    ctx.fillStyle = "#142733";
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = isSel ? 2.0 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-9.5, -9.5, 19, 19, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "#7df9ff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.2, -0.4, Math.PI * 1.15);
+    ctx.stroke();
+    ctx.strokeStyle = "#f4d58d";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.2, Math.PI - 0.4, Math.PI * 2.15);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (iconKind === "crystal") {
+    // Multi-Faceted Luminous Crystal Cluster
+    const shimmer = 0.85 + Math.sin(tSec * 3.1 + sx * 0.05) * 0.15;
+    ctx.fillStyle = "#38bdf8";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.25;
+    // Left shard
+    ctx.beginPath();
+    ctx.moveTo(-8.5, 6);
+    ctx.lineTo(-9.5, -3);
+    ctx.lineTo(-4.5, -7);
+    ctx.lineTo(-2, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Right shard
+    ctx.fillStyle = "#7dd3fc";
+    ctx.beginPath();
+    ctx.moveTo(2, 6);
+    ctx.lineTo(5.5, -6);
+    ctx.lineTo(9.5, -1.5);
+    ctx.lineTo(8, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Center tall prism
+    ctx.fillStyle = isSel || isHi ? "#ffffff" : `rgba(186, 244, 255, ${shimmer.toFixed(2)})`;
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-4, 7.5);
+    ctx.lineTo(-4.8, -5.5);
+    ctx.lineTo(0, -12.5);
+    ctx.lineTo(4.8, -5.5);
+    ctx.lineTo(4, 7.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Wayfarer Glowing Lantern
+    const flicker = 0.85 + Math.sin(tSec * 4.2 + sy * 0.05) * 0.15;
+    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 15 * flicker);
+    glow.addColorStop(0, "rgba(255, 226, 138, 0.55)");
+    glow.addColorStop(1, "rgba(255, 200, 90, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15 * flicker, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#3b2c1e";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-5.5, -9.5, 11, 2.6);
+    ctx.strokeRect(-5.5, -9.5, 11, 2.6);
+    ctx.fillRect(-5.5, 6.2, 11, 2.6);
+    ctx.strokeRect(-5.5, 6.2, 11, 2.6);
+
+    ctx.fillStyle = "#fde68a";
+    ctx.strokeStyle = strokeMain;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-6.2, -6.8, 12.4, 13, 3.2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fffbeb";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 2.6, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Hand-drawn wooden RPG trail signpost for cross-lesson relationship links.
+ */
+function drawRelationSignpost(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  isApp: boolean,
+  alpha: number,
+) {
+  const color = isApp ? "#4ade80" : "#5ce1e6";
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(sx, sy);
+
+  // Soft ground shadow
+  ctx.fillStyle = "rgba(10, 20, 16, 0.36)";
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 9, 3.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wooden post
+  ctx.fillStyle = "#6e4b2c";
+  ctx.strokeStyle = "#1d140c";
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(-2, -9, 4, 19);
+  ctx.strokeRect(-2, -9, 4, 19);
+
+  // Pointed directional sign plank
+  ctx.fillStyle = "#152331";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-10, -7);
+  ctx.lineTo(7, -7);
+  ctx.lineTo(12, -1.5);
+  ctx.lineTo(7, 4);
+  ctx.lineTo(-10, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.font = "700 10.5px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(isApp ? "→" : "↔", -0.5, -1.2);
   ctx.restore();
 }
 
@@ -1062,133 +1446,54 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  // ---- TIER 3: Engraved Sheikah Compass Rings & Sightlines ----
+  // ---- ORGANIC FOOTPATHS BETWEEN COURSE TERRITORY AND ITS LESSONS (ZERO mechanical radar rings/crosshairs!) ----
   for (const c of data.courses) {
-    if (c.ridge === "east" && !unlockedEast) continue;
+    if (data.hasEastFog && c.ridge === "east" && !unlockedEast) continue;
     const cs = courseState.get(c.id)!;
-    const plazaA = smooth01(cs.childT, 0.08, 0.75);
+    const plazaA = smooth01(cs.childT, 0.08, 0.75) * (1 - microT * 0.5);
     if (plazaA < 0.04) continue;
     const [cx, cy] = uvToScreen(c.u, c.v, rect);
     if (cx < -320 || cx > maxX + 320 || cy < -320 || cy > viewH + 320) continue;
 
     ctx.save();
-    ctx.globalAlpha = plazaA;
-    for (const l of c.lessons) {
-      const [lx, ly] = uvToScreen(l.u, l.v, rect);
-      const dx = lx - cx;
-      const dy = ly - cy;
+    ctx.globalAlpha = plazaA * 0.72;
+    ctx.lineCap = "round";
+    for (let i = 0; i < c.lessons.length - 1; i++) {
+      const a = c.lessons[i]!;
+      const b = c.lessons[i + 1]!;
+      const [ax, ay] = uvToScreen(a.u, a.v, rect);
+      const [bx, by] = uvToScreen(b.u, b.v, rect);
+      const dx = bx - ax;
+      const dy = by - ay;
       const dist = Math.hypot(dx, dy) || 1;
-      const bend = (l.seed % 2 === 0 ? 1 : -1) * 0.13 * dist;
-      const mx = (cx + lx) * 0.5 - (dy / dist) * bend;
-      const my = (cy + ly) * 0.5 + (dx / dist) * bend;
-      ctx.strokeStyle = isNight ? "rgba(130, 224, 232, 0.42)" : "rgba(246, 232, 188, 0.62)";
-      ctx.lineWidth = 1.45;
+      const bend = ((a.seed + i) % 2 === 0 ? 1 : -1) * 0.16 * dist;
+      const mx = (ax + bx) * 0.5 - (dy / dist) * bend;
+      const my = (ay + by) * 0.5 + (dx / dist) * bend;
+      ctx.strokeStyle = isNight ? "rgba(130, 224, 232, 0.36)" : "rgba(74, 52, 28, 0.44)";
+      ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 6]);
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.quadraticCurveTo(mx, my, lx, ly);
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(mx, my, bx, by);
       ctx.stroke();
-      ctx.setLineDash([]);
     }
-    ctx.strokeStyle = isNight ? "rgba(92,225,230,0.34)" : "rgba(245,226,174,0.48)";
-    ctx.lineWidth = 1.15;
-    ctx.setLineDash([6, 7]);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 0.044 * rect.w, 0.066 * rect.h, 0, 0, Math.PI * 2);
-    ctx.stroke();
     ctx.setLineDash([]);
-
-    const hubR = Math.max(14, 0.0085 * rect.w);
-    const hubG = ctx.createRadialGradient(cx, cy, 2, cx, cy, hubR * 1.4);
-    hubG.addColorStop(0, isNight ? "rgba(12, 28, 42, 0.56)" : "rgba(250, 238, 206, 0.42)");
-    hubG.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = hubG;
-    ctx.beginPath();
-    ctx.arc(cx, cy, hubR * 1.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = c.labTitle
-      ? isNight ? "rgba(92,225,230,0.75)" : "rgba(32,148,168,0.72)"
-      : isNight ? "rgba(230,198,124,0.75)" : "rgba(154,114,48,0.72)";
-    ctx.lineWidth = 1.35;
-    ctx.beginPath();
-    ctx.arc(cx, cy, hubR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, hubR * 0.58, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * hubR * 0.62, cy + Math.sin(a) * hubR * 0.62);
-      ctx.lineTo(cx + Math.cos(a) * hubR * 1.24, cy + Math.sin(a) * hubR * 1.24);
-      ctx.stroke();
-    }
-    for (const l of c.lessons) {
-      const [lx, ly] = uvToScreen(l.u, l.v, rect);
-      if (lx < -40 || lx > maxX + 40 || ly < -40 || ly > viewH + 40) continue;
-      const prog = lessonProgress[l.id] ?? 0;
-      ctx.strokeStyle =
-        prog === 2
-          ? "rgba(74,222,128,0.68)"
-          : prog === 1
-            ? "rgba(92,225,230,0.70)"
-            : "rgba(245,227,184,0.68)";
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.ellipse(lx, ly + 5, 13.5, 6.2, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
     ctx.restore();
   }
 
-  // ---- TIER 4: Counter-Rotating Ground Sheikah Ring & Warm Lantern Wisps ----
+  // ---- SOFT WARM FIREFLY GLOW UNDER FOCUSED MICRO LESSON (ZERO rotating radar rings!) ----
   if (activeMicroLesson && microT > 0.04) {
     const [lcx, lcy] = uvToScreen(activeMicroLesson.u, activeMicroLesson.v, rect);
-    const rad = 136 * (0.72 + 0.28 * microT);
     ctx.save();
-    ctx.globalAlpha = microT;
-    const vg = ctx.createRadialGradient(lcx, lcy, 18, lcx, lcy, rad * 1.85);
-    vg.addColorStop(0, isNight ? "rgba(6, 16, 26, 0.62)" : "rgba(14, 24, 30, 0.44)");
-    vg.addColorStop(0.62, isNight ? "rgba(6, 16, 26, 0.30)" : "rgba(14, 24, 30, 0.16)");
+    ctx.globalAlpha = microT * (isNight ? 0.55 : 0.34);
+    const vg = ctx.createRadialGradient(lcx, lcy, 12, lcx, lcy, 175);
+    vg.addColorStop(0, isNight ? "rgba(92, 225, 230, 0.24)" : "rgba(255, 236, 174, 0.28)");
+    vg.addColorStop(0.55, isNight ? "rgba(10, 24, 36, 0.18)" : "rgba(30, 44, 28, 0.08)");
     vg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = vg;
     ctx.beginPath();
-    ctx.arc(lcx, lcy, rad * 1.85, 0, Math.PI * 2);
+    ctx.arc(lcx, lcy, 175, 0, Math.PI * 2);
     ctx.fill();
-
-    const pulse = 0.72 + Math.sin(tSec * 2.2) * 0.2;
-    ctx.save();
-    ctx.translate(lcx, lcy);
-    ctx.rotate(-tSec * 0.09);
-    ctx.strokeStyle = isNight
-      ? `rgba(92,225,230,${(0.45 * pulse).toFixed(3)})`
-      : `rgba(244,218,148,${(0.5 * pulse).toFixed(3)})`;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(0, 0, rad * 0.62, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * rad * 0.56, Math.sin(a) * rad * 0.56);
-      ctx.lineTo(Math.cos(a) * rad * 0.66, Math.sin(a) * rad * 0.66);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI * 0.5 + Math.PI * 0.25;
-      const lx = lcx + Math.cos(a) * rad * 0.76;
-      const ly = lcy + Math.sin(a) * rad * 0.76;
-      const fl = 0.84 + Math.sin(tSec * 4.5 + k * 2.1) * 0.16;
-      const pool = ctx.createRadialGradient(lx, ly, 1, lx, ly, (isNight ? 32 : 18) * fl);
-      pool.addColorStop(0, isNight ? "rgba(145,245,250,0.75)" : "rgba(255,232,160,0.62)");
-      pool.addColorStop(1, "rgba(255,200,100,0)");
-      ctx.fillStyle = pool;
-      ctx.beginPath();
-      ctx.arc(lx, ly, (isNight ? 32 : 18) * fl, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
   }
 
@@ -1307,10 +1612,21 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     ctx.font = "700 15px ui-serif, Georgia, 'Songti SC', serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const rt of [
-      { u: 0.275, v: 0.655, text: "西 脉 · 应 用 绿 洲", show: true },
-      { u: 0.725, v: 0.495, text: "东 脉 · 原 理 雪 峰", show: unlockedEast },
-    ]) {
+    const labels =
+      data.domainId === "ai-agents"
+        ? [
+            { u: 0.275, v: 0.655, text: "西 脉 · 应 用 绿 洲", show: true },
+            { u: 0.725, v: 0.495, text: "东 脉 · 原 理 雪 峰", show: unlockedEast },
+          ]
+        : [
+            {
+              u: 0.5,
+              v: 0.85,
+              text: data.domainTitle.split("").join(" "),
+              show: true,
+            },
+          ];
+    for (const rt of labels) {
       if (!rt.show) continue;
       const [rx, ry] = uvToScreen(rt.u, rt.v, rect);
       ctx.globalAlpha = macroTitleA * 0.85;
@@ -1323,8 +1639,8 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  // ---- VOLUMETRIC EAST-RIDGE CLOUD SEA ----
-  if (!unlockedEast || eastUnlockAnim) {
+  // ---- VOLUMETRIC EAST-RIDGE CLOUD SEA (only on domains with east fog gate) ----
+  if (data.hasEastFog && (!unlockedEast || eastUnlockAnim)) {
     let wp = 0;
     if (eastUnlockAnim) {
       const p = Math.min(1, (nowMs - eastUnlockAnim.start) / eastUnlockAnim.dur);
@@ -1487,7 +1803,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       const fromC = courseById.get(rel.fromCourseId);
       const toC = courseById.get(rel.toCourseId);
       if (!fromC || !toC) return;
-      if ((fromC.ridge === "east" || toC.ridge === "east") && !unlockedEast) {
+      if (data.hasEastFog && (fromC.ridge === "east" || toC.ridge === "east") && !unlockedEast) {
         return;
       }
       const [x1, y1] = uvToScreen(fromC.u, fromC.v, rect);
@@ -1573,13 +1889,13 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       }
     }
 
-    // 2. Real intra-AI cross-lesson Application / Contrast arcs
+    // 2. Real intra-domain cross-lesson Application / Contrast arcs
     data.links.forEach((lk, idx) => {
-      if (lk.fromDomainId !== "ai-agents" || lk.toDomainId !== "ai-agents") return;
+      if (lk.fromDomainId !== data.domainId || lk.toDomainId !== data.domainId) return;
       const fl = lessonById.get(lk.fromLessonId);
       const tl = lessonById.get(lk.toLessonId);
       if (!fl || !tl) return;
-      if ((fl.ridge === "east" || tl.ridge === "east") && !unlockedEast) return;
+      if (data.hasEastFog && (fl.ridge === "east" || tl.ridge === "east") && !unlockedEast) return;
       const [x1, y1] = uvToScreen(fl.u, fl.v, rect);
       const [x2, y2] = uvToScreen(tl.u, tl.v, rect);
       const hi =
@@ -1638,7 +1954,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
 
   // Tier 1 & 2 Course Crests & Watchtower Spires
   for (const c of data.courses) {
-    const locked = c.ridge === "east" && !unlockedEast;
+    const locked = data.hasEastFog && c.ridge === "east" && !unlockedEast;
     if (locked && !c.isRoot) continue;
     const cs = courseState.get(c.id)!;
     const prog = courseProgress[c.id] ?? 0;
@@ -1703,7 +2019,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
   // Tier 3 Lesson Waypoints & Receded Territory Watermarks
   for (const c of data.courses) {
     const cs = courseState.get(c.id)!;
-    if ((c.ridge === "east" && !unlockedEast) || cs.childT < 0.14) continue;
+    if ((data.hasEastFog && c.ridge === "east" && !unlockedEast) || cs.childT < 0.14) continue;
     const childA = smooth01(cs.childT, 0.14, 0.78);
     const [cx, cy] = uvToScreen(c.u, c.v, rect);
     const wmY = cy - 0.072 * rect.h;
@@ -1761,65 +2077,70 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
     }
   }
 
-  // Close-Zoom Real Concept Orbital Ring (real `lesson.concepts` + directional relationship rays to target courses/lessons)
+  // Close-Zoom Organic Terrain-Scattered Concept Landmarks & Wooden Signpost Bridges (ZERO mechanical radar rings!)
   if (activeMicroLesson && microT > 0.05) {
     const l = activeMicroLesson;
     const [lcx, lcy] = uvToScreen(l.u, l.v, rect);
-    const easeM = 1 - Math.pow(1 - microT, 2.3);
-    // Dynamically bound orbital radius so concept nodes NEVER clip against top HUD or bottom controls
-    const availR = Math.min(lcy - 88, viewH - lcy - 92, lcx - 72, maxX - lcx - 72);
-    const rSec = Math.max(78, Math.min(124, availR)) * easeM;
-    const rOut = Math.min(rSec + 68 * easeM, Math.max(rSec + 36, availR + 34));
+    const easeM = 1 - Math.pow(1 - microT, 2.2);
     const lessonSig = signalsByLessonId.get(l.id);
 
-    ctx.save();
-    ctx.translate(lcx, lcy);
-    ctx.globalAlpha = microT;
-    ctx.strokeStyle = "rgba(92,225,230,0.52)";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(0, 0, rSec, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.save();
-    ctx.rotate(tSec * 0.14);
-    ctx.strokeStyle = "rgba(230,198,124,0.4)";
-    ctx.setLineDash([7, 7]);
-    ctx.beginPath();
-    ctx.arc(0, 0, rOut, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-    ctx.restore();
+    // Organic asymmetric meadow/trail pocket offsets (varied distances & angles, NEVER a symmetric circle!)
+    const organicPockets: readonly [number, number][] = [
+      [-118, -52],
+      [96, -78],
+      [134, 34],
+      [-92, 74],
+      [26, -124],
+      [-136, 18],
+    ];
+    const seedRot = ((l.seed * 0.43) % 0.7) - 0.35;
+    const cosS = Math.cos(seedRot);
+    const sinS = Math.sin(seedRot);
 
-    // Real knowledge concept nodes from `pack.concepts` (NEVER truncated raw `##` markdown titles!)
     const concepts = l.conceptNodes.slice(0, 6);
-    const startOffset = concepts.length % 2 === 0 ? Math.PI / Math.max(2, concepts.length) : 0;
     const conceptPts = concepts.map((cn, idx) => {
-      const ang =
-        -Math.PI / 2 + startOffset + (idx / Math.max(1, concepts.length)) * Math.PI * 2;
+      const [ox, oy] = organicPockets[idx % organicPockets.length]!;
+      const rx = (ox * cosS - oy * sinS) * easeM;
+      const ry = (ox * sinS + oy * cosS) * easeM;
+      // Gently clamp inside viewport safe area so NO landmark or plaque ever clips
+      const sx = Math.max(76, Math.min(maxSafeX - 58, lcx + rx));
+      const sy = Math.max(88, Math.min(viewH - 96, lcy + ry));
       return {
         ...cn,
         lesson: l,
-        ang,
-        sx: lcx + Math.cos(ang) * rSec,
-        sy: lcy + Math.sin(ang) * rSec,
+        sx,
+        sy,
       };
     });
 
-    for (const cp of conceptPts) {
+    // Organic curved hand-inked footpaths linking the lesson shrine to each concept landmark (NO straight spokes, NO circle!)
+    for (let idx = 0; idx < conceptPts.length; idx++) {
+      const cp = conceptPts[idx]!;
+      const dx = cp.sx - lcx;
+      const dy = cp.sy - lcy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const bend = (idx % 2 === 0 ? 1 : -1) * Math.min(28, dist * 0.22);
+      const mx = (lcx + cp.sx) * 0.5 - (dy / dist) * bend;
+      const my = (lcy + cp.sy) * 0.5 + (dx / dist) * bend;
+
       ctx.save();
-      ctx.strokeStyle = `rgba(230,198,124,${(0.68 * microT).toFixed(3)})`;
-      ctx.lineWidth = 1.35;
+      ctx.globalAlpha = microT * 0.72;
+      ctx.strokeStyle = isNight ? "rgba(130, 224, 232, 0.55)" : "rgba(78, 56, 30, 0.58)";
+      ctx.lineWidth = 1.65;
+      ctx.lineCap = "round";
+      ctx.setLineDash([4.5, 5.5]);
       ctx.beginPath();
       ctx.moveTo(lcx, lcy);
-      ctx.lineTo(cp.sx, cp.sy);
+      ctx.quadraticCurveTo(mx, my, cp.sx, cp.sy);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
     }
 
-    // Real cross-lesson knowledge relationships pointing toward actual connected course/lesson direction
+    // Real cross-lesson knowledge relationships drawn as organic wooden RPG signposts pointing toward target course/lesson
     const realLinks = data.links
       .filter((x) => x.fromLessonId === l.id || x.toLessonId === l.id)
-      .slice(0, 4);
+      .slice(0, 3);
     const usedAngles: number[] = [];
     realLinks.forEach((lnk, idx) => {
       const isF = lnk.fromLessonId === l.id;
@@ -1830,8 +2151,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
       const otherCourse = courseById.get(otherCourseId);
       const otherPort = data.ports.find((p) => p.domainId === otherDomainId);
 
-      // Compute true geographic direction toward the connected lesson/course/port on the map!
-      let ang = idx * 1.45 + 0.55;
+      let ang = idx * 1.45 + 0.35;
       if (otherLesson) {
         const [tx, ty] = uvToScreen(otherLesson.u, otherLesson.v, rect);
         ang = Math.atan2(ty - lcy, tx - lcx);
@@ -1842,52 +2162,44 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
         const [tx, ty] = uvToScreen(otherPort.u, otherPort.v, rect);
         ang = Math.atan2(ty - lcy, tx - lcx);
       }
-      // De-collide nearby rays cleanly
       for (const ua of usedAngles) {
-        if (Math.abs(Math.atan2(Math.sin(ang - ua), Math.cos(ang - ua))) < 0.48) {
-          ang += 0.52;
+        if (Math.abs(Math.atan2(Math.sin(ang - ua), Math.cos(ang - ua))) < 0.55) {
+          ang += 0.6;
         }
       }
       usedAngles.push(ang);
 
-      const px = lcx + Math.cos(ang) * rOut;
-      const py = lcy + Math.sin(ang) * rOut;
+      let signDist = 192 * easeM;
+      let px = Math.max(84, Math.min(maxSafeX - 72, lcx + Math.cos(ang) * signDist));
+      let py = Math.max(92, Math.min(viewH - 96, lcy + Math.sin(ang) * signDist));
+      // Keep wooden signpost comfortably separated from nearby concept landmarks
+      for (const cp of conceptPts) {
+        if (Math.hypot(px - cp.sx, py - cp.sy) < 68) {
+          signDist += 44;
+          px = Math.max(84, Math.min(maxSafeX - 72, lcx + Math.cos(ang) * signDist));
+          py = Math.max(92, Math.min(viewH - 96, lcy + Math.sin(ang) * signDist));
+        }
+      }
       const app = lnk.kind === "application";
       const color = app ? "#4ade80" : "#5ce1e6";
 
       drawCurvedRelation(
         ctx,
-        lcx + Math.cos(ang) * (rSec * 0.28),
-        lcy + Math.sin(ang) * (rSec * 0.28),
+        lcx,
+        lcy,
         px,
         py,
         color,
         2.0,
-        0.92 * microT,
+        0.88 * microT,
         !app,
         app ? "single" : "double",
-        0.3,
+        0.35,
       );
-
-      ctx.save();
-      ctx.globalAlpha = microT;
-      ctx.translate(px, py);
-      ctx.fillStyle = "rgba(12,22,34,0.95)";
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.font = "700 11px system-ui";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(app ? "→" : "↔", 0, 0.5);
-      ctx.restore();
+      drawRelationSignpost(ctx, px, py, app, microT);
 
       const otherCourseLabel =
-        otherDomainId === "ai-agents"
+        otherDomainId === data.domainId
           ? otherCourse?.shortLabel ?? (isF ? lnk.toCourseTitle : lnk.fromCourseTitle)
           : isF
             ? lnk.toDomainName
@@ -1897,7 +2209,7 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
         ctx,
         `${app ? "应用" : "对照"} · ${otherCourseLabel}${otherLessonTag}`,
         px,
-        py + 20,
+        py + 21,
         "700 10.5px system-ui, sans-serif",
         app ? "#86efac" : "#67e8f9",
         microT,
@@ -1910,35 +2222,31 @@ export function paintLivingIslandHud(params: PaintHudParams): IslandHitNode[] {
 
     for (const cp of conceptPts) {
       const isSelConcept = selected?.type === "concept" && selected.id === cp.id;
-      ctx.save();
-      ctx.globalAlpha = microT;
-      ctx.translate(cp.sx, cp.sy);
-      ctx.fillStyle = "rgba(14,24,36,0.96)";
-      ctx.strokeStyle = isSelConcept ? "#ffffff" : "#e6c67c";
-      ctx.lineWidth = isSelConcept ? 2.2 : 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = isSelConcept ? "#7df9ff" : "#f4d996";
-      ctx.beginPath();
-      ctx.arc(0, 0, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const isHiConcept = hovered?.type === "concept" && hovered.id === cp.id;
+      drawConceptLandmark(
+        ctx,
+        cp.sx,
+        cp.sy,
+        cp.iconKind,
+        isSelConcept,
+        isHiConcept,
+        microT,
+        tSec,
+      );
 
       drawPlaque(
         ctx,
         cp.title,
         cp.sx,
-        cp.sy + 18,
+        cp.sy + 21,
         "600 11px system-ui, sans-serif",
         "#f6edd8",
         microT,
         placed,
-        isSelConcept,
+        isSelConcept || isHiConcept,
         true,
       );
-      hits.push({ type: "concept", id: cp.id, data: cp, sx: cp.sx, sy: cp.sy, r: 19, prio: 20 });
+      hits.push({ type: "concept", id: cp.id, data: cp, sx: cp.sx, sy: cp.sy, r: 20, prio: 20 });
     }
 
     const badgeSuffix =

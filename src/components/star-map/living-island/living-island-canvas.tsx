@@ -464,6 +464,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
             warmTwilight: solarAnimRef.current.twilight,
             gust: breathingGust(tSec),
             windDir: sim.windDir,
+            biomeTint: p.data.biomeTint,
           });
         }
 
@@ -539,7 +540,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           className="li-canvas li-canvas-hud"
           data-renderer="living-island-hud"
           role="img"
-          aria-label="AI 知识群岛四阶渐进手绘活体地图"
+          aria-label={`${data.domainTitle}知识地图`}
         />
 
         {hoverTip && (
@@ -559,7 +560,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
             {hoverTip.node.type === "course" && (
               <>
                 <span className="li-tip-badge gold">
-                  AI 与 Agent · 课程
+                  {data.domainTitle} · 课程
                 </span>
                 <div className="li-tip-title">{hoverTip.node.data.title}</div>
                 <div className="li-tip-sub">

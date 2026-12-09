@@ -8,6 +8,22 @@ import { conceptNodeId } from "./model";
 
 export type IslandRidge = "west" | "east";
 export type IslandLandmarkKind = "statue" | "domain" | "citadel" | "summit";
+export type ConceptIconKind =
+  | "shield"
+  | "scroll"
+  | "scale"
+  | "gear"
+  | "vortex"
+  | "crystal"
+  | "lantern";
+
+export type IslandDomainSummary = {
+  id: string;
+  title: string;
+  courseCount: number;
+  lessonCount: number;
+  biomeTint: [number, number, number];
+};
 
 export type IslandLessonSection = {
   id: string;
@@ -18,6 +34,7 @@ export type IslandLessonSection = {
 export type IslandConceptNode = {
   id: string;
   title: string;
+  iconKind: ConceptIconKind;
   lessonId: string;
   courseId: string;
   courseShort: string;
@@ -115,7 +132,10 @@ export type IslandDomainPort = {
 };
 
 export type AiIslandData = {
-  domainId: "ai-agents";
+  domainId: string;
+  domainTitle: string;
+  biomeTint: [number, number, number];
+  hasEastFog: boolean;
   mapWidth: number;
   mapHeight: number;
   courses: IslandCourse[];
@@ -365,35 +385,195 @@ function parseMarkdownSections(
   return out.slice(0, 6);
 }
 
-let cachedData: AiIslandData | null = null;
+function classifyConceptIcon(title: string): ConceptIconKind {
+  if (/安全|注入|沙盒|权限|边界|门禁|契约|合规|法律|风控|隔离|防御|审计|法|权|规|禁|隐私/.test(title)) {
+    return "shield";
+  }
+  if (/评测|指标|校准|验证|基准|归因|检验|概率|回归|因果|实验|对比|诊断|成本|收益|风险|定价|估值|方差|偏差/.test(title)) {
+    return "scale";
+  }
+  if (/记忆|上下文|检索|语料|知识|文档|摘要|轨迹|证据|引用|本体|语义|索引|数据|SQL|表|库|账|录|谱/.test(title)) {
+    return "scroll";
+  }
+  if (/工具|协议|MCP|A2A|架构|服务|引擎|管道|系统|缓存|容器|集群|并发|进程|线程|接口|网络|存储|部署|工程|硬件/.test(title)) {
+    return "gear";
+  }
+  if (/工作流|循环|编排|状态|路由|恢复|停止|拓扑|图|调度|事务|一致|流|链路|周期|迭代|演化/.test(title)) {
+    return "vortex";
+  }
+  if (/模型|数学|梯度|量化|算力|蒸馏|向量|融合|推理|注意|Transformer|LoRA|微调|优化|编码|解码|算法|滤波/.test(title)) {
+    return "crystal";
+  }
+  return "lantern";
+}
 
-export async function buildAiIslandData(): Promise<AiIslandData> {
-  if (cachedData) return cachedData;
+// 16 verified walkable scenic slots across West Ridge & East Ridge for all domains
+const WALKABLE_LAND_SLOTS: readonly {
+  u: number;
+  v: number;
+  ridge: IslandRidge;
+  kind: IslandLandmarkKind;
+  role: string;
+}[] = [
+  { u: 0.345, v: 0.765, ridge: "west", kind: "statue", role: "起点主塔" },
+  { u: 0.235, v: 0.565, ridge: "west", kind: "citadel", role: "西麓据点" },
+  { u: 0.365, v: 0.455, ridge: "west", kind: "domain", role: "林间圣所" },
+  { u: 0.445, v: 0.555, ridge: "west", kind: "domain", role: "河畔观台" },
+  { u: 0.185, v: 0.445, ridge: "west", kind: "domain", role: "松林营地" },
+  { u: 0.395, v: 0.225, ridge: "west", kind: "citadel", role: "北崖要塞" },
+  { u: 0.255, v: 0.285, ridge: "west", kind: "summit", role: "西北雪殿" },
+  { u: 0.735, v: 0.665, ridge: "east", kind: "statue", role: "东麓主塔" },
+  { u: 0.695, v: 0.405, ridge: "east", kind: "summit", role: "东崖梯田" },
+  { u: 0.595, v: 0.235, ridge: "east", kind: "citadel", role: "岩脊高原" },
+  { u: 0.785, v: 0.255, ridge: "east", kind: "domain", role: "极北雪峰" },
+  { u: 0.295, v: 0.655, ridge: "west", kind: "domain", role: "草坡驿站" },
+  { u: 0.635, v: 0.545, ridge: "east", kind: "domain", role: "东岸石台" },
+  { u: 0.315, v: 0.355, ridge: "west", kind: "citadel", role: "山谷工坊" },
+  { u: 0.755, v: 0.525, ridge: "east", kind: "citadel", role: "砾岩堡垒" },
+  { u: 0.585, v: 0.365, ridge: "east", kind: "domain", role: "明湖东岸" },
+];
+
+const COAST_BAYS = [
+  { u: 0.145, v: 0.735, pierU: 0.165, pierV: 0.695, pierAngle: 2.35, color: "#60a5fa" },
+  { u: 0.525, v: 0.115, pierU: 0.545, pierV: 0.145, pierAngle: -1.15, color: "#34d399" },
+  { u: 0.865, v: 0.565, pierU: 0.832, pierV: 0.548, pierAngle: 0.25, color: "#c084fc" },
+  { u: 0.415, v: 0.745, pierU: 0.452, pierV: 0.652, pierAngle: 0.72, color: "#fbbf24" },
+] as const;
+
+const DOMAIN_BIOME_TINTS: Record<string, [number, number, number]> = {
+  "ai-agents": [1.0, 1.0, 1.0],
+  "software-databases": [0.92, 1.0, 1.08],
+  "data-analysis": [1.06, 0.99, 0.9],
+  ontology: [1.01, 0.95, 1.07],
+  quantitative: [0.9, 1.02, 1.05],
+  finance: [1.06, 1.01, 0.91],
+  economics: [1.05, 0.98, 0.92],
+  law: [1.07, 1.02, 0.94],
+  research: [0.94, 0.99, 1.06],
+  industrial: [1.03, 0.97, 0.92],
+  "product-research": [1.04, 1.0, 0.96],
+  sales: [1.07, 0.98, 0.91],
+  marketing: [1.06, 0.96, 0.97],
+  management: [1.02, 1.0, 0.94],
+  communication: [1.03, 1.01, 0.96],
+  humanities: [1.05, 0.99, 0.93],
+  creation: [1.04, 0.95, 1.03],
+};
+
+function cleanCourseShort(title: string): string {
+  const head = title.split(/[：:]/)[0]?.trim() ?? title;
+  if (head.length <= 9) return head;
+  const firstClause = head.split(/[、，,]/)[0]?.trim() ?? head;
+  if (firstClause.length >= 2 && firstClause.length <= 9) return firstClause;
+  return head.slice(0, 8).replace(/[与和及的、，,]$/, "");
+}
+
+// Organic winding-trail offsets for lessons inside a course territory (NEVER a rigid compass circle!)
+const ORGANIC_LESSON_PATH: readonly [number, number][] = [
+  [-0.036, 0.018],
+  [0.008, -0.029],
+  [0.039, 0.024],
+  [-0.024, -0.042],
+  [0.032, -0.036],
+  [-0.044, -0.012],
+];
+
+export function listIslandDomains(): IslandDomainSummary[] {
+  const domainMeta = new Map(contentDomains.map((d) => [d.id, d.title]));
+  const map = new Map<string, IslandDomainSummary>();
+  for (const c of curriculum.courses) {
+    const existing = map.get(c.domainId);
+    if (existing) {
+      existing.courseCount += 1;
+      existing.lessonCount += c.lessons.length;
+    } else {
+      map.set(c.domainId, {
+        id: c.domainId,
+        title: domainMeta.get(c.domainId) ?? courseDomain(c),
+        courseCount: 1,
+        lessonCount: c.lessons.length,
+        biomeTint: DOMAIN_BIOME_TINTS[c.domainId] ?? [1.0, 1.0, 1.0],
+      });
+    }
+  }
+  const priority = [
+    "ai-agents",
+    "software-databases",
+    "ontology",
+    "data-analysis",
+    "quantitative",
+    "finance",
+    "law",
+    "economics",
+    "research",
+    "product-research",
+    "industrial",
+  ];
+  return Array.from(map.values()).sort((a, b) => {
+    const ia = priority.indexOf(a.id);
+    const ib = priority.indexOf(b.id);
+    if (ia !== -1 || ib !== -1) {
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    }
+    return b.courseCount - a.courseCount;
+  });
+}
+
+const domainCache = new Map<string, AiIslandData>();
+
+export async function buildDomainIslandData(
+  requestedDomainId: string = "ai-agents",
+): Promise<AiIslandData> {
+  const domainCoursesRaw = curriculum.courses.filter(
+    (c) => c.domainId === requestedDomainId,
+  );
+  const domainId =
+    domainCoursesRaw.length > 0 ? requestedDomainId : "ai-agents";
+  const cached = domainCache.get(domainId);
+  if (cached) return cached;
 
   const domainNameById = new Map<string, string>(
     contentDomains.map((d) => [d.id, d.title]),
   );
 
-  const aiCoursesRaw = curriculum.courses.filter((c) => c.domainId === "ai-agents");
-  const aiCourseIdSet = new Set(aiCoursesRaw.map((c) => c.id));
+  const coursesRaw = curriculum.courses.filter((c) => c.domainId === domainId);
+  const courseIdSet = new Set(coursesRaw.map((c) => c.id));
+  const isAi = domainId === "ai-agents";
+
+  // Sort non-AI courses topologically so root courses land on prime watchtower slots
+  const orderedRaw = isAi
+    ? coursesRaw
+    : [...coursesRaw].sort(
+        (a, b) =>
+          a.prerequisiteCourseIds.filter((p) => courseIdSet.has(p)).length -
+          b.prerequisiteCourseIds.filter((p) => courseIdSet.has(p)).length,
+      );
 
   const courses: IslandCourse[] = await Promise.all(
-    aiCoursesRaw.map(async (c, cIdx) => {
-      const sp = COURSE_SPOTS[c.id] ?? {
-        u: 0.35 + (cIdx % 4) * 0.08,
-        v: 0.35 + Math.floor(cIdx / 4) * 0.12,
-        rank: 2 as const,
-        kind: "domain" as const,
-        role: "知识据点",
-        ridge: "west" as const,
-        shortLabel: c.title.slice(0, 8),
+    orderedRaw.map(async (c, cIdx) => {
+      const slot = WALKABLE_LAND_SLOTS[cIdx % WALKABLE_LAND_SLOTS.length]!;
+      const sp = (isAi ? COURSE_SPOTS[c.id] : undefined) ?? {
+        u: slot.u,
+        v: slot.v,
+        rank: (c.prerequisiteCourseIds.length === 0
+          ? 0
+          : cIdx < 5
+            ? 1
+            : cIdx < 10
+              ? 2
+              : 3) as 0 | 1 | 2 | 3,
+        kind: slot.kind,
+        role: slot.role,
+        ridge: slot.ridge,
+        shortLabel: cleanCourseShort(c.title),
       };
 
-      const n = c.lessons.length;
-      const ru = 0.044;
-      const rv = 0.066;
-      const startA = -Math.PI * 0.78;
       let labTitle: string | null = null;
+      // Rotate organic lesson trail pattern gently per course so every cluster feels unique & terrain-hugging
+      const trailFlip = cIdx % 2 === 0 ? 1 : -1;
+      const rot = ((cIdx * 0.67) % 1.4) - 0.7;
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
 
       const lessons: IslandLesson[] = await Promise.all(
         c.lessons.map(async (l, idx) => {
@@ -410,29 +590,36 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
           const sections = md ? parseMarkdownSections(l.id, md) : [];
           const concepts = pkg?.concepts?.length ? pkg.concepts : l.concepts;
           const chapters = md ? readingSections(md, l.id).chapters : [];
-          const conceptNodes: IslandConceptNode[] = concepts.slice(0, 6).map((concept, cIdx2) => {
-            const matched =
-              chapters.find((ch) => `${ch.title} ${ch.body}`.includes(concept)) ??
-              chapters[cIdx2 % Math.max(1, chapters.length)];
-            const cleanSnippet = (matched?.body ?? subtitle ?? l.title)
-              .replace(/```[\s\S]*?```/g, " ")
-              .replace(/[#>*_`]/g, " ")
-              .replace(/\s+/g, " ")
-              .trim()
-              .slice(0, 150);
-            return {
-              id: conceptNodeId(l.id, concept),
-              title: concept,
-              lessonId: l.id,
-              courseId: c.id,
-              courseShort: sp.shortLabel,
-              anchor: matched?.id ?? "",
-              chapterTitle: matched?.title ?? l.title,
-              snippet: cleanSnippet || subtitle || l.title,
-            };
-          });
+          const conceptNodes: IslandConceptNode[] = concepts
+            .slice(0, 6)
+            .map((concept, cIdx2) => {
+              const matched =
+                chapters.find((ch) =>
+                  `${ch.title} ${ch.body}`.includes(concept),
+                ) ?? chapters[cIdx2 % Math.max(1, chapters.length)];
+              const cleanSnippet = (matched?.body ?? subtitle ?? l.title)
+                .replace(/```[\s\S]*?```/g, " ")
+                .replace(/[#>*_`]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, 150);
+              return {
+                id: conceptNodeId(l.id, concept),
+                title: concept,
+                iconKind: classifyConceptIcon(concept),
+                lessonId: l.id,
+                courseId: c.id,
+                courseShort: sp.shortLabel,
+                anchor: matched?.id ?? "",
+                chapterTitle: matched?.title ?? l.title,
+                snippet: cleanSnippet || subtitle || l.title,
+              };
+            });
 
-          const a = startA + (idx / Math.max(1, n)) * Math.PI * 2;
+          const [ou, ov] =
+            ORGANIC_LESSON_PATH[idx % ORGANIC_LESSON_PATH.length]!;
+          const du = (ou * cosR - ov * 0.65 * sinR) * trailFlip;
+          const dv = (ou * sinR * 1.15 + ov * cosR) * 1.18;
           return {
             id: l.id,
             index: idx + 1,
@@ -442,8 +629,8 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
             courseId: c.id,
             courseShort: sp.shortLabel,
             ridge: sp.ridge,
-            u: sp.u + Math.cos(a) * ru,
-            v: sp.v + Math.sin(a) * rv,
+            u: Math.max(0.11, Math.min(0.89, sp.u + du)),
+            v: Math.max(0.14, Math.min(0.86, sp.v + dv)),
             seed: cIdx * 31 + idx * 7 + 3,
             concepts,
             conceptNodes,
@@ -458,8 +645,8 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
         shortLabel: sp.shortLabel,
         outcome: c.outcome,
         question: c.question,
-        isRoot: c.prerequisiteCourseIds.length === 0,
-        prereqs: c.prerequisiteCourseIds.filter((pid) => aiCourseIdSet.has(pid)),
+        isRoot: c.prerequisiteCourseIds.filter((pid) => courseIdSet.has(pid)).length === 0,
+        prereqs: c.prerequisiteCourseIds.filter((pid) => courseIdSet.has(pid)),
         successors: [],
         labTitle,
         u: sp.u,
@@ -482,7 +669,7 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
     }
   }
 
-  // Build real enriched cross-lesson links touching ai-agents
+  // Build real enriched cross-lesson links touching this domain
   const links: IslandEvidenceLink[] = [];
   const portCounters = new Map<
     string,
@@ -496,12 +683,12 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
     const fLoc = lessonLocation(lnk.from);
     const tLoc = lessonLocation(lnk.to);
     if (!fLoc || !tLoc) return;
-    const fromIsAi = fLoc.course.domainId === "ai-agents";
-    const toIsAi = tLoc.course.domainId === "ai-agents";
-    if (!fromIsAi && !toIsAi) return;
+    const fromInDomain = fLoc.course.domainId === domainId;
+    const toInDomain = tLoc.course.domainId === domainId;
+    if (!fromInDomain && !toInDomain) return;
 
     const item: IslandEvidenceLink = {
-      id: `ai-link-${idx}`,
+      id: `${domainId}-link-${idx}`,
       kind: lnk.kind,
       fromLessonId: fLoc.lesson.id,
       fromLessonTitle: fLoc.lesson.title,
@@ -523,50 +710,65 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
     };
     links.push(item);
 
-    // Aggregate cross-domain ports
-    if (fromIsAi !== toIsAi) {
-      const otherDomain = fromIsAi ? item.toDomainId : item.fromDomainId;
-      if (PORT_SPECS[otherDomain]) {
-        const entry = portCounters.get(otherDomain) ?? { total: 0, samples: [] };
-        entry.total += 1;
-        if (entry.samples.length < 4) {
-          entry.samples.push({
-            aiLessonId: fromIsAi ? item.fromLessonId : item.toLessonId,
-            aiLessonTitle: fromIsAi ? item.fromLessonTitle : item.toLessonTitle,
-            aiSection: fromIsAi ? item.fromSection : item.toSection,
-            otherLessonId: fromIsAi ? item.toLessonId : item.fromLessonId,
-            otherCourseTitle: fromIsAi ? item.toCourseTitle : item.fromCourseTitle,
-            otherSection: fromIsAi ? item.toSection : item.fromSection,
-            kind: item.kind,
-            evidence: fromIsAi
-              ? item.evidence
-              : { from: item.evidence.to, to: item.evidence.from },
-          });
-        }
-        portCounters.set(otherDomain, entry);
+    if (fromInDomain !== toInDomain) {
+      const otherDomain = fromInDomain ? item.toDomainId : item.fromDomainId;
+      const entry = portCounters.get(otherDomain) ?? { total: 0, samples: [] };
+      entry.total += 1;
+      if (entry.samples.length < 4) {
+        entry.samples.push({
+          aiLessonId: fromInDomain ? item.fromLessonId : item.toLessonId,
+          aiLessonTitle: fromInDomain ? item.fromLessonTitle : item.toLessonTitle,
+          aiSection: fromInDomain ? item.fromSection : item.toSection,
+          otherLessonId: fromInDomain ? item.toLessonId : item.fromLessonId,
+          otherCourseTitle: fromInDomain ? item.toCourseTitle : item.fromCourseTitle,
+          otherSection: fromInDomain ? item.toSection : item.fromSection,
+          kind: item.kind,
+          evidence: fromInDomain
+            ? item.evidence
+            : { from: item.evidence.to, to: item.evidence.from },
+        });
       }
+      portCounters.set(otherDomain, entry);
     }
   });
 
-  const ports: IslandDomainPort[] = Object.entries(PORT_SPECS).map(
-    ([domainId, sp]) => {
-      const stats = portCounters.get(domainId) ?? { total: 0, samples: [] };
-      return {
-        domainId,
-        name: domainNameById.get(domainId) ?? domainId,
-        totalCount: stats.total,
-        u: sp.u,
-        v: sp.v,
-        pierU: sp.pierU,
-        pierV: sp.pierV,
-        pierAngle: sp.pierAngle,
-        color: sp.color,
-        samples: stats.samples,
-      };
-    },
-  );
+  // Assign coastal harbors: fixed iconic bays for AI, top 4 connected domains for all other domains
+  const ports: IslandDomainPort[] = isAi
+    ? Object.entries(PORT_SPECS).map(([otherId, sp]) => {
+        const stats = portCounters.get(otherId) ?? { total: 0, samples: [] };
+        return {
+          domainId: otherId,
+          name: domainNameById.get(otherId) ?? otherId,
+          totalCount: stats.total,
+          u: sp.u,
+          v: sp.v,
+          pierU: sp.pierU,
+          pierV: sp.pierV,
+          pierAngle: sp.pierAngle,
+          color: sp.color,
+          samples: stats.samples,
+        };
+      })
+    : Array.from(portCounters.entries())
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 4)
+        .map(([otherId, stats], idx) => {
+          const bay = COAST_BAYS[idx % COAST_BAYS.length]!;
+          return {
+            domainId: otherId,
+            name: domainNameById.get(otherId) ?? otherId,
+            totalCount: stats.total,
+            u: bay.u,
+            v: bay.v,
+            pierU: bay.pierU,
+            pierV: bay.pierV,
+            pierAngle: bay.pierAngle,
+            color: bay.color,
+            samples: stats.samples,
+          };
+        });
 
-  // Build real course-to-course knowledge relation graph (prerequisite + intra-AI application/contrast)
+  // Build real course-to-course knowledge relation graph (prerequisite + intra-domain application/contrast)
   const courseRelations: IslandCourseRelation[] = [];
   for (const c of courses) {
     for (const pid of c.prereqs) {
@@ -583,8 +785,8 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
   const crossCourseAgg = new Map<string, IslandCourseRelation>();
   for (const lk of links) {
     if (
-      lk.fromDomainId === "ai-agents" &&
-      lk.toDomainId === "ai-agents" &&
+      lk.fromDomainId === domainId &&
+      lk.toDomainId === domainId &&
       lk.fromCourseId !== lk.toCourseId
     ) {
       const kind = lk.kind === "application" ? "application" : "contrast";
@@ -610,8 +812,11 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
   }
   courseRelations.push(...crossCourseAgg.values());
 
-  cachedData = {
-    domainId: "ai-agents",
+  const built: AiIslandData = {
+    domainId,
+    domainTitle: domainNameById.get(domainId) ?? domainId,
+    biomeTint: DOMAIN_BIOME_TINTS[domainId] ?? [1.0, 1.0, 1.0],
+    hasEastFog: isAi,
     mapWidth: 2466,
     mapHeight: 1372,
     courses,
@@ -619,5 +824,10 @@ export async function buildAiIslandData(): Promise<AiIslandData> {
     links,
     ports,
   };
-  return cachedData;
+  domainCache.set(domainId, built);
+  return built;
+}
+
+export async function buildAiIslandData(): Promise<AiIslandData> {
+  return buildDomainIslandData("ai-agents");
 }

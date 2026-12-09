@@ -172,7 +172,22 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
     await page.getByTestId("li-wind-preset-llm-engineering").click();
     await expect(page.getByTestId("li-route-summary")).toContainText("大模型工程");
 
-    // 7. Mobile 390px responsiveness check (0 horizontal overflow)
+    // 7. Switch domain directly on the unified living island (AI -> 软件与数据库)
+    await page.getByTestId("li-domain-select").selectOption("software-databases");
+    await expect(page).toHaveURL(/domain=software-databases/);
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("软件与数据库（15 门）")).toBeVisible();
+    await page.waitForTimeout(900);
+    await page.screenshot({
+      path: `${reportDir}/06-software-domain-island.png`,
+      fullPage: false,
+    });
+
+    // Return to AI domain for mobile viewport verification
+    await page.getByTestId("li-domain-select").selectOption("ai-agents");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+
+    // 8. Mobile 390px responsiveness check (0 horizontal overflow)
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(450);
     const overflow = await page.evaluate(
@@ -180,7 +195,7 @@ test("D89: 公共知识与我的知识统一使用手绘活体地图、零调试
     );
     expect(overflow).toBeLessThanOrEqual(1);
     await page.screenshot({
-      path: `${reportDir}/06-mobile-390.png`,
+      path: `${reportDir}/07-mobile-390.png`,
       fullPage: false,
     });
   } else {

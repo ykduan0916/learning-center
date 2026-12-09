@@ -31,6 +31,7 @@ function buildFragmentShader(hasDeriv: boolean): string {
     uniform float uWarmTwilight;
     uniform float uGust;
     uniform vec2 uWindDir;
+    uniform vec3 uBiomeTint;
 
     float hash21(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -188,7 +189,9 @@ function buildFragmentShader(hasDeriv: boolean): string {
         col += vec3(paper);
       }
 
-      // 8. Real-time Local Solar Atmosphere: Warm Rose-Amber Dawn/Dusk + Serene Starlit Night!
+      // 8. Domain biome watercolor grading + Real-time Local Solar Atmosphere!
+      float landTintWeight = (1.0 - oceanMask) * 0.72 + oceanMask * 0.28;
+      col *= mix(vec3(1.0), uBiomeTint, landTintWeight);
       if (uWarmTwilight > 0.005) {
         vec3 twilightTint = col * vec3(1.12, 0.91, 0.76) + vec3(0.07, 0.03, 0.01) * (1.0 - oceanMask * 0.5);
         col = mix(col, twilightTint, uWarmTwilight * 0.68);
@@ -271,6 +274,7 @@ export class LivingPaintingWebGL {
       "uWarmTwilight",
       "uGust",
       "uWindDir",
+      "uBiomeTint",
     ]) {
       this.uLoc[name] = gl.getUniformLocation(prog, name);
     }
@@ -431,6 +435,7 @@ export class LivingPaintingWebGL {
     warmTwilight: number;
     gust: number;
     windDir: [number, number];
+    biomeTint?: [number, number, number];
   }) {
     const gl = this.gl;
     if (!gl || !this.program) return;
@@ -444,6 +449,8 @@ export class LivingPaintingWebGL {
     gl.uniform1f(this.uLoc.uWarmTwilight ?? null, params.warmTwilight);
     gl.uniform1f(this.uLoc.uGust ?? null, params.gust);
     gl.uniform2f(this.uLoc.uWindDir ?? null, params.windDir[0], params.windDir[1]);
+    const bt = params.biomeTint ?? [1, 1, 1];
+    gl.uniform3f(this.uLoc.uBiomeTint ?? null, bt[0], bt[1], bt[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
