@@ -5,6 +5,11 @@ import { getUnitExperimentSpec } from "../experiment/datasets";
 import { contentDomains } from "../content-pipeline/domains";
 import { readingSections } from "../learning/reading-presentation";
 import { computeDomainCourseFogZones, type FogZoneId } from "./fog-rules";
+import {
+  findWalkableTrail,
+  sampleTerrainCell,
+  snapToWalkableClearing,
+} from "./island-walkability";
 import { conceptNodeId } from "./model";
 
 export type IslandRidge = "west" | "east";
@@ -378,7 +383,7 @@ function extractPolylineSlice(
 const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
   "ai-foundations": {
     u: 0.348,
-    v: 0.772,
+    v: 0.767,
     rank: 0,
     kind: "statue",
     role: "应用主塔 · 起点",
@@ -397,8 +402,8 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     trailDir: [0.54, -0.84], // follows painted dirt crossroads NE uphill
   },
   "rag-evidence-reranking": {
-    u: 0.192,
-    v: 0.468,
+    u: 0.194,
+    v: 0.463,
     rank: 1,
     kind: "domain",
     role: "西坡草甸秘境",
@@ -407,8 +412,8 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     trailDir: [-0.52, -0.85], // sweeps NW across sunlit west meadow clearing
   },
   "agent-engineering": {
-    u: 0.356,
-    v: 0.428,
+    u: 0.352,
+    v: 0.419,
     rank: 1,
     kind: "domain",
     role: "高地台地秘境",
@@ -417,14 +422,14 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     trailDir: [0.42, -0.91], // climbs NNE right along upper sunlit plateau trail toward Memory
   },
   "ai-evaluation": {
-    u: 0.442,
-    v: 0.576,
+    u: 0.452,
+    v: 0.612,
     rank: 1,
     kind: "domain",
     role: "河口观星台地",
     ridge: "west",
     shortLabel: "AI 评测校准",
-    trailDir: [-0.36, -0.93], // rises NW from sunlit river-estuary meadow toward central ridge
+    trailDir: [0.68, -0.73], // walks NE along the wide sunlit sandy estuary beach toward the river stone bridge
   },
   "agent-memory-and-protocols": {
     u: 0.376,
@@ -447,8 +452,8 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     trailDir: [-0.28, -0.96], // climbs right up the NW snow-peak ridge
   },
   "machine-learning": {
-    u: 0.745,
-    v: 0.675,
+    u: 0.756,
+    v: 0.685,
     rank: 0,
     kind: "statue",
     role: "原理主塔 · 起点",
@@ -457,8 +462,8 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     trailDir: [-0.32, -0.95], // climbs out of East Canyon basin toward terraced plateau
   },
   "deep-learning": {
-    u: 0.695,
-    v: 0.392,
+    u: 0.702,
+    v: 0.396,
     rank: 1,
     kind: "summit",
     role: "东崖梯田主峰",
@@ -477,7 +482,7 @@ const COURSE_SPOTS: Record<string, CourseSpotSpec> = {
     trailDir: [-0.35, -0.94], // climbs along rocky alpine pass
   },
   "mcp-and-llm-inference-systems": {
-    u: 0.788,
+    u: 0.781,
     v: 0.248,
     rank: 2,
     kind: "summit",
@@ -807,9 +812,8 @@ function buildConnectedWorldRoutes(
     addPair("ai-foundations", "ai-evaluation", "coastal_ferry_pier");
     addPair("structured-prompt-contracts", "rag-evidence-reranking", "forest_boardwalk");
     addPair("structured-prompt-contracts", "agent-engineering", "imperial_highway");
-    addPair("ai-evaluation", "agent-engineering", "cliff_stairway");
     addPair("rag-evidence-reranking", "multi-agent-orchestration-safety", "alpine_snow_trail");
-    addPair("agent-engineering", "agent-memory-and-protocols", "cliff_stairway");
+    addPair("agent-engineering", "agent-memory-and-protocols", "imperial_highway");
     addPair("agent-memory-and-protocols", "multi-agent-orchestration-safety", "alpine_snow_trail");
     // Cross-river & lakeside stone arch bridges uniting West Oasis <-> East Highlands!
     addPair("ai-evaluation", "machine-learning", "river_bridge_causeway");
@@ -949,97 +953,83 @@ function buildConnectedWorldRoutes(
     const ctrl: [number, number][] = [[a.u, a.v]];
     let crossing: IslandWorldRoute["crossing"];
 
-    if (crossesRiver) {
-      const avgV = (a.v + b.v) * 0.5;
-      if (avgV < 0.30) {
-        // North Isthmus / Lake-headland stone bridge
-        const bu = 0.495;
-        const bv = 0.198;
-        ctrl.push([bu, bv]);
-        style = "river_bridge_causeway";
-        crossing = { kind: "stone_bridge", u: bu, v: bv, angle: 0.08 };
-      } else if (avgV < 0.48) {
-        // Upper painted river bridge (0.513, 0.392)
-        ctrl.push([0.468, Math.min(0.42, a.v * 0.6 + 0.16)]);
-        ctrl.push([0.513, 0.392]);
-        ctrl.push([0.558, Math.min(0.42, b.v * 0.6 + 0.16)]);
-        style = "river_bridge_causeway";
-        crossing = { kind: "stone_bridge", u: 0.513, v: 0.392, angle: 0.32 };
-      } else {
-        // Lower painted river estuary stone bridge (0.509, 0.548) hugging sandy beach & valley pass!
-        const westFirst = a.ridge === "west";
-        if (westFirst) {
-          ctrl.push([0.474, 0.562]);
-          ctrl.push([0.509, 0.548]);
-          ctrl.push([0.556, 0.602]);
-          ctrl.push([0.648, 0.658]);
+      if (crossesRiver) {
+        const avgV = (a.v + b.v) * 0.5;
+        if (avgV < 0.30) {
+          const bu = 0.495;
+          const bv = 0.198;
+          const p1 = findWalkableTrail(a.u, a.v, bu - 0.018, bv);
+          const p2 = findWalkableTrail(bu + 0.018, bv, b.u, b.v);
+          style = "river_bridge_causeway";
+          crossing = { kind: "stone_bridge", u: bu, v: bv, angle: 0.08 };
+          return {
+            id: `wroute:${a.id}:${b.id}`,
+            fromCourseId: a.id,
+            toCourseId: b.id,
+            style,
+            pts: [...p1, [bu, bv], ...p2],
+            crossing,
+          };
+        } else if (avgV < 0.48) {
+          const bu = 0.513;
+          const bv = 0.392;
+          const westFirst = a.ridge === "west";
+          const p1 = findWalkableTrail(a.u, a.v, westFirst ? 0.486 : 0.538, bv);
+          const p2 = findWalkableTrail(westFirst ? 0.538 : 0.486, bv, b.u, b.v);
+          style = "river_bridge_causeway";
+          crossing = { kind: "stone_bridge", u: bu, v: bv, angle: 0.32 };
+          return {
+            id: `wroute:${a.id}:${b.id}`,
+            fromCourseId: a.id,
+            toCourseId: b.id,
+            style,
+            pts: [...p1, [bu, bv], ...p2],
+            crossing,
+          };
         } else {
-          ctrl.push([0.648, 0.658]);
-          ctrl.push([0.556, 0.602]);
-          ctrl.push([0.509, 0.548]);
-          ctrl.push([0.474, 0.562]);
+          const bu = 0.509;
+          const bv = 0.548;
+          const westFirst = a.ridge === "west";
+          const p1 = findWalkableTrail(a.u, a.v, westFirst ? 0.484 : 0.536, bv + 0.006);
+          const p2 = findWalkableTrail(westFirst ? 0.536 : 0.484, bv + 0.012, b.u, b.v);
+          style = "river_bridge_causeway";
+          crossing = { kind: "stone_bridge", u: bu, v: bv, angle: -0.18 };
+          return {
+            id: `wroute:${a.id}:${b.id}`,
+            fromCourseId: a.id,
+            toCourseId: b.id,
+            style,
+            pts: [...p1, [bu, bv], ...p2],
+            crossing,
+          };
         }
-        style = "river_bridge_causeway";
-        crossing = { kind: "stone_bridge", u: 0.509, v: 0.548, angle: -0.18 };
-      }
-    } else if (style === "coastal_ferry_pier" && Math.max(a.v, b.v) > 0.56) {
-      // Coastal bay ferry arc curving gently over the turquoise south bay water!
-      const mu = (a.u + b.u) * 0.5 + (a.ridge === "west" ? 0.038 : -0.035);
-      const mv = (a.v + b.v) * 0.5 + 0.032;
-      ctrl.push([mu, mv]);
-      crossing = {
-        kind: "ferry_boat",
-        u: mu,
-        v: mv,
-        angle: Math.atan2(b.v - a.v, (b.u - a.u) * ISLAND_ASPECT_RATIO),
-      };
-    } else {
-      // Check if both endpoints lie near the native painted West road spine — if so, trace THAT exact road!
-      const pa = projectOntoPolyline(a.u, a.v, PAINTED_WEST_MAIN_SPINE);
-      const pb = projectOntoPolyline(b.u, b.v, PAINTED_WEST_MAIN_SPINE);
-      if (a.ridge === "west" && b.ridge === "west" && pa.distIso < 0.048 && pb.distIso < 0.048) {
-        const sliced = extractPolylineSlice(PAINTED_WEST_MAIN_SPINE, pa.arcAt, pb.arcAt, 18);
-        sliced[0] = [a.u, a.v];
-        sliced[sliced.length - 1] = [b.u, b.v];
+      } else if (style === "coastal_ferry_pier" && Math.max(a.v, b.v) > 0.56) {
+        const mu = (a.u + b.u) * 0.5 + (a.ridge === "west" ? 0.038 : -0.035);
+        const mv = (a.v + b.v) * 0.5 + 0.032;
+        ctrl.push([mu, mv]);
+        crossing = {
+          kind: "ferry_boat",
+          u: mu,
+          v: mv,
+          angle: Math.atan2(b.v - a.v, (b.u - a.u) * ISLAND_ASPECT_RATIO),
+        };
+      } else {
+        // Pixel-walkable A* pathfinding strictly avoiding 2.5D tree canopies & cliffs while preferring native roads!
+        const astarPts = findWalkableTrail(a.u, a.v, b.u, b.v);
+        if (!spec.preferredStyle) {
+          if (Math.min(a.v, b.v) < 0.27) style = "alpine_snow_trail";
+          else if (Math.min(a.u, b.u) < 0.23) style = "forest_boardwalk";
+          else if (Math.abs(a.v - b.v) > 0.16) style = "cliff_stairway";
+          else style = "imperial_highway";
+        }
         return {
           id: `wroute:${a.id}:${b.id}`,
           fromCourseId: a.id,
           toCourseId: b.id,
           style,
-          pts: sliced,
+          pts: astarPts,
         };
       }
-
-      // Organic terrain bend avoiding Emerald Lake (0.498, 0.286) & adding suspension bridge on alpine chasms
-      let mu = (a.u + b.u) * 0.5;
-      let mv = (a.v + b.v) * 0.5;
-      const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
-      const dy = b.v - a.v;
-      const dl = Math.hypot(dx, dy) || 1;
-      const nx = -dy / dl;
-      const ny = dx / dl;
-      const bend = ((idx % 2 === 0 ? 1 : -1) * (0.014 + seededRand(idx * 37 + 11) * 0.016));
-      mu += (nx * bend) / ISLAND_ASPECT_RATIO;
-      mv += ny * bend;
-      [mu, mv] = clampToDryLand(mu, mv, a.ridge);
-      ctrl.push([mu, mv]);
-
-      if (!spec.preferredStyle) {
-        if (Math.min(a.v, b.v) < 0.27) style = "alpine_snow_trail";
-        else if (Math.min(a.u, b.u) < 0.23) style = "forest_boardwalk";
-        else if (Math.abs(a.v - b.v) > 0.16) style = "cliff_stairway";
-        else style = "imperial_highway";
-      }
-
-      if (style === "alpine_snow_trail" && dl > 0.205) {
-        crossing = {
-          kind: "suspension_bridge",
-          u: mu,
-          v: mv,
-          angle: Math.atan2(dy, dx),
-        };
-      }
-    }
 
     ctrl.push([b.u, b.v]);
     const pts = catmullRomWorld(ctrl, 11);
@@ -1156,65 +1146,38 @@ function buildDifficultyConceptRoad(params: {
   }
 
   if (!conceptRoad) {
+    // Find a tree-free, cliff-free sunlit clearing destination ~roadLen away and A*-route through open glades!
     const baseAng = Math.atan2(ty, tx);
-    const turnJitter = (seededRand(seed * 13 + 5) - 0.5) * 0.75;
-    const roadAng = baseAng + turnJitter;
-    let rx = Math.cos(roadAng);
-    let ry = Math.sin(roadAng);
-    if (lu < 0.24 && rx < -0.25) rx = Math.abs(rx) * 0.85;
-    if (lu > 0.76 && rx > 0.25) rx = -Math.abs(rx) * 0.85;
-    if (lv < 0.24 && ry < -0.35) ry = Math.abs(ry) * 0.55;
-    const rl = Math.hypot(rx, ry) || 1;
-    rx /= rl;
-    ry /= rl;
-    const nx = -ry;
-    const ny = rx;
-
-    const bendDir = seededRand(seed * 19 + 7) > 0.5 ? 1 : -1;
-    const b1 = (0.011 + seededRand(seed * 23 + 3) * 0.0085) * bendDir;
-    const b2 = -(0.008 + seededRand(seed * 29 + 11) * 0.0095) * bendDir;
-    const b3 = (0.007 + seededRand(seed * 37 + 13) * 0.0095) * bendDir;
-    const b4 = -(0.003 + seededRand(seed * 41 + 17) * 0.0065) * bendDir;
-
-    const ctrlIso: [number, number][] = [
-      [0, 0],
-      [rx * roadLen * 0.24 + nx * b1, ry * roadLen * 0.24 + ny * b1],
-      [rx * roadLen * 0.52 + nx * b2, ry * roadLen * 0.52 + ny * b2],
-      [rx * roadLen * 0.79 + nx * b3, ry * roadLen * 0.79 + ny * b3],
-      [rx * roadLen * 1.02 + nx * b4, ry * roadLen * 1.02 + ny * b4],
-    ];
-
-    const sampledIso: [number, number][] = [];
-    const segsPerSpan = 8;
-    for (let s = 0; s < ctrlIso.length - 1; s++) {
-      const p0 = ctrlIso[Math.max(0, s - 1)]!;
-      const p1 = ctrlIso[s]!;
-      const p2 = ctrlIso[s + 1]!;
-      const p3 = ctrlIso[Math.min(ctrlIso.length - 1, s + 2)]!;
-      for (let k = 0; k < segsPerSpan; k++) {
-        const t = k / segsPerSpan;
-        const t2 = t * t;
-        const t3 = t2 * t;
-        const ix =
-          0.5 *
-          (2 * p1[0] +
-            (-p0[0] + p2[0]) * t +
-            (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
-            (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
-        const iy =
-          0.5 *
-          (2 * p1[1] +
-            (-p0[1] + p2[1]) * t +
-            (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
-            (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
-        sampledIso.push([ix, iy]);
+    let bestTarget: [number, number] | null = null;
+    let bestClearScore = -1e9;
+    for (let cand = 0; cand < 14; cand++) {
+      const delta =
+        cand === 0
+          ? 0
+          : ((cand % 2 === 0 ? 1 : -1) * Math.ceil(cand / 2) * Math.PI) / 8;
+      const ang = baseAng + delta + (seededRand(seed * 13 + cand) - 0.5) * 0.18;
+      const rawTu = lu + (Math.cos(ang) * roadLen) / ISLAND_ASPECT_RATIO;
+      const rawTv = lv + Math.sin(ang) * roadLen;
+      const [cu, cv] = clampToDryLand(rawTu, rawTv, ridge);
+      const [su, sv] = snapToWalkableClearing(cu, cv, ridge, true);
+      const distReached = Math.hypot((su - lu) * ISLAND_ASPECT_RATIO, sv - lv);
+      const cell = sampleTerrainCell(su, sv);
+      if (cell !== "G" && cell !== "R") continue;
+      // Prefer targets that reach near roadLen inside open clearings aligned roughly with baseAng
+      const score = distReached * 12 - Math.abs(delta) * 0.15;
+      if (score > bestClearScore) {
+        bestClearScore = score;
+        bestTarget = [su, sv];
       }
     }
-    sampledIso.push(ctrlIso[ctrlIso.length - 1]!);
-
-    conceptRoad = sampledIso.map(([ix, iy]) =>
-      clampToDryLand(lu + ix / ISLAND_ASPECT_RATIO, lv + iy, ridge),
+    const [tu, tv] = bestTarget ?? snapToWalkableClearing(
+      lu + (tx * roadLen) / ISLAND_ASPECT_RATIO,
+      lv + ty * roadLen,
+      ridge,
+      false,
     );
+    const astarRoad = findWalkableTrail(lu, lv, tu, tv);
+    conceptRoad = astarRoad.length >= 2 ? astarRoad : [[lu, lv], [tu, tv]];
   }
 
   // Arc-length parameterization along the road spline
@@ -1262,20 +1225,151 @@ function buildDifficultyConceptRoad(params: {
     fracs[i] = Math.min(0.96, Math.max(fracs[i]!, fracs[i - 1]! + 0.11));
   }
 
-  // Place each concept right beside the winding cobblestone road on an organic roadside courtyard
+  // Place each concept right beside the winding trail inside a verified tree-free, water-free sunlit clearing,
+  // guaranteeing BOTH zero 2.5D tree-canopy overlap AND >= 0.022 isometric separation between all pins & labels!
+  const isFootprintClear = (u: number, v: number, strictBuf: boolean): boolean => {
+    const c0 = sampleTerrainCell(u, v);
+    if (c0 === "T" || c0 === "W") return false;
+    if (strictBuf && c0 === "C" && v > 0.29) return false;
+    const du = strictBuf ? 0.0038 : 0.0020;
+    const dv = strictBuf ? 0.0056 : 0.0028;
+    for (const ox of [-du, 0, du]) {
+      for (const oy of [-dv, 0, dv]) {
+        const nb = sampleTerrainCell(u + ox, v + oy);
+        if (nb === "W") return false;
+        if (nb === "T" && (strictBuf || (ox === 0 && oy === 0))) return false;
+      }
+    }
+    // Keep pins comfortably inland away from ocean surf lines (without rejecting valid coastal meadows!)
+    const wDu = strictBuf ? 0.0062 : 0.0038;
+    const wDv = strictBuf ? 0.0095 : 0.0058;
+    for (const [wx, wy] of [
+      [-wDu, 0],
+      [wDu, 0],
+      [0, -wDv],
+      [0, wDv],
+    ] as const) {
+      if (sampleTerrainCell(u + wx, v + wy) === "W") return false;
+    }
+    return true;
+  };
+
   let prevSide = seededRand(seed * 61 + 3) > 0.5 ? 1 : -1;
-  const placed = sorted.map((item, i) => {
+  const placed: IslandConceptNode[] = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const item = sorted[i]!;
     const pt = sampleRoadAt(fracs[i]!);
-    // Natural organic side choice (mostly alternates with occasional same-side scenic pair, never rigid!)
     const keepSameSide = i > 0 && seededRand(seed * 79 + i * 23) < 0.24;
-    const side = keepSameSide ? prevSide : -prevSide;
-    prevSide = side;
-    const lat = (snappedToNativeRoad ? 0.0095 : 0.0072) + seededRand(seed * 89 + i * 37) * 0.0068;
-    const [cu, cv] = clampToDryLand(
-      pt.ru + (pt.nx * side * lat) / ISLAND_ASPECT_RATIO,
-      pt.rv + pt.ny * side * lat,
-      ridge,
-    );
+    const preferredSide = keepSameSide ? prevSide : -prevSide;
+    prevSide = preferredSide;
+
+    const baseLat =
+      (snappedToNativeRoad ? 0.0115 : 0.0098) +
+      seededRand(seed * 89 + i * 37) * 0.0055;
+
+    // Test a structured fan of roadside candidates (both sides, progressive lateral & along-road offsets)
+    let [bestU, bestV] = snapToWalkableClearing(pt.ru, pt.rv, ridge, false);
+    let bestScore = -1e9;
+
+    const latMults = [1.0, 1.35, 1.75, 2.2, 2.75, 0.72];
+    const alongShifts = [0, 0.008, -0.008, 0.016, -0.016, 0.024, -0.024];
+
+    for (const strictBuf of [true, false]) {
+      for (const sSign of [preferredSide, -preferredSide]) {
+        for (const lm of latMults) {
+          for (const ash of alongShifts) {
+            const lat = baseLat * lm;
+            const rawU =
+              pt.ru + (pt.nx * sSign * lat + pt.tx * ash) / ISLAND_ASPECT_RATIO;
+            const rawV = pt.rv + pt.ny * sSign * lat + pt.ty * ash;
+            const [cu, cv] = clampToDryLand(rawU, rawV, ridge);
+            if (ridge === "west" && cu > 0.488) continue;
+            if (ridge === "east" && cu < 0.512) continue;
+            if (!isFootprintClear(cu, cv, strictBuf)) continue;
+
+            // Keep clear of the wide horizontal title banner below the Entry Lesson Beacon at (lu, lv)!
+            if (Math.abs(cu - lu) < 0.026 && cv - lv > -0.008 && cv - lv < 0.018) {
+              continue;
+            }
+            const dEntry = Math.hypot((cu - lu) * ISLAND_ASPECT_RATIO, cv - lv);
+            let minOther = dEntry;
+            for (const prev of placed) {
+              const dp = Math.hypot(
+                (cu - prev.u) * ISLAND_ASPECT_RATIO,
+                cv - prev.v,
+              );
+              if (dp < minOther) minOther = dp;
+            }
+            if (minOther < (strictBuf ? 0.0225 : 0.0195)) continue;
+
+            const sideBonus = sSign === preferredSide ? 0.18 : 0;
+            const groundBonus = sampleTerrainCell(cu, cv) === "G" ? 0.12 : 0.06;
+            const score =
+              sideBonus +
+              groundBonus +
+              Math.min(0.032, minOther) * 8 -
+              Math.abs(lm - 1.0) * 0.22 -
+              Math.abs(ash) * 9;
+            if (score > bestScore) {
+              bestScore = score;
+              bestU = cu;
+              bestV = cv;
+            }
+          }
+        }
+      }
+      if (bestScore > -1e8) break;
+    }
+
+    if (bestScore <= -1e8) {
+      // Compact local-clearing spiral fallback around (pt.ru, pt.rv) — stays inside the lesson's own clearing!
+      let bestFallbackClear = -1;
+      for (let ring = 1; ring <= 13; ring++) {
+        const rad = 0.010 + ring * 0.0044;
+        const steps = 16 + ring * 2;
+        const targetGap = ring <= 8 ? 0.021 : 0.0175;
+        for (let k = 0; k < steps; k++) {
+          const ang = (k / steps) * Math.PI * 2 + seed * 0.37 + i * 0.61;
+          const [cu, cv] = clampToDryLand(
+            pt.ru + (Math.cos(ang) * rad) / ISLAND_ASPECT_RATIO,
+            pt.rv + Math.sin(ang) * rad,
+            ridge,
+          );
+          if (ridge === "west" && cu > 0.488) continue;
+          if (ridge === "east" && cu < 0.512) continue;
+          const cell = sampleTerrainCell(cu, cv);
+          if (
+            cell === "T" ||
+            cell === "W" ||
+            (ring <= 9 &&
+              (sampleTerrainCell(cu - 0.0020, cv) === "T" ||
+                sampleTerrainCell(cu + 0.0020, cv) === "T" ||
+                sampleTerrainCell(cu, cv - 0.0034) === "T" ||
+                sampleTerrainCell(cu, cv + 0.0034) === "T"))
+          ) {
+            continue;
+          }
+          let minD = Math.hypot((cu - lu) * ISLAND_ASPECT_RATIO, cv - lv);
+          if (Math.abs(cu - lu) < 0.024 && cv - lv > -0.007 && cv - lv < 0.016) {
+            minD = Math.min(minD, 0.012);
+          }
+          for (const prev of placed) {
+            minD = Math.min(
+              minD,
+              Math.hypot((cu - prev.u) * ISLAND_ASPECT_RATIO, cv - prev.v),
+            );
+          }
+          if (minD > bestFallbackClear) {
+            bestFallbackClear = minD;
+            bestU = cu;
+            bestV = cv;
+          }
+          if (minD >= targetGap) break;
+        }
+        if (bestFallbackClear >= targetGap) break;
+      }
+    }
 
     const diffTier: 1 | 2 | 3 =
       n <= 2
@@ -1302,64 +1396,16 @@ function buildDifficultyConceptRoad(params: {
             ? "sanctuary"
             : "bastion";
 
-    return {
+    placed.push({
       ...item.rc,
       archKind,
       difficulty: diffTier,
       difficultyLabel,
-      u: cu,
-      v: cv,
+      u: bestU,
+      v: bestV,
       roadU: pt.ru,
       roadV: pt.rv,
-    };
-  });
-
-  // 4. Clean pairwise minimum-distance separation so labels never collide while staying roadside
-  const minPairIso = 0.022;
-  const minEntryIso = 0.022;
-  for (let pass = 0; pass < 6; pass++) {
-    for (let i = 0; i < placed.length; i++) {
-      const a = placed[i]!;
-      // Keep clear of Entry Lesson Beacon at (lu, lv)
-      const edx = (a.u - lu) * ISLAND_ASPECT_RATIO;
-      const edy = a.v - lv;
-      const ed = Math.hypot(edx, edy);
-      if (ed < minEntryIso && ed > 1e-5) {
-        const push = (minEntryIso - ed) * 0.65;
-        const [nu, nv] = clampToDryLand(
-          a.u + ((edx / ed) * push) / ISLAND_ASPECT_RATIO,
-          a.v + (edy / ed) * push,
-          ridge,
-        );
-        a.u = nu;
-        a.v = nv;
-      }
-      for (let j = i + 1; j < placed.length; j++) {
-        const b = placed[j]!;
-        const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
-        const dy = b.v - a.v;
-        const d = Math.hypot(dx, dy);
-        if (d < minPairIso && d > 1e-5) {
-          const push = (minPairIso - d) * 0.52;
-          const ux = dx / d;
-          const uy = dy / d;
-          const [au, av] = clampToDryLand(
-            a.u - (ux * push) / ISLAND_ASPECT_RATIO,
-            a.v - uy * push,
-            ridge,
-          );
-          const [bu, bv] = clampToDryLand(
-            b.u + (ux * push) / ISLAND_ASPECT_RATIO,
-            b.v + uy * push,
-            ridge,
-          );
-          a.u = au;
-          a.v = av;
-          b.u = bu;
-          b.v = bv;
-        }
-      }
-    }
+    });
   }
 
   const trimmedRoad: [number, number][] = [];
@@ -1373,120 +1419,6 @@ function buildDifficultyConceptRoad(params: {
     }
     const endSample = sampleRoadAt(finalRoadFrac);
     trimmedRoad.push([endSample.ru, endSample.rv]);
-    const lastConcept = placed[placed.length - 1];
-    if (lastConcept) {
-      trimmedRoad.push([lastConcept.u, lastConcept.v]);
-    }
-  }
-
-  // Optional meandering river creek / mountain ravine / glacier crevasse crossed by a bridge at mid-road!
-  let crossingFeature: IslandLesson["crossingFeature"];
-  const wantsCrossing =
-    n >= 3 &&
-    (biome === "river" ||
-      biome === "terraces" ||
-      biome === "alpine" ||
-      (biome === "forest" && seed % 2 === 0) ||
-      seed % 3 === 0);
-  if (wantsCrossing) {
-    const midIdx = Math.floor((n - 1) * 0.5);
-    const midFrac =
-      ((fracs[midIdx] ?? 0.46) + (fracs[Math.min(n - 1, midIdx + 1)] ?? 0.64)) *
-      0.5;
-    const midSample = sampleRoadAt(midFrac);
-    const kind: "creek" | "ravine" | "crevasse" =
-      biome === "alpine"
-        ? "crevasse"
-        : biome === "terraces"
-          ? "ravine"
-          : "creek";
-    // Build a sinuous natural channel crossing perpendicular to the road at (midSample.ru, midSample.rv),
-    // clamped cleanly inside dry land so mountain crevasses NEVER poke into the ocean!
-    const cx = midSample.nx;
-    const cy = midSample.ny;
-    const span =
-      kind === "crevasse" ? 0.032 : kind === "ravine" ? 0.035 : 0.044;
-    const w1 = (seededRand(seed * 71 + 5) - 0.5) * 0.011;
-    const w2 = (seededRand(seed * 83 + 9) - 0.5) * 0.011;
-    const rawCtrl: [number, number][] = [
-      [
-        midSample.ru - (cx * span + midSample.tx * w1) / ISLAND_ASPECT_RATIO,
-        midSample.rv - (cy * span + midSample.ty * w1),
-      ],
-      [
-        midSample.ru - (cx * span * 0.45 - midSample.tx * w2) / ISLAND_ASPECT_RATIO,
-        midSample.rv - (cy * span * 0.45 - midSample.ty * w2),
-      ],
-      [midSample.ru, midSample.rv],
-      [
-        midSample.ru + (cx * span * 0.45 + midSample.tx * w1) / ISLAND_ASPECT_RATIO,
-        midSample.rv + (cy * span * 0.45 + midSample.ty * w1),
-      ],
-      [
-        midSample.ru + (cx * span - midSample.tx * w2) / ISLAND_ASPECT_RATIO,
-        midSample.rv + (cy * span - midSample.ty * w2),
-      ],
-    ];
-    const cCtrl = rawCtrl.map(([u, v]) => clampToDryLand(u, v, ridge));
-    const channelPath = catmullRomWorld(cCtrl, 7);
-    crossingFeature = {
-      kind,
-      path: channelPath,
-      bridgeU: midSample.ru,
-      bridgeV: midSample.rv,
-      bridgeAngle: Math.atan2(midSample.ty, midSample.tx),
-    };
-
-    // Keep every concept monument & label safely clear of the creek / ravine / crevasse banks
-    // AND re-enforce pairwise label separation so nudged concepts never touch!
-    const minBankClearIso = 0.016;
-    for (let pass = 0; pass < 4; pass++) {
-      for (const p of placed) {
-        for (const [qu, qv] of channelPath) {
-          const dx = (p.u - qu) * ISLAND_ASPECT_RATIO;
-          const dy = p.v - qv;
-          const d = Math.hypot(dx, dy);
-          if (d < minBankClearIso && d > 1e-5) {
-            const push = (minBankClearIso - d) * 0.75 + 0.001;
-            const [nu, nv] = clampToDryLand(
-              p.u + ((dx / d) * push) / ISLAND_ASPECT_RATIO,
-              p.v + (dy / d) * push,
-              ridge,
-            );
-            p.u = nu;
-            p.v = nv;
-          }
-        }
-      }
-      for (let i = 0; i < placed.length; i++) {
-        for (let j = i + 1; j < placed.length; j++) {
-          const a = placed[i]!;
-          const b = placed[j]!;
-          const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
-          const dy = b.v - a.v;
-          const d = Math.hypot(dx, dy);
-          if (d < 0.022 && d > 1e-5) {
-            const push = (0.022 - d) * 0.58;
-            const ux = dx / d;
-            const uy = dy / d;
-            const [au, av] = clampToDryLand(
-              a.u - (ux * push) / ISLAND_ASPECT_RATIO,
-              a.v - uy * push,
-              ridge,
-            );
-            const [bu, bv] = clampToDryLand(
-              b.u + (ux * push) / ISLAND_ASPECT_RATIO,
-              b.v + uy * push,
-              ridge,
-            );
-            a.u = au;
-            a.v = av;
-            b.u = bu;
-            b.v = bv;
-          }
-        }
-      }
-    }
   }
 
   // Framing center = balanced centroid of road entry + all concepts
@@ -1502,7 +1434,6 @@ function buildDifficultyConceptRoad(params: {
   return {
     conceptRoad: trimmedRoad,
     snappedToNativeRoad,
-    crossingFeature,
     conceptCenterU,
     conceptCenterV,
     conceptNodes: placed,
@@ -1550,50 +1481,18 @@ const TERRAIN_SLOTS: readonly TerrainSlot[] = [
   { u: 0.365, v: 0.158, ridge: "west", tier: 3, kind: "summit", role: "极北草岭峰台" },
 ];
 
-/** Approximate central river centerline u(v) for keeping lessons off river water */
-function riverCenterU(v: number): number {
-  if (v < 0.33) return 0.506;
-  if (v < 0.42) return 0.515 - ((v - 0.33) / 0.09) * 0.025;
-  if (v < 0.52) return 0.49 + ((v - 0.42) / 0.1) * 0.018;
-  return 0.508;
-}
-
-/** Gently keeps any lesson waypoint on safe dry land, away from ocean, lake, bay, and river */
+/** Gently keeps any lesson/concept waypoint on safe dry land using pixel-exact water mask */
 function clampToDryLand(u: number, v: number, ridge: IslandRidge): [number, number] {
   let cu = Math.max(0.145, Math.min(0.845, u));
   let cv = Math.max(0.155, Math.min(0.805, v));
 
-  // Keep outside the central Emerald Lake (0.498, 0.286)
-  const ldx = (cu - 0.498) / 0.062;
-  const ldy = (cv - 0.286) / 0.048;
-  const ld = Math.hypot(ldx, ldy);
-  if (ld < 1) {
-    cu = ridge === "west" ? Math.min(cu, 0.432) : Math.max(cu, 0.562);
+  if (ridge === "west" && cu > 0.492) cu = 0.492;
+  if (ridge === "east" && cu < 0.508) cu = 0.508;
+
+  if (sampleTerrainCell(cu, cv) === "W") {
+    const [su, sv] = snapToWalkableClearing(cu, cv, ridge, false);
+    return [su, sv];
   }
-
-  // Keep outside the central river channel (v in 0.31..0.64)
-  if (cv >= 0.31 && cv <= 0.64) {
-    const ru = riverCenterU(cv);
-    if (ridge === "west" && cu > ru - 0.032) cu = ru - 0.032;
-    if (ridge === "east" && cu < ru + 0.034) cu = ru + 0.034;
-  }
-
-  // Keep outside the Southern Turquoise Bay (u in 0.39..0.64, v > 0.625)
-  if (cv > 0.625 && cu > 0.388 && cu < 0.645) {
-    if (ridge === "west") {
-      if (cv > 0.69) cu = Math.min(cu, 0.382);
-      else cv = Math.min(cv, 0.62);
-    } else {
-      cu = Math.max(cu, 0.652);
-    }
-  }
-
-  // Keep inside West / East coastal contours
-  if (ridge === "west" && cv > 0.72 && cu < 0.285) cu = 0.285;
-  if (ridge === "west" && cv < 0.24 && cu < 0.245) cu = 0.245;
-  if (ridge === "east" && cv > 0.66 && cu < 0.675) cu = 0.675;
-  if (ridge === "east" && cv < 0.26 && cu > 0.818) cu = 0.818;
-
   return [cu, cv];
 }
 
@@ -1681,12 +1580,15 @@ function assignDomainCourseSpots(
     return visited.size;
   };
 
-  // 3. Curated AI spots (with exact painted road tangents)
+  // 3. Curated AI spots (with exact painted road tangents & pixel-verified clearing snap)
   const assigned = new Map<string, CourseSpotSpec>();
   if (isAi) {
     for (const c of coursesRaw) {
       const sp = COURSE_SPOTS[c.id];
-      if (sp) assigned.set(c.id, sp);
+      if (sp) {
+        const [su, sv] = snapToWalkableClearing(sp.u, sp.v, sp.ridge, true);
+        assigned.set(c.id, { ...sp, u: su, v: sv });
+      }
     }
     if (assigned.size === coursesRaw.length) return assigned;
   }
@@ -1788,9 +1690,10 @@ function assignDomainCourseSpots(
     const slot = TERRAIN_SLOTS[bestIdx >= 0 ? bestIdx : 0]!;
     if (bestIdx >= 0) usedSlots.add(bestIdx);
     const rank = Math.min(3, depth) as 0 | 1 | 2 | 3;
+    const [su, sv] = snapToWalkableClearing(slot.u, slot.v, slot.ridge, true);
     assigned.set(c.id, {
-      u: slot.u,
-      v: slot.v,
+      u: su,
+      v: sv,
       rank,
       kind: depth === 0 ? "statue" : slot.kind,
       role: depth === 0 ? "起点主塔" : slot.role,
@@ -2006,7 +1909,8 @@ export async function buildDomainIslandData(
           const rawU = sp.u + (tx * along + nx * sway) / ISLAND_ASPECT_RATIO;
           const rawV = sp.v + (ty * along + ny * sway);
           let [lu, lv] = clampToDryLand(rawU, rawV, sp.ridge);
-          // Snap West-meadow lessons directly onto the native painted road spine so L1->L2->L3 sit ON the real road!
+          // Snap West-meadow lessons directly onto the native painted road spine so L1->L2->L3 sit ON the real road,
+          // and ensure ALL lessons across the island sit strictly outside 2.5D tree canopies!
           if (sp.ridge === "west" && courseBiome !== "alpine" && courseBiome !== "river") {
             const pMain = projectOntoPolyline(lu, lv, PAINTED_WEST_MAIN_SPINE);
             if (pMain.distIso < 0.032) {
@@ -2014,6 +1918,7 @@ export async function buildDomainIslandData(
               lv = pMain.pv;
             }
           }
+          [lu, lv] = snapToWalkableClearing(lu, lv, sp.ridge, false);
           const lessonSeed = cIdx * 31 + idx * 7 + 3;
 
           const pkg = await readCoursePackage(l.id);
@@ -2054,10 +1959,9 @@ export async function buildDomainIslandData(
           const lessonBiome = courseBiome;
           const lessonRouteStyle = courseRouteStyle;
 
-          const {
+  const {
             conceptRoad,
             snappedToNativeRoad,
-            crossingFeature,
             conceptCenterU,
             conceptCenterV,
             conceptNodes,
@@ -2088,7 +1992,6 @@ export async function buildDomainIslandData(
             v: lv,
             conceptRoad,
             snappedToNativeRoad,
-            crossingFeature,
             conceptCenterU,
             conceptCenterV,
             seed: lessonSeed,

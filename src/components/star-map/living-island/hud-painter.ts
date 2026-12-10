@@ -1698,7 +1698,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   const windVis =
     (isPersonal ? 0 : 1) *
     (1 - graphFocus * 0.82) *
-    (1 - smooth01(microVisA, 0.08, 0.85) * 0.68);
+    (1 - smooth01(microVisA, 0.08, 0.85) * 0.82);
   if (windVis > 0.04) {
     ctx.save();
     for (const w of sim.windWisps) {

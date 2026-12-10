@@ -1,4 +1,43 @@
-import { hash1 } from "./fluid-sim";
+import type {
+  AiIslandData,
+  IslandWorldRoute,
+  RouteStyleKind,
+} from "@/lib/star-map/living-island-data";
+import type { FogZoneId } from "@/lib/star-map/fog-rules";
+import {
+  ALL_PAINTED_WEST_ROADS,
+  ISLAND_ASPECT,
+  hash1,
+  sampleCatmullRom2D,
+} from "./fluid-sim";
+
+const TRAIL_TEX_W = 2048;
+const TRAIL_TEX_H = 1140;
+
+function minDistToNativeWestRoad(u: number, v: number): number {
+  let best = 999;
+  for (const poly of ALL_PAINTED_WEST_ROADS) {
+    for (let i = 0; i < poly.length - 1; i++) {
+      const [ax, ay] = poly[i]!;
+      const [bx, by] = poly[i + 1]!;
+      const dx = (bx - ax) * ISLAND_ASPECT;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const t =
+        l2 > 1e-9
+          ? Math.max(
+              0,
+              Math.min(1, ((u - ax) * ISLAND_ASPECT * dx + (v - ay) * dy) / l2),
+            )
+          : 0;
+      const pu = ax + (bx - ax) * t;
+      const pv = ay + (by - ay) * t;
+      const d = Math.hypot((u - pu) * ISLAND_ASPECT, v - pv);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
 
 const VS_SRC = `
   attribute vec2 aPos;
@@ -21,6 +60,8 @@ function buildFragmentShader(hasDeriv: boolean): string {
     uniform sampler2D uElev;
     uniform sampler2D uDetail;
     uniform sampler2D uRiverCoords;
+    uniform sampler2D uCanopy;
+    uniform sampler2D uTrailTex;
     uniform vec2 uRes;
     uniform vec2 uMapOrigin;
     uniform vec2 uMapSize;
@@ -68,22 +109,13 @@ function buildFragmentShader(hasDeriv: boolean): string {
       vec3 avgWide = (ne + nw + se + sw) * 0.25;
       vec3 smoothWash = c * 0.36 + avgNear * 0.40 + avgWide * 0.24;
 
-      // SDF-style Ink Contour Re-Crisping: prevent painted dark outlines (trees/cliffs/rocks) from blowing up into wide blurry smudges!
+      // Gentle hue-preserving watercolor wash: melts 8x8 JPEG macroblocks on flat washes while keeping
+      // the artist's original warm olive/umber brushstroke colors 100% intact (ZERO harsh black blotches!)
       float lumC = dot(c, vec3(0.299, 0.587, 0.114));
       float lumW = dot(avgWide, vec3(0.299, 0.587, 0.114));
-      float inkValley = lumW - lumC;
       float zoomT = smoothstep(1.85, 5.8, zoom);
-
-      // Gently lift wide blurry dark halos back toward clean surrounding watercolor wash,
-      // while keeping the true narrow ink ridge crisp and hand-grained!
-      vec3 cleanBase = mix(c, smoothWash, zoomT * 0.72);
-      if (inkValley > 0.025 && lumC < 0.42) {
-        float paperJit = (vnoise(uv * texSize * 2.4) - 0.5) * 0.018;
-        float crispLine = smoothstep(0.045, 0.135 - zoomT * 0.035, inkValley + paperJit);
-        vec3 liftedWash = max(cleanBase, avgWide * 0.94);
-        vec3 sepiaInk = min(c, vec3(0.15, 0.14, 0.10));
-        cleanBase = mix(liftedWash, sepiaInk, crispLine);
-      }
+      float edgeKeep = smoothstep(0.032, 0.145, abs(lumW - lumC));
+      vec3 cleanBase = mix(c, smoothWash, zoomT * 0.58 * (1.0 - edgeKeep * 0.65));
       return cleanBase;
     }
 
@@ -133,6 +165,19 @@ function buildFragmentShader(hasDeriv: boolean): string {
       vec2 sampleUv = clamp(clUv - treeShift + oceanShift, vec2(0.004), vec2(0.996));
       vec3 mapCol = sampleCrispTerrain(sampleUv, uZoom);
 
+      // Sample 2.5D tree/bush canopy mask in lockstep with swaying foliage, and ground trails on static earth
+      vec4 canopySway = texture2D(uCanopy, clamp(clUv - treeShift, vec2(0.004), vec2(0.996)));
+      vec4 canopyStatic = texture2D(uCanopy, clUv);
+      float treeOcc = smoothstep(0.08, 0.42, max(canopySway.r, canopyStatic.r * 0.85)) * inBounds;
+      float nativeRoad = canopyStatic.b * inBounds;
+
+      vec2 brushWarp = vec2(
+        fbm3(aspectUv * 74.0 + vec2(2.7, 5.1)) - 0.5,
+        fbm3(aspectUv * 74.0 + vec2(8.3, 1.9)) - 0.5
+      ) * 0.0023;
+      vec4 tr = texture2D(uTrailTex, clamp(clUv + brushWarp, vec2(0.004), vec2(0.996)));
+      float fineEdgeJit = (fbm3(aspectUv * 210.0) - 0.5) * 0.085;
+
       // Color-matched infinite ocean derived from full-res L1 + wide smooth fade (zero seam, zero streaks!)
       vec2 periUv = clamp(uv, vec2(0.018), vec2(0.982));
       vec3 periSea = texture2D(uMapL1, periUv).rgb;
@@ -148,6 +193,64 @@ function buildFragmentShader(hasDeriv: boolean): string {
       float seaVar2 = fbm3(aspectUv * 15.0 + vec2(-uTime * 0.06, uTime * 0.07) + 3.4);
       vec3 outerOcean = baseSea * (0.94 + 0.11 * seaVar) + vec3(0.018, 0.032, 0.038) * smoothstep(0.58, 0.86, seaVar2);
       vec3 col = mix(outerOcean, mapCol, inBounds);
+
+      // 2B. Native Painted West Road: 0.0px shape shift, subtle close-zoom watercolor earth & mineral grain!
+      if (nativeRoad > 0.12 && treeOcc < 0.88 && microDetailA > 0.02) {
+        float nrMask = smoothstep(0.14, 0.58, nativeRoad) * (1.0 - treeOcc) * microDetailA;
+        float grit = fbm3(aspectUv * 240.0) - 0.5;
+        float peb = smoothstep(0.85, 0.95, vnoise(aspectUv * 420.0 + 4.2));
+        col += vec3(0.042, 0.036, 0.015) * grit * nrMask;
+        col = mix(col, col * 0.85 + vec3(0.035, 0.032, 0.018), peb * nrMask * 0.38);
+      }
+
+      // 2C. Ground-Layer Watercolor Trails (100% occluded BEHIND 2.5D tree canopies & bushes, seamless SDF union!)
+      float groundClear = (1.0 - treeOcc)
+        * (1.0 - smoothstep(0.10, 0.58, nativeRoad))
+        * (1.0 - smoothstep(0.10, 0.34, oceanMask))
+        * (1.0 - smoothstep(0.16, 0.44, riverMask))
+        * inBounds;
+      float rVal = tr.r + fineEdgeJit;
+      float gVal = tr.g + fineEdgeJit;
+      float landTrail = max(rVal, gVal);
+      if (landTrail > 0.24 && groundClear > 0.01) {
+        float isWoodOrCauseway = step(rVal, gVal);
+        float terLum = dot(col, vec3(0.299, 0.587, 0.114));
+        float shadeMod = clamp(0.56 + 0.68 * terLum, 0.42, 1.16);
+
+        float vergeA  = smoothstep(0.26, 0.48, landTrail) * groundClear;
+        float coreA   = smoothstep(0.46, 0.72, landTrail) * groundClear;
+        float rimLine = smoothstep(0.40, 0.50, landTrail) * (1.0 - smoothstep(0.52, 0.63, landTrail)) * groundClear;
+
+        float stairZone  = smoothstep(0.46, 0.60, elev) * (1.0 - smoothstep(0.75, 0.84, elev));
+        float alpineZone = smoothstep(0.74, 0.84, elev);
+
+        vec3 earthPigment  = vec3(0.73, 0.70, 0.44) * shadeMod;
+        vec3 stairPigment  = vec3(0.75, 0.70, 0.56) * shadeMod;
+        vec3 alpinePigment = vec3(0.74, 0.79, 0.84) * clamp(0.62 + 0.54 * terLum, 0.52, 1.14);
+        vec3 rPigment = mix(mix(earthPigment, stairPigment, stairZone), alpinePigment, alpineZone);
+
+        vec3 woodPigment     = vec3(0.78, 0.68, 0.42) * shadeMod;
+        vec3 causewayPigment = vec3(0.76, 0.72, 0.58) * shadeMod;
+        float nearRiver = smoothstep(0.36, 0.45, clUv.x) * (1.0 - smoothstep(0.56, 0.65, clUv.x));
+        vec3 gPigment = mix(woodPigment, causewayPigment, nearRiver);
+
+        vec3 trailPigment = mix(rPigment, gPigment, isWoodOrCauseway);
+
+        // Organic close-zoom watercolor earth & mineral texture (ZERO mechanical sine-wave zebra stripes!)
+        float grainVis = smoothstep(2.0, 4.2, uZoom);
+        if (grainVis > 0.02) {
+          float washVar = fbm3(aspectUv * 165.0 + vec2(4.1, 7.3)) - 0.5;
+          float finePeb = smoothstep(0.84, 0.94, vnoise(aspectUv * 380.0 + 2.1));
+          trailPigment += vec3(0.045, 0.038, 0.020) * washVar * grainVis;
+          trailPigment = mix(trailPigment, trailPigment * 0.84, finePeb * grainVis * 0.35);
+        }
+
+        vec3 vergeTint = col * mix(vec3(0.84, 0.86, 0.72), vec3(0.76, 0.72, 0.64), max(stairZone, isWoodOrCauseway));
+        col = mix(col, vergeTint, vergeA * 0.56);
+        col = mix(col, trailPigment, coreA * 0.86);
+        vec3 sepiaRim = mix(vec3(0.25, 0.27, 0.16), vec3(0.22, 0.17, 0.12), max(stairZone, isWoodOrCauseway));
+        col = mix(col, sepiaRim, rimLine * 0.42);
+      }
 
       // 3. Hydrodynamic curvilinear river & alpine lake
       if (riverMask > 0.02) {
@@ -176,6 +279,25 @@ function buildFragmentShader(hasDeriv: boolean): string {
         riverCol = mix(riverCol, foamCol, clamp(filament * 0.34 + bankFoam * 0.38, 0.0, 0.56));
         riverCol += mix(vec3(0.45, 0.54, 0.55), vec3(0.22, 0.52, 0.64), uNight) * spark * 0.72;
         col = mix(col, riverCol, riverMask);
+
+        // 3B. Hand-Inked Watercolor Limestone Arch Bridges spanning the flowing river
+        if (riverMask > 0.08 && tr.g > 0.24) {
+          float bVal = tr.g + fineEdgeJit * 0.42;
+          vec4 trShadow = texture2D(uTrailTex, clamp(clUv + vec2(-0.0012, -0.0028), vec2(0.004), vec2(0.996)));
+          float bShad = smoothstep(0.34, 0.62, trShadow.g) * riverMask * (1.0 - smoothstep(0.42, 0.56, bVal));
+          col *= 1.0 - bShad * 0.36;
+
+          float deckA = smoothstep(0.38, 0.52, bVal) * smoothstep(0.08, 0.28, riverMask) * (1.0 - treeOcc);
+          if (deckA > 0.01) {
+            float parapet = smoothstep(0.38, 0.48, bVal) * (1.0 - smoothstep(0.51, 0.63, bVal));
+            float crown = smoothstep(0.58, 0.78, bVal);
+            float masonry = smoothstep(0.80, 0.95, sin(aspectUv.x * 280.0 + aspectUv.y * 90.0)) * smoothstep(1.5, 3.3, uZoom);
+            vec3 bridgeCol = mix(vec3(0.72, 0.67, 0.55), vec3(0.86, 0.81, 0.69), crown);
+            bridgeCol *= 1.0 - masonry * 0.14;
+            bridgeCol = mix(bridgeCol, vec3(0.20, 0.17, 0.13), parapet * 0.74);
+            col = mix(col, bridgeCol, deckA * 0.96);
+          }
+        }
       }
 
       // 4. Tier-2 sepia-ink topographic elevation contour lines
@@ -203,6 +325,15 @@ function buildFragmentShader(hasDeriv: boolean): string {
         float s2 = vnoise(aspectUv * 64.0 + vec2(-uTime * 0.22, uTime * 0.19) + w2 * 1.5);
         float glint = smoothstep(0.79, 0.95, s1 * s2 * 1.4) * oceanMask;
         col += mix(vec3(0.32, 0.46, 0.48), vec3(0.14, 0.34, 0.44), uNight) * glint * 0.42;
+
+        // 5B. Coastal Bay Sea-Ferry Wake
+        if (tr.b > 0.16 && inBounds > 0.2) {
+          float wakeWave = sin((aspectUv.x * 96.0 - aspectUv.y * 54.0) - uTime * 2.1 + fbm3(aspectUv * 24.0) * 3.0);
+          float wakeDash = smoothstep(0.10, 0.66, wakeWave);
+          float wakeA = smoothstep(0.26, 0.68, tr.b) * smoothstep(0.20, 0.55, oceanMask) * (0.32 + 0.68 * wakeDash);
+          vec3 wakeCol = mix(vec3(0.91, 0.98, 0.99), vec3(0.48, 0.86, 0.96), uNight);
+          col = mix(col, wakeCol, wakeA * 0.48);
+        }
       }
 
       // 6. Sunlit wind-wave shimmer across treetops & meadows
@@ -282,6 +413,9 @@ export class LivingPaintingWebGL {
   private program: WebGLProgram | null = null;
   private quadBuf: WebGLBuffer | null = null;
   private textures: WebGLTexture[] = [];
+  private trailTex: WebGLTexture | null = null;
+  private trailCanvas: HTMLCanvasElement | null = null;
+  private lastTrailKey = "";
   private disposed = false;
   private uLoc: Record<string, WebGLUniformLocation | null> = {};
   public readyCount = 0;
@@ -333,6 +467,8 @@ export class LivingPaintingWebGL {
       "uElev",
       "uDetail",
       "uRiverCoords",
+      "uCanopy",
+      "uTrailTex",
       "uRes",
       "uMapOrigin",
       "uMapSize",
@@ -354,6 +490,8 @@ export class LivingPaintingWebGL {
     this.loadImageTex(4, "/maps/ai-island/elevation-mask.png", "uElev", false);
     this.buildDetailTex(5, "uDetail");
     this.loadImageTex(6, "/maps/ai-island/river-coords.png", "uRiverCoords", false);
+    this.loadImageTex(7, "/maps/ai-island/canopy-mask.png?v=2", "uCanopy", false);
+    this.initTrailTex(8, "uTrailTex");
   }
 
   public get available(): boolean {
@@ -496,6 +634,198 @@ export class LivingPaintingWebGL {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1i(this.uLoc[uniformName] ?? null, unit);
+  }
+
+  private initTrailTex(unit: number, uniformName: string) {
+    const gl = this.gl;
+    if (!gl) return;
+    const tex = gl.createTexture();
+    if (!tex) return;
+    this.textures.push(tex);
+    this.trailTex = tex;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      1,
+      1,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array([0, 0, 0, 255]),
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.uniform1i(this.uLoc[uniformName] ?? null, unit);
+  }
+
+  /**
+   * Rebuilds the seamless `lighten`-union SDF Ground Trail texture ONLY when domain,
+   * unlocked fog zones, layer, or active micro lesson changes (0 per-frame redraws!).
+   */
+  public syncGroundTrails(params: {
+    data: AiIslandData;
+    unlockedZones: readonly FogZoneId[];
+    layer: "public" | "personal";
+    activeCourseId?: string | null;
+    microLessonId: string | null;
+  }) {
+    const gl = this.gl;
+    if (!gl || !this.trailTex) return;
+    const key = `${params.data.domainId}|${params.layer}|${[...params.unlockedZones].sort().join(",")}|${params.activeCourseId ?? ""}|${params.microLessonId ?? ""}`;
+    if (key === this.lastTrailKey) return;
+    this.lastTrailKey = key;
+
+    if (!this.trailCanvas) {
+      const c = document.createElement("canvas");
+      c.width = TRAIL_TEX_W;
+      c.height = TRAIL_TEX_H;
+      this.trailCanvas = c;
+    }
+    const canvas = this.trailCanvas;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, TRAIL_TEX_W, TRAIL_TEX_H);
+
+    if (params.layer !== "personal") {
+      ctx.globalCompositeOperation = "lighten";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const unlocked = new Set<FogZoneId>(params.unlockedZones);
+      const cMap = new Map(params.data.courses.map((c) => [c.id, c]));
+
+      const strokeSdf = (
+        pts: readonly [number, number][],
+        style: RouteStyleKind,
+        baseWidthPx: number,
+        intensity = 1,
+      ) => {
+        if (pts.length < 2) return;
+        const chan: "r" | "g" | "b" =
+          style === "coastal_ferry_pier"
+            ? "b"
+            : style === "forest_boardwalk" || style === "river_bridge_causeway"
+              ? "g"
+              : "r";
+
+        const ramps: readonly [number, number][] = [
+          [1.82, 32],
+          [1.54, 72],
+          [1.28, 114],
+          [1.04, 156],
+          [0.80, 196],
+          [0.56, 230],
+          [0.32, 255],
+        ];
+        for (const [mult, rawV] of ramps) {
+          const v = Math.round(rawV * intensity);
+          ctx.strokeStyle =
+            chan === "r"
+              ? `rgb(${v},0,0)`
+              : chan === "g"
+                ? `rgb(0,${v},0)`
+                : `rgb(0,0,${v})`;
+          ctx.lineWidth = baseWidthPx * mult;
+          ctx.beginPath();
+          ctx.moveTo(pts[0]![0] * TRAIL_TEX_W, pts[0]![1] * TRAIL_TEX_H);
+          for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo(pts[i]![0] * TRAIL_TEX_W, pts[i]![1] * TRAIL_TEX_H);
+          }
+          ctx.stroke();
+        }
+      };
+
+      // 1. Unlocked Island-Wide World Routes (skipping routes that already walk along Nano Banana 3's native painted West road)
+      for (const wr of params.data.worldRoutes) {
+        const fc = cMap.get(wr.fromCourseId);
+        const tc = cMap.get(wr.toCourseId);
+        if (!fc || !tc) continue;
+        const fOpen = unlocked.has(fc.fogZone);
+        const tOpen = unlocked.has(tc.fogZone);
+        if (!fOpen && !tOpen) continue;
+
+        if (wr.style !== "coastal_ferry_pier" && !wr.crossing) {
+          // West lowland/midland courses (South Cape -> Crossroads -> Forest Glade -> Highland Plateau -> North Sanctuary)
+          // are ALREADY connected by Nano Banana 3's hand-painted West road & forest spur on `island-l1.jpg`!
+          const bothOnWestPaintedNetwork =
+            fc.ridge === "west" &&
+            tc.ridge === "west" &&
+            wr.style !== "alpine_snow_trail" &&
+            fc.u < 0.40 &&
+            tc.u < 0.40 &&
+            fc.v > 0.21 &&
+            tc.v > 0.21;
+          if (bothOnWestPaintedNetwork) continue;
+
+          const nearNative = wr.pts.filter(
+            ([u, v]) => minDistToNativeWestRoad(u, v) < 0.026,
+          ).length;
+          if (nearNative / Math.max(1, wr.pts.length) >= 0.72) {
+            continue;
+          }
+        }
+
+        let pts: readonly [number, number][] = wr.pts;
+        let intensity = 1.0;
+        if (!fOpen || !tOpen) {
+          const half = Math.max(2, Math.floor(pts.length * 0.46));
+          pts = fOpen ? pts.slice(0, half) : pts.slice(pts.length - half);
+          intensity = 0.72;
+        }
+        const widthPx =
+          wr.crossing?.kind === "stone_bridge" ? 17.5 : 15.2;
+        strokeSdf(pts, wr.style, widthPx, intensity);
+      }
+
+      // 2. Active Off-Spine Meso Course Lesson Spine (ONLY when inspecting that course so neighbor courses never draw stray spurs into crossroads!)
+      if (params.activeCourseId && !params.microLessonId) {
+        const c = cMap.get(params.activeCourseId);
+        if (c && unlocked.has(c.fogZone) && c.lessons.length >= 2) {
+          const allNative = c.lessons.every(
+            (l) => l.snappedToNativeRoad || minDistToNativeWestRoad(l.u, l.v) < 0.022,
+          );
+          if (!allNative) {
+            const ctrl: [number, number][] = c.lessons.map((l) => [l.u, l.v]);
+            const dense = sampleCatmullRom2D(ctrl, 8);
+            strokeSdf(dense, c.routeStyle, 14.2, 0.96);
+          }
+        }
+      }
+
+      // 3. Active Micro Lesson Concept Trail (when off-spine, e.g. Forest Glade / River / Terraces / Alpine)
+      if (params.microLessonId) {
+        const lesson = params.data.courses
+          .flatMap((c) => c.lessons)
+          .find((l) => l.id === params.microLessonId);
+        if (
+          lesson &&
+          unlocked.has(lesson.fogZone) &&
+          !lesson.snappedToNativeRoad &&
+          lesson.conceptRoad.length >= 2
+        ) {
+          strokeSdf(lesson.conceptRoad, lesson.routeStyle, 13.8, 1.0);
+        }
+      }
+    }
+
+    gl.activeTexture(gl.TEXTURE0 + 8);
+    gl.bindTexture(gl.TEXTURE_2D, this.trailTex);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      canvas,
+    );
   }
 
   public resize(widthPx: number, heightPx: number) {

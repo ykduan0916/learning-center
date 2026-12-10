@@ -482,6 +482,43 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         const sim = simRef.current!;
 
         if (glRenderer.available) {
+          const unlockedSet = new Set(p.fogEval.unlockedZones);
+          let activeMicroId: string | null =
+            p.selected?.type === "lesson"
+              ? p.selected.id
+              : p.selected?.type === "concept"
+                ? p.selected.lessonId
+                : null;
+          if (!activeMicroId && camRef.current.zoom >= 3.4) {
+            let bestDist = 999;
+            for (const c of p.data.courses) {
+              if (!unlockedSet.has(c.fogZone)) continue;
+              for (const ls of c.lessons) {
+                const d1 = Math.hypot(
+                  (ls.u - camRef.current.u) * ISLAND_ASPECT,
+                  ls.v - camRef.current.v,
+                );
+                const d2 = Math.hypot(
+                  (ls.conceptCenterU - camRef.current.u) * ISLAND_ASPECT,
+                  ls.conceptCenterV - camRef.current.v,
+                );
+                const d = Math.min(d1, d2);
+                if (d < bestDist) {
+                  bestDist = d;
+                  activeMicroId = ls.id;
+                }
+              }
+            }
+          }
+          const activeCourseId: string | null =
+            p.selected?.type === "course" ? p.selected.id : null;
+          glRenderer.syncGroundTrails({
+            data: p.data,
+            unlockedZones: p.fogEval.unlockedZones,
+            layer: p.layer,
+            activeCourseId,
+            microLessonId: activeMicroId,
+          });
           glRenderer.render({
             viewW: l.viewW,
             viewH: l.viewH,
