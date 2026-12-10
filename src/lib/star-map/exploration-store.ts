@@ -4,6 +4,11 @@ import { curriculum } from "../curriculum/catalog";
 import { readLearningCatalog } from "../learning/store";
 import { CORE_WORLD_DOMAIN_IDS } from "./world-layout";
 import type { ProgressState } from "./expedition";
+import { ProfileError } from "../profiles";
+import {
+  EAST_RIDGE_UNLOCK_TOKEN,
+  evaluateEastRidgeLock,
+} from "./fog-rules";
 
 export type MapTheme = "auto" | "day" | "night";
 
@@ -15,6 +20,8 @@ function normalizeMapTheme(raw: string | undefined | null): MapTheme {
 export type UserWorldExplorationState = {
   spawnDomainId: string | null;
   unlockedDomainIds: string[];
+  eastRidgeUnlocked: boolean;
+  canUnlockEastRidge: boolean;
   expeditionTargetCourseId: string | null;
   seenCompletedCourseIds: string[];
   newlyCompletedCourseIds: string[];
@@ -34,6 +41,7 @@ const coreCourseSet = new Set<string>(
 export const explorationPatchSchema = z
   .object({
     unlockDomainId: z.string().trim().min(1).max(80).optional(),
+    unlockEastRidge: z.boolean().optional(),
     setSpawnDomainId: z.string().trim().min(1).max(80).optional(),
     expeditionTargetCourseId: z.string().trim().min(1).max(120).nullable().optional(),
     markSeenCompletedCourseIds: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
@@ -135,9 +143,14 @@ export async function readWorldExplorationState(
       }
     | undefined;
 
-  const persistedUnlocked = Array.isArray(row?.unlocked_domain_ids)
-    ? (row!.unlocked_domain_ids as string[]).filter((d) => coreDomainSet.has(d))
+  const rawPersistedUnlocked = Array.isArray(row?.unlocked_domain_ids)
+    ? (row!.unlocked_domain_ids as string[])
     : [];
+  const persistedUnlocked = rawPersistedUnlocked.filter((d) => coreDomainSet.has(d));
+  const hasPersistedEastUnlock = rawPersistedUnlocked.includes(EAST_RIDGE_UNLOCK_TOKEN);
+  const eastLock = evaluateEastRidgeLock(lessonProgress, courseProgress);
+  const eastRidgeUnlocked =
+    eastLock.hasEastEvidence || (eastLock.eligible && hasPersistedEastUnlock);
   const seenCompleted = Array.isArray(row?.seen_completed_course_ids)
     ? (row!.seen_completed_course_ids as string[]).filter((c) => coreCourseSet.has(c))
     : [];
@@ -165,6 +178,8 @@ export async function readWorldExplorationState(
   return {
     spawnDomainId,
     unlockedDomainIds: Array.from(unlockedSet),
+    eastRidgeUnlocked,
+    canUnlockEastRidge: eastLock.eligible,
     expeditionTargetCourseId: target,
     seenCompletedCourseIds: seenCompleted,
     newlyCompletedCourseIds,
@@ -181,10 +196,18 @@ export async function patchWorldExplorationState(
 ): Promise<UserWorldExplorationState> {
   const input = explorationPatchSchema.parse(rawInput);
 
-  const existingRes = await pool.query(
-    "SELECT spawn_domain_id, unlocked_domain_ids, expedition_target_course_id, seen_completed_course_ids, map_theme FROM user_map_exploration WHERE user_id = $1",
-    [userId],
+  const [existingRes, learning] = await Promise.all([
+    pool.query(
+      "SELECT spawn_domain_id, unlocked_domain_ids, expedition_target_course_id, seen_completed_course_ids, map_theme FROM user_map_exploration WHERE user_id = $1",
+      [userId],
+    ),
+    readLearningCatalog(userId),
+  ]);
+  const { lessonProgress, courseProgress } = deriveProgressFromEntries(
+    learning.entries,
   );
+  const eastLock = evaluateEastRidgeLock(lessonProgress, courseProgress);
+
   const prev = existingRes.rows[0] as
     | {
         spawn_domain_id: string | null;
@@ -198,7 +221,9 @@ export async function patchWorldExplorationState(
   let spawnDomainId: string | null = prev?.spawn_domain_id ?? null;
   const unlocked = new Set<string>(
     Array.isArray(prev?.unlocked_domain_ids)
-      ? (prev!.unlocked_domain_ids as string[]).filter((d) => coreDomainSet.has(d))
+      ? (prev!.unlocked_domain_ids as string[]).filter(
+          (d) => coreDomainSet.has(d) || d === EAST_RIDGE_UNLOCK_TOKEN,
+        )
       : [],
   );
   let expeditionTarget: string | null = prev?.expedition_target_course_id ?? null;
@@ -208,6 +233,19 @@ export async function patchWorldExplorationState(
       : [],
   );
   let mapTheme: MapTheme = normalizeMapTheme(prev?.map_theme);
+
+  if (input.unlockEastRidge || input.unlockDomainId === EAST_RIDGE_UNLOCK_TOKEN) {
+    if (!eastLock.eligible) {
+      throw new ProfileError(
+        403,
+        "EAST_FOG_LOCKED",
+        `需先在西脉完成 ${eastLock.requiredLessons} 节课节（或掌握「AI 应用」全课，当前 ${eastLock.westMasteredCount}/${eastLock.requiredLessons} 节），才能驱散东麓云海。`,
+      );
+    }
+    unlocked.add(EAST_RIDGE_UNLOCK_TOKEN);
+    unlocked.add("ai-agents");
+    if (!spawnDomainId) spawnDomainId = "ai-agents";
+  }
 
   if (input.unlockDomainId && coreDomainSet.has(input.unlockDomainId)) {
     unlocked.add(input.unlockDomainId);

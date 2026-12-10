@@ -132,7 +132,58 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     await graphLensBtn.click();
     await page.waitForTimeout(450);
 
-    // 3. Open Genshin-style `区域图集` slide-out drawer & unlock East Ridge (persisted to PostgreSQL)
+    // 3. Verify strict Fog Unlock Gate at 0% progress: fog MUST stay sealed until 3 West lessons are mastered!
+    const deniedPatch = await page.request.patch("/api/star-map/exploration", {
+      headers: { "X-Learning-User": userId },
+      data: { unlockEastRidge: true },
+    });
+    expect(deniedPatch.status()).toBe(403);
+
+    await atlasBtn.click();
+    await expect(page.locator(".li-sheet")).toHaveAttribute("data-open", "true");
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("li-east-locked-card")).toBeVisible();
+    await expect(page.getByTestId("li-sync-east-btn")).toHaveCount(0);
+    await expect(page.getByTestId("li-east-goto-prereq-btn")).toBeVisible();
+
+    // Trying an East Wind Route while locked MUST NOT clear fog — opens locked inspect card instead!
+    await page.getByTestId("li-wind-preset-llm-engineering").click();
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("li-east-locked-inspect")).toBeVisible();
+    await page.screenshot({
+      path: `${reportDir}/02b-east-fog-locked.png`,
+      fullPage: false,
+    });
+
+    // 3b. Complete West Ridge root course `AI 应用` (3 lessons -> outcome) to legitimately satisfy unlock condition!
+    const { randomUUID } = await import("node:crypto");
+    const { mutateLearning } = await import("../../src/lib/learning/store");
+    for (const unitId of [
+      "public-course-ai-foundations-1",
+      "public-course-ai-foundations-2",
+      "public-course-ai-foundations-3",
+    ]) {
+      await mutateLearning(userId, {
+        requestId: randomUUID(),
+        operation: {
+          type: "start",
+          id: randomUUID(),
+          unitId,
+          goalId: null,
+          acknowledgeInternal: true,
+        },
+      });
+    }
+    await db.query(
+      "UPDATE learning_sessions SET stage = 'outcome' WHERE user_id = $1",
+      [userId],
+    );
+
+    await page.goto("/star-map");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(700);
+
+    // Now condition IS met -> Atlas shows unlock trigger -> PATCH succeeds (200) and disperses East Cloud Sea!
     await atlasBtn.click();
     await expect(page.locator(".li-sheet")).toHaveAttribute("data-open", "true");
     await page.waitForTimeout(500);
@@ -165,7 +216,7 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
       fullPage: false,
     });
 
-    // 5. Open Lesson 3 -> verify REAL concept chips (NO raw markdown "## 学完能做什么"!) + floating micro medallions
+    // 5. Open Lesson 3 -> verify REAL concept chips (NO raw markdown "## 学完能做什么"!) + winding difficulty road
     await page.getByRole("button", { name: /停止条件与端到端评测/ }).click();
     await page.waitForTimeout(1100);
     await expect(page.getByText("核心知识概念（4）")).toBeVisible();
@@ -181,12 +232,21 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     await page.getByRole("button", { name: "端到端评测", exact: true }).click();
     await expect(page.getByRole("link", { name: /阅读正文讲解/ })).toBeVisible();
 
-    // 6b. Verify 5-concept clearing (`结构化契约 · L1 CFG 约束解码`) — bright 100% labels, zero overlap, zero ghosting
+    // 6b. Verify 6-concept difficulty road (`结构化契约 · L3 间接提示注入攻防`) — organic winding road, ZERO ring, ZERO title truncation!
+    await page.goto("/star-map?focus=lesson:public-course-structured-prompt-contracts-3");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await page.screenshot({
+      path: `${reportDir}/05b-l3-injection-6-concepts.png`,
+      fullPage: false,
+    });
+
+    // 6c. Verify 5-concept difficulty road (`结构化契约 · L1 CFG 约束解码`)
     await page.goto("/star-map?focus=lesson:public-course-structured-prompt-contracts-1");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1200);
     await page.screenshot({
-      path: `${reportDir}/05b-cfg-5-concepts.png`,
+      path: `${reportDir}/05c-cfg-5-concepts.png`,
       fullPage: false,
     });
     await page.goto("/star-map");
@@ -246,6 +306,7 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     expect(stateRes.status()).toBe(200);
     const st = await stateRes.json();
     expect(st.unlockedDomainIds).toContain("ai-agents");
+    expect(st.eastRidgeUnlocked).toBe(true);
 
     await page.goto("/star-map?layer=personal");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });

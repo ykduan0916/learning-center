@@ -20,6 +20,7 @@ import {
   smooth01,
   type FluidIslandSim,
 } from "./fluid-sim";
+import { paintIslandSettlements } from "./settlement-painter";
 
 export type NodeSignals = {
   noteCount: number;
@@ -78,6 +79,8 @@ export type HudPaintParams = {
   isNight: boolean;
   graphFocus: number;
   unlockedEast: boolean;
+  canUnlockEast: boolean;
+  eastProgressLabel: string;
   eastUnlockAnim: { start: number; dur: number } | null;
   windTargetCourseId: string;
   courseProgress: Record<string, ProgressState>;
@@ -927,14 +930,22 @@ function drawConceptMedallion(
   sx: number,
   sy: number,
   kind: ConceptIconKind,
+  difficulty: 1 | 2 | 3,
   hiT: number,
   alpha: number,
   t: number,
   phaseIdx: number,
 ): number {
-  const bob = Math.sin(t * 2.1 + phaseIdx * 1.15) * 2.5;
-  const floatH = 27 + bob + hiT * 7;
-  const glowRgb = hiT > 0.3 ? "120,246,255" : "248,226,162";
+  const bob = Math.sin(t * 2.1 + phaseIdx * 1.15) * 2.2;
+  const floatH = 26 + bob + hiT * 7 + (difficulty - 1) * 1.6;
+  const glowRgb =
+    hiT > 0.3
+      ? "120,246,255"
+      : difficulty === 1
+        ? "186,238,208"
+        : difficulty === 2
+          ? "248,226,162"
+          : "255,204,116";
 
   drawElevationBase(ctx, sx, sy, floatH, 16, 6, glowRgb, hiT, false, alpha, t);
 
@@ -992,7 +1003,14 @@ function drawConceptMedallion(
   ctx.strokeStyle = "#081018";
   ctx.lineWidth = 4.2;
   ctx.stroke();
-  ctx.strokeStyle = hiT > 0.4 ? "#98f7ff" : "#f1d796";
+  ctx.strokeStyle =
+    hiT > 0.4
+      ? "#98f7ff"
+      : difficulty === 1
+        ? "#c9ebd6"
+        : difficulty === 2
+          ? "#f1d796"
+          : "#ffcb6b";
   ctx.lineWidth = 2.0;
   ctx.stroke();
 
@@ -1023,6 +1041,45 @@ function drawConceptMedallion(
       ctx.lineTo(0, 3.8);
       ctx.moveTo(-3.4, -0.8);
       ctx.lineTo(3.4, -0.8);
+    });
+  } else if (kind === "lock") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.roundRect(-6.2, -1.2, 12.4, 8.6, 2.0);
+      ctx.moveTo(-3.8, -1.2);
+      ctx.lineTo(-3.8, -4.4);
+      ctx.arc(0, -4.4, 3.8, Math.PI, 0, false);
+      ctx.lineTo(3.8, -1.2);
+    });
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(0, 2.9, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === "filter") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(-7.8, -6.6);
+      ctx.lineTo(7.8, -6.6);
+      ctx.lineTo(2.0, 0.4);
+      ctx.lineTo(2.0, 7.2);
+      ctx.lineTo(-2.0, 5.2);
+      ctx.lineTo(-2.0, 0.4);
+      ctx.closePath();
+    });
+  } else if (kind === "layers") {
+    ink(() => {
+      ctx.beginPath();
+      ctx.moveTo(0, -7.8);
+      ctx.lineTo(7.8, -3.4);
+      ctx.lineTo(0, 1.0);
+      ctx.lineTo(-7.8, -3.4);
+      ctx.closePath();
+      ctx.moveTo(-7.8, 1.4);
+      ctx.lineTo(0, 5.8);
+      ctx.lineTo(7.8, 1.4);
+      ctx.moveTo(-6.2, 4.8);
+      ctx.lineTo(0, 8.2);
+      ctx.lineTo(6.2, 4.8);
     });
   } else if (kind === "scroll") {
     ink(() => {
@@ -1314,6 +1371,8 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     nowMs,
     graphFocus,
     unlockedEast,
+    canUnlockEast,
+    eastProgressLabel,
     eastUnlockAnim,
     windTargetCourseId,
     courseProgress,
@@ -1376,17 +1435,21 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   let bestD = 999;
   for (const l of lessons) {
     if (data.hasEastFog && l.ridge === "east" && !unlockedEast) continue;
-    const d = Math.hypot((l.u - camU) * ISLAND_ASPECT, l.v - camV);
+    const dEntry = Math.hypot((l.u - camU) * ISLAND_ASPECT, l.v - camV);
+    const dRoad = Math.hypot(
+      (l.conceptCenterU - camU) * ISLAND_ASPECT,
+      l.conceptCenterV - camV,
+    );
+    const d = Math.min(dEntry, dRoad);
     if (d < bestD) {
       bestD = d;
       microLesson = l;
     }
   }
   // Game-grade LOD hysteresis (Genshin/Zelda pattern): once triggered, smoothly animates ALL THE WAY to 1.0
-  // so stopping the scroll wheel at any intermediate zoom NEVER leaves ghostly dim half-faded concept labels!
-  const effMicroZoom = microLesson ? zoom + Math.max(0, 0.72 - bestD * 4.5) : 0;
+  const effMicroZoom = microLesson ? zoom + Math.max(0, 0.72 - bestD * 4.2) : 0;
   const prevMicroOn = (markerLift.get("__microOn") ?? 0) > 0.5;
-  const microOn = Boolean(microLesson) && (prevMicroOn ? effMicroZoom >= 4.85 : effMicroZoom >= 5.35);
+  const microOn = Boolean(microLesson) && (prevMicroOn ? effMicroZoom >= 4.75 : effMicroZoom >= 5.25);
   markerLift.set("__microOn", microOn ? 1 : 0);
   const microT = stepLift(markerLift, "__microAnim", microOn ? 1 : 0);
   const microVisA = microT;
@@ -1526,6 +1589,24 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // 1B. Inhabited Hand-Inked RPG Settlements, Cobblestone Roads & Roadside Difficulty Monuments on Terrain Plane
+  if (!isPersonal) {
+    paintIslandSettlements({
+      ctx,
+      data,
+      rect: r,
+      viewW,
+      viewH,
+      zoom,
+      isNight,
+      graphFocus,
+      unlockedEast,
+      courseState,
+      microLesson,
+      microVisA,
+    });
   }
 
   // 2. Macro Region Calligraphy (skip on narrow mobile screens where markers fill the island width)
@@ -1931,9 +2012,16 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
             tSec,
           );
 
-    const lbl = locked && c.isRoot ? `${c.shortLabel} · 解锁东麓` : c.shortLabel;
+    const lbl =
+      locked && c.isRoot
+        ? canUnlockEast
+          ? `${c.shortLabel} · 点击驱散云海`
+          : `${c.shortLabel} · 迷雾封印`
+        : c.shortLabel;
     const lblCol = locked
-      ? "#fbd088"
+      ? canUnlockEast
+        ? "#a6f8ff"
+        : "#fbd088"
       : isPrimaryObj || isResonant
         ? "#a6f8ff"
         : prog === 2
@@ -1954,7 +2042,20 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       hiT,
       forceLbl,
     );
-    if (isPrimaryObj && !focusCourseId && cs.parentIconA > 0.45) {
+    if (locked && c.isRoot && !canUnlockEast && eastProgressLabel) {
+      drawCartoLabel(
+        ctx,
+        eastProgressLabel,
+        sx,
+        sy + 31.5,
+        "600 10.6px system-ui, sans-serif",
+        "#f6d884",
+        iconA * 0.92,
+        placed,
+        0,
+        true,
+      );
+    } else if (isPrimaryObj && !focusCourseId && cs.parentIconA > 0.45) {
       const cue = prog === 1 ? "继续推进" : c.isRoot ? "当前起点" : "下一站";
       drawCartoLabel(
         ctx,
@@ -1987,13 +2088,14 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     const childA = smooth01(cs.childT, 0.14, 0.78);
     const [cx, cy] = uvToPx(c.u, c.v, r);
     const wmY = cy - 0.075 * r.h;
+    const wmFade = 1 - smooth01(microVisA, 0.05, 0.35);
     if (
       cx > 50 &&
       cx < viewW - 50 &&
       wmY > 70 &&
       wmY < viewH - 80 &&
       !inCornerHud(cx, wmY) &&
-      childA * (1 - microT * 0.75) > 0.08
+      childA * wmFade > 0.08
     ) {
       drawCartoLabel(
         ctx,
@@ -2002,7 +2104,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         wmY,
         "700 14.5px ui-serif, 'Songti SC', Georgia, serif",
         "#f5e2b5",
-        childA * (1 - microT * 0.75) * 0.9,
+        childA * wmFade * 0.9,
         placed,
         0,
         false,
@@ -2069,47 +2171,27 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   }
 
   // Close-Zoom Elevated Floating Reliquary Concept Medallions
-  // Strictly Left-to-Right Ordered Semicircular Gallery Arch matching lesson chapter progression (1 -> N)
+  // World-space organic placement along the lesson's winding cobblestone road by ascending learning difficulty (ZERO rings!)
   if (microLesson && microVisA > 0.05) {
     const l = microLesson;
     const [lcx, lcy] = uvToPx(l.u, l.v, r);
-    // Keep wide separation even during early bloom (0.82 -> 1.0) so medallions never bunch over the center beacon
-    const easeM = 0.82 + 0.18 * (1 - Math.pow(1 - microT, 2.4));
-    const count = Math.min(6, l.conceptNodes.length);
-    const layoutsByCount: Record<number, [number, number][]> = {
-      1: [[0, -138]],
-      2: [[-158, -96], [158, -96]],
-      3: [[-196, -68], [0, -142], [196, -68]],
-      4: [[-216, -32], [-92, -134], [92, -134], [216, -32]],
-      5: [[-214, 62], [-168, -88], [0, -146], [168, -88], [214, 62]],
-      6: [[-222, 72], [-198, -66], [-84, -144], [84, -144], [198, -66], [222, 72]],
-    };
-    const basePockets = layoutsByCount[count] ?? layoutsByCount[5]!;
-    const allKinds: ConceptIconKind[] = [
-      "scale",
-      "shield",
-      "scroll",
-      "gear",
-      "vortex",
-      "crystal",
-      "lantern",
-    ];
-    const usedKinds = new Set<ConceptIconKind>();
-    const maxSafeX = Math.max(240, viewW - drawerInsetRight - 96);
+    const maxSafeX = Math.max(240, viewW - drawerInsetRight - 52);
 
     const cPts = l.conceptNodes.slice(0, 6).map((cn, i) => {
-      const [ox, oy] = basePockets[i % basePockets.length]!;
-      const sx = Math.max(108, Math.min(maxSafeX, lcx + ox * easeM));
-      const sy = Math.max(122, Math.min(viewH - 102, lcy + oy * easeM));
-      let iconKind: ConceptIconKind = cn.iconKind;
-      if (usedKinds.has(iconKind)) {
-        iconKind = allKinds.find((k) => !usedKinds.has(k)) ?? iconKind;
-      }
-      usedKinds.add(iconKind);
-      return { ...cn, iconKind, lesson: l, sx, sy, idx: i };
+      const [sx, sy] = uvToPx(cn.u, cn.v, r);
+      return { ...cn, lesson: l, sx, sy, idx: i };
     });
 
     for (const cp of cPts) {
+      if (
+        cp.sx < 44 ||
+        cp.sx > maxSafeX ||
+        cp.sy < 86 ||
+        cp.sy > viewH - 76 ||
+        inCornerHud(cp.sx, cp.sy)
+      ) {
+        continue;
+      }
       const isHi =
         (selected?.type === "concept" && selected.id === cp.id) ||
         (hovered?.type === "concept" && hovered.id === cp.id);
@@ -2119,18 +2201,25 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
         cp.sx,
         cp.sy,
         cp.iconKind,
+        cp.difficulty,
         hiT,
         microVisA,
         tSec,
         cp.idx,
       );
+      const labelColor =
+        cp.difficulty === 1
+          ? "#eefbf2"
+          : cp.difficulty === 2
+            ? "#ffffff"
+            : "#fff5d6";
       drawCartoLabel(
         ctx,
         `${cp.idx + 1} · ${cp.title}`,
         cp.sx,
-        cp.sy + 17,
-        "700 12.8px system-ui, sans-serif",
-        "#ffffff",
+        cp.sy + 18,
+        "700 12.6px system-ui, sans-serif",
+        labelColor,
         microVisA,
         placed,
         hiT,
@@ -2147,13 +2236,19 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       });
     }
 
-    if (microVisA > 0.25) {
+    if (
+      microVisA > 0.25 &&
+      lcx > 52 &&
+      lcx < maxSafeX &&
+      lcy > 76 &&
+      lcy < viewH - 74
+    ) {
       drawCartoLabel(
         ctx,
         `${l.courseShort} · L${l.index} ${l.shortLabel}`,
         lcx,
-        lcy + 18,
-        "700 13.2px system-ui, sans-serif",
+        lcy + 19,
+        "700 13.0px system-ui, sans-serif",
         "#f8dc88",
         1,
         placed,

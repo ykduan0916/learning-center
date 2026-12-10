@@ -41,6 +41,8 @@ type Props = {
   data: AiIslandData;
   solar: SolarState;
   unlockedEast: boolean;
+  canUnlockEast: boolean;
+  eastProgressLabel: string;
   windTargetCourseId: string;
   courseProgress: Record<string, ProgressState>;
   lessonProgress: Record<string, ProgressState>;
@@ -64,6 +66,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       data,
       solar,
       unlockedEast,
+      canUnlockEast,
+      eastProgressLabel,
       windTargetCourseId,
       courseProgress,
       lessonProgress,
@@ -123,6 +127,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       data,
       solar,
       unlockedEast,
+      canUnlockEast,
+      eastProgressLabel,
       windTargetCourseId,
       courseProgress,
       lessonProgress,
@@ -143,6 +149,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       data,
       solar,
       unlockedEast,
+      canUnlockEast,
+      eastProgressLabel,
       windTargetCourseId,
       courseProgress,
       lessonProgress,
@@ -364,9 +372,18 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         const hit = pickNode(sx, sy);
         if (!hit) return;
         if (hit.type === "course") {
+          const p = propsRef.current;
+          if (p.data.hasEastFog && hit.data.ridge === "east" && !p.unlockedEast) {
+            p.onUnlockEast();
+            return;
+          }
           tgtRef.current = { u: hit.data.u, v: hit.data.v, zoom: 4.5 };
         } else if (hit.type === "lesson") {
-          tgtRef.current = { u: hit.data.u, v: hit.data.v, zoom: 7.5 };
+          tgtRef.current = {
+            u: hit.data.conceptCenterU,
+            v: hit.data.conceptCenterV,
+            zoom: 6.5,
+          };
         }
       };
 
@@ -502,6 +519,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           isNight: solarAnimRef.current.night >= 0.5,
           graphFocus: solarAnimRef.current.graphFocus,
           unlockedEast: p.unlockedEast,
+          canUnlockEast: p.canUnlockEast,
+          eastProgressLabel: p.eastProgressLabel,
           eastUnlockAnim: eastAnimRef.current,
           windTargetCourseId: p.windTargetCourseId,
           courseProgress: p.courseProgress,
@@ -566,11 +585,23 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
             {hoverTip.node.type === "course" && (
               <>
                 <span className="li-tip-badge gold">
-                  {data.domainTitle} · 课程
+                  {data.hasEastFog &&
+                  hoverTip.node.data.ridge === "east" &&
+                  !unlockedEast
+                    ? canUnlockEast
+                      ? "东麓云海 · 已满足解锁条件"
+                      : "东麓云海 · 封印中"
+                    : `${data.domainTitle} · 课程`}
                 </span>
                 <div className="li-tip-title">{hoverTip.node.data.title}</div>
                 <div className="li-tip-sub">
-                  共 {hoverTip.node.data.lessons.length} 节课 · 点击查看课节与知识关系
+                  {data.hasEastFog &&
+                  hoverTip.node.data.ridge === "east" &&
+                  !unlockedEast
+                    ? canUnlockEast
+                      ? "点击信号塔驱散东麓云海"
+                      : `${eastProgressLabel} · 点击查看解锁进度`
+                    : `共 ${hoverTip.node.data.lessons.length} 节课 · 点击查看课节与知识关系`}
                 </div>
               </>
             )}
@@ -588,7 +619,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
             {hoverTip.node.type === "concept" && (
               <>
                 <span className="li-tip-badge gold">
-                  {hoverTip.node.data.courseShort} · L{hoverTip.node.data.lesson.index} 核心概念
+                  {hoverTip.node.data.courseShort} · L{hoverTip.node.data.lesson.index} · {hoverTip.node.data.difficultyLabel}
                 </span>
                 <div className="li-tip-title">{hoverTip.node.data.title}</div>
                 <div className="li-tip-sub">

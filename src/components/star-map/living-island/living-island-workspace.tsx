@@ -11,6 +11,7 @@ import type {
 import type { UserWorldExplorationState } from "@/lib/star-map/exploration-store";
 import type { KnowledgeGraph } from "@/lib/star-map/model";
 import type { ProgressState } from "@/lib/star-map/expedition";
+import { evaluateEastRidgeLock } from "@/lib/star-map/fog-rules";
 import { resolveSolarState } from "@/lib/star-map/solar-clock";
 import {
   LivingIslandCanvas,
@@ -94,9 +95,6 @@ export function LivingIslandWorkspace({
   const sheetBodyRef = useRef<HTMLDivElement>(null);
 
   const [layer, setLayer] = useState<"public" | "personal">(initialLayer);
-  const [unlockedDomainIds, setUnlockedDomainIds] = useState<string[]>(
-    initialExploration.unlockedDomainIds,
-  );
   const [spawnDomainId, setSpawnDomainId] = useState<string | null>(
     initialExploration.spawnDomainId,
   );
@@ -331,7 +329,6 @@ export function LivingIslandWorkspace({
         }
         if (!res.ok) return null;
         const saved = (await res.json()) as UserWorldExplorationState;
-        setUnlockedDomainIds(saved.unlockedDomainIds);
         setSpawnDomainId(saved.spawnDomainId);
         return saved;
       } catch {
@@ -373,28 +370,22 @@ export function LivingIslandWorkspace({
     }
   }, [courseById, windTargetCourseId, routePresets, data.courses]);
 
-  const hasEastProgress = useMemo(
+  const eastLock = useMemo(
     () =>
-      data.courses.some(
-        (c) =>
-          c.ridge === "east" &&
-          (initialExploration.courseProgress[c.id] ?? 0) >= 1,
+      evaluateEastRidgeLock(
+        initialExploration.lessonProgress,
+        initialExploration.courseProgress,
       ),
-    [data.courses, initialExploration.courseProgress],
+    [initialExploration.lessonProgress, initialExploration.courseProgress],
   );
+  const eastProgressLabel = `需掌握西脉 ${eastLock.westMasteredCount}/${eastLock.requiredLessons} 节`;
+
   const [unlockedEast, setUnlockedEast] = useState<boolean>(
-    () =>
-      !data.hasEastFog ||
-      unlockedDomainIds.includes(data.domainId) ||
-      hasEastProgress,
+    () => !data.hasEastFog || initialExploration.eastRidgeUnlocked,
   );
   useEffect(() => {
-    setUnlockedEast(
-      !data.hasEastFog ||
-        unlockedDomainIds.includes(data.domainId) ||
-        hasEastProgress,
-    );
-  }, [data.hasEastFog, data.domainId, unlockedDomainIds, hasEastProgress]);
+    setUnlockedEast(!data.hasEastFog || initialExploration.eastRidgeUnlocked);
+  }, [data.hasEastFog, initialExploration.eastRidgeUnlocked]);
 
   // Exploration defaults: 100% fullscreen clean map (sheetMode = null) & zero-line mode (graphFocus = false)!
   const [graphFocus, setGraphFocus] = useState<boolean>(false);
@@ -425,12 +416,6 @@ export function LivingIslandWorkspace({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (unlockedDomainIds.includes("ai-agents")) {
-      setUnlockedEast(true);
-    }
-  }, [unlockedDomainIds]);
-
   const didInitRef = useRef(false);
   useEffect(() => {
     if (didInitRef.current) return;
@@ -448,7 +433,12 @@ export function LivingIslandWorkspace({
     }
     if (initialCourse && courseById.has(initialCourse)) {
       const c = courseById.get(initialCourse)!;
-      if (c.ridge === "east") setUnlockedEast(true);
+      if (data.hasEastFog && c.ridge === "east" && !unlockedEast) {
+        setSelected({ type: "course", id: "machine-learning" });
+        setSheetMode("inspect");
+        handle.flyTo(0.745, 0.675, 1.45);
+        return;
+      }
       setSelected({ type: "course", id: c.id });
       setSheetMode("inspect");
       handle.flyTo(c.u, c.v, 4.4);
@@ -458,7 +448,12 @@ export function LivingIslandWorkspace({
       const cleanCourse = initialFocus.replace(/^course:/, "");
       if (courseById.has(cleanCourse)) {
         const c = courseById.get(cleanCourse)!;
-        if (c.ridge === "east") setUnlockedEast(true);
+        if (data.hasEastFog && c.ridge === "east" && !unlockedEast) {
+          setSelected({ type: "course", id: "machine-learning" });
+          setSheetMode("inspect");
+          handle.flyTo(0.745, 0.675, 1.45);
+          return;
+        }
         setSelected({ type: "course", id: c.id });
         setSheetMode("inspect");
         handle.flyTo(c.u, c.v, 4.4);
@@ -467,13 +462,26 @@ export function LivingIslandWorkspace({
       const cleanLesson = initialFocus.replace(/^lesson:/, "");
       if (lessonById.has(cleanLesson)) {
         const l = lessonById.get(cleanLesson)!;
-        if (l.ridge === "east") setUnlockedEast(true);
+        if (data.hasEastFog && l.ridge === "east" && !unlockedEast) {
+          setSelected({ type: "course", id: "machine-learning" });
+          setSheetMode("inspect");
+          handle.flyTo(0.745, 0.675, 1.45);
+          return;
+        }
         setSelected({ type: "lesson", id: l.id });
         setSheetMode("inspect");
-        handle.flyTo(l.u, l.v, 7.2);
+        handle.flyTo(l.conceptCenterU, l.conceptCenterV, 6.5);
       }
     }
-  }, [courseById, lessonById, personalNoteById, initialCourse, initialFocus]);
+  }, [
+    courseById,
+    lessonById,
+    personalNoteById,
+    initialCourse,
+    initialFocus,
+    data.hasEastFog,
+    unlockedEast,
+  ]);
 
   const routeChain = useMemo(
     () => computeRouteChain(data.courses, windTargetCourseId),
@@ -536,44 +544,72 @@ export function LivingIslandWorkspace({
     }
   }, []);
 
-  const handleUnlockEast = useCallback(() => {
-    setUnlockedEast(true);
-    setUnlockedDomainIds((prev) =>
-      prev.includes("ai-agents") ? prev : [...prev, "ai-agents"],
-    );
-    if (!spawnDomainId) setSpawnDomainId("ai-agents");
-    canvasRef.current?.triggerEastUnlockAnim();
+  const handleUnlockEast = useCallback(async () => {
     const ml = courseById.get("machine-learning");
+    // Strict real unlock gate: NEVER disperse fog unless learner genuinely mastered required West lessons!
+    if (!eastLock.eligible) {
+      if (ml) {
+        setSelected({ type: "course", id: ml.id });
+        setSheetMode("inspect");
+        canvasRef.current?.flyTo(ml.u, ml.v, 1.45);
+      }
+      showToast(
+        `东麓云海封印中：需先完成西脉 ${eastLock.requiredLessons} 节课节（当前 ${eastLock.westMasteredCount}/${eastLock.requiredLessons}）`,
+      );
+      return;
+    }
+
+    const saved = await patchExploration({
+      unlockEastRidge: true,
+      ...(spawnDomainId ? {} : { setSpawnDomainId: "ai-agents" }),
+    });
+    if (!saved?.eastRidgeUnlocked) {
+      showToast("尚未满足东麓云海解锁条件，请先完成西脉主线课节。");
+      return;
+    }
+
+    setUnlockedEast(true);
+    canvasRef.current?.triggerEastUnlockAnim();
     if (ml) {
       canvasRef.current?.flyTo(ml.u, ml.v, 2.2);
       setSelected({ type: "course", id: ml.id });
       setSheetMode("inspect");
     }
-    showToast("已解锁东麓模型与底层课程");
-    void patchExploration({
-      unlockDomainId: "ai-agents",
-      ...(spawnDomainId ? {} : { setSpawnDomainId: "ai-agents" }),
-    });
-  }, [courseById, spawnDomainId, patchExploration, showToast]);
+    showToast("已达成条件，东麓模型与底层雪峰云海已驱散！");
+  }, [courseById, eastLock, spawnDomainId, patchExploration, showToast]);
 
   const handleSelectWindRoute = useCallback(
     (courseId: string) => {
       const c = courseById.get(courseId);
       if (!c) return;
-      if (c.ridge === "east" && !unlockedEast) {
-        setUnlockedEast(true);
-        canvasRef.current?.triggerEastUnlockAnim();
-        void patchExploration({
-          unlockDomainId: "ai-agents",
-          ...(spawnDomainId ? {} : { setSpawnDomainId: "ai-agents" }),
-        });
+      if (data.hasEastFog && c.ridge === "east" && !unlockedEast) {
+        if (!eastLock.eligible) {
+          const ml = courseById.get("machine-learning");
+          if (ml) {
+            setSelected({ type: "course", id: ml.id });
+            setSheetMode("inspect");
+          }
+          showToast(
+            `「${c.shortLabel}」位于未解锁的东麓云海：需先完成西脉 ${eastLock.requiredLessons} 节课节（当前 ${eastLock.westMasteredCount}/${eastLock.requiredLessons}）`,
+          );
+          return;
+        }
+        void handleUnlockEast();
       }
       setWindTargetCourseId(courseId);
       setSheetMode(null);
       void patchExploration({ expeditionTargetCourseId: courseId });
       showToast(`引导之风已指向「${c.shortLabel}」`);
     },
-    [courseById, unlockedEast, spawnDomainId, patchExploration, showToast],
+    [
+      courseById,
+      data.hasEastFog,
+      unlockedEast,
+      eastLock,
+      handleUnlockEast,
+      patchExploration,
+      showToast,
+    ],
   );
 
   const handleSelectOnCanvas = useCallback((sel: IslandSelection) => {
@@ -640,6 +676,8 @@ export function LivingIslandWorkspace({
         data={data}
         solar={solar}
         unlockedEast={unlockedEast}
+        canUnlockEast={eastLock.eligible}
+        eastProgressLabel={eastProgressLabel}
         windTargetCourseId={windTargetCourseId}
         courseProgress={initialExploration.courseProgress}
         lessonProgress={initialExploration.lessonProgress}
@@ -938,19 +976,44 @@ export function LivingIslandWorkspace({
             {activeMode === "atlas" && layer === "public" && (
               <>
                 {data.hasEastFog && !unlockedEast && (
-                  <div className="li-sec-block">
-                    <h3 className="li-sec-title">东麓 · 模型与底层雪峰</h3>
+                  <div className="li-sec-block" data-testid="li-east-locked-card">
+                    <h3 className="li-sec-title">
+                      {eastLock.eligible
+                        ? "东麓 · 条件已达成，可驱散云海"
+                        : "东麓 · 原理雪峰（云海封印中）"}
+                    </h3>
                     <p className="li-sheet-desc">
                       云海下藏有机器学习、深度学习、大模型工程与推理系统 4 门原理课程。
+                      {eastLock.eligible
+                        ? "你已完成西脉核心前置，可立即点亮信号塔驱散云海。"
+                        : `解锁条件：完成西脉「AI 应用」全部 3 节课（或掌握西脉任意 ${eastLock.requiredLessons} 节课节，当前 ${eastLock.westMasteredCount}/${eastLock.requiredLessons} 节）。`}
                     </p>
-                    <button
-                      type="button"
-                      className="li-cta"
-                      data-testid="li-sync-east-btn"
-                      onClick={handleUnlockEast}
-                    >
-                      点亮「机器学习」驱散东麓云海
-                    </button>
+                    {eastLock.eligible ? (
+                      <button
+                        type="button"
+                        className="li-cta"
+                        data-testid="li-sync-east-btn"
+                        onClick={() => void handleUnlockEast()}
+                      >
+                        条件已达成 · 驱散东麓云海
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="li-cta cyan"
+                        data-testid="li-east-goto-prereq-btn"
+                        onClick={() => {
+                          const root = courseById.get("ai-foundations");
+                          if (root) {
+                            setSelected({ type: "course", id: root.id });
+                            setSheetMode("inspect");
+                            canvasRef.current?.flyTo(root.u, root.v, 4.2);
+                          }
+                        }}
+                      >
+                        前往「AI 应用」推进解锁（{eastLock.westMasteredCount}/{eastLock.requiredLessons}）→
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -1006,7 +1069,11 @@ export function LivingIslandWorkspace({
                               {c.shortLabel}
                             </span>
                             <span className="li-badge cyan">
-                              {c.lessons.length} 节
+                              {data.hasEastFog && c.ridge === "east" && !unlockedEast
+                                ? eastLock.eligible
+                                  ? "可解锁"
+                                  : "封印中"
+                                : `${c.lessons.length} 节`}
                             </span>
                           </div>
                           <div className="li-item-desc">{preset.sub}</div>
@@ -1102,7 +1169,11 @@ export function LivingIslandWorkspace({
                             className="li-cta cyan"
                             onClick={() => {
                               setSelected({ type: "lesson", id: linkedLesson.id });
-                              canvasRef.current?.flyTo(linkedLesson.u, linkedLesson.v, 7.1);
+                              canvasRef.current?.flyTo(
+                                linkedLesson.conceptCenterU,
+                                linkedLesson.conceptCenterV,
+                                6.5,
+                              );
                             }}
                           >
                             定位对应课节
@@ -1177,6 +1248,76 @@ export function LivingIslandWorkspace({
               (() => {
                 const c = courseById.get(activeSel.id);
                 if (!c) return null;
+                if (data.hasEastFog && c.ridge === "east" && !unlockedEast) {
+                  return (
+                    <>
+                      <div className="li-hero-block" data-testid="li-east-locked-inspect">
+                        <h2 className="li-sheet-title">东麓云海 · 原理雪峰</h2>
+                        <div className="li-meta-row">
+                          <span className="li-badge gold">
+                            {eastLock.eligible ? "解锁条件已达成" : "云海封印中"}
+                          </span>
+                          <span className="li-badge cyan">
+                            西脉已掌握 {eastLock.westMasteredCount} / {eastLock.requiredLessons} 节
+                          </span>
+                        </div>
+                        <p className="li-sheet-desc">
+                          需先在西脉完成入门主课「AI 应用」全部 3 节课（或掌握西脉任意 {eastLock.requiredLessons} 节课节），才可激活东麓信号塔并驱散迷雾，解锁机器学习、深度学习、大模型工程与推理系统 4 门原理课程。
+                        </p>
+                        {eastLock.eligible ? (
+                          <button
+                            type="button"
+                            className="li-cta"
+                            data-testid="li-sync-east-btn"
+                            onClick={() => void handleUnlockEast()}
+                          >
+                            激活信号塔 · 驱散东麓云海
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="li-cta"
+                            data-testid="li-east-goto-prereq-btn"
+                            onClick={() => {
+                              const root = courseById.get("ai-foundations");
+                              if (root) {
+                                setSelected({ type: "course", id: root.id });
+                                canvasRef.current?.flyTo(root.u, root.v, 4.2);
+                              }
+                            }}
+                          >
+                            前往「AI 应用」完成前置 →
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="li-sec-block">
+                        <h3 className="li-sec-title">解锁前置 · AI 应用主线进度</h3>
+                        <div className="li-item-list">
+                          {eastLock.rootLessons.map((rl) => {
+                            const rsb = statusBadge(rl.state);
+                            return (
+                              <Link
+                                key={rl.id}
+                                href={`/learn/topics/${encodeURIComponent(rl.id)}?from=star-map`}
+                                className="li-item-row"
+                              >
+                                <div className="li-item-top">
+                                  <span className="li-item-name">
+                                    L{rl.index} · {rl.title}
+                                  </span>
+                                  <span className={`li-badge ${rsb.cls}`}>
+                                    {rsb.label}
+                                  </span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  );
+                }
                 const sb = statusBadge(
                   initialExploration.courseProgress[c.id] ?? 0,
                 );
@@ -1249,7 +1390,11 @@ export function LivingIslandWorkspace({
                               className="li-item-row"
                               onClick={() => {
                                 setSelected({ type: "lesson", id: l.id });
-                                canvasRef.current?.flyTo(l.u, l.v, 7.1);
+                                canvasRef.current?.flyTo(
+                                  l.conceptCenterU,
+                                  l.conceptCenterV,
+                                  6.5,
+                                );
                               }}
                             >
                               <div className="li-item-top">
@@ -1287,9 +1432,9 @@ export function LivingIslandWorkspace({
                                 type="button"
                                 className="li-item-row"
                                 onClick={() => {
-                                  if (p.ridge === "east" && !unlockedEast) {
-                                    setUnlockedEast(true);
-                                    canvasRef.current?.triggerEastUnlockAnim();
+                                  if (data.hasEastFog && p.ridge === "east" && !unlockedEast) {
+                                    void handleUnlockEast();
+                                    return;
                                   }
                                   setSelected({ type: "course", id: p.id });
                                   canvasRef.current?.flyTo(p.u, p.v, 2.6);
@@ -1311,9 +1456,9 @@ export function LivingIslandWorkspace({
                                 type="button"
                                 className="li-item-row"
                                 onClick={() => {
-                                  if (s.ridge === "east" && !unlockedEast) {
-                                    setUnlockedEast(true);
-                                    canvasRef.current?.triggerEastUnlockAnim();
+                                  if (data.hasEastFog && s.ridge === "east" && !unlockedEast) {
+                                    void handleUnlockEast();
+                                    return;
                                   }
                                   setSelected({ type: "course", id: s.id });
                                   canvasRef.current?.flyTo(s.u, s.v, 2.6);
@@ -1427,11 +1572,15 @@ export function LivingIslandWorkspace({
                           type="button"
                           className="li-cta cyan"
                           onClick={() => {
-                            canvasRef.current?.flyTo(l.u, l.v, 7.1);
+                            canvasRef.current?.flyTo(
+                              l.conceptCenterU,
+                              l.conceptCenterV,
+                              6.5,
+                            );
                             setSheetMode(null);
                           }}
                         >
-                          微距概念图章
+                          查看沿路概念图谱
                         </button>
                       </div>
                     </div>
@@ -1446,13 +1595,14 @@ export function LivingIslandWorkspace({
                             key={cn.id}
                             type="button"
                             className="li-concept-chip"
-                            onClick={() =>
+                            onClick={() => {
                               setSelected({
                                 type: "concept",
                                 id: cn.id,
                                 lessonId: l.id,
-                              })
-                            }
+                              });
+                              canvasRef.current?.flyTo(cn.u, cn.v, 6.8);
+                            }}
                           >
                             {cn.title}
                           </button>
@@ -1614,7 +1764,11 @@ export function LivingIslandWorkspace({
                           onClick={() => {
                             const fl = lessonById.get(lk.fromLessonId)!;
                             setSelected({ type: "lesson", id: fl.id });
-                            canvasRef.current?.flyTo(fl.u, fl.v, 7.1);
+                            canvasRef.current?.flyTo(
+                              fl.conceptCenterU,
+                              fl.conceptCenterV,
+                              6.5,
+                            );
                           }}
                         >
                           定位出发课
@@ -1635,7 +1789,11 @@ export function LivingIslandWorkspace({
                           onClick={() => {
                             const tl = lessonById.get(lk.toLessonId)!;
                             setSelected({ type: "lesson", id: tl.id });
-                            canvasRef.current?.flyTo(tl.u, tl.v, 7.1);
+                            canvasRef.current?.flyTo(
+                              tl.conceptCenterU,
+                              tl.conceptCenterV,
+                              6.5,
+                            );
                           }}
                         >
                           定位目标课

@@ -10,12 +10,22 @@ export type IslandRidge = "west" | "east";
 export type IslandLandmarkKind = "statue" | "domain" | "citadel" | "summit";
 export type ConceptIconKind =
   | "shield"
+  | "lock"
+  | "filter"
+  | "layers"
   | "scroll"
   | "scale"
   | "gear"
   | "vortex"
   | "crystal"
   | "lantern";
+export type ConceptArchKind =
+  | "gate"
+  | "stele"
+  | "courtyard"
+  | "pavilion"
+  | "bastion"
+  | "sanctuary";
 
 export type IslandDomainSummary = {
   id: string;
@@ -35,6 +45,15 @@ export type IslandConceptNode = {
   id: string;
   title: string;
   iconKind: ConceptIconKind;
+  archKind: ConceptArchKind;
+  difficulty: 1 | 2 | 3;
+  difficultyLabel: "入门" | "核心" | "高阶";
+  /** World-space UV coordinates along the lesson's winding road */
+  u: number;
+  v: number;
+  /** Nearest anchor on the cobblestone road centerline (for short stone entry path) */
+  roadU: number;
+  roadV: number;
   lessonId: string;
   courseId: string;
   courseShort: string;
@@ -63,6 +82,11 @@ export type IslandLesson = {
   ridge: IslandRidge;
   u: number;
   v: number;
+  /** World-space winding cobblestone road polyline for this lesson's difficulty-ordered concepts */
+  conceptRoad: [number, number][];
+  /** Ideal camera framing center for viewing the full winding concept road */
+  conceptCenterU: number;
+  conceptCenterV: number;
   seed: number;
   concepts: string[];
   conceptNodes: IslandConceptNode[];
@@ -319,29 +343,43 @@ const LESSON_SHORT_MAP: Record<string, string> = {
   "工具契约与状态管理": "工具契约与状态",
   "停止条件与端到端评测": "停止条件与评测",
   "约束解码与 JSON Schema 强契约": "CFG 约束解码",
+  "指令层级、拒答门禁与置信度校准": "指令层级与拒答",
+  "间接提示注入攻防与 NIST AI RMF 风险治理": "间接提示注入攻防",
   "提示注入攻防与纵深边界": "提示注入防御",
   "输出契约治理与灰度演进": "契约灰度治理",
   "上下文工程与三层 Agent 记忆架构": "三层 Agent 记忆",
   "MCP 工具协议与 Agent Skills 渐进式披露": "MCP 与 Skills",
+  "A2A 跨智能体互操作开放协议": "A2A 跨体协议",
   "A2A 跨智能体协作协议与任务路由": "A2A 跨体协作",
+  "有状态执行图（LangGraph）与上下文隔离": "LangGraph 状态图",
+  "幂等工具执行、Checkpointer 状态持久化与 Human-in-the-Loop 审批中断": "检查点与人工审批",
   "多智能体拓扑与有向状态图编排": "状态图多体编排",
   "持久检查点与人机协同中断恢复": "检查点与人机协同",
   "多智能体循环死锁、预算熔断与级联幻觉隔离压测": "预算熔断与隔离",
   "分层黄金评测集与确定性指标设计": "黄金评测与指标",
   "LLM-as-a-Judge 偏差校正与人工标注一致性": "Judge 偏差校正",
   "路线 A 端到端上线收官实战": "端到端上线门禁",
+  "结构感知分块与 Contextual Retrieval": "结构分块与召回",
+  "混合召回、倒数秩次融合（RRF）与 Cross-Encoder 重排信噪比优化": "混合召回与重排",
+  "RAG 证据溯源评测（Faithfulness / Context Recall）、抗冲突拒答与 GraphRAG / 语义层升级边界": "证据溯源与抗冲突",
   "混合召回、倒排 BM25 与向量检索边界": "混合召回边界",
   "RRF 融合、Cross-Encoder 重排与上下文压缩": "RRF 与重排压缩",
   "引用忠实度、幻觉核验与语料热更新": "忠实度与热更新",
+  "经验风险最小化与偏差-方差分解": "经验风险与方差",
+  "线性广义模型与正则化几何": "线性模型与正则",
+  "梯度提升树（GBDT/XGBoost）与不平衡校准": "GBDT 与校准",
   "统计学习、经验风险与偏差-方差分解": "偏差与方差权衡",
   "正则化、核方法与决策树集成": "正则与树模型",
   "梯度提升树（GBDT）与概率校准": "GBDT 与校准",
+  "自动微分与训练稳定性": "自动微分与稳定",
   "自动微分、反向传播与优化器动力学": "自动微分与优化",
   "Transformer 核心数学拆解": "Transformer 数学",
   "视觉-语言多模态融合与跨模态表征": "多模态投影对齐",
   "后训练对齐工程": "SFT / DPO 对齐",
   "BPE 分词动力学与上下文窗口退化": "分词与长窗退化",
+  "参数高效微调（LoRA / QLoRA）数学与选型": "LoRA 微调选型",
   "参数高效微调与 LoRA / QLoRA 显存预算": "LoRA 微调预算",
+  "合成数据、蒸馏与推理模型（RLVR / GRPO / Test-Time Compute）深度拆解": "蒸馏与推理缩放",
   "合成数据、蒸馏与测试时算力缩放": "蒸馏与测试缩放",
   "大模型推理服务架构": "Prefill/Decode",
   "大模型推理系统原理": "KV Cache / vLLM",
@@ -349,10 +387,15 @@ const LESSON_SHORT_MAP: Record<string, string> = {
 };
 
 function cleanLessonShort(title: string): string {
-  const head = title.split("：")[0]?.trim() ?? title;
+  const head = title.split(/[：:]/)[0]?.trim() ?? title;
   if (LESSON_SHORT_MAP[head]) return LESSON_SHORT_MAP[head]!;
   if (head.includes("Coding")) return "沙盒隔离边界";
-  return head.length > 9 ? head.slice(0, 9) : head;
+  if (head.length <= 10) return head;
+  const firstClause = head.split(/[、，,（(]/)[0]?.trim() ?? head;
+  if (firstClause.length >= 3 && firstClause.length <= 10) {
+    return firstClause.replace(/[与和及的、，,]$/, "");
+  }
+  return head.slice(0, 9).replace(/[与和及的、，,（(]$/, "");
 }
 
 function parseMarkdownSections(
@@ -403,25 +446,343 @@ function parseMarkdownSections(
 }
 
 function classifyConceptIcon(title: string): ConceptIconKind {
-  if (/安全|注入|沙盒|权限|边界|门禁|契约|合规|法律|风控|隔离|防御|审计|法|权|规|禁|隐私/.test(title)) {
+  if (/权限|最小|锁|认证|授权|密钥|隐私|门禁|拒答|熔断/.test(title)) {
+    return "lock";
+  }
+  if (/拦截|外泄|过滤|校验|掩码|清洗|脱敏|重排|压缩|剪枝/.test(title)) {
+    return "filter";
+  }
+  if (/隔离|分层|层级|双\s*LLM|多模态|投影|多智能体|记忆|架构|拓扑/.test(title)) {
+    return "layers";
+  }
+  if (/安全|注入|沙盒|边界|契约|合规|法律|风控|防御|审计|RMF|治理/.test(title)) {
     return "shield";
   }
-  if (/评测|指标|校准|验证|基准|归因|检验|概率|回归|因果|实验|对比|诊断|成本|收益|风险|定价|估值|方差|偏差/.test(title)) {
+  if (/评测|指标|校准|验证|基准|归因|检验|概率|回归|因果|实验|对比|诊断|成本|收益|风险|定价|估值|方差|偏差|ECE|Pass/.test(title)) {
     return "scale";
   }
-  if (/记忆|上下文|检索|语料|知识|文档|摘要|轨迹|证据|引用|本体|语义|索引|数据|SQL|表|库|账|录|谱/.test(title)) {
+  if (/上下文|检索|语料|知识|文档|摘要|轨迹|证据|引用|本体|语义|索引|数据|SQL|表|库|账|录|谱|Schema/.test(title)) {
     return "scroll";
   }
-  if (/工具|协议|MCP|A2A|架构|服务|引擎|管道|系统|缓存|容器|集群|并发|进程|线程|接口|网络|存储|部署|工程|硬件/.test(title)) {
+  if (/工具|协议|MCP|A2A|服务|引擎|管道|系统|缓存|容器|集群|并发|进程|线程|接口|网络|存储|部署|工程|硬件/.test(title)) {
     return "gear";
   }
-  if (/工作流|循环|编排|状态|路由|恢复|停止|拓扑|图|调度|事务|一致|流|链路|周期|迭代|演化/.test(title)) {
+  if (/工作流|循环|编排|状态|路由|恢复|停止|图|调度|事务|一致|流|链路|周期|迭代|演化|重试/.test(title)) {
     return "vortex";
   }
   if (/模型|数学|梯度|量化|算力|蒸馏|向量|融合|推理|注意|Transformer|LoRA|微调|优化|编码|解码|算法|滤波/.test(title)) {
     return "crystal";
   }
   return "lantern";
+}
+
+function seededRand(seed: number): number {
+  const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function scoreConceptDifficulty(title: string, idx: number, total: number): number {
+  const base = total > 1 ? idx / (total - 1) : 0.5;
+  let bias = 0;
+  if (/基础|概念|定义|模型|输入|问题|入门|原理|工作流|提示注入|约束解码/.test(title)) {
+    bias -= 0.08;
+  }
+  if (/RMF|治理|压测|熔断|审计|门禁|外泄|漂移|死锁|幻觉|重试边界|热更新|测试时|量化/.test(title)) {
+    bias += 0.12;
+  }
+  return base + bias;
+}
+
+/**
+ * Generates an organic, seeded, non-uniform winding mountain/village road for a lesson
+ * and distributes its core concepts strictly along that road by ascending learning difficulty
+ * (ZERO circular rings, ZERO symmetric horseshoes, ZERO uniform robotic spacing!).
+ */
+function buildDifficultyConceptRoad(params: {
+  lu: number;
+  lv: number;
+  tx: number;
+  ty: number;
+  ridge: IslandRidge;
+  seed: number;
+  rawConcepts: readonly {
+    id: string;
+    title: string;
+    iconKind: ConceptIconKind;
+    lessonId: string;
+    courseId: string;
+    courseShort: string;
+    anchor: string;
+    chapterTitle: string;
+    snippet: string;
+  }[];
+}): {
+  conceptRoad: [number, number][];
+  conceptCenterU: number;
+  conceptCenterV: number;
+  conceptNodes: IslandConceptNode[];
+} {
+  const { lu, lv, tx, ty, ridge, seed, rawConcepts } = params;
+  const n = rawConcepts.length;
+  if (n === 0) {
+    return {
+      conceptRoad: [[lu, lv]],
+      conceptCenterU: lu,
+      conceptCenterV: lv,
+      conceptNodes: [],
+    };
+  }
+
+  // 1. Order concepts strictly by ascending learning difficulty (preserving natural chapter flow)
+  const sorted = rawConcepts
+    .map((rc, i) => ({
+      rc,
+      idx: i,
+      score: scoreConceptDifficulty(rc.title, i, n),
+    }))
+    .sort((a, b) => a.score - b.score || a.idx - b.idx);
+
+  // 2. Build a unique seeded organic diagonal winding road climbing uphill from (lu, lv)
+  const baseAng = Math.atan2(ty, tx);
+  // Gently favor diagonal climb (so screen width & height are both richly used) with seeded variation
+  const turnJitter = (seededRand(seed * 13 + 5) - 0.5) * 0.75;
+  const roadAng = baseAng + turnJitter;
+  // Bias slightly away from map boundaries so the road stays deep inside dry land
+  let rx = Math.cos(roadAng);
+  let ry = Math.sin(roadAng);
+  if (lu < 0.24 && rx < -0.25) rx = Math.abs(rx) * 0.85;
+  if (lu > 0.76 && rx > 0.25) rx = -Math.abs(rx) * 0.85;
+  if (lv < 0.24 && ry < -0.35) ry = Math.abs(ry) * 0.55;
+  const rl = Math.hypot(rx, ry) || 1;
+  rx /= rl;
+  ry /= rl;
+  const nx = -ry;
+  const ny = rx;
+
+  const roadLen = 0.056 + Math.min(6, n) * 0.0092;
+  const bendDir = seededRand(seed * 19 + 7) > 0.5 ? 1 : -1;
+  const b1 = (0.011 + seededRand(seed * 23 + 3) * 0.0085) * bendDir;
+  const b2 = -(0.008 + seededRand(seed * 29 + 11) * 0.0095) * bendDir;
+  const b3 = (0.007 + seededRand(seed * 37 + 13) * 0.0095) * bendDir;
+  const b4 = -(0.003 + seededRand(seed * 41 + 17) * 0.0065) * bendDir;
+
+  const ctrlIso: [number, number][] = [
+    [0, 0],
+    [rx * roadLen * 0.24 + nx * b1, ry * roadLen * 0.24 + ny * b1],
+    [rx * roadLen * 0.52 + nx * b2, ry * roadLen * 0.52 + ny * b2],
+    [rx * roadLen * 0.79 + nx * b3, ry * roadLen * 0.79 + ny * b3],
+    [rx * roadLen * 1.02 + nx * b4, ry * roadLen * 1.02 + ny * b4],
+  ];
+
+  // Sample smooth Catmull-Rom road spline in world UV space
+  const sampledIso: [number, number][] = [];
+  const segsPerSpan = 8;
+  for (let s = 0; s < ctrlIso.length - 1; s++) {
+    const p0 = ctrlIso[Math.max(0, s - 1)]!;
+    const p1 = ctrlIso[s]!;
+    const p2 = ctrlIso[s + 1]!;
+    const p3 = ctrlIso[Math.min(ctrlIso.length - 1, s + 2)]!;
+    for (let k = 0; k < segsPerSpan; k++) {
+      const t = k / segsPerSpan;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const ix =
+        0.5 *
+        (2 * p1[0] +
+          (-p0[0] + p2[0]) * t +
+          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const iy =
+        0.5 *
+        (2 * p1[1] +
+          (-p0[1] + p2[1]) * t +
+          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      sampledIso.push([ix, iy]);
+    }
+  }
+  sampledIso.push(ctrlIso[ctrlIso.length - 1]!);
+
+  const conceptRoad: [number, number][] = sampledIso.map(([ix, iy]) =>
+    clampToDryLand(lu + ix / ISLAND_ASPECT_RATIO, lv + iy, ridge),
+  );
+
+  // Arc-length parameterization along the road spline
+  const cumLen = [0];
+  for (let i = 1; i < conceptRoad.length; i++) {
+    const a = conceptRoad[i - 1]!;
+    const b = conceptRoad[i]!;
+    cumLen.push(
+      cumLen[i - 1]! +
+        Math.hypot((b[0] - a[0]) * ISLAND_ASPECT_RATIO, b[1] - a[1]),
+    );
+  }
+  const totalRoadArc = cumLen[cumLen.length - 1] || 0.001;
+
+  const sampleRoadAt = (frac: number) => {
+    const target = Math.max(0, Math.min(1, frac)) * totalRoadArc;
+    let hi = 1;
+    while (hi < cumLen.length - 1 && cumLen[hi]! < target) hi++;
+    const lo = hi - 1;
+    const span = Math.max(1e-6, cumLen[hi]! - cumLen[lo]!);
+    const t = (target - cumLen[lo]!) / span;
+    const pA = conceptRoad[lo]!;
+    const pB = conceptRoad[hi]!;
+    const ru = pA[0] + (pB[0] - pA[0]) * t;
+    const rv = pA[1] + (pB[1] - pA[1]) * t;
+    const dx = (pB[0] - pA[0]) * ISLAND_ASPECT_RATIO;
+    const dy = pB[1] - pA[1];
+    const dl = Math.hypot(dx, dy) || 1;
+    return { ru, rv, tx: dx / dl, ty: dy / dl, nx: -dy / dl, ny: dx / dl };
+  };
+
+  // 3. Organic non-uniform difficulty intervals along the road (s in [0.16, 0.94])
+  const weights = sorted.map((_, i) => 0.68 + seededRand(seed * 53 + i * 31 + 9) * 0.72);
+  const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+  const fracs: number[] = [];
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    const rawF =
+      n === 1 ? 0.56 : 0.16 + ((acc + weights[i]! * 0.42) / wSum) * 0.78;
+    acc += weights[i]!;
+    fracs.push(rawF);
+  }
+  // Ensure strict monotonic progression with minimum step gap
+  for (let i = 1; i < n; i++) {
+    fracs[i] = Math.min(0.96, Math.max(fracs[i]!, fracs[i - 1]! + 0.11));
+  }
+
+  // Place each concept right beside the winding cobblestone road on an organic roadside courtyard
+  let prevSide = seededRand(seed * 61 + 3) > 0.5 ? 1 : -1;
+  const placed = sorted.map((item, i) => {
+    const pt = sampleRoadAt(fracs[i]!);
+    // Natural organic side choice (mostly alternates with occasional same-side scenic pair, never rigid!)
+    const keepSameSide = i > 0 && seededRand(seed * 79 + i * 23) < 0.24;
+    const side = keepSameSide ? prevSide : -prevSide;
+    prevSide = side;
+    const lat = 0.0058 + seededRand(seed * 89 + i * 37) * 0.0068;
+    const [cu, cv] = clampToDryLand(
+      pt.ru + (pt.nx * side * lat) / ISLAND_ASPECT_RATIO,
+      pt.rv + pt.ny * side * lat,
+      ridge,
+    );
+
+    const diffTier: 1 | 2 | 3 =
+      n <= 2
+        ? i === 0
+          ? 1
+          : 3
+        : i < Math.ceil(n / 3)
+          ? 1
+          : i < Math.ceil((n * 2) / 3)
+            ? 2
+            : 3;
+    const difficultyLabel: "入门" | "核心" | "高阶" =
+      diffTier === 1 ? "入门" : diffTier === 2 ? "核心" : "高阶";
+    const archKind: ConceptArchKind =
+      diffTier === 1
+        ? i === 0
+          ? "gate"
+          : "stele"
+        : diffTier === 2
+          ? i % 2 === 0
+            ? "pavilion"
+            : "courtyard"
+          : i === n - 1
+            ? "sanctuary"
+            : "bastion";
+
+    return {
+      ...item.rc,
+      archKind,
+      difficulty: diffTier,
+      difficultyLabel,
+      u: cu,
+      v: cv,
+      roadU: pt.ru,
+      roadV: pt.rv,
+    };
+  });
+
+  // 4. Clean pairwise minimum-distance separation so labels never collide while staying roadside
+  const minPairIso = 0.0185;
+  const minEntryIso = 0.020;
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < placed.length; i++) {
+      const a = placed[i]!;
+      // Keep clear of Entry Lesson Beacon at (lu, lv)
+      const edx = (a.u - lu) * ISLAND_ASPECT_RATIO;
+      const edy = a.v - lv;
+      const ed = Math.hypot(edx, edy);
+      if (ed < minEntryIso && ed > 1e-5) {
+        const push = (minEntryIso - ed) * 0.65;
+        const [nu, nv] = clampToDryLand(
+          a.u + ((edx / ed) * push) / ISLAND_ASPECT_RATIO,
+          a.v + (edy / ed) * push,
+          ridge,
+        );
+        a.u = nu;
+        a.v = nv;
+      }
+      for (let j = i + 1; j < placed.length; j++) {
+        const b = placed[j]!;
+        const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
+        const dy = b.v - a.v;
+        const d = Math.hypot(dx, dy);
+        if (d < minPairIso && d > 1e-5) {
+          const push = (minPairIso - d) * 0.52;
+          const ux = dx / d;
+          const uy = dy / d;
+          const [au, av] = clampToDryLand(
+            a.u - (ux * push) / ISLAND_ASPECT_RATIO,
+            a.v - uy * push,
+            ridge,
+          );
+          const [bu, bv] = clampToDryLand(
+            b.u + (ux * push) / ISLAND_ASPECT_RATIO,
+            b.v + uy * push,
+            ridge,
+          );
+          a.u = au;
+          a.v = av;
+          b.u = bu;
+          b.v = bv;
+        }
+      }
+    }
+  }
+
+  // Truncate road cleanly right at the final capstone concept's roadside entrance (zero dangling stub tail!)
+  const finalRoadFrac = fracs[fracs.length - 1] ?? 0.94;
+  const trimmedRoad: [number, number][] = [];
+  for (let i = 0; i < conceptRoad.length; i++) {
+    const f = (cumLen[i] ?? 0) / totalRoadArc;
+    if (f <= finalRoadFrac) trimmedRoad.push(conceptRoad[i]!);
+  }
+  const endSample = sampleRoadAt(finalRoadFrac);
+  trimmedRoad.push([endSample.ru, endSample.rv]);
+  // Connect the final road end smoothly into the capstone sanctuary
+  const lastConcept = placed[placed.length - 1];
+  if (lastConcept) {
+    trimmedRoad.push([lastConcept.u, lastConcept.v]);
+  }
+
+  // Framing center = balanced centroid of road entry + all concepts
+  let sumU = lu;
+  let sumV = lv;
+  for (const p of placed) {
+    sumU += p.u;
+    sumV += p.v;
+  }
+  const conceptCenterU = sumU / (placed.length + 1);
+  const conceptCenterV = sumV / (placed.length + 1);
+
+  return {
+    conceptRoad: trimmedRoad,
+    conceptCenterU,
+    conceptCenterV,
+    conceptNodes: placed,
+  };
 }
 
 type TerrainSlot = {
@@ -909,13 +1270,23 @@ export async function buildDomainIslandData(
             labTitle = `${spec.filename} · 实验`;
           }
 
+          // Monotonic sequential placement: L1 at incoming entry -> L2 -> L3 -> ... uphill toward successor!
+          const centered = idx - (totalLessons - 1) * 0.5;
+          const along = centered * stepIso;
+          const frac = totalLessons > 1 ? idx / (totalLessons - 1) : 0.5;
+          const sway = Math.sin((frac - 0.5) * Math.PI * 1.45) * 0.0082 * curveSign;
+          const rawU = sp.u + (tx * along + nx * sway) / ISLAND_ASPECT_RATIO;
+          const rawV = sp.v + (ty * along + ny * sway);
+          const [lu, lv] = clampToDryLand(rawU, rawV, sp.ridge);
+          const lessonSeed = cIdx * 31 + idx * 7 + 3;
+
           const pkg = await readCoursePackage(l.id);
           const md = pkg?.snapshot.lesson ?? "";
           const subtitle = pkg?.snapshot.unit.subtitle ?? "";
           const sections = md ? parseMarkdownSections(l.id, md) : [];
           const concepts = pkg?.concepts?.length ? pkg.concepts : l.concepts;
           const chapters = md ? readingSections(md, l.id).chapters : [];
-          const conceptNodes: IslandConceptNode[] = concepts
+          const rawConceptItems = concepts
             .slice(0, 6)
             .map((concept, cIdx2) => {
               const matched =
@@ -941,14 +1312,20 @@ export async function buildDomainIslandData(
               };
             });
 
-          // Monotonic sequential placement: L1 at incoming entry -> L2 -> L3 -> ... uphill toward successor!
-          const centered = idx - (totalLessons - 1) * 0.5;
-          const along = centered * stepIso;
-          const frac = totalLessons > 1 ? idx / (totalLessons - 1) : 0.5;
-          const sway = Math.sin((frac - 0.5) * Math.PI * 1.45) * 0.0082 * curveSign;
-          const rawU = sp.u + (tx * along + nx * sway) / ISLAND_ASPECT_RATIO;
-          const rawV = sp.v + (ty * along + ny * sway);
-          const [lu, lv] = clampToDryLand(rawU, rawV, sp.ridge);
+          const {
+            conceptRoad,
+            conceptCenterU,
+            conceptCenterV,
+            conceptNodes,
+          } = buildDifficultyConceptRoad({
+            lu,
+            lv,
+            tx,
+            ty,
+            ridge: sp.ridge,
+            seed: lessonSeed,
+            rawConcepts: rawConceptItems,
+          });
 
           return {
             id: l.id,
@@ -961,7 +1338,10 @@ export async function buildDomainIslandData(
             ridge: sp.ridge,
             u: lu,
             v: lv,
-            seed: cIdx * 31 + idx * 7 + 3,
+            conceptRoad,
+            conceptCenterU,
+            conceptCenterV,
+            seed: lessonSeed,
             concepts,
             conceptNodes,
             sections,
