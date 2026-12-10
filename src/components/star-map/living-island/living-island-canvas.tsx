@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { AiIslandData } from "@/lib/star-map/living-island-data";
+import type { DomainFogEvaluation } from "@/lib/star-map/fog-rules";
 import type { KnowledgeGraph } from "@/lib/star-map/model";
 import type { ProgressState } from "@/lib/star-map/expedition";
 import type { SolarState } from "@/lib/star-map/solar-clock";
@@ -34,15 +35,13 @@ export type LivingIslandCanvasHandle = {
   setZoom: (zoom: number) => void;
   zoomBy: (factor: number) => void;
   resetView: () => void;
-  triggerEastUnlockAnim: () => void;
+  triggerZoneUnlockAnim: (zone: 1 | 2 | 3) => void;
 };
 
 type Props = {
   data: AiIslandData;
   solar: SolarState;
-  unlockedEast: boolean;
-  canUnlockEast: boolean;
-  eastProgressLabel: string;
+  fogEval: DomainFogEvaluation;
   windTargetCourseId: string;
   courseProgress: Record<string, ProgressState>;
   lessonProgress: Record<string, ProgressState>;
@@ -56,7 +55,7 @@ type Props = {
   selected: IslandSelection;
   reducedMotion: boolean;
   onSelect: (sel: IslandSelection) => void;
-  onUnlockEast: () => void;
+  onActivateFogZone: (zone: 1 | 2 | 3) => void;
   onZoomChange: (zoom: number) => void;
 };
 
@@ -65,9 +64,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
     {
       data,
       solar,
-      unlockedEast,
-      canUnlockEast,
-      eastProgressLabel,
+      fogEval,
       windTargetCourseId,
       courseProgress,
       lessonProgress,
@@ -81,7 +78,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       selected,
       reducedMotion,
       onSelect,
-      onUnlockEast,
+      onActivateFogZone,
       onZoomChange,
     },
     ref,
@@ -108,7 +105,9 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       graphFocus: showRelations ? 1 : 0,
     });
     const markerLiftRef = useRef<Map<string, number>>(new Map());
-    const eastAnimRef = useRef<{ start: number; dur: number } | null>(null);
+    const zoneAnimsRef = useRef<
+      Partial<Record<1 | 2 | 3, { start: number; dur: number }>>
+    >({});
     const hitsRef = useRef<IslandHitNode[]>([]);
     const hoveredRef = useRef<IslandHitNode | null>(null);
     const layoutRef = useRef({
@@ -126,9 +125,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
     const propsRef = useRef({
       data,
       solar,
-      unlockedEast,
-      canUnlockEast,
-      eastProgressLabel,
+      fogEval,
       windTargetCourseId,
       courseProgress,
       lessonProgress,
@@ -142,15 +139,13 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       selected,
       reducedMotion,
       onSelect,
-      onUnlockEast,
+      onActivateFogZone,
       onZoomChange,
     });
     propsRef.current = {
       data,
       solar,
-      unlockedEast,
-      canUnlockEast,
-      eastProgressLabel,
+      fogEval,
       windTargetCourseId,
       courseProgress,
       lessonProgress,
@@ -164,14 +159,19 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
       selected,
       reducedMotion,
       onSelect,
-      onUnlockEast,
+      onActivateFogZone,
       onZoomChange,
     };
 
-    // Rebuild Fluid Guiding Wind whenever learning route or lesson progress updates
+    // Rebuild Fluid Guiding Wind whenever learning route, lesson progress, or unlocked fog zones update
     useEffect(() => {
-      simRef.current?.setRoute(data.courses, windTargetCourseId, lessonProgress);
-    }, [data.courses, windTargetCourseId, lessonProgress]);
+      simRef.current?.setRoute(
+        data.courses,
+        windTargetCourseId,
+        lessonProgress,
+        new Set(fogEval.unlockedZones),
+      );
+    }, [data.courses, windTargetCourseId, lessonProgress, fogEval.unlockedZones]);
 
     useImperativeHandle(
       ref,
@@ -199,8 +199,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         resetView() {
           tgtRef.current = { u: 0.5, v: 0.49, zoom: 1.0 };
         },
-        triggerEastUnlockAnim() {
-          eastAnimRef.current = { start: performance.now(), dur: 1850 };
+        triggerZoneUnlockAnim(zone: 1 | 2 | 3) {
+          zoneAnimsRef.current = {
+            ...zoneAnimsRef.current,
+            [zone]: { start: performance.now(), dur: 1850 },
+          };
         },
       }),
       [],
@@ -350,10 +353,10 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         }
         if (
           hit.type === "course" &&
-          hit.data.id === "machine-learning" &&
-          !p.unlockedEast
+          hit.data.fogZone >= 1 &&
+          !p.fogEval.unlockedZones.includes(hit.data.fogZone)
         ) {
-          p.onUnlockEast();
+          p.onActivateFogZone(hit.data.fogZone as 1 | 2 | 3);
           return;
         }
         if (hit.type === "concept") {
@@ -373,8 +376,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         if (!hit) return;
         if (hit.type === "course") {
           const p = propsRef.current;
-          if (p.data.hasEastFog && hit.data.ridge === "east" && !p.unlockedEast) {
-            p.onUnlockEast();
+          if (
+            hit.data.fogZone >= 1 &&
+            !p.fogEval.unlockedZones.includes(hit.data.fogZone)
+          ) {
+            p.onActivateFogZone(hit.data.fogZone as 1 | 2 | 3);
             return;
           }
           tgtRef.current = { u: hit.data.u, v: hit.data.v, zoom: 4.5 };
@@ -452,11 +458,11 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           p.onZoomChange(camRef.current.zoom);
         }
 
-        if (
-          eastAnimRef.current &&
-          nowMs - eastAnimRef.current.start >= eastAnimRef.current.dur
-        ) {
-          eastAnimRef.current = null;
+        for (const z of [1, 2, 3] as const) {
+          const anim = zoneAnimsRef.current[z];
+          if (anim && nowMs - anim.start >= anim.dur) {
+            delete zoneAnimsRef.current[z];
+          }
         }
 
         // Smooth camera reframing when the slide-out inspect sheet glides open/closed
@@ -518,10 +524,8 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           nowMs,
           isNight: solarAnimRef.current.night >= 0.5,
           graphFocus: solarAnimRef.current.graphFocus,
-          unlockedEast: p.unlockedEast,
-          canUnlockEast: p.canUnlockEast,
-          eastProgressLabel: p.eastProgressLabel,
-          eastUnlockAnim: eastAnimRef.current,
+          fogEval: p.fogEval,
+          zoneUnlockAnims: zoneAnimsRef.current,
           windTargetCourseId: p.windTargetCourseId,
           courseProgress: p.courseProgress,
           lessonProgress: p.lessonProgress,
@@ -582,29 +586,36 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
               ),
             }}
           >
-            {hoverTip.node.type === "course" && (
-              <>
-                <span className="li-tip-badge gold">
-                  {data.hasEastFog &&
-                  hoverTip.node.data.ridge === "east" &&
-                  !unlockedEast
-                    ? canUnlockEast
-                      ? "东麓云海 · 已满足解锁条件"
-                      : "东麓云海 · 封印中"
-                    : `${data.domainTitle} · 课程`}
-                </span>
-                <div className="li-tip-title">{hoverTip.node.data.title}</div>
-                <div className="li-tip-sub">
-                  {data.hasEastFog &&
-                  hoverTip.node.data.ridge === "east" &&
-                  !unlockedEast
-                    ? canUnlockEast
-                      ? "点击信号塔驱散东麓云海"
-                      : `${eastProgressLabel} · 点击查看解锁进度`
-                    : `共 ${hoverTip.node.data.lessons.length} 节课 · 点击查看课节与知识关系`}
-                </div>
-              </>
-            )}
+            {hoverTip.node.type === "course" &&
+              (() => {
+                const fz = hoverTip.node.data.fogZone;
+                const isLockedZone =
+                  fz >= 1 && !fogEval.unlockedZones.includes(fz);
+                const zInfo = isLockedZone
+                  ? fogEval.zones[fz as 1 | 2 | 3]
+                  : null;
+                return (
+                  <>
+                    <span className="li-tip-badge gold">
+                      {zInfo
+                        ? zInfo.eligible
+                          ? `${zInfo.title} · 已满足解锁条件`
+                          : `${zInfo.title} · 迷雾封印中`
+                        : `${data.domainTitle} · 课程`}
+                    </span>
+                    <div className="li-tip-title">
+                      {zInfo ? `${zInfo.title} · 信号塔` : hoverTip.node.data.title}
+                    </div>
+                    <div className="li-tip-sub">
+                      {zInfo
+                        ? zInfo.eligible
+                          ? "点击信号塔驱散本区云海，显影新聚落与路线"
+                          : `${zInfo.requirementText} · 点击查看进度`
+                        : `共 ${hoverTip.node.data.lessons.length} 节课 · 点击查看课节与知识关系`}
+                    </div>
+                  </>
+                );
+              })()}
             {hoverTip.node.type === "lesson" && (
               <>
                 <span className="li-tip-badge cyan">

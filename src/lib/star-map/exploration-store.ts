@@ -7,7 +7,9 @@ import type { ProgressState } from "./expedition";
 import { ProfileError } from "../profiles";
 import {
   EAST_RIDGE_UNLOCK_TOKEN,
-  evaluateEastRidgeLock,
+  evaluateDomainFog,
+  fogZoneToken,
+  isValidFogZoneToken,
 } from "./fog-rules";
 
 export type MapTheme = "auto" | "day" | "night";
@@ -20,6 +22,8 @@ function normalizeMapTheme(raw: string | undefined | null): MapTheme {
 export type UserWorldExplorationState = {
   spawnDomainId: string | null;
   unlockedDomainIds: string[];
+  /** Persisted fog-zone unlock tokens (`zone:<domainId>:1..3`) */
+  unlockedFogTokens: string[];
   eastRidgeUnlocked: boolean;
   canUnlockEastRidge: boolean;
   expeditionTargetCourseId: string | null;
@@ -42,6 +46,12 @@ export const explorationPatchSchema = z
   .object({
     unlockDomainId: z.string().trim().min(1).max(80).optional(),
     unlockEastRidge: z.boolean().optional(),
+    unlockFogZone: z
+      .object({
+        domainId: z.string().trim().min(1).max(80),
+        zone: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+      })
+      .optional(),
     setSpawnDomainId: z.string().trim().min(1).max(80).optional(),
     expeditionTargetCourseId: z.string().trim().min(1).max(120).nullable().optional(),
     markSeenCompletedCourseIds: z.array(z.string().trim().min(1).max(120)).max(200).optional(),
@@ -147,10 +157,14 @@ export async function readWorldExplorationState(
     ? (row!.unlocked_domain_ids as string[])
     : [];
   const persistedUnlocked = rawPersistedUnlocked.filter((d) => coreDomainSet.has(d));
-  const hasPersistedEastUnlock = rawPersistedUnlocked.includes(EAST_RIDGE_UNLOCK_TOKEN);
-  const eastLock = evaluateEastRidgeLock(lessonProgress, courseProgress);
-  const eastRidgeUnlocked =
-    eastLock.hasEastEvidence || (eastLock.eligible && hasPersistedEastUnlock);
+  const unlockedFogTokens = rawPersistedUnlocked.filter((d) => isValidFogZoneToken(d));
+  const aiFog = evaluateDomainFog({
+    domainId: "ai-agents",
+    lessonProgress,
+    courseProgress,
+    persistedTokens: unlockedFogTokens,
+  });
+  const eastRidgeUnlocked = aiFog.zones[3].unlocked;
   const seenCompleted = Array.isArray(row?.seen_completed_course_ids)
     ? (row!.seen_completed_course_ids as string[]).filter((c) => coreCourseSet.has(c))
     : [];
@@ -178,8 +192,9 @@ export async function readWorldExplorationState(
   return {
     spawnDomainId,
     unlockedDomainIds: Array.from(unlockedSet),
+    unlockedFogTokens,
     eastRidgeUnlocked,
-    canUnlockEastRidge: eastLock.eligible,
+    canUnlockEastRidge: aiFog.zones[3].eligible,
     expeditionTargetCourseId: target,
     seenCompletedCourseIds: seenCompleted,
     newlyCompletedCourseIds,
@@ -206,7 +221,6 @@ export async function patchWorldExplorationState(
   const { lessonProgress, courseProgress } = deriveProgressFromEntries(
     learning.entries,
   );
-  const eastLock = evaluateEastRidgeLock(lessonProgress, courseProgress);
 
   const prev = existingRes.rows[0] as
     | {
@@ -222,7 +236,7 @@ export async function patchWorldExplorationState(
   const unlocked = new Set<string>(
     Array.isArray(prev?.unlocked_domain_ids)
       ? (prev!.unlocked_domain_ids as string[]).filter(
-          (d) => coreDomainSet.has(d) || d === EAST_RIDGE_UNLOCK_TOKEN,
+          (d) => coreDomainSet.has(d) || isValidFogZoneToken(d),
         )
       : [],
   );
@@ -234,17 +248,35 @@ export async function patchWorldExplorationState(
   );
   let mapTheme: MapTheme = normalizeMapTheme(prev?.map_theme);
 
-  if (input.unlockEastRidge || input.unlockDomainId === EAST_RIDGE_UNLOCK_TOKEN) {
-    if (!eastLock.eligible) {
+  const requestedZone =
+    input.unlockFogZone ??
+    (input.unlockEastRidge || input.unlockDomainId === EAST_RIDGE_UNLOCK_TOKEN
+      ? { domainId: "ai-agents", zone: 3 as const }
+      : null);
+
+  if (requestedZone) {
+    const domFog = evaluateDomainFog({
+      domainId: requestedZone.domainId,
+      lessonProgress,
+      courseProgress,
+      persistedTokens: Array.from(unlocked),
+    });
+    const zInfo = domFog.zones[requestedZone.zone];
+    if (!zInfo.eligible) {
       throw new ProfileError(
         403,
-        "EAST_FOG_LOCKED",
-        `需先在西脉完成 ${eastLock.requiredLessons} 节课节（或掌握「AI 应用」全课，当前 ${eastLock.westMasteredCount}/${eastLock.requiredLessons} 节），才能驱散东麓云海。`,
+        "FOG_ZONE_LOCKED",
+        `「${zInfo.title}」云海封印中：需${zInfo.requirementText}，才可激活该区域信号塔。`,
       );
     }
-    unlocked.add(EAST_RIDGE_UNLOCK_TOKEN);
-    unlocked.add("ai-agents");
-    if (!spawnDomainId) spawnDomainId = "ai-agents";
+    unlocked.add(fogZoneToken(requestedZone.domainId, requestedZone.zone));
+    if (requestedZone.domainId === "ai-agents" && requestedZone.zone === 3) {
+      unlocked.add(EAST_RIDGE_UNLOCK_TOKEN);
+    }
+    if (coreDomainSet.has(requestedZone.domainId)) {
+      unlocked.add(requestedZone.domainId);
+      if (!spawnDomainId) spawnDomainId = requestedZone.domainId;
+    }
   }
 
   if (input.unlockDomainId && coreDomainSet.has(input.unlockDomainId)) {

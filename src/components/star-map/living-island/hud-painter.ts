@@ -7,6 +7,7 @@ import type {
   IslandEvidenceLink,
   IslandLesson,
 } from "@/lib/star-map/living-island-data";
+import type { DomainFogEvaluation, FogZoneId } from "@/lib/star-map/fog-rules";
 import type { KnowledgeGraph } from "@/lib/star-map/model";
 import { AI_ISLAND_MEADOW_TUFTS } from "@/lib/star-map/ai-island-tufts";
 import type { ProgressState } from "@/lib/star-map/expedition";
@@ -78,10 +79,8 @@ export type HudPaintParams = {
   nowMs: number;
   isNight: boolean;
   graphFocus: number;
-  unlockedEast: boolean;
-  canUnlockEast: boolean;
-  eastProgressLabel: string;
-  eastUnlockAnim: { start: number; dur: number } | null;
+  fogEval: DomainFogEvaluation;
+  zoneUnlockAnims: Partial<Record<1 | 2 | 3, { start: number; dur: number }>>;
   windTargetCourseId: string;
   courseProgress: Record<string, ProgressState>;
   lessonProgress: Record<string, ProgressState>;
@@ -95,19 +94,14 @@ export type HudPaintParams = {
   markerLift: Map<string, number>;
 };
 
-const RIVER_BRIDGES = [
-  { u: 0.513, v: 0.392, angle: 0.34, spanU: 0.022 },
-  { u: 0.509, v: 0.548, angle: -0.2, spanU: 0.025 },
-] as const;
-
 const GEO_SUBLABELS = [
-  { u: 0.495, v: 0.288, text: "碧波明湖", ridge: "west" },
-  { u: 0.502, v: 0.472, text: "星语河谷", ridge: "west" },
-  { u: 0.485, v: 0.695, text: "翡翠南湾", ridge: "west" },
-  { u: 0.295, v: 0.515, text: "风息草坡", ridge: "west" },
-  { u: 0.205, v: 0.365, text: "晨露松林", ridge: "west" },
-  { u: 0.68, v: 0.465, text: "赤岩梯田", ridge: "east" },
-  { u: 0.772, v: 0.29, text: "极北雪巅", ridge: "east" },
+  { u: 0.495, v: 0.288, text: "碧波明湖", zone: 2 as FogZoneId },
+  { u: 0.502, v: 0.472, text: "星语河谷", zone: 1 as FogZoneId },
+  { u: 0.485, v: 0.695, text: "翡翠南湾", zone: 0 as FogZoneId },
+  { u: 0.295, v: 0.515, text: "风息草坡", zone: 1 as FogZoneId },
+  { u: 0.205, v: 0.365, text: "晨露松林", zone: 1 as FogZoneId },
+  { u: 0.68, v: 0.465, text: "赤岩梯田", zone: 3 as FogZoneId },
+  { u: 0.772, v: 0.29, text: "极北雪巅", zone: 3 as FogZoneId },
 ] as const;
 
 const RIVER_REEDS: { u: number; v: number; seed: number }[] = (() => {
@@ -134,17 +128,56 @@ const RIVER_REEDS: { u: number; v: number; seed: number }[] = (() => {
   return out;
 })();
 
-const EAST_CLOUDS = Array.from({ length: 24 }, (_, i) => {
-  const u = 0.56 + hash1(i * 17 + 3) * 0.26;
-  const v = 0.23 + hash1(i * 29 + 11) * 0.49;
-  return {
-    u,
-    v,
-    r: 0.105 + hash1(i * 41) * 0.095,
-    phase: hash1(i * 53) * 6.28,
-    dist: Math.hypot((u - 0.745) * ISLAND_ASPECT, v - 0.675),
+type CloudPuffSpec = {
+  zone: 1 | 2 | 3;
+  u: number;
+  v: number;
+  r: number;
+  phase: number;
+  epicU: number;
+  epicV: number;
+  dist: number;
+};
+
+// 3 Regional Cloud Banks covering ~82% of the island at 0% exploration
+// (Leaving ONLY the Zone 0 sunlit Southern Starter Peninsula around (0.348, 0.772) clear!)
+const ZONE_CLOUD_BANKS: readonly CloudPuffSpec[] = (() => {
+  const out: CloudPuffSpec[] = [];
+  const addBank = (
+    zone: 1 | 2 | 3,
+    count: number,
+    uMin: number,
+    uSpan: number,
+    vMin: number,
+    vSpan: number,
+    epicU: number,
+    epicV: number,
+    seedOff: number,
+  ) => {
+    for (let i = 0; i < count; i++) {
+      const s = seedOff + i;
+      const u = uMin + hash1(s * 17 + 3) * uSpan;
+      const v = vMin + hash1(s * 29 + 11) * vSpan;
+      out.push({
+        zone,
+        u,
+        v,
+        r: 0.098 + hash1(s * 41) * 0.092,
+        phase: hash1(s * 53) * 6.28,
+        epicU,
+        epicV,
+        dist: Math.hypot((u - epicU) * ISLAND_ASPECT, v - epicV),
+      });
+    }
   };
-});
+  // Zone 1: West Midlands Crossroads, Pine Woods & Terraces (stops cleanly north of v=0.635 so Starter Cape stays sunlit!)
+  addBank(1, 22, 0.15, 0.31, 0.38, 0.245, 0.272, 0.578, 100);
+  // Zone 2: Northern Ancient Road & NW Snow Peak
+  addBank(2, 18, 0.18, 0.30, 0.15, 0.21, 0.376, 0.232, 300);
+  // Zone 3: East River Canyon, Terraces & Glacier Summits
+  addBank(3, 26, 0.545, 0.28, 0.18, 0.53, 0.745, 0.675, 500);
+  return out;
+})();
 
 let cachedCloudSprite: HTMLCanvasElement | null = null;
 function getCloudSprite(): HTMLCanvasElement | null {
@@ -1370,10 +1403,8 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     tSec,
     nowMs,
     graphFocus,
-    unlockedEast,
-    canUnlockEast,
-    eastProgressLabel,
-    eastUnlockAnim,
+    fogEval,
+    zoneUnlockAnims,
     windTargetCourseId,
     courseProgress,
     lessonProgress,
@@ -1388,6 +1419,13 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
 
   const isNight = p.isNight || graphFocus >= 0.55;
   const isPersonal = layer === "personal";
+  const unlockedZones = new Set<FogZoneId>(fogEval.unlockedZones);
+  const towerZoneByCourseId = new Map<string, 1 | 2 | 3>();
+  for (const z of [1, 2, 3] as const) {
+    const tid = fogEval.zones[z].towerCourseId;
+    if (tid) towerZoneByCourseId.set(tid, z);
+  }
+  const towerCourseIds = new Set<string>(towerZoneByCourseId.keys());
   const cMap = new Map(data.courses.map((c) => [c.id, c]));
   const lessons = data.courses.flatMap((c) => c.lessons);
   const lMap = new Map(lessons.map((l) => [l.id, l]));
@@ -1434,7 +1472,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   let microLesson: IslandLesson | null = null;
   let bestD = 999;
   for (const l of lessons) {
-    if (data.hasEastFog && l.ridge === "east" && !unlockedEast) continue;
+    if (!unlockedZones.has(l.fogZone)) continue;
     const dEntry = Math.hypot((l.u - camU) * ISLAND_ASPECT, l.v - camV);
     const dRoad = Math.hypot(
       (l.conceptCenterU - camU) * ISLAND_ASPECT,
@@ -1497,29 +1535,6 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  const tier2A = smooth01(zoom, 1.55, 2.35) * sceneryFade;
-  if (tier2A > 0.04) {
-    ctx.save();
-    ctx.globalAlpha = tier2A * 0.82;
-    for (const br of RIVER_BRIDGES) {
-      const [sx, sy] = uvToPx(br.u, br.v, r);
-      const len = br.spanU * r.w;
-      const wid = Math.max(7, len * 0.34);
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(br.angle);
-      ctx.fillStyle = isNight ? "#485664" : "#decda8";
-      ctx.strokeStyle = isNight ? "#121c26" : "#3a2b1d";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(-len * 0.52, -wid * 0.46, len * 1.04, wid * 0.92, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
   const subA = smooth01(zoom, 1.6, 2.2) * (1 - smooth01(zoom, 3.3, 4.3)) * sceneryFade;
   if (subA > 0.04) {
     ctx.save();
@@ -1527,7 +1542,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const lb of GEO_SUBLABELS) {
-      if (data.hasEastFog && lb.ridge === "east" && !unlockedEast) continue;
+      if (!unlockedZones.has(lb.zone)) continue;
       const [sx, sy] = uvToPx(lb.u, lb.v, r);
       ctx.globalAlpha = subA * 0.58;
       ctx.lineWidth = 2.4;
@@ -1591,7 +1606,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  // 1B. Inhabited Hand-Inked RPG Settlements, Cobblestone Roads & Roadside Difficulty Monuments on Terrain Plane
+  // 1B. Inhabited Hand-Inked RPG Settlements, 6-Style World Route Network & Biome Monuments
   if (!isPersonal) {
     paintIslandSettlements({
       ctx,
@@ -1600,9 +1615,11 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       viewW,
       viewH,
       zoom,
+      tSec,
       isNight,
       graphFocus,
-      unlockedEast,
+      unlockedZones,
+      towerCourseIds,
       courseState,
       microLesson,
       microVisA,
@@ -1620,8 +1637,8 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     const labels =
       data.domainId === "ai-agents"
         ? [
-            { u: 0.275, v: 0.658, t: "西 脉 · 应 用 绿 洲", s: true },
-            { u: 0.725, v: 0.498, t: "东 脉 · 原 理 雪 峰", s: unlockedEast },
+            { u: 0.275, v: 0.658, t: "西 脉 · 应 用 绿 洲", s: unlockedZones.has(1) },
+            { u: 0.725, v: 0.498, t: "东 脉 · 原 理 雪 峰", s: unlockedZones.has(3) },
           ]
         : [{ u: 0.5, v: 0.84, t: data.domainTitle.split("").join(" "), s: true }];
     for (const rt of labels) {
@@ -1640,33 +1657,37 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     ctx.restore();
   }
 
-  // 3. East-Ridge Volumetric Cloud Sea
+  // 3. Multi-Zone Progressive Volumetric Cloud Sea (~82% of island shrouded at 0%, parting zone by zone!)
   const cloudSprite = getCloudSprite();
-  if (cloudSprite && data.hasEastFog && (!unlockedEast || eastUnlockAnim)) {
-    let wp = 0;
-    if (eastUnlockAnim) {
-      const prog = Math.min(1, (nowMs - eastUnlockAnim.start) / eastUnlockAnim.dur);
-      wp = 1 - Math.pow(1 - prog, 2.2);
-    }
+  if (cloudSprite && !isPersonal) {
     ctx.save();
-    for (const ec of EAST_CLOUDS) {
-      let a = (isNight ? 0.56 : 0.84) * (1 - graphFocus * 0.45);
+    for (const cp of ZONE_CLOUD_BANKS) {
+      const zOpen = unlockedZones.has(cp.zone);
+      const anim = zoneUnlockAnims[cp.zone];
+      if (zOpen && !anim) continue;
+
+      let wp = 0;
+      if (anim) {
+        const prog = Math.min(1, (nowMs - anim.start) / anim.dur);
+        wp = 1 - Math.pow(1 - prog, 2.2);
+      }
+      let a = (isNight ? 0.64 : 0.88) * (1 - graphFocus * 0.35);
       let pu = 0;
       let pv = 0;
       if (wp > 0) {
-        const pass = clamp01((wp * 0.62 - ec.dist + 0.08) / 0.14);
+        const pass = clamp01((wp * 0.62 - cp.dist + 0.08) / 0.14);
         a *= 1 - pass;
-        const ang = Math.atan2(ec.v - 0.675, ec.u - 0.745);
+        const ang = Math.atan2(cp.v - cp.epicV, cp.u - cp.epicU);
         pu = Math.cos(ang) * pass * 0.14;
         pv = Math.sin(ang) * pass * 0.14;
       }
       if (a < 0.02) continue;
       const [sx, sy] = uvToPx(
-        ec.u + Math.sin(tSec * 0.35 + ec.phase) * 0.005 + pu,
-        ec.v + Math.cos(tSec * 0.3 + ec.phase) * 0.004 + pv,
+        cp.u + Math.sin(tSec * 0.35 + cp.phase) * 0.005 + pu,
+        cp.v + Math.cos(tSec * 0.3 + cp.phase) * 0.004 + pv,
         r,
       );
-      const sz = ec.r * r.w;
+      const sz = cp.r * r.w;
       ctx.globalAlpha = a;
       ctx.drawImage(cloudSprite, sx - sz * 0.5, sy - sz * 0.44, sz, sz * 0.88);
     }
@@ -1754,7 +1775,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       const fc = cMap.get(rel.fromCourseId);
       const tc = cMap.get(rel.toCourseId);
       if (!fc || !tc) return;
-      if (data.hasEastFog && (fc.ridge === "east" || tc.ridge === "east") && !unlockedEast) {
+      if (!unlockedZones.has(fc.fogZone) || !unlockedZones.has(tc.fogZone)) {
         return;
       }
       const [x1, y1] = uvToPx(fc.u, fc.v, r);
@@ -1842,6 +1863,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       const fl = lMap.get(lk.fromLessonId);
       const tl = lMap.get(lk.toLessonId);
       if (!fl || !tl) return;
+      if (!unlockedZones.has(fl.fogZone) || !unlockedZones.has(tl.fogZone)) return;
       const isConn =
         Boolean(focusLessonId) &&
         (lk.fromLessonId === focusLessonId || lk.toLessonId === focusLessonId);
@@ -1947,22 +1969,28 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   const activeObjectiveCourseId = !isPersonal
     ? (sim.activeRouteCourses.find(
         (rc) =>
-          !(data.hasEastFog && rc.ridge === "east" && !unlockedEast) &&
+          unlockedZones.has(rc.fogZone) &&
           (courseProgress[rc.id] ?? 0) < 2,
       )?.id ??
       data.courses.find(
         (c) =>
-          !(data.hasEastFog && c.ridge === "east" && !unlockedEast) &&
+          unlockedZones.has(c.fogZone) &&
           (courseProgress[c.id] ?? 0) < 2 &&
           (c.isRoot || c.prereqs.every((pid) => (courseProgress[pid] ?? 0) >= 2)),
       )?.id ??
+      data.courses.find((c) => unlockedZones.has(c.fogZone))?.id ??
       windTargetCourseId)
     : null;
 
-  // Course Floating Targets (Clear AAA Visual Priority: Primary Objective -> Ready/On-Route -> Calm Future)
+  // Course Floating Targets (Clear AAA Visual Priority: Primary Objective -> Ready/On-Route -> Regional Fog Towers)
   for (const c of data.courses) {
-    const locked = data.hasEastFog && c.ridge === "east" && !unlockedEast;
-    if (locked && !c.isRoot) continue;
+    const locked = !unlockedZones.has(c.fogZone);
+    const towerZone = towerZoneByCourseId.get(c.id);
+    if (locked && !towerZone) continue;
+
+    const zDetail = towerZone ? fogEval.zones[towerZone] : undefined;
+    const canUnlockThisTower = Boolean(zDetail?.eligible);
+
     const cs = courseState.get(c.id)!;
     const prog = courseProgress[c.id] ?? 0;
     const isSel = selected?.type === "course" && selected.id === c.id;
@@ -1985,7 +2013,8 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
 
     let dim = 1;
     if (isPersonal) dim = prog > 0 ? 0.28 : 0.18;
-    else if (isFutureLocked) dim *= isOnRoute ? 0.80 : 0.62;
+    else if (locked) dim = canUnlockThisTower ? 1 : 0.88;
+    else if (isFutureLocked) dim *= isOnRoute ? 0.82 : 0.66;
     if (focusCourseId && !connectedCourses.has(c.id) && !isSel) dim *= 0.3;
 
     const iconA = (locked ? 1 : cs.parentIconA) * dim;
@@ -1994,9 +2023,20 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     if (sx < 40 || sx > viewW - 40 || sy < 72 || sy > viewH - 76 || inCornerHud(sx, sy)) continue;
 
     const hiT = stepLift(markerLift, `course:${c.id}`, isSel || isHov ? 1 : 0);
+    // Locked regional fog towers ALWAYS render as mysterious signal spires emerging from the clouds!
     const fh =
-      c.kind === "statue"
-        ? drawStatueSpire(ctx, sx, sy, !locked, hiT, isPrimaryObj, prog, iconA, tSec)
+      c.kind === "statue" || locked
+        ? drawStatueSpire(
+            ctx,
+            sx,
+            sy,
+            !locked || canUnlockThisTower,
+            hiT,
+            isPrimaryObj || (locked && canUnlockThisTower),
+            prog,
+            iconA,
+            tSec,
+          )
         : drawDomainEmblem(
             ctx,
             sx,
@@ -2012,14 +2052,13 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
             tSec,
           );
 
-    const lbl =
-      locked && c.isRoot
-        ? canUnlockEast
-          ? `${c.shortLabel} · 点击驱散云海`
-          : `${c.shortLabel} · 迷雾封印`
-        : c.shortLabel;
+    const lbl = locked
+      ? canUnlockThisTower
+        ? `${c.shortLabel} · 点击驱散迷雾`
+        : `${c.shortLabel} · 迷雾封印`
+      : c.shortLabel;
     const lblCol = locked
-      ? canUnlockEast
+      ? canUnlockThisTower
         ? "#a6f8ff"
         : "#fbd088"
       : isPrimaryObj || isResonant
@@ -2029,7 +2068,9 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
           : isFutureLocked
             ? "#dcd5c4"
             : "#fbf4e2";
-    const forceLbl = !isPersonal && (c.isRoot || isSel || isHov || isPrimaryObj || isRouteGoal || isResonant);
+    const forceLbl =
+      !isPersonal &&
+      (c.isRoot || locked || isSel || isHov || isPrimaryObj || isRouteGoal || isResonant);
     drawCartoLabel(
       ctx,
       lbl,
@@ -2042,10 +2083,10 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       hiT,
       forceLbl,
     );
-    if (locked && c.isRoot && !canUnlockEast && eastProgressLabel) {
+    if (locked && zDetail && !canUnlockThisTower) {
       drawCartoLabel(
         ctx,
-        eastProgressLabel,
+        `需掌握 ${Math.min(zDetail.requiredMasteredLessons, zDetail.currentMasteredLessons)}/${zDetail.requiredMasteredLessons} 节`,
         sx,
         sy + 31.5,
         "600 10.6px system-ui, sans-serif",
@@ -2077,14 +2118,14 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       sx,
       sy: sy - fh,
       r: 26,
-      prio: isPrimaryObj ? 16 : c.kind === "statue" ? 14 : 11,
+      prio: isPrimaryObj ? 16 : c.kind === "statue" || locked ? 14 : 11,
     });
   }
 
   // Lesson Floating Teleport Crystals (3.0x+ — Ordered L1 -> L2 -> L3 along terrain ascent trail)
   for (const c of data.courses) {
     const cs = courseState.get(c.id)!;
-    if ((data.hasEastFog && c.ridge === "east" && !unlockedEast) || cs.childT < 0.14) continue;
+    if (!unlockedZones.has(c.fogZone) || cs.childT < 0.14) continue;
     const childA = smooth01(cs.childT, 0.14, 0.78);
     const [cx, cy] = uvToPx(c.u, c.v, r);
     const wmY = cy - 0.075 * r.h;

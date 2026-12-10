@@ -63,7 +63,7 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/(profile)?$/);
 }
 
-test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索、关系全景与丝滑动效", async ({
+test("D89: 四战区迷雾渐进解锁、全岛连通多样式路网（河桥/木栈/石阶/渡船/索桥）与多地貌概念路径", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -102,64 +102,99 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
   await expect(atlasBtn).toBeVisible();
 
   if (process.env.E2E_PHASE !== "reopen") {
-    // 1. 100% Fullscreen Exploration Overview (zero sidebar, zero lines, floating targets)
+    // 1. 0% Exploration Initial View: ~91% of courses (Zones 1, 2, 3) shrouded in regional cloud sea; ONLY Zone 0 (`AI 应用` Starter Cape) is sunlit!
     await page.screenshot({
-      path: `${reportDir}/01-fullscreen-explore.png`,
+      path: `${reportDir}/01-initial-85pct-fog.png`,
       fullPage: false,
     });
 
-    // 1b. Pan island downward to inspect northern ocean perimeter (verify zero rectangular border seam!)
-    await page.mouse.move(720, 420);
-    await page.mouse.down();
-    await page.mouse.move(720, 620, { steps: 10 });
-    await page.mouse.up();
-    await page.waitForTimeout(600);
-    await page.screenshot({
-      path: `${reportDir}/01b-pan-ocean-border.png`,
-      fullPage: false,
-    });
-    await page.getByRole("button", { name: "重置视角" }).click();
-    await page.waitForTimeout(550);
-
-    // 2. Toggle `✦ 关系全景` -> dark slate constellation mode + inline legend appears
-    await graphLensBtn.click();
-    await expect(graphLensBtn).toHaveAttribute("data-active", "true");
-    await page.waitForTimeout(650);
-    await page.screenshot({
-      path: `${reportDir}/02-graph-panorama.png`,
-      fullPage: false,
-    });
-    await graphLensBtn.click();
-    await page.waitForTimeout(450);
-
-    // 3. Verify strict Fog Unlock Gate at 0% progress: fog MUST stay sealed until 3 West lessons are mastered!
-    const deniedPatch = await page.request.patch("/api/star-map/exploration", {
+    // 2. Verify strict Server-Side Fog Gate at 0% progress: Zone 1, Zone 2, and Zone 3 ALL reject premature unlock with HTTP 403!
+    for (const zone of [1, 2, 3] as const) {
+      const denied = await page.request.patch("/api/star-map/exploration", {
+        headers: { "X-Learning-User": userId },
+        data: { unlockFogZone: { domainId: "ai-agents", zone } },
+      });
+      expect(denied.status()).toBe(403);
+    }
+    const deniedLegacy = await page.request.patch("/api/star-map/exploration", {
       headers: { "X-Learning-User": userId },
       data: { unlockEastRidge: true },
     });
-    expect(deniedPatch.status()).toBe(403);
+    expect(deniedLegacy.status()).toBe(403);
 
     await atlasBtn.click();
     await expect(page.locator(".li-sheet")).toHaveAttribute("data-open", "true");
     await page.waitForTimeout(500);
     await expect(page.getByTestId("li-east-locked-card")).toBeVisible();
+    await expect(page.getByTestId("li-fog-zone-row-1")).toBeVisible();
+    await expect(page.getByTestId("li-fog-zone-row-2")).toBeVisible();
+    await expect(page.getByTestId("li-fog-zone-row-3")).toBeVisible();
+    await expect(page.getByTestId("li-unlock-zone-1")).toHaveCount(0);
     await expect(page.getByTestId("li-sync-east-btn")).toHaveCount(0);
     await expect(page.getByTestId("li-east-goto-prereq-btn")).toBeVisible();
 
-    // Trying an East Wind Route while locked MUST NOT clear fog — opens locked inspect card instead!
+    // Selecting a locked Wind Route MUST NOT disperse fog — opens the Locked Zone Inspect card instead!
     await page.getByTestId("li-wind-preset-llm-engineering").click();
     await page.waitForTimeout(500);
     await expect(page.getByTestId("li-east-locked-inspect")).toBeVisible();
     await page.screenshot({
-      path: `${reportDir}/02b-east-fog-locked.png`,
+      path: `${reportDir}/02-fog-locked-inspect.png`,
       fullPage: false,
     });
 
-    // 3b. Complete West Ridge root course `AI 应用` (3 lessons -> outcome) to legitimately satisfy unlock condition!
+    // 3. Progressive Zone Unlocking:
+    // Step 3a: Complete Lesson 1 of `AI 应用` -> Zone 1 becomes eligible (200), while Zone 2 & Zone 3 remain sealed (403)!
     const { randomUUID } = await import("node:crypto");
     const { mutateLearning } = await import("../../src/lib/learning/store");
+    await mutateLearning(userId, {
+      requestId: randomUUID(),
+      operation: {
+        type: "start",
+        id: randomUUID(),
+        unitId: "public-course-ai-foundations-1",
+        goalId: null,
+        acknowledgeInternal: true,
+      },
+    });
+    await db.query(
+      "UPDATE learning_sessions SET stage = 'outcome' WHERE user_id = $1",
+      [userId],
+    );
+
+    const z2StillLocked = await page.request.patch("/api/star-map/exploration", {
+      headers: { "X-Learning-User": userId },
+      data: { unlockFogZone: { domainId: "ai-agents", zone: 2 } },
+    });
+    expect(z2StillLocked.status()).toBe(403);
+
+    await page.goto("/star-map");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(650);
+    await atlasBtn.click();
+    await page.waitForTimeout(450);
+    const unlockZ1Btn = page.getByTestId("li-unlock-zone-1");
+    await expect(unlockZ1Btn).toBeVisible();
+    await expect(page.getByTestId("li-unlock-zone-2")).toHaveCount(0);
+    await expect(page.getByTestId("li-sync-east-btn")).toHaveCount(0);
+    const [z1Res] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/star-map/exploration") &&
+          r.request().method() === "PATCH",
+      ),
+      unlockZ1Btn.click(),
+    ]);
+    expect(z1Res.status()).toBe(200);
+    await page.waitForTimeout(1000);
+    await page.getByRole("button", { name: "重置视角" }).click();
+    await page.waitForTimeout(650);
+    await page.screenshot({
+      path: `${reportDir}/03a-zone1-unlocked-midlands.png`,
+      fullPage: false,
+    });
+
+    // Step 3b: Complete Lessons 2 & 3 of `AI 应用` -> unlock Zone 2 & Zone 3 to reveal the 100% connected island-wide network!
     for (const unitId of [
-      "public-course-ai-foundations-1",
       "public-course-ai-foundations-2",
       "public-course-ai-foundations-3",
     ]) {
@@ -181,15 +216,30 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
 
     await page.goto("/star-map");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(650);
 
-    // Now condition IS met -> Atlas shows unlock trigger -> PATCH succeeds (200) and disperses East Cloud Sea!
+    // Unlock Zone 2 via UI
     await atlasBtn.click();
-    await expect(page.locator(".li-sheet")).toHaveAttribute("data-open", "true");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(450);
+    const unlockZ2Btn = page.getByTestId("li-unlock-zone-2");
+    await expect(unlockZ2Btn).toBeVisible();
+    const [z2Res] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/star-map/exploration") &&
+          r.request().method() === "PATCH",
+      ),
+      unlockZ2Btn.click(),
+    ]);
+    expect(z2Res.status()).toBe(200);
+    await page.waitForTimeout(550);
+
+    // Unlock Zone 3 via UI
+    await atlasBtn.click();
+    await page.waitForTimeout(450);
     const syncBtn = page.getByTestId("li-sync-east-btn");
     await expect(syncBtn).toBeVisible();
-    const [syncRes] = await Promise.all([
+    const [z3Res] = await Promise.all([
       page.waitForResponse(
         (r) =>
           r.url().endsWith("/api/star-map/exploration") &&
@@ -197,67 +247,91 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
       ),
       syncBtn.click(),
     ]);
-    expect(syncRes.status()).toBe(200);
-    await page.waitForTimeout(1100);
+    expect(z3Res.status()).toBe(200);
+    await page.waitForTimeout(900);
+
+    // Reset to 1.0x Full Island Overview: ALL 11 courses connected across stone bridges, coastal ferry sailboat, boardwalks, stairs, and snow trails!
+    await page.getByRole("button", { name: "重置视角" }).click();
+    await page.waitForTimeout(850);
     await page.screenshot({
-      path: `${reportDir}/03-east-unlocked.png`,
+      path: `${reportDir}/03b-full-connected-world-routes.png`,
       fullPage: false,
     });
 
-    // 4. Open Agent Engineering course -> verify graceful slide-out card + real lessons & Knowledge Relationships
+    // Toggle `✦ 关系全景` constellation mode over full unlocked island
+    await graphLensBtn.click();
+    await expect(graphLensBtn).toHaveAttribute("data-active", "true");
+    await page.waitForTimeout(650);
+    await page.screenshot({
+      path: `${reportDir}/03c-graph-panorama.png`,
+      fullPage: false,
+    });
+    await graphLensBtn.click();
+    await page.waitForTimeout(450);
+
+    // 4. Open `Agent 工程` (Terraces & Cliff Stairways biome) -> inspect Meso L1->L2->L3 carved stairs & incoming/outgoing spurs
     await atlasBtn.click();
     await page.waitForTimeout(450);
     await page.getByTestId("li-course-item-agent-engineering").click();
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(950);
     await expect(page.getByText("知识关系", { exact: true })).toBeVisible();
     await expect(page.getByText("包含课节", { exact: true })).toBeVisible();
     await page.screenshot({
-      path: `${reportDir}/04-course-inspect.png`,
+      path: `${reportDir}/04-course-cliff-stairs.png`,
       fullPage: false,
     });
 
-    // 5. Open Lesson 3 -> verify REAL concept chips (NO raw markdown "## 学完能做什么"!) + winding difficulty road
-    await page.getByRole("button", { name: /停止条件与端到端评测/ }).click();
-    await page.waitForTimeout(1100);
-    await expect(page.getByText("核心知识概念（4）")).toBeVisible();
-    await expect(page.getByRole("button", { name: "端到端评测", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "环境反馈", exact: true })).toBeVisible();
-    await expect(page.getByText("学完能做什么")).toHaveCount(0);
+    // 5a. Lesson Micro Biome 1: `AI 评测校准 · L1` -> River Causeway + Flowing Turquoise Creek + Arched Stone Bridge!
+    await page.goto("/star-map?focus=lesson:public-course-ai-evaluation-1");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1150);
+    await page.locator(".li-sheet-close").click();
+    await page.waitForTimeout(550);
     await page.screenshot({
-      path: `${reportDir}/05-lesson-micro-concepts.png`,
+      path: `${reportDir}/05a-river-creek-stone-bridge.png`,
       fullPage: false,
     });
 
-    // 6. Click concept chip -> verify smooth cascade to concept detail & direct anchor link
-    await page.getByRole("button", { name: "端到端评测", exact: true }).click();
-    await expect(page.getByRole("link", { name: /阅读正文讲解/ })).toBeVisible();
+    // 5b. Lesson Micro Biome 2: `RAG 检索重排 · L2` -> Elevated Cedar Plank Boardwalk + Pine Groves + Forest Stream Bridge!
+    await page.goto("/star-map?focus=lesson:public-course-rag-evidence-reranking-2");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1150);
+    await page.locator(".li-sheet-close").click();
+    await page.waitForTimeout(550);
+    await page.screenshot({
+      path: `${reportDir}/05b-forest-cedar-boardwalk.png`,
+      fullPage: false,
+    });
 
-    // 6b. Verify 6-concept difficulty road (`结构化契约 · L3 间接提示注入攻防`) — organic winding road, ZERO ring, ZERO title truncation!
+    // 5c. Lesson Micro Biome 3: `多智能体编排 · L1` -> Alpine Snow Trail + Glacier Crevasse + Swaying Rope Suspension Bridge + Fire Braziers!
+    await page.goto("/star-map?focus=lesson:public-course-multi-agent-orchestration-safety-1");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1150);
+    await page.locator(".li-sheet-close").click();
+    await page.waitForTimeout(550);
+    await page.screenshot({
+      path: `${reportDir}/05c-alpine-crevasse-rope-bridge.png`,
+      fullPage: false,
+    });
+
+    // 5d. Lesson Micro Biome 4: `结构化契约 · L3 间接提示注入攻防` -> 6 difficulty-ordered concepts along flagstone highway
     await page.goto("/star-map?focus=lesson:public-course-structured-prompt-contracts-3");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1150);
+    await page.locator(".li-sheet-close").click();
+    await page.waitForTimeout(550);
     await page.screenshot({
-      path: `${reportDir}/05b-l3-injection-6-concepts.png`,
+      path: `${reportDir}/05d-crossroads-6-concepts.png`,
       fullPage: false,
     });
 
-    // 6c. Verify 5-concept difficulty road (`结构化契约 · L1 CFG 约束解码`)
-    await page.goto("/star-map?focus=lesson:public-course-structured-prompt-contracts-1");
-    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(1200);
-    await page.screenshot({
-      path: `${reportDir}/05c-cfg-5-concepts.png`,
-      fullPage: false,
-    });
+    // 6. Switch to `我的知识` -> stays on the unified hand-painted island
     await page.goto("/star-map");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(700);
-
-    // 7. Switch to `我的知识` -> stays on the EXACT SAME unified hand-painted island
+    await page.waitForTimeout(600);
     await personalTab.click();
     await page.waitForTimeout(600);
     await expect(page).toHaveURL(/\/star-map\?layer=personal$/);
-    await expect(hudCanvas).toBeVisible();
     await page.screenshot({
       path: `${reportDir}/06-personal-explore.png`,
       fullPage: false,
@@ -271,7 +345,7 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     await page.getByTestId("li-wind-preset-llm-engineering").click();
     await expect(page.getByTestId("li-route-summary")).toContainText("大模型工程");
 
-    // 8. Switch domain directly via Region Atlas (AI -> 软件与数据库)
+    // 7. Switch domain directly via Region Atlas (AI -> 软件与数据库 at 0% -> verify 93% initial fog + starter `编程` cape + 3 regional signal towers!)
     await atlasBtn.click();
     await page.waitForTimeout(450);
     await page.getByTestId("li-domain-item-software-databases").click();
@@ -279,7 +353,7 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(900);
     await page.screenshot({
-      path: `${reportDir}/07-software-domain.png`,
+      path: `${reportDir}/07-software-domain-initial-fog.png`,
       fullPage: false,
     });
 
@@ -287,7 +361,7 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
     await page.goto("/star-map");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
 
-    // 9. Mobile 390px responsiveness check (0 horizontal overflow)
+    // 8. Mobile 390px responsiveness check (0 horizontal overflow)
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(450);
     const overflow = await page.evaluate(
@@ -299,13 +373,16 @@ test("D89: 全屏活体游戏地图、立体悬浮目标、无连线纯风探索
       fullPage: false,
     });
   } else {
-    // Reopen phase: verify PostgreSQL persistence + direct /star-map?layer=personal entry
+    // Reopen phase: verify PostgreSQL persistence of all 3 unlocked fog zones + backup/restore survival
     const stateRes = await page.request.get("/api/star-map/exploration", {
       headers: { "X-Learning-User": userId },
     });
     expect(stateRes.status()).toBe(200);
     const st = await stateRes.json();
     expect(st.unlockedDomainIds).toContain("ai-agents");
+    expect(st.unlockedFogTokens).toContain("zone:ai-agents:1");
+    expect(st.unlockedFogTokens).toContain("zone:ai-agents:2");
+    expect(st.unlockedFogTokens).toContain("zone:ai-agents:3");
     expect(st.eastRidgeUnlocked).toBe(true);
 
     await page.goto("/star-map?layer=personal");

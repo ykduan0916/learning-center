@@ -267,6 +267,7 @@ export class FluidIslandSim {
     courses: readonly IslandCourse[],
     targetCourseId: string,
     lessonProgress: Record<string, ProgressState>,
+    unlockedZones?: ReadonlySet<number>,
   ): IslandCourse[] {
     const byId = new Map(courses.map((c) => [c.id, c]));
     const chain: IslandCourse[] = [];
@@ -284,19 +285,40 @@ export class FluidIslandSim {
     this.activeRouteCourses = chain;
     this.activeRouteCourseIds = new Set(chain.map((c) => c.id));
 
-    // Identify the exact first unmastered course on the active route (the learner's Next Actionable Objective)
+    // Identify the exact first unmastered course on the active route (the learner's Next Actionable Objective),
+    // falling back to the domain's unlocked Zone 0 starter course when the selected route starts inside a locked fog zone!
+    const fallbackStarter =
+      courses.find((c) => !unlockedZones || unlockedZones.has(c.fogZone)) ??
+      courses[0];
     const nextObjCourse =
-      chain.find((c) =>
-        c.lessons.length > 0
-          ? c.lessons.some((l) => (lessonProgress[l.id] ?? 0) < 2)
-          : true,
-      ) ?? chain[0];
+      chain.find(
+        (c) =>
+          (!unlockedZones || unlockedZones.has(c.fogZone)) &&
+          (c.lessons.length > 0
+            ? c.lessons.some((l) => (lessonProgress[l.id] ?? 0) < 2)
+            : true),
+      ) ?? fallbackStarter ?? chain[0];
     this.activeObjectiveCourseId = nextObjCourse?.id ?? null;
 
-    // Weave the Guiding Wind spline smoothly through every course on the route AND
-    // along the ordered L1 -> L2 -> L3 stepping trail of the current actionable course!
+    // Weave the Guiding Wind spline smoothly through unlocked courses on the route,
+    // terminating gently at the first fog-edge Signal Tower so wind never blows blindly over sealed clouds!
     const ctrl: [number, number][] = [];
-    for (const c of chain) {
+    const effectiveChain =
+      unlockedZones && chain[0] && !unlockedZones.has(chain[0].fogZone) && fallbackStarter
+        ? [fallbackStarter, chain[0]]
+        : chain;
+    for (const c of effectiveChain) {
+      const isLocked = Boolean(unlockedZones && !unlockedZones.has(c.fogZone));
+      if (isLocked) {
+        // Point wind gently toward the edge of the first locked zone, then stop!
+        const prev = ctrl[ctrl.length - 1];
+        if (prev) {
+          ctrl.push([prev[0] + (c.u - prev[0]) * 0.45, prev[1] + (c.v - prev[1]) * 0.45]);
+        } else if (fallbackStarter) {
+          ctrl.push([fallbackStarter.u, fallbackStarter.v]);
+        }
+        break;
+      }
       if (c.id === this.activeObjectiveCourseId && c.lessons.length >= 2) {
         const firstL = c.lessons[0]!;
         const midL = c.lessons[Math.floor(c.lessons.length / 2)]!;
@@ -309,7 +331,7 @@ export class FluidIslandSim {
       }
     }
     if (ctrl.length < 2 && ctrl.length === 1) {
-      ctrl.push([ctrl[0]![0] + 0.04, ctrl[0]![1] - 0.05]);
+      ctrl.push([ctrl[0]![0] - 0.02, ctrl[0]![1] - 0.055]);
     }
 
     this.windSpline = buildArcSpline(ctrl, 24);

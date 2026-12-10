@@ -4,10 +4,25 @@ import { lessonLinks, type LessonLink } from "../curriculum/links";
 import { getUnitExperimentSpec } from "../experiment/datasets";
 import { contentDomains } from "../content-pipeline/domains";
 import { readingSections } from "../learning/reading-presentation";
+import { computeDomainCourseFogZones, type FogZoneId } from "./fog-rules";
 import { conceptNodeId } from "./model";
 
 export type IslandRidge = "west" | "east";
 export type IslandLandmarkKind = "statue" | "domain" | "citadel" | "summit";
+export type IslandBiomeKind =
+  | "harbor"
+  | "crossroads"
+  | "forest"
+  | "river"
+  | "terraces"
+  | "alpine";
+export type RouteStyleKind =
+  | "coastal_ferry_pier"
+  | "imperial_highway"
+  | "forest_boardwalk"
+  | "river_bridge_causeway"
+  | "cliff_stairway"
+  | "alpine_snow_trail";
 export type ConceptIconKind =
   | "shield"
   | "lock"
@@ -71,6 +86,22 @@ export type IslandCourseRelation = {
   linkIds: string[];
 };
 
+export type IslandWorldRoute = {
+  id: string;
+  fromCourseId: string;
+  toCourseId: string;
+  style: RouteStyleKind;
+  /** Smooth terrain-hugging world UV polyline (never straight lines across lake/cliffs) */
+  pts: [number, number][];
+  /** Optional bridge / ferry landmark along this route */
+  crossing?: {
+    kind: "stone_bridge" | "suspension_bridge" | "ferry_boat";
+    u: number;
+    v: number;
+    angle: number;
+  };
+};
+
 export type IslandLesson = {
   id: string;
   index: number;
@@ -80,10 +111,21 @@ export type IslandLesson = {
   courseId: string;
   courseShort: string;
   ridge: IslandRidge;
+  fogZone: FogZoneId;
+  biome: IslandBiomeKind;
+  routeStyle: RouteStyleKind;
   u: number;
   v: number;
-  /** World-space winding cobblestone road polyline for this lesson's difficulty-ordered concepts */
+  /** World-space winding road polyline for this lesson's difficulty-ordered concepts */
   conceptRoad: [number, number][];
+  /** Optional local stream / ravine / chasm polyline crossed by a bridge along conceptRoad */
+  crossingFeature?: {
+    kind: "creek" | "ravine" | "crevasse";
+    path: [number, number][];
+    bridgeU: number;
+    bridgeV: number;
+    bridgeAngle: number;
+  };
   /** Ideal camera framing center for viewing the full winding concept road */
   conceptCenterU: number;
   conceptCenterV: number;
@@ -106,6 +148,9 @@ export type IslandCourse = {
   u: number;
   v: number;
   rank: 0 | 1 | 2 | 3;
+  fogZone: FogZoneId;
+  biome: IslandBiomeKind;
+  routeStyle: RouteStyleKind;
   kind: IslandLandmarkKind;
   role: string;
   ridge: IslandRidge;
@@ -163,6 +208,7 @@ export type AiIslandData = {
   mapWidth: number;
   mapHeight: number;
   courses: IslandCourse[];
+  worldRoutes: IslandWorldRoute[];
   courseRelations: IslandCourseRelation[];
   links: IslandEvidenceLink[];
   ports: IslandDomainPort[];
@@ -476,6 +522,378 @@ function classifyConceptIcon(title: string): ConceptIconKind {
   return "lantern";
 }
 
+function classifyCourseBiomeAndStyle(
+  courseId: string,
+  u: number,
+  v: number,
+  rank: 0 | 1 | 2 | 3,
+  isAi: boolean,
+): { biome: IslandBiomeKind; routeStyle: RouteStyleKind } {
+  if (isAi) {
+    const curated: Record<
+      string,
+      { biome: IslandBiomeKind; routeStyle: RouteStyleKind }
+    > = {
+      "ai-foundations": { biome: "harbor", routeStyle: "coastal_ferry_pier" },
+      "structured-prompt-contracts": {
+        biome: "crossroads",
+        routeStyle: "imperial_highway",
+      },
+      "rag-evidence-reranking": {
+        biome: "forest",
+        routeStyle: "forest_boardwalk",
+      },
+      "ai-evaluation": {
+        biome: "river",
+        routeStyle: "river_bridge_causeway",
+      },
+      "agent-engineering": {
+        biome: "terraces",
+        routeStyle: "cliff_stairway",
+      },
+      "agent-memory-and-protocols": {
+        biome: "river",
+        routeStyle: "river_bridge_causeway",
+      },
+      "multi-agent-orchestration-safety": {
+        biome: "alpine",
+        routeStyle: "alpine_snow_trail",
+      },
+      "machine-learning": {
+        biome: "harbor",
+        routeStyle: "coastal_ferry_pier",
+      },
+      "deep-learning": {
+        biome: "terraces",
+        routeStyle: "cliff_stairway",
+      },
+      "llm-engineering": {
+        biome: "alpine",
+        routeStyle: "alpine_snow_trail",
+      },
+      "mcp-and-llm-inference-systems": {
+        biome: "alpine",
+        routeStyle: "alpine_snow_trail",
+      },
+    };
+    if (curated[courseId]) return curated[courseId]!;
+  }
+
+  if (v > 0.66) return { biome: "harbor", routeStyle: "coastal_ferry_pier" };
+  if (v < 0.28 || rank === 3) {
+    return { biome: "alpine", routeStyle: "alpine_snow_trail" };
+  }
+  if (u >= 0.41 && u <= 0.61) {
+    return { biome: "river", routeStyle: "river_bridge_causeway" };
+  }
+  if (u < 0.25) {
+    return { biome: "forest", routeStyle: "forest_boardwalk" };
+  }
+  if (u > 0.61 || v < 0.45) {
+    return { biome: "terraces", routeStyle: "cliff_stairway" };
+  }
+  return { biome: "crossroads", routeStyle: "imperial_highway" };
+}
+
+/** Smooth Catmull-Rom interpolation for world UV routes */
+function catmullRomWorld(
+  ctrl: readonly [number, number][],
+  segs = 12,
+): [number, number][] {
+  if (ctrl.length < 2) return ctrl.map((p) => [p[0], p[1]]);
+  const out: [number, number][] = [];
+  for (let i = 0; i < ctrl.length - 1; i++) {
+    const p0 = ctrl[Math.max(0, i - 1)]!;
+    const p1 = ctrl[i]!;
+    const p2 = ctrl[i + 1]!;
+    const p3 = ctrl[Math.min(ctrl.length - 1, i + 2)]!;
+    for (let k = 0; k < segs; k++) {
+      const t = k / segs;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      out.push([
+        0.5 *
+          (2 * p1[0] +
+            (-p0[0] + p2[0]) * t +
+            (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+            (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 *
+          (2 * p1[1] +
+            (-p0[1] + p2[1]) * t +
+            (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+            (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+      ]);
+    }
+  }
+  const last = ctrl[ctrl.length - 1]!;
+  out.push([last[0], last[1]]);
+  return out;
+}
+
+/**
+ * Builds a 100% connected island-wide world travel network linking EVERY course
+ * via diverse terrain-authentic routes (stone bridges across the river, coastal bay ferries,
+ * forest timber boardwalks, cliff staircases, flagstone highways, and alpine rope-bridge trails).
+ */
+function buildConnectedWorldRoutes(
+  courses: readonly IslandCourse[],
+  links: readonly IslandEvidenceLink[],
+  isAi: boolean,
+): IslandWorldRoute[] {
+  const byId = new Map(courses.map((c) => [c.id, c]));
+  const pairSet = new Set<string>();
+  const edgeSpecs: {
+    fromId: string;
+    toId: string;
+    preferredStyle?: RouteStyleKind;
+  }[] = [];
+
+  const addPair = (a: string, b: string, preferredStyle?: RouteStyleKind) => {
+    if (a === b || !byId.has(a) || !byId.has(b)) return;
+    const key = [a, b].sort().join("|");
+    if (pairSet.has(key)) return;
+    pairSet.add(key);
+    edgeSpecs.push({ fromId: a, toId: b, preferredStyle });
+  };
+
+  if (isAi) {
+    // Curated complete AI continent travel network (ALL 11 courses woven together with diverse roads, bridges & bay ferry!)
+    addPair("ai-foundations", "structured-prompt-contracts", "imperial_highway");
+    addPair("ai-foundations", "ai-evaluation", "coastal_ferry_pier");
+    addPair("structured-prompt-contracts", "rag-evidence-reranking", "forest_boardwalk");
+    addPair("structured-prompt-contracts", "agent-engineering", "imperial_highway");
+    addPair("ai-evaluation", "agent-engineering", "cliff_stairway");
+    addPair("rag-evidence-reranking", "multi-agent-orchestration-safety", "alpine_snow_trail");
+    addPair("agent-engineering", "agent-memory-and-protocols", "cliff_stairway");
+    addPair("agent-memory-and-protocols", "multi-agent-orchestration-safety", "alpine_snow_trail");
+    // Cross-river & lakeside stone arch bridges uniting West Oasis <-> East Highlands!
+    addPair("ai-evaluation", "machine-learning", "river_bridge_causeway");
+    addPair("agent-memory-and-protocols", "llm-engineering", "river_bridge_causeway");
+    // East Highlands ascent network
+    addPair("machine-learning", "deep-learning", "cliff_stairway");
+    addPair("deep-learning", "llm-engineering", "cliff_stairway");
+    addPair("deep-learning", "mcp-and-llm-inference-systems", "alpine_snow_trail");
+    addPair("llm-engineering", "mcp-and-llm-inference-systems", "alpine_snow_trail");
+  } else {
+    // 1. Add non-redundant direct prerequisite edges (skipping A->C if A->B->C already exists)
+    const ancMemo = new Map<string, Set<string>>();
+    const getAnc = (id: string, stack = new Set<string>()): Set<string> => {
+      if (ancMemo.has(id)) return ancMemo.get(id)!;
+      const set = new Set<string>();
+      if (stack.has(id)) return set;
+      stack.add(id);
+      const c = byId.get(id);
+      for (const p of c?.prereqs ?? []) {
+        set.add(p);
+        for (const gp of getAnc(p, stack)) set.add(gp);
+      }
+      ancMemo.set(id, set);
+      return set;
+    };
+    for (const c of courses) getAnc(c.id);
+
+    for (const c of courses) {
+      const directPrereqs = c.prereqs.filter(
+        (p) =>
+          !c.prereqs.some(
+            (other) => other !== p && (ancMemo.get(other)?.has(p) ?? false),
+          ),
+      );
+      for (const p of directPrereqs) addPair(p, c.id);
+    }
+
+    // 2. Ensure 100% graph connectivity across components (e.g., dual-root West <-> East bridge!)
+    const adj = new Map<string, Set<string>>();
+    const rebuildAdj = () => {
+      adj.clear();
+      for (const c of courses) adj.set(c.id, new Set());
+      for (const e of edgeSpecs) {
+        adj.get(e.fromId)?.add(e.toId);
+        adj.get(e.toId)?.add(e.fromId);
+      }
+    };
+    rebuildAdj();
+
+    const getComponents = (): string[][] => {
+      const seen = new Set<string>();
+      const comps: string[][] = [];
+      for (const c of courses) {
+        if (seen.has(c.id)) continue;
+        const comp: string[] = [];
+        const q = [c.id];
+        seen.add(c.id);
+        while (q.length) {
+          const cur = q.shift()!;
+          comp.push(cur);
+          for (const nb of adj.get(cur) ?? []) {
+            if (!seen.has(nb)) {
+              seen.add(nb);
+              q.push(nb);
+            }
+          }
+        }
+        comps.push(comp);
+      }
+      return comps;
+    };
+
+    let comps = getComponents();
+    while (comps.length > 1) {
+      const compA = comps[0]!;
+      let bestA = compA[0]!;
+      let bestB = comps[1]![0]!;
+      let bestD = Infinity;
+      for (let ci = 1; ci < comps.length; ci++) {
+        for (const aId of compA) {
+          const ca = byId.get(aId)!;
+          for (const bId of comps[ci]!) {
+            const cb = byId.get(bId)!;
+            const d = Math.hypot((ca.u - cb.u) * ISLAND_ASPECT_RATIO, ca.v - cb.v);
+            if (d < bestD) {
+              bestD = d;
+              bestA = aId;
+              bestB = bId;
+            }
+          }
+        }
+      }
+      addPair(bestA, bestB, "river_bridge_causeway");
+      rebuildAdj();
+      comps = getComponents();
+    }
+
+    // 3. Connect degree-1 leaf branches into scenic loops (preferring real intra-domain evidence links!)
+    const linkWeight = new Map<string, number>();
+    for (const lk of links) {
+      if (byId.has(lk.fromCourseId) && byId.has(lk.toCourseId)) {
+        const k = [lk.fromCourseId, lk.toCourseId].sort().join("|");
+        linkWeight.set(k, (linkWeight.get(k) ?? 0) + 1);
+      }
+    }
+    for (const c of courses) {
+      const deg = adj.get(c.id)?.size ?? 0;
+      if (deg >= 2 || courses.length < 3) continue;
+      let bestNb: string | null = null;
+      let bestScore = Infinity;
+      for (const other of courses) {
+        if (other.id === c.id || adj.get(c.id)?.has(other.id)) continue;
+        const d = Math.hypot((c.u - other.u) * ISLAND_ASPECT_RATIO, c.v - other.v);
+        const k = [c.id, other.id].sort().join("|");
+        const bonus = (linkWeight.get(k) ?? 0) > 0 ? -0.14 : 0;
+        const wingPen = c.ridge !== other.ridge ? 0.22 : 0;
+        const score = d + bonus + wingPen;
+        if (score < bestScore) {
+          bestScore = score;
+          bestNb = other.id;
+        }
+      }
+      if (bestNb) {
+        addPair(c.id, bestNb);
+        rebuildAdj();
+      }
+    }
+  }
+
+  // Convert each edgeSpec into a terrain-hugging world polyline with authentic style & bridge/ferry crossing
+  return edgeSpecs.map((spec, idx) => {
+    const a = byId.get(spec.fromId)!;
+    const b = byId.get(spec.toId)!;
+    const crossesRiver = a.ridge !== b.ridge;
+
+    let style: RouteStyleKind = spec.preferredStyle ?? b.routeStyle;
+    const ctrl: [number, number][] = [[a.u, a.v]];
+    let crossing: IslandWorldRoute["crossing"];
+
+    if (crossesRiver) {
+      const avgV = (a.v + b.v) * 0.5;
+      if (avgV < 0.30) {
+        // North Isthmus / Lake-headland stone bridge
+        const bu = 0.495;
+        const bv = 0.198;
+        ctrl.push([bu, bv]);
+        style = "river_bridge_causeway";
+        crossing = { kind: "stone_bridge", u: bu, v: bv, angle: 0.08 };
+      } else if (avgV < 0.48) {
+        // Upper painted river bridge (0.513, 0.392)
+        ctrl.push([0.468, Math.min(0.42, a.v * 0.6 + 0.16)]);
+        ctrl.push([0.513, 0.392]);
+        ctrl.push([0.558, Math.min(0.42, b.v * 0.6 + 0.16)]);
+        style = "river_bridge_causeway";
+        crossing = { kind: "stone_bridge", u: 0.513, v: 0.392, angle: 0.32 };
+      } else {
+        // Lower painted river estuary stone bridge (0.509, 0.548) hugging sandy beach & valley pass!
+        const westFirst = a.ridge === "west";
+        if (westFirst) {
+          ctrl.push([0.474, 0.562]);
+          ctrl.push([0.509, 0.548]);
+          ctrl.push([0.556, 0.602]);
+          ctrl.push([0.648, 0.658]);
+        } else {
+          ctrl.push([0.648, 0.658]);
+          ctrl.push([0.556, 0.602]);
+          ctrl.push([0.509, 0.548]);
+          ctrl.push([0.474, 0.562]);
+        }
+        style = "river_bridge_causeway";
+        crossing = { kind: "stone_bridge", u: 0.509, v: 0.548, angle: -0.18 };
+      }
+    } else if (style === "coastal_ferry_pier" && Math.max(a.v, b.v) > 0.56) {
+      // Coastal bay ferry arc curving gently over the turquoise south bay water!
+      const mu = (a.u + b.u) * 0.5 + (a.ridge === "west" ? 0.038 : -0.035);
+      const mv = (a.v + b.v) * 0.5 + 0.032;
+      ctrl.push([mu, mv]);
+      crossing = {
+        kind: "ferry_boat",
+        u: mu,
+        v: mv,
+        angle: Math.atan2(b.v - a.v, (b.u - a.u) * ISLAND_ASPECT_RATIO),
+      };
+    } else {
+      // Organic terrain bend avoiding Emerald Lake (0.498, 0.286) & adding suspension bridge on alpine chasms
+      let mu = (a.u + b.u) * 0.5;
+      let mv = (a.v + b.v) * 0.5;
+      const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
+      const dy = b.v - a.v;
+      const dl = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dl;
+      const ny = dx / dl;
+      const bend = ((idx % 2 === 0 ? 1 : -1) * (0.014 + seededRand(idx * 37 + 11) * 0.016));
+      mu += (nx * bend) / ISLAND_ASPECT_RATIO;
+      mv += ny * bend;
+      [mu, mv] = clampToDryLand(mu, mv, a.ridge);
+      ctrl.push([mu, mv]);
+
+      if (!spec.preferredStyle) {
+        if (Math.min(a.v, b.v) < 0.27) style = "alpine_snow_trail";
+        else if (Math.min(a.u, b.u) < 0.23) style = "forest_boardwalk";
+        else if (Math.abs(a.v - b.v) > 0.16) style = "cliff_stairway";
+        else style = "imperial_highway";
+      }
+
+      if (style === "alpine_snow_trail" && dl > 0.205) {
+        crossing = {
+          kind: "suspension_bridge",
+          u: mu,
+          v: mv,
+          angle: Math.atan2(dy, dx),
+        };
+      }
+    }
+
+    ctrl.push([b.u, b.v]);
+    const pts = catmullRomWorld(ctrl, 11);
+
+    return {
+      id: `wroute:${a.id}:${b.id}`,
+      fromCourseId: a.id,
+      toCourseId: b.id,
+      style,
+      pts,
+      crossing,
+    };
+  });
+}
+
 function seededRand(seed: number): number {
   const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
   return s - Math.floor(s);
@@ -504,6 +922,7 @@ function buildDifficultyConceptRoad(params: {
   tx: number;
   ty: number;
   ridge: IslandRidge;
+  biome: IslandBiomeKind;
   seed: number;
   rawConcepts: readonly {
     id: string;
@@ -518,11 +937,12 @@ function buildDifficultyConceptRoad(params: {
   }[];
 }): {
   conceptRoad: [number, number][];
+  crossingFeature?: IslandLesson["crossingFeature"];
   conceptCenterU: number;
   conceptCenterV: number;
   conceptNodes: IslandConceptNode[];
 } {
-  const { lu, lv, tx, ty, ridge, seed, rawConcepts } = params;
+  const { lu, lv, tx, ty, ridge, biome, seed, rawConcepts } = params;
   const n = rawConcepts.length;
   if (n === 0) {
     return {
@@ -767,6 +1187,116 @@ function buildDifficultyConceptRoad(params: {
     trimmedRoad.push([lastConcept.u, lastConcept.v]);
   }
 
+  // Optional meandering river creek / mountain ravine / glacier crevasse crossed by a bridge at mid-road!
+  let crossingFeature: IslandLesson["crossingFeature"];
+  const wantsCrossing =
+    n >= 3 &&
+    (biome === "river" ||
+      biome === "terraces" ||
+      biome === "alpine" ||
+      (biome === "forest" && seed % 2 === 0) ||
+      seed % 3 === 0);
+  if (wantsCrossing) {
+    const midIdx = Math.floor((n - 1) * 0.5);
+    const midFrac =
+      ((fracs[midIdx] ?? 0.46) + (fracs[Math.min(n - 1, midIdx + 1)] ?? 0.64)) *
+      0.5;
+    const midSample = sampleRoadAt(midFrac);
+    const kind: "creek" | "ravine" | "crevasse" =
+      biome === "alpine"
+        ? "crevasse"
+        : biome === "terraces"
+          ? "ravine"
+          : "creek";
+    // Build a sinuous natural channel crossing perpendicular to the road at (midSample.ru, midSample.rv),
+    // clamped cleanly inside dry land so mountain crevasses NEVER poke into the ocean!
+    const cx = midSample.nx;
+    const cy = midSample.ny;
+    const span =
+      kind === "crevasse" ? 0.032 : kind === "ravine" ? 0.035 : 0.044;
+    const w1 = (seededRand(seed * 71 + 5) - 0.5) * 0.011;
+    const w2 = (seededRand(seed * 83 + 9) - 0.5) * 0.011;
+    const rawCtrl: [number, number][] = [
+      [
+        midSample.ru - (cx * span + midSample.tx * w1) / ISLAND_ASPECT_RATIO,
+        midSample.rv - (cy * span + midSample.ty * w1),
+      ],
+      [
+        midSample.ru - (cx * span * 0.45 - midSample.tx * w2) / ISLAND_ASPECT_RATIO,
+        midSample.rv - (cy * span * 0.45 - midSample.ty * w2),
+      ],
+      [midSample.ru, midSample.rv],
+      [
+        midSample.ru + (cx * span * 0.45 + midSample.tx * w1) / ISLAND_ASPECT_RATIO,
+        midSample.rv + (cy * span * 0.45 + midSample.ty * w1),
+      ],
+      [
+        midSample.ru + (cx * span - midSample.tx * w2) / ISLAND_ASPECT_RATIO,
+        midSample.rv + (cy * span - midSample.ty * w2),
+      ],
+    ];
+    const cCtrl = rawCtrl.map(([u, v]) => clampToDryLand(u, v, ridge));
+    const channelPath = catmullRomWorld(cCtrl, 7);
+    crossingFeature = {
+      kind,
+      path: channelPath,
+      bridgeU: midSample.ru,
+      bridgeV: midSample.rv,
+      bridgeAngle: Math.atan2(midSample.ty, midSample.tx),
+    };
+
+    // Keep every concept monument & label safely clear of the creek / ravine / crevasse banks
+    // AND re-enforce pairwise label separation so nudged concepts never touch!
+    const minBankClearIso = 0.016;
+    for (let pass = 0; pass < 4; pass++) {
+      for (const p of placed) {
+        for (const [qu, qv] of channelPath) {
+          const dx = (p.u - qu) * ISLAND_ASPECT_RATIO;
+          const dy = p.v - qv;
+          const d = Math.hypot(dx, dy);
+          if (d < minBankClearIso && d > 1e-5) {
+            const push = (minBankClearIso - d) * 0.75 + 0.001;
+            const [nu, nv] = clampToDryLand(
+              p.u + ((dx / d) * push) / ISLAND_ASPECT_RATIO,
+              p.v + (dy / d) * push,
+              ridge,
+            );
+            p.u = nu;
+            p.v = nv;
+          }
+        }
+      }
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i]!;
+          const b = placed[j]!;
+          const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
+          const dy = b.v - a.v;
+          const d = Math.hypot(dx, dy);
+          if (d < 0.0195 && d > 1e-5) {
+            const push = (0.0195 - d) * 0.55;
+            const ux = dx / d;
+            const uy = dy / d;
+            const [au, av] = clampToDryLand(
+              a.u - (ux * push) / ISLAND_ASPECT_RATIO,
+              a.v - uy * push,
+              ridge,
+            );
+            const [bu, bv] = clampToDryLand(
+              b.u + (ux * push) / ISLAND_ASPECT_RATIO,
+              b.v + uy * push,
+              ridge,
+            );
+            a.u = au;
+            a.v = av;
+            b.u = bu;
+            b.v = bv;
+          }
+        }
+      }
+    }
+  }
+
   // Framing center = balanced centroid of road entry + all concepts
   let sumU = lu;
   let sumV = lv;
@@ -779,6 +1309,7 @@ function buildDifficultyConceptRoad(params: {
 
   return {
     conceptRoad: trimmedRoad,
+    crossingFeature,
     conceptCenterU,
     conceptCenterV,
     conceptNodes: placed,
@@ -1215,8 +1746,9 @@ export async function buildDomainIslandData(
   const courseIdSet = new Set(coursesRaw.map((c) => c.id));
   const isAi = domainId === "ai-agents";
 
-  // 1. Assign terrain-verified elevation-tier course positions strictly by DAG depth
+  // 1. Assign terrain-verified elevation-tier course positions strictly by DAG depth + 4-zone fog partition
   const spotMap = assignDomainCourseSpots(coursesRaw, isAi);
+  const fogZoneMap = computeDomainCourseFogZones(domainId);
 
   // Pre-build in-domain prereq/successor adjacency so every lesson trail knows its uphill flow vector
   const prereqsByCourse = new Map<string, string[]>();
@@ -1242,6 +1774,9 @@ export async function buildDomainIslandData(
   const courses: IslandCourse[] = await Promise.all(
     orderedRaw.map(async (c, cIdx) => {
       const sp = spotMap.get(c.id)!;
+      const fogZone = fogZoneMap.get(c.id) ?? 1;
+      const { biome: courseBiome, routeStyle: courseRouteStyle } =
+        classifyCourseBiomeAndStyle(c.id, sp.u, sp.v, sp.rank, isAi);
       const prereqs = prereqsByCourse.get(c.id) ?? [];
       const successors = successorsByCourse.get(c.id) ?? [];
 
@@ -1312,8 +1847,15 @@ export async function buildDomainIslandData(
               };
             });
 
+          // Keep lesson biome aligned with the actual painted geography underneath its parent course
+          // (so Pine Forest courses ALWAYS render elevated cedar boardwalks, Terraces render carved cliff stairs,
+          // Alpine peaks render snow trails & fire-braziers, River valleys render stone causeways, etc.)!
+          const lessonBiome = courseBiome;
+          const lessonRouteStyle = courseRouteStyle;
+
           const {
             conceptRoad,
+            crossingFeature,
             conceptCenterU,
             conceptCenterV,
             conceptNodes,
@@ -1323,6 +1865,7 @@ export async function buildDomainIslandData(
             tx,
             ty,
             ridge: sp.ridge,
+            biome: lessonBiome,
             seed: lessonSeed,
             rawConcepts: rawConceptItems,
           });
@@ -1336,9 +1879,13 @@ export async function buildDomainIslandData(
             courseId: c.id,
             courseShort: sp.shortLabel,
             ridge: sp.ridge,
+            fogZone,
+            biome: lessonBiome,
+            routeStyle: lessonRouteStyle,
             u: lu,
             v: lv,
             conceptRoad,
+            crossingFeature,
             conceptCenterU,
             conceptCenterV,
             seed: lessonSeed,
@@ -1362,6 +1909,9 @@ export async function buildDomainIslandData(
         u: sp.u,
         v: sp.v,
         rank: sp.rank,
+        fogZone,
+        biome: courseBiome,
+        routeStyle: courseRouteStyle,
         kind: sp.kind,
         role: sp.role,
         ridge: sp.ridge,
@@ -1514,14 +2064,17 @@ export async function buildDomainIslandData(
   }
   courseRelations.push(...crossCourseAgg.values());
 
+  const worldRoutes = buildConnectedWorldRoutes(courses, links, isAi);
+
   const built: AiIslandData = {
     domainId,
     domainTitle: domainNameById.get(domainId) ?? domainId,
     biomeTint: DOMAIN_BIOME_TINTS[domainId] ?? [1.0, 1.0, 1.0],
-    hasEastFog: isAi,
+    hasEastFog: true,
     mapWidth: 2466,
     mapHeight: 1372,
     courses,
+    worldRoutes,
     courseRelations,
     links,
     ports,
