@@ -118,6 +118,8 @@ export type IslandLesson = {
   v: number;
   /** World-space winding road polyline for this lesson's difficulty-ordered concepts */
   conceptRoad: [number, number][];
+  /** True when conceptRoad walks directly along the island's native painted road spine */
+  snappedToNativeRoad?: boolean;
   /** Optional local stream / ravine / chasm polyline crossed by a bridge along conceptRoad */
   crossingFeature?: {
     kind: "creek" | "ravine" | "crevasse";
@@ -227,6 +229,149 @@ type CourseSpotSpec = {
 };
 
 const ISLAND_ASPECT_RATIO = 2466 / 1372;
+
+/**
+ * Sub-millimeter UV polylines of the native hand-painted dirt roads on `island-l1.jpg`.
+ * Used BOTH to align West-peninsula courses/lessons/concepts onto the actual background road
+ * (zero contradictory double-roads!) AND to progressively overpaint/upgrade that exact road surface
+ * to infinite vector resolution as the camera zooms in!
+ */
+export const PAINTED_WEST_MAIN_SPINE: readonly [number, number][] = [
+  [0.334, 0.788],
+  [0.354, 0.798],
+  [0.370, 0.786],
+  [0.353, 0.770],
+  [0.346, 0.754],
+  [0.342, 0.738],
+  [0.339, 0.712],
+  [0.3345, 0.680],
+  [0.3295, 0.652],
+  [0.3245, 0.635],
+  [0.301, 0.620],
+  [0.276, 0.605],
+  [0.274, 0.590],
+  [0.2697, 0.575],
+  [0.2662, 0.560],
+  [0.2678, 0.545],
+  [0.2701, 0.530],
+  [0.2766, 0.515],
+  [0.285, 0.500],
+  [0.2972, 0.485],
+  [0.304, 0.470],
+  [0.3104, 0.455],
+  [0.3266, 0.440],
+  [0.3431, 0.425],
+  [0.3548, 0.410],
+  [0.3589, 0.395],
+  [0.3581, 0.380],
+  [0.3601, 0.365],
+  [0.376, 0.348],
+  [0.385, 0.335],
+  [0.3753, 0.320],
+  [0.3717, 0.305],
+  [0.3694, 0.275],
+  [0.3737, 0.260],
+  [0.3788, 0.245],
+  [0.3755, 0.230],
+  [0.3684, 0.215],
+];
+
+export const PAINTED_WEST_SPUR_SW: readonly [number, number][] = [
+  [0.276, 0.605],
+  [0.272, 0.620],
+  [0.260, 0.635],
+  [0.249, 0.650],
+  [0.235, 0.666],
+];
+
+export const PAINTED_WEST_SPUR_FOREST: readonly [number, number][] = [
+  [0.2766, 0.515],
+  [0.2551, 0.515],
+  [0.2374, 0.500],
+  [0.2046, 0.500],
+  [0.190, 0.530],
+];
+
+export const ALL_PAINTED_WEST_ROADS: readonly (readonly [number, number][])[] = [
+  PAINTED_WEST_MAIN_SPINE,
+  PAINTED_WEST_SPUR_SW,
+  PAINTED_WEST_SPUR_FOREST,
+];
+
+function projectOntoPolyline(
+  u: number,
+  v: number,
+  poly: readonly [number, number][],
+): { distIso: number; segIdx: number; t: number; pu: number; pv: number; arcAt: number; totalArc: number } {
+  let bestDist = Infinity;
+  let bestSeg = 0;
+  let bestT = 0;
+  let bestU = u;
+  let bestV = v;
+  let bestArc = 0;
+  let accArc = 0;
+
+  for (let i = 0; i < poly.length - 1; i++) {
+    const [ax, ay] = poly[i]!;
+    const [bx, by] = poly[i + 1]!;
+    const sdx = (bx - ax) * ISLAND_ASPECT_RATIO;
+    const sdy = by - ay;
+    const segLen2 = sdx * sdx + sdy * sdy;
+    const segLen = Math.sqrt(segLen2);
+    const pdx = (u - ax) * ISLAND_ASPECT_RATIO;
+    const pdy = v - ay;
+    const t = segLen2 > 1e-9 ? Math.max(0, Math.min(1, (pdx * sdx + pdy * sdy) / segLen2)) : 0;
+    const pu = ax + (bx - ax) * t;
+    const pv = ay + (by - ay) * t;
+    const d = Math.hypot((u - pu) * ISLAND_ASPECT_RATIO, v - pv);
+    if (d < bestDist) {
+      bestDist = d;
+      bestSeg = i;
+      bestT = t;
+      bestU = pu;
+      bestV = pv;
+      bestArc = accArc + segLen * t;
+    }
+    accArc += segLen;
+  }
+  return {
+    distIso: bestDist,
+    segIdx: bestSeg,
+    t: bestT,
+    pu: bestU,
+    pv: bestV,
+    arcAt: bestArc,
+    totalArc: Math.max(1e-6, accArc),
+  };
+}
+
+function extractPolylineSlice(
+  poly: readonly [number, number][],
+  arcStart: number,
+  arcEnd: number,
+  samples = 24,
+): [number, number][] {
+  const cum = [0];
+  for (let i = 1; i < poly.length; i++) {
+    const [ax, ay] = poly[i - 1]!;
+    const [bx, by] = poly[i]!;
+    cum.push(cum[i - 1]! + Math.hypot((bx - ax) * ISLAND_ASPECT_RATIO, by - ay));
+  }
+  const total = cum[cum.length - 1] || 1e-6;
+  const out: [number, number][] = [];
+  for (let k = 0; k <= samples; k++) {
+    const target = Math.max(0, Math.min(total, arcStart + ((arcEnd - arcStart) * k) / samples));
+    let hi = 1;
+    while (hi < cum.length - 1 && cum[hi]! < target) hi++;
+    const lo = hi - 1;
+    const span = Math.max(1e-8, cum[hi]! - cum[lo]!);
+    const f = (target - cum[lo]!) / span;
+    const a = poly[lo]!;
+    const b = poly[hi]!;
+    out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+  }
+  return out;
+}
 
 // Every AI course is anchored directly onto a real painted clearing, crossroads, plateau,
 // canyon basin, or snow summit on island-l0.jpg, climbing strictly South -> North by DAG rank.
@@ -534,7 +679,7 @@ function classifyCourseBiomeAndStyle(
       string,
       { biome: IslandBiomeKind; routeStyle: RouteStyleKind }
     > = {
-      "ai-foundations": { biome: "harbor", routeStyle: "coastal_ferry_pier" },
+      "ai-foundations": { biome: "harbor", routeStyle: "imperial_highway" },
       "structured-prompt-contracts": {
         biome: "crossroads",
         routeStyle: "imperial_highway",
@@ -561,7 +706,7 @@ function classifyCourseBiomeAndStyle(
       },
       "machine-learning": {
         biome: "harbor",
-        routeStyle: "coastal_ferry_pier",
+        routeStyle: "imperial_highway",
       },
       "deep-learning": {
         biome: "terraces",
@@ -579,7 +724,7 @@ function classifyCourseBiomeAndStyle(
     if (curated[courseId]) return curated[courseId]!;
   }
 
-  if (v > 0.66) return { biome: "harbor", routeStyle: "coastal_ferry_pier" };
+  if (v > 0.66) return { biome: "harbor", routeStyle: "imperial_highway" };
   if (v < 0.28 || rank === 3) {
     return { biome: "alpine", routeStyle: "alpine_snow_trail" };
   }
@@ -849,6 +994,22 @@ function buildConnectedWorldRoutes(
         angle: Math.atan2(b.v - a.v, (b.u - a.u) * ISLAND_ASPECT_RATIO),
       };
     } else {
+      // Check if both endpoints lie near the native painted West road spine — if so, trace THAT exact road!
+      const pa = projectOntoPolyline(a.u, a.v, PAINTED_WEST_MAIN_SPINE);
+      const pb = projectOntoPolyline(b.u, b.v, PAINTED_WEST_MAIN_SPINE);
+      if (a.ridge === "west" && b.ridge === "west" && pa.distIso < 0.048 && pb.distIso < 0.048) {
+        const sliced = extractPolylineSlice(PAINTED_WEST_MAIN_SPINE, pa.arcAt, pb.arcAt, 18);
+        sliced[0] = [a.u, a.v];
+        sliced[sliced.length - 1] = [b.u, b.v];
+        return {
+          id: `wroute:${a.id}:${b.id}`,
+          fromCourseId: a.id,
+          toCourseId: b.id,
+          style,
+          pts: sliced,
+        };
+      }
+
       // Organic terrain bend avoiding Emerald Lake (0.498, 0.286) & adding suspension bridge on alpine chasms
       let mu = (a.u + b.u) * 0.5;
       let mv = (a.v + b.v) * 0.5;
@@ -937,6 +1098,7 @@ function buildDifficultyConceptRoad(params: {
   }[];
 }): {
   conceptRoad: [number, number][];
+  snappedToNativeRoad?: boolean;
   crossingFeature?: IslandLesson["crossingFeature"];
   conceptCenterU: number;
   conceptCenterV: number;
@@ -962,70 +1124,98 @@ function buildDifficultyConceptRoad(params: {
     }))
     .sort((a, b) => a.score - b.score || a.idx - b.idx);
 
-  // 2. Build a unique seeded organic diagonal winding road climbing uphill from (lu, lv)
-  const baseAng = Math.atan2(ty, tx);
-  // Gently favor diagonal climb (so screen width & height are both richly used) with seeded variation
-  const turnJitter = (seededRand(seed * 13 + 5) - 0.5) * 0.75;
-  const roadAng = baseAng + turnJitter;
-  // Bias slightly away from map boundaries so the road stays deep inside dry land
-  let rx = Math.cos(roadAng);
-  let ry = Math.sin(roadAng);
-  if (lu < 0.24 && rx < -0.25) rx = Math.abs(rx) * 0.85;
-  if (lu > 0.76 && rx > 0.25) rx = -Math.abs(rx) * 0.85;
-  if (lv < 0.24 && ry < -0.35) ry = Math.abs(ry) * 0.55;
-  const rl = Math.hypot(rx, ry) || 1;
-  rx /= rl;
-  ry /= rl;
-  const nx = -ry;
-  const ny = rx;
-
+  // 2. If this lesson lies near a native painted road on the island (`ALL_PAINTED_WEST_ROADS`),
+  // walk DIRECTLY along that painted background road (ZERO contradictory second road!)
+  // Otherwise, generate a terrain-integrated winding path climbing uphill from (lu, lv).
   const roadLen = 0.056 + Math.min(6, n) * 0.0092;
-  const bendDir = seededRand(seed * 19 + 7) > 0.5 ? 1 : -1;
-  const b1 = (0.011 + seededRand(seed * 23 + 3) * 0.0085) * bendDir;
-  const b2 = -(0.008 + seededRand(seed * 29 + 11) * 0.0095) * bendDir;
-  const b3 = (0.007 + seededRand(seed * 37 + 13) * 0.0095) * bendDir;
-  const b4 = -(0.003 + seededRand(seed * 41 + 17) * 0.0065) * bendDir;
+  let conceptRoad: [number, number][] | null = null;
+  let snappedToNativeRoad = false;
 
-  const ctrlIso: [number, number][] = [
-    [0, 0],
-    [rx * roadLen * 0.24 + nx * b1, ry * roadLen * 0.24 + ny * b1],
-    [rx * roadLen * 0.52 + nx * b2, ry * roadLen * 0.52 + ny * b2],
-    [rx * roadLen * 0.79 + nx * b3, ry * roadLen * 0.79 + ny * b3],
-    [rx * roadLen * 1.02 + nx * b4, ry * roadLen * 1.02 + ny * b4],
-  ];
-
-  // Sample smooth Catmull-Rom road spline in world UV space
-  const sampledIso: [number, number][] = [];
-  const segsPerSpan = 8;
-  for (let s = 0; s < ctrlIso.length - 1; s++) {
-    const p0 = ctrlIso[Math.max(0, s - 1)]!;
-    const p1 = ctrlIso[s]!;
-    const p2 = ctrlIso[s + 1]!;
-    const p3 = ctrlIso[Math.min(ctrlIso.length - 1, s + 2)]!;
-    for (let k = 0; k < segsPerSpan; k++) {
-      const t = k / segsPerSpan;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      const ix =
-        0.5 *
-        (2 * p1[0] +
-          (-p0[0] + p2[0]) * t +
-          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
-          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
-      const iy =
-        0.5 *
-        (2 * p1[1] +
-          (-p0[1] + p2[1]) * t +
-          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
-          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
-      sampledIso.push([ix, iy]);
+  if (ridge === "west" && biome !== "alpine") {
+    const denseMain = catmullRomWorld(PAINTED_WEST_MAIN_SPINE, 4);
+    const proj = projectOntoPolyline(lu, lv, denseMain);
+    if (proj.distIso < 0.042) {
+      const maxArc = proj.totalArc;
+      let startArc = proj.arcAt;
+      let endArc = Math.min(maxArc, startArc + roadLen);
+      if (endArc - startArc < roadLen * 0.72) {
+        startArc = Math.max(0, endArc - roadLen);
+      }
+      conceptRoad = extractPolylineSlice(denseMain, startArc, endArc, 28);
+      snappedToNativeRoad = true;
+    } else {
+      const denseFor = catmullRomWorld(PAINTED_WEST_SPUR_FOREST, 5);
+      const pf = projectOntoPolyline(lu, lv, denseFor);
+      if (pf.distIso < 0.036) {
+        const span = Math.min(pf.totalArc, roadLen);
+        const s0 = Math.max(0, Math.min(pf.totalArc - span, pf.arcAt - span * 0.25));
+        conceptRoad = extractPolylineSlice(denseFor, s0, s0 + span, 24);
+        snappedToNativeRoad = true;
+      }
     }
   }
-  sampledIso.push(ctrlIso[ctrlIso.length - 1]!);
 
-  const conceptRoad: [number, number][] = sampledIso.map(([ix, iy]) =>
-    clampToDryLand(lu + ix / ISLAND_ASPECT_RATIO, lv + iy, ridge),
-  );
+  if (!conceptRoad) {
+    const baseAng = Math.atan2(ty, tx);
+    const turnJitter = (seededRand(seed * 13 + 5) - 0.5) * 0.75;
+    const roadAng = baseAng + turnJitter;
+    let rx = Math.cos(roadAng);
+    let ry = Math.sin(roadAng);
+    if (lu < 0.24 && rx < -0.25) rx = Math.abs(rx) * 0.85;
+    if (lu > 0.76 && rx > 0.25) rx = -Math.abs(rx) * 0.85;
+    if (lv < 0.24 && ry < -0.35) ry = Math.abs(ry) * 0.55;
+    const rl = Math.hypot(rx, ry) || 1;
+    rx /= rl;
+    ry /= rl;
+    const nx = -ry;
+    const ny = rx;
+
+    const bendDir = seededRand(seed * 19 + 7) > 0.5 ? 1 : -1;
+    const b1 = (0.011 + seededRand(seed * 23 + 3) * 0.0085) * bendDir;
+    const b2 = -(0.008 + seededRand(seed * 29 + 11) * 0.0095) * bendDir;
+    const b3 = (0.007 + seededRand(seed * 37 + 13) * 0.0095) * bendDir;
+    const b4 = -(0.003 + seededRand(seed * 41 + 17) * 0.0065) * bendDir;
+
+    const ctrlIso: [number, number][] = [
+      [0, 0],
+      [rx * roadLen * 0.24 + nx * b1, ry * roadLen * 0.24 + ny * b1],
+      [rx * roadLen * 0.52 + nx * b2, ry * roadLen * 0.52 + ny * b2],
+      [rx * roadLen * 0.79 + nx * b3, ry * roadLen * 0.79 + ny * b3],
+      [rx * roadLen * 1.02 + nx * b4, ry * roadLen * 1.02 + ny * b4],
+    ];
+
+    const sampledIso: [number, number][] = [];
+    const segsPerSpan = 8;
+    for (let s = 0; s < ctrlIso.length - 1; s++) {
+      const p0 = ctrlIso[Math.max(0, s - 1)]!;
+      const p1 = ctrlIso[s]!;
+      const p2 = ctrlIso[s + 1]!;
+      const p3 = ctrlIso[Math.min(ctrlIso.length - 1, s + 2)]!;
+      for (let k = 0; k < segsPerSpan; k++) {
+        const t = k / segsPerSpan;
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const ix =
+          0.5 *
+          (2 * p1[0] +
+            (-p0[0] + p2[0]) * t +
+            (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+            (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+        const iy =
+          0.5 *
+          (2 * p1[1] +
+            (-p0[1] + p2[1]) * t +
+            (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+            (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+        sampledIso.push([ix, iy]);
+      }
+    }
+    sampledIso.push(ctrlIso[ctrlIso.length - 1]!);
+
+    conceptRoad = sampledIso.map(([ix, iy]) =>
+      clampToDryLand(lu + ix / ISLAND_ASPECT_RATIO, lv + iy, ridge),
+    );
+  }
 
   // Arc-length parameterization along the road spline
   const cumLen = [0];
@@ -1080,7 +1270,7 @@ function buildDifficultyConceptRoad(params: {
     const keepSameSide = i > 0 && seededRand(seed * 79 + i * 23) < 0.24;
     const side = keepSameSide ? prevSide : -prevSide;
     prevSide = side;
-    const lat = 0.0058 + seededRand(seed * 89 + i * 37) * 0.0068;
+    const lat = (snappedToNativeRoad ? 0.0095 : 0.0072) + seededRand(seed * 89 + i * 37) * 0.0068;
     const [cu, cv] = clampToDryLand(
       pt.ru + (pt.nx * side * lat) / ISLAND_ASPECT_RATIO,
       pt.rv + pt.ny * side * lat,
@@ -1125,8 +1315,8 @@ function buildDifficultyConceptRoad(params: {
   });
 
   // 4. Clean pairwise minimum-distance separation so labels never collide while staying roadside
-  const minPairIso = 0.0185;
-  const minEntryIso = 0.020;
+  const minPairIso = 0.022;
+  const minEntryIso = 0.022;
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < placed.length; i++) {
       const a = placed[i]!;
@@ -1172,19 +1362,21 @@ function buildDifficultyConceptRoad(params: {
     }
   }
 
-  // Truncate road cleanly right at the final capstone concept's roadside entrance (zero dangling stub tail!)
-  const finalRoadFrac = fracs[fracs.length - 1] ?? 0.94;
   const trimmedRoad: [number, number][] = [];
-  for (let i = 0; i < conceptRoad.length; i++) {
-    const f = (cumLen[i] ?? 0) / totalRoadArc;
-    if (f <= finalRoadFrac) trimmedRoad.push(conceptRoad[i]!);
-  }
-  const endSample = sampleRoadAt(finalRoadFrac);
-  trimmedRoad.push([endSample.ru, endSample.rv]);
-  // Connect the final road end smoothly into the capstone sanctuary
-  const lastConcept = placed[placed.length - 1];
-  if (lastConcept) {
-    trimmedRoad.push([lastConcept.u, lastConcept.v]);
+  if (snappedToNativeRoad) {
+    for (const pt of conceptRoad) trimmedRoad.push(pt);
+  } else {
+    const finalRoadFrac = fracs[fracs.length - 1] ?? 0.94;
+    for (let i = 0; i < conceptRoad.length; i++) {
+      const f = (cumLen[i] ?? 0) / totalRoadArc;
+      if (f <= finalRoadFrac) trimmedRoad.push(conceptRoad[i]!);
+    }
+    const endSample = sampleRoadAt(finalRoadFrac);
+    trimmedRoad.push([endSample.ru, endSample.rv]);
+    const lastConcept = placed[placed.length - 1];
+    if (lastConcept) {
+      trimmedRoad.push([lastConcept.u, lastConcept.v]);
+    }
   }
 
   // Optional meandering river creek / mountain ravine / glacier crevasse crossed by a bridge at mid-road!
@@ -1273,8 +1465,8 @@ function buildDifficultyConceptRoad(params: {
           const dx = (b.u - a.u) * ISLAND_ASPECT_RATIO;
           const dy = b.v - a.v;
           const d = Math.hypot(dx, dy);
-          if (d < 0.0195 && d > 1e-5) {
-            const push = (0.0195 - d) * 0.55;
+          if (d < 0.022 && d > 1e-5) {
+            const push = (0.022 - d) * 0.58;
             const ux = dx / d;
             const uy = dy / d;
             const [au, av] = clampToDryLand(
@@ -1309,6 +1501,7 @@ function buildDifficultyConceptRoad(params: {
 
   return {
     conceptRoad: trimmedRoad,
+    snappedToNativeRoad,
     crossingFeature,
     conceptCenterU,
     conceptCenterV,
@@ -1812,7 +2005,15 @@ export async function buildDomainIslandData(
           const sway = Math.sin((frac - 0.5) * Math.PI * 1.45) * 0.0082 * curveSign;
           const rawU = sp.u + (tx * along + nx * sway) / ISLAND_ASPECT_RATIO;
           const rawV = sp.v + (ty * along + ny * sway);
-          const [lu, lv] = clampToDryLand(rawU, rawV, sp.ridge);
+          let [lu, lv] = clampToDryLand(rawU, rawV, sp.ridge);
+          // Snap West-meadow lessons directly onto the native painted road spine so L1->L2->L3 sit ON the real road!
+          if (sp.ridge === "west" && courseBiome !== "alpine" && courseBiome !== "river") {
+            const pMain = projectOntoPolyline(lu, lv, PAINTED_WEST_MAIN_SPINE);
+            if (pMain.distIso < 0.032) {
+              lu = pMain.pu;
+              lv = pMain.pv;
+            }
+          }
           const lessonSeed = cIdx * 31 + idx * 7 + 3;
 
           const pkg = await readCoursePackage(l.id);
@@ -1855,6 +2056,7 @@ export async function buildDomainIslandData(
 
           const {
             conceptRoad,
+            snappedToNativeRoad,
             crossingFeature,
             conceptCenterU,
             conceptCenterV,
@@ -1885,6 +2087,7 @@ export async function buildDomainIslandData(
             u: lu,
             v: lv,
             conceptRoad,
+            snappedToNativeRoad,
             crossingFeature,
             conceptCenterU,
             conceptCenterV,

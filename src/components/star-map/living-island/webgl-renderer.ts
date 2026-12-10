@@ -15,7 +15,6 @@ function buildFragmentShader(hasDeriv: boolean): string {
     precision highp float;
     varying vec2 vScreenUv;
 
-    uniform sampler2D uMapL0;
     uniform sampler2D uMapL1;
     uniform sampler2D uFlow;
     uniform sampler2D uLive;
@@ -50,20 +49,42 @@ function buildFragmentShader(hasDeriv: boolean): string {
       return 0.55 * vnoise(p) + 0.30 * vnoise(p * 2.13 + 5.7) + 0.15 * vnoise(p * 4.37 + 11.2);
     }
 
-    vec3 sampleProgressiveMap(vec2 uv, float l1Blend, float sharpAmt) {
-      vec3 c0 = texture2D(uMapL0, uv).rgb;
-      if (l1Blend < 0.01) return c0;
-      vec3 c1 = texture2D(uMapL1, uv).rgb;
-      if (sharpAmt > 0.02) {
-        vec2 px = vec2(1.0 / 2466.0, 1.0 / 1372.0);
-        vec3 n = texture2D(uMapL1, uv + vec2(0.0, -px.y)).rgb;
-        vec3 s = texture2D(uMapL1, uv + vec2(0.0,  px.y)).rgb;
-        vec3 e = texture2D(uMapL1, uv + vec2( px.x, 0.0)).rgb;
-        vec3 w = texture2D(uMapL1, uv + vec2(-px.x, 0.0)).rgb;
-        vec3 diff = c1 - (n + s + e + w) * 0.25;
-        c1 = clamp(c1 + clamp(diff, -0.15, 0.15) * sharpAmt, 0.0, 1.0);
+    vec3 sampleCrispTerrain(vec2 uv, float zoom) {
+      vec2 texSize = vec2(2466.0, 1372.0);
+      vec2 px = 1.0 / texSize;
+      vec3 c = texture2D(uMapL1, uv).rgb;
+      if (zoom < 1.85) return c;
+
+      // Smooth 8-neighbor watercolor wash filter (eliminates 8x8 JPEG macroblock halos at high zoom!)
+      vec3 n  = texture2D(uMapL1, uv + vec2(0.0, -px.y)).rgb;
+      vec3 s  = texture2D(uMapL1, uv + vec2(0.0,  px.y)).rgb;
+      vec3 e  = texture2D(uMapL1, uv + vec2( px.x, 0.0)).rgb;
+      vec3 w  = texture2D(uMapL1, uv + vec2(-px.x, 0.0)).rgb;
+      vec3 ne = texture2D(uMapL1, uv + vec2( px.x, -px.y) * 1.35).rgb;
+      vec3 nw = texture2D(uMapL1, uv + vec2(-px.x, -px.y) * 1.35).rgb;
+      vec3 se = texture2D(uMapL1, uv + vec2( px.x,  px.y) * 1.35).rgb;
+      vec3 sw = texture2D(uMapL1, uv + vec2(-px.x,  px.y) * 1.35).rgb;
+      vec3 avgNear = (n + s + e + w) * 0.25;
+      vec3 avgWide = (ne + nw + se + sw) * 0.25;
+      vec3 smoothWash = c * 0.36 + avgNear * 0.40 + avgWide * 0.24;
+
+      // SDF-style Ink Contour Re-Crisping: prevent painted dark outlines (trees/cliffs/rocks) from blowing up into wide blurry smudges!
+      float lumC = dot(c, vec3(0.299, 0.587, 0.114));
+      float lumW = dot(avgWide, vec3(0.299, 0.587, 0.114));
+      float inkValley = lumW - lumC;
+      float zoomT = smoothstep(1.85, 5.8, zoom);
+
+      // Gently lift wide blurry dark halos back toward clean surrounding watercolor wash,
+      // while keeping the true narrow ink ridge crisp and hand-grained!
+      vec3 cleanBase = mix(c, smoothWash, zoomT * 0.72);
+      if (inkValley > 0.025 && lumC < 0.42) {
+        float paperJit = (vnoise(uv * texSize * 2.4) - 0.5) * 0.018;
+        float crispLine = smoothstep(0.045, 0.135 - zoomT * 0.035, inkValley + paperJit);
+        vec3 liftedWash = max(cleanBase, avgWide * 0.94);
+        vec3 sepiaInk = min(c, vec3(0.15, 0.14, 0.10));
+        cleanBase = mix(liftedWash, sepiaInk, crispLine);
       }
-      return mix(c0, c1, l1Blend);
+      return cleanBase;
     }
 
     void main() {
@@ -92,9 +113,7 @@ function buildFragmentShader(hasDeriv: boolean): string {
       float riverT = rcTex.g;
       float rcExtra = rcTex.b;
 
-      float l1Blend = smoothstep(1.28, 2.25, uZoom);
-      float sharpAmt = smoothstep(1.65, 4.60, uZoom) * 1.05;
-      float microDetailA = smoothstep(2.85, 6.20, uZoom);
+      float microDetailA = smoothstep(2.15, 5.20, uZoom);
 
       // 1. Domain-warped organic forest canopy & meadow wind gusts
       vec2 aspectUv = vec2(uv.x * 1.797, uv.y);
@@ -112,16 +131,16 @@ function buildFragmentShader(hasDeriv: boolean): string {
       vec2 oceanShift = vec2(w1 - 0.5, w2 - 0.5) * 0.0022 * oceanMask;
 
       vec2 sampleUv = clamp(clUv - treeShift + oceanShift, vec2(0.004), vec2(0.996));
-      vec3 mapCol = sampleProgressiveMap(sampleUv, l1Blend, sharpAmt);
+      vec3 mapCol = sampleCrispTerrain(sampleUv, uZoom);
 
-      // Color-matched infinite ocean derived from the same progressive L0/L1 blend + wide smooth fade (zero seam, zero streaks!)
+      // Color-matched infinite ocean derived from full-res L1 + wide smooth fade (zero seam, zero streaks!)
       vec2 periUv = clamp(uv, vec2(0.018), vec2(0.982));
-      vec3 periSea = sampleProgressiveMap(periUv, l1Blend, 0.0);
+      vec3 periSea = texture2D(uMapL1, periUv).rgb;
       vec3 cornerSea = (
-        sampleProgressiveMap(vec2(0.02, 0.02), l1Blend, 0.0) +
-        sampleProgressiveMap(vec2(0.98, 0.02), l1Blend, 0.0) +
-        sampleProgressiveMap(vec2(0.02, 0.98), l1Blend, 0.0) +
-        sampleProgressiveMap(vec2(0.98, 0.98), l1Blend, 0.0)
+        texture2D(uMapL1, vec2(0.02, 0.02)).rgb +
+        texture2D(uMapL1, vec2(0.98, 0.02)).rgb +
+        texture2D(uMapL1, vec2(0.02, 0.98)).rgb +
+        texture2D(uMapL1, vec2(0.98, 0.98)).rgb
       ) * 0.25;
       float outDist = length(uv - periUv);
       vec3 baseSea = mix(periSea, cornerSea, smoothstep(0.0, 0.12, outDist));
@@ -139,8 +158,8 @@ function buildFragmentShader(hasDeriv: boolean): string {
         float ph0 = fract(tFlow), ph1 = fract(tFlow + 0.5);
         float blend = abs(2.0 * ph0 - 1.0);
         vec2 fv = vec2(flowVec.x / 1.797, flowVec.y) * (0.0052 * chanSpeed);
-        vec3 r0 = sampleProgressiveMap(clamp(clUv - fv * ph0, vec2(0.004), vec2(0.996)), l1Blend, sharpAmt * 0.6);
-        vec3 r1 = sampleProgressiveMap(clamp(clUv - fv * ph1, vec2(0.004), vec2(0.996)), l1Blend, sharpAmt * 0.6);
+        vec3 r0 = sampleCrispTerrain(clamp(clUv - fv * ph0, vec2(0.004), vec2(0.996)), uZoom);
+        vec3 r1 = sampleCrispTerrain(clamp(clUv - fv * ph1, vec2(0.004), vec2(0.996)), uZoom);
         vec3 riverCol = mix(r0, r1, blend);
 
         float wS = riverS * 19.0 - uTime * 0.92 * chanSpeed;
@@ -190,35 +209,43 @@ function buildFragmentShader(hasDeriv: boolean): string {
       float grassLight = (gust - 0.38) * (folMask * 0.55 + meadowMask * 0.65);
       col += mix(vec3(0.08, 0.09, 0.025), vec3(0.018, 0.072, 0.092), uNight) * max(0.0, grassLight);
 
-      // 7. Tier-3/4 world-locked tileable hand-inked botanical detail overlay
+      // 7. Multi-Scale Procedural Botanical, Foliage & Cliff Micro-Detail at Close Zoom (2.2x -> 8.5x)
       if (microDetailA > 0.01 && inBounds > 0.1) {
-        vec3 det1 = texture2D(uDetail, aspectUv * 18.0).rgb;
-        vec3 det2 = texture2D(uDetail, aspectUv * 42.0 + vec2(0.37, 0.61)).rgb;
-        float detLuma = mix(det1.r, det2.g, smoothstep(3.8, 7.2, uZoom));
+        vec3 det1 = texture2D(uDetail, aspectUv * 16.0).rgb;
+        vec3 det2 = texture2D(uDetail, aspectUv * 38.0 + vec2(0.37, 0.61)).rgb;
+        vec3 det3 = texture2D(uDetail, aspectUv * 76.0 + vec2(0.71, 0.19)).rgb;
+        float fineBlend = smoothstep(4.2, 7.6, uZoom);
+        float detLuma = mix(det1.r, mix(det2.g, det3.b, fineBlend * 0.65), smoothstep(2.8, 6.2, uZoom));
         float landWeight = (1.0 - oceanMask) * (1.0 - riverMask);
-        float strength = (0.28 + 0.18 * meadowMask) * microDetailA * landWeight;
+        float strength = (0.30 + 0.22 * meadowMask + 0.14 * folMask) * microDetailA * landWeight;
         vec3 overlayCol = mix(2.0 * col * detLuma, 1.0 - 2.0 * (1.0 - col) * (1.0 - detLuma), step(0.5, col));
         col = mix(col, overlayCol, strength);
-        float paper = ((vnoise(cssPx * 0.52) - 0.5) * 0.65 + (hash21(floor(cssPx * 0.7)) - 0.5) * 0.35) * 0.022 * microDetailA;
+
+        // Crisp procedural sunlit clover patches & tiny wildflower specks on close-up meadows
+        if (meadowMask > 0.2 && fineBlend > 0.02) {
+          float clover = fbm3(aspectUv * 95.0);
+          col += vec3(0.035, 0.055, -0.015) * (clover - 0.48) * meadowMask * fineBlend;
+          float flower = smoothstep(0.935, 0.975, vnoise(aspectUv * 260.0));
+          col = mix(col, vec3(0.97, 0.93, 0.68), flower * meadowMask * fineBlend * 0.55);
+        }
+
+        float paper = ((vnoise(cssPx * 0.52) - 0.5) * 0.65 + (hash21(floor(cssPx * 0.7)) - 0.5) * 0.35) * 0.024 * microDetailA;
         col += vec3(paper);
       }
 
-      // 8. AAA Figure-Ground Value Compression (Genshin / Zelda BotW-TotK Spec)
-      // Calm the watercolor backdrop & lift harsh ink darks so floating targets command 100% focus!
+      // 8. Luminous Sunlit Cartography Grading (crisp, bright, vibrant daytime clarity — ZERO muddy grey veil!)
       float baseLuma = dot(col, vec3(0.299, 0.587, 0.114));
-      float microVeil = smoothstep(3.6, 6.0, uZoom);
-      float satKeep = mix(0.66, 0.50, microVeil);
+      float microSoft = smoothstep(4.5, 7.5, uZoom);
+      float satKeep = mix(1.02, 0.92, microSoft);
       col = mix(vec3(baseLuma), col, satKeep);
+      col = col * mix(1.02, 0.98, microSoft);
 
-      vec3 calmMist = mix(vec3(0.24, 0.35, 0.38), vec3(0.10, 0.18, 0.27), uNight);
-      col = mix(col, calmMist, mix(0.14, 0.28, microVeil) * (1.0 - oceanMask * 0.45));
-      col = col * mix(0.84, 0.78, microVeil) + vec3(0.072, 0.088, 0.090) * (1.0 - uNight * 0.68);
-      float landTintWeight = (1.0 - oceanMask) * 0.55 + oceanMask * 0.22;
+      float landTintWeight = (1.0 - oceanMask) * 0.42 + oceanMask * 0.16;
       col *= mix(vec3(1.0), uBiomeTint, landTintWeight);
 
-      // Soft diorama edge vignette at close zoom to spotlight floating clearing targets
+      // Whisper-light corner framing (never dims the island!)
       float distCenter = length((vScreenUv - vec2(0.5)) * vec2(1.12, 1.0));
-      col *= 1.0 - smoothstep(0.30, 0.88, distCenter) * (0.12 + 0.20 * microVeil);
+      col *= 1.0 - smoothstep(0.52, 0.98, distCenter) * 0.08;
 
       // Real-time Local Solar Atmosphere (Rich Golden Dusk/Dawn + Serene Starlit Night)
       if (uWarmTwilight > 0.005) {
@@ -300,7 +327,6 @@ export class LivingPaintingWebGL {
     this.quadBuf = buf;
 
     for (const name of [
-      "uMapL0",
       "uMapL1",
       "uFlow",
       "uLive",
@@ -322,13 +348,12 @@ export class LivingPaintingWebGL {
       this.uLoc[name] = gl.getUniformLocation(prog, name);
     }
 
-    this.loadImageTex(0, "/maps/ai-island/island-l0.jpg", "uMapL0");
-    this.loadImageTex(1, "/maps/ai-island/island-l1.jpg", "uMapL1");
-    this.loadImageTex(2, "/maps/ai-island/flow-mask.png", "uFlow");
-    this.loadImageTex(3, "/maps/ai-island/living-mask.png", "uLive");
-    this.loadImageTex(4, "/maps/ai-island/elevation-mask.png", "uElev");
+    this.loadImageTex(1, "/maps/ai-island/island-l1.jpg?v=hd2", "uMapL1", true);
+    this.loadImageTex(2, "/maps/ai-island/flow-mask.png", "uFlow", false);
+    this.loadImageTex(3, "/maps/ai-island/living-mask.png", "uLive", false);
+    this.loadImageTex(4, "/maps/ai-island/elevation-mask.png", "uElev", false);
     this.buildDetailTex(5, "uDetail");
-    this.loadImageTex(6, "/maps/ai-island/river-coords.png", "uRiverCoords");
+    this.loadImageTex(6, "/maps/ai-island/river-coords.png", "uRiverCoords", false);
   }
 
   public get available(): boolean {
@@ -347,7 +372,7 @@ export class LivingPaintingWebGL {
     return sh;
   }
 
-  private loadImageTex(unit: number, url: string, uniformName: string) {
+  private loadImageTex(unit: number, url: string, uniformName: string, highAniso = false) {
     const gl = this.gl;
     if (!gl) return;
     const tex = gl.createTexture();
@@ -370,6 +395,19 @@ export class LivingPaintingWebGL {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (highAniso) {
+      const aniso =
+        gl.getExtension("EXT_texture_filter_anisotropic") ||
+        gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+      if (aniso) {
+        const max = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4;
+        gl.texParameterf(
+          gl.TEXTURE_2D,
+          aniso.TEXTURE_MAX_ANISOTROPY_EXT,
+          Math.min(8, max),
+        );
+      }
+    }
     gl.uniform1i(this.uLoc[uniformName] ?? null, unit);
 
     const img = new Image();

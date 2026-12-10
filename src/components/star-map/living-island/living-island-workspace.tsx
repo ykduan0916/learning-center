@@ -505,7 +505,7 @@ export function LivingIslandWorkspace({
         }
         setSelected({ type: "lesson", id: l.id });
         setSheetMode("inspect");
-        handle.flyTo(l.conceptCenterU, l.conceptCenterV, 6.5);
+        handle.flyTo(l.conceptCenterU, l.conceptCenterV, 5.8);
       }
     }
   }, [
@@ -1245,7 +1245,7 @@ export function LivingIslandWorkspace({
                               canvasRef.current?.flyTo(
                                 linkedLesson.conceptCenterU,
                                 linkedLesson.conceptCenterV,
-                                6.5,
+                                5.8,
                               );
                             }}
                           >
@@ -1482,7 +1482,7 @@ export function LivingIslandWorkspace({
                                 canvasRef.current?.flyTo(
                                   l.conceptCenterU,
                                   l.conceptCenterV,
-                                  6.5,
+                                  5.8,
                                 );
                               }}
                             >
@@ -1664,7 +1664,7 @@ export function LivingIslandWorkspace({
                             canvasRef.current?.flyTo(
                               l.conceptCenterU,
                               l.conceptCenterV,
-                              6.5,
+                              5.8,
                             );
                             setSheetMode(null);
                           }}
@@ -1690,7 +1690,7 @@ export function LivingIslandWorkspace({
                                 id: cn.id,
                                 lessonId: l.id,
                               });
-                              canvasRef.current?.flyTo(cn.u, cn.v, 6.8);
+                              canvasRef.current?.flyTo(cn.u, cn.v, 6.2);
                             }}
                           >
                             {cn.title}
@@ -1856,7 +1856,7 @@ export function LivingIslandWorkspace({
                             canvasRef.current?.flyTo(
                               fl.conceptCenterU,
                               fl.conceptCenterV,
-                              6.5,
+                              5.8,
                             );
                           }}
                         >
@@ -1881,7 +1881,7 @@ export function LivingIslandWorkspace({
                             canvasRef.current?.flyTo(
                               tl.conceptCenterU,
                               tl.conceptCenterV,
-                              6.5,
+                              5.8,
                             );
                           }}
                         >

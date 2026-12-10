@@ -314,7 +314,7 @@ test("D89: 四战区迷雾渐进解锁、全岛连通多样式路网（河桥/�
       fullPage: false,
     });
 
-    // 5d. Lesson Micro Biome 4: `结构化契约 · L3 间接提示注入攻防` -> 6 difficulty-ordered concepts along flagstone highway
+    // 5d. Lesson Micro Biome 4: `结构化契约 · L3 间接提示注入攻防` -> 6 difficulty-ordered concepts along native upgraded road
     await page.goto("/star-map?focus=lesson:public-course-structured-prompt-contracts-3");
     await expect(hudCanvas).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1150);
@@ -322,6 +322,17 @@ test("D89: 四战区迷雾渐进解锁、全岛连通多样式路网（河桥/�
     await page.waitForTimeout(550);
     await page.screenshot({
       path: `${reportDir}/05d-crossroads-6-concepts.png`,
+      fullPage: false,
+    });
+
+    // 5e. Exact user-reported scene: `AI 应用 · L3 评测与失败归因` -> ONE unified upgraded background road, ZERO duplicate railroad track!
+    await page.goto("/star-map?focus=lesson:public-course-ai-foundations-3");
+    await expect(hudCanvas).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1150);
+    await page.locator(".li-sheet-close").click();
+    await page.waitForTimeout(550);
+    await page.screenshot({
+      path: `${reportDir}/05e-ai-foundations-l3-unified-road.png`,
       fullPage: false,
     });
 

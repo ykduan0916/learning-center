@@ -243,11 +243,15 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
         const rect = stage.getBoundingClientRect();
         const viewW = Math.max(320, Math.round(rect.width));
         const viewH = Math.max(320, Math.round(rect.height));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
         glCanvas.width = Math.round(viewW * dpr);
         glCanvas.height = Math.round(viewH * dpr);
+        glCanvas.style.width = `${viewW}px`;
+        glCanvas.style.height = `${viewH}px`;
         hudCanvas.width = Math.round(viewW * dpr);
         hudCanvas.height = Math.round(viewH * dpr);
+        hudCanvas.style.width = `${viewW}px`;
+        hudCanvas.style.height = `${viewH}px`;
         glRenderer.resize(glCanvas.width, glCanvas.height);
 
         const drawerInsetRight =
@@ -388,7 +392,7 @@ export const LivingIslandCanvas = forwardRef<LivingIslandCanvasHandle, Props>(
           tgtRef.current = {
             u: hit.data.conceptCenterU,
             v: hit.data.conceptCenterV,
-            zoom: 6.5,
+            zoom: 5.8,
           };
         }
       };

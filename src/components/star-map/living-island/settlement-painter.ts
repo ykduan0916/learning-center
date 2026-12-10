@@ -10,7 +10,7 @@ import type {
   RouteStyleKind,
 } from "@/lib/star-map/living-island-data";
 import type { FogZoneId } from "@/lib/star-map/fog-rules";
-import { hash1, sampleCatmullRom2D, smooth01 } from "./fluid-sim";
+import { ALL_PAINTED_WEST_ROADS, hash1, sampleCatmullRom2D, smooth01 } from "./fluid-sim";
 import type { MapRect } from "./hud-painter";
 
 function uvToPx(u: number, v: number, r: MapRect): [number, number] {
@@ -436,29 +436,30 @@ function drawStyledRoute(
     ctx.lineWidth = roadW * 0.88;
     ctx.stroke();
   } else {
-    // Imperial Highway: Soft watercolor ochre road blending into grass
+    // Imperial Highway: Hand-painted sunlit sandy-ochre earth road with soft natural warm-earth feather (ZERO green halo band!)
     trace();
-    ctx.globalAlpha = alpha * 0.45;
-    ctx.strokeStyle = pal.roadVerge;
-    ctx.lineWidth = roadW + Math.max(8, roadW * 0.78);
+    ctx.globalAlpha = alpha * 0.18;
+    ctx.strokeStyle = pal.isNight ? "#3a4b56" : "#c79e52";
+    ctx.lineWidth = roadW * 1.34;
     ctx.stroke();
 
     trace();
-    ctx.globalAlpha = alpha * 0.72;
-    ctx.strokeStyle = pal.roadVerge;
-    ctx.lineWidth = roadW + 3.0;
+    ctx.globalAlpha = alpha * 0.38;
+    ctx.strokeStyle = pal.isNight ? "#455864" : "#cfA557";
+    ctx.lineWidth = roadW * 1.16;
     ctx.stroke();
 
     trace();
-    ctx.globalAlpha = alpha * 0.92;
-    ctx.strokeStyle = pal.roadFill;
+    ctx.globalAlpha = alpha * 0.96;
+    ctx.strokeStyle = pal.isNight ? "#586d7a" : "#e2c074";
     ctx.lineWidth = roadW;
     ctx.stroke();
 
+    // Subtle sunlit dual cart-track / worn center crown
     trace();
-    ctx.globalAlpha = alpha * 0.55;
-    ctx.strokeStyle = pal.roadStone;
-    ctx.lineWidth = Math.max(2.0, roadW * 0.52);
+    ctx.globalAlpha = alpha * 0.65;
+    ctx.strokeStyle = pal.isNight ? "#6c8390" : "#efd695";
+    ctx.lineWidth = Math.max(2.2, roadW * 0.58);
     ctx.stroke();
   }
 
@@ -599,59 +600,70 @@ function drawStyledRoute(
             }
           }
         } else {
-          // Imperial Highway & River Causeway: Irregular flagstones + reeds/shrubs + lanterns
-          const lat = (h1 - 0.5) * roadW * 0.42;
-          const sw = roadW * (0.28 + h2 * 0.22);
-          const sh = roadW * (0.22 + h3 * 0.16);
-          ctx.save();
-          ctx.translate(px + nx * lat, py + ny * lat);
-          ctx.rotate(ang + (h2 - 0.5) * 0.35);
-          ctx.fillStyle =
-            style === "river_bridge_causeway"
-              ? h3 > 0.5
-                ? pal.marble
-                : pal.stoneMid
-              : h3 > 0.5
-                ? pal.roadStone
-                : pal.stoneMid;
-          ctx.strokeStyle = pal.inkSoft;
-          ctx.lineWidth = 0.85;
-          ctx.beginPath();
-          ctx.roundRect(-sw * 0.5, -sh * 0.5, sw, sh, 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
+          // Imperial Highway & River Causeway: Organic clusters of irregular hand-inked flat cobbles & grit pebbles
+          // scattered naturally across the roadbed (never a single uniform dotted centerline!)
+          const cobbleCount = roadW >= 26 ? 2 : 1;
+          for (let cIdx = 0; cIdx < cobbleCount; cIdx++) {
+            const ch1 = hash1(seed * 113 + elemIdx * 29 + cIdx * 17);
+            const ch2 = hash1(seed * 151 + elemIdx * 41 + cIdx * 23);
+            const ch3 = hash1(seed * 197 + elemIdx * 53 + cIdx * 31);
+            if (ch1 < 0.24) continue;
+            const lat = ((cIdx === 0 ? ch2 * 0.52 - 0.36 : ch2 * 0.52 - 0.14)) * roadW;
+            const alongJit = (ch3 - 0.5) * stepDist * 0.55;
+            const sw = Math.max(3.2, Math.min(11.5, roadW * (0.11 + ch2 * 0.11)));
+            const sh = Math.max(2.4, Math.min(8.2, roadW * (0.08 + ch3 * 0.08)));
+            ctx.save();
+            ctx.translate(px + ux * alongJit + nx * lat, py + uy * alongJit + ny * lat);
+            ctx.rotate(ang + (ch1 - 0.5) * 0.75);
+            ctx.fillStyle =
+              style === "river_bridge_causeway"
+                ? ch3 > 0.5
+                  ? pal.marble
+                  : pal.stoneMid
+                : ch3 > 0.55
+                  ? pal.isNight
+                    ? "#758b98"
+                    : "#efd697"
+                  : ch3 > 0.25
+                    ? pal.isNight
+                      ? "#5b6f7b"
+                      : "#d6b062"
+                    : pal.isNight
+                      ? "#4e616d"
+                      : "#c8a052";
+            ctx.strokeStyle = pal.isNight ? "rgba(15,24,34,0.52)" : "rgba(68, 50, 24, 0.44)";
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.roundRect(-sw * 0.5, -sh * 0.5, sw, sh, Math.min(sw, sh) * 0.38);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
 
-          if (elemIdx % 5 === 2) {
-            const side = elemIdx % 10 === 2 ? 1 : -1;
-            const ox = px + nx * side * (roadW * 0.78 + 5 + h1 * 5);
-            const oy = py + ny * side * (roadW * 0.78 + 5 + h1 * 5);
-            if (h2 > 0.46) {
-              ctx.fillStyle = pal.shadow;
-              ctx.beginPath();
-              ctx.arc(ox + 1.4, oy + 1.6, 3.6 + h3 * 2.0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = pal.foliageDark;
+          // Broken hand-inked sepia road edge strokes + encroaching green grass-blade tufts
+          for (const side of [-1, 1] as const) {
+            const edgeGate = hash1(seed * 97 + elemIdx * 19 + (side > 0 ? 3 : 11));
+            const wobble = (hash1(seed * 131 + elemIdx * 17 + side) - 0.5) * 1.8;
+            const ex = px + nx * side * (roadW * 0.49 + wobble);
+            const ey = py + ny * side * (roadW * 0.49 + wobble);
+            if (edgeGate < 0.58) {
+              const segHalf = stepDist * 0.42;
               ctx.strokeStyle = pal.ink;
-              ctx.lineWidth = 0.9;
+              ctx.lineWidth = 1.15;
+              ctx.globalAlpha = alpha * 0.56;
               ctx.beginPath();
-              ctx.arc(ox, oy, 3.4 + h3 * 1.8, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.moveTo(ex - ux * segHalf, ey - uy * segHalf);
+              ctx.lineTo(ex + ux * segHalf, ey + uy * segHalf);
               ctx.stroke();
-              ctx.fillStyle = pal.foliage;
-              ctx.beginPath();
-              ctx.arc(ox - 0.8, oy - 0.8, 2.0 + h3 * 1.0, 0, Math.PI * 2);
-              ctx.fill();
-            } else {
-              ctx.fillStyle = pal.stoneMid;
-              ctx.strokeStyle = pal.ink;
-              ctx.lineWidth = 0.9;
-              ctx.beginPath();
-              ctx.arc(ox, oy, 2.4, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-              if (pal.isNight || elemIdx % 10 === 2) {
-                drawWarmLanternPool(ctx, ox, oy, pal.isNight ? 13 : 7, pal, alpha * 0.85);
+              ctx.globalAlpha = alpha;
+            } else if (edgeGate > 0.74) {
+              ctx.strokeStyle = pal.isNight ? "#2a5752" : "#3a561e";
+              ctx.lineWidth = 1.15;
+              for (let b = -1; b <= 1; b++) {
+                ctx.beginPath();
+                ctx.moveTo(ex + ux * b * 2.1, ey + uy * b * 2.1 + 1.5);
+                ctx.lineTo(ex + ux * b * 2.8 - nx * side * 1.6, ey + uy * b * 2.8 - 3.6);
+                ctx.stroke();
               }
             }
           }
@@ -1445,6 +1457,34 @@ export function paintIslandSettlements(p: PaintSettlementsParams) {
   const cMap = new Map<string, IslandCourse>(data.courses.map((c) => [c.id, c]));
   const siblingFade = 1 - smooth01(microVisA, 0.06, 0.48);
 
+  // 0. Progressive In-Place HD Upgrade of the Native Painted Island Roads!
+  // As the camera zooms past 1.65x, overpaints the exact low-res JPEG dirt road splines on `island-l1.jpg`
+  // at 1:1 matching world width (`0.0088 * r.w`) with infinite-resolution watercolor earth, cobbles & grass tufts!
+  const nativeUpgradeA = smooth01(zoom, 1.65, 2.65) * sceneryFade;
+  if (nativeUpgradeA > 0.03) {
+    const nativeW = Math.max(9, 0.0102 * r.w);
+    ALL_PAINTED_WEST_ROADS.forEach((branch, bIdx) => {
+      // Filter branch vertices to currently unlocked fog zones (v>=0.625 -> Z0, 0.385..0.625 -> Z1, <0.385 -> Z2)
+      const unlockedPts = branch.filter(([_, v]) => {
+        const z: FogZoneId = v >= 0.625 ? 0 : v >= 0.385 ? 1 : 2;
+        return unlockedZones.has(z);
+      });
+      if (unlockedPts.length < 2) return;
+      const dense = sampleCatmullRom2D(unlockedPts, 8).map(([u, v]) => uvToPx(u, v, r));
+      drawStyledRoute(
+        ctx,
+        dense,
+        "imperial_highway",
+        nativeW,
+        pal,
+        nativeUpgradeA * 0.98,
+        701 + bIdx * 37,
+        true,
+        tSec,
+      );
+    });
+  }
+
   // 1. Unified Island-Wide Travel Network (6 distinct road/boardwalk/stair/bridge/ferry styles!)
   const worldRouteA = (1 - smooth01(zoom, 4.3, 5.8)) * sceneryFade * siblingFade;
   if (worldRouteA > 0.04) {
@@ -1550,18 +1590,22 @@ export function paintIslandSettlements(p: PaintSettlementsParams) {
 
       if (roadCtrl.length >= 2) {
         const dense = sampleCatmullRom2D(roadCtrl, 10).map(([u, v]) => uvToPx(u, v, r));
-        const rw = Math.max(7, Math.min(15.5, 2.55 * zoom));
-        drawStyledRoute(
-          ctx,
-          dense,
-          c.routeStyle,
-          rw,
-          pal,
-          mesoA * 0.94,
-          c.seed * 13,
-          true,
-          tSec,
-        );
+        const rw = Math.max(8, Math.min(24, 0.0062 * r.w));
+        // Skip duplicate ochre stroke if all lessons of this course already sit on the upgraded native road!
+        const allNative = c.lessons.every((l) => l.snappedToNativeRoad) && c.routeStyle === "imperial_highway";
+        if (!allNative) {
+          drawStyledRoute(
+            ctx,
+            dense,
+            c.routeStyle,
+            rw,
+            pal,
+            mesoA * 0.94,
+            c.seed * 13,
+            true,
+            tSec,
+          );
+        }
       }
     }
 
@@ -1602,63 +1646,66 @@ export function paintIslandSettlements(p: PaintSettlementsParams) {
       );
     }
 
-    // 4B. Incoming continuation lead-in from previous lesson/course + winding difficulty road + outgoing continuation
-    const parentC = cMap.get(l.courseId);
-    const prevL = parentC?.lessons[l.index - 2];
-    const nextL = parentC?.lessons[l.index];
-    if (prevL) {
-      const leadIn: [number, number][] = [
-        uvToPx(l.u + (prevL.u - l.u) * 0.55, l.v + (prevL.v - l.v) * 0.55, r),
-        uvToPx(l.u, l.v, r),
-      ];
-      drawStyledRoute(
-        ctx,
-        leadIn,
-        l.routeStyle,
-        Math.max(10, Math.min(16, 1.9 * zoom)),
-        pal,
-        microRoadA * 0.55,
-        l.seed * 11,
-        false,
-        tSec,
-      );
-    }
-    if (nextL && l.conceptRoad.length >= 2) {
-      const endPt = l.conceptRoad[l.conceptRoad.length - 1]!;
-      const dx = nextL.u - l.u;
-      const dy = nextL.v - l.v;
-      const leadOut: [number, number][] = [
-        uvToPx(endPt[0], endPt[1], r),
-        uvToPx(endPt[0] + dx * 0.45, endPt[1] + dy * 0.45, r),
-      ];
-      drawStyledRoute(
-        ctx,
-        leadOut,
-        l.routeStyle,
-        Math.max(9, Math.min(15, 1.8 * zoom)),
-        pal,
-        microRoadA * 0.48,
-        l.seed * 17,
-        false,
-        tSec,
-      );
-    }
+    // 4B. When `l.snappedToNativeRoad` is true, the background's own upgraded road IS the road (ZERO duplicate road!).
+    // Otherwise (off-spine forest boardwalk, river causeway, cliff stairs, alpine snow trail), render the biome trail at full terrain scale!
+    if (!l.snappedToNativeRoad) {
+      const parentC = cMap.get(l.courseId);
+      const prevL = parentC?.lessons[l.index - 2];
+      const nextL = parentC?.lessons[l.index];
+      const microRw = Math.max(18, Math.min(34, 0.0068 * r.w));
 
-    // Main biome-authentic winding difficulty road
-    if (l.conceptRoad.length >= 2) {
-      const roadPts = l.conceptRoad.map(([u, v]) => uvToPx(u, v, r));
-      const rw = Math.max(12, Math.min(20, 2.25 * zoom));
-      drawStyledRoute(
-        ctx,
-        roadPts,
-        l.routeStyle,
-        rw,
-        pal,
-        microRoadA * 0.96,
-        l.seed * 29,
-        true,
-        tSec,
-      );
+      if (prevL) {
+        const leadIn: [number, number][] = [
+          uvToPx(l.u + (prevL.u - l.u) * 0.55, l.v + (prevL.v - l.v) * 0.55, r),
+          uvToPx(l.u, l.v, r),
+        ];
+        drawStyledRoute(
+          ctx,
+          leadIn,
+          l.routeStyle,
+          microRw * 0.85,
+          pal,
+          microRoadA * 0.55,
+          l.seed * 11,
+          true,
+          tSec,
+        );
+      }
+      if (nextL && l.conceptRoad.length >= 2) {
+        const endPt = l.conceptRoad[l.conceptRoad.length - 1]!;
+        const dx = nextL.u - l.u;
+        const dy = nextL.v - l.v;
+        const leadOut: [number, number][] = [
+          uvToPx(endPt[0], endPt[1], r),
+          uvToPx(endPt[0] + dx * 0.45, endPt[1] + dy * 0.45, r),
+        ];
+        drawStyledRoute(
+          ctx,
+          leadOut,
+          l.routeStyle,
+          microRw * 0.82,
+          pal,
+          microRoadA * 0.48,
+          l.seed * 17,
+          true,
+          tSec,
+        );
+      }
+
+      if (l.conceptRoad.length >= 2) {
+        const roadPts = l.conceptRoad.map(([u, v]) => uvToPx(u, v, r));
+        drawStyledRoute(
+          ctx,
+          roadPts,
+          l.routeStyle,
+          microRw,
+          pal,
+          microRoadA * 0.96,
+          l.seed * 29,
+          true,
+          tSec,
+        );
+      }
     }
 
     // 4C. Illustrated Arched Stone Bridge / Swaying Rope Suspension Bridge spanning right over the creek/ravine/crevasse!
@@ -1688,24 +1735,24 @@ export function paintIslandSettlements(p: PaintSettlementsParams) {
       );
     }
 
-    // 4D. Short roadside spurs into each concept's monument
+    // 4D. Short roadside courtyard stone spurs stepping off the road into each concept's monument
     for (let i = 0; i < l.conceptNodes.length; i++) {
       const cn: IslandConceptNode = l.conceptNodes[i]!;
       const [rx, ry] = uvToPx(cn.roadU, cn.roadV, r);
       const [cx, cy] = uvToPx(cn.u, cn.v, r);
-      if (Math.hypot(cx - rx, cy - ry) > 6) {
+      if (Math.hypot(cx - rx, cy - ry) > 10) {
         drawStyledRoute(
           ctx,
           [
             [rx, ry],
             [cx, cy + 3],
           ],
-          l.routeStyle,
-          Math.max(6.5, Math.min(10.5, zoom * 1.15)),
+          l.snappedToNativeRoad ? "imperial_highway" : l.routeStyle,
+          Math.max(9, Math.min(15, zoom * 1.65)),
           pal,
-          microRoadA * 0.9,
+          microRoadA * 0.88,
           l.seed * 43 + i * 7,
-          false,
+          true,
           tSec,
         );
       }

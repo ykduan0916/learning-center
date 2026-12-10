@@ -1695,7 +1695,10 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   }
 
   // 4. Curl-Noise Guiding Wind (Pure Ghost-of-Tsushima Wayfinding — Sole Route Force in Exploration!)
-  const windVis = (isPersonal ? 0.22 : 1) * (1 - graphFocus * 0.82);
+  const windVis =
+    (isPersonal ? 0 : 1) *
+    (1 - graphFocus * 0.82) *
+    (1 - smooth01(microVisA, 0.08, 0.85) * 0.68);
   if (windVis > 0.04) {
     ctx.save();
     for (const w of sim.windWisps) {
@@ -1938,8 +1941,8 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
     }
   }
 
-  // Coastal Harbors (quiet tertiary peripheral anchors)
-  const portA = (1 - smooth01(zoom, 2.0, 2.9)) * (isPersonal ? 0.24 : 0.78);
+  // Coastal Harbors (quiet tertiary peripheral anchors in Public layer only)
+  const portA = isPersonal ? 0 : (1 - smooth01(zoom, 2.0, 2.9)) * 0.78;
   if (portA > 0.05) {
     for (const pt of data.ports) {
       const [sx, sy] = uvToPx(pt.u, pt.v, r);
@@ -1986,13 +1989,23 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
   for (const c of data.courses) {
     const locked = !unlockedZones.has(c.fogZone);
     const towerZone = towerZoneByCourseId.get(c.id);
+    const cSig = p.signalsByCourseId.get(c.id);
+    const prog = courseProgress[c.id] ?? 0;
+
+    // In `我的知识` (`isPersonal`), NEVER smear ghosted 18% fog-lock or unstudied public course labels across the painting!
+    // Only show courses where the user has real study footprints or linked personal notes.
+    if (isPersonal) {
+      if (prog === 0 && (cSig?.noteCount ?? 0) === 0 && (cSig?.blockerCount ?? 0) === 0) {
+        continue;
+      }
+      if (locked) continue;
+    }
     if (locked && !towerZone) continue;
 
     const zDetail = towerZone ? fogEval.zones[towerZone] : undefined;
     const canUnlockThisTower = Boolean(zDetail?.eligible);
 
     const cs = courseState.get(c.id)!;
-    const prog = courseProgress[c.id] ?? 0;
     const isSel = selected?.type === "course" && selected.id === c.id;
     const isHov = hovered?.type === "course" && hovered.id === c.id;
     const isPrimaryObj = !isPersonal && !locked && c.id === activeObjectiveCourseId;
@@ -2012,7 +2025,7 @@ export function paintLivingIslandHud(p: HudPaintParams): IslandHitNode[] {
       graphFocus < 0.2;
 
     let dim = 1;
-    if (isPersonal) dim = prog > 0 ? 0.28 : 0.18;
+    if (isPersonal) dim = 0.78;
     else if (locked) dim = canUnlockThisTower ? 1 : 0.88;
     else if (isFutureLocked) dim *= isOnRoute ? 0.82 : 0.66;
     if (focusCourseId && !connectedCourses.has(c.id) && !isSel) dim *= 0.3;
